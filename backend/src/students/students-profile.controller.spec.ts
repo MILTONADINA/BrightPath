@@ -8,6 +8,7 @@ import {
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsProfileController } from './students-profile.controller';
+import { StudentsRecordsController } from './students-records.controller';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -23,6 +24,7 @@ const NO_SCOPE = { tenantWide: false, organizationIds: [] };
 
 describe('StudentsProfileController', () => {
   let controller: StudentsProfileController;
+  let recordsController: StudentsRecordsController;
 
   const mockStudentsService = {
     getCertificates: jest.fn(),
@@ -42,7 +44,7 @@ describe('StudentsProfileController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [StudentsProfileController],
+      controllers: [StudentsProfileController, StudentsRecordsController],
       providers: [
         { provide: StudentsService, useValue: mockStudentsService },
         { provide: AuditService, useValue: mockAuditService },
@@ -62,6 +64,9 @@ describe('StudentsProfileController', () => {
 
     controller = module.get<StudentsProfileController>(
       StudentsProfileController,
+    );
+    recordsController = module.get<StudentsRecordsController>(
+      StudentsRecordsController,
     );
   });
 
@@ -83,8 +88,8 @@ describe('StudentsProfileController', () => {
     const guardsFor = (method: string): unknown[] =>
       (Reflect.getMetadata(
         '__guards__',
-        StudentsProfileController.prototype[
-          method as keyof typeof StudentsProfileController.prototype
+        StudentsRecordsController.prototype[
+          method as keyof typeof StudentsRecordsController.prototype
         ],
       ) as unknown[]) ?? [];
 
@@ -99,38 +104,40 @@ describe('StudentsProfileController', () => {
 
   // ========== CERTIFICATES ==========
   describe('getCertificates', () => {
-    it('should call service with id and tenant_id', () => {
+    it('should call service with id, tenant_id and the page query', () => {
       mockStudentsService.getCertificates.mockResolvedValue([]);
-      controller.getCertificates('s1', mockReq());
+      recordsController.getCertificates('s1', mockReq(), {});
       expect(mockStudentsService.getCertificates).toHaveBeenCalledWith(
         's1',
         'tenant-1',
+        {},
       );
     });
 
     it('refuses a caller with no tenant before any service call', () => {
-      expect(() => controller.getCertificates('s1', noTenantReq)).toThrow(
-        ForbiddenException,
-      );
+      expect(() =>
+        recordsController.getCertificates('s1', noTenantReq, {}),
+      ).toThrow(ForbiddenException);
       expect(mockStudentsService.getCertificates).not.toHaveBeenCalled();
     });
   });
 
   // ========== ACHIEVEMENTS ==========
   describe('getAchievements', () => {
-    it('should call service with id and tenant_id', () => {
+    it('should call service with id, tenant_id and the page query', () => {
       mockStudentsService.getAchievements.mockResolvedValue([]);
-      controller.getAchievements('s1', mockReq());
+      recordsController.getAchievements('s1', mockReq(), {});
       expect(mockStudentsService.getAchievements).toHaveBeenCalledWith(
         's1',
         'tenant-1',
+        {},
       );
     });
 
     it('refuses a caller with no tenant before any service call', () => {
-      expect(() => controller.getAchievements('s1', noTenantReq)).toThrow(
-        ForbiddenException,
-      );
+      expect(() =>
+        recordsController.getAchievements('s1', noTenantReq, {}),
+      ).toThrow(ForbiddenException);
       expect(mockStudentsService.getAchievements).not.toHaveBeenCalled();
     });
   });
@@ -335,17 +342,17 @@ describe('StudentsProfileController', () => {
 
   it('should refuse with 403 and not call the service when tenant_id is missing', () => {
     mockStudentsService.getCertificates.mockClear();
-    expect(() => controller.getCertificates('s1', noTenantReq)).toThrow(
-      ForbiddenException,
-    );
+    expect(() =>
+      recordsController.getCertificates('s1', noTenantReq, {}),
+    ).toThrow(ForbiddenException);
     expect(mockStudentsService.getCertificates).not.toHaveBeenCalled();
   });
 
   it('should refuse with 403 and not call the service when tenant_id is missing', () => {
     mockStudentsService.getAchievements.mockClear();
-    expect(() => controller.getAchievements('s1', noTenantReq)).toThrow(
-      ForbiddenException,
-    );
+    expect(() =>
+      recordsController.getAchievements('s1', noTenantReq, {}),
+    ).toThrow(ForbiddenException);
     expect(mockStudentsService.getAchievements).not.toHaveBeenCalled();
   });
 

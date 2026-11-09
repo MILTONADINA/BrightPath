@@ -2728,158 +2728,6 @@
         ]
       }
     },
-    "/api/v1/students/{id}/certificates": {
-      "get": {
-        "operationId": "StudentsProfileController_getCertificates",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Certificates returned",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/StudentCertificateResponseDto"
-                      }
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid path or query parameter"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden - insufficient role"
-          },
-          "404": {
-            "description": "Student not found in the caller scope"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get certificates for a student",
-        "tags": [
-          "Students"
-        ]
-      }
-    },
-    "/api/v1/students/{id}/achievements": {
-      "get": {
-        "operationId": "StudentsProfileController_getAchievements",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Achievements returned",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/StudentAchievementResponseDto"
-                      }
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid path or query parameter"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden - insufficient role"
-          },
-          "404": {
-            "description": "Student not found in the caller scope"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get achievements for a student",
-        "tags": [
-          "Students"
-        ]
-      }
-    },
     "/api/v1/students/counseling/sessions": {
       "get": {
         "operationId": "StudentsProfileController_getCounselingSessions",
@@ -3074,6 +2922,194 @@
           }
         ],
         "summary": "Get number of courses a student is enrolled in",
+        "tags": [
+          "Students"
+        ]
+      }
+    },
+    "/api/v1/students/{id}/certificates": {
+      "get": {
+        "operationId": "StudentsRecordsController_getCertificates",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Rows per page (default 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Continuation: meta.nextCursor of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Certificates page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StudentCertificatePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get certificates for a student",
+        "tags": [
+          "Students"
+        ]
+      }
+    },
+    "/api/v1/students/{id}/achievements": {
+      "get": {
+        "operationId": "StudentsRecordsController_getAchievements",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Rows per page (default 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Continuation: meta.nextCursor of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Achievements page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StudentAchievementPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Student not found in the caller scope"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get achievements for a student",
         "tags": [
           "Students"
         ]
@@ -3304,11 +3340,61 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Rows per page (default 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Continuation: meta.nextCursor of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Transcript grade history"
+            "description": "Transcript grade history (one bounded page)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StudentTranscriptPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid path or query parameter"
@@ -85993,219 +86079,6 @@
           "status"
         ]
       },
-      "StudentRecordOwnerResponseDto": {
-        "type": "object",
-        "properties": {
-          "first_name": {
-            "type": "string"
-          },
-          "last_name": {
-            "type": "string"
-          },
-          "admission_number": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "first_name",
-          "last_name",
-          "admission_number"
-        ]
-      },
-      "StudentCertificateResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "tenant_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "student_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "certificate_type": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string",
-            "nullable": true
-          },
-          "issued_date": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "issued_by": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "valid_until": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "certificate_number": {
-            "type": "string",
-            "nullable": true
-          },
-          "certificate_url": {
-            "type": "string",
-            "nullable": true
-          },
-          "verification_code": {
-            "type": "string",
-            "nullable": true
-          },
-          "is_verified": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "metadata": {
-            "type": "object",
-            "additionalProperties": true,
-            "nullable": true
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "students": {
-            "$ref": "#/components/schemas/StudentRecordOwnerResponseDto"
-          }
-        },
-        "required": [
-          "id",
-          "tenant_id",
-          "student_id",
-          "certificate_type",
-          "title",
-          "description",
-          "issued_date",
-          "issued_by",
-          "valid_until",
-          "certificate_number",
-          "certificate_url",
-          "verification_code",
-          "is_verified",
-          "metadata",
-          "created_at",
-          "updated_at",
-          "students"
-        ]
-      },
-      "StudentAchievementResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "tenant_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "student_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "achievement_type": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string",
-            "nullable": true
-          },
-          "achievement_date": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "academic_year_id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "term_id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "awarded_by": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "award_name": {
-            "type": "string",
-            "nullable": true
-          },
-          "competition_level": {
-            "type": "string",
-            "nullable": true
-          },
-          "position": {
-            "type": "string",
-            "nullable": true
-          },
-          "points_earned": {
-            "type": "number",
-            "nullable": true
-          },
-          "certificate_url": {
-            "type": "string",
-            "nullable": true
-          },
-          "is_public": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "students": {
-            "$ref": "#/components/schemas/StudentRecordOwnerResponseDto"
-          }
-        },
-        "required": [
-          "id",
-          "tenant_id",
-          "student_id",
-          "achievement_type",
-          "title",
-          "description",
-          "achievement_date",
-          "academic_year_id",
-          "term_id",
-          "awarded_by",
-          "award_name",
-          "competition_level",
-          "position",
-          "points_earned",
-          "certificate_url",
-          "is_public",
-          "created_at",
-          "updated_at",
-          "students"
-        ]
-      },
       "CounselingSessionStudentRefDto": {
         "type": "object",
         "properties": {
@@ -86413,6 +86286,281 @@
           "reason"
         ]
       },
+      "StudentRecordOwnerResponseDto": {
+        "type": "object",
+        "properties": {
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "admission_number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "first_name",
+          "last_name",
+          "admission_number"
+        ]
+      },
+      "StudentCertificateResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "certificate_type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "issued_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "issued_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "certificate_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "certificate_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "verification_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_verified": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "students": {
+            "$ref": "#/components/schemas/StudentRecordOwnerResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "certificate_type",
+          "title",
+          "description",
+          "issued_date",
+          "issued_by",
+          "valid_until",
+          "certificate_number",
+          "certificate_url",
+          "verification_code",
+          "is_verified",
+          "metadata",
+          "created_at",
+          "updated_at",
+          "students"
+        ]
+      },
+      "StudentRecordPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Size of the whole matching set"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "StudentCertificatePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentCertificateResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/StudentRecordPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "StudentAchievementResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "achievement_type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "achievement_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "term_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "awarded_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "award_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "competition_level": {
+            "type": "string",
+            "nullable": true
+          },
+          "position": {
+            "type": "string",
+            "nullable": true
+          },
+          "points_earned": {
+            "type": "number",
+            "nullable": true
+          },
+          "certificate_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_public": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "students": {
+            "$ref": "#/components/schemas/StudentRecordOwnerResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "achievement_type",
+          "title",
+          "description",
+          "achievement_date",
+          "academic_year_id",
+          "term_id",
+          "awarded_by",
+          "award_name",
+          "competition_level",
+          "position",
+          "points_earned",
+          "certificate_url",
+          "is_public",
+          "created_at",
+          "updated_at",
+          "students"
+        ]
+      },
+      "StudentAchievementPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentAchievementResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/StudentRecordPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
       "BulkImportStudentsDto": {
         "type": "object",
         "properties": {
@@ -86426,6 +86574,25 @@
         },
         "required": [
           "students"
+        ]
+      },
+      "StudentTranscriptPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/StudentRecordPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "ImportStudentRecordDto": {

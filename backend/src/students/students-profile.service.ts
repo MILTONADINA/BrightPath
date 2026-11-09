@@ -8,6 +8,8 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { buildCounselingSessionData } from './students-profile.helpers';
 import { ENROLLED_STATUSES } from './enrollment-status';
 import type { PageWindow } from '../common/dto/page-window.dto';
+import type { StudentRecordPageQueryDto } from './dto/student-record-page-query.dto';
+import { studentByProfileSelect } from './student-by-profile-select';
 import {
   callerStudentScopeWhere,
   enforceParentChildAccess,
@@ -24,12 +26,20 @@ export type { CallerContext } from './students-profile-access.helper';
 export class StudentsProfileService {
   constructor(private prisma: PrismaService) {}
 
-  async getCertificates(studentId: string, tenantId: string) {
-    return getStudentCertificates(this.prisma, studentId, tenantId);
+  async getCertificates(
+    studentId: string,
+    tenantId: string,
+    page?: StudentRecordPageQueryDto,
+  ) {
+    return getStudentCertificates(this.prisma, studentId, tenantId, page);
   }
 
-  async getAchievements(studentId: string, tenantId: string) {
-    return getStudentAchievements(this.prisma, studentId, tenantId);
+  async getAchievements(
+    studentId: string,
+    tenantId: string,
+    page?: StudentRecordPageQueryDto,
+  ) {
+    return getStudentAchievements(this.prisma, studentId, tenantId, page);
   }
 
   getCounselingSessions(
@@ -109,25 +119,7 @@ export class StudentsProfileService {
         tenant_id: tenantId,
         ...callerStudentScopeWhere(caller),
       },
-      include: {
-        student_enrollments: {
-          where: {
-            status: { in: ENROLLED_STATUSES },
-            deleted_at: null,
-            tenant_id: tenantId,
-            class_sections: {
-              is: {
-                tenant_id: tenantId,
-                classes: { is: { tenant_id: tenantId } },
-                grade_levels: { is: { tenant_id: tenantId } },
-              },
-            },
-          },
-          include: {
-            class_sections: { include: { classes: true, grade_levels: true } },
-          },
-        },
-      },
+      select: studentByProfileSelect(tenantId),
     });
     if (
       !(await enforceParentChildAccess(this.prisma, student, tenantId, caller))

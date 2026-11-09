@@ -204,7 +204,11 @@ parser self-tests, and tracked-source mutation proof); gate `[5]` separately
 rejects unbounded Prisma reads, with a documented marker for the cases where
 completeness is required. The workflow implementation and its mutation proof
 are also covered by `scripts/code-quality-subgates.py` and
-`scripts/test_code_quality_subgates.py`.
+`scripts/test_code_quality_subgates.py`. The bounded student record reads
+(certificates, achievements, transcript history) return `{ data, meta }` pages
+whose `meta.hasMore` / `meta.nextCursor` are proven by
+`backend/src/students/students-read-bounds.spec.ts` and
+`backend/src/students/students-transcript.service.spec.ts`.
 
 ### INV-TRUTH-005 — A placeholder MUST NOT become persisted state
 
@@ -691,7 +695,11 @@ totals from a page reports a plausible but false population.
 `apps/portal/src/tests/hooks/usePaymentPlans.test.ts`,
 `apps/portal/src/tests/hooks/useInvoicesContinuation.test.ts`,
 `apps/portal/src/tests/hooks/queries/useRefundsContinuation.test.ts`, and
-`apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`.
+`apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`,
+`backend/src/students/students-read-bounds.spec.ts`,
+`backend/src/students/students-list-projection.spec.ts`,
+`apps/portal/src/tests/lib/students-api.test.ts`, and
+`apps/portal/src/tests/hooks/useStudentServices.test.ts`.
 
 ### INV-TRUTH-023 — Optimistic durable state MUST expose acknowledgement and recovery
 
@@ -2239,7 +2247,8 @@ compile) hold the swept set below; no gate detects an unswept school-owned read
 `backend/src/organization/organization-school-basic.helper.spec.ts`,
 `backend/src/students/students.service.spec.ts` and
 `backend/src/students/students-profile.service.spec.ts` prove the sibling-school
-and cross-tenant 404 plus the in-scope read; the same guards spec and
+and cross-tenant 404 plus the in-scope read; `backend/src/students/students-read-bounds.spec.ts`
+proves the by-profile read is an explicit allowlist (no legacy `students.notes`); the same guards spec and
 `backend/src/guardians/guardians-access-boundary.spec.ts` prove the teaching
 relationship (class teacher, timetable, past year, no enrolment, no staff row,
 per-row coverage, enrolments beyond one page);

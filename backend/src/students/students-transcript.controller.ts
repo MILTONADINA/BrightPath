@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Param,
+  Query,
   UseGuards,
   Request,
   ParseUUIDPipe,
@@ -19,6 +20,9 @@ import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 import { ApiStudentScopeResponses } from '../common/decorators/api-student-scope-responses.decorator';
+import { ApiStudentRecordPage } from './student-records-api.decorator';
+import { StudentRecordPageQueryDto } from './dto/student-record-page-query.dto';
+import { StudentTranscriptPageDto } from './dto/student-record-page-response.dto';
 
 const NO_ORGANIZATION_AUTHORITY = {
   tenantWide: false,
@@ -69,16 +73,20 @@ export class StudentsTranscriptController {
   )
   @ApiOperation({ summary: 'Get grade history for a student transcript' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Transcript grade history' })
-  @ApiStudentScopeResponses()
+  @ApiStudentRecordPage(
+    'Transcript grade history (one bounded page)',
+    StudentTranscriptPageDto,
+  )
   getHistory(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: RoleScopedRequest,
+    @Query() query: StudentRecordPageQueryDto,
   ) {
     return this.service.getHistory(
       id,
       req.user.sub,
       req.organizationScope ?? NO_ORGANIZATION_AUTHORITY,
+      query,
     );
   }
 }

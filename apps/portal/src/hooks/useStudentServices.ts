@@ -2,19 +2,31 @@
  * Student Services Hooks - with authorization
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as studentsApi from '@/lib/api/students';
+import { nextRecordPageParam } from '@/lib/api/students/record-page-model';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 
+// Bounded record pages (INV-TRUTH-022): the caller loads more with fetchNextPage.
 export const useStudentCertificates = (studentId?: string) => {
-  return useQuery({ queryKey: ['student-certificates', studentId], queryFn: async () => studentsApi.fetchStudentCertificates(studentId) });
+  return useInfiniteQuery({
+    queryKey: ['student-certificates', studentId],
+    queryFn: ({ pageParam }) => studentsApi.fetchStudentCertificates(studentId, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextRecordPageParam,
+  });
 };
 
 export const useStudentAchievements = (studentId?: string) => {
-  return useQuery({ queryKey: ['student-achievements', studentId], queryFn: async () => studentsApi.fetchStudentAchievements(studentId) });
+  return useInfiniteQuery({
+    queryKey: ['student-achievements', studentId],
+    queryFn: ({ pageParam }) => studentsApi.fetchStudentAchievements(studentId, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextRecordPageParam,
+  });
 };
 
 export const useCounselingSessions = (studentId?: string, counselorId?: string) => {

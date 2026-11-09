@@ -1,5 +1,6 @@
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
+import { flattenRecordPages, nextRecordPageParam } from "@/lib/api/students/record-page-model";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import DescriptionIcon from "@mui/icons-material/Description";
@@ -90,16 +91,18 @@ export default function StudentDetails() {
     enabled: !!id,
   });
 
-  const documentsQuery = useQuery({
+  const documentsQuery = useInfiniteQuery({
     queryKey: ["student-details-documents", id],
-    queryFn: () => fetchStudentCertificates(id!),
+    queryFn: ({ pageParam }) => fetchStudentCertificates(id!, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextRecordPageParam,
     enabled: !!id,
   });
 
   const student = studentQuery.data;
   const grades = (gradesQuery.data ?? []) as GradeWithFullDetails[];
   const invoices = (invoicesQuery.data ?? []) as StudentInvoice[];
-  const documents = (documentsQuery.data ?? []) as Array<{ id: string; name?: string; title?: string; issued_date?: string }>;
+  const documents = flattenRecordPages(documentsQuery.data) as Array<{ id: string; name?: string; title?: string; issued_date?: string }>;
 
   const fullName = student
     ? [student.first_name, student.middle_name, student.last_name].filter(Boolean).join(" ")
@@ -256,6 +259,11 @@ export default function StudentDetails() {
                       </Box>
                     ))}
                   </Box>
+                  {documentsQuery.hasNextPage && (
+                    <Button variant="outline" disabled={documentsQuery.isFetchingNextPage} onClick={() => void documentsQuery.fetchNextPage()}>
+                      {documentsQuery.isFetchingNextPage ? "Loading…" : "Load more documents"}
+                    </Button>
+                  )}
                 </PanelState>
               </CardContent>
             </Card>

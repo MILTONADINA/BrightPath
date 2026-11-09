@@ -80,3 +80,36 @@ export class CourseMaterialsByCoursesPageDto {
   @ApiProperty({ type: () => CourseMaterialsPageMetaDto })
   meta!: CourseMaterialsPageMetaDto;
 }
+
+/** Query for GET /academic/materials (keyset page for one class). */
+export class CourseMaterialsByClassQueryDto {
+  @ApiPropertyOptional({ description: 'Class section UUID', maxLength: 64 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  classId?: string;
+
+  @ApiPropertyOptional({ default: 100, minimum: 1, maximum: 100 })
+  @IsOptional()
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number = 100;
+
+  @ApiPropertyOptional({
+    description: 'Opaque cursor from the previous page meta.nextCursor',
+    maxLength: 2048,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  after?: string;
+}
+
+export class CourseMaterialsByClassPageDto {
+  @ApiProperty({ type: () => [CourseMaterialRowDto] })
+  data!: CourseMaterialRowDto[];
+  @ApiProperty({ type: () => CourseMaterialsPageMetaDto })
+  meta!: CourseMaterialsPageMetaDto;
+}

@@ -11,7 +11,6 @@ import {
   ApiOperation,
   ApiResponse,
   ApiOkResponse,
-  ApiQuery,
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
@@ -26,6 +25,8 @@ import {
   ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
 } from './academic-course-material-policy.roles';
 import {
+  CourseMaterialsByClassPageDto,
+  CourseMaterialsByClassQueryDto,
   CourseMaterialsByCoursesPageDto,
   CourseMaterialsByCoursesQueryDto,
 } from './dto/course-materials-by-courses.dto';
@@ -53,16 +54,21 @@ export class CourseMaterialsController {
   @Get()
   @Roles(...ACADEMIC_COURSE_MATERIAL_READ_ROLES)
   @ApiOperation({ summary: 'List course materials for a class section' })
-  @ApiQuery({ name: 'classId', description: 'Class section UUID' })
-  @ApiResponse({ status: 200, description: 'List of course materials' })
-  @ApiResponse({ status: 400, description: 'Invalid class id' })
+  @ApiOkResponse({ type: CourseMaterialsByClassPageDto })
+  @ApiResponse({ status: 400, description: 'Invalid class id or cursor' })
   async byClass(
     @Request() req: AuthenticatedRequest,
-    @Query('classId') classId?: string,
-  ) {
+    @Query() query: CourseMaterialsByClassQueryDto = {},
+  ): Promise<CourseMaterialsByClassPageDto> {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const id = (classId ?? '').trim();
-    if (id.length === 0) return [];
+    const id = (query.classId ?? '').trim();
+    if (id.length === 0) {
+      const limit = query.limit ?? 100;
+      return {
+        data: [],
+        meta: { total: 0, limit, hasMore: false, nextCursor: null },
+      };
+    }
     if (!UUID_RE.test(id)) {
       throw new BadRequestException('classId must be a valid UUID');
     }
@@ -76,6 +82,8 @@ export class CourseMaterialsController {
       userRoles: req.userRoles ?? [],
       classId: id,
       staffCapabilityRoles: ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
+      limit: query.limit ?? 100,
+      after: query.after,
     });
   }
 

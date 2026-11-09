@@ -514,9 +514,11 @@ describe('Students API', () => {
 
   describe('fetchStudentMaterials', () => {
     it('should fetch learning materials by classId', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'm1', title: 'Math' }] } as never);
+      mockGet.mockResolvedValue({
+        data: { data: [{ id: 'm1', title: 'Math' }], meta: { total: 1, limit: 100, hasMore: false, nextCursor: null } },
+      } as never);
       const result = await fetchStudentMaterials('c1');
-      expect(mockGet).toHaveBeenCalledWith('/academic/materials', { params: { classId: 'c1' } });
+      expect(mockGet).toHaveBeenCalledWith('/academic/materials', { params: { classId: 'c1', limit: 100 } });
       expect(result).toEqual([{ id: 'm1', title: 'Math' }]);
     });
   });
@@ -813,9 +815,11 @@ describe('Students API', () => {
 
   describe('fetchStudentLearningMaterials', () => {
     it('should fetch learning materials for class', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'lm1' }] } as never);
+      mockGet.mockResolvedValue({
+        data: { data: [{ id: 'lm1' }], meta: { total: 1, limit: 100, hasMore: false, nextCursor: null } },
+      } as never);
       const result = await fetchStudentLearningMaterials('c1');
-      expect(mockGet).toHaveBeenCalledWith('/lms/materials/detailed', { params: { classId: 'c1' } });
+      expect(mockGet).toHaveBeenCalledWith('/lms/materials/detailed', { params: { classId: 'c1', limit: 100 } });
       expect(result).toEqual([{ id: 'lm1' }]);
     });
   });

@@ -66,10 +66,10 @@ describe('LmsMaterialsQueryService', () => {
         userRoles: ['teacher'],
       });
 
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
       // default fallbacks applied (visibility null → the safe DB default)
-      expect(result[0].material_type).toBe('document');
-      expect(result[0].visibility).toBe('students_only');
+      expect(result.data[0].material_type).toBe('document');
+      expect(result.data[0].visibility).toBe('students_only');
       const where = prisma.course_materials.findMany.mock.calls[0][0].where;
       expect(where).toEqual({
         tenant_id: 't1',
@@ -110,8 +110,8 @@ describe('LmsMaterialsQueryService', () => {
         tenant_id: 't1',
         AND: [{ OR: [{}] }],
       });
-      expect(result).toHaveLength(1);
-      expect(result[0]).toMatchObject({
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0]).toMatchObject({
         id: 'school-admin-private',
         visibility: 'private',
       });
@@ -197,7 +197,14 @@ describe('LmsMaterialsQueryService', () => {
         userId: 'u1',
         userRoles: ['student'],
       });
-      expect(result).toEqual([]);
+      expect(result).toEqual({
+        data: [],
+        meta: expect.objectContaining({
+          limit: 100,
+          hasMore: false,
+          nextCursor: null,
+        }),
+      });
       expect(prisma.course_materials.findMany).not.toHaveBeenCalled();
     });
 
@@ -208,7 +215,14 @@ describe('LmsMaterialsQueryService', () => {
         userId: 'u1',
         userRoles: ['student'],
       });
-      expect(result).toEqual([]);
+      expect(result).toEqual({
+        data: [],
+        meta: expect.objectContaining({
+          limit: 100,
+          hasMore: false,
+          nextCursor: null,
+        }),
+      });
     });
 
     it('returns [] when userId is missing', async () => {
@@ -217,7 +231,14 @@ describe('LmsMaterialsQueryService', () => {
         userId: undefined,
         userRoles: ['student'],
       });
-      expect(result).toEqual([]);
+      expect(result).toEqual({
+        data: [],
+        meta: expect.objectContaining({
+          limit: 100,
+          hasMore: false,
+          nextCursor: null,
+        }),
+      });
       expect(prisma.students.findFirst).not.toHaveBeenCalled();
     });
 
@@ -251,7 +272,14 @@ describe('LmsMaterialsQueryService', () => {
         userRoles: ['student'],
         classId: 'class-x',
       });
-      expect(result).toEqual([]);
+      expect(result).toEqual({
+        data: [],
+        meta: expect.objectContaining({
+          limit: 100,
+          hasMore: false,
+          nextCursor: null,
+        }),
+      });
       expect(prisma.course_materials.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
@@ -322,8 +350,8 @@ describe('LmsMaterialsQueryService', () => {
         userRoles: ['student'],
       });
 
-      expect(result).not.toHaveLength(0);
-      expect(result[0].id).toBe('course-material-tag');
+      expect(result.data).not.toHaveLength(0);
+      expect(result.data[0].id).toBe('course-material-tag');
       const where = prisma.course_materials.findMany.mock.calls[0][0].where;
       expect(where.AND[0].OR).toContainEqual({
         AND: [
@@ -400,7 +428,14 @@ describe('LmsMaterialsQueryService', () => {
         userRoles: ['student'],
         classId: 'class-x',
       });
-      expect(result).toEqual([]);
+      expect(result).toEqual({
+        data: [],
+        meta: expect.objectContaining({
+          limit: 100,
+          hasMore: false,
+          nextCursor: null,
+        }),
+      });
       expect(prisma.course_materials.findMany).toHaveBeenCalledTimes(1);
     });
   });
@@ -478,7 +513,11 @@ describe('LmsMaterialsQueryService', () => {
       });
       const findArgs = prisma.course_materials.findMany.mock.calls[0][0];
       expect(findArgs.take).toBe(101);
-      expect(findArgs.orderBy).toEqual([{ course_id: 'asc' }, { id: 'asc' }]);
+      expect(findArgs.orderBy).toEqual([
+        { course_id: 'asc' },
+        { display_order: 'asc' },
+        { id: 'asc' },
+      ]);
       expect(prisma.course_materials.count.mock.calls[0][0].where).toEqual(
         findArgs.where,
       );
@@ -535,7 +574,7 @@ describe('LmsMaterialsQueryService', () => {
       userId: 'u1',
       userRoles: ['principal'],
     });
-    expect(result[0].material_type).toBe('video');
-    expect(result[0].display_order).toBe(3);
+    expect(result.data[0].material_type).toBe('video');
+    expect(result.data[0].display_order).toBe(3);
   });
 });

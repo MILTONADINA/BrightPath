@@ -3,16 +3,17 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
-  ApiQuery,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { LmsMaterialsQueryService } from './lms-materials-query.service';
 import {
-  LmsMaterialsQueryService,
-  CourseMaterialWithDetails,
-} from './lms-materials-query.service';
+  LmsMaterialsDetailedPageDto,
+  LmsMaterialsDetailedQueryDto,
+} from './dto/lms-materials-detailed.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 
@@ -33,7 +34,8 @@ export class LmsController {
    * Students/parents only receive published material (visibility in
    * 'students_only'|'public', never 'private' drafts) and only for the
    * classes they are actually enrolled in. The optional `classId` query
-   * filters the result for either view.
+   * filters the result for either view. Keyset page envelope
+   * `{ data, meta:{total,limit,hasMore,nextCursor} }`, max 100 per page.
    */
   @Get('materials/detailed')
   @Roles(
@@ -44,11 +46,11 @@ export class LmsController {
     UserRole.STUDENT,
   )
   @ApiOperation({ summary: 'Get course materials with details' })
-  @ApiQuery({ name: 'classId', required: false })
+  @ApiOkResponse({ type: LmsMaterialsDetailedPageDto })
   async getMaterialsDetailed(
     @Req() req: AuthenticatedRequest,
-    @Query('classId') classId?: string,
-  ): Promise<CourseMaterialWithDetails[]> {
+    @Query() query: LmsMaterialsDetailedQueryDto = {},
+  ): Promise<LmsMaterialsDetailedPageDto> {
     const tenantId = requireTenantId(req.tenantId);
 
     try {
@@ -56,7 +58,9 @@ export class LmsController {
         tenantId,
         userId: requireActorId(req.user?.sub),
         userRoles: req.userRoles ?? [],
-        classId,
+        classId: query.classId,
+        limit: query.limit ?? 100,
+        after: query.after,
       });
     } catch (error) {
       // Log, then RETHROW. This used to `return []`, which turned every query

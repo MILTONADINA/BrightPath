@@ -3,7 +3,10 @@ import { BadRequestException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { CourseMaterialsController } from './course-materials.controller';
-import { CourseMaterialsByCoursesQueryDto } from './dto/course-materials-by-courses.dto';
+import {
+  CourseMaterialsByClassQueryDto,
+  CourseMaterialsByCoursesQueryDto,
+} from './dto/course-materials-by-courses.dto';
 import { LmsMaterialsQueryService } from '../lms/lms-materials-query.service';
 import { UserRole } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -107,13 +110,19 @@ describe('CourseMaterialsController', () => {
 
   describe('byClass', () => {
     it('returns [] when no classId supplied', async () => {
-      expect(await controller.byClass(req, '')).toEqual([]);
+      expect(await controller.byClass(req, { classId: '' })).toEqual({
+        data: [],
+        meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+      });
       expect(mockQuery.listRawForClass).not.toHaveBeenCalled();
     });
 
     it('delegates to the gated query service with caller identity + roles', async () => {
-      mockQuery.listRawForClass.mockResolvedValue([{ id: 'm-1' }]);
-      await controller.byClass(req, id1);
+      mockQuery.listRawForClass.mockResolvedValue({
+        data: [{ id: 'm-1' }],
+        meta: { total: 1, limit: 25, hasMore: false, nextCursor: null },
+      });
+      await controller.byClass(req, { classId: id1, limit: 25, after: 'c-1' });
       expect(mockQuery.listRawForClass).toHaveBeenCalledWith({
         tenantId: 't-1',
         userId: 'u-1',
@@ -125,13 +134,28 @@ describe('CourseMaterialsController', () => {
           UserRole.HOD,
         ],
         classId: id1,
+        limit: 25,
+        after: 'c-1',
       });
     });
 
-    it('rejects a non-uuid classId', async () => {
-      await expect(controller.byClass(req, 'not-a-uuid')).rejects.toThrow(
-        BadRequestException,
+    it('defaults to a 100-row page and rejects limit > 100 in the DTO', async () => {
+      mockQuery.listRawForClass.mockResolvedValue({ data: [], meta: {} });
+      await controller.byClass(req, { classId: id1 });
+      expect(mockQuery.listRawForClass).toHaveBeenCalledWith(
+        expect.objectContaining({ limit: 100, after: undefined }),
       );
+      const dto = plainToInstance(CourseMaterialsByClassQueryDto, {
+        classId: id1,
+        limit: '101',
+      });
+      expect((await validate(dto)).map((e) => e.property)).toContain('limit');
+    });
+
+    it('rejects a non-uuid classId', async () => {
+      await expect(
+        controller.byClass(req, { classId: 'not-a-uuid' }),
+      ).rejects.toThrow(BadRequestException);
       expect(mockQuery.listRawForClass).not.toHaveBeenCalled();
     });
   });

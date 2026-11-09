@@ -84,9 +84,14 @@ const fixture = (teaches: boolean) =>
       {
         id: SEC_S1,
         tenant_id: A,
+        academic_years: CURRENT_YEAR,
+        // The teacher is the class teacher of the section the write names.
+        class_teacher_id: teaches ? STAFF_T : null,
+        timetable_entries: [],
         classes: { tenant_id: A, organization_id: 'school-1' },
       },
     ]),
+    timetable_entries: table([]),
   });
 
 const school1 = { tenantWide: false, organizationIds: ['school-1'] };

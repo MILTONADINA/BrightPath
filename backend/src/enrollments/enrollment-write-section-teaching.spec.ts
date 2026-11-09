@@ -78,6 +78,7 @@ const fixture = () =>
       {
         id: SEC_TAUGHT,
         tenant_id: A,
+        academic_years: CURRENT_YEAR,
         class_teacher_id: STAFF_T,
         timetable_entries: [],
         classes: { tenant_id: A, organization_id: 'school-1' },
@@ -85,11 +86,14 @@ const fixture = () =>
       {
         id: SEC_OTHER,
         tenant_id: A,
+        academic_years: CURRENT_YEAR,
         class_teacher_id: OTHER_STAFF,
         timetable_entries: [],
         classes: { tenant_id: A, organization_id: 'school-1' },
       },
     ]),
+    // No timetable assignment for the teacher in either section.
+    timetable_entries: table([]),
   });
 
 const school1 = { tenantWide: false, organizationIds: ['school-1'] };

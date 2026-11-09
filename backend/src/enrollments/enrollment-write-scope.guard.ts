@@ -14,6 +14,7 @@ import { requireRequestTenantId } from '../common/guards/request-user-id';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   holdsTeacherBoundRow,
+  sectionsTeachingRelationshipHolds,
   teachingRelationshipHolds,
 } from './enrollment-write-teaching.helper';
 
@@ -179,13 +180,31 @@ export class EnrollmentWriteScopeGuard implements CanActivate {
   ) {
     const wanted = [...new Set(ids)];
     if (wanted.length === 0) return true;
-    const found = await this.prisma.class_sections.count({
-      where: {
-        id: { in: wanted },
-        tenant_id: tenantId,
-        ...classSectionOrganizationWhere(tenantId, requestSchoolScope(req)),
+    const where = {
+      id: { in: wanted },
+      tenant_id: tenantId,
+      ...classSectionOrganizationWhere(tenantId, requestSchoolScope(req)),
+    };
+    if (!holdsTeacherBoundRow(req)) {
+      const found = await this.prisma.class_sections.count({ where });
+      return found === wanted.length;
+    }
+    const sections = await this.prisma.class_sections.findMany({
+      where,
+      take: wanted.length,
+      select: {
+        id: true,
+        classes: { select: { tenant_id: true, organization_id: true } },
       },
     });
-    return found === wanted.length;
+    return (
+      sections.length === wanted.length &&
+      (await sectionsTeachingRelationshipHolds(
+        this.prisma,
+        req,
+        tenantId,
+        sections,
+      ))
+    );
   }
 }

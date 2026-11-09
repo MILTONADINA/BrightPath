@@ -27,6 +27,7 @@ import {
 import { Request } from 'express';
 import { CourseMaterialsService } from './course-materials.service';
 import { AcademicCreateCourseMaterialDto } from './dto/course-material.dto';
+import { AcademicCourseMaterialUploadDto } from './dto/course-material-upload.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -47,7 +48,10 @@ import type { MaterialUploadFile } from '../lms/lms-material-upload.helper';
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('course-materials')
 @UseGuards(SupabaseGuard, RolesGuard)
-@ApiExtraModels(AcademicCreateCourseMaterialDto)
+@ApiExtraModels(
+  AcademicCreateCourseMaterialDto,
+  AcademicCourseMaterialUploadDto,
+)
 export class CourseMaterialsWriteController {
   constructor(private readonly service: CourseMaterialsService) {}
 
@@ -57,22 +61,7 @@ export class CourseMaterialsWriteController {
   @ApiConsumes('multipart/form-data', 'application/json')
   @ApiOperation({ summary: 'Create a course material record' })
   @ApiBody({
-    schema: {
-      allOf: [
-        { $ref: getSchemaPath(AcademicCreateCourseMaterialDto) },
-        {
-          type: 'object',
-          properties: {
-            file: {
-              type: 'string',
-              format: 'binary',
-              description:
-                'Optional. The server stores it and mints the Storage key.',
-            },
-          },
-        },
-      ],
-    },
+    schema: { $ref: getSchemaPath(AcademicCourseMaterialUploadDto) },
   })
   @ApiResponse({ status: 201, description: 'Course material created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })

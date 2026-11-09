@@ -1562,7 +1562,17 @@ class AuthApi {
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'bff-session',
+            'keyName': '__Host-bp_session',
+            'where': '',
+          },
+        ],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
@@ -1603,7 +1613,17 @@ class AuthApi {
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'bff-session',
+            'keyName': '__Host-bp_session',
+            'where': '',
+          },
+        ],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
@@ -1675,7 +1695,17 @@ class AuthApi {
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'bff-session',
+            'keyName': '__Host-bp_session',
+            'where': '',
+          },
+        ],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 

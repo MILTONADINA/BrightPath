@@ -20,7 +20,7 @@ export function encodeCreatedAtCursor(row: CursorRow): string {
   );
 }
 
-function encodeFirstUnseenCursor(row: CursorRow): string {
+function encodeFirstUnseenCursor(row: { id: string }): string {
   return Buffer.from(
     JSON.stringify({ version: 3, id: row.id, position: 'at' }),
   ).toString('base64url');
@@ -82,7 +82,7 @@ export function createdAtCursorArgs(cursor: CreatedAtCursor | null): {
     : {};
 }
 
-export function toCursorPage<T extends CursorRow>(
+export function toCursorPage<T extends { id: string }>(
   rows: T[],
   limit: number,
   total: number,

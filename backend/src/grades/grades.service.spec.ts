@@ -225,6 +225,7 @@ describe('GradesService', () => {
       updateManyAndReturn: jest.fn(),
       updateMany: jest.fn(),
       deleteMany: jest.fn(),
+      count: jest.fn(),
     },
     class_subjects: {
       // default: the importing teacher IS assigned to the class+subject
@@ -2870,10 +2871,14 @@ describe('GradesService', () => {
       (mockPrismaService.assessments as any).findMany = jest
         .fn()
         .mockResolvedValue(mockAssessments);
+      (mockPrismaService.assessments as any).count = jest
+        .fn()
+        .mockResolvedValue(2);
 
       const result = await service.findAllAssessments('tenant-1');
 
-      expect(result).toHaveLength(2);
+      expect(result.data).toHaveLength(2);
+      expect(result.meta).toMatchObject({ total: 2, hasMore: false });
     });
 
     it('should apply filters', async () => {
@@ -3626,7 +3631,7 @@ describe('GradesService', () => {
 
       const result = await service.getAssessmentGrades('a1', 'tenant-1');
 
-      expect(result).toEqual(mockGrades);
+      expect(result.data).toEqual(mockGrades);
     });
   });
 
@@ -4790,8 +4795,8 @@ describe('GradesService', () => {
 
       const result = await service.getAssessmentGrades('a1', 'tenant-1');
 
-      expect(result).toHaveLength(1);
-      expect(result[0].students.first_name).toBe('John');
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0].students.first_name).toBe('John');
     });
   });
 

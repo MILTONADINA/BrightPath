@@ -67,7 +67,10 @@ describe('GradesAssessmentsController', () => {
   describe('findAll', () => {
     it('should list assessments with filters', async () => {
       mockGradesService.findAllAssessments.mockResolvedValue([]);
-      await controller.findAll('term1', 'c1', 'sub1', req);
+      await controller.findAll(
+        { termId: 'term1', classId: 'c1', subjectId: 'sub1' },
+        req,
+      );
       expect(mockGradesService.findAllAssessments).toHaveBeenCalledWith(
         't1',
         {
@@ -76,6 +79,7 @@ describe('GradesAssessmentsController', () => {
           subjectId: 'sub1',
         },
         { userId: 'u1', roles: ['teacher'] },
+        { limit: undefined, after: undefined },
       );
     });
   });

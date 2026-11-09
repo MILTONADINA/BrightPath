@@ -13,6 +13,7 @@ describe('GradesEnrollmentsService', () => {
     student_course_enrollments: {
       findMany: jest.Mock;
       findFirst: jest.Mock;
+      count: jest.Mock;
       create: jest.Mock;
       update: jest.Mock;
     };
@@ -34,6 +35,7 @@ describe('GradesEnrollmentsService', () => {
       student_course_enrollments: {
         findMany: jest.fn().mockResolvedValue([]),
         findFirst: jest.fn().mockResolvedValue(null),
+        count: jest.fn().mockResolvedValue(0),
         create: jest.fn(),
         update: jest.fn(),
       },
@@ -71,7 +73,7 @@ describe('GradesEnrollmentsService', () => {
     expect(prisma.student_course_enrollments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { tenant_id: T, student_id: 'stu-1', semester_id: 'sem-1' },
-        take: 1000,
+        take: 101,
       }),
     );
   });
@@ -97,7 +99,8 @@ describe('GradesEnrollmentsService', () => {
         courses: null,
       },
     ]);
-    const res = await service.listEnrollments(U, 'stu-1');
+    const page = await service.listEnrollments(U, 'stu-1');
+    const res = page.data;
     expect(res[0]).toEqual({
       id: 'e1',
       student_id: 'stu-1',
@@ -144,7 +147,7 @@ describe('GradesEnrollmentsService', () => {
 
     await expect(
       service.listEnrollments(U, 'stu-1', undefined, ['director_of_studies']),
-    ).resolves.toEqual([]);
+    ).resolves.toMatchObject({ data: [] });
     expect(prisma.student_course_enrollments.findMany).toHaveBeenCalled();
   });
 

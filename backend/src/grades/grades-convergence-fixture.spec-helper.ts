@@ -107,6 +107,8 @@ export function makeDb(seed: Seed, hooks: Hooks = {}) {
         const hits = pick(name, args.where);
         return args.take === undefined ? hits : hits.slice(0, args.take);
       }),
+    count: (args: { where?: Where } = {}) =>
+      settled(() => pick(name, args.where).length),
     updateMany: (args: { where?: Where; data: Row }) =>
       settled(() => {
         const hits = pick(name, args.where);

@@ -39,7 +39,8 @@ describe('grades-enrollments.service.ts:49 missing tenant returns an empty list'
       'u1',
       's1',
     );
-    expect(out).toHaveLength(1);
+    expect(out.data).toHaveLength(1);
+    expect(out.meta.total).toBe(1);
   });
 });
 

@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStudentEnrollments, useStudentGPA, useTranscriptRequests } from "@/hooks/useCourseCredits";
 import type { TranscriptRequest } from "@/hooks/useCourseCredits";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 
 import Box from "@mui/material/Box";
@@ -26,7 +27,7 @@ interface GPARecord { id: string; gpa_type?: string; gpa?: number; credits_earne
 
 export default function CourseCreditsPage() {
   const { user, error: authError } = useAuth(); // Renamed error to authError to avoid conflict
-  const { data: enrollments, isLoading: enrLoading, error: enrError } = useStudentEnrollments(user?.id);
+  const { data: enrollments, isLoading: enrLoading, error: enrError, hasNextPage: enrHasNext, isFetchingNextPage: enrFetchingNext, fetchNextPage: enrFetchNext, total: enrTotal, complete: enrComplete } = useStudentEnrollments(user?.id);
   const { data: gpaRecords, isLoading: gpaLoading, error: gpaError } = useStudentGPA(user?.id);
   const { data: transcripts, isLoading: transcriptLoading, error: transcriptError } = useTranscriptRequests(user?.id);
 
@@ -73,7 +74,7 @@ export default function CourseCreditsPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Credits Earned</CardTitle>
             <GradeIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{totalCredits}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{enrComplete === false ? '—' : totalCredits}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -96,13 +97,13 @@ export default function CourseCreditsPage() {
 
         <TabsContent value="enrollments">
           <Card>
-            <CardHeader><CardTitle>Course Enrollments</CardTitle><CardDescription>{typedEnrollments.length} courses</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Course Enrollments</CardTitle><CardDescription>{enrTotal ?? typedEnrollments.length} courses</CardDescription></CardHeader>
             <CardContent>
               {typedEnrollments.length > 0 ? (
                 <Table>
                   <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Course</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits</TableHead><TableHead sx={{ textAlign: 'center' }}>Grade</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
-                    {typedEnrollments.slice(0, 15).map((e) => (
+                    {typedEnrollments.map((e) => (
                       <TableRow key={e.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{e.course?.code || "-"}</TableCell>
                         <TableCell>{e.course?.name || "-"}</TableCell>
@@ -119,6 +120,11 @@ export default function CourseCreditsPage() {
                   title="No enrollments"
                   description="Student is not enrolled in any courses."
                 />
+              )}
+              {enrHasNext && (
+                <Button variant="outline" sx={{ mt: 2 }} disabled={enrFetchingNext} onClick={() => void enrFetchNext()}>
+                  Load more
+                </Button>
               )}
             </CardContent>
           </Card>

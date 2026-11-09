@@ -29,6 +29,7 @@ import { PlatformInvoicesQueryDto } from './dto/platform-invoices-query.dto';
 import { requireActorId } from '../common/require-actor-id';
 import { CursorListQueryDto } from '../common/dto/cursor-list-query.dto';
 import { PaymentPageQueryDto } from './dto/payment-page-query.dto';
+import { ApiCursorPage } from './dto/finance-cursor-pages.dto';
 const BILLING_ROLES = [
   UserRole.ADMIN,
   UserRole.OWNER,
@@ -54,14 +55,14 @@ export class FinanceSubscriptionsController {
   }
   @Get('subscription-invoices')
   @Roles(...BILLING_ROLES)
-  @ApiOperation({ summary: "Current tenant's invoices (cursor page)" })
+  @ApiCursorPage("Current tenant's invoices (cursor page)", 'invoice')
   invoices(@Req() req: Request, @Query() query: CursorListQueryDto) {
     return this.subs.invoicePage(this.sub(req), query);
   }
 
   @Get('subscription-invoices/all')
   @Roles(...BILLING_ROLES)
-  @ApiOperation({ summary: 'All subscription invoices (cursor page)' })
+  @ApiCursorPage('All subscription invoices (cursor page)', 'invoice')
   allInvoices(@Req() req: Request, @Query() query: CursorListQueryDto) {
     return this.subs.invoicePage(this.sub(req), query);
   }
@@ -99,7 +100,7 @@ export class FinanceSubscriptionsController {
 
   @Get('subscription-payments')
   @Roles(...BILLING_ROLES)
-  @ApiOperation({ summary: 'Subscription payments (cursor page)' })
+  @ApiCursorPage('Subscription payments (cursor page)', 'payment')
   payments(@Req() req: Request, @Query() query: PaymentPageQueryDto) {
     return this.subs.paymentPage(this.sub(req), query);
   }

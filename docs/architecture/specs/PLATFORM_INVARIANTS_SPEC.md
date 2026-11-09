@@ -688,6 +688,7 @@ totals from a page reports a plausible but false population.
 `backend/src/finance/refunds-query-pagination.spec.ts`,
 `backend/src/finance/finance-fee-reminders.service.spec.ts`,
 `backend/src/finance/finance-growing-list-pagination.spec.ts`,
+`backend/src/finance/finance-cursor-pages.dto.spec.ts`,
 `apps/portal/src/tests/pages/platform/SupportTicketsDashboard.test.tsx`,
 `apps/portal/src/tests/hooks/usePaymentPlans.test.ts`,
 `apps/portal/src/tests/hooks/useInvoicesContinuation.test.ts`,

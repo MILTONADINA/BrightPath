@@ -34,6 +34,7 @@ import { requireTenantWideBillingAuthority } from './billing-tenant-wide.guard';
 import { FeeReminderRulesPageResponseDto } from './dto/finance-paged-response.dto';
 import { requireActorId } from '../common/require-actor-id';
 import { FeeReminderLogsQueryDto } from './dto/fee-reminder-logs-query.dto';
+import { ApiCursorPage } from './dto/finance-cursor-pages.dto';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -109,7 +110,7 @@ export class FinanceFeeRemindersController {
 
   @Get('logs')
   @Roles(...FIN_ROLES)
-  @ApiOperation({ summary: 'Fee reminder send logs (one cursor page)' })
+  @ApiCursorPage('Fee reminder send logs (one cursor page)', 'reminderLog')
   listLogs(
     @Req() req: RoleScopedRequest,
     @Query() query: FeeReminderLogsQueryDto,

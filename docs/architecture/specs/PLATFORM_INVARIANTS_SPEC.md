@@ -1695,7 +1695,10 @@ Edge reminder dispatch role-row pairing is covered by
 role replacement are school-scoped and covered by
 `backend/src/users/user-role-set-profile-scope.spec.ts`. Repository-wide
 
-`supabase/functions/send-payment-reminder/role-gate_test.ts`. Student class
+`supabase/functions/send-payment-reminder/role-gate_test.ts`. The audit search
+(GET /audit-logs) maps the caller's organization ids to schools.id before it
+filters audit_logs.school_id, so a school administrator sees their own school's
+rows, in `backend/src/audit/audit-search-school-id-space.spec.ts`. Student class
 placement (PATCH `/students/:id/class` and the initial enrolment on POST
 `/students`) refuses a student outside the caller's schools and a class or
 section outside the student's school in
@@ -3901,6 +3904,28 @@ through the independent OpenAPI freshness gate. Nullable-string source coverage
 is checked by `backend/src/openapi-nullable-string-contract.spec.ts`; actual
 nullable scalar export and preservation are checked by
 `backend/src/openapi-nullable-response-export.spec.ts`.
+
+### INV-CONTRACT-043 — A client-callable write MUST publish the schema of the row it echoes
+
+**Applies to:** backend client-callable write endpoints whose success response
+echoes a persisted row (for example POST /audit-logs)
+
+**Normative:** A successful response that returns the row a client-callable
+write persisted MUST name a concrete OpenAPI schema matching the emitted row.
+A description-only success response MUST NOT leave a generated client without a
+type for the record it just created.
+
+**Falsified by:** a POST whose 201 response declares only a description while
+the handler returns the Prisma row it stored.
+
+**Why:** POST /audit-logs returned the raw audit_logs row with no published
+schema, so the generated TypeScript and Dart clients could not type the record
+they receive.
+
+**Enforced by:** gate `[56]`, `scripts/check-openapi-response-schemas.mjs`,
+enumerates every non-204 2xx response and fails a description-only success
+response outside its shrink-only debt set; the POST /audit-logs decorator is
+pinned by `backend/src/audit/audit-post-response-schema.spec.ts`.
 
 ### INV-CONTRACT-024 — A financial relation must remain one coherent authoritative cohort
 
@@ -6205,7 +6230,15 @@ session open and retryable). The subscription-plan delete writes its audit row o
 the same transaction as the delete and fails closed when that row cannot be
 written, as proved by `backend/src/finance/finance-adjudication-writes.spec.ts`
 and `backend/src/finance/finance-platform-writes.service.spec.ts`; and the enrolment CREATE audit names the authenticated actor rather than `system`
-(`backend/src/enrollments/enrollment-create-audit.spec.ts`).
+(`backend/src/enrollments/enrollment-create-audit.spec.ts`). Also: The READ access-audit path is covered by
+`backend/src/audit/audit-read-persist-swallow.spec.ts` (a failed insert rejects,
+so decrypted PHI is not released without its access row), the R70 contract in
+`backend/src/audit/audit.service.spec.ts` (warn-only for best-effort mutations;
+READ and money failures reject), the money-event path by
+`backend/src/audit/audit-money-log-dead-catch.spec.ts` (a failed money audit is
+reported at error level and surfaces through `logAwait`), and the enrolment
+CREATE actor by `backend/src/enrollments/enrollment-create-audit-actor.spec.ts`
+(the audit actor is a uuid or null, never the literal `system`).
 
 ### INV-SEC-011 — Equivalent sensitive authorization mutations MUST share step-up
 

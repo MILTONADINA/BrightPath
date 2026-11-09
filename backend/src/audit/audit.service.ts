@@ -10,6 +10,7 @@ import {
   type ImportOutcomeParams,
 } from './import-audit-write.helper';
 import type { AuditLogParams, AuditWriteOptions } from './audit-log.types';
+import { MONEY_AUDIT_RESOURCE_TYPES } from './audit-money.constants';
 
 export type { AuditLogParams, AuditWriteOptions } from './audit-log.types';
 
@@ -22,6 +23,8 @@ export class AuditService {
   /**
    * Fire-and-forget audit persist for mutation actions (the mutation's own row
    * is the primary evidence, so a dropped audit row is tolerable). NEVER blocks.
+   * A money-resource or READ failure rejects inside logAwait; the .catch below
+   * is then the only error-level signal, so such callers must use logAwait.
    */
   log(params: AuditLogParams): void {
     this.logAwait(params).catch((err: Error) =>
@@ -33,10 +36,11 @@ export class AuditService {
    * Awaitable audit persist — use for actions that MUST leave a durable record
    * (a READ of sensitive PII has NO mutation row as secondary evidence, and on
    * Vercel serverless a post-response fire-and-forget write is dropped when the
-   * instance freezes). Awaits the create; swallows DB failures so auditing never
-   * breaks the request. The one exception is a READ with no tenant: that
-   * audit cannot be written at all, so it THROWS and the caller must not
-   * release the PII it was about to return.
+   * instance freezes). Other failures are warn-logged and swallowed so auditing
+   * never breaks the request. A READ (INV-SEC-010: no decrypted PHI released
+   * without its access row) or a money-resource event (MONEY_AUDIT_RESOURCE_TYPES)
+   * whose audit cannot be persisted THROWS, so the caller fails before it
+   * releases the data or reports the money movement as audited.
    */
   async logAwait(
     params: AuditLogParams,
@@ -48,13 +52,16 @@ export class AuditService {
     const strict = opts.failClosed === true || opts.tx !== undefined;
     const writer: Pick<Prisma.TransactionClient, 'audit_logs'> =
       opts.tx ?? this.prisma;
+    const mustSurface =
+      params.action === 'READ' ||
+      MONEY_AUDIT_RESOURCE_TYPES.includes(params.resourceType);
     // Runtime guard: the column is NOT NULL, so a tenant-less row can only be
     // rejected by the DB. Refuse it loudly instead of coercing or dropping.
     if (!params.tenantId) {
       this.logger.error(
         `Audit log refused: no tenant (${params.action} ${params.resourceType})`,
       );
-      if (params.action === 'READ') {
+      if (mustSurface) {
         throw new InternalServerErrorException(
           'Access audit could not be recorded',
         );
@@ -93,6 +100,7 @@ export class AuditService {
         },
       });
     } catch (err) {
+      if (mustSurface) throw err;
       if (strict) {
         this.logger.error(`Audit log not persisted: ${(err as Error).message}`);
         throw new InternalServerErrorException(

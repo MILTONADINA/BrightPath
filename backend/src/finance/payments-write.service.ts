@@ -64,7 +64,7 @@ export class PaymentsWriteService {
     const payment = outcome.payment;
 
     if (outcome.created) {
-      this.auditService.log({
+      await this.auditService.logAwait({
         tenantId,
         userId,
         action: 'CREATE',
@@ -109,7 +109,7 @@ export class PaymentsWriteService {
     // row for money movement that never persisted. Only the committed, actually-
     // reconciled path (reconciled=true) records the audit.
     if ('reconciled' in outcome && outcome.reconciled) {
-      this.auditService.log({
+      await this.auditService.logAwait({
         tenantId,
         userId,
         action: 'UPDATE',

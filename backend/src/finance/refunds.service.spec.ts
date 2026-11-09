@@ -66,6 +66,7 @@ describe('RefundsService', () => {
 
   const mockAuditService = {
     log: jest.fn(),
+    logAwait: jest.fn().mockResolvedValue(undefined),
   };
 
   beforeEach(async () => {
@@ -909,7 +910,7 @@ describe('RefundsService', () => {
           approved_by: approverId,
         }),
       });
-      expect(mockAuditService.log).toHaveBeenCalledWith(
+      expect(mockAuditService.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({
           tenantId,
           userId: approverId,
@@ -979,7 +980,7 @@ describe('RefundsService', () => {
           reason: 'Original reason | Rejection: Insufficient documentation',
         }),
       });
-      expect(mockAuditService.log).toHaveBeenCalledWith(
+      expect(mockAuditService.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({
           changes: expect.objectContaining({
             action: 'reject',
@@ -1133,7 +1134,7 @@ describe('RefundsService', () => {
           updated_at: expect.any(Date),
         }),
       });
-      expect(mockAuditService.log).toHaveBeenCalledWith(
+      expect(mockAuditService.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({
           action: 'DELETE',
           changes: { action: 'soft_delete' },

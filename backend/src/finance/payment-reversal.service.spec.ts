@@ -239,7 +239,10 @@ function buildDb(state: Db) {
 
 async function makeHarness(initial?: Partial<Db>) {
   let db = freshDb(initial);
-  const audit = { log: jest.fn() };
+  const audit = {
+    log: jest.fn(),
+    logAwait: jest.fn().mockResolvedValue(undefined),
+  };
   const prisma = {
     $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
       const work = clone(db);
@@ -318,7 +321,7 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
     expect(money(after.payment_reversal_allocations[0].amount)).toBe('1234.56');
     // The original payment row is retained untouched.
     expect(JSON.stringify(after.payments)).toBe(paymentBefore);
-    expect(h.audit.log).toHaveBeenCalledWith(
+    expect(h.audit.logAwait).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'UPDATE', userId: APPROVER }),
     );
   });

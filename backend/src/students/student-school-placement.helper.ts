@@ -48,8 +48,11 @@ export async function resolveSchoolScopedClassPlacement(
     throw new NotFoundException('Class not found');
   }
 
+  // INV-TRUTH-037: only an active section may take a placement. Ordering is
+  // fixed so the same class always resolves to the same section.
   const section = await prisma.class_sections.findFirst({
-    where: { tenant_id: tenantId, class_id: classId },
+    where: { tenant_id: tenantId, class_id: classId, is_active: true },
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
     select: { id: true },
   });
   return { student, classRow, section };

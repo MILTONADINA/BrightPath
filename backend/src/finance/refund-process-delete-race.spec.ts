@@ -278,7 +278,10 @@ describe('refund process/delete serialization', () => {
       payments: paymentApi,
       $transaction: transaction,
     } as unknown as PrismaService;
-    const audit = { log: jest.fn() } as unknown as AuditService;
+    const audit = {
+      log: jest.fn(),
+      logAwait: jest.fn().mockResolvedValue(undefined),
+    } as unknown as AuditService;
     const workflow = new RefundsWorkflowService(prisma, audit);
     const service = new RefundsService(prisma, audit, {} as any, workflow);
 

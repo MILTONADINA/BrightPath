@@ -4,7 +4,7 @@ import { AuditService } from './audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
- * Repro for convergence module "audit", finding audit.service.ts:46 (cycles 1
+ * Regression for audit module, finding audit.service.ts:46 (cycles 1
  * and 2, medium detector rating raised to high: money path, INV-SEC-010).
  * log() attaches a .catch that logs at error level, but logAwait already
  * swallows DB failures (audit.service.ts:100-101), so for a persist failure the
@@ -13,7 +13,7 @@ import { PrismaService } from '../prisma/prisma.service';
  * refunds-workflow.service.ts:31) get no error-level signal and no retry path.
  * INV-SEC-010: a delivery failure MUST remain visible or retryable.
  */
-describe('REPRO audit.service.ts:46 - money-event audit persist failure never reaches the error path', () => {
+describe('audit.service.ts:46 - money-event audit persist failure reaches the error path', () => {
   afterEach(() => {
     jest.restoreAllMocks();
   });

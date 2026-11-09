@@ -69,7 +69,9 @@ export class EnrollmentsMutationsService {
       const enrollment = await insertEnrollmentWithCapacity(this.prisma, data);
       this.auditService.log({
         tenantId: data.tenant_id,
-        userId: 'system',
+        // user_id is a uuid column; the create path carries no actor id, so the
+        // row records no user rather than the non-uuid literal 'system'.
+        userId: null,
         action: 'CREATE',
         resourceType: 'Enrollment',
         resourceId: enrollment.id,

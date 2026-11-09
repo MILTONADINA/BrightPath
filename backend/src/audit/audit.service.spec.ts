@@ -89,9 +89,10 @@ describe('AuditService', () => {
       });
     });
 
-    it('should not crash when the audit persist rejects (R70: logAwait swallows)', async () => {
-      // R70: log() delegates to logAwait, which awaits the create in a try/catch
-      // and swallows failures — neither log() nor logAwait rejects.
+    it('R70: a non-money mutation audit failure is warn-only; READ and money failures surface', async () => {
+      // R70 asserted that logAwait swallowed every failure. INV-SEC-010 narrows
+      // that: a best-effort mutation row may be dropped with a warning, but a
+      // READ (PHI released unaudited) or a money event must reject.
       mockPrismaService.audit_logs.create.mockRejectedValue(
         new Error('db down'),
       );
@@ -104,6 +105,12 @@ describe('AuditService', () => {
       };
       expect(() => service.log(params)).not.toThrow();
       await expect(service.logAwait(params)).resolves.toBeUndefined();
+      await expect(
+        service.logAwait({ ...params, action: 'READ' }),
+      ).rejects.toThrow('db down');
+      await expect(
+        service.logAwait({ ...params, resourceType: 'Payment' }),
+      ).rejects.toThrow('db down');
     });
 
     it.each([null, ''])(

@@ -17,13 +17,13 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * Repro for convergence module "audit", finding audit.service.ts:89 (cycle 1,
+ * Regression for audit module, finding audit.service.ts:89 (cycle 1,
  * high, INV-SEC-010). The enrolment CREATE audit passes the literal 'system' as
  * userId (enrollments-mutations.service.ts:72). audit_logs.user_id is
  * `String? @db.Uuid` (schema.prisma:925), so Postgres cannot store 'system'; the
  * insert fails and logAwait swallows it. The actor must be a UUID or null.
  */
-describe('REPRO enrollments-mutations.service.ts:72 - enrolment CREATE audit actor is not a uuid', () => {
+describe('enrollments-mutations.service.ts:72 - enrolment CREATE audit actor is a uuid or null', () => {
   it('passes a uuid-or-null actor to the audit writer', async () => {
     const log = jest.fn();
     const module = await Test.createTestingModule({

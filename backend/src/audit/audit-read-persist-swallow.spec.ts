@@ -4,14 +4,14 @@ import { AuditService } from './audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
- * Repro for convergence module "audit", finding audit.service.ts:100 (cycles 1
+ * Regression for audit module, finding audit.service.ts:100 (cycles 1
  * and 2, high, INV-SEC-010). logAwait catches a failed audit_logs insert for
  * every action, including READ, and returns normally. The PHI caller
  * (health/health-profile.controller.ts:61-68) then releases the decrypted record
  * with no access row. INV-SEC-010: a delivery failure MUST NOT be swallowed as
  * if the audit record were written.
  */
-describe('REPRO audit.service.ts:100 - READ access-audit persist failure is swallowed', () => {
+describe('audit.service.ts:100 - READ access-audit persist failure rejects (INV-SEC-010)', () => {
   afterEach(() => {
     jest.restoreAllMocks();
   });

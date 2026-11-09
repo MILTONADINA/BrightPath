@@ -93,8 +93,7 @@ describe('OnboardingInvitationAcceptanceService inviter ceiling (INV-AUTHZ-039)'
     });
 
     const grantedOwner = mockPrisma.user_roles.create.mock.calls.some(
-      (call) =>
-        (call[0] as { data: { role: string } }).data.role === 'owner',
+      (call) => (call[0] as { data: { role: string } }).data.role === 'owner',
     );
     expect(grantedOwner).toBe(false);
     expect(result).toEqual({

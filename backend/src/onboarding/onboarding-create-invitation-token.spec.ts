@@ -20,10 +20,14 @@ describe('OnboardingService.createInvitation response body (INV-SEC-005)', () =>
 
   const mockPrisma = {
     user_roles: {
-      findMany: jest.fn().mockResolvedValue([{ role: 'owner', organization_id: null }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'owner', organization_id: null }]),
     },
     profiles: {
-      findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-1', school_id: null }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ organization_id: 'org-1', school_id: null }),
     },
     organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }) },
     user_invitations_v2: {
@@ -33,8 +37,12 @@ describe('OnboardingService.createInvitation response body (INV-SEC-005)', () =>
       updateMany: jest.fn(),
     },
   };
-  const mockEmailService = { sendEmail: jest.fn().mockResolvedValue({ success: true }) };
-  const mockConfigService = { get: jest.fn().mockReturnValue('https://app.brightpath.edu') };
+  const mockEmailService = {
+    sendEmail: jest.fn().mockResolvedValue({ success: true }),
+  };
+  const mockConfigService = {
+    get: jest.fn().mockReturnValue('https://app.brightpath.edu'),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -43,7 +51,10 @@ describe('OnboardingService.createInvitation response body (INV-SEC-005)', () =>
         OnboardingOtpService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: EmailService, useValue: mockEmailService },
-        { provide: RateLimitService, useValue: { check: jest.fn().mockResolvedValue({ allowed: true }) } },
+        {
+          provide: RateLimitService,
+          useValue: { check: jest.fn().mockResolvedValue({ allowed: true }) },
+        },
         { provide: ConfigService, useValue: mockConfigService },
       ],
     }).compile();

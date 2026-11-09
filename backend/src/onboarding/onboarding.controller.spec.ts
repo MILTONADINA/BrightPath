@@ -52,7 +52,9 @@ describe('OnboardingController', () => {
     user_roles: {
       create: jest.fn(),
       // INV-AUTHZ-039: the inviter must still hold authority at redemption.
-      findMany: jest.fn().mockResolvedValue([{ role: 'owner', organization_id: null }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'owner', organization_id: null }]),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $executeRaw: jest.fn(),

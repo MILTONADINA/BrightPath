@@ -23,6 +23,13 @@ const adminPrisma = () => ({
   },
 });
 
+/** $transaction runs its callback against the same mock, as a real tx client. */
+function withTx(prisma: Record<string, unknown>) {
+  prisma.$transaction = jest.fn((fn: (tx: unknown) => Promise<unknown>) =>
+    fn(prisma),
+  );
+}
+
 async function build(prisma: unknown) {
   const module = await Test.createTestingModule({
     providers: [
@@ -42,6 +49,7 @@ describe('research register delete leaves an audit record (official record)', ()
       },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
+    withTx(prisma);
     const service = await build(prisma);
     await service.remove('rp-1', 'u1');
     expect(prisma.audit_logs.create).toHaveBeenCalled();
@@ -55,6 +63,7 @@ describe('research register delete leaves an audit record (official record)', ()
       },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
+    withTx(prisma);
     const service = await build(prisma);
     await service.remove('rp-1', 'u1');
     expect(prisma.audit_logs.create).toHaveBeenCalledWith({
@@ -75,6 +84,7 @@ describe('research register delete leaves an audit record (official record)', ()
       },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
+    withTx(prisma);
     const service = await build(prisma);
     await expect(service.remove('rp-1', 'u1')).rejects.toThrow(
       NotFoundException,
@@ -92,8 +102,11 @@ describe('research register delete leaves an audit record (official record)', ()
         create: jest.fn().mockRejectedValue(new Error('audit down')),
       },
     };
+    withTx(prisma);
     const service = await build(prisma);
     await expect(service.remove('rp-1', 'u1')).rejects.toThrow('audit down');
+    // Delete and audit share one transaction, so the failure rolls the delete back.
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 });
 

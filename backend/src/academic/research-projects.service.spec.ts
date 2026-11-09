@@ -19,9 +19,13 @@ describe('ResearchProjectsService', () => {
       deleteMany: jest.fn(),
     },
     audit_logs: { create: jest.fn() },
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
+    mockPrisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
+      fn(mockPrisma),
+    );
     mockPrisma.user_roles.findMany.mockResolvedValue([
       { role: 'admin', organization_id: null },
     ]);

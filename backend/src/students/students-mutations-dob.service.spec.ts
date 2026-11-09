@@ -20,6 +20,12 @@ describe('StudentsMutationsService future date_of_birth guard', () => {
         .mockResolvedValue({ tenant_id: 't1', organization_id: 'org1' }),
     },
     organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'org1' }) },
+    // Tenant-wide admin row: create keeps the profile's school (INV-TENANCY-002).
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
     },

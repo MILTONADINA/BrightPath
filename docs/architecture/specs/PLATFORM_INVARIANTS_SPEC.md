@@ -1540,7 +1540,8 @@ serializable-commit assertions in
 `backend/src/attendance/attendance-mark.service.spec.ts`, the direct-entry
 captured-date assertions in
 `backend/src/attendance/attendance-bulk.service.spec.ts` and
-`backend/src/attendance/attendance-entries-enrollment.helper.spec.ts`, and
+`backend/src/attendance/attendance-entries-enrollment.helper.spec.ts`,
+`backend/src/attendance/attendance-register-update.spec.ts` (a PATCH that moves a register's day re-validates its entries' enrolment on the new day), and
 `apps/flutter/test/features/attendance/screens/attendance_partial_commit_replay_test.dart`.
 
 ### INV-TIME-005 — Calendar input MUST be a real, ordered day range
@@ -1635,6 +1636,13 @@ prove that every Prisma operation on every tenant-scoped model carries
 `tenant_id`. The enrollment update write keyed by tenant and id is proven by
 `backend/src/grades/grades-enrollments-tenancy.spec.ts`.
 
+`tenant_id`. The soft-delete write carries the tenant and live-row predicates
+and is covered by `backend/src/students/student-soft-delete.helper.spec.ts`.
+
+`tenant_id`. The bulk grade upsert's unique selector is pinned by
+`backend/src/grades/grades-bulk-upsert.spec.ts`, which fails if a same-key row
+owned by another tenant is written.
+
 ### INV-TENANCY-002 — Organization scope is not tenant scope
 
 **Applies to:** backend, edge
@@ -1687,6 +1695,8 @@ role replacement are school-scoped and covered by
 placement (PATCH `/students/:id/class` and the initial enrolment on POST
 `/students`) refuses a student outside the caller's schools and a class or
 section outside the student's school in
+`backend/src/students/student-school-placement.spec.ts`. Student create and legacy import take the school from the authorizing role row and refuse a profile outside the caller's schools or without a student row (INV-TENANCY-024) in `backend/src/students/students-school-import.spec.ts`. Repository-wide
+
 `backend/src/students/student-school-placement.spec.ts`. The user role listing
 drops tenant-wide (NULL-school) rows for a school-scoped administrator in
 `backend/src/users/users-consent-and-scope-convergence.spec.ts`. Repository-wide
@@ -2233,7 +2243,7 @@ the only boundary (INV-TENANCY-001/002). Reads that already compared the school
 after the fetch answered `403` for a sibling school, which confirms the record
 exists.
 
-**Enforced by:** gate `[28]` (the canonical backend verification receipt, whose
+**Enforced by:** `backend/src/students/students-profile-access.spec.ts` (an unlinked child answers the by-profile read exactly like a missing one, and a linked parent still reads the record); gate `[28]` (the canonical backend verification receipt, whose
 backend jest run collects every spec named here) and gate `[6]` (backend
 compile) hold the swept set below; no gate detects an unswept school-owned read
 (see the coverage limit at the end of this list). The grade-read school and
@@ -2317,6 +2327,30 @@ another module is not covered until its spec is added to this list.
 **Why:** C12. The privileged branch of `assertAttendanceTeacherScope` returned before any school check, and `computeAttendanceTeacherStats` counted every register of the tenant. A school-A principal therefore read a school-B teacher's session and attendance-rate figures.
 
 **Enforced by:** `backend/src/attendance/attendance-teacher-dashboard-scope.spec.ts`
+
+### INV-TENANCY-024 — A student record MUST bind only to a profile holding the student role in its school
+
+**Applies to:** backend (every write that sets `students.profile_id`: student create, the legacy CSV import, and any future linker)
+
+**Normative:** A write that links a student record to a profile MUST prove from the database that the profile holds a `student` role row for the record's school, or a tenant-wide `student` row. The profile MUST also lie inside the school scope of the caller's authorizing role rows. A profile whose role rows are staff or guardian only MUST NOT be linked, and a profile outside the caller's schools MUST answer like a missing profile.
+
+**Falsified by:** a student row whose `profile_id` points at a profile with no student role row, such as a guardian or a staff account imported as a learner.
+
+**Why:** `ParentChildGuard` and `isStudentSelf` treat `students.profile_id == auth user` as self access. A non-student profile linked to a student record therefore reads that child's record as its own.
+
+**Enforced by:** `backend/src/students/students-school-import.spec.ts` (a legacy import refuses a sibling-school profile and a profile without a student row in its school, and still imports an in-scope student profile)
+
+### INV-TENANCY-023 — A write that re-targets an existing row by a composite key MUST predicate every key component
+
+**Applies to:** backend (any write path that locates a stored row by a composite or natural key before it updates, restores or overwrites that row, for example the grades single-record upsert lookup)
+
+**Normative:** A write that looks up an existing row to update, restore or overwrite MUST predicate the tenant and every field of the key that identifies the row, including subject and term where the key includes them, not a subset of them. A row that matches only part of the key is a different record: the write MUST treat it as absent and create or refuse, never mutate it. The lookup MUST run in the same transaction as the write. Predicating the full key MUST NOT deny a caller who was legitimately writing that same key before.
+
+**Falsified by:** a single-record upsert whose existing lookup matches student, assessment and tenant but not subject or term, so a write for subject B overwrites the subject-A grade for the same assessment; a restore that resolves a tombstone belonging to a different key.
+
+**Why:** the grades single-record upsert looked up the existing grade by student and assessment only. A write for a second subject in the same assessment silently changed the first subject's recorded mark, which is a cross-subject write on an official record.
+
+**Enforced by:** `backend/src/grades/grade-upsert-one.helper.spec.ts`.
 
 ## INV-AUTHZ — who may do what
 
@@ -3164,6 +3198,26 @@ their own register with no amendment flow. The approver set is a CTO default
 
 **Enforced by:** `backend/src/attendance/attendance-approval-authz.spec.ts`,
 `backend/src/sync/sync-attendance-approval.spec.ts`.
+
+### INV-AUTHZ-038 — Approving an attendance register MUST leave an audit row
+
+**Applies to:** backend
+
+**Normative:** Every write that sets an attendance register's status to
+`approved` MUST write an audit row for that register, attributed to the
+approving actor, in the same transaction as the status change. A failed audit
+insert MUST fail the approval (INV-SEC-010); the audit write MUST NOT be
+fire-and-forget or error-swallowing, because an approved register is the
+official record.
+
+**Falsified by:** an approving PATCH that returns success with no `audit_logs`
+row for the register, that issues the audit write without awaiting it, or that
+commits the approval when the audit insert fails.
+
+**Why:** an approved register is immutable official record; without a durable
+audit row its approval cannot be attributed or reviewed.
+
+**Enforced by:** `backend/src/attendance/attendance-register-update.spec.ts`.
 
 ## INV-CONTRACT — agreement between two surfaces
 
@@ -4356,6 +4410,9 @@ concurrent writes keeping both keys are covered by
 The provider-neutral subscription reservation uses the same tenant finance
 advisory lock and invoice row lock for Stripe and M-Pesa, with behavioral proof
 in `backend/src/finance/subscription-collection-reservation.helper.spec.ts`.
+Direct attendance-entry and bulk-entry writes check class assignment inside the
+Serializable unit that performs the write, with a revoke-before-commit proof in
+`backend/src/attendance/attendance-direct-entry-race.spec.ts`.
 Repository-wide check-then-act coverage remains detection-only.
 Transport custody and authority-lock serialization (release versus report,
 boarding versus ending a seat, mixed captures, the FOR SHARE authority lock) is
@@ -12129,6 +12186,66 @@ stored consent object with keys the write does not supply and asserts they survi
 `UsersProfileService.updateProfileConsents`; and
 `backend/src/users/users-consent-and-scope-convergence.spec.ts`, which asserts a
 recorded terms acceptance date is not replaced by a later consent write.
+
+### INV-DATA-008 — A write that changes a stored derived field's source MUST recompute the derived field in the same write
+
+**Applies to:** backend
+
+**Normative:** A write that changes a value from which a stored derived field is
+computed (marks, a maximum, the tenant scale, or the letter from which points are
+derived) MUST store that derived field recomputed from the post-write source, under
+the tenant's current scale, in the same write. It MUST NOT keep the derived value of
+the source it replaced. A value the caller supplies explicitly MUST be stored as
+given. A derived value the caller omits MAY instead be stored as null when every
+reader derives it from its source (grade `points` are stored as supplied or null,
+exactly as the create path stores them, and readers derive them from the letter).
+
+**Falsified by:** a bulk re-save of an existing grade that changes
+`marks_obtained` from 40 to 95 while `letter_grade` still holds the letter of 40
+(`D`) and `points` still holds the points of that letter.
+
+**Why:** the bulk update arm wrote only the caller-supplied letter, which a re-save
+usually omits, so the stored official letter contradicted the stored marks. The
+stats read path trusts a stored letter and computes one only when the column is
+null, so the stale letter was never corrected.
+
+**Enforced by:** `backend/src/grades/grades-bulk-upsert.spec.ts`, which re-saves an
+existing grade with changed marks and asserts the stored letter and points change,
+and asserts the tenant grade scale sets the letter.
+
+### INV-DATA-009 — A write that restores a soft-deleted record MUST clear the verification stamp the record held
+
+**Applies to:** backend
+
+**Normative:** A write that clears `deleted_at` on a soft-deleted verified record
+and changes its content MUST clear the record's verification stamp (`verified_by`,
+`verified_at`) in that same write, so the restored row is never presented as the
+verified content it no longer is. A live verified record MUST NOT be changed by a
+write that restores or re-saves it; that write is refused before it touches the row.
+
+**Falsified by:** a bulk re-save that restores a soft-deleted verified grade with
+changed marks and leaves `verified_at` set.
+
+**Why:** the bulk upsert revived a deleted, verified grade with 90 marks while it
+kept the verifier stamp from the 60-mark record, so an official record showed an
+approval for marks no verifier had approved.
+
+**Enforced by:** `backend/src/grades/grades-bulk-upsert.spec.ts`, which restores a
+verified tombstone with changed marks and asserts the stamp is cleared, and
+`backend/src/grades/grades-verified-lock.helper.spec.ts`, which asserts a live
+verified grade in the batch is refused before any write.
+
+### INV-DATA-007 — A re-save of a stored grade MUST recompute its letter and MUST NOT carry a verifier stamp across a tombstone restore
+
+**Applies to:** backend, the single-record grade upsert (`grade-upsert-one.helper.ts`, `upsertOneGrade`). The PATCH path, the create-or-restore path and the bulk upsert path are not governed by this clause until their own enforcement is recorded here.
+
+**Normative:** A write that re-saves an existing grade with new marks MUST store the letter grade the caller supplied, or otherwise the letter the tenant scale gives those marks, and MUST NOT keep the letter stored before. Points MUST be stored as supplied, or null when not supplied, exactly as the create path stores them; a re-save MUST NOT keep an earlier points value the caller did not send. A write that restores a soft-deleted grade MUST clear the verifier stamp on the tombstone (`verified_by`, `verified_at`), because a restored grade is a new, unverified record.
+
+**Falsified by:** a single-record re-save that changes marks while the stored letter grade keeps its old value, or while the points keep a value the caller did not send; a restore of a verified tombstone that returns with changed marks and the original verifier stamp.
+
+**Why:** a re-saved grade kept a stale letter and points, and a restored tombstone kept its verifier attribution after its marks changed. Both are official-record integrity failures.
+
+**Enforced by:** `backend/src/grades/grade-upsert-one.helper.spec.ts`.
 
 ### INV-SEC-058 — A forced-password-change acknowledgement MUST write the credential only while a change is pending
 

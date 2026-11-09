@@ -28,8 +28,10 @@ export async function softDeleteStudentCascade(
   // calendar day, not the current instant (avoids the UTC+ off-by-one).
   const localDay = await startOfTenantLocalDay(prisma, tenantId);
   return prisma.$transaction(async (tx) => {
+    // INV-TENANCY-001: the tenant and live-row predicates travel with the
+    // write. A foreign-tenant or already-deleted id matches nothing and throws.
     const student = await tx.students.update({
-      where: { id },
+      where: { id, tenant_id: tenantId, deleted_at: null },
       data: { deleted_at: now, updated_at: now },
     });
     await tx.student_enrollments.updateMany({

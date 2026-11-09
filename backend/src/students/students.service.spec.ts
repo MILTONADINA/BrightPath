@@ -47,6 +47,12 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
       delete: jest.fn(),
       count: jest.fn(),
     },
+    // Tenant-wide admin row: create keeps the profile's school (INV-TENANCY-002).
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     // Both lifecycle paths (soft-delete and withdraw/graduate/transfer) cascade
     // through releaseStudentMemberships: enrolments, bed, transport, clubs, and
     // the raw-SQL boarding-house allocation — all in one tx.
@@ -1369,7 +1375,8 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
 
       expect(result.deleted_at).toBeDefined();
       expect(mockPrismaService.students.update).toHaveBeenCalledWith({
-        where: { id: 's-1' },
+        // INV-TENANCY-001: the soft-delete write carries tenant and live-row predicates.
+        where: { id: 's-1', tenant_id: 'tenant-1', deleted_at: null },
         data: expect.objectContaining({ deleted_at: expect.any(Date) }),
       });
       // R20: the soft-delete cascades to the student's enrollments so a removed

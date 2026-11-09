@@ -27549,43 +27549,7 @@
                       ]
                     },
                     "data": {
-                      "type": "object",
-                      "required": [
-                        "data",
-                        "meta"
-                      ],
-                      "properties": {
-                        "data": {
-                          "type": "array",
-                          "items": {
-                            "type": "object"
-                          }
-                        },
-                        "meta": {
-                          "type": "object",
-                          "required": [
-                            "total",
-                            "limit",
-                            "hasMore",
-                            "nextCursor"
-                          ],
-                          "properties": {
-                            "total": {
-                              "type": "integer"
-                            },
-                            "limit": {
-                              "type": "integer"
-                            },
-                            "hasMore": {
-                              "type": "boolean"
-                            },
-                            "nextCursor": {
-                              "type": "string",
-                              "nullable": true
-                            }
-                          }
-                        }
-                      }
+                      "$ref": "#/components/schemas/AttendanceSessionPageDto"
                     },
                     "message": {
                       "type": "string"
@@ -96562,6 +96526,151 @@
           "date",
           "studentIds",
           "status"
+        ]
+      },
+      "AttendanceSessionRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "AttendanceSessionMarkerDto": {
+        "type": "object",
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "full_name"
+        ]
+      },
+      "AttendanceSessionStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "AttendanceSessionViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "session_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "class_sections": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AttendanceSessionRefDto"
+              }
+            ]
+          },
+          "courses": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AttendanceSessionRefDto"
+              }
+            ]
+          },
+          "profiles": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AttendanceSessionMarkerDto"
+              }
+            ]
+          },
+          "attendance_records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceSessionStatusDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "session_type",
+          "created_at",
+          "class_sections",
+          "courses",
+          "profiles",
+          "attendance_records"
+        ]
+      },
+      "AttendanceSessionPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "AttendanceSessionPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceSessionViewDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AttendanceSessionPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "CreateAttendanceSessionDto": {

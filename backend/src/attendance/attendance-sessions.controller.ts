@@ -10,6 +10,7 @@ import {
   Param,
   ParseUUIDPipe,
 } from '@nestjs/common';
+import { AttendanceSessionPageDto } from './dto/attendance-session-page-response.dto';
 import {
   ApiTags,
   ApiOperation,
@@ -57,23 +58,7 @@ export class AttendanceSessionsController {
   @ApiOkResponse({
     description:
       'Bounded page: data plus meta (total, limit, hasMore, nextCursor)',
-    schema: {
-      type: 'object',
-      required: ['data', 'meta'],
-      properties: {
-        data: { type: 'array', items: { type: 'object' } },
-        meta: {
-          type: 'object',
-          required: ['total', 'limit', 'hasMore', 'nextCursor'],
-          properties: {
-            total: { type: 'integer' },
-            limit: { type: 'integer' },
-            hasMore: { type: 'boolean' },
-            nextCursor: { type: 'string', nullable: true },
-          },
-        },
-      },
-    },
+    type: AttendanceSessionPageDto,
   })
   listSessions(
     @Req() req: AuthenticatedRequest,

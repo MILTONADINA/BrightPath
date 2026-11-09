@@ -207,7 +207,6 @@
     "GET /api/v1/assignments/{id}/reminders 200 AssignmentRemindersController_listReminders",
     "GET /api/v1/assignments/{id}/submissions 200 AssignmentSubmissionsController_listForAssignment",
     "GET /api/v1/attendance/records 200 AttendanceController_findAllRecords",
-    "GET /api/v1/attendance/sessions 200 AttendanceSessionsController_listSessions",
     "GET /api/v1/attendance/sessions/{id} 200 AttendanceSessionsController_getSession",
     "GET /api/v1/attendance/stats/class/{classId} 200 AttendanceStatsController_getClassStats",
     "GET /api/v1/attendance/stats/school 200 AttendanceStatsController_getSchoolStats",

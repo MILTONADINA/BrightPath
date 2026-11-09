@@ -289,6 +289,24 @@ export async function createManualRefundRequest(
         );
       }
     }
+    // Creation audit on the same transaction client (INV-MONEY-018): the new
+    // pending refund and its audit row commit or roll back together.
+    await tx.audit_logs.create({
+      data: {
+        tenant_id: tenantId,
+        user_id: requestedBy,
+        action: 'CREATE',
+        resource_type: 'Refund',
+        resource_id: created.id,
+        changes: {
+          action: 'create',
+          paymentId: dto.payment_id,
+          amount: refundAmount,
+          refundMethod: refundMethod,
+        },
+        status: 'success',
+      },
+    });
     return created;
   });
 }

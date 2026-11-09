@@ -52,6 +52,9 @@ function makeDb(overrides: Record<string, unknown> = {}) {
       create: jest.fn().mockResolvedValue({}),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    audit_logs: {
+      create: jest.fn().mockResolvedValue({ id: 'audit-r124' }),
+    },
   };
   const prisma = {
     $transaction: jest.fn((work: (client: typeof tx) => unknown) => work(tx)),

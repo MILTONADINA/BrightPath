@@ -1,19 +1,24 @@
 import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { EnrollmentsQueryService } from './enrollments-query.service';
+import type { AuditService } from '../audit/audit.service';
 import {
   resolveTenantCalendarDateInput,
   resolveTenantLocalDate,
 } from '../common/tenant-timezone.util';
-import { applyActiveTransition } from './enrollment-status-guard';
+import { applyAuditedStatusTransition } from './enrollment-status-audit.helper';
 import { EnrollmentUpdateInput } from './enrollment-update-input';
 
 export async function applyEnrollmentUpdate(
   prisma: PrismaService,
+  querySvc: EnrollmentsQueryService,
   tenantId: string,
   id: string,
   updates: EnrollmentUpdateInput,
-  existing: unknown,
+  audit: AuditService,
+  actorId: string | null,
 ) {
+  const existing = await querySvc.verifyEnrollmentOwnership(id, tenantId);
   // R86 state-machine: the generic PATCH could otherwise re-stamp a terminal
   // (withdrawn/completed/transferred) enrolment back to an active status,
   // bypassing the compare-and-set that withdraw/transfer/complete enforce.
@@ -34,12 +39,16 @@ export async function applyEnrollmentUpdate(
     if (updates.status === 'transferred') {
       throw new BadRequestException('Use the enrollment transfer endpoint');
     }
+    const audited = { tenantId, actorId, id, status: updates.status };
     if (updates.status === 'completed') {
-      return applyActiveTransition(prisma, tenantId, id, {
-        status: 'completed',
-        completion_date: new Date(
-          await resolveTenantLocalDate(prisma, tenantId),
-        ),
+      return applyAuditedStatusTransition(prisma, audit, {
+        ...audited,
+        data: {
+          status: 'completed',
+          completion_date: new Date(
+            await resolveTenantLocalDate(prisma, tenantId),
+          ),
+        },
       });
     }
     if (updates.status === 'withdrawn') {
@@ -54,16 +63,20 @@ export async function applyEnrollmentUpdate(
         : new Date().toISOString();
       // The portal uses this PATCH path for withdrawal. Persist its optional
       // reason/date instead of returning 200 while silently discarding them.
-      return applyActiveTransition(prisma, tenantId, id, {
-        status: 'withdrawn',
-        transfer_details: {
-          withdrawal_reason: updates.withdrawal_reason ?? 'Not specified',
-          withdrawn_at: withdrawnAt,
+      return applyAuditedStatusTransition(prisma, audit, {
+        ...audited,
+        data: {
+          status: 'withdrawn',
+          transfer_details: {
+            withdrawal_reason: updates.withdrawal_reason ?? 'Not specified',
+            withdrawn_at: withdrawnAt,
+          },
         },
       });
     }
-    return applyActiveTransition(prisma, tenantId, id, {
-      status: updates.status,
+    return applyAuditedStatusTransition(prisma, audit, {
+      ...audited,
+      data: { status: updates.status },
     });
   }
   return existing;

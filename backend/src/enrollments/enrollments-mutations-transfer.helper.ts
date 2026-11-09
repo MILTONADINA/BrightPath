@@ -1,11 +1,13 @@
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { AuditService } from '../audit/audit.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import {
   assertEnrollmentTargetsInTenant,
   lockAndAssertEnrollmentTargetsInTenant,
 } from './enrollment-tenant-guard';
 import { applyActiveTransition } from './enrollment-status-guard';
+import { auditEnrollmentChange } from './enrollment-status-audit.helper';
 import { assertSectionHasCapacity } from './enrollment-capacity-guard';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
@@ -17,7 +19,9 @@ export async function transferEnrollment(
   tenantId: string,
   id: string,
   newClassSectionId: string,
-  newGradeLevelId?: string,
+  newGradeLevelId: string | undefined,
+  audit: AuditService,
+  actorId: string | null,
 ) {
   const existing = await querySvc.verifyEnrollmentOwnership(id, tenantId);
   // R9-02: the transfer target section/grade are client-supplied — validate
@@ -97,6 +101,13 @@ export async function transferEnrollment(
           transferred_at: new Date().toISOString(),
         },
       });
+      await auditEnrollmentChange(audit, tx, {
+        tenantId,
+        actorId,
+        enrollmentId: id,
+        action: 'UPDATE',
+        changes: { status: 'transferred', transferredTo: newClassSectionId },
+      });
       return liveTarget;
     });
   }
@@ -119,9 +130,16 @@ export async function transferEnrollment(
         transferred_at: new Date().toISOString(),
       },
     });
+    await auditEnrollmentChange(audit, tx, {
+      tenantId,
+      actorId,
+      enrollmentId: id,
+      action: 'UPDATE',
+      changes: { status: 'transferred', transferredTo: newClassSectionId },
+    });
     // Same capacity guard as create(): the target section's cap must hold.
     await assertSectionHasCapacity(tx, tenantId, newClassSectionId);
-    return tx.student_enrollments.create({
+    const target = await tx.student_enrollments.create({
       data: {
         student_id: existing.student_id,
         class_section_id: newClassSectionId,
@@ -132,5 +150,13 @@ export async function transferEnrollment(
         status: 'enrolled',
       },
     });
+    await auditEnrollmentChange(audit, tx, {
+      tenantId,
+      actorId,
+      enrollmentId: target.id,
+      action: 'CREATE',
+      changes: { status: 'enrolled', transferredFrom: id },
+    });
+    return target;
   });
 }

@@ -138,7 +138,11 @@ describe('AssessmentsListController', () => {
 
     it('rejects with 403 and never calls the service when the tenant is missing', async () => {
       await expect(async () =>
-        controller.getGrades('a1', {}, authenticatedRequestFixture({ user: {} })),
+        controller.getGrades(
+          'a1',
+          {},
+          authenticatedRequestFixture({ user: {} }),
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(gradesService.getAssessmentGrades).not.toHaveBeenCalled();
     });

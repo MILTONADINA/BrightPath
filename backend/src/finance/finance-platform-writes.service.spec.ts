@@ -2,7 +2,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { FinancePlatformWritesService } from './finance-platform-writes.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { AuditService } from '../audit/audit.service';
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -10,7 +9,6 @@ const T = 'tenant-1';
 describe('FinancePlatformWritesService', () => {
   let service: FinancePlatformWritesService;
   let prisma: any;
-  let audit: { log: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -23,6 +21,7 @@ describe('FinancePlatformWritesService', () => {
       user_roles: {
         findFirst: jest.fn().mockResolvedValue({ id: 'platform-role' }),
       },
+      audit_logs: { create: jest.fn().mockResolvedValue({ id: 'al-1' }) },
       fee_profiles: { create: jest.fn().mockResolvedValue({ id: 'fp-1' }) },
       subscription_plans: {
         findUnique: jest
@@ -56,12 +55,10 @@ describe('FinancePlatformWritesService', () => {
     // Advisory locks return void, so they are effect-only (INV-CONC-037).
     prisma.$executeRaw = jest.fn().mockResolvedValue(1);
     prisma.$transaction = jest.fn((cb: any) => cb(prisma));
-    audit = { log: jest.fn() };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinancePlatformWritesService,
         { provide: PrismaService, useValue: prisma },
-        { provide: AuditService, useValue: audit },
       ],
     }).compile();
     service = module.get(FinancePlatformWritesService);
@@ -102,19 +99,27 @@ describe('FinancePlatformWritesService', () => {
       where: { id: 'p-1' },
     });
     // audit_logs.tenant_id is NOT NULL: the row is attributed to the acting
-    // admin's tenant, never null or a fabricated '' tenant.
-    expect(audit.log).toHaveBeenCalledWith(
-      expect.objectContaining({
-        tenantId: 't-1',
-        userId: 'admin-1',
-        resourceType: 'SubscriptionPlan',
-        resourceId: 'p-1',
+    // admin's tenant, never null or a fabricated '' tenant. INV-SEC-010: the row
+    // is written on the same transaction as the delete.
+    expect(prisma.audit_logs.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: 't-1',
+        user_id: 'admin-1',
+        resource_type: 'SubscriptionPlan',
+        resource_id: 'p-1',
       }),
-    );
+    });
     prisma.subscription_plans.findUnique.mockResolvedValueOnce(null);
     await expect(
       service.deleteSubscriptionPlan('admin-1', 't-1', 'p-x'),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  it('fails the plan delete when its audit row cannot be written (INV-SEC-010)', async () => {
+    prisma.audit_logs.create.mockRejectedValueOnce(new Error('audit down'));
+    await expect(
+      service.deleteSubscriptionPlan('admin-1', 't-1', 'p-1'),
+    ).rejects.toThrow('audit down');
   });
 
   it('deletes a global plan without fabricating tenant audit attribution', async () => {
@@ -124,7 +129,7 @@ describe('FinancePlatformWritesService', () => {
     expect(prisma.subscription_plans.deleteMany).toHaveBeenCalledWith({
       where: { id: 'p-1' },
     });
-    expect(audit.log).not.toHaveBeenCalled();
+    expect(prisma.audit_logs.create).not.toHaveBeenCalled();
   });
 
   it('createTenantInvoice builds a subscription invoice for the tenant', async () => {

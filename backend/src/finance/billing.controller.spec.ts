@@ -200,15 +200,12 @@ describe('BillingController', () => {
       prismaRef.$executeRaw = jest
         .fn()
         .mockRejectedValue(new Error('no table'));
-      const result = await controller.incrementUsage(mockReq(), {
-        featureKey: 'students',
-        increment: 1,
-      } as any);
-      expect(result).toEqual({
-        success: false,
-        error: 'Usage tracking unavailable',
-        retryable: true,
-      });
+      await expect(
+        controller.incrementUsage(mockReq(), {
+          featureKey: 'students',
+          increment: 1,
+        } as any),
+      ).rejects.toMatchObject({ status: 503 });
     });
   });
 

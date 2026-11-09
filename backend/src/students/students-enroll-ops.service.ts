@@ -1,7 +1,6 @@
 import {
   Injectable,
   ForbiddenException,
-  NotFoundException,
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
@@ -17,6 +16,7 @@ import { normalizeAdmissionNumber } from './student-admission-number.helper';
 import { runStudentSerializableTransaction } from './student-transaction.helper';
 import { StudentsMutationsService } from './students-mutations.service';
 import { buildLegacyStudentCreateDto } from './legacy-student-import.helper';
+import { resolveLegacyImportProfile } from './legacy-student-import-scope.helper';
 import { lockLiveStudentForAssignment } from './live-student-assignment.helper';
 import { resolveSchoolScopedClassPlacement } from './student-school-placement.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -62,13 +62,14 @@ export class StudentsEnrollOpsService {
     const { tenantId } = await this.resolveContext(userId);
     const admissionNumber = normalizeAdmissionNumber(dto.admission_number);
 
-    const profile = await this.prisma.profiles.findFirst({
-      where: { id: dto.profile_id, tenant_id: tenantId },
-      select: { full_name: true },
-    });
-    if (!profile) {
-      throw new NotFoundException('Profile not found for this tenant');
-    }
+    // INV-TENANCY-002 / INV-TENANCY-024: scoped to the caller's schools and
+    // requires a student role row, so a sibling-school or staff profile fails.
+    const profile = await resolveLegacyImportProfile(
+      this.prisma,
+      tenantId,
+      userId,
+      dto.profile_id,
+    );
     const existingStudent = await this.prisma.students.findFirst({
       where: {
         profile_id: dto.profile_id,
@@ -97,6 +98,7 @@ export class StudentsEnrollOpsService {
       return await this.mutations.create(createDto, userId, {
         profileId: dto.profile_id,
         currentStatus: dto.status === 'enrolled' ? 'active' : dto.status,
+        organizationId: profile.organization_id ?? undefined,
       });
     } catch (error) {
       if ((error as { code?: string })?.code === 'P2002') {

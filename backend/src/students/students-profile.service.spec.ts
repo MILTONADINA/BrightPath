@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { asPrisma } from '../common/testing/in-memory-where';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { StudentsProfileService } from './students-profile.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { matches, type Row } from '../common/testing/in-memory-where';
@@ -56,9 +56,10 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
         id: 'student-9',
       });
       prisma.guardians.findFirst.mockResolvedValue(null); // not linked
+      // INV-TENANCY-013: an unlinked child answers like a missing one (null).
       await expect(
         service.getByProfile('profile-9', tenant, parentCaller),
-      ).rejects.toThrow(ForbiddenException);
+      ).resolves.toBeNull();
     });
 
     it('allows a PARENT linked to the resolved student', async () => {
@@ -101,7 +102,7 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
       const studentCaller = { userId: 'student-auth-1', roles: ['student'] };
       await expect(
         service.getByProfile('other-profile', tenant, studentCaller),
-      ).rejects.toThrow(ForbiddenException);
+      ).resolves.toBeNull();
     });
 
     it('does not check linkage for staff callers (admin)', async () => {
@@ -142,7 +143,7 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
       prisma.guardians.findFirst.mockResolvedValue(null);
       await expect(
         service.getByProfileWithEnrollments('profile-9', tenant, parentCaller),
-      ).rejects.toThrow(ForbiddenException);
+      ).resolves.toBeNull();
     });
 
     it('allows a linked PARENT', async () => {
@@ -191,7 +192,7 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
       prisma.guardians.findFirst.mockResolvedValue(null);
       await expect(
         service.getStudentIdByProfile('profile-9', tenant, parentCaller),
-      ).rejects.toThrow(ForbiddenException);
+      ).resolves.toBeNull();
     });
 
     it('returns { id } for a linked PARENT', async () => {

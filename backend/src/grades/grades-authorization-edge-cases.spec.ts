@@ -26,9 +26,16 @@ const SCHOOL = 'school-a';
 
 function gradeReadPrisma() {
   return {
-    students: { findFirst: jest.fn() },
+    students: {
+      findFirst: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     user_roles: { findMany: jest.fn() },
-    guardians: { findFirst: jest.fn() },
+    guardians: {
+      findFirst: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    student_guardians: { findMany: jest.fn().mockResolvedValue([]) },
     staff: { findFirst: jest.fn() },
     student_enrollments: { findFirst: jest.fn() },
     class_subjects: { findMany: jest.fn() },
@@ -149,7 +156,10 @@ describe('grade read edge contracts', () => {
         userId: 'parent-user',
         roles: ['parent'],
       }),
-    ).resolves.toEqual({ tenant_id: TENANT, OR: [{}] });
+    ).resolves.toEqual({
+      tenant_id: TENANT,
+      OR: [{ student_id: { in: [] } }],
+    });
 
     prisma.user_roles.findMany.mockResolvedValue([
       { role: 'student', organization_id: SCHOOL },

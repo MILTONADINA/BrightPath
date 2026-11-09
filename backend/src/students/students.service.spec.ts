@@ -1887,9 +1887,11 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
     it('should return certificates for a student', async () => {
       mockPrismaService.student_certificates = {
         findMany: jest.fn().mockResolvedValue([{ id: 'cert-1' }]),
+        count: jest.fn().mockResolvedValue(1),
       };
       const result = await service.getCertificates('s-1', 'tenant-1');
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
+      expect(result.meta).toMatchObject({ total: 1, hasMore: false });
     });
   });
 
@@ -1897,9 +1899,11 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
     it('should return achievements for a student', async () => {
       mockPrismaService.student_achievements = {
         findMany: jest.fn().mockResolvedValue([{ id: 'ach-1' }]),
+        count: jest.fn().mockResolvedValue(1),
       };
       const result = await service.getAchievements('s-1', 'tenant-1');
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
+      expect(result.meta).toMatchObject({ total: 1, hasMore: false });
     });
   });
 

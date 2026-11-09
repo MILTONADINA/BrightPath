@@ -212,7 +212,11 @@ are also covered by `scripts/code-quality-subgates.py` and
 `scripts/test_code_quality_subgates.py`. The onboarding invitation list and the
 onboarding-state read return one cursor page with `meta.total`/`hasMore`, proved
 by `backend/src/onboarding/onboarding-otp.service.spec.ts` and
-`backend/src/onboarding/invitations-list-pagination.spec.ts`.
+`backend/src/onboarding/invitations-list-pagination.spec.ts`. The bounded student record reads
+(certificates, achievements, transcript history) return `{ data, meta }` pages
+whose `meta.hasMore` / `meta.nextCursor` are proven by
+`backend/src/students/students-read-bounds.spec.ts` and
+`backend/src/students/students-transcript.service.spec.ts`.
 
 ### INV-TRUTH-005 — A placeholder MUST NOT become persisted state
 
@@ -702,8 +706,12 @@ totals from a page reports a plausible but false population.
 `apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`,
 `backend/src/onboarding/invitations-list-pagination.spec.ts`,
 `backend/src/onboarding/invitations-list-school-scope.spec.ts`,
-`backend/src/onboarding/onboarding-otp.service.spec.ts`, and
-`apps/portal/src/tests/components/staff/PendingInvitationsTab.test.tsx`.
+`backend/src/onboarding/onboarding-otp.service.spec.ts`,
+`apps/portal/src/tests/components/staff/PendingInvitationsTab.test.tsx`,
+`backend/src/students/students-read-bounds.spec.ts`,
+`backend/src/students/students-list-projection.spec.ts`,
+`apps/portal/src/tests/lib/students-api.test.ts`, and
+`apps/portal/src/tests/hooks/useStudentServices.test.ts`.
 
 ### INV-TRUTH-023 — Optimistic durable state MUST expose acknowledgement and recovery
 
@@ -2319,7 +2327,8 @@ learner predicates are proven by
 `backend/src/organization/organization-school-basic.helper.spec.ts`,
 `backend/src/students/students.service.spec.ts` and
 `backend/src/students/students-profile.service.spec.ts` prove the sibling-school
-and cross-tenant 404 plus the in-scope read; the same guards spec and
+and cross-tenant 404 plus the in-scope read; `backend/src/students/students-read-bounds.spec.ts`
+proves the by-profile read is an explicit allowlist (no legacy `students.notes`); the same guards spec and
 `backend/src/guardians/guardians-access-boundary.spec.ts` prove the teaching
 relationship (class teacher, timetable, past year, no enrolment, no staff row,
 per-row coverage, enrolments beyond one page);

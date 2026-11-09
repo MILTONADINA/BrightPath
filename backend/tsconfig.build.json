@@ -5,6 +5,7 @@
     "test",
     "dist",
     "**/*spec.ts",
+    "**/*.spec-helper.ts",
     "src/**/testing/**",
     "scripts",
     "*.ts",

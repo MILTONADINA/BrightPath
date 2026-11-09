@@ -23,6 +23,7 @@ part 'create_student_with_profile_dto.g.dart';
 /// * [pGuardianPhone]
 /// * [pGuardianEmail]
 /// * [pGuardianRelationship]
+/// * [pGuardianId] - Existing guardian to link (same school). Needed to reuse a guardian whose phone or email matches; otherwise 409.
 /// * [pMedicalInfo]
 @BuiltValue()
 abstract class CreateStudentWithProfileDto
@@ -61,6 +62,10 @@ abstract class CreateStudentWithProfileDto
 
   @BuiltValueField(wireName: r'p_guardian_relationship')
   String get pGuardianRelationship;
+
+  /// Existing guardian to link (same school). Needed to reuse a guardian whose phone or email matches; otherwise 409.
+  @BuiltValueField(wireName: r'p_guardian_id')
+  String? get pGuardianId;
 
   @BuiltValueField(wireName: r'p_medical_info')
   String? get pMedicalInfo;
@@ -152,6 +157,13 @@ class _$CreateStudentWithProfileDtoSerializer
       object.pGuardianRelationship,
       specifiedType: const FullType(String),
     );
+    if (object.pGuardianId != null) {
+      yield r'p_guardian_id';
+      yield serializers.serialize(
+        object.pGuardianId,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.pMedicalInfo != null) {
       yield r'p_medical_info';
       yield serializers.serialize(
@@ -265,6 +277,13 @@ class _$CreateStudentWithProfileDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.pGuardianRelationship = valueDes;
+          break;
+        case r'p_guardian_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.pGuardianId = valueDes;
           break;
         case r'p_medical_info':
           final valueDes = serializers.deserialize(

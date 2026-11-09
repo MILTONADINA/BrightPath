@@ -19,6 +19,7 @@ import {
   resolveProfileTenantId,
 } from './grades-current-student.helper';
 import { subjectPerformance } from './grades-academic-performance.helper';
+import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
 
 /**
  * Academic-standing surfaces: stored per-program GPA records, a live GPA from
@@ -32,9 +33,18 @@ export class GradesAcademicStandingService {
     userId: string,
     studentId: string,
     onlyActive: boolean,
+    learnerOnly: boolean,
   ): Promise<GpaRecordRow[]> {
     const tenantId = await resolveProfileTenantId(this.prisma, userId);
     if (!tenantId) return [];
+    // INV-TENANCY-013: a staff read is confined to the caller's schools; a
+    // learner read is decided by ParentChildGuard / self resolution.
+    const schoolWhere = learnerOnly
+      ? {}
+      : {
+          students: (await gradeStaffSchoolWhere(this.prisma, tenantId, userId))
+            .students,
+        };
     // INV-TRUTH-004: gpaRecords promises every program record; exhaust pages
     // before mapping standings instead of presenting 1000 as a complete set.
     const rows = await exhaustIdCursorPages((page) =>
@@ -43,6 +53,7 @@ export class GradesAcademicStandingService {
         where: {
           tenant_id: tenantId,
           student_id: studentId,
+          ...schoolWhere,
           ...(onlyActive ? { status: 'active' } : {}),
         },
         select: { id: true, cumulative_gpa: true, total_credits_earned: true },
@@ -69,8 +80,12 @@ export class GradesAcademicStandingService {
   }
 
   /** All stored program GPA records for the student. */
-  gpaRecords(userId: string, studentId: string): Promise<GpaRecordRow[]> {
-    return this.programGpas(userId, studentId, false);
+  gpaRecords(
+    userId: string,
+    studentId: string,
+    learnerOnly = false,
+  ): Promise<GpaRecordRow[]> {
+    return this.programGpas(userId, studentId, false, learnerOnly);
   }
 
   async myGpaRecords(userId: string): Promise<GpaRecordRow[]> {
@@ -78,12 +93,17 @@ export class GradesAcademicStandingService {
       userId,
       await resolveCurrentStudentId(this.prisma, userId),
       false,
+      true,
     );
   }
 
   /** Only the student's active-program GPA records (current standing). */
-  currentGpa(userId: string, studentId: string): Promise<GpaRecordRow[]> {
-    return this.programGpas(userId, studentId, true);
+  currentGpa(
+    userId: string,
+    studentId: string,
+    learnerOnly = false,
+  ): Promise<GpaRecordRow[]> {
+    return this.programGpas(userId, studentId, true, learnerOnly);
   }
 
   /** Live GPA computed from course enrollments (grade + credits). */

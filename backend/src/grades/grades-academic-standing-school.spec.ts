@@ -48,3 +48,61 @@ describe('grades-academic-standing.service.ts:141 performance has no school pred
     expect(r.totalSubjects).toBe(1);
   });
 });
+
+// The GPA reads (gpaRecords / currentGpa, service :45 programGpas) carry the
+// same school predicate for a staff caller (INV-TENANCY-013).
+describe('grades-academic-standing.service.ts:45 GPA reads have a school predicate', () => {
+  const gpaSeed = (callerOrg: string, studentOrg: string) => {
+    const seed = schoolSeed(callerOrg, studentOrg);
+    seed.student_program_enrollments = [
+      {
+        id: 'spe-1',
+        tenant_id: T1,
+        student_id: 's1',
+        status: 'active',
+        cumulative_gpa: 3.2,
+        total_credits_earned: 30,
+        students: { organization_id: studentOrg },
+      },
+    ];
+    return seed;
+  };
+
+  it.each(['gpaRecords', 'currentGpa'] as const)(
+    '%s does not return a school-B student GPA to a school-A teacher',
+    async (method) => {
+      const { prisma } = makeDb(gpaSeed('o-a', 'o-b'));
+      const rows = await new GradesAcademicStandingService(prisma)[method](
+        'u1',
+        's1',
+      );
+      expect(rows).toEqual([]);
+    },
+  );
+
+  it.each(['gpaRecords', 'currentGpa'] as const)(
+    'control: %s returns the in-school student GPA',
+    async (method) => {
+      const { prisma } = makeDb(gpaSeed('o-a', 'o-a'));
+      const rows = await new GradesAcademicStandingService(prisma)[method](
+        'u1',
+        's1',
+      );
+      expect(rows).toHaveLength(1);
+    },
+  );
+
+  it('control: a learner read is not school-filtered (ParentChildGuard decides)', async () => {
+    const seed = gpaSeed('o-a', 'o-b');
+    seed.user_roles = [
+      { user_id: 'u1', tenant_id: T1, role: 'parent', organization_id: null },
+    ];
+    const { prisma } = makeDb(seed);
+    const rows = await new GradesAcademicStandingService(prisma).gpaRecords(
+      'u1',
+      's1',
+      true,
+    );
+    expect(rows).toHaveLength(1);
+  });
+});

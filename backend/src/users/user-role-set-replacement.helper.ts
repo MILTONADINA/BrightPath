@@ -11,6 +11,7 @@ import {
 import { resolveUserRoleAdminRows } from './user-role-admin-authority.helper';
 import { profileOrganizationAuthorityWhere } from './users-profile-organization-scope.helper';
 import { withUserRoleMembershipTransaction } from './user-role-membership-transaction.helper';
+import { assertUnchangedProfileEmail } from './users-profile-email-identity.helper';
 
 export interface UserAccountProfilePatch {
   full_name?: string;
@@ -61,9 +62,14 @@ async function replaceInsideTransaction(
   const profileScope = profileOrganizationAuthorityWhere(actorScope);
   const inScope = await tx.profiles.findFirst({
     where: { id: userId, tenant_id: tenantId, ...profileScope },
-    select: { id: true },
+    select: { id: true, email: true },
   });
   if (!inScope) throw new NotFoundException('User not found in tenant');
+  // INV-TENANCY-026: the sign-in email cannot change through the directory.
+  const signInEmail = assertUnchangedProfileEmail(
+    inScope.email,
+    profile?.email,
+  );
   const writeOrganizationId = resolveGrantOrganizationId(
     actorScope,
     organizationId,
@@ -110,7 +116,7 @@ async function replaceInsideTransaction(
         ...(profile.full_name !== undefined && {
           full_name: profile.full_name,
         }),
-        ...(profile.email !== undefined && { email: profile.email }),
+        ...(signInEmail !== undefined && { email: signInEmail }),
         ...(profile.phone !== undefined && { phone: profile.phone }),
         updated_at: new Date(),
       },

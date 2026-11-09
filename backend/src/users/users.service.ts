@@ -19,6 +19,8 @@ import {
   loadUsersDirectoryPage,
 } from './users-directory-page.helper';
 import type { ListUsersQueryDto } from './dto/list-users-query.dto';
+import { assertUnchangedProfileEmail } from './users-profile-email-identity.helper';
+import { resolveCreateIdentityEmail } from './users-create-identity.helper';
 
 @Injectable()
 export class UsersService {
@@ -39,7 +41,7 @@ export class UsersService {
         tenant_id: tenantId,
         ...profileOrganizationAuthorityWhere(scope),
       },
-      select: { id: true },
+      select: { id: true, email: true },
     });
     if (!profile) {
       throw new NotFoundException('Profile not found');
@@ -48,10 +50,18 @@ export class UsersService {
   }
 
   async create(tenantId: string, data: Prisma.profilesUncheckedCreateInput) {
+    // INV-TENANCY-026/027: bind the email to the auth identity and require a
+    // pending invitation for this tenant before any profile row is written.
+    const email = await resolveCreateIdentityEmail(
+      this.prisma,
+      tenantId,
+      data.id,
+      data.email,
+    );
     try {
       const { school_id: _pendingSchoolId, ...appliedData } = data;
       return await this.prisma.profiles.create({
-        data: { ...appliedData, tenant_id: tenantId },
+        data: { ...appliedData, email, tenant_id: tenantId },
         select: PROFILE_DIRECTORY_SELECT,
       });
     } catch (err) {
@@ -110,12 +120,14 @@ export class UsersService {
     data: Prisma.profilesUpdateInput,
     scope?: ActorOrganizationScope,
   ) {
-    await this.verifyProfileOwnership(id, tenantId, scope);
+    const current = await this.verifyProfileOwnership(id, tenantId, scope);
     const { school_id: _pendingSchoolId, ...appliedData } =
       data as Prisma.profilesUncheckedUpdateInput;
+    // INV-TENANCY-026: the sign-in email cannot change through the directory.
+    const email = assertUnchangedProfileEmail(current.email, appliedData.email);
     return this.prisma.profiles.update({
       where: { id },
-      data: appliedData,
+      data: { ...appliedData, email },
       select: PROFILE_DIRECTORY_SELECT,
     });
   }

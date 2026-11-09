@@ -4570,6 +4570,7 @@
 "backend/src/onboarding/onboarding-invitation-acceptance.guard.ts",
 "backend/src/onboarding/onboarding-invitation-acceptance.service.ts",
 "backend/src/onboarding/onboarding-invitation-audit.helper.ts",
+"backend/src/onboarding/onboarding-invitation-inviter-ceiling.helper.ts",
 "backend/src/onboarding/onboarding-invitation-organization.guard.ts",
 "backend/src/onboarding/onboarding-invitation-persistence.helper.ts",
 "backend/src/onboarding/onboarding-invitation-profile.helper.ts",

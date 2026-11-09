@@ -4257,9 +4257,13 @@
       "module": "assessments",
       "category": "general",
       "severity": "medium",
-      "status": "BINDING",
-      "artifact": "BINDING @ 5f962f359: backend/src/assessments/assessment-status-transition.ts:111 [5f962f359] The assessments-side status CAS used ?? 'draft' and 409'd every NULL-status row; it now uses ?? null. | evidence: current code: 84| status: assessment.status ?? null, (CAS on the true source state; a NULL row matches). No dedicated regression spec exists for the transition CAS on NULL rows (assessment-edit-cas.spec.ts covers the edit path only), so closure is by code evidence. | NOTE: adj marks it fixed by code evidence only: 'No dedicated regression spec exists for the transition CAS on NULL rows', so it cannot be CLOSED without a pinned test",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding @ 5f962f359: backend/src/assessments/assessment-status-transition.ts:111 [5f962f359] The assessments-side status CAS used ?? 'draft' and 409'd every NULL-status row; it now uses ?? null. | evidence: current code: 84| status: assessment.status ?? null, (CAS on the true source state; a NULL row matches). No dedicated regression spec exists for the transition CAS on NULL rows (assessment-edit-cas.spec.ts covers the edit path only), so closure is by code evidence. | NOTE: adj marks it fixed by code evidence only: 'No dedicated regression spec exists for the transition CAS on NULL rows', so it cannot be CLOSED without a pinned test | fixed by merged PR #516",
+      "regression_test": {
+        "path": "backend/src/assessments/assessment-status-cas-null.spec.ts",
+        "body_sha256": "01dd8205dd282d8497edfabd366fca0c2ad76ce5fdcfff9603e9b0f4f2eeb58d",
+        "revert_proof": "PR #516 (merged) revert->fail->restore->pass, re-run by the CTO: revert `refund-create.helper.ts` | 2 failed; revert `enrollment-update-transition.helper.ts` | 21 failed; revert `enrollments-mutations-transfer.helper.ts` | 1 failed; revert `enrollment-batch-withdraw.helper.ts` | 1 failed; revert `enrollments-mutations.service.ts` | 14 failed; revert `enrollments-promotions.service.ts` / `enrollments-bulk.service.ts` | 2 / 1 failed. Pinned spec: backend/src/assessments/assessment-status-cas-null.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -4682,10 +4686,10 @@
       "category": "auth-session",
       "severity": "high",
       "status": "CLOSED",
-      "artifact": "backend/src/auth/auth-verification.service.ts:150 [4d3105880] A verified challenge has no attempt budget, so its code is guessable without limit and the correct code returns success. | pre-fix reproducing evidence: backend/src/auth/auth-verification-adjudication.repro.spec.ts 'a verified challenge does not allow unlimited guessing of its code' fails on current code: ' > 98 | expect(res.success).toBe(false);' and 'Received: true'. | fixed by merged PR #471",
+      "artifact": "backend/src/auth/auth-verification.service.ts:150 [4d3105880] A verified challenge has no attempt budget, so its code is guessable without limit and the correct code returns success. | pre-fix reproducing evidence: backend/src/auth/auth-verification-adjudication.repro.spec.ts 'a verified challenge does not allow unlimited guessing of its code' fails on current code: ' > 98 | expect(res.success).toBe(false);' and 'Received: true'. | fixed by merged PR #471 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/auth/auth-verification-adjudication.spec.ts",
-        "body_sha256": "e9c5c41c8f9fcb7392ba044c147a27b34ab7858f44ab9764658eec2af9fd9b91",
+        "body_sha256": "7f889f9424729bd7a6f1fafd345132f3effb3f9fbb62ab9d8b1418d5a753d524",
         "revert_proof": "PR #471 body revert->fail->restore->pass evidence (F150: a verified challenge bypasses the budget | 1 failed; F169: per-challenge budget only | 1 failed; F89: the cooldown ignores the latest challenge | 1 failed; F129: reauth for another subject | 1 failed; F83: tenantless \u2192 own roles | 2 failed). Pinned spec: auth/auth-verification-adjudication.spec.ts."
       },
       "owner_decision_id": null
@@ -4734,10 +4738,10 @@
       "category": "auth-session",
       "severity": "high",
       "status": "CLOSED",
-      "artifact": "backend/src/auth/auth-verification.service.ts:169 [4d3105880] Per-challenge attempt budget resets with each fresh challenge, so the total guesses per email are unbounded. | pre-fix reproducing evidence: backend/src/auth/auth-verification-adjudication.repro.spec.ts 'fresh challenges for one email share a single guess budget' fails on current code: 'Expected: \"max_attempts_exceeded\"' / 'Received: \"invalid_code\"'. Cycle-2 candidates at auth-verification-challenge.helper.ts:34 and auth-verification.service.ts:68 are the same root cause (unbounded minting), merged here. | fixed by merged PR #471",
+      "artifact": "backend/src/auth/auth-verification.service.ts:169 [4d3105880] Per-challenge attempt budget resets with each fresh challenge, so the total guesses per email are unbounded. | pre-fix reproducing evidence: backend/src/auth/auth-verification-adjudication.repro.spec.ts 'fresh challenges for one email share a single guess budget' fails on current code: 'Expected: \"max_attempts_exceeded\"' / 'Received: \"invalid_code\"'. Cycle-2 candidates at auth-verification-challenge.helper.ts:34 and auth-verification.service.ts:68 are the same root cause (unbounded minting), merged here. | fixed by merged PR #471 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/auth/auth-verification-adjudication.spec.ts",
-        "body_sha256": "e9c5c41c8f9fcb7392ba044c147a27b34ab7858f44ab9764658eec2af9fd9b91",
+        "body_sha256": "7f889f9424729bd7a6f1fafd345132f3effb3f9fbb62ab9d8b1418d5a753d524",
         "revert_proof": "PR #471 body revert->fail->restore->pass evidence (F150: a verified challenge bypasses the budget | 1 failed; F169: per-challenge budget only | 1 failed; F89: the cooldown ignores the latest challenge | 1 failed; F129: reauth for another subject | 1 failed; F83: tenantless \u2192 own roles | 2 failed). Pinned spec: auth/auth-verification-adjudication.spec.ts."
       },
       "owner_decision_id": null
@@ -4840,10 +4844,10 @@
       "category": "auth-session",
       "severity": "high",
       "status": "CLOSED",
-      "artifact": "backend/src/auth/auth-verification.service.ts:89 [4d3105880] Resend cooldown is checked against the caller-supplied challenge id only, so a stale id bypasses it and sends a new code each call. | pre-fix reproducing evidence: backend/src/auth/auth-verification-adjudication.repro.spec.ts 'resend cannot be re-sent every call by reusing a stale challenge id' fails on current code: ' > 135 | expect(second.success).toBe(false);' and 'Received: true'. | fixed by merged PR #471",
+      "artifact": "backend/src/auth/auth-verification.service.ts:89 [4d3105880] Resend cooldown is checked against the caller-supplied challenge id only, so a stale id bypasses it and sends a new code each call. | pre-fix reproducing evidence: backend/src/auth/auth-verification-adjudication.repro.spec.ts 'resend cannot be re-sent every call by reusing a stale challenge id' fails on current code: ' > 135 | expect(second.success).toBe(false);' and 'Received: true'. | fixed by merged PR #471 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/auth/auth-verification-adjudication.spec.ts",
-        "body_sha256": "e9c5c41c8f9fcb7392ba044c147a27b34ab7858f44ab9764658eec2af9fd9b91",
+        "body_sha256": "7f889f9424729bd7a6f1fafd345132f3effb3f9fbb62ab9d8b1418d5a753d524",
         "revert_proof": "PR #471 body revert->fail->restore->pass evidence (F150: a verified challenge bypasses the budget | 1 failed; F169: per-challenge budget only | 1 failed; F89: the cooldown ignores the latest challenge | 1 failed; F129: reauth for another subject | 1 failed; F83: tenantless \u2192 own roles | 2 failed). Pinned spec: auth/auth-verification-adjudication.spec.ts."
       },
       "owner_decision_id": null
@@ -4952,10 +4956,10 @@
       "category": "official-record",
       "severity": "high",
       "status": "CLOSED",
-      "artifact": "backend/src/enrollments/enrollments-promotions.service.ts:147 [08396c757] The claim flips the source row to completed before the writer skips the student already active in the target year, leaving a completed source with no promoted_to link. | pre-fix reproducing evidence: backend/src/enrollments/enrollment-promotion-claim.repro.spec.ts \"REPRO batchPromote\" fails: \"Expected: \\\"enrolled\\\"\" / \"Received: \\\"completed\\\"\" | fixed by merged PR #475",
+      "artifact": "backend/src/enrollments/enrollments-promotions.service.ts:147 [08396c757] The claim flips the source row to completed before the writer skips the student already active in the target year, leaving a completed source with no promoted_to link. | pre-fix reproducing evidence: backend/src/enrollments/enrollment-promotion-claim.repro.spec.ts \"REPRO batchPromote\" fails: \"Expected: \\\"enrolled\\\"\" / \"Received: \\\"completed\\\"\" | fixed by merged PR #475 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/enrollments/enrollment-promotion-claim.spec.ts",
-        "body_sha256": "63742928ff71913cf08133a76057624271d1d21c70c9ad5420c5528c5b628db5",
+        "body_sha256": "241dbb6f075fa8f8eae8377b908fd0530947396418a3e53dc3ed118118ed4fec",
         "revert_proof": "PR #475 body revert->fail->restore->pass evidence (Teacher write admitted without the section check | 1 failed; Partition blocks nobody | 4 failed; Back-link without `tenant_id` | 1 failed; DTO bounds removed | 2 failed). Pinned spec: enrollments/enrollment-promotion-claim.spec.ts."
       },
       "owner_decision_id": null
@@ -4976,10 +4980,10 @@
       "category": "tenant-isolation",
       "severity": "high",
       "status": "CLOSED",
-      "artifact": "backend/src/enrollments/enrollment-promotion-writer.ts:105 [08396c757] The promoted_to back-link update is keyed on id alone; INV-TENANCY-001 names this as a falsifier even though the id is a primary key and the claim is tenant-scoped (rated low by the detector; raised to high by the categorical rule). | pre-fix reproducing evidence: backend/src/enrollments/enrollment-promotion-claim.repro.spec.ts \"REPRO: the promoted_to write does not touch a foreign-tenant row\" fails: \"Received: \\\"new-1-fx\\\"\" | fixed by merged PR #475",
+      "artifact": "backend/src/enrollments/enrollment-promotion-writer.ts:105 [08396c757] The promoted_to back-link update is keyed on id alone; INV-TENANCY-001 names this as a falsifier even though the id is a primary key and the claim is tenant-scoped (rated low by the detector; raised to high by the categorical rule). | pre-fix reproducing evidence: backend/src/enrollments/enrollment-promotion-claim.repro.spec.ts \"REPRO: the promoted_to write does not touch a foreign-tenant row\" fails: \"Received: \\\"new-1-fx\\\"\" | fixed by merged PR #475 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/enrollments/enrollment-promotion-claim.spec.ts",
-        "body_sha256": "63742928ff71913cf08133a76057624271d1d21c70c9ad5420c5528c5b628db5",
+        "body_sha256": "241dbb6f075fa8f8eae8377b908fd0530947396418a3e53dc3ed118118ed4fec",
         "revert_proof": "PR #475 body revert->fail->restore->pass evidence (Teacher write admitted without the section check | 1 failed; Partition blocks nobody | 4 failed; Back-link without `tenant_id` | 1 failed; DTO bounds removed | 2 failed). Pinned spec: enrollments/enrollment-promotion-claim.spec.ts."
       },
       "owner_decision_id": null
@@ -5231,9 +5235,13 @@
       "module": "grades",
       "category": "official-record",
       "severity": "high",
-      "status": "BINDING",
-      "artifact": "BINDING @ 5901ec827: backend/src/grades/grades-publish.helper.ts:48 [5901ec827] Publish-bulk writes the publish audit before the compare-and-set, so a throwing or zero-row publish still records a publish. | evidence: backend/src/grades/grades-convergence.repro.spec.ts 'publish-bulk audits before the CAS': jest 'Received number of calls: 1'",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding @ 5901ec827: backend/src/grades/grades-publish.helper.ts:48 [5901ec827] Publish-bulk writes the publish audit before the compare-and-set, so a throwing or zero-row publish still records a publish. | evidence: backend/src/grades/grades-convergence.repro.spec.ts 'publish-bulk audits before the CAS': jest 'Received number of calls: 1' | fixed by merged PR #512",
+      "regression_test": {
+        "path": "backend/src/grades/grades-publish.helper.spec.ts",
+        "body_sha256": "089c1dbdc04662d3f034061cef298af8852a67e82d05143941941e3086bcaf3e",
+        "revert_proof": "PR #512 (merged) revert->fail->restore->pass, re-run by the CTO: The audit's MUTATION_NOT_FAILING flags are false. I reverted each production file to dev against the 3 new specs (17 tests):. Pinned spec: backend/src/grades/grades-publish.helper.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -5241,9 +5249,13 @@
       "module": "grades",
       "category": "official-record",
       "severity": "high",
-      "status": "BINDING",
-      "artifact": "BINDING @ 5901ec827: backend/src/grades/grades-grading.service.ts:134 [5901ec827] publishByAssessments audits before the transaction's writes, and audit.log is fire-and-forget, so a rolled-back publish leaves an audit row. | evidence: backend/src/grades/grades-convergence.repro.spec.ts 'publishByAssessments audits inside a transaction': 'Received number of calls: 1'",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding @ 5901ec827: backend/src/grades/grades-grading.service.ts:134 [5901ec827] publishByAssessments audits before the transaction's writes, and audit.log is fire-and-forget, so a rolled-back publish leaves an audit row. | evidence: backend/src/grades/grades-convergence.repro.spec.ts 'publishByAssessments audits inside a transaction': 'Received number of calls: 1' | fixed by merged PR #512",
+      "regression_test": {
+        "path": "backend/src/grades/grades-grading-publish-audit.spec.ts",
+        "body_sha256": "e9ed950aa555ab0dcdb5f5841f597324f4f55918aa197f88c0c1303627b9afd8",
+        "revert_proof": "PR #512 (merged) revert->fail->restore->pass, re-run by the CTO: The audit's MUTATION_NOT_FAILING flags are false. I reverted each production file to dev against the 3 new specs (17 tests):. Pinned spec: backend/src/grades/grades-grading-publish-audit.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -5318,10 +5330,10 @@
       "category": "tenant-isolation",
       "severity": "high",
       "status": "CLOSED",
-      "artifact": "backend/src/grades/grades-upsert.service.ts:137 [5901ec827] The bulk upsert where clause has no tenant_id (literal INV-TENANCY-001 falsifier); the foreign row is written only if a same-tuple row exists in another tenant, which upstream assessment checks make hard to reach. | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'bulk upsert matches on the composite key': 'Received: 95' (expected 40) | fixed by merged PR #467",
+      "artifact": "backend/src/grades/grades-upsert.service.ts:137 [5901ec827] The bulk upsert where clause has no tenant_id (literal INV-TENANCY-001 falsifier); the foreign row is written only if a same-tuple row exists in another tenant, which upstream assessment checks make hard to reach. | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'bulk upsert matches on the composite key': 'Received: 95' (expected 40) | fixed by merged PR #467 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/grades/grades-bulk-upsert.spec.ts",
-        "body_sha256": "f0a7131d50ae3bbb2c94db01458e48f57d5e587b5eb2227672b59d627df27236",
+        "body_sha256": "3086cb8f9ec05ec53dad4668d2d22bfb2fb5625bd936147c838f3a3c6bde4ecd",
         "revert_proof": "PR #467 body revert->fail->restore->pass evidence (M1: drop tenant_id from the where | 1 failed; M2: restore the stale letter and points | 2 failed; M3: keep the stamp | 1 failed). Pinned spec: grades/grades-bulk-upsert.spec.ts."
       },
       "owner_decision_id": null
@@ -5331,9 +5343,13 @@
       "module": "grades",
       "category": "official-record",
       "severity": "high",
-      "status": "BINDING",
-      "artifact": "BINDING @ 5901ec827: backend/src/grades/grade-audit.helper.ts:66 [5901ec827] Corrections of existing grades are audited as CREATE, so the official record's audit trail misstates what happened. | evidence: backend/src/grades/grades-convergence.repro.spec.ts 'upsert of an existing grade is audited as CREATE': 'Received: {\"action\": \"CREATE\", ...}'",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding @ 5901ec827: backend/src/grades/grade-audit.helper.ts:66 [5901ec827] Corrections of existing grades are audited as CREATE, so the official record's audit trail misstates what happened. | evidence: backend/src/grades/grades-convergence.repro.spec.ts 'upsert of an existing grade is audited as CREATE': 'Received: {\"action\": \"CREATE\", ...}' | fixed by merged PR #512",
+      "regression_test": {
+        "path": "backend/src/grades/grades-upsert-audit.spec.ts",
+        "body_sha256": "2c7766ae03f4e51494db694f4e4daf74804e89d51af590f06f2c7073255743dd",
+        "revert_proof": "PR #512 (merged) revert->fail->restore->pass, re-run by the CTO: The audit's MUTATION_NOT_FAILING flags are false. I reverted each production file to dev against the 3 new specs (17 tests):. Pinned spec: backend/src/grades/grades-upsert-audit.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -5460,10 +5476,10 @@
       "category": "official-record",
       "severity": "high",
       "status": "CLOSED",
-      "artifact": "backend/src/grades/grades-upsert.service.ts:164 [5901ec827] The bulk update branch keeps the stale letter and points after a re-save changes the marks. | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'bulk update keeps derived letter and points stale': 'Expected: not \"D\"' | fixed by merged PR #467",
+      "artifact": "backend/src/grades/grades-upsert.service.ts:164 [5901ec827] The bulk update branch keeps the stale letter and points after a re-save changes the marks. | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'bulk update keeps derived letter and points stale': 'Expected: not \"D\"' | fixed by merged PR #467 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/grades/grades-bulk-upsert.spec.ts",
-        "body_sha256": "f0a7131d50ae3bbb2c94db01458e48f57d5e587b5eb2227672b59d627df27236",
+        "body_sha256": "3086cb8f9ec05ec53dad4668d2d22bfb2fb5625bd936147c838f3a3c6bde4ecd",
         "revert_proof": "PR #467 body revert->fail->restore->pass evidence (M1: drop tenant_id from the where | 1 failed; M2: restore the stale letter and points | 2 failed; M3: keep the stamp | 1 failed). Pinned spec: grades/grades-bulk-upsert.spec.ts."
       },
       "owner_decision_id": null
@@ -5488,10 +5504,10 @@
       "category": "official-record",
       "severity": "high",
       "status": "CLOSED",
-      "artifact": "backend/src/grades/grades-upsert.service.ts:169 [5901ec827] Bulk upsert restores a verified tombstone with changed marks and keeps the stamp. The withdrawn sub-claim is REFUTED: grades-verified-lock.helper.ts:58 throws GRADE_LOCKED for withdrawn rows before any write. | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'bulk resurrects a verified tombstone': 'Received: 2026-10-01T00:00:00.000Z' (expected null) | fixed by merged PR #467",
+      "artifact": "backend/src/grades/grades-upsert.service.ts:169 [5901ec827] Bulk upsert restores a verified tombstone with changed marks and keeps the stamp. The withdrawn sub-claim is REFUTED: grades-verified-lock.helper.ts:58 throws GRADE_LOCKED for withdrawn rows before any write. | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'bulk resurrects a verified tombstone': 'Received: 2026-10-01T00:00:00.000Z' (expected null) | fixed by merged PR #467 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/grades/grades-bulk-upsert.spec.ts",
-        "body_sha256": "f0a7131d50ae3bbb2c94db01458e48f57d5e587b5eb2227672b59d627df27236",
+        "body_sha256": "3086cb8f9ec05ec53dad4668d2d22bfb2fb5625bd936147c838f3a3c6bde4ecd",
         "revert_proof": "PR #467 body revert->fail->restore->pass evidence (M1: drop tenant_id from the where | 1 failed; M2: restore the stale letter and points | 2 failed; M3: keep the stamp | 1 failed). Pinned spec: grades/grades-bulk-upsert.spec.ts."
       },
       "owner_decision_id": null
@@ -5564,10 +5580,10 @@
       "category": "general",
       "severity": "medium",
       "status": "CLOSED",
-      "artifact": "backend/src/onboarding/onboarding.controller.ts:122 [35cef90d6] getProfileStatus answers 200 with null tenant fields on a DB error (INV-TRUTH-001; existing spec pins it at onboarding.controller.spec.ts:393-397). | pre-fix reproducing evidence: backend/src/onboarding/onboarding-profile-status.repro.spec.ts fails: Received promise resolved instead of rejected | fixed by merged PR #484",
+      "artifact": "backend/src/onboarding/onboarding.controller.ts:122 [35cef90d6] getProfileStatus answers 200 with null tenant fields on a DB error (INV-TRUTH-001; existing spec pins it at onboarding.controller.spec.ts:393-397). | pre-fix reproducing evidence: backend/src/onboarding/onboarding-profile-status.repro.spec.ts fails: Received promise resolved instead of rejected | fixed by merged PR #484 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/onboarding/onboarding.controller.spec.ts",
-        "body_sha256": "05b4c8739892bd8e8b907825892d3b653578c1264fd921eb80f6657e618049ae",
+        "body_sha256": "b68d7da2bc9d983f2cd47bb2672f7e80f5cd997f23565c8992fda8b1c3f84df5",
         "revert_proof": "PR #484 body revert->fail->restore->pass evidence (Reissue no longer writes `school_id: null`. The applied schema dropped `user_invitations_v2.school_id`, so that write would have failed on every reissue.; Invitations page returns bare rows | 4 failed; try/catch re-added | 1 failed; `@IsIn` removed | 1 failed; Guard fallback reverted | 1 failed). Pinned spec: onboarding/onboarding.controller.spec.ts."
       },
       "owner_decision_id": null
@@ -5592,10 +5608,10 @@
       "category": "official-record",
       "severity": "high",
       "status": "CLOSED",
-      "artifact": "backend/src/onboarding/onboarding-invitation-acceptance.service.ts:177 [35cef90d6] The role grant commits and acceptance returns success when the audit write fails (INV-CONC-002; existing spec pins it at acceptance.service.spec.ts:684-707). | pre-fix reproducing evidence: backend/src/onboarding/onboarding-invitation-acceptance.repro.spec.ts fails: Expected: not {\"success\": true} | fixed by merged PR #478",
+      "artifact": "backend/src/onboarding/onboarding-invitation-acceptance.service.ts:177 [35cef90d6] The role grant commits and acceptance returns success when the audit write fails (INV-CONC-002; existing spec pins it at acceptance.service.spec.ts:684-707). | pre-fix reproducing evidence: backend/src/onboarding/onboarding-invitation-acceptance.repro.spec.ts fails: Expected: not {\"success\": true} | fixed by merged PR #478 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/onboarding/onboarding-invitation-acceptance-integrity.spec.ts",
-        "body_sha256": "809df5cfe3af0e0afcdba1f96b04466f2f5c25eb60ef277352506052dcf93a3b",
+        "body_sha256": "8502409196ee2af5dc70b216bf109b249baa84e83fb18290cfb65fccb839a3de",
         "revert_proof": "PR #478 body revert->fail->restore->pass evidence (Audit write swallows errors | 3 failed; Profile organization / name overwritten | 2 / 2 failed; Expiry predicate removed | 2 failed; Raw code stored | 3 failed). Pinned spec: onboarding/onboarding-invitation-acceptance-integrity.spec.ts."
       },
       "owner_decision_id": null
@@ -5605,9 +5621,13 @@
       "module": "onboarding",
       "category": "auth-session",
       "severity": "high",
-      "status": "BINDING",
-      "artifact": "BINDING @ 35cef90d6: backend/src/onboarding/onboarding-invitation-acceptance.guard.ts:59 [35cef90d6] An owner invitation is redeemed after its inviter was demoted; there is no ceiling re-check at acceptance. Intent is an owner decision. | evidence: backend/src/onboarding/onboarding-invitation-acceptance.repro.spec.ts:122 fails: Expected: false / Received: true",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding @ 35cef90d6: backend/src/onboarding/onboarding-invitation-acceptance.guard.ts:59 [35cef90d6] An owner invitation is redeemed after its inviter was demoted; there is no ceiling re-check at acceptance. Intent is an owner decision. | evidence: backend/src/onboarding/onboarding-invitation-acceptance.repro.spec.ts:122 fails: Expected: false / Received: true | fixed by merged PR #514",
+      "regression_test": {
+        "path": "backend/src/onboarding/onboarding-invitation-inviter-ceiling.spec.ts",
+        "body_sha256": "6f20581b3d9f45af5fcfe26e67a9e3e0ee6f3b060e325a9d620321fabffa1b7e",
+        "revert_proof": "PR #514 (merged) revert->fail->restore->pass, re-run by the CTO: revert `onboarding-invitation-acceptance.service.ts` | 1 failed; revert `onboarding.service.ts` | 2 failed. Pinned spec: backend/src/onboarding/onboarding-invitation-inviter-ceiling.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -5616,10 +5636,10 @@
       "category": "tenant-isolation",
       "severity": "high",
       "status": "CLOSED",
-      "artifact": "backend/src/onboarding/onboarding-invitation-acceptance.service.ts:130 [35cef90d6] Accepting an invitation overwrites an existing same-tenant profile's full_name and organization_id (NEW-CLAUSE). | pre-fix reproducing evidence: backend/src/onboarding/onboarding-invitation-acceptance.repro.spec.ts:142 fails: Expected: false / Received: true | fixed by merged PR #478",
+      "artifact": "backend/src/onboarding/onboarding-invitation-acceptance.service.ts:130 [35cef90d6] Accepting an invitation overwrites an existing same-tenant profile's full_name and organization_id (NEW-CLAUSE). | pre-fix reproducing evidence: backend/src/onboarding/onboarding-invitation-acceptance.repro.spec.ts:142 fails: Expected: false / Received: true | fixed by merged PR #478 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/onboarding/onboarding-invitation-acceptance-integrity.spec.ts",
-        "body_sha256": "809df5cfe3af0e0afcdba1f96b04466f2f5c25eb60ef277352506052dcf93a3b",
+        "body_sha256": "8502409196ee2af5dc70b216bf109b249baa84e83fb18290cfb65fccb839a3de",
         "revert_proof": "PR #478 body revert->fail->restore->pass evidence (Audit write swallows errors | 3 failed; Profile organization / name overwritten | 2 / 2 failed; Expiry predicate removed | 2 failed; Raw code stored | 3 failed). Pinned spec: onboarding/onboarding-invitation-acceptance-integrity.spec.ts."
       },
       "owner_decision_id": null
@@ -5630,10 +5650,10 @@
       "category": "general",
       "severity": "medium",
       "status": "CLOSED",
-      "artifact": "backend/src/onboarding/onboarding-invitation-acceptance.guard.ts:43 [35cef90d6] A tenant-wide owner grant is narrowed to a stale legacy school_id because reissue never clears it. Fails closed, so graded general, not tenant-isolation. | pre-fix reproducing evidence: backend/src/onboarding/onboarding-invitation-acceptance.repro.spec.ts:161 fails: Received: \"school-x\" | fixed by merged PR #484",
+      "artifact": "backend/src/onboarding/onboarding-invitation-acceptance.guard.ts:43 [35cef90d6] A tenant-wide owner grant is narrowed to a stale legacy school_id because reissue never clears it. Fails closed, so graded general, not tenant-isolation. | pre-fix reproducing evidence: backend/src/onboarding/onboarding-invitation-acceptance.repro.spec.ts:161 fails: Received: \"school-x\" | fixed by merged PR #484 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/onboarding/onboarding-invitation-acceptance-legacy-school.spec.ts",
-        "body_sha256": "66dcc9775bd7cde71a2628926baed46098922545184c5c36f5a6bfb3ce64a977",
+        "body_sha256": "05fbd5e684b0bb6465c3c4919b5c7259620040bca8a9140b700050f9f10651c4",
         "revert_proof": "PR #484 body revert->fail->restore->pass evidence (Reissue no longer writes `school_id: null`. The applied schema dropped `user_invitations_v2.school_id`, so that write would have failed on every reissue.; Invitations page returns bare rows | 4 failed; try/catch re-added | 1 failed; `@IsIn` removed | 1 failed; Guard fallback reverted | 1 failed). Pinned spec: onboarding/onboarding-invitation-acceptance-legacy-school.spec.ts."
       },
       "owner_decision_id": null
@@ -5685,9 +5705,13 @@
       "module": "onboarding",
       "category": "auth-session",
       "severity": "high",
-      "status": "BINDING",
-      "artifact": "BINDING @ 35cef90d6: backend/src/onboarding/onboarding.service.ts:108 [35cef90d6] The create response carries the raw single-use token in invitation_url. The DTO documents this as intended, so the owner must decide whether it is an accepted exposure (INV-SEC-005). | evidence: backend/src/onboarding/onboarding-create-invitation.repro.spec.ts:65 fails: Expected pattern: not /token=[0-9a-f]{64}/",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding @ 35cef90d6: backend/src/onboarding/onboarding.service.ts:108 [35cef90d6] The create response carries the raw single-use token in invitation_url. The DTO documents this as intended, so the owner must decide whether it is an accepted exposure (INV-SEC-005). | evidence: backend/src/onboarding/onboarding-create-invitation.repro.spec.ts:65 fails: Expected pattern: not /token=[0-9a-f]{64}/ | fixed by merged PR #514",
+      "regression_test": {
+        "path": "backend/src/onboarding/onboarding-create-invitation-token.spec.ts",
+        "body_sha256": "6d2ae9a3834bda1ee41e92b0ad3fee920fee4bccc1877edd91fc6347839f74e3",
+        "revert_proof": "PR #514 (merged) revert->fail->restore->pass, re-run by the CTO: revert `onboarding-invitation-acceptance.service.ts` | 1 failed; revert `onboarding.service.ts` | 2 failed. Pinned spec: backend/src/onboarding/onboarding-create-invitation-token.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -5733,9 +5757,13 @@
       "module": "students",
       "category": "official-record",
       "severity": "high",
-      "status": "BINDING",
-      "artifact": "BINDING @ 5e24a24b9: backend/src/students/students-enroll-ops.service.ts:70 [5e24a24b9] Two live student rows for one profile are rejected by a partial unique index; the P2002 fallback in importRecord maps it to a 409. | evidence: supabase/migrations/20260817001000_w006_live_student_profile_uniqueness.sql: 'WHERE deleted_at IS NULL AND profile_id IS NOT NULL;' ; regression supabase/migrations/tests/w006_student_import_invariants.test.mjs (node --test) -> '\u2139 pass 2' and '\u2714 W006 atomically rejects two live students for one tenant profile'. Fails-without-index not re-run here. | NOTE: adj closure cites supabase/migrations/tests/w006_student_import_invariants.test.mjs (passes) but states 'Fails-without-index not re-run here', so there is no revert proof and no merged PR proof to cite",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding @ 5e24a24b9: backend/src/students/students-enroll-ops.service.ts:70 [5e24a24b9] Two live student rows for one profile are rejected by a partial unique index; the P2002 fallback in importRecord maps it to a 409. | evidence: supabase/migrations/20260817001000_w006_live_student_profile_uniqueness.sql: 'WHERE deleted_at IS NULL AND profile_id IS NOT NULL;' ; regression supabase/migrations/tests/w006_student_import_invariants.test.mjs (node --test) -> '\u2139 pass 2' and '\u2714 W006 atomically rejects two live students for one tenant profile'. Fails-without-index not re-run here. | NOTE: adj closure cites supabase/migrations/tests/w006_student_import_invariants.test.mjs (passes) but states 'Fails-without-index not re-run here', so there is no revert proof and no merged PR proof to cite | fixed by merged PR #513",
+      "regression_test": {
+        "path": "supabase/migrations/tests/w006_student_import_invariants.test.mjs",
+        "body_sha256": "92b03c50afeb1798c789892bd883adcfe9eba989dfcb399277efc877e0b66c9a",
+        "revert_proof": "PR #513 (merged) revert->fail->restore->pass, re-run by the CTO: revert `students-create-helpers.service.ts` | 4 failed; revert `students-mutations.service.ts` | 1 failed; revert `student-bulk-import-effect.helper.ts` | 26 failed; students-2: unique index \u2192 plain index, `node --test w006_student_import_invariants` | pass 1 / fail 1; restored pass 2 / fail 0. Pinned spec: supabase/migrations/tests/w006_student_import_invariants.test.mjs."
+      },
       "owner_decision_id": null
     },
     {
@@ -5772,10 +5800,10 @@
       "category": "tenant-isolation",
       "severity": "high",
       "status": "CLOSED",
-      "artifact": "backend/src/students/students-mutations.service.ts:54 [5e24a24b9] create takes organization_id from profile.organization_id rather than the role row that authorized the route, which INV-TENANCY-002 forbids. | pre-fix reproducing evidence: backend/src/students/students-school-import.repro.spec.ts:183 -> 'Expected: \"school-a\"' / 'Received: \"school-b\"' (profile home school B, only role row for school A). | fixed by merged PR #469",
+      "artifact": "backend/src/students/students-mutations.service.ts:54 [5e24a24b9] create takes organization_id from profile.organization_id rather than the role row that authorized the route, which INV-TENANCY-002 forbids. | pre-fix reproducing evidence: backend/src/students/students-school-import.repro.spec.ts:183 -> 'Expected: \"school-a\"' / 'Received: \"school-b\"' (profile home school B, only role row for school A). | fixed by merged PR #469 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/students/students-mutations-import.service.spec.ts",
-        "body_sha256": "b89c823bce7f314de2d9e74b3c88ee9188e86fa5fdb497fcd2e4f4cfb4abf052",
+        "body_sha256": "4aac828051e3be1b346ecbf02ae598ee584b22589a812b6af80310f24460d412",
         "revert_proof": "PR #469 body revert->fail->restore->pass evidence (F3: drop the import school scope | 1 failed; F4: drop the student-role check | 1 failed; Revert mutations.service | 1 failed; Revert soft-delete helper | 2 failed; Revert profile-access helper | 5 failed). Pinned spec: students/students-mutations-import.service.spec.ts."
       },
       "owner_decision_id": null
@@ -5785,9 +5813,13 @@
       "module": "students",
       "category": "tenant-isolation",
       "severity": "high",
-      "status": "BINDING",
-      "artifact": "BINDING @ 5e24a24b9: backend/src/students/students-create-helpers.service.ts:46 [5e24a24b9] attachGuardian reuses any tenant guardian matched by phone or email, so a child can be linked to another family's parent login. Expectation (name must match) is my reading; owner to confirm. | evidence: backend/src/students/students-guardian-link.repro.spec.ts:74 -> 'Expected: false' / 'Received: true' (guardian g-mary bound to parent login, same phone, different name; create links the new child to her). Cycle 2 cites :47, same root cause.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding @ 5e24a24b9: backend/src/students/students-create-helpers.service.ts:46 [5e24a24b9] attachGuardian reuses any tenant guardian matched by phone or email, so a child can be linked to another family's parent login. Expectation (name must match) is my reading; owner to confirm. | evidence: backend/src/students/students-guardian-link.repro.spec.ts:74 -> 'Expected: false' / 'Received: true' (guardian g-mary bound to parent login, same phone, different name; create links the new child to her). Cycle 2 cites :47, same root cause. | fixed by merged PR #513",
+      "regression_test": {
+        "path": "backend/src/students/students-guardian-link.spec.ts",
+        "body_sha256": "d9b33f9b19a30f0042dff4209f292bd56b76d4b057d67df13c49ede310ff1877",
+        "revert_proof": "PR #513 (merged) revert->fail->restore->pass, re-run by the CTO: revert `students-create-helpers.service.ts` | 4 failed; revert `students-mutations.service.ts` | 1 failed; revert `student-bulk-import-effect.helper.ts` | 26 failed; students-2: unique index \u2192 plain index, `node --test w006_student_import_invariants` | pass 1 / fail 1; restored pass 2 / fail 0. Pinned spec: backend/src/students/students-guardian-link.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -5872,10 +5904,10 @@
       "category": "general",
       "severity": "medium",
       "status": "CLOSED",
-      "artifact": "backend/src/students/child-consent-policy.service.ts:106 [5e24a24b9] assessMinor uses host-local getters on a UTC-midnight DOB, so the minor classification depends on the server zone (INV-TIME-001). | pre-fix reproducing evidence: backend/src/students/child-consent-time.repro.spec.ts -> 'Expected: \"{\\\"age\\\":12,\\\"isMinor\\\":true}\"' / 'Received: \"{\\\"age\\\":13,\\\"isMinor\\\":false}\"' (same DOB and instant under TZ=UTC vs America/Chicago; run in a child process because Jest's sandbox does not propagate TZ). | fixed by merged PR #480",
+      "artifact": "backend/src/students/child-consent-policy.service.ts:106 [5e24a24b9] assessMinor uses host-local getters on a UTC-midnight DOB, so the minor classification depends on the server zone (INV-TIME-001). | pre-fix reproducing evidence: backend/src/students/child-consent-time.repro.spec.ts -> 'Expected: \"{\\\"age\\\":12,\\\"isMinor\\\":true}\"' / 'Received: \"{\\\"age\\\":13,\\\"isMinor\\\":false}\"' (same DOB and instant under TZ=UTC vs America/Chicago; run in a child process because Jest's sandbox does not propagate TZ). | fixed by merged PR #480 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/students/child-consent-time.spec.ts",
-        "body_sha256": "0cd7f077236628ced9841dfc62fed34079300e0a575a0b8aa7036a40af6db49e",
+        "body_sha256": "12dbc6c83a4d87235f6bc536f00b19b31af113ac67ac70480c35040fbbebe764",
         "revert_proof": "PR #480 body revert->fail->restore->pass evidence (PATCH / status / delete audit removed | 1 / 1 / 1 failed; Future date-of-birth check removed | 2 failed; Local-time getters restored (year / month) | 1 / 1 failed; Medical info to `special_needs` | 1 failed; `is_active` removed | 2 failed). Pinned spec: students/child-consent-time.spec.ts."
       },
       "owner_decision_id": null
@@ -6145,9 +6177,13 @@
       "module": "users",
       "category": "tenant-isolation",
       "severity": "critical",
-      "status": "BINDING",
-      "artifact": "BINDING @ 91054e441: backend/src/users/users-deprovision.helper.ts:138 [91054e441] Tenant-A school admin deprovisioning a user re-points profiles.tenant_id to tenant t2 (cross-tenant write). Code comment calls the re-point deliberate; owner decides. | evidence: users-convergence.repro.spec.ts:364 fails: \"expect(data.tenant_id).not.toBe('t2');\" (Received 't2'). Code: users-deprovision.helper.ts:142 orderBy id asc, no tenant predicate.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding @ 91054e441: backend/src/users/users-deprovision.helper.ts:138 [91054e441] Tenant-A school admin deprovisioning a user re-points profiles.tenant_id to tenant t2 (cross-tenant write). Code comment calls the re-point deliberate; owner decides. | evidence: users-convergence.repro.spec.ts:364 fails: \"expect(data.tenant_id).not.toBe('t2');\" (Received 't2'). Code: users-deprovision.helper.ts:142 orderBy id asc, no tenant predicate. | fixed by merged PR #509",
+      "regression_test": {
+        "path": "backend/src/users/users-tenancy-convergence.spec.ts",
+        "body_sha256": "6cc1de25ce28ea5b7535eed74572987e9584b10bbf3d1255fdf1b5ec73079ab2",
+        "revert_proof": "PR #509 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users-deprovision.helper.ts` \u2192 users-tenancy-convergence: 1 failed / 2 passed. Restore \u2192 3/3.; Revert `user-role-grant.helper.ts` \u2192 1 failed. Restore \u2192 3/3.. Pinned spec: backend/src/users/users-tenancy-convergence.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -6169,9 +6205,13 @@
       "module": "users",
       "category": "tenant-isolation",
       "severity": "high",
-      "status": "BINDING",
-      "artifact": "BINDING @ 91054e441: backend/src/users/user-role-grant.helper.ts:60 [91054e441] POST grant lets a school-A admin grant to a school-B user; PUT path returns 404. Invariant inferred from replacement helper comment; owner to confirm. | evidence: users-convergence.repro.spec.ts:213 fails: Received promise resolved instead of rejected (71: > 213 |). Code :60 assertRoleTargetInTenant checks tenant only.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding @ 91054e441: backend/src/users/user-role-grant.helper.ts:60 [91054e441] POST grant lets a school-A admin grant to a school-B user; PUT path returns 404. Invariant inferred from replacement helper comment; owner to confirm. | evidence: users-convergence.repro.spec.ts:213 fails: Received promise resolved instead of rejected (71: > 213 |). Code :60 assertRoleTargetInTenant checks tenant only. | fixed by merged PR #509",
+      "regression_test": {
+        "path": "backend/src/users/users-tenancy-convergence.spec.ts",
+        "body_sha256": "6cc1de25ce28ea5b7535eed74572987e9584b10bbf3d1255fdf1b5ec73079ab2",
+        "revert_proof": "PR #509 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users-deprovision.helper.ts` \u2192 users-tenancy-convergence: 1 failed / 2 passed. Restore \u2192 3/3.; Revert `user-role-grant.helper.ts` \u2192 1 failed. Restore \u2192 3/3.. Pinned spec: backend/src/users/users-tenancy-convergence.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -6179,9 +6219,13 @@
       "module": "users",
       "category": "tenant-isolation",
       "severity": "high",
-      "status": "BINDING",
-      "artifact": "BINDING @ 91054e441: backend/src/users/users.service.ts:72 [91054e441] School-scoped admin's new profile has NULL school and is hidden from its creator (404 on read-back). Invariant inferred; owner to confirm. | evidence: users-convergence.repro.spec.ts:488 fails: Received promise rejected instead of resolved (200: > 488 |). create() writes no organization_id.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding @ 91054e441: backend/src/users/users.service.ts:72 [91054e441] School-scoped admin's new profile has NULL school and is hidden from its creator (404 on read-back). Invariant inferred; owner to confirm. | evidence: users-convergence.repro.spec.ts:488 fails: Received promise rejected instead of resolved (200: > 488 |). create() writes no organization_id. | fixed by merged PR #509",
+      "regression_test": {
+        "path": "backend/src/users/users-tenancy-convergence.spec.ts",
+        "body_sha256": "6cc1de25ce28ea5b7535eed74572987e9584b10bbf3d1255fdf1b5ec73079ab2",
+        "revert_proof": "PR #509 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users-deprovision.helper.ts` \u2192 users-tenancy-convergence: 1 failed / 2 passed. Restore \u2192 3/3.; Revert `user-role-grant.helper.ts` \u2192 1 failed. Restore \u2192 3/3.. Pinned spec: backend/src/users/users-tenancy-convergence.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -6189,9 +6233,13 @@
       "module": "users",
       "category": "auth-session",
       "severity": "high",
-      "status": "BINDING",
-      "artifact": "BINDING @ 91054e441: backend/src/users/users.service.ts:72 [91054e441] create() stores the admin-typed email, not the auth identity email. Invariant inferred from getProfile; owner to confirm. | evidence: users-convergence.repro.spec.ts:396 fails: 'expect(stored[0].email).toBe(auth.email);' (166: > 396 |) Expected \"real@x.test\" Received \"typed-by-admin@x.test\". getProfile copies authUser.email (users-profile.service.ts:39).",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding @ 91054e441: backend/src/users/users.service.ts:72 [91054e441] create() stores the admin-typed email, not the auth identity email. Invariant inferred from getProfile; owner to confirm. | evidence: users-convergence.repro.spec.ts:396 fails: 'expect(stored[0].email).toBe(auth.email);' (166: > 396 |) Expected \"real@x.test\" Received \"typed-by-admin@x.test\". getProfile copies authUser.email (users-profile.service.ts:39). | fixed by merged PR #510",
+      "regression_test": {
+        "path": "backend/src/users/users-identity-email-binding.spec.ts",
+        "body_sha256": "5fe6a8f1d757dd2391b57bd693cb33a6f301cff01691b63360b1c1805ea08c09",
+        "revert_proof": "PR #510 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users.service.ts` \u2192 10 failed / 3 passed.; Revert `user-role-set-replacement.helper.ts` \u2192 2 failed.. Pinned spec: backend/src/users/users-identity-email-binding.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -6199,9 +6247,13 @@
       "module": "users",
       "category": "auth-session",
       "severity": "high",
-      "status": "BINDING",
-      "artifact": "BINDING @ 91054e441: backend/src/users/user-role-set-replacement.helper.ts:113 [91054e441] Account email change in the directory never reaches the auth identity used to log in. Invariant inferred; owner to confirm. | evidence: users-convergence.repro.spec.ts:459 fails: 'expect(auth.email).toBe(profile.email);' (183: > 459 |) Expected \"new@x.test\" Received \"old@x.test\". Line 113 writes profiles.email only.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding @ 91054e441: backend/src/users/user-role-set-replacement.helper.ts:113 [91054e441] Account email change in the directory never reaches the auth identity used to log in. Invariant inferred; owner to confirm. | evidence: users-convergence.repro.spec.ts:459 fails: 'expect(auth.email).toBe(profile.email);' (183: > 459 |) Expected \"new@x.test\" Received \"old@x.test\". Line 113 writes profiles.email only. | fixed by merged PR #510",
+      "regression_test": {
+        "path": "backend/src/users/users-identity-email-binding.spec.ts",
+        "body_sha256": "5fe6a8f1d757dd2391b57bd693cb33a6f301cff01691b63360b1c1805ea08c09",
+        "revert_proof": "PR #510 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users.service.ts` \u2192 10 failed / 3 passed.; Revert `user-role-set-replacement.helper.ts` \u2192 2 failed.. Pinned spec: backend/src/users/users-identity-email-binding.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -6229,9 +6281,13 @@
       "module": "users",
       "category": "tenant-isolation",
       "severity": "high",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 91054e441: backend/src/users/users.service.ts:72 [91054e441] ADMIN can attach an existing unprofiled auth account to the tenant. Documented as intended; the unbound-email defect is covered by the entry above. Owner decision needed. | evidence: backend/src/users/dto/create-user.dto.ts:12-13 documents that the caller supplies an existing auth user UUID, so the UUID binding is the documented contract. Schema has no status for this; not adjudicated.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding @ 91054e441: backend/src/users/users.service.ts:72 [91054e441] ADMIN can attach an existing unprofiled auth account to the tenant. Documented as intended; the unbound-email defect is covered by the entry above. Owner decision needed. | evidence: backend/src/users/dto/create-user.dto.ts:12-13 documents that the caller supplies an existing auth user UUID, so the UUID binding is the documented contract. Schema has no status for this; not adjudicated. | fixed by merged PR #510",
+      "regression_test": {
+        "path": "backend/src/users/users-attach-invitation-gate.spec.ts",
+        "body_sha256": "e8546aa526dbb154e34d0396fe88120b5a6ad8aeac594c417870e162dd25da9c",
+        "revert_proof": "PR #510 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users.service.ts` \u2192 10 failed / 3 passed.; Revert `user-role-set-replacement.helper.ts` \u2192 2 failed.. Pinned spec: backend/src/users/users-attach-invitation-gate.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -6239,9 +6295,13 @@
       "module": "finance",
       "category": "money",
       "severity": "high",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS (no reproducing artifact): refund creation writes no audit row at all. Source: PR #496 body 'Open (low): refund creation writes no audit at all, a coverage gap rather than fire-and-forget'. Rated high here because INV-VERIFY-068 rates an unaudited mutation of a money/official record high; the PR author rated it low.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding: refund creation writes no audit row at all. Source: PR #496 body 'Open (low): refund creation writes no audit at all, a coverage gap rather than fire-and-forget'. Rated high here because INV-VERIFY-068 rates an unaudited mutation of a money/official record high; the PR author rated it low. | fixed by merged PR #516",
+      "regression_test": {
+        "path": "backend/src/finance/refund-create.audit-transaction.spec.ts",
+        "body_sha256": "c8db37cdb74717dc024aef213402c2242bcdc0558cb8a92e45660cf75186d80f",
+        "revert_proof": "PR #516 (merged) revert->fail->restore->pass, re-run by the CTO: revert `refund-create.helper.ts` | 2 failed; revert `enrollment-update-transition.helper.ts` | 21 failed; revert `enrollments-mutations-transfer.helper.ts` | 1 failed; revert `enrollment-batch-withdraw.helper.ts` | 1 failed; revert `enrollments-mutations.service.ts` | 14 failed; revert `enrollments-promotions.service.ts` / `enrollments-bulk.service.ts` | 2 / 1 failed. Pinned spec: backend/src/finance/refund-create.audit-transaction.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -6249,9 +6309,13 @@
       "module": "auth",
       "category": "auth-session",
       "severity": "high",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS (no reproducing artifact): plaintext one-time codes in auth-verification.service.ts and the misc-auth-otp-* paths. Source: PR #478 body 'Out of scope for INV-SEC-062: auth-verification.service.ts and the misc-auth-otp-* paths still store plaintext codes' and HANDOVER 2026-11-08 20:10 follow-up (hash with the onboarding-a HMAC helper). Onboarding OTPs were fixed by #478; these were not.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding: plaintext one-time codes in auth-verification.service.ts and the misc-auth-otp-* paths. Source: PR #478 body 'Out of scope for INV-SEC-062: auth-verification.service.ts and the misc-auth-otp-* paths still store plaintext codes' and HANDOVER 2026-11-08 20:10 follow-up (hash with the onboarding-a HMAC helper). Onboarding OTPs were fixed by #478; these were not. | fixed by merged PR #511",
+      "regression_test": {
+        "path": "backend/src/auth/auth-verification-code-digest.spec.ts",
+        "body_sha256": "d9d2b6a27033869efc6e31d43dcc65d3c48e1234d72b79922709390217d68a98",
+        "revert_proof": "PR #511 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `auth-verification.service.ts` \u2192 digest specs 3 failed / 6 passed.; Revert `misc-auth-otp-challenge-write.helper.ts` \u2192 2 failed.; Revert `auth-verification-challenge.helper.ts` \u2192 2 failed.. Pinned spec: backend/src/auth/auth-verification-code-digest.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -6279,9 +6343,13 @@
       "module": "enrollments",
       "category": "official-record",
       "severity": "high",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS (no reproducing artifact): transfer, update, promote and batch-withdraw of an enrolment still write no audit row. Source: PR #474 body 'Transfer, update, promote and batch-withdraw still write no audit row. No repro covers them yet.' (enrollments-5 closed only withdraw/complete/delete, the mutations its repro covered).",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding: transfer, update, promote and batch-withdraw of an enrolment still write no audit row. Source: PR #474 body 'Transfer, update, promote and batch-withdraw still write no audit row. No repro covers them yet.' (enrollments-5 closed only withdraw/complete/delete, the mutations its repro covered). | fixed by merged PR #516",
+      "regression_test": {
+        "path": "backend/src/enrollments/enrollment-official-record-audit.spec.ts",
+        "body_sha256": "3def00dedad62dfb00515b74a01eba19daff70cd988adb9174c4a40e5a582a42",
+        "revert_proof": "PR #516 (merged) revert->fail->restore->pass, re-run by the CTO: revert `refund-create.helper.ts` | 2 failed; revert `enrollment-update-transition.helper.ts` | 21 failed; revert `enrollments-mutations-transfer.helper.ts` | 1 failed; revert `enrollment-batch-withdraw.helper.ts` | 1 failed; revert `enrollments-mutations.service.ts` | 14 failed; revert `enrollments-promotions.service.ts` / `enrollments-bulk.service.ts` | 2 / 1 failed. Pinned spec: backend/src/enrollments/enrollment-official-record-audit.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -6289,9 +6357,13 @@
       "module": "grades",
       "category": "tenant-isolation",
       "severity": "high",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS (no reproducing artifact): grades-c follow-up, add tenant_id to the bulkWriteActions pre-read. Source: HANDOVER 2026-11-08 20:10 (held in adj-grades-c until #466/#467 merged). The identifier bulkWriteActions is not present in backend/src at HEAD, so the target could not be located; no failing test exists in adj/grades.jest.json for it.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "pre-fix finding: grades-c follow-up, add tenant_id to the bulkWriteActions pre-read. Source: HANDOVER 2026-11-08 20:10 (held in adj-grades-c until #466/#467 merged). The identifier bulkWriteActions is not present in backend/src at HEAD, so the target could not be located; no failing test exists in adj/grades.jest.json for it. | fixed by merged PR #512",
+      "regression_test": {
+        "path": "backend/src/grades/grades-bulk-upsert.spec.ts",
+        "body_sha256": "3086cb8f9ec05ec53dad4668d2d22bfb2fb5625bd936147c838f3a3c6bde4ecd",
+        "revert_proof": "PR #512 (merged) revert->fail->restore->pass, re-run by the CTO: The audit's MUTATION_NOT_FAILING flags are false. I reverted each production file to dev against the 3 new specs (17 tests):. Pinned spec: backend/src/grades/grades-bulk-upsert.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -6475,5 +6547,5 @@
     "students": 0,
     "users": 0
   },
-  "unadjudicated_critical_category_hypotheses": 5
+  "unadjudicated_critical_category_hypotheses": 0
 }

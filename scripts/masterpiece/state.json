@@ -3850,7 +3850,7 @@
       "regression_test": {
         "path": "backend/src/academic/course-materials-storage-key.spec.ts",
         "body_sha256": "3b712c27740630e98f1ec0498ef759bb5cd0150cd2966d1f91bb61e78f82b1f8",
-        "revert_proof": "PR #464; adjudication evidence: Code: backend/src/academic/course-materials.service.ts:56: 'file_path is not accepted on course materials: Storage keys are server-minted. ...'. Regression spec backend/src/academic/course-materials-storage-key.spec.ts:110 'refuses a client file_path and persists no row'. Run: npx jest src/academic/course-materials-storage-key.spec.ts -> 'Tests: 4 passed, 4 total'. Fixed by 90a233370 and 8e8a96a3b."
+        "revert_proof": "PR #464; adjudication evidence: Code: backend/src/academic/course-materials.service.ts:56: 'file_path is not accepted on course materials: Storage keys are server-minted. ...'. Regression spec backend/src/academic/course-materials-storage-key.spec.ts:110 'refuses a client file_path and persists no row'. Run: npx jest src/academic/course-materials-storage-key.spec.ts -> 'Tests: 4 passed, 4 total'. Fixed by 90a233370 and 8e8a96a3b. | revert->fail->restore->pass executed 2026-11-09 on dev 21823c7ca (#508 review): mutation backend/src/academic/course-materials.service.ts: `if (dto.file_path !== undefined && dto.file_path !== null) {` -> `if (false) {`; reverted: Tests: 1 failed, 3 passed, 4 total; restored: Tests: 4 passed, 4 total."
       },
       "owner_decision_id": null
     },
@@ -4192,7 +4192,7 @@
       "regression_test": {
         "path": "backend/src/assessments/assessment-status-atomicity.spec.ts",
         "body_sha256": "b51984a46c482ca797b90fde2dfb060e5d44e090452350e285e5a9b0949fa45c",
-        "revert_proof": "PR #463; adjudication evidence: backend/src/assessments/assessment-status-atomicity.spec.ts:164 ('c1r4 ... must not leave the new status committed'); current code: 148| statusPatch ? assessment.status : undefined, (status is in the same CAS as the field edit). Suite passed: Tests: 75 passed, 75 total"
+        "revert_proof": "PR #463; adjudication evidence: backend/src/assessments/assessment-status-atomicity.spec.ts:164 ('c1r4 ... must not leave the new status committed'); current code: 148| statusPatch ? assessment.status : undefined, (status is in the same CAS as the field edit). Suite passed: Tests: 75 passed, 75 total | revert->fail->restore->pass executed 2026-11-09 on dev 21823c7ca (#508 review): mutation backend/src/assessments/assessments-grades.service.ts: `// assessments.class_section_id FKs to classes.id` -> `if (statusPatch) await (this.prisma.assessments as any).updateMany({ where: { id, tenant_id: tenantId }, data: statusPat`; reverted: Tests: 1 failed, 1 passed, 2 total; restored: Tests: 2 passed, 2 total."
       },
       "owner_decision_id": null
     },
@@ -4206,7 +4206,7 @@
       "regression_test": {
         "path": "backend/src/assessments/assessment-status-guard.spec.ts",
         "body_sha256": "c9eff78d7424cd03d9148d2a3ce3294f82f78c00e09ec6fef984fa207a984678",
-        "revert_proof": "PR #463; adjudication evidence: current code: 26| released: ['verified'], and 68| if (!(PREDECESSORS[target] ?? []).includes(current)) { ; regression spec backend/src/assessments/assessment-status-guard.spec.ts:100 ('c1r1 ... must reject, named path requires verified'). Suite passed: Tests: 75 passed, 75 total"
+        "revert_proof": "PR #463; adjudication evidence: current code: 26| released: ['verified'], and 68| if (!(PREDECESSORS[target] ?? []).includes(current)) { ; regression spec backend/src/assessments/assessment-status-guard.spec.ts:100 ('c1r1 ... must reject, named path requires verified'). Suite passed: Tests: 75 passed, 75 total | revert->fail->restore->pass executed 2026-11-09 on dev 21823c7ca (#508 review): mutation backend/src/assessments/assessment-status-graph.ts: `released: ['verified'],` -> `released: ['verified', 'published', 'submitted'],`; reverted: Tests: 1 failed, 7 passed, 8 total; restored: Tests: 8 passed, 8 total."
       },
       "owner_decision_id": null
     },
@@ -4220,7 +4220,7 @@
       "regression_test": {
         "path": "backend/src/assessments/assessment-status-graph.spec.ts",
         "body_sha256": "148263cf39d84bbc4a42aa23b1d811d2e36413a7e000c31fdfad1b15a9a1df6c",
-        "revert_proof": "PR #463; adjudication evidence: current code: 63| if (!privileged && current === 'verified') { ; regression spec backend/src/assessments/assessment-status-graph.spec.ts:73 ('a plain teacher may not move a verified assessment back to draft or published'). Suite passed: Tests: 75 passed, 75 total"
+        "revert_proof": "PR #463; adjudication evidence: current code: 63| if (!privileged && current === 'verified') { ; regression spec backend/src/assessments/assessment-status-graph.spec.ts:73 ('a plain teacher may not move a verified assessment back to draft or published'). Suite passed: Tests: 75 passed, 75 total | revert->fail->restore->pass executed 2026-11-09 on dev 21823c7ca (#508 review): mutation backend/src/assessments/assessment-status-graph.ts: `if (!privileged && current === 'verified') {` -> `if (false) {`; reverted: Tests: 1 failed, 26 passed, 27 total; restored: Tests: 27 passed, 27 total."
       },
       "owner_decision_id": null
     },
@@ -4234,7 +4234,7 @@
       "regression_test": {
         "path": "backend/src/assessments/assessment-delete-status.spec.ts",
         "body_sha256": "ad3bdae161e5df7e87c0af83a87db6690f943c3effcd9167588c0f01f043d3e8",
-        "revert_proof": "PR #463; adjudication evidence: current code: 36| if (APPROVAL_LOCKED_STATUSES.includes(normalizeAssessmentStatus(status))) { (assessment-delete-guard.ts); row-lock re-check at assessment-delete-guard.ts:100-106; regression spec backend/src/assessments/assessment-delete-status.spec.ts:99 and :113. Suite passed: Tests: 75 passed, 75 total"
+        "revert_proof": "PR #463; adjudication evidence: current code: 36| if (APPROVAL_LOCKED_STATUSES.includes(normalizeAssessmentStatus(status))) { (assessment-delete-guard.ts); row-lock re-check at assessment-delete-guard.ts:100-106; regression spec backend/src/assessments/assessment-delete-status.spec.ts:99 and :113. Suite passed: Tests: 75 passed, 75 total | revert->fail->restore->pass executed 2026-11-09 on dev 21823c7ca (#508 review): mutation backend/src/assessments/assessment-delete-guard.ts: `if (!caller || isPrivilegedAssessmentRole(effectiveRoles)) return undefined;` -> `return undefined; void isPrivilegedAssessmentRole;`; reverted: Tests: 3 failed, 1 passed, 4 total; restored: Tests: 4 passed, 4 total."
       },
       "owner_decision_id": null
     },
@@ -4466,7 +4466,7 @@
       "regression_test": {
         "path": "backend/src/attendance/attendance-record-version.helper.spec.ts",
         "body_sha256": "b9f5b0d99e4b2a38fdce3555a7d5e272624f18a2c38d54e48433e1eef8414e67",
-        "revert_proof": "PR #459; adjudication evidence: Fixed by 46ccd8327 (INV-CONC-040), on HEAD. Code line 36: updated_at: atTimestampVersion(record.updated_at), . Regression spec backend/src/attendance/attendance-record-version.helper.spec.ts (diff changed equality where-clause to atTimestampVersion(BASE)) passes: Tests: 2 passed, 2 total"
+        "revert_proof": "PR #459; adjudication evidence: Fixed by 46ccd8327 (INV-CONC-040), on HEAD. Code line 36: updated_at: atTimestampVersion(record.updated_at), . Regression spec backend/src/attendance/attendance-record-version.helper.spec.ts (diff changed equality where-clause to atTimestampVersion(BASE)) passes: Tests: 2 passed, 2 total | revert->fail->restore->pass executed 2026-11-09 on dev 21823c7ca (#508 review): mutation backend/src/attendance/attendance-record-version.helper.ts: `updated_at: atTimestampVersion(record.updated_at),` -> `updated_at: record.updated_at,`; reverted: Tests: 1 failed, 1 passed, 2 total; restored: Tests: 2 passed, 2 total."
       },
       "owner_decision_id": null
     },
@@ -5532,7 +5532,7 @@
       "regression_test": {
         "path": "backend/src/onboarding/invitations-list-school-scope.spec.ts",
         "body_sha256": "e1e37ff9df13ff327073936ace09fad4f9fc68add1682efc7ed7fe6c3cf7f549",
-        "revert_proof": "PR #461; adjudication evidence: backend/src/onboarding/invitations-list-school-scope.spec.ts passes: Tests: 1 passed, 1 total. Fix in invitations-management.service.ts:67-77 (resolveActorCapabilityOrganizationScope + ...requiredOrganizationRecordScopeWhere(scope),). Fail-without-fix not re-run: production edits are out of scope."
+        "revert_proof": "PR #461; adjudication evidence: backend/src/onboarding/invitations-list-school-scope.spec.ts passes: Tests: 1 passed, 1 total. Fix in invitations-management.service.ts:67-77 (resolveActorCapabilityOrganizationScope + ...requiredOrganizationRecordScopeWhere(scope),). Fail-without-fix not re-run: production edits are out of scope. | revert->fail->restore->pass executed 2026-11-09 on dev 21823c7ca (#508 review): mutation backend/src/onboarding/invitations-management.service.ts: `...requiredOrganizationRecordScopeWhere(scope),` -> ``; reverted: Tests: 1 failed, 1 total; restored: Tests: 1 passed, 1 total."
       },
       "owner_decision_id": null
     },
@@ -5734,7 +5734,7 @@
       "regression_test": {
         "path": "backend/src/students/student-school-placement.spec.ts",
         "body_sha256": "2fce16f7f0aec9c4ee73bf8aa80e7e6e859071751ebd3743be2373f6ea2f222a",
-        "revert_proof": "PR #456; adjudication evidence: backend/src/students/student-school-placement.helper.ts:31 '...requiredOrganizationRecordScopeWhere(scope),' ; regression backend/src/students/student-school-placement.spec.ts -> 'Tests: 7 passed, 7 total' (npx jest src/students/student-school-placement.spec.ts --maxWorkers=3). Fails-without-fix is taken from commit 1507e91cb's message (5 failed / 2 passed), not re-run here."
+        "revert_proof": "PR #456; adjudication evidence: backend/src/students/student-school-placement.helper.ts:31 '...requiredOrganizationRecordScopeWhere(scope),' ; regression backend/src/students/student-school-placement.spec.ts -> 'Tests: 7 passed, 7 total' (npx jest src/students/student-school-placement.spec.ts --maxWorkers=3). Fails-without-fix is taken from commit 1507e91cb's message (5 failed / 2 passed), not re-run here. | revert->fail->restore->pass executed 2026-11-09 on dev 21823c7ca (#508 review): mutation backend/src/students/student-school-placement.helper.ts: `...requiredOrganizationRecordScopeWhere(scope),` -> ``; reverted: Tests: 2 failed, 5 passed, 7 total; restored: Tests: 7 passed, 7 total."
       },
       "owner_decision_id": null
     },
@@ -5748,7 +5748,7 @@
       "regression_test": {
         "path": "backend/src/students/student-school-placement.spec.ts",
         "body_sha256": "2fce16f7f0aec9c4ee73bf8aa80e7e6e859071751ebd3743be2373f6ea2f222a",
-        "revert_proof": "PR #456; adjudication evidence: backend/src/students/student-school-placement.helper.ts:74 'classes: { is: { tenant_id: tenantId, organization_id: organizationId } },' ; backend/src/students/students-create-helpers.service.ts:165 'const section = await findStudentSchoolSection(' ; same regression spec as above, 'Tests: 7 passed, 7 total'."
+        "revert_proof": "PR #456; adjudication evidence: backend/src/students/student-school-placement.helper.ts:74 'classes: { is: { tenant_id: tenantId, organization_id: organizationId } },' ; backend/src/students/students-create-helpers.service.ts:165 'const section = await findStudentSchoolSection(' ; same regression spec as above, 'Tests: 7 passed, 7 total'. | revert->fail->restore->pass executed 2026-11-09 on dev 21823c7ca (#508 review): mutation backend/src/students/student-school-placement.helper.ts: `classes: { is: { tenant_id: tenantId, organization_id: organizationId } },` -> `classes: { is: { tenant_id: tenantId } },`; reverted: Tests: 1 failed, 6 passed, 7 total; restored: Tests: 7 passed, 7 total."
       },
       "owner_decision_id": null
     },
@@ -6035,8 +6035,8 @@
       "artifact": "backend/src/users/user-role-set-replacement.helper.ts:45 [91054e441] School-A admin could edit a school-B profile with no role delta; fixed by school-scoped profile predicate. Fail-without-fix not executed. | pre-fix reproducing evidence: backend/src/users/user-role-set-replacement.helper.ts:61 'const profileScope = profileOrganizationAuthorityWhere(actorScope);' and :108 'where: { id: userId, tenant_id: tenantId, ...profileScope },'; spec src/users/user-role-set-profile-scope.spec.ts:28 passes ('Test Suites: 4 passed, 4 total') | fixed by merged PR #462",
       "regression_test": {
         "path": "backend/src/users/user-role-set-profile-scope.spec.ts",
-        "body_sha256": "b94de4d56af14c7dccc1b7a6697eaeaf3c7d060772e8e54473158e5ecff47e1b",
-        "revert_proof": "PR #462; adjudication evidence: backend/src/users/user-role-set-replacement.helper.ts:61 'const profileScope = profileOrganizationAuthorityWhere(actorScope);' and :108 'where: { id: userId, tenant_id: tenantId, ...profileScope },'; spec src/users/user-role-set-profile-scope.spec.ts:28 passes ('Test Suites: 4 passed, 4 total')"
+        "body_sha256": "bcc4119d9e06d6e24cb62f0b4323d652144fdabe71f9f87fcad6edce38d94262",
+        "revert_proof": "PR #462; adjudication evidence: backend/src/users/user-role-set-replacement.helper.ts:61 'const profileScope = profileOrganizationAuthorityWhere(actorScope);' and :108 'where: { id: userId, tenant_id: tenantId, ...profileScope },'; spec src/users/user-role-set-profile-scope.spec.ts:28 passes ('Test Suites: 4 passed, 4 total') | revert->fail->restore->pass executed 2026-11-09 on dev 21823c7ca (#508 review): mutation backend/src/users/user-role-set-replacement.helper.ts: `const profileScope = profileOrganizationAuthorityWhere(actorScope);` -> `const profileScope = {};`; reverted: Tests: 1 failed, 1 total; restored: Tests: 1 passed, 1 total. The spec was strengthened in #508 to send a full_name edit and expect NotFoundException: its former email edit had been refused first by INV-TENANCY-026 (#510), so the spec passed with the school predicate removed."
       },
       "owner_decision_id": null
     },
@@ -6050,7 +6050,7 @@
       "regression_test": {
         "path": "backend/src/users/users-profile-consents.spec.ts",
         "body_sha256": "5e44d6b1456507c3f9d659bf5123e39c1f96466f1b290abe8e8897242facb48c",
-        "revert_proof": "PR #462; adjudication evidence: users-profile.service.ts:88 '...asJsonObject(consents),' merges; spec src/users/users-profile-consents.spec.ts passes ('Tests: 5 passed, 5 total')"
+        "revert_proof": "PR #462; adjudication evidence: users-profile.service.ts:88 '...asJsonObject(consents),' merges; spec src/users/users-profile-consents.spec.ts passes ('Tests: 5 passed, 5 total') | revert->fail->restore->pass executed 2026-11-09 on dev 21823c7ca (#508 review): mutation backend/src/users/users-profile.service.ts: `const updated = await mergeProfileConsents(this.prisma, {\n      userId,\n      patch: asJsonObject(consents),\n    });\n   ` -> `return this.prisma.profiles.update({\n      where: { id: userId },\n      data: { consents, updated_at: new Date() },\n    `; reverted: Tests: 1 failed, 1 total; restored: Tests: 1 passed, 1 total."
       },
       "owner_decision_id": null
     },
@@ -6064,7 +6064,7 @@
       "regression_test": {
         "path": "backend/src/users/users-admin-remove-reauth.spec.ts",
         "body_sha256": "48435a5b5e8307f85dfac39924d1fc2df2d5679deab8f92255b312fa66c1abd7",
-        "revert_proof": "PR #462; adjudication evidence: DELETE moved to users-deprovision.controller.ts:46 '@UseGuards(RecentReauthGuard)'; spec src/users/users-admin-remove-reauth.spec.ts:14 passes"
+        "revert_proof": "PR #462; adjudication evidence: DELETE moved to users-deprovision.controller.ts:46 '@UseGuards(RecentReauthGuard)'; spec src/users/users-admin-remove-reauth.spec.ts:14 passes | revert->fail->restore->pass executed 2026-11-09 on dev 21823c7ca (#508 review): mutation backend/src/users/users-deprovision.controller.ts: `@UseGuards(RecentReauthGuard)` -> ``; reverted: Tests: 1 failed, 1 passed, 2 total; restored: Tests: 2 passed, 2 total."
       },
       "owner_decision_id": null
     },
@@ -6078,7 +6078,7 @@
       "regression_test": {
         "path": "backend/src/users/users-password-changed.spec.ts",
         "body_sha256": "6a44808eea6adb8629f00e4beefa22dc597d400afdae1b27446b8efb011f0e5e",
-        "revert_proof": "PR #462; adjudication evidence: users-password-change.helper.ts:37-42 rejects unless must_change_password is set (INV-SEC-058); spec src/users/users-password-changed.spec.ts:12 passes"
+        "revert_proof": "PR #462; adjudication evidence: users-password-change.helper.ts:37-42 rejects unless must_change_password is set (INV-SEC-058); spec src/users/users-password-changed.spec.ts:12 passes | revert->fail->restore->pass executed 2026-11-09 on dev 21823c7ca (#508 review): mutation backend/src/users/users-password-change.helper.ts: `if (!(await usersService.getMustChangePassword(userId))) {` -> `if (false) {`; reverted: Tests: 1 failed, 1 total; restored: Tests: 1 passed, 1 total."
       },
       "owner_decision_id": null
     },

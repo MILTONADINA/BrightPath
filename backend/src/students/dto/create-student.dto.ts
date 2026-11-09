@@ -139,6 +139,15 @@ export class CreateStudentDto {
   enrollment_date!: string;
 
   // === Guardian Information (Structured) ===
+  @ApiPropertyOptional({
+    description:
+      'Existing guardian to link. Must already be linked to a student of the same school; otherwise 404. Required to reuse a guardian whose phone or email matches (otherwise 409).',
+    format: 'uuid',
+  })
+  @IsUUID()
+  @IsOptional()
+  guardian_id?: string;
+
   @ApiPropertyOptional({ description: 'Guardian title', example: 'Mr' })
   @IsString()
   @IsOptional()

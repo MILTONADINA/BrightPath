@@ -184,6 +184,7 @@ describe('StudentsMutationsService import options [PENDING MIGRATION — NOT DEP
       'student-created-tag',
       dto,
       'tenant-tag',
+      'org-tag',
     );
     expect(helpers.attachMedicalRecord).toHaveBeenCalledWith(
       tx,

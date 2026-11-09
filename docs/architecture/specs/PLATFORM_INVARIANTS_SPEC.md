@@ -1905,7 +1905,12 @@ tenant-isolation or deployment evidence.
 Edge reminder dispatch role-row pairing is covered by
 `supabase/functions/send-payment-reminder/role-gate_test.ts`. Profile writes inside
 role replacement are school-scoped and covered by
-`backend/src/users/user-role-set-profile-scope.spec.ts`. Repository-wide
+`backend/src/users/user-role-set-profile-scope.spec.ts`. The three users-convergence
+tenancy findings are covered by `backend/src/users/users-tenancy-convergence.spec.ts`:
+a deprovision never re-points a profile to another tenant and clears the departed tenant context when the only survivor is elsewhere (users-11), the POST role
+grant applies the PUT path's school scope to its target (users-13), and a profile
+created by a school-scoped admin is filed under that school so its creator can read
+it back (users-14). Repository-wide
 
 `supabase/functions/send-payment-reminder/role-gate_test.ts`. The audit search
 (GET /audit-logs) maps the caller's organization ids to schools.id before it
@@ -2569,6 +2574,18 @@ other user's global grant.
 **Why:** C12. The privileged branch of `assertAttendanceTeacherScope` returned before any school check, and `computeAttendanceTeacherStats` counted every register of the tenant. A school-A principal therefore read a school-B teacher's session and attendance-rate figures.
 
 **Enforced by:** `backend/src/attendance/attendance-teacher-dashboard-scope.spec.ts`
+
+### INV-TENANCY-025 — A child MUST link to an existing guardian only by explicit, school-scoped id
+
+**Applies to:** backend (student create, the legacy CSV/record import, and any path that calls `StudentsCreateHelpersService.attachGuardian`)
+
+**Normative:** A child's guardian link MUST reuse an existing guardian only when the caller names it by explicit `guardian_id`, the guardian belongs to the caller's tenant, and that guardian is already linked to a student of the school the create resolves to. Such an id that fails either predicate MUST answer like a missing guardian (HTTP 404). Without an explicit id, a phone or email match against an existing guardian MUST be refused with HTTP 409 and a hint; a match MUST NOT be linked silently and MUST NOT produce a duplicate guardian. A create with no matching contact creates a new guardian record.
+
+**Falsified by:** a student create that links an existing guardian row found only by phone or email; an explicit guardian id linked from another tenant, or from a school where the guardian has no student link; a phone or email collision that links or silently duplicates the guardian.
+
+**Why:** A guardian row bound to a parent login (`guardians.user_id`) is one family's identity. Linking a new child to it on a shared phone number gives that parent read access to the child, which the guardian link authorizes (INV-TENANCY-013's guardian-link authority).
+
+**Enforced by:** `backend/src/students/students-guardian-link.spec.ts` (a phone or email collision is refused with 409 and not linked; a new guardian is created when nothing matches; an explicit `guardian_id` is linked only after a tenant and school scoped lookup; an out-of-scope explicit id answers 404)
 
 ### INV-TENANCY-024 — A student record MUST bind only to a profile holding the student role in its school
 

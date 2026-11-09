@@ -166,6 +166,8 @@ supervise() {
     # A TERM that arrived while minting only runs the trap after gh returned.
     if [ "$stopping" = 1 ]; then vm_rmdir "$jobdir" 2>/dev/null || true; break; fi
     began="$(date +%s)"
+    # DISABLE_AUTO_UPDATE: an ephemeral runner that self-updates mid-job reports the
+    # job as lost (2026-11-09, 2.337.0 -> 2.338.2). The image pin is the update path.
     # Token lives only in this command's environment.
     RUNNER_TOKEN="$token" docker run --rm \
       --name "$(container "$slot")" \
@@ -173,6 +175,7 @@ supervise() {
       --cpus "$CPUS" \
       --memory "$MEMORY" \
       -e EPHEMERAL=1 \
+      -e DISABLE_AUTO_UPDATE=1 \
       -e RUNNER_TOKEN \
       -e REPO_URL="https://github.com/${REPO}" \
       -e RUNNER_SCOPE=repo \

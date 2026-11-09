@@ -126,6 +126,8 @@ test('registration token is in the docker environment, never in argv', async () 
   await waitExit(child);
   const argv = readFileSync(sb.env.DOCKER_LOG, 'utf8');
   assert.match(argv, /-e RUNNER_TOKEN /);
+  // An ephemeral runner must never self-update mid-job (the job is then lost).
+  assert.match(argv, /-e DISABLE_AUTO_UPDATE=1 /);
   assert.doesNotMatch(argv, /SECRET-TOKEN-QRS/);
   assert.match(readFileSync(`${sb.env.DOCKER_LOG}.env`, 'utf8'), /ENV=SECRET-TOKEN-QRS/);
 });

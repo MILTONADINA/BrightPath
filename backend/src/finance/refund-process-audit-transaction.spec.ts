@@ -69,9 +69,7 @@ describe('processManualRefund audit is transactional', () => {
       audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
     };
     prisma = {
-      $transaction: jest.fn((cb: (c: typeof tx) => Promise<unknown>) =>
-        cb(tx),
-      ),
+      $transaction: jest.fn((cb: (c: typeof tx) => Promise<unknown>) => cb(tx)),
     };
     auditService = { log: jest.fn() };
     (lockRefundRow as jest.Mock).mockResolvedValue(undefined);
@@ -87,12 +85,7 @@ describe('processManualRefund audit is transactional', () => {
   });
 
   it('writes the processed-refund audit row on the money transaction client', async () => {
-    await processManualRefund(
-      prisma as never,
-      REFUND_ID,
-      T,
-      U,
-    );
+    await processManualRefund(prisma as never, REFUND_ID, T, U);
 
     expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);
     expect(tx.audit_logs.create).toHaveBeenCalledWith({

@@ -38,5 +38,8 @@ export async function listResearchProjectsPage(
     prisma.research_projects.count({ where }),
   ]);
   const result = toCursorPage(rows, limit, total);
-  return { ...result, data: result.data.map((r) => shapeResearchProject(r, tenantId)) };
+  return {
+    ...result,
+    data: result.data.map((r) => shapeResearchProject(r, tenantId)),
+  };
 }

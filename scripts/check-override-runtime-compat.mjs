@@ -476,11 +476,17 @@ function smokeInstalledConsumers(root, rootLeaves, pnpmVersions, failures) {
     const jsxA11y = loadPnpmPackage(root, 'eslint-plugin-jsx-a11y', jsxA11yVersion);
     assert.ok(Object.keys(jsxA11y.rules ?? {}).length > 20);
 
-    const filelistVersion = versionsForMajor(pnpmVersions, 'filelist', () => true).at(-1);
-    const { FileList } = loadPnpmPackage(root, 'filelist', filelistVersion);
-    const files = new FileList();
-    files.include('package.json');
-    assert.ok(files.toArray().includes('package.json'));
+    // minimatch@^5 consumer: filelist left the graph with vite-plugin-pwa (#445);
+    // readdir-glob is the remaining one. Resolve minimatch FROM the consumer so
+    // the smoke proves the overridden version is what the consumer actually loads.
+    const readdirGlobVersion = versionsForMajor(pnpmVersions, 'readdir-glob', () => true).at(-1);
+    const readdirGlobDir = pnpmPackageDir(root, 'readdir-glob', readdirGlobVersion);
+    const readdirGlob = createRequire(path.join(readdirGlobDir, 'package.json'))(readdirGlobDir);
+    assert.equal(typeof readdirGlob.ReaddirGlob, 'function');
+    const requireFromReaddirGlob = createRequire(path.join(readdirGlobDir, 'package.json'));
+    assert.equal(requireFromReaddirGlob('minimatch/package.json').version, '5.1.9');
+    const { Minimatch } = requireFromReaddirGlob('minimatch');
+    assert.equal(new Minimatch('*.json').match('package.json'), true);
 
     for (const globVersion of [
       versionsForMajor(pnpmVersions, 'glob', (major) => major === 10).at(-1),

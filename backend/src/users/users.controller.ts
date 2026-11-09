@@ -29,6 +29,7 @@ import { PasswordPolicy } from '../auth/password-policy';
 import { SelfIdentityRead } from './self-identity-read.decorator';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 import { terminateOtherSessionsPreservingCaller } from '../security/session-termination.helper';
+import { rotateForcedPassword } from './users-password-change.helper';
 
 interface AuthenticatedUser {
   sub: string;
@@ -130,7 +131,7 @@ export class UsersController {
       });
     }
 
-    await this.usersService.updateForcedPassword(user.sub, body.newPassword);
+    await rotateForcedPassword(this.usersService, user.sub, body.newPassword);
 
     // Keep the CALLER'S OWN session alive: rotating a password ends every OTHER
     // device. Blanket-terminating was a no-op while user_sessions was unwritten;

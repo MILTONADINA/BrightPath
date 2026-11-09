@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { SupabaseClient } from '@supabase/supabase-js';
@@ -17,6 +18,29 @@ function unavailablePasswordUpdate() {
     code: 'PASSWORD_UPDATE_UNAVAILABLE',
     message: 'Password could not be updated. Please try again.',
   });
+}
+
+/**
+ * INV-SEC-058: the forced-change acknowledgement may replace the credential
+ * only while profiles.must_change_password is set. Otherwise any live session
+ * could rotate its own password without the current credential or a forced
+ * change. Fail closed: the flag is read before the Auth write.
+ */
+export async function rotateForcedPassword(
+  usersService: {
+    getMustChangePassword(userId: string): Promise<boolean>;
+    updateForcedPassword(userId: string, newPassword: string): Promise<void>;
+  },
+  userId: string,
+  newPassword: string,
+): Promise<void> {
+  if (!(await usersService.getMustChangePassword(userId))) {
+    throw new ForbiddenException({
+      code: 'FORCED_PASSWORD_CHANGE_NOT_PENDING',
+      message: 'No forced password change is pending.',
+    });
+  }
+  return usersService.updateForcedPassword(userId, newPassword);
 }
 
 /** Rotate the Auth credential before the profile's forced-change flag is cleared. */

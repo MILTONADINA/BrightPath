@@ -8,6 +8,13 @@ import { getAllTenantProfilesWithRoles } from './users-profile-roles-complete.he
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PROFILE_APPLIED_SELECT } from '../common/applied-schema-selects';
 
+/** A JSON object value, or an empty object for anything else (fail closed). */
+function asJsonObject(value: unknown): Prisma.JsonObject {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value
+    : {};
+}
+
 /**
  * UsersProfileService — profile CRUD methods split from UsersService.
  */
@@ -61,16 +68,27 @@ export class UsersProfileService {
     });
   }
 
+  /**
+   * Merge, never replace (INV-DATA-006): keys owned by other writers (photo
+   * consent) and the onboarding acceptance timestamps survive a change to one
+   * consent category. Prisma JSON columns are overwritten by the literal value.
+   */
   async updateProfileConsents(userId: string, consents: Prisma.InputJsonValue) {
     const existing = await this.prisma.profiles.findUnique({
       where: { id: userId },
-      select: { id: true },
+      select: { id: true, consents: true },
     });
     if (!existing) throw new NotFoundException('Profile not found');
 
     return this.prisma.profiles.update({
       where: { id: userId },
-      data: { consents, updated_at: new Date() },
+      data: {
+        consents: {
+          ...asJsonObject(existing.consents),
+          ...asJsonObject(consents),
+        },
+        updated_at: new Date(),
+      },
       select: PROFILE_APPLIED_SELECT,
     });
   }

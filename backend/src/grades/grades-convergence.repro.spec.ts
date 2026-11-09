@@ -360,51 +360,8 @@ describe('grade-upsert-one.helper.ts:43 restores a soft-deleted verified grade a
   });
 });
 
-describe('grades-upsert.service.ts:137 bulk upsert matches on the composite key with no tenant_id', () => {
-  it('does not write a row that belongs to another tenant', async () => {
-    const foreign = grade({ id: 'g-t2', tenant_id: T2, marks_obtained: 40 });
-    const { prisma } = makeDb({ grades: [foreign] });
-    const { audit } = auditSpy();
-    await settle(new GradesUpsertService(prisma, audit).bulkUpsert([dto({ marks_obtained: 95 })], 'u1'));
-    expect(foreign.marks_obtained).toBe(40);
-  });
-});
-
-describe('grades-upsert.service.ts:169 bulk resurrects a verified tombstone without a stamp reset', () => {
-  it('does not keep the verifier stamp on a restored bulk row whose marks changed', async () => {
-    const row = grade({
-      id: 'g-bv',
-      marks_obtained: 60,
-      letter_grade: 'C',
-      points: 2,
-      verified_by: 'verifier-1',
-      verified_at: new Date('2026-10-01'),
-      deleted_at: new Date('2026-10-02'),
-    });
-    const { prisma } = makeDb({ grades: [row] });
-    const { audit } = auditSpy();
-    const outcome = await settle(
-      new GradesUpsertService(prisma, audit).bulkUpsert([dto({ marks_obtained: 90 })], 'u1'),
-    );
-    if ('ok' in outcome) {
-      expect(row.marks_obtained).toBe(90);
-      expect(row.verified_at).toBeNull();
-      expect(row.verified_by).toBeNull();
-    }
-  });
-});
-
-describe('grades-upsert.service.ts:164 bulk update keeps derived letter and points stale', () => {
-  it('does not keep the previous letter or points after a bulk re-save changes the marks', async () => {
-    const row = grade({ id: 'g-bl', marks_obtained: 40, letter_grade: 'D', points: 1 });
-    const { prisma } = makeDb({ grades: [row] });
-    const { audit } = auditSpy();
-    await new GradesUpsertService(prisma, audit).bulkUpsert([dto({ marks_obtained: 95 })], 'u1');
-    expect(row.marks_obtained).toBe(95);
-    expect(row.letter_grade).not.toBe('D');
-    expect(row.points).not.toBe(1);
-  });
-});
+// The three grades-upsert.service.ts bulk findings (137, 164, 169) moved to
+// grades-bulk-upsert.spec.ts, which carries the same assertions.
 
 describe('grade-audit.helper.ts:66 upsert of an existing grade is audited as CREATE', () => {
   it('audits a correction of an existing grade as UPDATE', async () => {

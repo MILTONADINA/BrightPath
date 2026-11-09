@@ -1632,7 +1632,9 @@ a backstop here; there is nothing beneath the query.
 `PARTIALLY ENFORCED` — `.claude/semgrep/brightpath-invariants.yml` via gate
 `[8]` detects narrow controller and service ID-lookup canaries, but does not
 prove that every Prisma operation on every tenant-scoped model carries
-`tenant_id`.
+`tenant_id`. The bulk grade upsert's unique selector is pinned by
+`backend/src/grades/grades-bulk-upsert.spec.ts`, which fails if a same-key row
+owned by another tenant is written.
 
 ### INV-TENANCY-002 — Organization scope is not tenant scope
 
@@ -12114,6 +12116,52 @@ relevant records.
 **Enforced by:** `backend/src/users/users-profile-consents.spec.ts`, which seeds a
 stored consent object with keys the write does not supply and asserts they survive
 `UsersProfileService.updateProfileConsents`.
+
+### INV-DATA-008 — A write that changes a stored derived field's source MUST recompute the derived field in the same write
+
+**Applies to:** backend
+
+**Normative:** A write that changes a value from which a stored derived field is
+computed (marks, a maximum, the tenant scale, or the letter from which points are
+derived) MUST store that derived field recomputed from the post-write source, under
+the tenant's current scale, in the same write. It MUST NOT keep the derived value of
+the source it replaced. A value the caller supplies explicitly MUST be stored as
+given.
+
+**Falsified by:** a bulk re-save of an existing grade that changes
+`marks_obtained` from 40 to 95 while `letter_grade` still holds the letter of 40
+(`D`) and `points` still holds the points of that letter.
+
+**Why:** the bulk update arm wrote only the caller-supplied letter, which a re-save
+usually omits, so the stored official letter contradicted the stored marks. The
+stats read path trusts a stored letter and computes one only when the column is
+null, so the stale letter was never corrected.
+
+**Enforced by:** `backend/src/grades/grades-bulk-upsert.spec.ts`, which re-saves an
+existing grade with changed marks and asserts the stored letter and points change,
+and asserts the tenant grade scale sets them.
+
+### INV-DATA-009 — A write that restores a soft-deleted record MUST clear the verification stamp the record held
+
+**Applies to:** backend
+
+**Normative:** A write that clears `deleted_at` on a soft-deleted verified record
+and changes its content MUST clear the record's verification stamp (`verified_by`,
+`verified_at`) in that same write, so the restored row is never presented as the
+verified content it no longer is. A live verified record MUST NOT be changed by a
+write that restores or re-saves it; that write is refused before it touches the row.
+
+**Falsified by:** a bulk re-save that restores a soft-deleted verified grade with
+changed marks and leaves `verified_at` set.
+
+**Why:** the bulk upsert revived a deleted, verified grade with 90 marks while it
+kept the verifier stamp from the 60-mark record, so an official record showed an
+approval for marks no verifier had approved.
+
+**Enforced by:** `backend/src/grades/grades-bulk-upsert.spec.ts`, which restores a
+verified tombstone with changed marks and asserts the stamp is cleared, and
+`backend/src/grades/grades-verified-lock.helper.spec.ts`, which asserts a live
+verified grade in the batch is refused before any write.
 
 ### INV-SEC-058 — A forced-password-change acknowledgement MUST write the credential only while a change is pending
 

@@ -243,7 +243,10 @@ function buildDb(state: Db) {
 
 async function makeHarness(initial?: Partial<Db>) {
   let db = freshDb(initial);
-  const audit = { log: jest.fn() };
+  const audit = {
+    log: jest.fn(),
+    logAwait: jest.fn().mockResolvedValue(undefined),
+  };
   const prisma = {
     $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
       const work = clone(db);

@@ -370,11 +370,11 @@ describe('FinanceFeeRemindersService', () => {
     });
   });
 
-  it('listLogs filters by ruleId + clamps limit', async () => {
+  it('listLogs filters by ruleId + clamps limit to one page', async () => {
     await service.listLogs(U, 'r-1', 9999);
     const args = prisma.fee_reminder_logs.findMany.mock.calls[0][0];
     expect(args.where).toEqual({ tenant_id: T, rule_id: 'r-1' });
-    expect(args.take).toBe(500);
+    expect(args.take).toBe(100);
   });
 
   it('stats aggregates delivery rate', async () => {

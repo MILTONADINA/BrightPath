@@ -25,6 +25,7 @@ describe('ReportCardsService — invalid term must 404, never render', () => {
         }),
       },
       student_enrollments: {
+        findFirst: jest.fn().mockResolvedValue(null),
         findMany: jest
           .fn()
           .mockResolvedValue([{ student_id: STUDENT, students: {} }]),

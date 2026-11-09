@@ -12,6 +12,7 @@ import { ChildConsentPolicyController } from './child-consent-policy.controller'
 import { StudentsController } from './students.controller';
 import { StudentsLifecycleController } from './students-lifecycle.controller';
 import { StudentsProfileController } from './students-profile.controller';
+import { StudentsRecordsController } from './students-records.controller';
 import { StudentsBulkImportController } from './students-bulk-import.controller';
 import { StudentsByProfileController } from './students-by-profile.controller';
 import { StudentsTranscriptController } from './students-transcript.controller';
@@ -55,6 +56,7 @@ import { StudentsImportRowController } from './students-import-row.controller';
     StudentsController,
     StudentsLifecycleController,
     StudentsProfileController,
+    StudentsRecordsController,
     StudentsBulkImportController,
     StudentsByProfileController,
     StudentsTranscriptController,

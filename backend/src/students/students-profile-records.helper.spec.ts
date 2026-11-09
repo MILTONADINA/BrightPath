@@ -32,6 +32,10 @@ const table = () => ({
   findMany: jest.fn(async ({ where }: { where: Row }) =>
     rows.filter((row) => matches(row, where)),
   ),
+  count: jest.fn(
+    async ({ where }: { where: Row }) =>
+      rows.filter((row) => matches(row, where)).length,
+  ),
 });
 const prisma = asPrisma({
   student_certificates: table(),
@@ -43,7 +47,7 @@ describe.each([
   ['getStudentAchievements', getStudentAchievements],
 ] as const)('%s', (_name, read) => {
   const ids = async (student: string, tenant = A) =>
-    ((await read(prisma, student, tenant)) as Row[]).map((row) => row.id);
+    ((await read(prisma, student, tenant)).data as Row[]).map((row) => row.id);
 
   it('lists the live student own records', async () => {
     await expect(ids('stu-1')).resolves.toEqual(['own']);

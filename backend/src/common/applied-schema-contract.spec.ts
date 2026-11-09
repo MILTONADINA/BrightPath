@@ -80,7 +80,7 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
     });
 
     it('SubjectsController.findOne omits subjects.department_id', async () => {
-      const findFirst = jest.fn().mockResolvedValue(null);
+      const findFirst = jest.fn().mockResolvedValue({ id: 'subject-1' });
       const controller = new SubjectsController(
         { subjects: { findFirst } } as Any,
         {} as Any,

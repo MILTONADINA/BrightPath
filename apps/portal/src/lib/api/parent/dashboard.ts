@@ -192,8 +192,8 @@ export interface TermItem {
  * Fetch terms for tenant
  */
 export async function fetchParentTerms(_tenantId?: string): Promise<TermItem[]> {
-  const { data } = await backendApi.get<TermItem[]>('/academic/terms');
-  return data;
+  const { data } = await backendApi.get<{ data: TermItem[] }>('/academic/terms');
+  return data.data;
 }
 
 export interface GradeWithDetails {

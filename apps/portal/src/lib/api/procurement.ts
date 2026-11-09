@@ -15,6 +15,7 @@
 
 import { backendApi } from './backendApi';
 import { toExactMoneyString } from '@/lib/exact-money';
+import type { BoundedPage } from '@/lib/api/bounded-page';
 
 // ============================================================================
 // TYPES
@@ -119,8 +120,8 @@ export async function fetchProcurementStats(
 export async function fetchRequisitions(
   _tenantId: string,
   limit = 20,
-): Promise<PurchaseRequisition[]> {
-  const { data } = await backendApi.get<PurchaseRequisition[]>(
+): Promise<BoundedPage<PurchaseRequisition>> {
+  const { data } = await backendApi.get<BoundedPage<PurchaseRequisition>>(
     '/finance/procurement/requisitions',
     { params: { limit } },
   );

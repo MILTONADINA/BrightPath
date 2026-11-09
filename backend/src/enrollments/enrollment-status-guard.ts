@@ -4,6 +4,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 /**
+ * Statuses a DELETE may soft-delete: live (enrolled/active) or pending rows
+ * only. Completed, withdrawn and transferred rows are retained academic history
+ * (backend/AGENTS.md "Retain financial and academic history"), so DELETE must
+ * never hide them from reads and totals (INV-VERIFY-068).
+ */
+export const DELETABLE_ENROLLMENT_STATUSES: string[] = [
+  ...ENROLLED_STATUSES,
+  'pending',
+];
+
+/**
  * R86 state-machine guard for terminal-state transitions on
  * `student_enrollments` (withdraw / transfer / complete).
  *

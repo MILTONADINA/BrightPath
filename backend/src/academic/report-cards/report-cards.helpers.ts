@@ -66,6 +66,11 @@ export function groupBy<T>(
   return map;
 }
 
+/** The printed score: two decimals, half-up. Letters are derived from this. */
+function roundScore(value: Prisma.Decimal): number {
+  return value.toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP).toNumber();
+}
+
 /** Build the PDF input from pre-fetched per-student data. Output shape is the
  *  same {@link ReportCardData} the single-card path always produced. */
 export function buildCardData(
@@ -85,7 +90,12 @@ export function buildCardData(
     let weightedPercentage = new Prisma.Decimal(0);
     let totalWeight = new Prisma.Decimal(0);
     for (const result of subjectResults) {
-      const percentage = new Prisma.Decimal(result.percentage ?? 0);
+      // An ungraded result (null percentage) is not a 0: it is left out of the
+      // average instead of counting as 0 with full weight (INV-TRUTH-034).
+      if (result.percentage === null || result.percentage === undefined) {
+        continue;
+      }
+      const percentage = new Prisma.Decimal(result.percentage);
       // A missing assessment weight means one equal-weight contribution.
       // Emitting each assessment as a PDF row made subjects with more tests
       // count more heavily in the overall average (50×70 + 100×30 became 75).
@@ -93,14 +103,13 @@ export function buildCardData(
       weightedPercentage = weightedPercentage.add(percentage.mul(weight));
       totalWeight = totalWeight.add(weight);
     }
-    const exactScore = totalWeight.gt(0)
-      ? weightedPercentage.div(totalWeight)
-      : new Prisma.Decimal(0);
     // Percentage/weight columns arrive as Decimal strings. Decimal half-up
     // avoids displaying the exact 64.225 result as 64.22 due to binary floats.
-    const score = exactScore
-      .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
-      .toNumber();
+    // The letter is derived from this rounded score so the card never prints a
+    // score and a grade that disagree at a band boundary (INV-TRUTH-018).
+    const score = totalWeight.gt(0)
+      ? roundScore(weightedPercentage.div(totalWeight))
+      : null;
     const remarks = subjectResults
       .map((result) => result.remarks)
       .filter((remark): remark is string => Boolean(remark))
@@ -111,18 +120,21 @@ export function buildCardData(
       score,
       // Stored letters describe individual assessment results. Recalculate the
       // collapsed subject row with the tenant scale used by this report.
-      grade: letterGrade(exactScore.toNumber()),
+      grade: score === null ? 'N/A' : letterGrade(score),
       remarks: remarks || undefined,
     };
   });
-  const overallTotal = subjectGrades.reduce(
-    (sum, grade) => sum.add(String(grade.score)),
+  const knownScores = subjectGrades.flatMap((grade) =>
+    grade.score === null ? [] : [grade.score],
+  );
+  const overallTotal = knownScores.reduce(
+    (sum, score) => sum.add(String(score)),
     new Prisma.Decimal(0),
   );
   const overallAverage =
-    subjectGrades.length > 0
-      ? overallTotal.div(subjectGrades.length).toNumber()
-      : 0;
+    knownScores.length > 0
+      ? roundScore(overallTotal.div(knownScores.length))
+      : null;
 
   return {
     student: {
@@ -134,7 +146,7 @@ export function buildCardData(
     academic_year:
       term?.academic_years?.name || new Date().getFullYear().toString(),
     grades: subjectGrades,
-    overallGrade: letterGrade(overallAverage),
+    overallGrade: overallAverage === null ? 'N/A' : letterGrade(overallAverage),
     attendance: {
       present: attendanceEntries.filter((a) => a.status === 'present').length,
       absent: attendanceEntries.filter((a) => a.status === 'absent').length,

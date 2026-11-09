@@ -7,7 +7,6 @@ import {
   Request,
   Patch,
   Delete,
-  BadRequestException,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -22,11 +21,8 @@ import { Roles } from '../auth/roles.decorator';
 import { SYNC_WRITE_ROLES } from '../auth/app-roles';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
-import {
-  SyncHelperService,
-  ALLOWED_SYNC_TABLES,
-  SyncableTable,
-} from './sync-helper.service';
+import { SyncHelperService, SyncableTable } from './sync-helper.service';
+import { requireSyncRecordTenant } from './sync-record-scope.helper';
 import { SyncUpsertService, SyncUpsertResult } from './sync-upsert.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import {
@@ -103,11 +99,7 @@ export class SyncRecordController {
     @Param('table') table: string,
     @Param('id') id: string,
   ) {
-    const tenantId = req.user.tenant_id;
-    if (!tenantId) throw new BadRequestException('Tenant context required');
-    if (!ALLOWED_SYNC_TABLES.includes(table as SyncableTable)) {
-      throw new BadRequestException(`Table '${table}' not allowed for sync`);
-    }
+    const tenantId = requireSyncRecordTenant(req, table);
     // The coarse @Roles(...SYNC_WRITE_ROLES) allowlist is NOT authorization for
     // THIS row: mirror the online REST DELETE per-table role gate + per-record
     // ownership (and tenant scope) before deleting (foreign-tenant id → 404).
@@ -120,7 +112,12 @@ export class SyncRecordController {
     );
     // Errors propagate to the global filter so the client gets a real non-2xx
     // status and the queue can retry (no {success:false} swallow).
-    await this.helper.softDeleteSafe(table as SyncableTable, id, tenantId);
+    await this.helper.softDeleteSafe(
+      table as SyncableTable,
+      id,
+      tenantId,
+      req.user.sub,
+    );
     return { success: true };
   }
 
@@ -129,11 +126,7 @@ export class SyncRecordController {
     table: string,
     data: SyncPushRecordDto,
   ): Promise<SyncUpsertResult> {
-    const tenantId = req.user.tenant_id;
-    if (!tenantId) throw new BadRequestException('Tenant context required');
-    if (!ALLOWED_SYNC_TABLES.includes(table as SyncableTable)) {
-      throw new BadRequestException(`Table '${table}' not allowed for sync`);
-    }
+    const tenantId = requireSyncRecordTenant(req, table);
     // Persist the offline record. DomainException (409 conflict / 400 missing-FK
     // / validation) propagates to the global exception filter so the client
     // receives the correct status (the Flutter queue handles 409 specially) —

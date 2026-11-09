@@ -422,9 +422,10 @@ describe('SubjectsController', () => {
       expect(mockPrisma2.subjects.findMany).not.toHaveBeenCalled();
     });
 
-    it('findOne fails closed for a tenant-less caller (returns null without querying)', async () => {
-      const result = await ctrl2.findOne('s1', falsyReq);
-      expect(result).toBeNull();
+    it('findOne fails closed for a tenant-less caller (404 without querying, INV-TENANCY-013)', async () => {
+      await expect(ctrl2.findOne('s1', falsyReq)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
       expect(mockPrisma2.subjects.findFirst).not.toHaveBeenCalled();
     });
 

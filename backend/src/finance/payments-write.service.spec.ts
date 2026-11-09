@@ -66,7 +66,10 @@ describe('PaymentsWriteService', () => {
       providers: [
         PaymentsWriteService,
         { provide: PrismaService, useValue: mockPrisma },
-        { provide: AuditService, useValue: { log: auditLog } },
+        {
+          provide: AuditService,
+          useValue: { log: auditLog, logAwait: auditLog },
+        },
       ],
     }).compile();
     service = module.get<PaymentsWriteService>(PaymentsWriteService);

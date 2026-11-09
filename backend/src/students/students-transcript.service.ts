@@ -3,12 +3,16 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from './enrollment-status';
 import {
   type ActorOrganizationScope,
   requiredOrganizationRecordScopeWhere,
 } from '../common/organization-scope.helper';
+import { toIdCursorPage } from '../common/id-cursor-page.helper';
+import type { StudentRecordPageQueryDto } from './dto/student-record-page-query.dto';
+import { studentRecordPageArgs } from './students-record-page.helper';
 
 /**
  * Students Transcript Service
@@ -85,10 +89,15 @@ export class StudentsTranscriptService {
     };
   }
 
+  /**
+   * INV-TRUTH-004: one bounded page with `meta.hasMore` / `meta.nextCursor`,
+   * so a long history cannot be read as complete when it was capped.
+   */
   async getHistory(
     studentId: string,
     userId: string,
     organizationScope: ActorOrganizationScope,
+    page: StudentRecordPageQueryDto = {},
   ) {
     const tenantId = await this.resolveTenant(userId);
     const student = await this.prisma.students.findFirst({
@@ -104,28 +113,35 @@ export class StudentsTranscriptService {
       throw new NotFoundException('Student not found');
     }
 
-    return this.prisma.grades.findMany({
-      where: {
-        student_id: studentId,
-        tenant_id: tenantId,
-        deleted_at: null,
-        students: { is: { tenant_id: tenantId, deleted_at: null } },
-        subjects: { is: { tenant_id: tenantId } },
-        terms: { is: { tenant_id: tenantId } },
-        class_sections: { is: { tenant_id: tenantId } },
-      },
-      select: {
-        id: true,
-        marks_obtained: true,
-        max_marks: true,
-        letter_grade: true,
-        points: true,
-        term_id: true,
-        subjects: { select: { id: true, name: true, code: true } },
-        terms: { select: { id: true, name: true } },
-      },
-      orderBy: { created_at: 'desc' },
-      take: 500,
-    });
+    const { limit, take, cursorArgs } = studentRecordPageArgs(page);
+    const where: Prisma.gradesWhereInput = {
+      student_id: studentId,
+      tenant_id: tenantId,
+      deleted_at: null,
+      students: { is: { tenant_id: tenantId, deleted_at: null } },
+      subjects: { is: { tenant_id: tenantId } },
+      terms: { is: { tenant_id: tenantId } },
+      class_sections: { is: { tenant_id: tenantId } },
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.grades.findMany({
+        where,
+        select: {
+          id: true,
+          marks_obtained: true,
+          max_marks: true,
+          letter_grade: true,
+          points: true,
+          term_id: true,
+          subjects: { select: { id: true, name: true, code: true } },
+          terms: { select: { id: true, name: true } },
+        },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take,
+        ...cursorArgs,
+      }),
+      this.prisma.grades.count({ where }),
+    ]);
+    return toIdCursorPage(rows, limit, total);
   }
 }

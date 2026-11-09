@@ -111,7 +111,7 @@ export class StudentsCoreService {
     requestTenantId: string,
   ) {
     const student = await this.findOne(id, userId, readScope, requestTenantId);
-    return transitionStudentStatus(this.prisma, student, status);
+    return transitionStudentStatus(this.prisma, student, status, userId);
   }
 
   async remove(
@@ -123,7 +123,7 @@ export class StudentsCoreService {
     const student = await this.findOne(id, userId, readScope, requestTenantId);
     // Cascade the soft-delete to enrollments so the student leaves rosters /
     // attendance / active counts (they filter enrollment deleted_at).
-    return softDeleteStudentCascade(this.prisma, id, student.tenant_id);
+    return softDeleteStudentCascade(this.prisma, id, student.tenant_id, userId);
   }
 
   /**

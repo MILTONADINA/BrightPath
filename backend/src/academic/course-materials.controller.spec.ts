@@ -66,13 +66,15 @@ describe('CourseMaterialsController', () => {
 
   describe('byClass', () => {
     it('returns [] when no classId supplied', async () => {
-      expect(await controller.byClass(req, '')).toEqual([]);
+      expect(await controller.byClass(req, { classId: '' })).toMatchObject({
+        data: [],
+      });
       expect(mockQuery.listRawForClass).not.toHaveBeenCalled();
     });
 
     it('delegates to the gated query service with caller identity + roles', async () => {
-      mockQuery.listRawForClass.mockResolvedValue([{ id: 'm-1' }]);
-      await controller.byClass(req, id1);
+      mockQuery.listRawForClass.mockResolvedValue({ data: [{ id: 'm-1' }] });
+      await controller.byClass(req, { classId: id1 });
       expect(mockQuery.listRawForClass).toHaveBeenCalledWith({
         tenantId: 't-1',
         userId: 'u-1',
@@ -84,13 +86,15 @@ describe('CourseMaterialsController', () => {
           UserRole.HOD,
         ],
         classId: id1,
+        limit: 100,
+        after: undefined,
       });
     });
 
     it('rejects a non-uuid classId', async () => {
-      await expect(controller.byClass(req, 'not-a-uuid')).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        controller.byClass(req, { classId: 'not-a-uuid' }),
+      ).rejects.toThrow(BadRequestException);
       expect(mockQuery.listRawForClass).not.toHaveBeenCalled();
     });
   });

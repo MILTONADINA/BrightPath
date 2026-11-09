@@ -8,7 +8,10 @@ import {
 } from './enrollment-promotion-partition';
 import { assertSectionsHaveCapacity } from './enrollment-bulk-capacity-guard';
 import { lockAndAssertBulkEnrollmentTargetsInTenant } from './enrollment-bulk-fk-guard';
-import { listStudentsActiveInYear } from './enrollment-active-year-guard';
+import {
+  listStudentsActiveInYear,
+  ALREADY_ACTIVE_IN_YEAR_ERROR,
+} from './enrollment-active-year-guard';
 
 // Post-claim write phase for batchPromote, extracted so the service stays under
 // the 200-line gate. The caller has ALREADY won the atomic enrolled→completed
@@ -102,7 +105,7 @@ export async function writePromotedEnrollments(
       const newId = newIdByStudent.get(e.student_id);
       if (!newId) return Promise.resolve();
       return tx.student_enrollments.update({
-        where: { id: e.id },
+        where: { id: e.id, tenant_id: tenantId },
         data: { promoted_to: newId },
       });
     }),
@@ -121,7 +124,7 @@ export async function writePromotedEnrollments(
     }
     return {
       ...result,
-      error: 'Student already has an active enrollment for this academic year',
+      error: ALREADY_ACTIVE_IN_YEAR_ERROR,
     };
   });
 }

@@ -67,6 +67,7 @@ describe('RefundsService', () => {
 
   const mockAuditService = {
     log: jest.fn(),
+    logAwait: jest.fn().mockResolvedValue(undefined),
   };
 
   beforeEach(async () => {

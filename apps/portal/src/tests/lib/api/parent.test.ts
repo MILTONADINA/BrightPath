@@ -207,7 +207,7 @@ describe('Parent API', () => {
   describe('fetchParentTerms', () => {
     it('should fetch terms', async () => {
       const terms = [{ id: 't-1', name: 'Term 1', number: 1, is_current: true }];
-      mockGet.mockResolvedValue({ data: terms } as any);
+      mockGet.mockResolvedValue({ data: { data: terms } } as any);
 
       const result = await fetchParentTerms();
 
@@ -216,7 +216,7 @@ describe('Parent API', () => {
     });
 
     it('should accept optional tenantId', async () => {
-      mockGet.mockResolvedValue({ data: [] } as any);
+      mockGet.mockResolvedValue({ data: { data: [] } } as any);
 
       await fetchParentTerms('tenant-1');
 
@@ -455,10 +455,10 @@ describe('Parent API', () => {
   describe('fetchCurrentTerm', () => {
     it('should fetch current term', async () => {
       const term = { id: 't-1', name: 'Term 1', is_current: true };
-      mockGet.mockResolvedValue({ data: [
+      mockGet.mockResolvedValue({ data: { data: [
         { id: 't-old', name: 'Term 3', is_current: false },
         term,
-      ] } as any);
+      ] } } as any);
 
       const result = await fetchCurrentTerm();
 
@@ -467,7 +467,7 @@ describe('Parent API', () => {
     });
 
     it('should return null when no current term', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 't-old', name: 'Term 3', is_current: false }] } as any);
+      mockGet.mockResolvedValue({ data: { data: [{ id: 't-old', name: 'Term 3', is_current: false }] } } as any);
 
       const result = await fetchCurrentTerm();
       expect(result).toBeNull();

@@ -163,8 +163,9 @@ describe('assessment-read.helper — same-row school capability', () => {
     ]);
     prisma.class_subjects.findMany.mockResolvedValue([
       {
+        class_section_id: 'section-taught-b',
         subject_id: 'subject-taught-b',
-        class_sections: { class_id: 'class-taught-b' },
+        class_sections: { id: 'section-taught-b', class_id: 'class-taught-b' },
       },
     ]);
     prisma.assessments.count.mockResolvedValue(0);
@@ -540,7 +541,13 @@ describe('teaching-role read scope — the ONLY tenant isolation on this path', 
 
     expect(prisma.class_subjects.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: 'tenant-alpha', teacher_id: 'teacher-1' },
+        // The shared effective-relationship lookup (INV-AUTHZ-021) also carries
+        // the caller's school predicate; the tenant and teacher keys stay exact.
+        where: {
+          tenant_id: 'tenant-alpha',
+          teacher_id: 'teacher-1',
+          class_sections: expect.anything(),
+        },
       }),
     );
   });

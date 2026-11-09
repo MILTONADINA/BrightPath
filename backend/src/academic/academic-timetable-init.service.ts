@@ -6,8 +6,11 @@ import {
   resolveActorCapabilityOrganizationId,
 } from '../common/organization-tenant-guard';
 import { TIMETABLE_GENERATOR_ROLES } from './academic-timetable-policy.roles';
-
-const TAKE_CAP = 1000;
+import {
+  anyCapTruncated,
+  capTimetableInput,
+  TIMETABLE_INPUT_CAP,
+} from './academic-timetable-init-cap.helper';
 
 export interface TimetableInitClassSection {
   id: string;
@@ -32,6 +35,7 @@ export interface TimetableInitData {
   courses: TimetableInitCourse[];
   teachers: TimetableInitTeacher[];
   rooms: string[];
+  truncated: boolean;
 }
 
 /**
@@ -61,6 +65,7 @@ export class AcademicTimetableInitService {
       courses: [],
       teachers: [],
       rooms: [],
+      truncated: false,
     };
     const tenantId = await this.tenant(userId);
     if (!tenantId) return empty;
@@ -95,7 +100,7 @@ export class AcademicTimetableInitService {
             ...sectionOrganizationScope,
           },
           select: { id: true, name: true, program_id: true },
-          take: TAKE_CAP,
+          take: TIMETABLE_INPUT_CAP + 1,
         }),
         this.prisma.student_enrollments.groupBy({
           by: ['class_section_id'],
@@ -119,7 +124,7 @@ export class AcademicTimetableInitService {
               select: { id: true, course_name: true, course_code: true },
             },
           },
-          take: TAKE_CAP,
+          take: TIMETABLE_INPUT_CAP + 1,
         }),
         this.prisma.staff.findMany({
           where: {
@@ -129,7 +134,7 @@ export class AcademicTimetableInitService {
             organization_id: organizationId,
           },
           select: { profile_id: true },
-          take: TAKE_CAP,
+          take: TIMETABLE_INPUT_CAP + 1,
         }),
         this.prisma.class_sections.groupBy({
           // INV-TRUTH-004: Prisma Client distinct is post-query; group in SQL
@@ -141,33 +146,40 @@ export class AcademicTimetableInitService {
             ...sectionOrganizationScope,
           },
           orderBy: { room_number: 'asc' },
-          take: TAKE_CAP,
+          take: TIMETABLE_INPUT_CAP + 1,
         }),
       ]);
+
+    const sectionInput = capTimetableInput(sections);
+    const courseInput = capTimetableInput(programCourses);
+    const teacherInput = capTimetableInput(staffRows);
+    const roomInput = capTimetableInput(roomRows);
+    const capped = [sectionInput, courseInput, teacherInput, roomInput];
 
     const countBySection = new Map(
       enrollCounts.map((e) => [e.class_section_id, e._count._all]),
     );
 
     return {
-      classSections: sections.map((s) => ({
+      classSections: sectionInput.rows.map((s) => ({
         id: s.id,
         name: s.name,
         program_id: s.program_id ?? '',
         enrollments: [{ count: countBySection.get(s.id) ?? 0 }],
       })),
-      courses: programCourses.map((pc) => ({
+      courses: courseInput.rows.map((pc) => ({
         id: pc.courses.id,
         name: pc.courses.course_name,
         code: pc.courses.course_code,
         program_id: pc.program_id,
       })),
-      teachers: staffRows
+      teachers: teacherInput.rows
         .filter((s): s is { profile_id: string } => s.profile_id != null)
         .map((s) => ({ profile_id: s.profile_id })),
-      rooms: roomRows
+      rooms: roomInput.rows
         .map((r) => r.room_number)
         .filter((r): r is string => r != null),
+      truncated: anyCapTruncated(...capped),
     };
   }
 

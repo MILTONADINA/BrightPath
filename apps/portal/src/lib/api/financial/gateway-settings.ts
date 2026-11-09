@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backend-api-client';
+import { unwrapPage } from '../pagination';
 import type { CreateBankAccountInput } from './types';
 import {
   fetchAllPaymentTransactionRows,
@@ -163,7 +164,14 @@ export interface PaymentGateway {
 }
 
 export async function fetchPaymentGateways(): Promise<PaymentGateway[]> {
-  const { data } = await backendApi.get<PaymentGateway[]>('/finance/payment-gateways');
+  const { data, meta } = unwrapPage(
+    await backendApi.get<PaymentGateway[]>('/finance/payment-gateways'),
+  );
+  // INV-TRUTH-004: the server returns one bounded page; fail closed rather than
+  // render a partial gateway list as complete.
+  if (meta?.hasMore) {
+    throw new Error('Payment gateway list exceeds one page; refusing a partial list');
+  }
   return data;
 }
 

@@ -116,8 +116,15 @@ const wrap = (ui: React.ReactElement) => {
 };
 
 describe('PendingInvitationsTab', () => {
+  // The fetcher returns one cursor page: { data, meta }.
+  const pendingPage = (rows: unknown[], nextCursor: string | null = null) =>
+    ({
+      data: rows,
+      meta: { total: rows.length, limit: 25, hasMore: nextCursor !== null, nextCursor },
+    }) as never;
+
   beforeEach(() => {
-    vi.mocked(fetchPendingInvitations).mockResolvedValue([]);
+    vi.mocked(fetchPendingInvitations).mockResolvedValue(pendingPage([]));
   });
 
   it('renders PendingInvitationsTab without crashing', () => {
@@ -126,7 +133,7 @@ describe('PendingInvitationsTab', () => {
   });
 
   it('never renders a temporary-password column or stale credential value', async () => {
-    vi.mocked(fetchPendingInvitations).mockResolvedValue([
+    vi.mocked(fetchPendingInvitations).mockResolvedValue(pendingPage([
       {
         id: 'inv-1',
         tenant_id: 'tenant-1',
@@ -146,7 +153,7 @@ describe('PendingInvitationsTab', () => {
         // Simulate a stale pre-redesign response. The UI must ignore it.
         temp_password: 'LegacyPass123!',
       } as never,
-    ]);
+    ]));
 
     wrap(<PendingInvitationsTab />);
 
@@ -162,8 +169,41 @@ describe('PendingInvitationsTab', () => {
     expect(screen.queryByText('No pending invitations')).toBeNull();
   });
 
+  it('loads the next page through the cursor when Load more is pressed', async () => {
+    const row = (id: string, name: string) =>
+      ({
+        id,
+        tenant_id: 'tenant-1',
+        invited_by: 'user-1',
+        username: name.toLowerCase().replace(' ', '.'),
+        display_name: name,
+        email: `${id}@school.test`,
+        phone: null,
+        role: 'teacher',
+        department_id: null,
+        class_id: null,
+        status: 'pending',
+        created_at: '2026-07-30T00:00:00.000Z',
+        expires_at: '2099-08-06T00:00:00.000Z',
+        accepted_at: null,
+        tenant_note: null,
+      }) as never;
+    vi.mocked(fetchPendingInvitations)
+      .mockResolvedValueOnce(pendingPage([row('inv-1', 'Jane Teacher')], 'cursor-1'))
+      .mockResolvedValueOnce(pendingPage([row('inv-2', 'Omar Teacher')]));
+
+    wrap(<PendingInvitationsTab />);
+    expect(await screen.findByText('Jane Teacher')).toBeTruthy();
+    fireEvent.click(await screen.findByText('Load more'));
+
+    expect(await screen.findByText('Omar Teacher')).toBeTruthy();
+    expect(fetchPendingInvitations).toHaveBeenLastCalledWith('cursor-1');
+    expect(screen.getByText('Jane Teacher')).toBeTruthy();
+    expect(screen.queryByText('Load more')).toBeNull();
+  });
+
   it('resend toast says a new link was sent and the old link no longer works', async () => {
-    vi.mocked(fetchPendingInvitations).mockResolvedValue([
+    vi.mocked(fetchPendingInvitations).mockResolvedValue(pendingPage([
       {
         id: 'inv-1',
         tenant_id: 'tenant-1',
@@ -181,7 +221,7 @@ describe('PendingInvitationsTab', () => {
         accepted_at: null,
         tenant_note: null,
       } as never,
-    ]);
+    ]));
     vi.mocked(resendInvitation).mockResolvedValue({ success: true });
 
     wrap(<PendingInvitationsTab />);

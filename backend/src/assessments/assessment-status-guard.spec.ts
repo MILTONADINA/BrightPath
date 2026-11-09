@@ -172,9 +172,14 @@ describe('named HOD path and generic path share one source table (INV-AUTHZ-023)
         );
 
       const named = createDb({ status: source });
+      // The named HOD path records its decision (INV-SEC-010), so the audit
+      // stub must provide record().
+      const audit = {
+        record: jest.fn().mockResolvedValue({}),
+      } as Partial<AuditService> as AuditService;
       const namedAccepts = await new GradesAssessmentsWorkflowService(
         named.prisma,
-        {} as AuditService,
+        audit,
       )
         .verifyAssessmentAsHOD(ASSESSMENT, true, '', 'hod-1', TENANT)
         .then(

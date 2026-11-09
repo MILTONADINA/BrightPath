@@ -16,10 +16,21 @@ const SCHOOL_A1 = 'aaaaaaa1-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
 const SCHOOL_A2 = 'aaaaaaa2-aaaa-4aaa-8aaa-aaaaaaaaaaa2';
 const SCHOOL_B1 = 'bbbbbbb1-bbbb-4bbb-8bbb-bbbbbbbbbbb1';
 
-const schoolAdmin = (organizationIds: string[]): AuditSearchCaller => ({
+const ORG_A1 = 'ccccccc1-cccc-4ccc-8ccc-ccccccccccc1';
+const ORG_A2 = 'ccccccc2-cccc-4ccc-8ccc-ccccccccccc2';
+const ORG_B1 = 'ccccccc3-cccc-4ccc-8ccc-ccccccccccc3';
+// schools.organization_id is unique: one school per organization (schema.prisma).
+const ORG_OF: Record<string, string> = {
+  [SCHOOL_A1]: ORG_A1,
+  [SCHOOL_A2]: ORG_A2,
+  [SCHOOL_B1]: ORG_B1,
+};
+
+/** Role rows carry organization ids; the service maps them to school ids. */
+const schoolAdmin = (schoolIds: string[]): AuditSearchCaller => ({
   tenantId: TENANT_A,
   operator: false,
-  organizationIds,
+  organizationIds: schoolIds.map((id) => ORG_OF[id]),
 });
 const operator: AuditSearchCaller = {
   tenantId: null,
@@ -36,6 +47,18 @@ describe('AuditSearchService', () => {
     audit_logs: {
       findMany: jest.fn().mockResolvedValue([]),
       count: jest.fn().mockResolvedValue(0),
+    },
+    schools: {
+      findMany: jest
+        .fn()
+        .mockImplementation(
+          ({ where }: { where: { organization_id: { in: string[] } } }) =>
+            Promise.resolve(
+              Object.entries(ORG_OF)
+                .filter(([, org]) => where.organization_id.in.includes(org))
+                .map(([id]) => ({ id })),
+            ),
+        ),
     },
   };
 
@@ -143,7 +166,7 @@ describe('AuditSearchService', () => {
     it('denies a caller with no tenant context', () => {
       expect(() =>
         buildAuditSearchWhere(
-          { tenantId: null, operator: false, organizationIds: [SCHOOL_A1] },
+          { tenantId: null, operator: false, schoolIds: [SCHOOL_A1] },
           query(),
         ),
       ).toThrow(ForbiddenException);
@@ -162,7 +185,7 @@ describe('AuditSearchService', () => {
 
     it('returns no rows for an entity outside the allowlist (school content)', () => {
       const where = buildAuditSearchWhere(
-        operator,
+        { tenantId: null, operator: true, schoolIds: [] },
         query({ entity_type: 'Grade' }),
       );
       expect(where.resource_type).toEqual({ in: [] });
@@ -170,7 +193,7 @@ describe('AuditSearchService', () => {
 
     it('keeps an allowlisted entity filter', () => {
       const where = buildAuditSearchWhere(
-        operator,
+        { tenantId: null, operator: true, schoolIds: [] },
         query({ entity_type: 'Tenant' }),
       );
       expect(where.resource_type).toEqual({ in: ['Tenant'] });

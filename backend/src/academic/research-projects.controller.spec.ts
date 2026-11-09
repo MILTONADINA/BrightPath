@@ -36,8 +36,8 @@ describe('ResearchProjectsController', () => {
   it('findAll forwards the caller sub', () => {
     service.findAll.mockReturnValue([]);
     const req = { user: { sub: 'u-1' } } as never;
-    controller.findAll(req);
-    expect(service.findAll).toHaveBeenCalledWith('u-1');
+    controller.findAll(req, {});
+    expect(service.findAll).toHaveBeenCalledWith('u-1', {});
   });
 
   it('create forwards sub and dto', () => {

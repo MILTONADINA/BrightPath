@@ -73,7 +73,7 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
     queryKey: ['terms-for-filter'],
     queryFn: async () => {
       const response = await backendApi.get('/academic/terms');
-      return response.data || [];
+      return response.data?.data || [];
     },
   });
 

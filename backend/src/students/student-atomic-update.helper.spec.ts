@@ -5,14 +5,18 @@ import { updateActiveStudentAtomically } from './student-atomic-update.helper';
 // query (HTTP 500). An empty scope must match nothing, never the tenant.
 function prismaWith(updated: unknown[]) {
   const updateManyAndReturn = jest.fn().mockResolvedValue(updated);
+  const client: Record<string, unknown> = {
+    profiles: {
+      findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+    },
+    students: { updateManyAndReturn },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
+  };
+  // The interactive transaction runs its callback on the same client.
+  client.$transaction = (fn: (tx: unknown) => unknown) => fn(client);
   const prisma: PrismaService = Object.assign(
     Object.create(PrismaService.prototype),
-    {
-      profiles: {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
-      },
-      students: { updateManyAndReturn },
-    },
+    client,
   );
   return { prisma, updateManyAndReturn };
 }

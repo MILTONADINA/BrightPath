@@ -28,7 +28,9 @@ export async function provisionInvitedPrincipal(
       staff_number: `PR-${invitation.id.replace(/-/g, '').toUpperCase()}`,
       employee_type: 'full_time',
       designation: 'Principal',
-      date_of_birth: new Date('1990-01-01'),
+      // No date of birth is collected on principal invitation. An unknown fact
+      // is stored as null (INV-TRUTH-040), never a placeholder date.
+      date_of_birth: null,
       gender: 'not_specified',
       phone: invitation.phone ?? '',
       hire_date: hireDate,

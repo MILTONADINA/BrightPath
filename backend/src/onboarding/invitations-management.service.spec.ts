@@ -21,6 +21,7 @@ describe('InvitationsManagementService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       updateMany: jest.fn(),
+      count: jest.fn(),
     },
     user_roles: { findMany: jest.fn() },
     organizations: { findFirst: jest.fn() },
@@ -68,12 +69,16 @@ describe('InvitationsManagementService', () => {
 
     it('scopes the query to the caller tenant and status filter', async () => {
       mockPrisma.user_invitations_v2.findMany.mockResolvedValue([]);
+      mockPrisma.user_invitations_v2.count.mockResolvedValue(0);
       await service.list('tenant-1', 'pending', 'admin-1');
       expect(mockPrisma.user_invitations_v2.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1', status: 'pending' },
         omit: { school_id: true, invitation_token: true },
-        orderBy: { created_at: 'desc' },
-        take: 100,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: 26,
+      });
+      expect(mockPrisma.user_invitations_v2.count).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', status: 'pending' },
       });
     });
   });

@@ -178,10 +178,10 @@ describe('api/reports', () => {
 
   it('fetchReportTerms returns real term IDs rather than academic-year IDs', async () => {
     mockGet.mockResolvedValue({
-      data: [{
+      data: { data: [{
         id: 'term-row-uuid', name: 'Term One', start_date: '2026-01-05',
         end_date: '2026-04-02', academic_year_id: 'academic-year-uuid',
-      }],
+      }] },
     });
 
     const terms = await fetchReportTerms();

@@ -240,6 +240,28 @@ describe('CoursesService', () => {
   });
 
   describe('findAll', () => {
+    it('INV-TRUTH-004: a call without page/limit returns the paged envelope, never a 100-row bare array', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      const rows = Array.from({ length: 150 }, (_, i) => ({
+        id: `c-${i}`,
+        course_code: `C${i}`,
+        program_courses: [],
+      }));
+      mockPrismaService.courses.findMany.mockImplementationOnce(
+        async (args: { skip: number; take: number }) =>
+          rows.slice(args.skip, args.skip + args.take),
+      );
+      mockPrismaService.courses.count.mockResolvedValueOnce(150);
+
+      const result = await service.findAll('user-1');
+
+      expect(Array.isArray(result)).toBe(false);
+      expect(result.data).toHaveLength(100);
+      expect(result.meta).toMatchObject({ total: 150, hasMore: true });
+    });
+
     it('should throw if user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
 
@@ -260,7 +282,7 @@ describe('CoursesService', () => {
 
       const result = await service.findAll('user-1');
 
-      expect(result[0].programs).toEqual({ id: 'prog-1', name: 'CS' });
+      expect(result.data[0].programs).toEqual({ id: 'prog-1', name: 'CS' });
     });
 
     it('should return null programs when course has no program_courses', async () => {
@@ -273,7 +295,7 @@ describe('CoursesService', () => {
 
       const result = await service.findAll('user-1');
 
-      expect(result[0].programs).toBeNull();
+      expect(result.data[0].programs).toBeNull();
     });
 
     it('should filter by programId when provided', async () => {

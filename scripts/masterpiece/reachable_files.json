@@ -2670,6 +2670,8 @@
 "backend/src/assessments/assessment-read-roles.ts",
 "backend/src/assessments/assessment-read.helper.ts",
 "backend/src/assessments/assessment-soft-delete.proxy.ts",
+"backend/src/assessments/assessment-status-graph.ts",
+"backend/src/assessments/assessment-status-patch.helper.ts",
 "backend/src/assessments/assessment-status-transition.ts",
 "backend/src/assessments/assessment-tenant-guard.ts",
 "backend/src/assessments/assessment-update-dates.helper.ts",

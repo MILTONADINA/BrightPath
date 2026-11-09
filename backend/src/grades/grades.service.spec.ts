@@ -3537,10 +3537,55 @@ describe('GradesService', () => {
       expect(mockPrismaService.assessments.updateMany).not.toHaveBeenCalled();
     });
 
-    it('R76: lets a dept-matching HOD verify via the generic flip (published → verified)', async () => {
+    // INV-AUTHZ-023 (finding 2): leaving verified is privileged-only on this
+    // live PATCH route too, not just on the assessments generic transition.
+    it('forbids an owning teacher from recalling a verified assessment (verified → draft)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'verified',
+        class_section_id: 'cs1',
+        subject_id: 'sub1',
+      });
+      mockPrismaService.class_subjects.findFirst.mockResolvedValueOnce({
+        id: 'cs-assigned',
+      });
+      mockPrismaService.class_subjects.findMany.mockResolvedValue([
+        {
+          class_section_id: 'section-cs1',
+          subject_id: 'sub1',
+          class_sections: { id: 'section-cs1', class_id: 'cs1' },
+          subjects: { id: 'sub1' },
+        },
+      ]);
+      await expect(
+        service.updateAssessmentStatus('a1', 'tenant-1', 'draft', {
+          userId: 'owner',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow('Only HOD/exam-officer/admin may change a verified');
+      expect(mockPrismaService.assessments.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects the published-to-verified edge on the generic flip (verified only from submitted)', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         status: 'published',
+      });
+      await expect(
+        service.updateAssessmentStatus('a1', 'tenant-1', 'verified', {
+          userId: 'admin-user',
+          roles: ['admin'],
+        }),
+      ).rejects.toThrow(
+        'Invalid assessment status transition: published → verified',
+      );
+      expect(mockPrismaService.assessments.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('R76: lets a dept-matching HOD verify via the generic flip (submitted → verified)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'submitted',
         class_section_id: 'cs1',
         subject_id: 'sub1',
       });

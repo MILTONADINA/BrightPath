@@ -1,4 +1,8 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -6,6 +10,34 @@ import {
   requireAppliedSchema,
 } from '../common/pending-schema.helper';
 import { type AuthorizedAssessmentScope } from './assessment-edit-cas';
+import {
+  isPrivilegedAssessmentRole,
+  type AssessmentCaller,
+} from './assessment-ownership';
+import {
+  APPROVAL_LOCKED_STATUSES,
+  normalizeAssessmentStatus,
+} from './assessment-status-graph';
+
+export const APPROVED_ASSESSMENT_DELETE_DENIED =
+  'Only HOD/exam-officer/admin may delete a verified or released assessment';
+
+/**
+ * INV-AUTHZ-023 delete gate. A non-privileged caller may not delete a verified
+ * or released assessment, even one with zero grades. Returns the statuses the
+ * row lock must re-check (undefined for internal or privileged callers).
+ */
+export function approvalDeleteGuard(
+  status: string | null | undefined,
+  caller: AssessmentCaller | undefined,
+  effectiveRoles: string[],
+): readonly string[] | undefined {
+  if (!caller || isPrivilegedAssessmentRole(effectiveRoles)) return undefined;
+  if (APPROVAL_LOCKED_STATUSES.includes(normalizeAssessmentStatus(status))) {
+    throw new ForbiddenException(APPROVED_ASSESSMENT_DELETE_DENIED);
+  }
+  return APPROVAL_LOCKED_STATUSES;
+}
 
 type GradeCountClient = Pick<Prisma.TransactionClient, 'grades'>;
 
@@ -42,6 +74,7 @@ export async function deleteAssessmentWithoutGrades(
   tenantId: string,
   notFound: () => Error,
   authorizedScope?: AuthorizedAssessmentScope,
+  protectedStatuses?: readonly string[],
 ) {
   return requireAppliedSchema(
     'Assessment soft-delete',
@@ -53,14 +86,24 @@ export async function deleteAssessmentWithoutGrades(
             id: string;
             class_section_id: string | null;
             subject_id: string | null;
+            status: string | null;
           }>
         >(Prisma.sql`
-      SELECT id, class_section_id, subject_id FROM public.assessments
+      SELECT id, class_section_id, subject_id, status FROM public.assessments
       WHERE id = ${assessmentId}::uuid AND tenant_id = ${tenantId}::uuid
         AND deleted_at IS NULL
       FOR UPDATE
     `);
         if (locked.length === 0) throw notFound();
+        // Re-check the approval state under the lock: a concurrent verify after
+        // the caller's snapshot must still block a non-privileged delete.
+        if (
+          protectedStatuses?.includes(
+            normalizeAssessmentStatus(locked[0].status),
+          )
+        ) {
+          throw new ForbiddenException(APPROVED_ASSESSMENT_DELETE_DENIED);
+        }
         if (
           authorizedScope &&
           ((locked[0].class_section_id !== undefined &&

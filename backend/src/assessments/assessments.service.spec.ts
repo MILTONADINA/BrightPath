@@ -392,29 +392,32 @@ describe('AssessmentsService', () => {
     expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
   });
 
-  // A legitimate adjacent transition (draft->published) goes through the state
-  // machine (compare-and-set) AND then writes the editable fields.
-  it('update applies a valid status transition via the state machine, then writes fields', async () => {
+  // A legitimate adjacent transition (draft->published) is validated against the
+  // approval graph and written in the SAME compare-and-set as the field edits
+  // (INV-AUTHZ-023): one write, pinned to the validated source status.
+  it('update applies a valid status transition atomically with the field edits', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
       status: 'draft',
     });
-    mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
     await service.update('a1', tenantId, {
       name: 'X',
       status: 'published',
     } as any);
-    // status flips via the atomic compare-and-set, NOT the general update().
-    expect(mockPrisma.assessments.updateMany).toHaveBeenCalledWith(
+    // No separate, earlier status write that could commit before a rejected field edit.
+    expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
+    expect(mockPrisma.assessments.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ status: 'draft' }),
-        data: expect.objectContaining({ status: 'published' }),
+        data: expect.objectContaining({
+          name: 'X',
+          status: 'published',
+          workflow_status: 'published',
+          is_published: true,
+        }),
       }),
     );
-    // general update() never writes the status column.
-    const updateData = mockPrisma.assessments.update.mock.calls[0][0].data;
-    expect(updateData).not.toHaveProperty('status');
   });
 
   it('update does not invoke the state machine when status is unchanged', async () => {
@@ -1181,10 +1184,11 @@ describe('AssessmentsService', () => {
   });
 
   it('updateStatus should set workflow_status for verified status (compare-and-set)', async () => {
-    // published → verified is a valid transition (draft → verified is blocked).
+    // submitted → verified is the only valid edge (the HOD-review request);
+    // published → verified would skip that request and is refused.
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
-      status: 'published',
+      status: 'submitted',
     });
     mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
     await service.updateStatus('a1', tenantId, 'verified');
@@ -1193,7 +1197,7 @@ describe('AssessmentsService', () => {
         where: expect.objectContaining({
           id: 'a1',
           tenant_id: tenantId,
-          status: 'published',
+          status: 'submitted',
         }),
         data: expect.objectContaining({
           status: 'verified',
@@ -1225,7 +1229,7 @@ describe('AssessmentsService', () => {
   it('updateStatus throws 409 when the status was flipped concurrently', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
-      status: 'published',
+      status: 'submitted',
     });
     mockPrisma.assessments.updateMany.mockResolvedValue({ count: 0 });
     await expect(
@@ -1314,10 +1318,10 @@ describe('AssessmentsService', () => {
     expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
   });
 
-  it('updateStatus allows a privileged HOD to verify (published → verified)', async () => {
+  it('updateStatus allows a privileged HOD to verify (submitted → verified)', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
-      status: 'published',
+      status: 'submitted',
       class_section_id: 'cs1',
       subject_id: 'sub1',
     });

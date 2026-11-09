@@ -7,17 +7,22 @@ const LEARNER_ONLY = [APP_ROLES.PARENT, APP_ROLES.STUDENT] as string[];
 const ALL_ROLES = [...(Object.values(APP_ROLES) as string[]), 'made_up_role'];
 
 describe('requireStudentIdForNonStaff', () => {
-  describe.each(ALL_ROLES)('lone role %s without studentId', (role) => {
-    it(`rejects only learner roles (${LEARNER_ONLY.join(', ')})`, () => {
-      if (LEARNER_ONLY.includes(role)) {
-        expect(() => requireStudentIdForNonStaff([role])).toThrow(
-          BadRequestException,
-        );
-      } else {
-        expect(() => requireStudentIdForNonStaff([role])).not.toThrow();
-      }
+  describe.each(LEARNER_ONLY)('lone learner role %s', (role) => {
+    it('is rejected without a studentId', () => {
+      expect(() => requireStudentIdForNonStaff([role])).toThrow(
+        BadRequestException,
+      );
     });
   });
+
+  describe.each(ALL_ROLES.filter((role) => !LEARNER_ONLY.includes(role)))(
+    'lone staff or unknown role %s without studentId',
+    (role) => {
+      it('is not rejected (tenant-wide list)', () => {
+        expect(() => requireStudentIdForNonStaff([role])).not.toThrow();
+      });
+    },
+  );
 
   describe('rank-only role (level >= 80, not in LEARNER_ROLES)', () => {
     beforeEach(() => {

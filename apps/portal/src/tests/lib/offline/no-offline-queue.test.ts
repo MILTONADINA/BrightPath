@@ -11,7 +11,10 @@ vi.mock('sonner', () => ({
 import { useAttendanceConflicts } from '@/hooks/useAttendanceConflicts';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { flushClientSessionData } from '@/contexts/auth-helpers';
-import { LEGACY_OFFLINE_DB_NAMES } from '@/lib/offline/offline-purge';
+import {
+  LEGACY_OFFLINE_DB_NAMES,
+  purgeLegacyOfflineQueueData,
+} from '@/lib/offline/offline-purge';
 import type { AttendanceDraft } from '@/pages/attendance-marking-guard';
 
 /**
@@ -20,6 +23,7 @@ import type { AttendanceDraft } from '@/pages/attendance-marking-guard';
  * INV-CONC-015, INV-CONC-016 and INV-CONC-019 for the portal: the portal admits
  * no replay queue, so a failed mutation is reported and never stored.
  */
+// INV-VERIFY-024-CLASS: Enumerates every non-test portal source file for the removed-queue and no-IndexedDB repo-wide rules.
 const SRC = path.resolve(__dirname, '../../..');
 
 const REMOVED_FILES = [
@@ -257,6 +261,27 @@ describe('no IndexedDB business data and no service-worker plugin (INV-STORAGE-0
   it('the legacy purge module only deletes databases; it never opens, creates or writes one', () => {
     const purgeSource = readFileSync(PURGE_FILE, 'utf8');
     expect(purgeSource.match(IDB_WRITE_OPERATION)).toBeNull();
+  });
+
+  it('running the legacy purge only deletes databases and never opens one (behavioural)', async () => {
+    const opened = vi.fn();
+    const deleted: string[] = [];
+    vi.stubGlobal('indexedDB', {
+      open: opened,
+      deleteDatabase(name: string) {
+        deleted.push(name);
+        const request: { onsuccess?: () => void } = {};
+        queueMicrotask(() => request.onsuccess?.());
+        return request;
+      },
+    });
+    try {
+      await purgeLegacyOfflineQueueData();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(opened).not.toHaveBeenCalled();
+    expect(deleted.sort()).toEqual([...LEGACY_OFFLINE_DB_NAMES].sort());
   });
 
   it('positive control: the IndexedDB and write-operation patterns detect a real write', () => {

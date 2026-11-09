@@ -10,7 +10,7 @@ EPHEMERAL self-hosted runners (`bp-local-<slot>`, labels `self-hosted`, `Linux`,
 ## Image
 
 `scripts/ops/runner/Dockerfile` builds on the same digest-pinned base as before
-(`myoung34/github-runner@sha256:1b947d24...4101`, runner 2.337.0, Ubuntu noble).
+(`myoung34/github-runner@sha256:23e3a4a1...c07fa`, runner 2.338.2, Ubuntu noble).
 That base lacks tools GitHub's hosted ubuntu image preinstalls, and the routed
 jobs use them (for example `spawnSync ruby ENOENT` in Gate integrity). The
 Dockerfile adds, by exact apt package name: `ruby`, `python3`, `python3-pip`,

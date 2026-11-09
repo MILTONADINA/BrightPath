@@ -1,5 +1,5 @@
 # Local self-hosted runner image for BrightPath CI. See docs/ops/LOCAL_ACTIONS_RUNNER.md.
-# Same pinned base as before (runner 2.337.0, Ubuntu noble, linux/arm64). GitHub's hosted
+# Pinned base: runner 2.338.2, Ubuntu noble, linux/arm64 (tag 2.338.2-ubuntu-noble, 2026-10-26). GitHub's hosted
 # ubuntu image preinstalls the tools below; this base does not. Routed jobs need them:
 #   ruby                 scripts/check-governance-bootstrap-source.mjs (Psych YAML parse)
 #   python3 + pip/venv   semgrep venv, check-semgrep-errors.py, graph proof scripts
@@ -15,7 +15,7 @@
 #                        (ERR_INVALID_ARG_TYPE in setup.js), so the system Node must match.
 FROM node:22.20.0-bookworm-slim@sha256:b21fe589dfbe5cc39365d0544b9be3f1f33f55f3c86c87a76ff65a02f8f5848e AS node
 
-FROM myoung34/github-runner@sha256:1b947d2475cc6f4c3edf0e91dd879b091857e41a311be917016243479bb34101
+FROM myoung34/github-runner@sha256:23e3a4a1da30de5b462ad0ae13d901288e803a688075c3b9b5bb79b7148c07fa
 
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \

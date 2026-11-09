@@ -124,14 +124,14 @@ export class GradesGradingService {
     roles?: string[],
   ) {
     const now = new Date();
-    return this.prisma.$transaction(async (tx) => {
-      const authorizedIds = await assertAssessmentPublishBatch(tx, this.audit, {
+    let authorizedIds: string[] = [];
+    const committed = await this.prisma.$transaction(async (tx) => {
+      authorizedIds = await assertAssessmentPublishBatch(tx, this.audit, {
         assessmentIds,
         tenantId,
         userId,
         roles,
       });
-      logGradePublish(this.audit, tenantId, userId, authorizedIds);
       const graded = await tx.grades.updateMany({
         where: {
           assessment_id: { in: authorizedIds },
@@ -152,5 +152,9 @@ export class GradesGradingService {
       });
       return graded;
     });
+    // INV-CONC-044: audit.log is fire-and-forget and cannot roll back, so the
+    // publish is recorded only once the transaction has committed.
+    logGradePublish(this.audit, tenantId, userId, authorizedIds);
+    return committed;
   }
 }

@@ -4025,6 +4025,7 @@
 "backend/src/grades/grade-audit.helper.ts",
 "backend/src/grades/grade-lock.helper.ts",
 "backend/src/grades/grade-update-locked.helper.ts",
+"backend/src/grades/grade-upsert-action.helper.ts",
 "backend/src/grades/grade-upsert-one.helper.ts",
 "backend/src/grades/grades-academic-performance.helper.ts",
 "backend/src/grades/grades-academic-reports-program.helper.ts",

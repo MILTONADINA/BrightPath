@@ -171,6 +171,17 @@ describe('BillingRateLimitService', () => {
       } as HttpException);
     });
 
+    it('refuses an over-quota reservation for an unknown operation before writing (INV-CONC-043)', async () => {
+      prisma.$executeRaw.mockResolvedValue(1);
+      await expect(
+        service.recordUsage('t1', {
+          operation: 'x-unknown-op',
+          count: 150,
+        } as any),
+      ).rejects.toMatchObject({ status: 429 });
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
     it('handles a non-Error rejection', async () => {
       prisma.$executeRaw.mockRejectedValue('raw string error');
       await expect(

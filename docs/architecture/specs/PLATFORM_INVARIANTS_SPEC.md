@@ -692,6 +692,8 @@ totals from a page reports a plausible but false population.
 `backend/src/finance/finance-fee-reminders.service.spec.ts`,
 `backend/src/finance/finance-message-templates.service.spec.ts`,
 `backend/src/finance/finance-procurement.service.spec.ts`,
+`backend/src/finance/finance-growing-list-pagination.spec.ts`,
+`backend/src/finance/finance-cursor-pages.dto.spec.ts`,
 `apps/portal/src/tests/pages/platform/SupportTicketsDashboard.test.tsx`,
 `apps/portal/src/tests/components/communication/MessageTemplates.test.tsx`,
 `apps/portal/src/tests/hooks/usePaymentPlans.test.ts`,
@@ -5523,6 +5525,28 @@ microsecond-faithful fake table driving the real attendance version helper and t
 real `SecurityLockoutService`, plus a sweep that fails on any equality
 `updated_at` in a write predicate across `backend/src`), executed by the backend
 Jest suite in the canonical backend verification.
+
+### INV-CONC-043 — A quota check and a quota reservation MUST apply the same limit
+
+**Applies to:** backend
+
+**Normative:** A metered operation's pre-flight check and its reservation MUST
+resolve the same limit, including for an operation key with no configured limit,
+where the shared default applies to both paths. A reservation whose count exceeds
+the whole limit MUST be refused before any counter write, and the reservation MUST
+be one conditional write so a concurrent writer cannot exceed the limit.
+
+**Falsified by:** a reservation that writes a counter for a key the check path
+meters without applying a limit; or a reservation that succeeds for a count the
+check path denies.
+
+**Why:** `recordUsage` in `backend/src/finance/billing-rate-limit.service.ts`
+skipped the limit for an unknown operation while `checkRateLimit` denied the same
+request against a 100/month default, so the reservation path let a tenant exceed a
+quota that the check path enforced.
+
+**Enforced by:** `backend/src/finance/billing-rate-limit.service.spec.ts` (an
+over-quota unknown-operation reservation is refused before any counter write).
 
 ---
 

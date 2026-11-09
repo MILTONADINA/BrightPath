@@ -1,5 +1,6 @@
 import { backendApi } from '../backend-api-client';
 import type { BoundedPage } from '../bounded-page';
+import { unwrapPage } from '../pagination';
 import { hasValidInteractivePageMeta } from './interactive-page-validation';
 import {
   isWireIsoDateTime,
@@ -152,9 +153,13 @@ export async function fetchFeeReminderLogs(
   ruleId?: string,
   limit = 100,
 ): Promise<FeeReminderLog[]> {
-  const { data } = await backendApi.get<FeeReminderLog[]>('/finance/fee-reminders/logs', {
-    params: { ruleId, limit },
-  });
+  // Bounded recent window (INV-TRUTH-022): the server returns one page and
+  // reports hasMore; this view is a recent-activity list, not a full history.
+  const { data } = unwrapPage(
+    await backendApi.get<FeeReminderLog[]>('/finance/fee-reminders/logs', {
+      params: { ruleId, limit },
+    }),
+  );
   return data;
 }
 

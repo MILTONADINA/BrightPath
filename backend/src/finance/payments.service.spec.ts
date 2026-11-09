@@ -66,6 +66,7 @@ describe('PaymentsService', () => {
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     students: { findMany: jest.fn(), findFirst: jest.fn() },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     guardians: { findMany: jest.fn() },
     // reconcile() now stamps payment_date as the tenant-local calendar date
     // (resolveTenantLocalDate → tenants.findUnique for the timezone), fixing a

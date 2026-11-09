@@ -46,6 +46,7 @@ describe('RefundsService', () => {
     payment_reversals: {
       aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
     },
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
     refunds: {
       findMany: jest.fn(),
       count: jest.fn().mockResolvedValue(0),
@@ -1077,14 +1078,16 @@ describe('RefundsService', () => {
           processed_date: expect.any(Date),
         }),
       });
-      expect(mockAuditService.log).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(mockTx.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: 'UPDATE',
+          resource_type: 'Refund',
           changes: expect.objectContaining({
             action: 'process',
             amount: '5000.00',
           }),
         }),
-      );
+      });
     });
 
     it('should throw NotFoundException when refund not found', async () => {

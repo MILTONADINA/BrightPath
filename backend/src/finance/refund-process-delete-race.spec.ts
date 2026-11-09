@@ -229,6 +229,7 @@ describe('refund process/delete serialization', () => {
             updateMany: jest.fn(),
           },
           credit_notes: { create: jest.fn() },
+          audit_logs: { create: jest.fn() },
           $queryRaw: jest.fn(
             async (query: TemplateStringsArray | { sql: string }) => {
               const sql =

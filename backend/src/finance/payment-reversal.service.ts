@@ -71,7 +71,7 @@ export class PaymentReversalService {
     note: string | null,
     actorScope?: ActorOrganizationScope,
   ) {
-    const { row, replayed } = await decidePaymentReversal(this.prisma, {
+    const { row } = await decidePaymentReversal(this.prisma, {
       tenantId,
       id,
       deciderId,
@@ -79,16 +79,6 @@ export class PaymentReversalService {
       note,
       actorScope,
     });
-    if (!replayed) {
-      this.auditService.log({
-        tenantId,
-        userId: deciderId,
-        action: 'UPDATE',
-        resourceType: 'PaymentReversal',
-        resourceId: id,
-        changes: { action: decision, previousStatus: 'requested' },
-      });
-    }
     return row;
   }
 }

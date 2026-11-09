@@ -24,6 +24,7 @@ describe('RefundsWorkflowService', () => {
   // Transaction mock helper — the callback receives the same mock prisma
   const mockTx = {
     $queryRaw: jest.fn(),
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
     refunds: {
       aggregate: jest.fn(),
       findFirst: jest.fn(),
@@ -364,14 +365,16 @@ describe('RefundsWorkflowService', () => {
           processed_date: expect.any(Date),
         }),
       });
-      expect(mockAuditService.log).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(mockTx.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: 'UPDATE',
+          resource_type: 'Refund',
           changes: expect.objectContaining({
             action: 'process',
             amount: '5000.00',
           }),
         }),
-      );
+      });
     });
 
     it('throws and does not reverse the invoice when a concurrent request already processed it', async () => {

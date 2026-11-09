@@ -153,6 +153,7 @@ async function claimManualInvoiceCredit(
 export async function createManualPayment(
   prisma: PrismaService,
   tenantId: string,
+  userId: string,
   data: Prisma.paymentsUncheckedCreateInput,
   actorScope?: ActorOrganizationScope,
 ) {
@@ -233,6 +234,23 @@ export async function createManualPayment(
         },
       });
     }
+    // CREATE audit inside the money transaction: the payment (and any invoice
+    // credit) and its audit row commit or roll back together.
+    await tx.audit_logs.create({
+      data: {
+        tenant_id: tenantId,
+        user_id: userId,
+        action: 'CREATE',
+        resource_type: 'Payment',
+        resource_id: created.id,
+        changes: {
+          amount: String(data.amount),
+          invoiceId: data.invoice_id ?? null,
+          method: data.payment_method,
+        },
+        status: 'success',
+      },
+    });
     return { payment: created, created: true as const };
   });
 }

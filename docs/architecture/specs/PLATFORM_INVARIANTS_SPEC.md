@@ -1449,6 +1449,34 @@ runs the catalog-contract assertion plus actual PrismaPg production writer
 calls in
 `backend/src/finance/finance-writer-callgraph.postgres.integration.spec.ts`.
 
+### INV-MONEY-018 — A money-moving transition MUST commit its audit row with the money change
+
+**Applies to:** backend finance writers that change payment, invoice credit,
+refund or reversal state (refund processing, receipt verification, payment
+reconciliation, manual payment creation, payment reversal decisions)
+
+**Normative:** A transaction that changes money state MUST write its audit row
+with the transaction client inside that same transaction, so the money change
+and its audit row commit or roll back together. Such a writer MUST NOT use the
+fire-and-forget `AuditService.log` path, and MUST NOT write its audit after the
+transaction commits. An audit insert failure MUST fail the money change; it MUST
+NOT be swallowed as if the audit record were written (INV-SEC-010).
+
+**Falsified by:** a money-moving finance writer that calls `auditService.log(...)`
+or writes its audit after commit for a state change, or a test that commits a
+refund, receipt flip, reconciliation, payment creation or reversal decision
+while its audit insert is rejected.
+
+**Why:** finance-d audit found the processed-refund, receipt-flip, reconcile,
+manual-payment-create and reversal-decision writers recording audit through the
+fire-and-forget logger on a separate connection, so a committed money change
+could persist with no audit row and an audit failure was silently dropped.
+
+**Enforced by:** `backend/src/finance/refund-process-audit-transaction.spec.ts`,
+`backend/src/finance/finance-invoice-actions.service.spec.ts`,
+`backend/src/finance/payments-write.service.spec.ts` and
+`backend/src/finance/payment-reversal.service.spec.ts`.
+
 ---
 
 ## INV-TIME — calendar days, instants, timezones

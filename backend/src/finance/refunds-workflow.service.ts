@@ -82,7 +82,6 @@ export class RefundsWorkflowService {
   ) {
     return processManualRefund(
       this.prisma,
-      this.auditService,
       id,
       tenantId,
       processedBy,

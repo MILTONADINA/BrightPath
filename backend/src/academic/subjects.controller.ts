@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  NotFoundException,
   Param,
   Post,
   UseGuards,
@@ -124,12 +125,15 @@ export class SubjectsController {
     @Request() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id;
-    // Fail closed: a tenant-less caller must not fetch any subject row by id
-    // cross-tenant. Always require a concrete tenant_id in the where clause.
-    if (!tenantId) return null;
-    return this.prisma.subjects.findFirst({
+    // Fail closed: a tenant-less caller matches nothing (INV-TENANCY-013), and
+    // a subject outside the caller's tenant is indistinguishable from a
+    // missing one: 404, never 200 with a null body.
+    if (!tenantId) throw new NotFoundException('Subject not found');
+    const subject = await this.prisma.subjects.findFirst({
       where: { id, tenant_id: tenantId },
       omit: SUBJECTS_UNAPPLIED_OMIT,
     });
+    if (!subject) throw new NotFoundException('Subject not found');
+    return subject;
   }
 }

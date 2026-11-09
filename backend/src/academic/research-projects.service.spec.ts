@@ -18,9 +18,14 @@ describe('ResearchProjectsService', () => {
       update: jest.fn(),
       deleteMany: jest.fn(),
     },
+    audit_logs: { create: jest.fn() },
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
+    mockPrisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
+      fn(mockPrisma),
+    );
     mockPrisma.user_roles.findMany.mockResolvedValue([
       { role: 'admin', organization_id: null },
     ]);
@@ -149,11 +154,16 @@ describe('ResearchProjectsService', () => {
           profiles: { full_name: 'Dr Ada' },
         },
         staff_research_projects_co_supervisor_idTostaff: null,
-        student_program_enrollments: { id: 'enr-1', registration_number: 'R1' },
+        student_program_enrollments: {
+          id: 'enr-1',
+          tenant_id: 't-1',
+          registration_number: 'R1',
+        },
       },
     ]);
     const res = await service.findAll('user-1');
     // Raw relation keys are remapped to supervisor/co_supervisor for the portal.
+    // The enrollment's tenant_id is an ownership proof, not part of the shape.
     expect(res[0]).toEqual({
       id: 'rp-1',
       supervisor: { id: 'sup-1', profiles: { full_name: 'Dr Ada' } },
@@ -162,7 +172,12 @@ describe('ResearchProjectsService', () => {
     });
     expect(mockPrisma.research_projects.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: 't-1' },
+        where: expect.objectContaining({
+          tenant_id: 't-1',
+          AND: expect.arrayContaining([
+            { student_program_enrollments: { is: { tenant_id: 't-1' } } },
+          ]),
+        }),
         include: expect.any(Object),
       }),
     );

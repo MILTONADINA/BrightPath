@@ -615,7 +615,9 @@ generator with no role or school input while making both personalization claims.
 
 **Enforced by:** behavioral coverage in
 `apps/portal/src/tests/components/settings/UserGuideSection.test.tsx` and
-`apps/portal/src/tests/lib/user-guide-pdf.test.ts`.
+`apps/portal/src/tests/lib/user-guide-pdf.test.ts`. The backend report-card
+PDF's printed score, letter and overall grade are derived from the same rounded
+figure, proven by `backend/src/academic/report-cards/report-cards-grading-integrity.spec.ts`.
 
 ### INV-TRUTH-019 — An async-derived default MUST seed after its source succeeds
 
@@ -985,6 +987,32 @@ learner could be placed into a section that is not open, and which section was
 chosen depended on storage order.
 
 **Enforced by:** `backend/src/students/student-school-placement-order.spec.ts`
+
+---
+
+### INV-TRUTH-034 — An aggregate over official results MUST NOT count an ungraded result as zero
+
+**Applies to:** backend (report cards and every official grade average, total or letter)
+
+**Normative:** An average, total or letter derived from official results MUST exclude a result whose value is unknown (null); it MUST NOT substitute 0 with full weight. A subject with no known result MUST render as not graded and MUST NOT contribute to any overall figure.
+
+**Falsified by:** a null assessment percentage counted as 0 with full weight, pulling a printed subject score to 40 from an 80; or an overall average that includes a not-graded subject as 0.
+
+**Why:** The academic convergence review found the report-card subject average treating an ungraded assessment as a numeric 0 with full weight, so an official card printed a materially lower score than its graded results supported.
+
+**Enforced by:** `backend/src/academic/report-cards/report-cards-grading-integrity.spec.ts`
+
+### INV-TRUTH-035 — An official register delete MUST leave an audit record
+
+**Applies to:** backend (every hard delete of a row in an official register)
+
+**Normative:** A hard delete of a row in an official register MUST write an audit record naming the tenant, the acting user, the resource type and id, and the action. The audit write MUST NOT be swallowed: a failed audit write MUST surface to the caller, and a delete of a missing row MUST write no audit record.
+
+**Falsified by:** removing a research register entry with no `audit_logs` row; or catching an audit insert failure and still returning success.
+
+**Why:** The academic convergence review found the research register delete removing an official entry with no audit trail, so a removed register line could not be traced to the user who removed it.
+
+**Enforced by:** `backend/src/academic/research-projects-record-integrity.spec.ts`
 
 ---
 
@@ -1817,7 +1845,9 @@ cross-tenant child reached through globally keyed foreign keys.
 `supabase/functions/download-submissions/index_test.ts` and
 `supabase/functions/generate-pdf-report/report-query_test.ts`; the detailed
 payment-plan relation guard is covered in
-`backend/src/finance/payment-installments.service.spec.ts`.
+`backend/src/finance/payment-installments.service.spec.ts`; the research
+register's embedded enrolment is tenant-proofed by
+`backend/src/academic/research-projects-record-integrity.spec.ts`.
 
 ### INV-TENANCY-005 — Provider lifecycle authority MUST preserve account provenance
 
@@ -2371,9 +2401,12 @@ chain over real routes by
 `backend/src/common/guards/school-scoped-resource.route.spec.ts`; the published
 400/401/403/404 responses and integer paging contract of those routes by
 `backend/src/enrollments/enrollments-read-docs.spec.ts` and
-`backend/src/common/dto/page-window.dto.spec.ts`. These specs
+`backend/src/common/dto/page-window.dto.spec.ts`, and
+`backend/src/academic/subjects-by-id-tenancy.spec.ts` covers the subject by-id
+read (`GET /subjects/:id`: 404 when missing or outside the tenant, never a 200
+null body). These specs
 are collected by the backend jest suite and cover the swept set only: the
-students, enrolments, classes and school-profile reads. A school-owned read in
+students, enrolments, classes, school-profile and subject by-id reads. A school-owned read in
 another module is not covered until its spec is added to this list.
 
 ### INV-TENANCY-020 — School-wide attendance figures are school-leadership figures

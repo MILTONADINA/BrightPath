@@ -26,6 +26,7 @@ import { SkipSubscription } from '../common/decorators/skip-subscription.decorat
 import type { AuthenticatedRequest } from '../types/express';
 import { InvitationsManagementService } from './invitations-management.service';
 import { requireActorId } from '../common/require-actor-id';
+import { InvitationListResponseDto } from './dto/list-response.dto';
 import { ListInvitationsQueryDto } from './dto/list-query.dto';
 
 /**
@@ -48,6 +49,7 @@ export class InvitationsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'List invitations for the current tenant' })
   @ApiOkResponse({
+    type: InvitationListResponseDto,
     description:
       'One cursor page, newest first: { data, meta: { total, limit, hasMore, nextCursor } }',
   })

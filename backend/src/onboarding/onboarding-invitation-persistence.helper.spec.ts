@@ -127,7 +127,6 @@ describe('persistCustomInvitation', () => {
         data: {
           invited_by: 'owner-1',
           organization_id: 'org-1',
-          school_id: null,
           email: 'new@example.com',
           phone: '+254700000001',
           role: 'org_admin',

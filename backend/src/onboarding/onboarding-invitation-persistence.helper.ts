@@ -72,9 +72,6 @@ export async function persistCustomInvitation(
         data: {
           invited_by: input.invitedByUserId,
           organization_id: input.organizationId,
-          // Legacy mirror of organization_id. A reissue that keeps a stale
-          // school_id would narrow a tenant-wide grant (INV-TENANCY-002).
-          school_id: null,
           email: input.email,
           phone: input.phone ?? null,
           role: input.role,

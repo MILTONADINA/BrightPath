@@ -1671,9 +1671,8 @@ finance relation predicates are covered by
 `backend/src/finance/finance-student-record.guard.spec.ts`,
 `backend/src/finance/net-payment-analytics.helper.spec.ts`, and
 `backend/src/finance/payment-analytics.helper.spec.ts`; the onboarding invitation
-acceptance and reissue paths keep a tenant-wide grant from a stale legacy
-`school_id` (`backend/src/onboarding/onboarding-invitation-acceptance-legacy-school.spec.ts`,
-`backend/src/onboarding/onboarding-invitation-persistence.helper.spec.ts`); boarding role-scope
+acceptance path keeps a tenant-wide grant from a stale legacy
+`school_id` (`backend/src/onboarding/onboarding-invitation-acceptance-legacy-school.spec.ts`); boarding role-scope
 propagation, two-school reads/writes, raw-SQL scope binding, and tenant-wide
 preservation are covered by
 `backend/src/boarding/boarding-organization-scope.spec.ts` and

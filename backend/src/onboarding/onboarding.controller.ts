@@ -24,6 +24,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { OnboardingSendOtpDto } from './dto/send-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
+import { OnboardingStateListResponseDto } from './dto/list-response.dto';
 import { OnboardingListQueryDto } from './dto/list-query.dto';
 
 interface AuthenticatedUser {
@@ -65,6 +66,7 @@ export class OnboardingController {
   @SkipRoles() // Any authenticated user can check their onboarding state
   @ApiOperation({ summary: 'Get onboarding state for the current user' })
   @ApiOkResponse({
+    type: OnboardingStateListResponseDto,
     description:
       'One cursor page, newest first: { data, meta: { total, limit, hasMore, nextCursor } }',
   })
@@ -83,6 +85,7 @@ export class OnboardingController {
   @SkipRoles() // Any authenticated user can check their onboarding status
   @ApiOperation({ summary: 'Get onboarding status for the current user' })
   @ApiOkResponse({
+    type: OnboardingStateListResponseDto,
     description:
       'One cursor page, newest first: { data, meta: { total, limit, hasMore, nextCursor } }',
   })

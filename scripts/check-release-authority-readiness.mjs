@@ -159,7 +159,7 @@ export function releaseAuthorityProblems(documents) {
 
   for (
     const required of [
-      "environment.NODE_ENV === 'production'",
+      '!isExplicitDevelopmentOrTest(environment.NODE_ENV)',
       "environment.VERCEL === '1'",
       "environment.VERCEL_ENV !== undefined",
       "RELEASE_AUTHORITY_PROBE_KEY",

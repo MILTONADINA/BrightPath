@@ -12138,7 +12138,10 @@ egress path and implies a third-party data flow that has not been approved.
 **Enforced by:** `apps/portal/src/tests/security/telemetry-off.test.ts`, run by
 gate `[21]` of `scripts/ci-local-gates.sh` through the portal Vitest shards, and
 gate `[29]`, which runs `scripts/check-portal-csp.mjs` and fails on telemetry
-hosts in every header file.
+hosts in every header file. The readiness-scan telemetry-off behaviour (no
+Sentry recommendation when telemetry is off) is executed by
+`scripts/cto-readiness-error-tracking.test.mjs`, registered with `run_proof` in
+`.github/workflows/workflow-guard-tests.yml`.
 
 ### INV-SEC-056 — `/logs/errors` MUST redact bearer tokens, JWT-shaped strings, token-like URL parameters and email addresses before it persists a report
 

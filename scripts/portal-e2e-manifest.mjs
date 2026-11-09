@@ -310,6 +310,16 @@ export const EXPECTED_E2E_TESTS = Object.freeze([
     'pass',
   ]),
   Object.freeze([
+    'pwa-disabled.spec.ts',
+    'the production portal never calls serviceWorker.register',
+    'pass',
+  ]),
+  Object.freeze([
+    'pwa-disabled.spec.ts',
+    '/sw.js is not served as a JavaScript service worker',
+    'pass',
+  ]),
+  Object.freeze([
     'role-boundary.spec.ts',
     'Role Boundary Enforcement › unauthenticated user cannot access /finance/dashboard',
     'pass',

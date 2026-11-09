@@ -1632,7 +1632,8 @@ a backstop here; there is nothing beneath the query.
 `PARTIALLY ENFORCED` — `.claude/semgrep/brightpath-invariants.yml` via gate
 `[8]` detects narrow controller and service ID-lookup canaries, but does not
 prove that every Prisma operation on every tenant-scoped model carries
-`tenant_id`.
+`tenant_id`. The enrollment update write keyed by tenant and id is proven by
+`backend/src/grades/grades-enrollments-tenancy.spec.ts`.
 
 ### INV-TENANCY-002 — Organization scope is not tenant scope
 
@@ -2153,7 +2154,9 @@ longer records that the value may be absent.
 positive and negative fixture in `scripts/tests/semgrep-gates-regression.sh`;
 helper behavior is covered by
 `backend/src/common/require-request-identity.spec.ts` and the request-level
-delegation tests in `backend/src/common/request-identity.spec.ts`.
+delegation tests in `backend/src/common/request-identity.spec.ts`. The grades
+enrollment refusal for a caller with no tenant is proven by
+`backend/src/grades/grades-enrollments-tenancy.spec.ts`.
 
 
 ---
@@ -2231,7 +2234,11 @@ exists.
 **Enforced by:** gate `[28]` (the canonical backend verification receipt, whose
 backend jest run collects every spec named here) and gate `[6]` (backend
 compile) hold the swept set below; no gate detects an unswept school-owned read
-(see the coverage limit at the end of this list). The in-memory-WHERE evaluators in
+(see the coverage limit at the end of this list). The grade-read school and
+learner predicates are proven by
+`backend/src/grades/grades-academic-standing-school.spec.ts`,
+`backend/src/grades/grades-academic-reports-school.spec.ts` and
+`backend/src/grades/grades-read-authorization-learner.spec.ts`. The in-memory-WHERE evaluators in
 `backend/src/common/guards/school-scoped-resource.guards.spec.ts`,
 `backend/src/classes/class-scoped-read.helper.spec.ts`,
 `backend/src/organization/organization-school-basic.helper.spec.ts`,

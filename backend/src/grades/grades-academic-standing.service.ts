@@ -9,15 +9,7 @@ import {
   type GpaRecordRow,
   type StudentGpaResult,
 } from './grades-academic.helper';
-import {
-  calculateLetterGrade,
-  loadGradeRanges,
-  maxScalePoints,
-} from './grades-scale.helper';
-import {
-  currentStudentGradeWhere,
-  learnerGradeVisibilityWhere,
-} from './grades-learner-visibility.helper';
+import { loadGradeRanges, maxScalePoints } from './grades-scale.helper';
 import {
   exhaustIdCursorPages,
   loadCompleteGpaRows,
@@ -26,8 +18,7 @@ import {
   resolveCurrentStudentId,
   resolveProfileTenantId,
 } from './grades-current-student.helper';
-
-const PASS_MARK = 50;
+import { subjectPerformance } from './grades-academic-performance.helper';
 
 /**
  * Academic-standing surfaces: stored per-program GPA records, a live GPA from
@@ -126,74 +117,18 @@ export class GradesAcademicStandingService {
   }
 
   /** Per-term subject performance summary with class rank. */
-  async performance(
+  performance(
     userId: string,
     studentId: string,
     termId?: string,
     learnerOnly = false,
   ): Promise<AcademicPerformanceResult> {
-    const empty: AcademicPerformanceResult = {
-      average: 0,
-      averageGrade: '-',
-      totalSubjects: 0,
-      passedSubjects: 0,
-    };
-    const tenantId = await resolveProfileTenantId(this.prisma, userId);
-    if (!tenantId) return empty;
-    const where = {
-      deleted_at: null,
-      tenant_id: tenantId,
-      student_id: studentId,
-      ...learnerGradeVisibilityWhere(learnerOnly),
-      ...(termId ? { term_id: termId } : {}),
-    };
-    // Per-subject average over the FULL set (no take cap) → exact distinct
-    // subject + pass counts even past the old 1000-row page.
-    const bySubject = await this.prisma.grades.groupBy({
-      by: ['subject_id'],
-      where,
-      _avg: { percentage: true },
-    });
-    if (!bySubject.length) return empty;
-    const agg = await this.prisma.grades.aggregate({
-      where,
-      _avg: { percentage: true },
-    });
-    const average = round2(Number(agg._avg.percentage ?? 0) || 0);
-    const passedSubjects = bySubject.filter(
-      (s) => (Number(s._avg.percentage ?? 0) || 0) >= PASS_MARK,
-    ).length;
-    const ranges = await loadGradeRanges(this.prisma, tenantId);
-    // Distinct class sections for this student over the FULL set → peer cohort.
-    const sections = await this.prisma.grades.groupBy({
-      by: ['class_section_id'],
-      where,
-    });
-    const classSectionIds = sections.map((s) => s.class_section_id);
-    const peers = await this.prisma.grades.groupBy({
-      by: ['student_id'],
-      where: {
-        deleted_at: null,
-        tenant_id: tenantId,
-        class_section_id: { in: classSectionIds },
-        ...learnerGradeVisibilityWhere(learnerOnly),
-        ...currentStudentGradeWhere(),
-        ...(termId ? { term_id: termId } : {}),
-      },
-      _avg: { percentage: true },
-    });
-    const peerAvgs = peers.map((p) => Number(p._avg.percentage ?? 0));
-    const classAverage = peerAvgs.length
-      ? round2(peerAvgs.reduce((s, x) => s + x, 0) / peerAvgs.length)
-      : undefined;
-    const rank = peerAvgs.filter((x) => x > average).length + 1;
-    return {
-      average,
-      averageGrade: calculateLetterGrade(average, ranges),
-      totalSubjects: bySubject.length,
-      passedSubjects,
-      rank,
-      classAverage,
-    };
+    return subjectPerformance(
+      this.prisma,
+      userId,
+      studentId,
+      termId,
+      learnerOnly,
+    );
   }
 }

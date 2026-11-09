@@ -122,15 +122,17 @@ export class EnrollmentsMutationsService {
     await this.querySvc.verifyEnrollmentOwnership(id, tenantId);
     // R86 state-machine: status-guarded compare-and-set so a terminal
     // (withdrawn/completed/transferred) enrolment cannot be re-withdrawn.
-    const row = await applyActiveTransition(this.prisma, tenantId, id, {
-      status: 'withdrawn',
-      transfer_details: {
-        withdrawal_reason: reason,
-        withdrawn_at: new Date().toISOString(),
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const row = await applyActiveTransition(tx, tenantId, id, {
+        status: 'withdrawn',
+        transfer_details: {
+          withdrawal_reason: reason,
+          withdrawn_at: new Date().toISOString(),
+        },
+      });
+      await this.auditStatusChange(tx, tenantId, id, 'withdrawn', actorId);
+      return row;
     });
-    await this.auditStatusChange(tenantId, id, 'withdrawn', actorId);
-    return row;
   }
 
   async transfer(
@@ -154,18 +156,22 @@ export class EnrollmentsMutationsService {
     // R86 state-machine: only an active enrolment may be completed (no
     // re-stamping a terminal row with a fresh completion_date).
     // completion_date is @db.Date: write the tenant-local calendar day (UTC-midnight).
-    const row = await applyActiveTransition(this.prisma, tenantId, id, {
-      status: 'completed',
-      completion_date: new Date(
-        await resolveTenantLocalDate(this.prisma, tenantId),
-      ),
+    const completionDate = new Date(
+      await resolveTenantLocalDate(this.prisma, tenantId),
+    );
+    return this.prisma.$transaction(async (tx) => {
+      const row = await applyActiveTransition(tx, tenantId, id, {
+        status: 'completed',
+        completion_date: completionDate,
+      });
+      await this.auditStatusChange(tx, tenantId, id, 'completed', actorId);
+      return row;
     });
-    await this.auditStatusChange(tenantId, id, 'completed', actorId);
-    return row;
   }
 
   /** INV-VERIFY-068: a withdrawal/completion of an official record is audited. */
   private async auditStatusChange(
+    tx: Prisma.TransactionClient,
     tenantId: string,
     id: string,
     status: 'withdrawn' | 'completed',
@@ -180,7 +186,7 @@ export class EnrollmentsMutationsService {
         resourceId: id,
         changes: { status },
       },
-      { failClosed: true },
+      { tx },
     );
   }
 }

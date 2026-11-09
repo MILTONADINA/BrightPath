@@ -42,11 +42,15 @@ function build(status: string) {
       return { count: hits.length };
     }),
   };
-  const prisma = asPrisma({
+  const client = {
     student_enrollments,
     tenants: {
       findUnique: jest.fn(async () => ({ timezone: 'Africa/Nairobi' })),
     },
+  };
+  const prisma = asPrisma({
+    ...client,
+    $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(client)),
   });
   const audit = { log: jest.fn(), logAwait: jest.fn() };
   const querySvc = {
@@ -59,7 +63,7 @@ function build(status: string) {
   );
   const auditCalls = () =>
     audit.log.mock.calls.length + audit.logAwait.mock.calls.length;
-  return { service, rows, auditCalls };
+  return { service, rows, auditCalls, audit };
 }
 
 describe('c1r3/c2r4 repro: official enrolment transitions must be audited (INV-VERIFY-068)', () => {
@@ -79,6 +83,35 @@ describe('c1r3/c2r4 repro: official enrolment transitions must be audited (INV-V
     const { service, auditCalls } = build('enrolled');
     await service.delete(TENANT, ID);
     expect(auditCalls()).toBeGreaterThan(0);
+  });
+});
+
+describe('official transitions audit inside the mutation transaction (INV-CONC-002)', () => {
+  it.each([
+    [
+      'withdraw',
+      (s: EnrollmentsMutationsService) => s.withdraw(TENANT, ID, 'x', 'u1'),
+    ],
+    [
+      'complete',
+      (s: EnrollmentsMutationsService) => s.complete(TENANT, ID, 'u1'),
+    ],
+    ['delete', (s: EnrollmentsMutationsService) => s.delete(TENANT, ID, 'u1')],
+  ])('%s writes its audit with the transaction client', async (_n, run) => {
+    const { service, audit } = build('enrolled');
+    await run(service);
+    expect(audit.logAwait).toHaveBeenCalledTimes(1);
+    const [params, opts] = audit.logAwait.mock.calls[0];
+    expect(params.userId).toBe('u1');
+    expect(opts.tx).toBeDefined();
+  });
+
+  it('a failing audit rejects the withdraw so the transaction rolls back', async () => {
+    const { service, audit } = build('enrolled');
+    audit.logAwait.mockRejectedValueOnce(new Error('audit insert failed'));
+    await expect(service.withdraw(TENANT, ID, 'x', 'u1')).rejects.toThrow(
+      'audit insert failed',
+    );
   });
 });
 

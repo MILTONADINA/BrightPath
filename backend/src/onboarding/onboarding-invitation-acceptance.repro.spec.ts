@@ -7,10 +7,9 @@ import { PrismaService } from '../prisma/prisma.service';
  * Each test fails on the current code. Shared mock shape mirrors
  * onboarding-invitation-acceptance.service.spec.ts.
  *
- * G  acceptance-audit (cycle 1 :177 / cycle 2 :177): INV-CONC-002, high.
  * H  inviter-ceiling (cycle 1 guard :59, cycle 2 service :97): auth-session, high.
- * I  profile-overwrite (cycle 1 :130): tenant-isolation, high (NEW-CLAUSE).
  * O  legacy school_id (cycle 2 guard :43): INV-TENANCY-002, medium.
+ * G and I moved to onboarding-invitation-acceptance-integrity.spec.ts.
  */
 
 // OWNER-INVITE-001: token digests are keyed by ENCRYPTION_KEY.
@@ -80,21 +79,6 @@ describe('OnboardingInvitationAcceptanceService (convergence repros)', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('G: does not report success when the acceptance audit write fails', async () => {
-    mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(pendingInvitation);
-    mockPrisma.audit_logs.create.mockRejectedValueOnce(
-      new Error('audit log db down'),
-    );
-
-    const result = await service.acceptInvitation(user, {
-      invitationToken: 'tok',
-    });
-
-    // The role grant committed, but no invitation_accepted row exists. INV-CONC-002:
-    // an effect whose audit record fails to persist MUST NOT be acknowledged as successful.
-    expect(result).not.toEqual({ success: true });
-  });
-
   it('H: does not grant owner from an invitation whose inviter no longer holds that authority', async () => {
     mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
       ...pendingInvitation,
@@ -120,26 +104,6 @@ describe('OnboardingInvitationAcceptanceService (convergence repros)', () => {
         (call[0] as { data: { role: string } }).data.role === 'owner',
     );
     expect(grantedOwner).toBe(false);
-  });
-
-  it('I: does not overwrite an existing same-tenant profile name or school with invitation data', async () => {
-    mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(pendingInvitation);
-    mockPrisma.profiles.findUnique.mockResolvedValue({
-      tenant_id: 't1',
-      organization_id: 's0',
-      full_name: 'Jane Doe',
-    });
-
-    await service.acceptInvitation(user, { invitationToken: 'tok' });
-
-    const profileWrites = mockPrisma.profiles.updateMany.mock.calls.map(
-      (call) => (call[0] as { data: Record<string, unknown> }).data,
-    );
-    expect(
-      profileWrites.some(
-        (data) => 'full_name' in data || 'organization_id' in data,
-      ),
-    ).toBe(false);
   });
 
   it('O: a tenant-wide owner grant is not narrowed to a stale legacy school_id', async () => {

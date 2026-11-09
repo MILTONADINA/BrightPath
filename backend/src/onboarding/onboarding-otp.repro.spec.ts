@@ -7,10 +7,8 @@ import { RateLimitService } from '../cache/rate-limit.service';
 /**
  * Convergence repros (onboarding) for the OTP service. Each test fails on the current code.
  *
- * J  expiry race at the consume write (cycle 1 :163, cycle 1 low; detector said low, category auth-session = high).
- *    INV-CONC-023: the consume predicate MUST recheck unused and unexpired state.
- * M  plaintext one-time code (cycle 2 :86). Clause: NEW-CLAUSE (no spec clause covers OTP storage).
  * K  capped onboarding-state history (cycle 1 :183). INV-TRUTH-004, low, general.
+ * J and M moved to onboarding-otp-consume-storage.spec.ts.
  */
 
 type Row = Record<string, unknown>;
@@ -28,12 +26,8 @@ function rowMatches(row: Row, where: Where): boolean {
   });
 }
 
-const EMAIL = 'a@x.com';
-const actor = { userId: 'user-1', email: EMAIL };
-
 describe('OnboardingOtpService (convergence repros)', () => {
   let service: OnboardingOtpService;
-  let store: Row;
 
   const verificationCodes = {
     create: jest.fn(),
@@ -65,75 +59,6 @@ describe('OnboardingOtpService (convergence repros)', () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.clearAllMocks();
-  });
-
-  describe('J: consume predicate', () => {
-    it('does not consume a code that expired between the expiry read and the consume write', async () => {
-      const t0 = new Date('2026-11-08T12:00:00Z');
-      jest.useFakeTimers({ now: t0 });
-      store = {
-        id: 'v-1',
-        // Storage key used by resolveOnboardingOtpOwnership (onboarding-otp-ownership.helper.ts).
-        identifier: `onboarding-otp:${actor.userId}:${EMAIL}`,
-        code: '123456',
-        verified: false,
-        expires_at: new Date(t0.getTime() + 15 * 60_000),
-      };
-      verificationCodes.findFirst.mockImplementation(
-        async ({ where }: { where: Where }) =>
-          rowMatches(store, where) ? { ...store } : null,
-      );
-      // Honour the write predicate exactly as Prisma would.
-      const applyUpdate = (where: Where, data: Row): number => {
-        if (!rowMatches(store, where)) return 0;
-        Object.assign(store, data);
-        return 1;
-      };
-      verificationCodes.update.mockImplementation(
-        async ({ where, data }: { where: Where; data: Row }) => {
-          if (applyUpdate(where, data) === 0) {
-            throw new Error('P2025: record not found');
-          }
-          return { ...store };
-        },
-      );
-      // The attempt limiter runs after the expiry check. Advance the clock past
-      // expiry at that point, so the write is the first step to observe it.
-      rateLimit.check.mockImplementation(async (key: string) => {
-        if (key.includes(':challenge:')) {
-          jest.setSystemTime(new Date(t0.getTime() + 16 * 60_000));
-        }
-        return { allowed: true, current: 1, remaining: 4 };
-      });
-
-      const result = await service
-        .verifyOtp('v-1', '123456', EMAIL, actor)
-        .catch(() => ({ success: false as const, error: 'threw' }));
-
-      // Guard against a vacuous pass: the challenge must have been located, so the
-      // expiry race at the consume write is what is being exercised.
-      expect(result.error).not.toBe('Invalid verification ID');
-      expect(store.verified).toBe(false);
-      expect(result.success).toBe(false);
-    });
-  });
-
-  describe('M: one-time code storage', () => {
-    it('does not store the emailed one-time code in plaintext', async () => {
-      verificationCodes.create.mockImplementation(
-        async ({ data }: { data: Row }) => ({ id: 'v-1', ...data }),
-      );
-
-      await service.sendOtp(EMAIL, actor);
-
-      const html = (email.sendEmail.mock.calls[0][0] as { html: string }).html;
-      const emailedCode = /<strong>(\d{6})<\/strong>/.exec(html)?.[1];
-      expect(emailedCode).toBeDefined();
-      const storedCode = (
-        verificationCodes.create.mock.calls[0][0] as { data: { code: string } }
-      ).data.code;
-      expect(storedCode).not.toBe(emailedCode);
-    });
   });
 
   describe('K: capped onboarding-state history', () => {

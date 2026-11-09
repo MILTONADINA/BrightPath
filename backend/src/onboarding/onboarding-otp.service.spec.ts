@@ -3,6 +3,11 @@ import { OnboardingOtpService } from './onboarding-otp.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { RateLimitService } from '../cache/rate-limit.service';
+import { hashOnboardingOtpCode } from './onboarding-otp-code.helper';
+
+// INV-SEC-062: codes are stored as an HMAC under ENCRYPTION_KEY.
+process.env.ENCRYPTION_KEY = 'onboarding-otp-test-key';
+const CODE_DIGEST = hashOnboardingOtpCode('123456');
 
 describe('OnboardingOtpService', () => {
   const actorFor = (email: string, userId = 'user-1') => ({ userId, email });
@@ -109,7 +114,12 @@ describe('OnboardingOtpService', () => {
         actorFor('parent@example.com'),
       );
       const arg = prisma.verification_codes.create.mock.calls[0][0];
-      expect(arg.data.code).toMatch(/^\d{6}$/);
+      // INV-SEC-062: the stored value is the keyed digest of the emailed code, not the code.
+      const html = (email.sendEmail.mock.calls[0][0] as { html: string }).html;
+      const emailed = /<strong>(\d{6})<\/strong>/.exec(html)?.[1];
+      expect(emailed).toMatch(/^\d{6}$/);
+      expect(arg.data.code).toBe(hashOnboardingOtpCode(emailed ?? ''));
+      expect(arg.data.code).not.toBe(emailed);
       const diff = new Date(arg.data.expires_at).getTime() - Date.now();
       expect(diff).toBeGreaterThan(14 * 60 * 1000);
       expect(diff).toBeLessThan(16 * 60 * 1000);
@@ -157,7 +167,7 @@ describe('OnboardingOtpService', () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
         identifier: 'a@x.com',
-        code: '123456',
+        code: CODE_DIGEST,
         verified: true,
         expires_at: new Date(Date.now() + 60_000),
       });
@@ -177,7 +187,7 @@ describe('OnboardingOtpService', () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
         identifier: 'a@x.com',
-        code: '123456',
+        code: CODE_DIGEST,
         verified: true,
         expires_at: new Date(Date.now() + 60_000),
       });
@@ -195,7 +205,7 @@ describe('OnboardingOtpService', () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
         identifier: 'a@x.com',
-        code: '123456',
+        code: CODE_DIGEST,
         verified: false,
         expires_at: new Date(Date.now() - 60_000),
       });
@@ -212,7 +222,7 @@ describe('OnboardingOtpService', () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
         identifier: 'a@x.com',
-        code: '123456',
+        code: CODE_DIGEST,
         verified: false,
         expires_at: new Date(Date.now() + 60_000),
       });
@@ -229,7 +239,7 @@ describe('OnboardingOtpService', () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
         identifier: 'a@x.com',
-        code: '123456',
+        code: CODE_DIGEST,
         verified: false,
         expires_at: new Date(Date.now() + 60_000),
       });
@@ -241,7 +251,11 @@ describe('OnboardingOtpService', () => {
       );
       expect(r.success).toBe(true);
       expect(prisma.verification_codes.update).toHaveBeenCalledWith({
-        where: { id: 'v1' },
+        where: {
+          id: 'v1',
+          verified: false,
+          expires_at: { gt: expect.any(Date) },
+        },
         data: { verified: true },
       });
     });
@@ -323,7 +337,7 @@ describe('OnboardingOtpService', () => {
           where.identifier === 'onboarding-otp:victim-user:victim@school.edu'
             ? {
                 id: 'victim-challenge',
-                code: '123456',
+                code: CODE_DIGEST,
                 verified: false,
                 expires_at: new Date(Date.now() + 60_000),
               }
@@ -483,7 +497,7 @@ describe('OnboardingOtpService', () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
         identifier: 'onboarding-otp:user-1:a@x.com',
-        code: '123456',
+        code: CODE_DIGEST,
         verified: false,
         expires_at: new Date(Date.now() + 60_000),
       });

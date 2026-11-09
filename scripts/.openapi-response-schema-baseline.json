@@ -873,7 +873,6 @@
     "GET /api/v1/university/vc/stats 200 UniversityController_getVCStats",
     "GET /api/v1/user-roles/all 200 UserRolesController_listAssignableRoles",
     "GET /api/v1/user-roles/{id} 200 UserRolesController_listRoles",
-    "GET /api/v1/users 200 UsersAdminController_findAll",
     "GET /api/v1/users/accessibility 200 UsersPreferencesController_getAccessibilityPreferences",
     "GET /api/v1/users/me/notification-preferences 200 UsersNotificationPreferencesController_getMine",
     "GET /api/v1/users/me/organization 200 UsersOrganizationController_myOrganization",

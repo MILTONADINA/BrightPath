@@ -3,7 +3,8 @@ import { ApiProperty } from '@nestjs/swagger';
 export class UserDirectoryEntryDto {
   @ApiProperty() id!: string;
   @ApiProperty() tenant_id!: string;
-  @ApiProperty({ nullable: true, type: String }) organization_id!: string | null;
+  @ApiProperty({ nullable: true, type: String }) organization_id!:
+    string | null;
   @ApiProperty({ nullable: true, type: String }) full_name!: string | null;
   @ApiProperty({ nullable: true, type: String }) email!: string | null;
   @ApiProperty({ nullable: true, type: String }) gender!: string | null;
@@ -31,7 +32,8 @@ export class UserDirectoryPageMetaDto {
 }
 
 export class UserDirectoryPageResponseDto {
-  @ApiProperty({ type: [UserDirectoryEntryDto] }) data!: UserDirectoryEntryDto[];
+  @ApiProperty({ type: [UserDirectoryEntryDto] })
+  data!: UserDirectoryEntryDto[];
   @ApiProperty({ type: UserDirectoryPageMetaDto })
   meta!: UserDirectoryPageMetaDto;
 }

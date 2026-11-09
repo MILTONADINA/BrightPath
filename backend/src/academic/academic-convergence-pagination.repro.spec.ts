@@ -243,6 +243,7 @@ describe('academic list caps are never read as complete (INV-TRUTH-004)', () => 
           created_at: new Date(0),
         })),
       ),
+      count: jest.fn().mockResolvedValue(501),
     } as never;
     module = await Test.createTestingModule({
       providers: [

@@ -13418,6 +13418,27 @@
         "operationId": "CourseMaterialsController_byClass",
         "parameters": [
           {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "classId",
             "required": true,
             "in": "query",
@@ -13429,10 +13450,10 @@
         ],
         "responses": {
           "200": {
-            "description": "List of course materials"
+            "description": "One page of course materials: { data, meta: { total, limit, hasMore, nextCursor } }"
           },
           "400": {
-            "description": "Invalid class id"
+            "description": "Invalid class id or cursor"
           },
           "401": {
             "description": "Unauthorized"

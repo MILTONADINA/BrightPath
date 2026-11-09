@@ -204,7 +204,9 @@ parser self-tests, and tracked-source mutation proof); gate `[5]` separately
 rejects unbounded Prisma reads, with a documented marker for the cases where
 completeness is required. The workflow implementation and its mutation proof
 are also covered by `scripts/code-quality-subgates.py` and
-`scripts/test_code_quality_subgates.py`.
+`scripts/test_code_quality_subgates.py`. The class-materials page contract
+(`GET /academic/materials`: bounded page, exact `meta.total`, cursor followed to
+exhaustion) is pinned by `backend/src/academic/academic-class-materials-pagination.spec.ts`.
 
 ### INV-TRUTH-005 — A placeholder MUST NOT become persisted state
 
@@ -2233,7 +2235,7 @@ exists.
 **Enforced by:** gate `[28]` (the canonical backend verification receipt, whose
 backend jest run collects every spec named here) and gate `[6]` (backend
 compile) hold the swept set below; no gate detects an unswept school-owned read
-(see the coverage limit at the end of this list). The in-memory-WHERE evaluators in
+(see the coverage limit at the end of this list). The subject PATCH of an id missing from the caller's tenant is 404, never 200 `{count:0}`, pinned by `backend/src/academic/subjects-admin.controller.spec.ts`. The in-memory-WHERE evaluators in
 `backend/src/common/guards/school-scoped-resource.guards.spec.ts`,
 `backend/src/classes/class-scoped-read.helper.spec.ts`,
 `backend/src/organization/organization-school-basic.helper.spec.ts`,

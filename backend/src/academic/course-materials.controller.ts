@@ -26,6 +26,8 @@ import {
 } from './academic-course-material-policy.roles';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { CourseMaterialClassQueryDto } from './dto/course-material-class-query.dto';
+import { toIdCursorPage } from '../common/id-cursor-page.helper';
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -48,18 +50,25 @@ export class CourseMaterialsController {
   @Get()
   @Roles(...ACADEMIC_COURSE_MATERIAL_READ_ROLES)
   @ApiOperation({ summary: 'List course materials for a class section' })
-  @ApiQuery({ name: 'classId', description: 'Class section UUID' })
-  @ApiResponse({ status: 200, description: 'List of course materials' })
-  @ApiResponse({ status: 400, description: 'Invalid class id' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'One page of course materials: { data, meta: { total, limit, hasMore, nextCursor } }',
+  })
+  @ApiResponse({ status: 400, description: 'Invalid class id or cursor' })
   async byClass(
     @Request() req: AuthenticatedRequest,
-    @Query('classId') classId?: string,
+    @Query() query: CourseMaterialClassQueryDto = {},
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const id = (classId ?? '').trim();
-    if (id.length === 0) return [];
+    const id = (query.classId ?? '').trim();
+    const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
+    if (id.length === 0) return toIdCursorPage([], limit, 0);
     if (!UUID_RE.test(id)) {
       throw new BadRequestException('classId must be a valid UUID');
+    }
+    if (query.after && !UUID_RE.test(query.after)) {
+      throw new BadRequestException('cursor must be a valid material id');
     }
 
     // The query service pairs staff authority with its role-row school. A
@@ -71,6 +80,8 @@ export class CourseMaterialsController {
       userRoles: req.userRoles ?? [],
       classId: id,
       staffCapabilityRoles: ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
+      limit,
+      after: query.after,
     });
   }
 

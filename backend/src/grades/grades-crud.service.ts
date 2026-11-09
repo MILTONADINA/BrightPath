@@ -68,7 +68,7 @@ export class GradesCrudService {
       percentage,
     );
 
-    const grade = await this.upsertService.createOrRestore({
+    const { grade, action } = await this.upsertService.createOrRestore({
       tenant_id: createDto.tenant_id,
       student_id: createDto.student_id,
       subject_id: createDto.subject_id,
@@ -84,11 +84,13 @@ export class GradesCrudService {
       entered_at: new Date(),
     });
 
+    // The action is the one the committed write performed: CREATE for a new
+    // row, UPDATE for a restored tombstone (INV-DATA-011).
     logGradeMutation(
       this.auditService,
       createDto.tenant_id,
       userId,
-      'CREATE',
+      action,
       grade.id,
       {
         marksObtained: createDto.marks_obtained,

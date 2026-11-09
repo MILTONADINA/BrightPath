@@ -66,6 +66,11 @@ function makeDb(seed: { grades?: Row[]; grading_systems?: Row[] }) {
   const gradesModel = {
     findFirst: async ({ where }: { where: Where }) =>
       grades.find((r) => matches(r, where)) ?? null,
+    // Predicate-faithful pre-read used by the bulk save's created-vs-updated check.
+    findMany: async ({ where, take }: { where: Where; take?: number }) => {
+      const hits = grades.filter((r) => matches(r, where));
+      return take === undefined ? hits : hits.slice(0, take);
+    },
     create: async ({ data }: { data: Row }) => {
       const row = { id: `g-${++seq}`, ...data };
       grades.push(row);

@@ -4016,6 +4016,7 @@
 "backend/src/grades/grades-assessments.service.ts",
 "backend/src/grades/grades-average.helper.ts",
 "backend/src/grades/grades-bulk-api.decorator.ts",
+"backend/src/grades/grades-bulk-upsert-row.helper.ts",
 "backend/src/grades/grades-complete-read.helper.ts",
 "backend/src/grades/grades-create-letter.helper.ts",
 "backend/src/grades/grades-crud.service.ts",

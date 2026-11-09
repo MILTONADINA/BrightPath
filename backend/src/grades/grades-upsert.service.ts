@@ -13,6 +13,10 @@ import { assertAssessmentsAcceptGradeWrites } from './grades-assessment-write-lo
 import { upsertOneGrade } from './grade-upsert-one.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import {
+  loadBatchGradeRanges,
+  upsertBulkGradeRow,
+} from './grades-bulk-upsert-row.helper';
 
 @Injectable()
 export class GradesUpsertService {
@@ -110,6 +114,7 @@ export class GradesUpsertService {
       this.prisma,
       dtos,
     );
+    const rangesByTenant = await loadBatchGradeRanges(this.prisma, dtos);
     const now = new Date();
     const rows = await this.prisma.$transaction(
       async (tx) => {
@@ -134,40 +139,11 @@ export class GradesUpsertService {
               lockedMaxByAssessment.get(dto.assessment_id) ??
               maxByAssessment.get(dto.assessment_id) ??
               dto.max_marks;
-            return tx.grades.upsert({
-              where: {
-                student_id_subject_id_assessment_id_term_id: {
-                  student_id: dto.student_id,
-                  subject_id: dto.subject_id,
-                  assessment_id: dto.assessment_id,
-                  term_id: dto.term_id,
-                },
-              },
-              create: {
-                tenant_id: dto.tenant_id,
-                student_id: dto.student_id,
-                subject_id: dto.subject_id,
-                assessment_id: dto.assessment_id,
-                class_section_id: dto.class_id,
-                term_id: dto.term_id,
-                marks_obtained: dto.marks_obtained,
-                max_marks: maxMarks,
-                letter_grade: dto.letter_grade,
-                points: dto.points,
-                remarks: dto.remarks,
-                entered_by: userId,
-                entered_at: now,
-              },
-              update: {
-                marks_obtained: dto.marks_obtained,
-                max_marks: maxMarks,
-                letter_grade: dto.letter_grade,
-                remarks: dto.remarks,
-                updated_at: now,
-                entered_by: userId,
-                // BDB-3: resurrect a soft-deleted row occupying the unique slot.
-                deleted_at: null,
-              },
+            return upsertBulkGradeRow(tx, dto, {
+              userId,
+              now,
+              maxMarks,
+              ranges: rangesByTenant.get(dto.tenant_id) ?? null,
             });
           }),
         );

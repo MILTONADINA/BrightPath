@@ -618,7 +618,7 @@ describe('FinanceSubscriptionsService', () => {
     expect(res[0].paid_date).toBeUndefined();
   });
 
-  it('listInvoices clamps the limit into the 1..500 range', async () => {
+  it('listInvoices clamps the limit into the 1..100 range', async () => {
     await service.listInvoices(U, 0);
     expect(
       prisma.subscription_invoices.findMany.mock.calls.at(-1)[0].take,
@@ -626,7 +626,7 @@ describe('FinanceSubscriptionsService', () => {
     await service.listInvoices(U, 9999);
     expect(
       prisma.subscription_invoices.findMany.mock.calls.at(-1)[0].take,
-    ).toBe(500);
+    ).toBe(100);
   });
 
   it('listPayments defaults nullish amount/status/reference', async () => {

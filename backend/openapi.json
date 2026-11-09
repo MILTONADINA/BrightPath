@@ -18878,18 +18878,32 @@
         "operationId": "FinanceFeeRemindersController_listLogs",
         "parameters": [
           {
-            "name": "ruleId",
+            "name": "limit",
             "required": false,
             "in": "query",
+            "description": "Page size (max 100); the endpoint default applies when omitted",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous response (nextCursor)",
             "schema": {
               "type": "string"
             }
           },
           {
-            "name": "limit",
+            "name": "ruleId",
             "required": false,
             "in": "query",
+            "description": "Restrict to one rule",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -18913,7 +18927,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Fee reminder send logs",
+        "summary": "Fee reminder send logs (one cursor page)",
         "tags": [
           "Finance"
         ]
@@ -19151,7 +19165,28 @@
     "/api/v1/finance/subscription-invoices": {
       "get": {
         "operationId": "FinanceSubscriptionsController_invoices",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (max 100); the endpoint default applies when omitted",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous response (nextCursor)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -19171,7 +19206,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Current tenant's subscription invoices",
+        "summary": "Current tenant's invoices (cursor page)",
         "tags": [
           "Finance"
         ]
@@ -19180,7 +19215,28 @@
     "/api/v1/finance/subscription-invoices/all": {
       "get": {
         "operationId": "FinanceSubscriptionsController_allInvoices",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (max 100); the endpoint default applies when omitted",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous response (nextCursor)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -19200,7 +19256,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "All subscription invoices (current tenant)",
+        "summary": "All subscription invoices (cursor page)",
         "tags": [
           "Finance"
         ]
@@ -19325,9 +19381,30 @@
         "operationId": "FinanceSubscriptionsController_payments",
         "parameters": [
           {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (max 100); the endpoint default applies when omitted",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous response (nextCursor)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "status",
             "required": false,
             "in": "query",
+            "description": "Filter by payment status",
             "schema": {
               "type": "string"
             }
@@ -19352,7 +19429,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Subscription payments (current tenant)",
+        "summary": "Subscription payments (cursor page)",
         "tags": [
           "Finance"
         ]
@@ -20307,7 +20384,28 @@
     "/api/v1/finance/payment-gateways": {
       "get": {
         "operationId": "FinancePaymentGatewaysController_listGateways",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (max 100); the endpoint default applies when omitted",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous response (nextCursor)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""

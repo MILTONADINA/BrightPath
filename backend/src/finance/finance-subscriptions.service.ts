@@ -97,12 +97,13 @@ export class FinanceSubscriptionsService {
     };
   }
 
-  async listInvoices(userId: string, limit = 200) {
+  /** Bounded window (max 100) of recent invoices; full ledger uses invoicePage. */
+  async listInvoices(userId: string, limit = 10) {
     const t = await this.tenant(userId);
     if (!t) return [];
     const rows = await this.prisma.subscription_invoices.findMany({
       where: { tenant_id: t },
-      take: Math.min(Math.max(limit, 1), 500),
+      take: Math.min(Math.max(limit, 1), 100),
       orderBy: { created_at: 'desc' },
       omit: SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT,
     });
@@ -130,12 +131,13 @@ export class FinanceSubscriptionsService {
     );
   }
 
+  /** Bounded window (max 100) of payments; HTTP callers use paymentPage (INV-TRUTH-022). */
   async listPayments(userId: string, status?: string) {
     const t = await this.tenant(userId);
     if (!t) return [];
     const rows = await this.prisma.subscription_payments.findMany({
       where: { tenant_id: t, ...(status ? { status } : {}) },
-      take: 500,
+      take: 100,
       orderBy: { created_at: 'desc' },
     });
     return rows.map((p) => ({

@@ -16,7 +16,6 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
-  ApiQuery,
   ApiOkResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
@@ -34,6 +33,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantWideBillingAuthority } from './billing-tenant-wide.guard';
 import { FeeReminderRulesPageResponseDto } from './dto/finance-paged-response.dto';
 import { requireActorId } from '../common/require-actor-id';
+import { FeeReminderLogsQueryDto } from './dto/fee-reminder-logs-query.dto';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -109,20 +109,12 @@ export class FinanceFeeRemindersController {
 
   @Get('logs')
   @Roles(...FIN_ROLES)
-  @ApiOperation({ summary: 'Fee reminder send logs' })
-  @ApiQuery({ name: 'ruleId', required: false })
-  @ApiQuery({ name: 'limit', required: false })
+  @ApiOperation({ summary: 'Fee reminder send logs (one cursor page)' })
   listLogs(
     @Req() req: RoleScopedRequest,
-    @Query('ruleId', new ParseUUIDPipe({ optional: true })) ruleId?: string,
-    @Query('limit') limit?: string,
+    @Query() query: FeeReminderLogsQueryDto,
   ) {
-    const n = limit ? parseInt(limit, 10) : 100;
-    return this.reminders.listLogs(
-      this.sub(req),
-      ruleId,
-      Number.isNaN(n) ? 100 : n,
-    );
+    return this.reminders.logsPage(this.sub(req), query);
   }
 
   @Get('stats')

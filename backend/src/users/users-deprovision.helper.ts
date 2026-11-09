@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
@@ -89,6 +90,38 @@ export async function assertActorCanDeprovision(
   return scope;
 }
 /**
+ * The profile context a surviving (non-deprovisioned) user keeps.
+ *
+ * INV-TENANCY-002: a deprovision acts only inside the actor's tenant, so the
+ * profile is never re-pointed to ANOTHER tenant's membership.
+ *  - no surviving membership: a global-only identity, null tenant context
+ *    (unchanged);
+ *  - survivor in the actor's own tenant: re-point to it (unchanged);
+ *  - survivor in another tenant: clear the tenant context (fail closed). Keeping
+ *    the actor's tenant would let auth-only (@SkipRoles) routes still resolve
+ *    the departed tenant; re-pointing would write another tenant's context.
+ */
+function profileContextAfterRemoval(
+  survivingMembership: {
+    tenant_id: string | null;
+    organization_id: string | null;
+  } | null,
+  tenantId: string,
+): Prisma.profilesUncheckedUpdateInput {
+  if (!survivingMembership) {
+    return { tenant_id: null, organization_id: null, school_id: null };
+  }
+  if (survivingMembership.tenant_id === tenantId) {
+    return {
+      tenant_id: tenantId,
+      organization_id: survivingMembership.organization_id ?? null,
+      school_id: survivingMembership.organization_id ?? null,
+    };
+  }
+  return { tenant_id: null, organization_id: null, school_id: null };
+}
+
+/**
  * De-provision a user (DELETE /users/:id).
  *
  * A bare `profiles.delete` is NOT a de-provisioning primitive: `user_roles`
@@ -155,13 +188,7 @@ export async function deprovisionProfile(
       : await tx.profiles.update({
           where: { id },
           data: {
-            // SupabaseStrategy resolves every protected request through
-            // profiles.tenant_id. Leaving the departed tenant here strands
-            // a valid cross-tenant membership. A global-only survivor
-            // intentionally receives a null tenant context.
-            tenant_id: survivingMembership?.tenant_id ?? null,
-            organization_id: survivingMembership?.organization_id ?? null,
-            school_id: survivingMembership?.organization_id ?? null,
+            ...profileContextAfterRemoval(survivingMembership, tenantId),
             updated_at: now,
           },
         });

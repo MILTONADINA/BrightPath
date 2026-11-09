@@ -41,7 +41,12 @@ const invitations = [
 ];
 
 const userRoles = [
-  { user_id: ACTOR, tenant_id: TENANT, role: 'principal', organization_id: 'school-a' },
+  {
+    user_id: ACTOR,
+    tenant_id: TENANT,
+    role: 'principal',
+    organization_id: 'school-a',
+  },
 ];
 
 type Where = Record<string, unknown>;
@@ -49,7 +54,7 @@ type Where = Record<string, unknown>;
 function matches(row: Record<string, unknown>, where: Where): boolean {
   return Object.entries(where).every(([key, value]) => {
     if (value && typeof value === 'object' && 'in' in (value as object)) {
-      return ((value as { in: unknown[] }).in).includes(row[key]);
+      return (value as { in: unknown[] }).in.includes(row[key]);
     }
     if (value && typeof value === 'object' && 'not' in (value as object)) {
       return row[key] !== (value as { not: unknown }).not;
@@ -73,7 +78,10 @@ describe('InvitationsController.list school scope (c1r1 repro)', () => {
         Promise.resolve(
           userRoles
             .filter((row) => matches(row, where))
-            .map((row) => ({ role: row.role, organization_id: row.organization_id })),
+            .map((row) => ({
+              role: row.role,
+              organization_id: row.organization_id,
+            })),
         ),
       ),
     },

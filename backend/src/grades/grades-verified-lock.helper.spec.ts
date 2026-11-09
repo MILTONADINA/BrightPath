@@ -150,7 +150,11 @@ describe('assertNoVerifiedGradeInBatch', () => {
 
   it('ignores a verified grade owned by another tenant with the same natural key', async () => {
     const { tx } = fakeTx([
-      row({ id: 'grade-other-tenant', tenant_id: 'tenant-2', verified_at: new Date() }),
+      row({
+        id: 'grade-other-tenant',
+        tenant_id: 'tenant-2',
+        verified_at: new Date(),
+      }),
     ]);
 
     await expect(

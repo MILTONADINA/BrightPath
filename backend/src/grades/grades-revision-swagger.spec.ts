@@ -43,8 +43,10 @@ function documentedStatuses(handler: string): string[] {
     GradesRevisionController.prototype,
     handler,
   ) as object;
-  const responses = Reflect.getMetadata(DECORATORS.API_RESPONSE, method) as
-    Record<string, unknown>;
+  const responses = Reflect.getMetadata(
+    DECORATORS.API_RESPONSE,
+    method,
+  ) as Record<string, unknown>;
   return Object.keys(responses).sort();
 }
 

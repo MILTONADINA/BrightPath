@@ -62,7 +62,9 @@ export class InvitationsManagementService {
   ) {
     const tenant = this.assertTenant(tenantId);
     if (!actorUserId) {
-      throw new ForbiddenException('Cannot resolve the caller organization scope');
+      throw new ForbiddenException(
+        'Cannot resolve the caller organization scope',
+      );
     }
     const scope = await resolveActorCapabilityOrganizationScope(
       this.prisma,

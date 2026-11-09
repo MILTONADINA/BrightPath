@@ -44,6 +44,7 @@ const SCHOOL = {
 Deno.env.set("SUPABASE_URL", "https://stub.supabase.test");
 Deno.env.set("SUPABASE_ANON_KEY", "anon-key-for-tests");
 Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-key-for-tests");
+Deno.env.set("ENCRYPTION_KEY", "invitation-token-test-encryption-key");
 
 const loaded = await loadEdgeHandler(new URL("./index.ts", import.meta.url), {
   "../_shared/release-contained-serve.ts": new URL(

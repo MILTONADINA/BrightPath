@@ -216,7 +216,12 @@ by `backend/src/onboarding/onboarding-otp.service.spec.ts` and
 (certificates, achievements, transcript history) return `{ data, meta }` pages
 whose `meta.hasMore` / `meta.nextCursor` are proven by
 `backend/src/students/students-read-bounds.spec.ts` and
-`backend/src/students/students-transcript.service.spec.ts`.
+`backend/src/students/students-transcript.service.spec.ts`. Academic list completeness regression
+specs: `backend/src/academic/research-projects.service.spec.ts`,
+`backend/src/academic/program-enrollments.service.spec.ts`,
+`backend/src/academic/courses.service.spec.ts`,
+`backend/src/academic/terms.service.spec.ts`, and
+`backend/src/academic/academic-timetable-init.service.spec.ts`.
 
 ### INV-TRUTH-005 — A placeholder MUST NOT become persisted state
 
@@ -701,6 +706,8 @@ totals from a page reports a plausible but false population.
 `backend/src/finance/payment-plan-completeness.spec.ts`,
 `backend/src/finance/refunds-query-pagination.spec.ts`,
 `backend/src/finance/finance-fee-reminders.service.spec.ts`,
+`backend/src/academic/research-projects.service.spec.ts`,
+`backend/src/academic/terms.service.spec.ts`,
 `apps/portal/src/tests/pages/platform/SupportTicketsDashboard.test.tsx`,
 `apps/portal/src/tests/hooks/usePaymentPlans.test.ts`,
 `apps/portal/src/tests/hooks/useInvoicesContinuation.test.ts`,

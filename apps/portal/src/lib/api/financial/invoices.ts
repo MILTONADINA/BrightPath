@@ -256,8 +256,8 @@ export async function fetchAcademicYears(): Promise<AcademicYear[]> {
 
 /** Actual term identifiers consumed by GET /finance/reports/by-term. */
 export async function fetchFinancialReportTerms(): Promise<AcademicYear[]> {
-  const { data } = await backendApi.get<AcademicYear[]>('/academic/terms');
-  return data;
+  const { data } = await backendApi.get<{ data: AcademicYear[] }>('/academic/terms');
+  return data.data;
 }
 
 /**

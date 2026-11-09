@@ -71,13 +71,9 @@ export class CoursesService {
   async findAll(userId: string, query: CoursesPageQuery | string = {}) {
     const normalizedQuery =
       typeof query === 'string' ? { programId: query } : query;
-    const result = await listCoursesPage(this.prisma, userId, normalizedQuery);
-    // Preserve the established bare-array contract unless the caller opts into
-    // authoritative pagination by sending page/limit.
-    return normalizedQuery.page === undefined &&
-      normalizedQuery.limit === undefined
-      ? result.data
-      : result;
+    // Always the paged envelope: a bare array of the first 100 rows would read
+    // as the complete course list (INV-TRUTH-004). Callers page via meta.hasMore.
+    return listCoursesPage(this.prisma, userId, normalizedQuery);
   }
 
   async findOne(id: string, tenantId: string, actorUserId: string) {

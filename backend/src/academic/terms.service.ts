@@ -10,6 +10,12 @@ import {
   updateTermSafely,
 } from './academic-term-write.helper';
 import { deleteTermSafely } from './academic-delete-guard';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
+import type { AcademicListPage } from './dto/academic-list-page.dto';
 
 @Injectable()
 export class TermsService {
@@ -19,7 +25,11 @@ export class TermsService {
     return createTermSafely(this.prisma, data);
   }
 
-  async findAll(userId: string, academicYearId?: string) {
+  async findAll(
+    userId: string,
+    academicYearId?: string,
+    page: AcademicListPage = {},
+  ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -36,11 +46,19 @@ export class TermsService {
       where.academic_year_id = academicYearId;
     }
 
-    return this.prisma.terms.findMany({
-      where,
-      orderBy: { start_date: 'asc' },
-      take: 100,
-    });
+    // Newest terms first, so a capped page can only drop the oldest history.
+    const limit = Math.min(Math.max(page.limit ?? 100, 1), 100);
+    const cursor = decodeCreatedAtCursor(page.after);
+    const [rows, total] = await Promise.all([
+      this.prisma.terms.findMany({
+        where,
+        orderBy: [{ start_date: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        ...createdAtCursorArgs(cursor),
+      }),
+      this.prisma.terms.count({ where }),
+    ]);
+    return toCursorPage(rows, limit, total);
   }
 
   async findOne(id: string, tenantId: string) {

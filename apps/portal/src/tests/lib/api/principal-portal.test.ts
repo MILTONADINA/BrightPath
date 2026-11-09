@@ -187,7 +187,7 @@ describe('api/principal-portal (principalPortalService)', () => {
 
   it('getCurrentTerm calls GET /academic/terms and picks the is_current term', async () => {
     mockGet.mockResolvedValue({
-      data: [
+      data: { data: [
         {
           id: 'term0',
           name: 'Term 0',
@@ -202,7 +202,7 @@ describe('api/principal-portal (principalPortalService)', () => {
           end_date: '2026-04-05',
           is_current: true,
         },
-      ],
+      ] },
     });
     const result = await principalPortalService.getCurrentTerm('tenant1', '2026-02-01');
     expect(mockGet).toHaveBeenCalledWith('/academic/terms');
@@ -212,7 +212,7 @@ describe('api/principal-portal (principalPortalService)', () => {
 
   it('getCurrentTerm returns null when no term is current and none span today', async () => {
     mockGet.mockResolvedValue({
-      data: [
+      data: { data: [
         {
           id: 'term0',
           name: 'Term 0',
@@ -220,7 +220,7 @@ describe('api/principal-portal (principalPortalService)', () => {
           end_date: '2025-12-20',
           is_current: false,
         },
-      ],
+      ] },
     });
     const result = await principalPortalService.getCurrentTerm('tenant1', '2026-08-21');
     expect(result).toBeNull();
@@ -228,7 +228,7 @@ describe('api/principal-portal (principalPortalService)', () => {
 
   it('getCurrentTerm includes the tenant day at both @db.Date term boundaries', async () => {
     mockGet.mockResolvedValue({
-      data: [
+      data: { data: [
         {
           id: 'term1',
           name: 'Future Term',
@@ -236,7 +236,7 @@ describe('api/principal-portal (principalPortalService)', () => {
           end_date: '2031-01-01T00:00:00.000Z',
           is_current: false,
         },
-      ],
+      ] },
     });
 
     const result = await principalPortalService.getCurrentTerm('tenant1', '2031-01-01');

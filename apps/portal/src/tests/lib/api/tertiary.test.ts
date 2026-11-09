@@ -133,7 +133,7 @@ describe('Tertiary API', () => {
   describe('fetchCourses', () => {
     it('fetches all courses without level filter from the routed /academic/courses', async () => {
       // R63: `courses` route lives ONLY under @Controller('academic').
-      mockGet.mockResolvedValue({ data: [{ id: 'co1', course_name: 'Calculus I' }] });
+      mockGet.mockResolvedValue({ data: { data: [{ id: 'co1', course_name: 'Calculus I' }] } });
       const result = await fetchCourses();
       expect(mockGet).toHaveBeenCalledWith('/academic/courses', { params: undefined });
       expect(result[0].course_name).toBe('Calculus I');

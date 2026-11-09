@@ -36,8 +36,8 @@ export async function fetchTeacherCourses(_tenantId: string): Promise<TeacherCou
 }
 
 export async function fetchTerms(_tenantId: string): Promise<TermItem[]> {
-  const { data } = await backendApi.get<TermItem[]>('/academic/terms');
-  return data;
+  const { data } = await backendApi.get<{ data: TermItem[] }>('/academic/terms');
+  return data.data;
 }
 
 export async function fetchTermAssessments(_tenantId: string): Promise<TermAssessment[]> {

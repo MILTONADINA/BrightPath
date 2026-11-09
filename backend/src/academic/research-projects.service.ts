@@ -16,17 +16,14 @@ import {
   resolveResearchProjectScope,
   resolveResearchProjectTenant,
 } from './research-project-organization-scope.helper';
-import {
-  RESEARCH_PROJECT_RELATIONS,
-  researchProjectReadWhere,
-  shapeResearchProject,
-} from './research-project-read-shape.helper';
+import type { AcademicListPage } from './dto/academic-list-page.dto';
+import { listResearchProjectsPage } from './research-projects-page.helper';
 
 @Injectable()
 export class ResearchProjectsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(userId: string) {
+  async findAll(userId: string, page: AcademicListPage = {}) {
     const tenantId = await resolveResearchProjectTenant(this.prisma, userId);
     const scope = await resolveResearchProjectScope(
       this.prisma,
@@ -34,16 +31,12 @@ export class ResearchProjectsService {
       userId,
       RESEARCH_PROJECT_READ_ROLES,
     );
-    const rows = await this.prisma.research_projects.findMany({
-      where: researchProjectReadWhere(
-        tenantId,
-        researchProjectScopeWhere(scope),
-      ),
-      include: RESEARCH_PROJECT_RELATIONS,
-      orderBy: { created_at: 'desc' },
-      take: 200,
-    });
-    return rows.map((r) => shapeResearchProject(r, tenantId));
+    return listResearchProjectsPage(
+      this.prisma,
+      tenantId,
+      researchProjectScopeWhere(scope),
+      page,
+    );
   }
 
   async create(userId: string, dto: CreateResearchProjectDto) {

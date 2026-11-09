@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { replaceUserRoleSet } from './user-role-set-replacement.helper';
 
@@ -87,10 +88,14 @@ describe('replaceUserRoleSet profile write scope (c1r1, INV-TENANCY-002)', () =>
       actorUserId: 'actor-1',
       desired: [],
       organizationId: SCHOOL_A,
-      profile: { email: 'attacker@school-a.test' },
+      // full_name, not email: an email change is refused earlier by the
+      // read-only sign-in email rule (INV-TENANCY-026), which would mask a
+      // missing school predicate. Only the profile scope can refuse this.
+      profile: { full_name: 'Rewritten By School A' },
     });
 
-    await expect(outcome).rejects.toThrow();
-    expect(profiles[0].email).toBe('old@school-b.test');
+    await expect(outcome).rejects.toThrow(NotFoundException);
+    expect(profiles[0].full_name).toBeUndefined();
+    expect(tx.profiles.updateMany).not.toHaveBeenCalled();
   });
 });

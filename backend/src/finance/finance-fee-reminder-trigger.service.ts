@@ -135,10 +135,22 @@ export class FinanceFeeReminderTriggerService {
           sent_at: null,
         })),
       );
-      const { count } = await tx.fee_reminder_logs.createMany({
-        data,
+      // INV-CONC-002: two rules on one channel share a queued claim key
+      // (fee_reminder_logs_queued_delivery_key). Keep the first row per key so
+      // the batch never carries duplicates, and skip keys already queued by a
+      // concurrent run instead of failing the whole batch.
+      const claimed = new Set<string>();
+      const unique = data.filter((row) => {
+        const key = `${row.invoice_id}|${row.student_id}|${row.channel}`;
+        if (claimed.has(key)) return false;
+        claimed.add(key);
+        return true;
       });
-      attempted += data.length;
+      const { count } = await tx.fee_reminder_logs.createMany({
+        data: unique,
+        skipDuplicates: true,
+      });
+      attempted += unique.length;
       logged += count;
       if (invoices.length < PAGE) break;
       cursor = invoices[invoices.length - 1].id;

@@ -94,7 +94,13 @@ describe('EnrollmentsService', () => {
           provide: PrismaService,
           useValue: mockPrismaService,
         },
-        { provide: AuditService, useValue: { log: jest.fn() } },
+        {
+          provide: AuditService,
+          useValue: {
+            log: jest.fn(),
+            logAwait: jest.fn().mockResolvedValue(undefined),
+          },
+        },
       ],
     }).compile();
 
@@ -778,6 +784,7 @@ describe('EnrollmentsService', () => {
           id: 'enroll-1',
           tenant_id: 'tenant-1',
           deleted_at: null,
+          status: { in: expect.arrayContaining(['enrolled', 'pending']) },
         },
         data: { deleted_at: expect.any(Date) },
       });
@@ -1191,10 +1198,13 @@ describe('EnrollmentsService', () => {
         student_enrollments: {
           updateManyAndReturn: jest.fn().mockResolvedValue(mockEnrollments),
           createMany: jest.fn().mockResolvedValue({ count: 2 }),
-          findMany: jest.fn().mockResolvedValue([
-            { id: 'new-enroll-1', student_id: 'student-1' },
-            { id: 'new-enroll-2', student_id: 'student-2' },
-          ]),
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce([]) // // pre-claim probe: no live row in another section of the target year
+            .mockResolvedValue([
+              { id: 'new-enroll-1', student_id: 'student-1' },
+              { id: 'new-enroll-2', student_id: 'student-2' },
+            ]),
           update: jest.fn().mockResolvedValue({}),
         },
       };
@@ -1246,7 +1256,7 @@ describe('EnrollmentsService', () => {
           // The compare-and-set claim matches 0 rows — already promoted.
           updateManyAndReturn: jest.fn().mockResolvedValue([]),
           createMany: jest.fn(),
-          findMany: jest.fn(),
+          findMany: jest.fn().mockResolvedValueOnce([]), // // pre-claim probe: no live row in another section of the target year
           update: jest.fn(),
         },
       };
@@ -1301,7 +1311,10 @@ describe('EnrollmentsService', () => {
         student_enrollments: {
           updateManyAndReturn: jest.fn().mockResolvedValue(mockEnrollments),
           createMany: jest.fn().mockResolvedValue({ count }),
-          findMany: jest.fn().mockResolvedValue(mockNewEnrollments),
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce([]) // // pre-claim probe: no live row in another section of the target year
+            .mockResolvedValue(mockNewEnrollments),
           update: jest.fn().mockResolvedValue({}),
         },
       };
@@ -1354,6 +1367,8 @@ describe('EnrollmentsService', () => {
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
           findMany: jest
             .fn()
+            // 0) pre-claim probe: nothing in another section
+            .mockResolvedValueOnce([])
             // 1) partial-overlap check: student-2 is already active in target
             .mockResolvedValueOnce([{ student_id: 'student-2' }])
             // 2) new-target re-query for the promoted_to back-links
@@ -1406,6 +1421,7 @@ describe('EnrollmentsService', () => {
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
           findMany: jest
             .fn()
+            .mockResolvedValueOnce([]) // 0) pre-claim probe
             .mockResolvedValueOnce([]) // 1) no pre-existing target rows
             .mockResolvedValueOnce([
               { id: 'new-enroll-1', student_id: 'student-1' },
@@ -1492,6 +1508,8 @@ describe('EnrollmentsService', () => {
                 status: 'enrolled',
               },
             ])
+            // 1b) pre-claim probe: nothing in another section
+            .mockResolvedValueOnce([])
             // 2) partial-overlap pre-existing-target check (none already active)
             .mockResolvedValueOnce([])
             // 3) new-target re-query for the promoted_to back-links
@@ -1566,6 +1584,7 @@ describe('EnrollmentsService', () => {
           findMany: jest
             .fn()
             .mockResolvedValueOnce(existing)
+            .mockResolvedValueOnce([]) // pre-claim probe
             .mockResolvedValueOnce([])
             .mockResolvedValueOnce([{ id: 'new-2', student_id: 'student-2' }]),
           // Another workflow completed enroll-1 after the pre-read. Only
@@ -1631,6 +1650,7 @@ describe('EnrollmentsService', () => {
           findMany: jest
             .fn()
             .mockResolvedValueOnce(existing)
+            .mockResolvedValueOnce([]) // pre-claim probe
             .mockResolvedValueOnce([])
             .mockResolvedValueOnce([
               { id: 'new-enroll', student_id: 'student-1' },
@@ -1806,6 +1826,7 @@ describe('EnrollmentsService', () => {
                 status: 'active',
               },
             ])
+            .mockResolvedValueOnce([]) // pre-claim probe
             .mockResolvedValueOnce([]) // partial-overlap pre-existing check
             .mockResolvedValueOnce([
               { id: 'new-enroll-a', student_id: 'student-1' },
@@ -1865,6 +1886,7 @@ describe('EnrollmentsService', () => {
           findMany: jest
             .fn()
             .mockResolvedValueOnce(existing) // source-id lookup
+            .mockResolvedValueOnce([]) // pre-claim probe
             .mockResolvedValueOnce([]) // partial-overlap pre-existing check
             .mockResolvedValueOnce(created), // new-target re-query
           // claim wins all `count` rows.
@@ -1911,14 +1933,17 @@ describe('EnrollmentsService', () => {
         student_enrollments: {
           // The source rows still resolve (deleted_at:null, in the id list) but
           // they are already 'completed' from the first call.
-          findMany: jest.fn().mockResolvedValueOnce([
-            {
-              id: 'enroll-1',
-              student_id: 'student-1',
-              tenant_id: 'tenant-1',
-              status: 'enrolled',
-            },
-          ]),
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce([
+              {
+                id: 'enroll-1',
+                student_id: 'student-1',
+                tenant_id: 'tenant-1',
+                status: 'enrolled',
+              },
+            ])
+            .mockResolvedValueOnce([]), // pre-claim probe
           // Atomic claim WHERE status:'enrolled' matches 0 rows on the replay.
           updateManyAndReturn: jest.fn().mockResolvedValue([]),
           createMany,
@@ -1992,6 +2017,8 @@ describe('EnrollmentsService', () => {
                 status: 'enrolled',
               },
             ])
+            // 1b) pre-claim probe: nothing in another section
+            .mockResolvedValueOnce([])
             // 2) partial-overlap: student-1 ALREADY has an active target row
             .mockResolvedValueOnce([{ student_id: 'student-1' }])
             // 3) new-target re-query after the dedup'd createMany
@@ -3490,6 +3517,7 @@ describe('EnrollmentsService', () => {
                 status: 'enrolled',
               },
             ])
+            .mockResolvedValueOnce([]) // pre-claim probe
             .mockResolvedValueOnce([])
             .mockResolvedValueOnce([{ id: 'ne1', student_id: 's1' }]),
           createMany: jest.fn().mockResolvedValue({ count: 1 }),

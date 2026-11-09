@@ -70,7 +70,7 @@ describe('FinancePaymentGatewaysService', () => {
     ]);
     const res = await service.listGateways(U);
     expect(prisma.payment_gateways.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tenant_id: T }, take: 1000 }),
+      expect.objectContaining({ where: { tenant_id: T }, take: 100 }),
     );
     expect(res[0]).toMatchObject({
       type: 'stripe',

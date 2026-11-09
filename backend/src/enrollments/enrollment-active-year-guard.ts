@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import type { PromotionResult } from './enrollment-promotion-partition';
 
 /**
  * F0745 — the AUTHORITATIVE active natural key for a core class enrolment.
@@ -89,4 +90,63 @@ export async function listStudentsActiveInYear(
     distinct: ['student_id'],
   });
   return new Set(rows.map((row) => row.student_id));
+}
+
+/** The per-item error a promotion reports for a student already active in the target year. */
+export const ALREADY_ACTIVE_IN_YEAR_ERROR =
+  'Student already has an active enrollment for this academic year';
+
+/** The per-item outcome of a candidate left enrolled because its student is already active elsewhere that year. */
+export function alreadyActiveResults(
+  blocked: { id: string }[],
+): PromotionResult[] {
+  return blocked.map((e) => ({
+    enrollmentId: e.id,
+    success: false,
+    error: ALREADY_ACTIVE_IN_YEAR_ERROR,
+  }));
+}
+
+/**
+ * INV-CONC-017: split promotion candidates BEFORE the enrolled→completed claim.
+ * `blocked` are candidates whose student already holds a live enrolment in the
+ * target year in a section OTHER than the target; they must stay enrolled (the
+ * source row is not completed without a promoted_to link). A student already in
+ * the target section is not blocked: the idempotent replay still links to that
+ * row. Candidates are excluded from the probe because, for a same-year
+ * promotion, the source rows are themselves live in the target year - the same
+ * reading the post-claim writer gets, where claimed rows are already completed.
+ */
+export async function partitionAlreadyActiveInYear<
+  T extends { id: string; student_id: string },
+>(
+  tx: ActiveYearClient,
+  tenantId: string,
+  target: { academicYearId: string; toClassSectionId: string },
+  candidates: T[],
+): Promise<{ free: T[]; blocked: T[] }> {
+  if (candidates.length === 0) return { free: [], blocked: [] };
+  const candidateIds = new Set(candidates.map((c) => c.id));
+  const rows = await tx.student_enrollments.findMany({
+    where: {
+      deleted_at: null,
+      tenant_id: tenantId,
+      academic_year_id: target.academicYearId,
+      class_section_id: { not: target.toClassSectionId },
+      status: { in: ENROLLED_STATUSES },
+      student_id: { in: [...new Set(candidates.map((c) => c.student_id))] },
+    },
+    // prisma-scan-allow-unbounded: rows of the probed students only, in one
+    // academic year (a student holds at most a handful of live rows). No
+    // `distinct`: a candidate row is filtered out after the read, so distinct
+    // could drop the one live row that blocks the student.
+    select: { id: true, student_id: true },
+  });
+  const active = new Set(
+    rows.filter((r) => !candidateIds.has(r.id)).map((r) => r.student_id),
+  );
+  return {
+    free: candidates.filter((c) => !active.has(c.student_id)),
+    blocked: candidates.filter((c) => active.has(c.student_id)),
+  };
 }

@@ -10,7 +10,7 @@ import {
   MaxLength,
 } from 'class-validator';
 
-const CHANNELS = ['sms', 'email', 'whatsapp'];
+export const CHANNELS = ['sms', 'email', 'whatsapp'];
 
 export class CreateMessageTemplateDto {
   @ApiProperty()

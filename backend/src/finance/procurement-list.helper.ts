@@ -1,6 +1,11 @@
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { readCompleteSet } from '../common/complete-read.helper';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
 import { presentRequisitions } from './finance-procurement.helpers';
 import { presentPurchaseOrders } from './procurement-order-rows.helper';
 import { procurementOrganizationWhere } from './procurement-organization-scope.helper';
@@ -11,29 +16,37 @@ import {
 
 const numericRating = (value: unknown) => Number(value ?? 0); // justified: dimensionless supplier rating projected for display, never money.
 
-export async function listCompleteRequisitions(
+/**
+ * One bounded page of requisitions (INV-TRUTH-022): newest first, keyset
+ * continuation, `total` counted by the database under the same where clause.
+ */
+export async function listRequisitionPage(
   prisma: PrismaService,
   tenantId: string,
-  requestedPageSize: number,
+  limit: number,
+  after?: string,
   actorScope?: ActorOrganizationScope,
 ) {
-  const pageSize = Math.min(Math.max(requestedPageSize, 1), 200);
-  const rows = await readCompleteSet(
-    "this tenant's procurement requisitions",
-    (take, cursorId) =>
-      prisma.purchase_requisitions.findMany({
-        where: {
-          tenant_id: tenantId,
-          ...procurementOrganizationWhere(actorScope),
-        },
-        take,
-        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        omit: PURCHASE_REQUISITIONS_UNAPPLIED_OMIT,
-      }),
-    { pageSize, ceiling: 5_000 },
-  );
-  return presentRequisitions(prisma, tenantId, rows, actorScope);
+  const pageLimit = Math.min(Math.max(limit, 1), 100);
+  const where = {
+    tenant_id: tenantId,
+    ...procurementOrganizationWhere(actorScope),
+  };
+  const [total, rows] = await Promise.all([
+    prisma.purchase_requisitions.count({ where }),
+    prisma.purchase_requisitions.findMany({
+      ...createdAtCursorArgs(decodeCreatedAtCursor(after)),
+      where,
+      take: pageLimit + 1,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      omit: PURCHASE_REQUISITIONS_UNAPPLIED_OMIT,
+    }),
+  ]);
+  const page = toCursorPage(rows, pageLimit, total);
+  return {
+    ...page,
+    data: await presentRequisitions(prisma, tenantId, page.data, actorScope),
+  };
 }
 
 export async function listCompletePurchaseOrders(

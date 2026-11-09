@@ -40,10 +40,11 @@ export function MessageTemplates() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: templates = [], isLoading, error, refetch } = useQuery({
+  const { data: templatePage, isLoading, error, refetch } = useQuery({
     queryKey: ["message-templates"],
     queryFn: () => fetchMessageTemplates(),
   });
+  const templates = templatePage?.data ?? [];
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: ["message-templates"] });
@@ -218,6 +219,11 @@ export function MessageTemplates() {
         </Dialog>
       </Box>
 
+      {templatePage?.meta.hasMore ? (
+        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
+          Showing the newest {templates.length} of {templatePage.meta.total} templates.
+        </Box>
+      ) : null}
       <Box sx={{ display: 'grid', gap: 2 }}>
         {templates.map((template) => (
           <Card key={template.id}>

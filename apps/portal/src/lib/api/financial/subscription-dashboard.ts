@@ -1,4 +1,5 @@
 import { backendApi } from '../backend-api-client';
+import { unwrapPage } from '../pagination';
 import type { SubscriptionInvoice } from './subscriptions';
 
 export interface PlatformInvoiceCurrencyTotal {
@@ -19,9 +20,18 @@ export interface PlatformSubscriptionInvoicePage {
 export async function fetchAllSubscriptionInvoices(): Promise<
   SubscriptionInvoice[]
 > {
-  const { data } = await backendApi.get<SubscriptionInvoice[]>(
-    '/finance/subscription-invoices/all',
+  const { data, meta } = unwrapPage(
+    await backendApi.get<SubscriptionInvoice[]>(
+      '/finance/subscription-invoices/all',
+      { params: { limit: 100 } },
+    ),
   );
+  // INV-TRUTH-004: one page only. A capped page must never be read as the ledger.
+  if (meta?.hasMore) {
+    throw new Error(
+      'Subscription invoice list exceeds one page; use the paged subscription ledger',
+    );
+  }
   return data;
 }
 

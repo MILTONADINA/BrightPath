@@ -57,29 +57,33 @@ describe('api/procurement', () => {
 
   it('fetchRequisitions calls GET /finance/procurement/requisitions with default limit 20', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        {
-          id: 'r1',
-          tenant_id: 't1',
-          title: 'Lab Equipment',
-          category: 'science',
-          estimated_cost: '15000.00',
-          priority: 'high',
-          status: 'pending',
-          created_at: '2026-01-10',
-        },
-      ],
+      data: {
+        data: [
+          {
+            id: 'r1',
+            tenant_id: 't1',
+            title: 'Lab Equipment',
+            category: 'science',
+            estimated_cost: '15000.00',
+            priority: 'high',
+            status: 'pending',
+            created_at: '2026-01-10',
+          },
+        ],
+        meta: { total: 1, limit: 20, hasMore: false, nextCursor: null },
+      },
     });
     const result = await fetchRequisitions('tenant-uuid');
     expect(mockGet).toHaveBeenCalledWith('/finance/procurement/requisitions', {
       params: { limit: 20 },
     });
-    expect(result[0].title).toBe('Lab Equipment');
-    expect(result[0].status).toBe('pending');
+    expect(result.data[0].title).toBe('Lab Equipment');
+    expect(result.data[0].status).toBe('pending');
+    expect(result.meta.total).toBe(1);
   });
 
   it('fetchRequisitions respects custom limit and never leaks tenant into limit', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, limit: 5, hasMore: false, nextCursor: null } } });
     await fetchRequisitions('tenant-uuid', 5);
     expect(mockGet).toHaveBeenCalledWith('/finance/procurement/requisitions', {
       params: { limit: 5 },

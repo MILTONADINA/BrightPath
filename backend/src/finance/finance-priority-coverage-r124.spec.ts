@@ -126,6 +126,7 @@ describe('R124 finance priority uncovered contracts', () => {
       expect(actions.resend).toHaveBeenCalledWith(
         'platform-admin-r124',
         INVOICE,
+        `subscription-invoice:${INVOICE}:operation_r124`,
       );
       expect(actions.pdfData).toHaveBeenCalledWith(
         'platform-admin-r124',

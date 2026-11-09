@@ -4,6 +4,7 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireRequestUserId } from '../common/guards/request-user-id';
 import {
   TEACHER_BOUND_ROLES,
+  sectionReadRelationshipHolds,
   studentReadRelationshipHolds,
 } from '../common/guards/student-read-relationship';
 
@@ -43,6 +44,38 @@ export async function teachingRelationshipHolds(
     if (!(await studentReadRelationshipHolds(prisma, actor, student))) {
       return false;
     }
+  }
+  return true;
+}
+
+/**
+ * INV-AUTHZ-007, section half: a write that names target sections must prove
+ * the same section relationship the roster read requires (sectionReadRelationshipHolds).
+ * A section with no class, or of another tenant, is refused for a teacher-bound caller.
+ */
+export async function sectionsTeachingRelationshipHolds(
+  prisma: PrismaService,
+  req: RoleScopedRequest,
+  tenantId: string,
+  sections: readonly {
+    id: string;
+    classes: { tenant_id: string; organization_id: string } | null;
+  }[],
+): Promise<boolean> {
+  const actor = {
+    tenantId,
+    userId: requireRequestUserId(req),
+    authorizedRoleRows: req.authorizedRoleRows,
+  };
+  for (const section of sections) {
+    if (!section.classes || section.classes.tenant_id !== tenantId) {
+      return false;
+    }
+    const holds = await sectionReadRelationshipHolds(prisma, actor, {
+      id: section.id,
+      organization_id: section.classes.organization_id,
+    });
+    if (!holds) return false;
   }
   return true;
 }

@@ -244,17 +244,19 @@ describe('Financial API — Fee Reminders', () => {
 describe('Financial API — Message Templates', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('fetchMessageTemplates calls GET without type filter', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 't1', name: 'Default' }] });
+  it('fetchMessageTemplates calls GET without type filter, as one bounded page', async () => {
+    mockGet.mockResolvedValue({
+      data: { data: [{ id: 't1', name: 'Default' }], meta: { total: 1, limit: 100, hasMore: false, nextCursor: null } },
+    });
     const result = await fetchMessageTemplates();
-    expect(mockGet).toHaveBeenCalledWith('/finance/message-templates', { params: undefined });
-    expect(result).toHaveLength(1);
+    expect(mockGet).toHaveBeenCalledWith('/finance/message-templates', { params: { limit: 100 } });
+    expect(result.data).toHaveLength(1);
   });
 
   it('fetchMessageTemplates calls GET with type filter', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } } });
     await fetchMessageTemplates('sms');
-    expect(mockGet).toHaveBeenCalledWith('/finance/message-templates', { params: { type: 'sms' } });
+    expect(mockGet).toHaveBeenCalledWith('/finance/message-templates', { params: { type: 'sms', limit: 100 } });
   });
 
   it('createMessageTemplate calls POST', async () => {

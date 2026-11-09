@@ -97,14 +97,20 @@ describe('SupabaseStrategy', () => {
 
   it('executes ordinary requests as the active impersonation target', async () => {
     const sessionId = '123e4567-e89b-42d3-a456-426614174000';
-    mockPrisma.$queryRaw.mockResolvedValue([
-      {
-        target_user_id: 'target-123',
-        tenant_id: 'target-tenant',
-        email: 'target@example.test',
-        status: 'active',
-      },
-    ]);
+    mockPrisma.$queryRaw.mockImplementation(async (strings: unknown) =>
+      (strings as string[]).join('?').includes('FROM user_roles')
+        ? // INV-SEC-059: the support actor still holds a covering admin row.
+          [{ role: 'admin', tenant_id: 'target-tenant', organization_id: null }]
+        : [
+            {
+              target_user_id: 'target-123',
+              tenant_id: 'target-tenant',
+              email: 'target@example.test',
+              status: 'active',
+              target_organization_id: null,
+            },
+          ],
+    );
 
     const result = await strategy.validate(
       {

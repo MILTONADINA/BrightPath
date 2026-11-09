@@ -437,6 +437,7 @@ describe('EnrollmentsController', () => {
 
       expect(getSvc().create).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: 'tenant-1', student_id: 's1' }),
+        'u1',
       );
     });
   });
@@ -572,7 +573,12 @@ describe('EnrollmentsController', () => {
 
       await controller.withdraw(mockReq(), 'e1', { reason: 'Moved' } as any);
 
-      expect(getSvc().withdraw).toHaveBeenCalledWith('tenant-1', 'e1', 'Moved');
+      expect(getSvc().withdraw).toHaveBeenCalledWith(
+        'tenant-1',
+        'e1',
+        'Moved',
+        'u1',
+      );
     });
   });
 
@@ -600,7 +606,7 @@ describe('EnrollmentsController', () => {
 
       await controller.complete(mockReq(), 'e1');
 
-      expect(getSvc().complete).toHaveBeenCalledWith('tenant-1', 'e1');
+      expect(getSvc().complete).toHaveBeenCalledWith('tenant-1', 'e1', 'u1');
     });
   });
 
@@ -610,7 +616,7 @@ describe('EnrollmentsController', () => {
 
       await controller.delete(mockReq(), 'e1');
 
-      expect(getSvc().delete).toHaveBeenCalledWith('tenant-1', 'e1');
+      expect(getSvc().delete).toHaveBeenCalledWith('tenant-1', 'e1', 'u1');
     });
   });
 

@@ -9,28 +9,10 @@ import {
   writeImportOutcome,
   type ImportOutcomeParams,
 } from './import-audit-write.helper';
+import type { AuditLogParams, AuditWriteOptions } from './audit-log.types';
+import { MONEY_AUDIT_RESOURCE_TYPES } from './audit-money.constants';
 
-export interface AuditLogParams {
-  /** audit_logs.tenant_id is NOT NULL + FK (20260324000001); never null. */
-  tenantId: string;
-  /** null only when the acting user is genuinely absent (system/platform writes). */
-  userId: string | null;
-  // READ supports access auditing for sensitive PII (e.g. medical records),
-  // where merely viewing a record is itself an auditable event.
-  action: 'CREATE' | 'UPDATE' | 'DELETE' | 'READ';
-  resourceType: string;
-  // Optional: tenant-wide reads (list endpoints) have no single resource id.
-  resourceId?: string;
-  /**
-   * The school the fact belongs to, when the writer knows it (school-scoped
-   * search matches on it). Omit when unknown: the row keeps school_id NULL and
-   * is not visible to a school-administrator search.
-   */
-  schoolId?: string;
-  changes?: Record<string, unknown>;
-  ipAddress?: string;
-  userAgent?: string;
-}
+export type { AuditLogParams, AuditWriteOptions } from './audit-log.types';
 
 @Injectable()
 export class AuditService {
@@ -41,6 +23,8 @@ export class AuditService {
   /**
    * Fire-and-forget audit persist for mutation actions (the mutation's own row
    * is the primary evidence, so a dropped audit row is tolerable). NEVER blocks.
+   * A money-resource or READ failure rejects inside logAwait; the .catch below
+   * is then the only error-level signal, so such callers must use logAwait.
    */
   log(params: AuditLogParams): void {
     this.logAwait(params).catch((err: Error) =>
@@ -52,21 +36,39 @@ export class AuditService {
    * Awaitable audit persist — use for actions that MUST leave a durable record
    * (a READ of sensitive PII has NO mutation row as secondary evidence, and on
    * Vercel serverless a post-response fire-and-forget write is dropped when the
-   * instance freezes). Awaits the create; swallows DB failures so auditing never
-   * breaks the request. The one exception is a READ with no tenant: that
-   * audit cannot be written at all, so it THROWS and the caller must not
-   * release the PII it was about to return.
+   * instance freezes). Other failures are warn-logged and swallowed so auditing
+   * never breaks the request. A READ (INV-SEC-010: no decrypted PHI released
+   * without its access row) or a money-resource event (MONEY_AUDIT_RESOURCE_TYPES)
+   * whose audit cannot be persisted THROWS, so the caller fails before it
+   * releases the data or reports the money movement as audited.
    */
-  async logAwait(params: AuditLogParams): Promise<void> {
+  async logAwait(
+    params: AuditLogParams,
+    opts: AuditWriteOptions = {},
+  ): Promise<void> {
+    // INV-CONC-002 / INV-VERIFY-068: a mutation of an official record passes
+    // `tx` (the row commits or rolls back with the mutation) or `failClosed`
+    // (a persist failure is surfaced to the caller, never acknowledged).
+    const strict = opts.failClosed === true || opts.tx !== undefined;
+    const writer: Pick<Prisma.TransactionClient, 'audit_logs'> =
+      opts.tx ?? this.prisma;
+    const mustSurface =
+      params.action === 'READ' ||
+      MONEY_AUDIT_RESOURCE_TYPES.includes(params.resourceType);
     // Runtime guard: the column is NOT NULL, so a tenant-less row can only be
     // rejected by the DB. Refuse it loudly instead of coercing or dropping.
     if (!params.tenantId) {
       this.logger.error(
         `Audit log refused: no tenant (${params.action} ${params.resourceType})`,
       );
-      if (params.action === 'READ') {
+      if (mustSurface) {
         throw new InternalServerErrorException(
           'Access audit could not be recorded',
+        );
+      }
+      if (strict) {
+        throw new InternalServerErrorException(
+          'Audit record could not be written',
         );
       }
       return;
@@ -83,7 +85,7 @@ export class AuditService {
       }),
     );
     try {
-      await this.prisma.audit_logs.create({
+      await writer.audit_logs.create({
         data: {
           tenant_id: params.tenantId,
           user_id: params.userId,
@@ -98,6 +100,13 @@ export class AuditService {
         },
       });
     } catch (err) {
+      if (mustSurface) throw err;
+      if (strict) {
+        this.logger.error(`Audit log not persisted: ${(err as Error).message}`);
+        throw new InternalServerErrorException(
+          'Audit record could not be written',
+        );
+      }
       this.logger.warn(`Audit log failed: ${(err as Error).message}`);
     }
   }

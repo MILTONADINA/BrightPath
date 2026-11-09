@@ -7,6 +7,7 @@ import {
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
+import { programEnrollmentSchoolWhere } from './program-enrollment-school-where.helper';
 import type { AcademicListPage } from './dto/academic-list-page.dto';
 
 const PROGRAM_ENROLLMENT_READ_ROLES = [
@@ -50,16 +51,14 @@ export class ProgramEnrollmentsService {
       userId,
       PROGRAM_ENROLLMENT_READ_ROLES,
     );
-    const organizationFilter = scope.tenantWide
-      ? {}
-      : { organization_id: { in: scope.organizationIds } };
     const where: Prisma.student_program_enrollmentsWhereInput = {
       tenant_id: tenantId,
       // Program enrollment rows are retained as academic history when a
       // student is soft-deleted. Exclude that relation from this operational
       // dropdown or withdrawn students remain selectable for new projects.
-      students: { deleted_at: null, ...organizationFilter },
-      programs: organizationFilter,
+      students: { deleted_at: null },
+      // Same-school + caller-scope predicate, shared by findMany and count().
+      ...(await programEnrollmentSchoolWhere(this.prisma, tenantId, scope)),
     };
     const limit = Math.min(page.limit ?? 100, 100);
     const cursor = decodeCreatedAtCursor(page.after);
@@ -70,15 +69,8 @@ export class ProgramEnrollmentsService {
           id: true,
           registration_number: true,
           created_at: true,
-          students: {
-            select: {
-              organization_id: true,
-              profiles: { select: { full_name: true } },
-            },
-          },
-          programs: {
-            select: { organization_id: true, program_name: true },
-          },
+          students: { select: { profiles: { select: { full_name: true } } } },
+          programs: { select: { program_name: true } },
         },
         orderBy: [{ registration_number: 'asc' }, { id: 'asc' }],
         take: limit + 1,
@@ -87,22 +79,14 @@ export class ProgramEnrollmentsService {
       this.prisma.student_program_enrollments.count({ where }),
     ]);
     const result = toCursorPage(rows, limit, total);
-    // The organization-equality check is a row-level comparison Prisma cannot
-    // express, so it runs after the page is cut. Excluded rows still count in
-    // `total` and the cursor still advances past them, so hasMore stays exact.
     return {
       ...result,
-      data: result.data
-        .filter(
-          (row) =>
-            row.students.organization_id === row.programs.organization_id,
-        )
-        .map((row) => ({
-          id: row.id,
-          registration_number: row.registration_number,
-          students: { profiles: row.students.profiles },
-          programs: { program_name: row.programs.program_name },
-        })),
+      data: result.data.map((row) => ({
+        id: row.id,
+        registration_number: row.registration_number,
+        students: { profiles: row.students.profiles },
+        programs: { program_name: row.programs.program_name },
+      })),
     };
   }
 }

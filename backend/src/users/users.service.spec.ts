@@ -609,6 +609,9 @@ describe('UsersService', () => {
       expect(mockPrismaService.profiles.update).toHaveBeenCalledWith({
         where: { id: 'u1' },
         data: {
+          tenant_id: null,
+          organization_id: null,
+          school_id: null,
           updated_at: expect.any(Date),
         },
       });

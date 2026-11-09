@@ -13,7 +13,7 @@ import { UsersProfileService } from './users-profile.service';
 import { deprovisionProfile } from './users-deprovision.helper';
 import { updateForcedPassword } from './users-password-change.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { resolveGrantOrganizationId } from '../auth/role-grant-scope.helper';
+import { resolveCreateProfileSchool } from './users-create-school.helper';
 import { profileOrganizationAuthorityWhere } from './users-profile-organization-scope.helper';
 import {
   PROFILE_DIRECTORY_SELECT,
@@ -54,14 +54,17 @@ export class UsersService {
     scope?: ActorOrganizationScope,
   ) {
     try {
-      const { school_id: _pendingSchoolId, ...appliedData } = data;
-      // INV-TENANCY-002: a school-scoped creator files the new profile under
-      // its own school, so findOne (same scope predicate) reads it back. A
-      // tenant-wide creator keeps the existing behaviour.
-      const creatorSchool =
-        scope && !scope.tenantWide
-          ? resolveGrantOrganizationId(scope)
-          : undefined;
+      const {
+        school_id: _pendingSchoolId,
+        organization_id: requestedSchool,
+        ...appliedData
+      } = data;
+      const creatorSchool = await resolveCreateProfileSchool(
+        this.prisma,
+        tenantId,
+        scope,
+        requestedSchool ?? undefined,
+      );
       return await this.prisma.profiles.create({
         data: {
           ...appliedData,

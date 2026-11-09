@@ -97,8 +97,9 @@ export async function assertActorCanDeprovision(
  *  - no surviving membership: a global-only identity, null tenant context
  *    (unchanged);
  *  - survivor in the actor's own tenant: re-point to it (unchanged);
- *  - survivor in another tenant: leave the profile's tenant context untouched.
- *    The actor's tenant grants are gone, so requests there resolve no roles.
+ *  - survivor in another tenant: clear the tenant context (fail closed). Keeping
+ *    the actor's tenant would let auth-only (@SkipRoles) routes still resolve
+ *    the departed tenant; re-pointing would write another tenant's context.
  */
 function profileContextAfterRemoval(
   survivingMembership: {
@@ -117,7 +118,7 @@ function profileContextAfterRemoval(
       school_id: survivingMembership.organization_id ?? null,
     };
   }
-  return {};
+  return { tenant_id: null, organization_id: null, school_id: null };
 }
 
 /**

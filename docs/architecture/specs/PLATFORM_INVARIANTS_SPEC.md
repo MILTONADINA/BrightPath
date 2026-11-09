@@ -1907,7 +1907,7 @@ Edge reminder dispatch role-row pairing is covered by
 role replacement are school-scoped and covered by
 `backend/src/users/user-role-set-profile-scope.spec.ts`. The three users-convergence
 tenancy findings are covered by `backend/src/users/users-tenancy-convergence.spec.ts`:
-a deprovision never re-points a profile to another tenant (users-11), the POST role
+a deprovision never re-points a profile to another tenant and clears the departed tenant context when the only survivor is elsewhere (users-11), the POST role
 grant applies the PUT path's school scope to its target (users-13), and a profile
 created by a school-scoped admin is filed under that school so its creator can read
 it back (users-14). Repository-wide

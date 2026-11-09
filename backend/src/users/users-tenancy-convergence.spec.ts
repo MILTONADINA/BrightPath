@@ -125,7 +125,9 @@ describe('deprovision survivor keeps the tenant boundary (INV-TENANCY-002)', () 
     );
 
     const data = client.profiles.update.mock.calls[0][0].data as Row;
-    expect(data.tenant_id).not.toBe('t2');
+    expect(data.tenant_id).toBeNull();
+    expect(data.organization_id).toBeNull();
+    expect(data.school_id).toBeNull();
   });
 });
 

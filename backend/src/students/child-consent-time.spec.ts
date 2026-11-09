@@ -1,5 +1,6 @@
 import { spawnSync } from 'child_process';
 import path from 'path';
+import { ChildConsentPolicyService } from './child-consent-policy.service';
 
 /**
  * Regression spec, module students. Age for the minor gate must not depend on
@@ -62,6 +63,24 @@ describe('students: minor age is zone-independent (INV-TIME-001)', () => {
     const chicago = assessInZone('America/Chicago', '2012-05-08');
     expect(chicago).toBe(utc);
     expect(utc).toBe('{"age":12,"isMinor":true}');
+  }, 120_000);
+
+  it('the child process exercises the same service the backend ships', () => {
+    // In-process the zone cannot be varied (see above), but the shape the child
+    // reports must be the real service's output for an unambiguous adult DOB.
+    const local = new ChildConsentPolicyService({} as never).assessMinor(
+      '1990-01-01',
+      {
+        enabled: true,
+        minorAgeThreshold: 13,
+        consentBasis: 'school_authorization',
+        requireGuardianForMinor: true,
+      } as never,
+    );
+    expect(local).toEqual(expect.objectContaining({ isMinor: false }));
+    expect(Object.keys(JSON.parse(assessInZone('UTC', '1990-01-01')))).toEqual(
+      Object.keys(local),
+    );
   }, 120_000);
 
   it('positive control: an adult DOB stays adult in both zones', () => {

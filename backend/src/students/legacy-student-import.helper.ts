@@ -27,6 +27,7 @@ export function buildLegacyStudentCreateDto(
     guardian_phone: dto.guardian_phone,
     guardian_email: dto.guardian_email,
     guardian_relationship: dto.guardian_relationship,
+    guardian_id: dto.guardian_id,
     // The canonical creation path encrypts medical_conditions before writing
     // student_medical_records. It never stores this value in students.notes.
     medical_conditions: dto.medical_info,

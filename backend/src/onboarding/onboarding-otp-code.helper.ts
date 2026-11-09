@@ -1,4 +1,4 @@
-import { createHmac } from 'crypto';
+import { createHmac, timingSafeEqual } from 'crypto';
 
 /** Domain separator so this key cannot be replayed against another ENCRYPTION_KEY use. */
 const OTP_CODE_DIGEST_NAMESPACE = 'onboarding-otp-code:v1';
@@ -17,4 +17,18 @@ export function hashOnboardingOtpCode(code: string): string {
     .update('\0')
     .update(code, 'utf8')
     .digest('hex');
+}
+
+/**
+ * INV-SEC-062: compare a submitted code against the STORED digest in constant
+ * time. Only digests are compared; a plaintext value left by an older row can
+ * never match, so in-flight legacy codes simply fail and expire.
+ */
+export function matchesOnboardingOtpCode(
+  storedDigest: string,
+  code: string,
+): boolean {
+  const expected = Buffer.from(hashOnboardingOtpCode(code), 'utf8');
+  const stored = Buffer.from(storedDigest, 'utf8');
+  return stored.length === expected.length && timingSafeEqual(stored, expected);
 }

@@ -2,6 +2,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { isOtpSendTooSoon } from './misc-auth-otp-send-guard.helper';
+import { hashOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
 
 export async function issuePhoneOtpChallenge(
   prisma: PrismaService,
@@ -25,7 +26,11 @@ export async function issuePhoneOtpChallenge(
         },
       });
       return tx.verification_codes.create({
-        data: { identifier, code, expires_at: expiresAt },
+        data: {
+          identifier,
+          code: hashOnboardingOtpCode(code),
+          expires_at: expiresAt,
+        },
       });
     },
   );
@@ -51,7 +56,7 @@ export function consumePhoneOtpChallenge(
       where: {
         id: record.id,
         identifier: record.identifier,
-        code,
+        code: hashOnboardingOtpCode(code),
         verified: false,
         expires_at: { gt: now },
       },

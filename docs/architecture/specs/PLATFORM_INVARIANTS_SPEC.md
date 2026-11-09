@@ -1881,7 +1881,7 @@ finance relation predicates are covered by
 `backend/src/finance/finance-organization-scope.helper.spec.ts`,
 `backend/src/finance/finance-student-record.guard.spec.ts`,
 `backend/src/finance/net-payment-analytics.helper.spec.ts`, and
-`backend/src/finance/payment-analytics.helper.spec.ts`; the onboarding invitation
+`backend/src/finance/payment-analytics.helper.spec.ts`; `backend/src/grades/grades-upsert-audit.spec.ts` (the grades bulk save's existing-row pre-read predicates tenant_id); the onboarding invitation
 acceptance path keeps a tenant-wide grant from a stale legacy
 `school_id` (`backend/src/onboarding/onboarding-invitation-acceptance-legacy-school.spec.ts`); boarding role-scope
 propagation, two-school reads/writes, raw-SQL scope binding, and tenant-wide
@@ -1905,7 +1905,12 @@ tenant-isolation or deployment evidence.
 Edge reminder dispatch role-row pairing is covered by
 `supabase/functions/send-payment-reminder/role-gate_test.ts`. Profile writes inside
 role replacement are school-scoped and covered by
-`backend/src/users/user-role-set-profile-scope.spec.ts`. Repository-wide
+`backend/src/users/user-role-set-profile-scope.spec.ts`. The three users-convergence
+tenancy findings are covered by `backend/src/users/users-tenancy-convergence.spec.ts`:
+a deprovision never re-points a profile to another tenant and clears the departed tenant context when the only survivor is elsewhere (users-11), the POST role
+grant applies the PUT path's school scope to its target (users-13), and a profile
+created by a school-scoped admin is filed under that school so its creator can read
+it back (users-14). Repository-wide
 
 `supabase/functions/send-payment-reminder/role-gate_test.ts`. The audit search
 (GET /audit-logs) maps the caller's organization ids to schools.id before it
@@ -2569,6 +2574,18 @@ other user's global grant.
 **Why:** C12. The privileged branch of `assertAttendanceTeacherScope` returned before any school check, and `computeAttendanceTeacherStats` counted every register of the tenant. A school-A principal therefore read a school-B teacher's session and attendance-rate figures.
 
 **Enforced by:** `backend/src/attendance/attendance-teacher-dashboard-scope.spec.ts`
+
+### INV-TENANCY-025 — A child MUST link to an existing guardian only by explicit, school-scoped id
+
+**Applies to:** backend (student create, the legacy CSV/record import, and any path that calls `StudentsCreateHelpersService.attachGuardian`)
+
+**Normative:** A child's guardian link MUST reuse an existing guardian only when the caller names it by explicit `guardian_id`, the guardian belongs to the caller's tenant, and that guardian is already linked to a student of the school the create resolves to. Such an id that fails either predicate MUST answer like a missing guardian (HTTP 404). Without an explicit id, a phone or email match against an existing guardian MUST be refused with HTTP 409 and a hint; a match MUST NOT be linked silently and MUST NOT produce a duplicate guardian. A create with no matching contact creates a new guardian record.
+
+**Falsified by:** a student create that links an existing guardian row found only by phone or email; an explicit guardian id linked from another tenant, or from a school where the guardian has no student link; a phone or email collision that links or silently duplicates the guardian.
+
+**Why:** A guardian row bound to a parent login (`guardians.user_id`) is one family's identity. Linking a new child to it on a shared phone number gives that parent read access to the child, which the guardian link authorizes (INV-TENANCY-013's guardian-link authority).
+
+**Enforced by:** `backend/src/students/students-guardian-link.spec.ts` (a phone or email collision is refused with 409 and not linked; a new guardian is created when nothing matches; an explicit `guardian_id` is linked only after a tenant and school scoped lookup; an out-of-scope explicit id answers 404)
 
 ### INV-TENANCY-024 — A student record MUST bind only to a profile holding the student role in its school
 
@@ -5858,6 +5875,33 @@ capacity counts double-counted the student.
 
 **Enforced by:** `backend/src/academic/academic-enrollment-transfer.spec.ts`.
 
+### INV-CONC-044 — A state-change audit record MUST be written only after the change it records has committed
+
+**Applies to:** backend
+
+**Normative:** A write path that records a state change in the audit trail MUST
+call the audit producer only after that change is durably committed, and only
+when at least one row actually changed. A thrown write, a rolled-back
+transaction, or a compare-and-set that matches zero rows MUST NOT leave an audit
+record stating that the change happened. The audit producer is fire-and-forget
+and cannot be rolled back with the transaction, so the record must be written
+after the commit point, never inside the transaction before its later writes.
+
+**Falsified by:** a bulk publish that audits before its compare-and-set and so
+records a publish when the compare-and-set throws or matches zero rows, or a
+publish-by-batch transaction that audits before its assessment update and so
+keeps a publish record after the transaction rolls back.
+
+**Why:** The grades adjudication found the publish audit written before the
+compare-and-set and before the transaction's writes, so an official grade record
+showed publishes that never committed.
+
+**Enforced by:** `backend/src/grades/grades-publish.helper.spec.ts` (a throwing or
+zero-row compare-and-set writes no publish audit; a changed-row one writes one)
+and `backend/src/grades/grades-grading-publish-audit.spec.ts` (a rolled-back
+publish writes no audit; a committed one writes one).
+
+
 ## INV-STORAGE — externally stored bytes and mutation outcomes
 
 ### INV-STORAGE-001 — A storage mutation's resolved failure MUST be observed
@@ -8037,7 +8081,7 @@ read gives the reader a live code for the whole expiry window. An unkeyed hash
 is reversed in one pass, so the key is what keeps a read-only leak from being
 directly usable.
 
-**Enforced by:** `backend/src/onboarding/onboarding-otp-consume-storage.spec.ts` and `backend/src/onboarding/onboarding-otp.service.spec.ts`
+**Enforced by:** `backend/src/onboarding/onboarding-otp-consume-storage.spec.ts` and `backend/src/onboarding/onboarding-otp.service.spec.ts` and `backend/src/auth/auth-verification-code-digest.spec.ts` and `backend/src/auth/auth-verification.service.spec.ts` and `backend/src/misc/misc-auth-otp-code-digest.spec.ts` and `backend/src/misc/misc-auth-otp-challenge.service.spec.ts`
 
 
 ## INV-VERIFY — the integrity of the checks themselves
@@ -12685,6 +12729,31 @@ verified grade in the batch is refused before any write.
 **Why:** a re-saved grade kept a stale letter and points, and a restored tombstone kept its verifier attribution after its marks changed. Both are official-record integrity failures.
 
 **Enforced by:** `backend/src/grades/grade-upsert-one.helper.spec.ts`.
+
+### INV-DATA-011 — A grade write's audit action MUST name the action the write performed
+
+**Applies to:** backend
+
+**Normative:** An audit record for a grade save MUST carry `CREATE` only when the
+write inserted a new grade row, and `UPDATE` when it changed an existing row,
+including a restored soft-deleted row. The action MUST be derived from the write
+itself on the single, bulk and create (createOrRestore) save paths, never from
+the call site, and the record MUST be written after the save's transaction
+commits. A correction of an existing grade MUST NOT be recorded as a creation,
+because the audit trail of an official grade record states what happened.
+
+**Falsified by:** a correction of an existing grade, through the single upsert,
+the bulk upsert or the create path, recorded with action `CREATE`; or a restored
+tombstone recorded with action `CREATE`.
+
+**Why:** The grade audit helper recorded every persisted row as `CREATE`, so the
+trail of an official record stated that each correction was a new entry. The
+create path wrote its grade with no action derived from the write at all.
+
+**Enforced by:** `backend/src/grades/grades-upsert-audit.spec.ts` (a correction on
+either path is audited `UPDATE`; a new row stays `CREATE`; a mixed or duplicate-slot
+batch is audited row by row; createOrRestore reports `UPDATE` for a restored tombstone
+and `CREATE` for a new row).
 
 ### INV-SEC-058 — A forced-password-change acknowledgement MUST write the credential only while a change is pending
 

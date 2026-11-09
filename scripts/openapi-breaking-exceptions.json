@@ -16,6 +16,97 @@
       "expires": "2027-02-05"
     },
     {
+      "key": "changed-operation-id GET /api/v1/students/{id}/certificates operationId :: StudentsProfileController_getCertificates -> StudentsRecordsController_getCertificates",
+      "reason": "Student records paging (merged to dev): certificates/achievements moved to StudentsRecordsController and return one bounded page { data, meta } instead of an unbounded array (INV-API pagination, max 100). Portal consumers walk pages.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-09)",
+      "expires": "2027-05-01"
+    },
+    {
+      "key": "changed-type GET /api/v1/students/{id}/certificates response 200 application/json/properties/data :: array -> object",
+      "reason": "Student records paging (merged to dev): certificates/achievements moved to StudentsRecordsController and return one bounded page { data, meta } instead of an unbounded array (INV-API pagination, max 100). Portal consumers walk pages.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-09)",
+      "expires": "2027-05-01"
+    },
+    {
+      "key": "changed-operation-id GET /api/v1/students/{id}/achievements operationId :: StudentsProfileController_getAchievements -> StudentsRecordsController_getAchievements",
+      "reason": "Student records paging (merged to dev): certificates/achievements moved to StudentsRecordsController and return one bounded page { data, meta } instead of an unbounded array (INV-API pagination, max 100). Portal consumers walk pages.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-09)",
+      "expires": "2027-05-01"
+    },
+    {
+      "key": "changed-type GET /api/v1/students/{id}/achievements response 200 application/json/properties/data :: array -> object",
+      "reason": "Student records paging (merged to dev): certificates/achievements moved to StudentsRecordsController and return one bounded page { data, meta } instead of an unbounded array (INV-API pagination, max 100). Portal consumers walk pages.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-09)",
+      "expires": "2027-05-01"
+    },
+    {
+      "key": "changed-constraint GET /api/v1/academic/materials param query:classId :: maxLength tightened (undefined -> 64)",
+      "reason": "Input hardening merged to dev: an unbounded query/body string now has an explicit maxLength so oversized input is a clean 400, not a DB error. No in-repo caller sends values near the limit.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-09)",
+      "expires": "2027-05-01"
+    },
+    {
+      "key": "changed-constraint GET /api/v1/academic/materials/by-courses param query:courseIds :: maxLength tightened (undefined -> 4000)",
+      "reason": "Input hardening merged to dev: an unbounded query/body string now has an explicit maxLength so oversized input is a clean 400, not a DB error. No in-repo caller sends values near the limit.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-09)",
+      "expires": "2027-05-01"
+    },
+    {
+      "key": "narrowed-enum GET /api/v1/finance/message-templates param query:type :: enum added to previously open request schema",
+      "reason": "Validation hardening merged to dev: an unknown filter value is now rejected with 400 instead of silently matching nothing. In-repo callers send only listed values.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-09)",
+      "expires": "2027-05-01"
+    },
+    {
+      "key": "changed-type GET /api/v1/finance/fee-reminders/logs param query:limit :: string -> integer",
+      "reason": "Paging hardening merged to dev: limit is a validated number (capped at 100) instead of a free string. Query strings are unchanged on the wire.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-09)",
+      "expires": "2027-05-01"
+    },
+    {
+      "key": "changed-type GET /api/v1/finance/fee-reminders/logs param query:ruleId :: format none -> uuid",
+      "reason": "Validation hardening merged to dev: ruleId must be a UUID; any other value is a 400 instead of a DB cast error.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-09)",
+      "expires": "2027-05-01"
+    },
+    {
+      "key": "changed-type GET /api/v1/finance/procurement/requisitions param query:limit :: string -> number",
+      "reason": "Paging hardening merged to dev: limit is a validated number (capped at 100) instead of a free string. Query strings are unchanged on the wire.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-09)",
+      "expires": "2027-05-01"
+    },
+    {
+      "key": "narrowed-enum GET /api/v1/invitations param query:status :: enum added to previously open request schema",
+      "reason": "Validation hardening merged to dev: an unknown filter value is now rejected with 400 instead of silently matching nothing. In-repo callers send only listed values.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-09)",
+      "expires": "2027-05-01"
+    },
+    {
+      "key": "changed-constraint POST /api/v1/enrollments/batch-withdraw requestBody application/json/properties/reason :: maxLength tightened (undefined -> 500)",
+      "reason": "Input hardening merged to dev: an unbounded query/body string now has an explicit maxLength so oversized input is a clean 400, not a DB error. No in-repo caller sends values near the limit.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-09)",
+      "expires": "2027-05-01"
+    },
+    {
+      "key": "changed-constraint GET /api/v1/lms/materials/detailed param query:classId :: maxLength tightened (undefined -> 64)",
+      "reason": "Input hardening merged to dev: an unbounded query/body string now has an explicit maxLength so oversized input is a clean 400, not a DB error. No in-repo caller sends values near the limit.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-09)",
+      "expires": "2027-05-01"
+    },
+    {
       "key": "removed-response-field POST /api/v1/onboarding/invitations response 201 application/json/properties/invitation_url :: field removed",
       "reason": "INV-SEC-005 (onboarding-c, CTO decision 2026-11-09): the create-invitation response no longer carries the raw single-use acceptance token. Delivery is by the invitation email only. invitation_url is replaced by recipient_email. Callers in this repo do not read invitation_url (portal and Flutter consumers checked; the Dart model is regenerated).",
       "clause": "INV-CONTRACT-032",

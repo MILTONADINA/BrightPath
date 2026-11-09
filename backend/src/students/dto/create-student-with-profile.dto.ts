@@ -5,6 +5,7 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
   ValidateIf,
@@ -64,6 +65,15 @@ export class CreateStudentWithProfileDto {
   p_guardian_email!: string;
   // student_guardians.relationship is @db.VarChar(50) — clamp to match.
   @ApiProperty() @IsString() @MaxLength(50) p_guardian_relationship!: string;
+  // INV-TENANCY-025: an explicit existing guardian (e.g. a sibling's) to link.
+  @ApiPropertyOptional({
+    description:
+      'Existing guardian to link (same school). Needed to reuse a guardian whose phone or email matches; otherwise 409.',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  p_guardian_id?: string;
   @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsString()

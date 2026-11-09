@@ -3162,12 +3162,15 @@ their own register with no amendment flow. The approver set is a CTO default
 **Applies to:** backend
 
 **Normative:** Every write that sets an attendance register's status to
-`approved` MUST await an audit row for that register, attributed to the
-approving actor, before the request reports success. The audit write MUST NOT be
-fire-and-forget, because an approved register is the official record.
+`approved` MUST write an audit row for that register, attributed to the
+approving actor, in the same transaction as the status change. A failed audit
+insert MUST fail the approval (INV-SEC-010); the audit write MUST NOT be
+fire-and-forget or error-swallowing, because an approved register is the
+official record.
 
 **Falsified by:** an approving PATCH that returns success with no `audit_logs`
-row for the register, or that issues the audit write without awaiting it.
+row for the register, that issues the audit write without awaiting it, or that
+commits the approval when the audit insert fails.
 
 **Why:** an approved register is immutable official record; without a durable
 audit row its approval cannot be attributed or reviewed.

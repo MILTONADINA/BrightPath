@@ -2313,6 +2313,18 @@ another module is not covered until its spec is added to this list.
 
 **Enforced by:** `backend/src/attendance/attendance-teacher-dashboard-scope.spec.ts`
 
+### INV-TENANCY-023 — A write that re-targets an existing row by a composite key MUST predicate every key component
+
+**Applies to:** backend (any write path that locates a stored row by a composite or natural key before it updates, restores or overwrites that row, for example the grades single-record upsert lookup)
+
+**Normative:** A write that looks up an existing row to update, restore or overwrite MUST predicate the tenant and every field of the key that identifies the row, including subject and term where the key includes them, not a subset of them. A row that matches only part of the key is a different record: the write MUST treat it as absent and create or refuse, never mutate it. The lookup MUST run in the same transaction as the write. Predicating the full key MUST NOT deny a caller who was legitimately writing that same key before.
+
+**Falsified by:** a single-record upsert whose existing lookup matches student, assessment and tenant but not subject or term, so a write for subject B overwrites the subject-A grade for the same assessment; a restore that resolves a tombstone belonging to a different key.
+
+**Why:** the grades single-record upsert looked up the existing grade by student and assessment only. A write for a second subject in the same assessment silently changed the first subject's recorded mark, which is a cross-subject write on an official record.
+
+**Enforced by:** `backend/src/grades/grade-upsert-one.helper.spec.ts`.
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability
@@ -12172,6 +12184,18 @@ approval for marks no verifier had approved.
 verified tombstone with changed marks and asserts the stamp is cleared, and
 `backend/src/grades/grades-verified-lock.helper.spec.ts`, which asserts a live
 verified grade in the batch is refused before any write.
+
+### INV-DATA-007 — A re-save of a stored grade MUST recompute its letter and MUST NOT carry a verifier stamp across a tombstone restore
+
+**Applies to:** backend, the single-record grade upsert (`grade-upsert-one.helper.ts`, `upsertOneGrade`). The PATCH path, the create-or-restore path and the bulk upsert path are not governed by this clause until their own enforcement is recorded here.
+
+**Normative:** A write that re-saves an existing grade with new marks MUST store the letter grade the caller supplied, or otherwise the letter the tenant scale gives those marks, and MUST NOT keep the letter stored before. Points MUST be stored as supplied, or null when not supplied, exactly as the create path stores them; a re-save MUST NOT keep an earlier points value the caller did not send. A write that restores a soft-deleted grade MUST clear the verifier stamp on the tombstone (`verified_by`, `verified_at`), because a restored grade is a new, unverified record.
+
+**Falsified by:** a single-record re-save that changes marks while the stored letter grade keeps its old value, or while the points keep a value the caller did not send; a restore of a verified tombstone that returns with changed marks and the original verifier stamp.
+
+**Why:** a re-saved grade kept a stale letter and points, and a restored tombstone kept its verifier attribution after its marks changed. Both are official-record integrity failures.
+
+**Enforced by:** `backend/src/grades/grade-upsert-one.helper.spec.ts`.
 
 ### INV-SEC-058 — A forced-password-change acknowledgement MUST write the credential only while a change is pending
 

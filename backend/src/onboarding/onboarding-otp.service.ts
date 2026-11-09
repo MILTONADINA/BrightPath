@@ -7,6 +7,8 @@ import {
   type OnboardingOtpActor,
   resolveOnboardingOtpOwnership,
 } from './onboarding-otp-ownership.helper';
+import { hashOnboardingOtpCode } from './onboarding-otp-code.helper';
+import { consumeOnboardingOtpChallenge } from './onboarding-otp-consume.helper';
 
 /**
  * OnboardingOtpService — OTP + state methods split from OnboardingService.
@@ -83,7 +85,7 @@ export class OnboardingOtpService {
       const dbCode = await this.prisma.verification_codes.create({
         data: {
           identifier: ownership.storageIdentifier,
-          code,
+          code: hashOnboardingOtpCode(code),
           expires_at: expiresAt,
         },
       });
@@ -137,11 +139,12 @@ export class OnboardingOtpService {
     });
 
     if (!record) return { success: false, error: 'Invalid verification ID' };
+    const digest = hashOnboardingOtpCode(code);
     // Idempotent re-verify must STILL require the correct code — a blanket
     // success on any verified row let anyone holding the verificationId "verify"
     // with an arbitrary code (OTP replay). Mirror AuthVerificationService.verify.
     if (record.verified)
-      return record.code === code
+      return record.code === digest
         ? { success: true }
         : { success: false, error: 'Invalid code' };
     if (record.expires_at < new Date())
@@ -158,14 +161,11 @@ export class OnboardingOtpService {
         error: 'Too many attempts. Please request a new code.',
       };
     }
-    if (record.code !== code) return { success: false, error: 'Invalid code' };
+    if (record.code !== digest)
+      return { success: false, error: 'Invalid code' };
 
-    await this.prisma.verification_codes.update({
-      where: { id: verificationId },
-      data: { verified: true },
-    });
-
-    return { success: true };
+    // INV-CONC-023: the consume predicate rechecks unused and unexpired state.
+    return consumeOnboardingOtpChallenge(this.prisma, verificationId);
   }
 
   async getIncompleteState(userId: string) {

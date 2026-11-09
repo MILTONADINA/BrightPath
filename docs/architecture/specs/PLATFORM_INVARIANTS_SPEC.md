@@ -2356,6 +2356,27 @@ another module is not covered until its spec is added to this list.
 
 **Enforced by:** `backend/src/grades/grade-upsert-one.helper.spec.ts`.
 
+### INV-TENANCY-022 — An accepted invitation MUST NOT overwrite an account's established identity fields
+
+**Applies to:** backend (invitation acceptance onto an existing profile)
+
+**Normative:** An accepted invitation MAY fill an empty tenant, organization,
+name or email field on the redeeming account's existing profile. It MUST NOT
+replace a non-empty value of those fields with invitation data. A profile write
+on acceptance MUST carry the tenant predicate, so a profile that belongs to
+another tenant is refused rather than re-homed.
+
+**Falsified by:** an acceptance update that sets `full_name` or
+`organization_id` on a same-tenant profile that already holds them; an
+acceptance that moves an existing profile to the invitation's school.
+
+**Why:** An invitation token is a credential for a role grant, not authority to
+rewrite the identity record the account already has. A redeemed invitation that
+renamed the account or re-homed it to another school altered official identity
+data the account owner never authored.
+
+**Enforced by:** `backend/src/onboarding/onboarding-invitation-acceptance-integrity.spec.ts`
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability
@@ -4468,7 +4489,9 @@ exercised by
 `backend/src/finance/subscription-stripe-payment.service.spec.ts`, and
 `backend/src/finance/subscription-mpesa-payment.service.spec.ts`. Cross-surface
 marker/effect ordering otherwise remains `UNENFORCED` and is swept by the audit
-loop.
+loop. The onboarding invitation acceptance audit is written inside the grant
+transaction and its failure is refused, as exercised by
+`backend/src/onboarding/onboarding-invitation-acceptance-integrity.spec.ts`.
 
 ### INV-CONC-003 — supabase-js resolves with an error; it never throws
 
@@ -4996,6 +5019,8 @@ made a genuine verification indistinguishable from rejection.
 **Enforced by:** behavioral and mutation coverage in
 `supabase/functions/verify-email-otp/verification-receipt_test.ts` and wiring
 coverage in `supabase/functions/_shared/otp-atomic-rate-limit-wiring_test.ts`.
+The backend onboarding OTP consume predicate (unused and unexpired recheck at the
+write) is exercised by `backend/src/onboarding/onboarding-otp-consume-storage.spec.ts`.
 
 ### INV-CONC-024 — Account provisioning MUST preserve durable step certainty
 
@@ -7613,6 +7638,27 @@ queue capture carries the exception type only) and the Semgrep rules
 `brightpath-no-flutter-telemetry-leak-options` and
 `brightpath-no-raw-sentry-navigator-observer` (fixtures and mutation proofs in
 `scripts/test_brightpath_semgrep_rules.py`).
+
+
+### INV-SEC-062 — An onboarding one-time code MUST be persisted only as a keyed digest
+
+**Applies to:** backend (onboarding OTP challenges in `verification_codes`)
+
+**Normative:** A one-time code issued by the onboarding OTP flow MUST be stored
+only as a keyed digest under the server-held key. The raw code MUST exist only
+in the delivered message, and verification MUST compare digests. A digest that
+is unkeyed, or that is replaced by the code itself, MUST NOT be stored.
+
+**Falsified by:** a `verification_codes` write from the onboarding OTP path whose
+`code` column holds the emailed six-digit value; a verify path that compares a
+submitted code with a stored plaintext value.
+
+**Why:** A six-digit code has a 10^6 search space. A plaintext row in a database
+read gives the reader a live code for the whole expiry window. An unkeyed hash
+is reversed in one pass, so the key is what keeps a read-only leak from being
+directly usable.
+
+**Enforced by:** `backend/src/onboarding/onboarding-otp-consume-storage.spec.ts` and `backend/src/onboarding/onboarding-otp.service.spec.ts`
 
 
 ## INV-VERIFY — the integrity of the checks themselves

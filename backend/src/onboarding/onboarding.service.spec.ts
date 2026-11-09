@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { OnboardingService } from './onboarding.service';
 import { OnboardingOtpService } from './onboarding-otp.service';
+import { hashOnboardingOtpCode } from './onboarding-otp-code.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { RateLimitService } from '../cache/rate-limit.service';
@@ -432,7 +433,7 @@ describe('OnboardingService', () => {
       mockPrismaService.verification_codes.findFirst.mockResolvedValue({
         id: 'code-1',
         identifier: 'user@school.edu',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         verified: false,
         expires_at: futureDate,
       });
@@ -470,7 +471,7 @@ describe('OnboardingService', () => {
       mockPrismaService.verification_codes.findFirst.mockResolvedValue({
         id: 'code-1',
         identifier: 'user@school.edu',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         verified: false,
         expires_at: pastDate,
       });
@@ -491,7 +492,7 @@ describe('OnboardingService', () => {
       mockPrismaService.verification_codes.findFirst.mockResolvedValue({
         id: 'code-1',
         identifier: 'user@school.edu',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         verified: false,
         expires_at: futureDate,
       });
@@ -511,7 +512,7 @@ describe('OnboardingService', () => {
       mockPrismaService.verification_codes.findFirst.mockResolvedValue({
         id: 'code-1',
         identifier: 'user@school.edu',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         verified: true,
         expires_at: new Date(),
       });

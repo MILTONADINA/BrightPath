@@ -3,6 +3,7 @@ import { OnboardingController } from './onboarding.controller';
 import { OnboardingInvitationsController } from './onboarding-invitations.controller';
 import { OnboardingService } from './onboarding.service';
 import { OnboardingInvitationAcceptanceService } from './onboarding-invitation-acceptance.service';
+import { INVITATION_ACCEPT_FAILED } from './onboarding-invitation-acceptance-failure.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -254,7 +255,7 @@ describe('OnboardingController', () => {
       });
     });
 
-    it('should swallow audit log creation errors (non-blocking)', async () => {
+    it('does not acknowledge success when the acceptance audit write fails (INV-CONC-002)', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
         id: 'inv-1',
         tenant_id: 't1',
@@ -267,7 +268,7 @@ describe('OnboardingController', () => {
         expires_at: new Date(Date.now() + 86400000),
       });
       mockPrisma.user_roles.create.mockResolvedValue({});
-      // Force audit_logs.create to reject — the .catch() should swallow it
+      // The audit row is part of the grant: its failure rolls back and is refused.
       mockPrisma.audit_logs.create.mockRejectedValueOnce(
         new Error('audit log db down'),
       );
@@ -275,10 +276,10 @@ describe('OnboardingController', () => {
       const result = await controller.acceptInvitation(user, {
         invitationToken: 'tok',
       } as any);
-      // Despite audit log failure, invitation acceptance should still return success
-      expect(result).toEqual({ success: true });
-      // Allow microtask queue to flush the catch handler
-      await new Promise((resolve) => setImmediate(resolve));
+      expect(result).toEqual({
+        success: false,
+        error: INVITATION_ACCEPT_FAILED,
+      });
     });
   });
 

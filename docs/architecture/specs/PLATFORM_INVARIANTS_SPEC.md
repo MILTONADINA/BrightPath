@@ -1632,7 +1632,8 @@ a backstop here; there is nothing beneath the query.
 `PARTIALLY ENFORCED` — `.claude/semgrep/brightpath-invariants.yml` via gate
 `[8]` detects narrow controller and service ID-lookup canaries, but does not
 prove that every Prisma operation on every tenant-scoped model carries
-`tenant_id`.
+`tenant_id`. The soft-delete write carries the tenant and live-row predicates
+and is covered by `backend/src/students/student-soft-delete.helper.spec.ts`.
 
 ### INV-TENANCY-002 — Organization scope is not tenant scope
 
@@ -1686,7 +1687,7 @@ role replacement are school-scoped and covered by
 placement (PATCH `/students/:id/class` and the initial enrolment on POST
 `/students`) refuses a student outside the caller's schools and a class or
 section outside the student's school in
-`backend/src/students/student-school-placement.spec.ts`. Repository-wide
+`backend/src/students/student-school-placement.spec.ts`. Student create and legacy import take the school from the authorizing role row and refuse a profile outside the caller's schools or without a student row (INV-TENANCY-024) in `backend/src/students/students-school-import.spec.ts`. Repository-wide
 coverage remains detection-only.
 
 ### INV-TENANCY-003 — A school-scoped label MUST be a school-scoped figure
@@ -2228,7 +2229,7 @@ the only boundary (INV-TENANCY-001/002). Reads that already compared the school
 after the fetch answered `403` for a sibling school, which confirms the record
 exists.
 
-**Enforced by:** gate `[28]` (the canonical backend verification receipt, whose
+**Enforced by:** `backend/src/students/students-profile-access.spec.ts` (an unlinked child answers the by-profile read exactly like a missing one, and a linked parent still reads the record); gate `[28]` (the canonical backend verification receipt, whose
 backend jest run collects every spec named here) and gate `[6]` (backend
 compile) hold the swept set below; no gate detects an unswept school-owned read
 (see the coverage limit at the end of this list). The in-memory-WHERE evaluators in
@@ -2308,6 +2309,18 @@ another module is not covered until its spec is added to this list.
 **Why:** C12. The privileged branch of `assertAttendanceTeacherScope` returned before any school check, and `computeAttendanceTeacherStats` counted every register of the tenant. A school-A principal therefore read a school-B teacher's session and attendance-rate figures.
 
 **Enforced by:** `backend/src/attendance/attendance-teacher-dashboard-scope.spec.ts`
+
+### INV-TENANCY-024 — A student record MUST bind only to a profile holding the student role in its school
+
+**Applies to:** backend (every write that sets `students.profile_id`: student create, the legacy CSV import, and any future linker)
+
+**Normative:** A write that links a student record to a profile MUST prove from the database that the profile holds a `student` role row for the record's school, or a tenant-wide `student` row. The profile MUST also lie inside the school scope of the caller's authorizing role rows. A profile whose role rows are staff or guardian only MUST NOT be linked, and a profile outside the caller's schools MUST answer like a missing profile.
+
+**Falsified by:** a student row whose `profile_id` points at a profile with no student role row, such as a guardian or a staff account imported as a learner.
+
+**Why:** `ParentChildGuard` and `isStudentSelf` treat `students.profile_id == auth user` as self access. A non-student profile linked to a student record therefore reads that child's record as its own.
+
+**Enforced by:** `backend/src/students/students-school-import.spec.ts` (a legacy import refuses a sibling-school profile and a profile without a student row in its school, and still imports an in-scope student profile)
 
 ## INV-AUTHZ — who may do what
 

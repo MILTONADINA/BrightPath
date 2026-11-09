@@ -6,9 +6,10 @@ import { StudentsEnrollOpsService } from './students-enroll-ops.service';
 import { StudentsMutationsService } from './students-mutations.service';
 
 /**
- * Convergence repro, module students (cycles 1-2). Prisma fakes filter the
- * real `where` clause, so a missing predicate shows up as a write that
- * succeeds, not as a call-shape assertion.
+ * Regression, module students: school and role scope on student writes
+ * (INV-TENANCY-002 / INV-TENANCY-024). Prisma fakes filter the real `where`
+ * clause, so a missing predicate shows up as a write that succeeds, not as a
+ * call-shape assertion.
  */
 
 jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
@@ -126,12 +127,19 @@ describe('students repro: school and role scope on student writes (INV-TENANCY-0
     }
 
     it('refuses a profile that belongs to a sibling school, as it would a missing one', async () => {
+      // prof-b holds a student row in school B, so only the school scope refuses it.
       const { service, mutations } = build('prof-b', SCHOOL_B, [
         {
           user_id: 'admin-a',
           tenant_id: T,
           organization_id: SCHOOL_A,
           role: 'admin',
+        },
+        {
+          user_id: 'prof-b',
+          tenant_id: T,
+          organization_id: SCHOOL_B,
+          role: 'student',
         },
       ]);
       await expect(
@@ -159,6 +167,35 @@ describe('students repro: school and role scope on student writes (INV-TENANCY-0
         service.importRecord(importDto('prof-p'), 'admin-a'),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mutations.create).not.toHaveBeenCalled();
+    });
+
+    // Positive control: a scope tightening must not refuse a legitimate import.
+    it('still imports a student profile of the caller school (positive control)', async () => {
+      const { service, mutations } = build('prof-s', SCHOOL_A, [
+        {
+          user_id: 'admin-a',
+          tenant_id: T,
+          organization_id: SCHOOL_A,
+          role: 'admin',
+        },
+        {
+          user_id: 'prof-s',
+          tenant_id: T,
+          organization_id: SCHOOL_A,
+          role: 'student',
+        },
+      ]);
+      await expect(
+        service.importRecord(importDto('prof-s'), 'admin-a'),
+      ).resolves.toEqual({ id: 'new-student' });
+      expect(mutations.create).toHaveBeenCalledWith(
+        expect.anything(),
+        'admin-a',
+        expect.objectContaining({
+          profileId: 'prof-s',
+          organizationId: SCHOOL_A,
+        }),
+      );
     });
   });
 
@@ -213,6 +250,57 @@ describe('students repro: school and role scope on student writes (INV-TENANCY-0
       // INV-TENANCY-002: the org must come from the role row that authorized
       // the route (school A). The fixture's profile home school is B.
       expect(created.organization_id).toBe(SCHOOL_A);
+    });
+
+    // Positive control: a tenant-wide admin keeps the profile's school.
+    it('keeps the profile school for a tenant-wide admin (positive control)', async () => {
+      const { db, delegates } = fakeDb({
+        profiles: [{ id: 'admin-a', tenant_id: T, organization_id: SCHOOL_B }],
+        user_roles: [
+          {
+            user_id: 'admin-a',
+            tenant_id: T,
+            organization_id: null,
+            role: 'admin',
+          },
+        ],
+        organizations: [
+          { id: SCHOOL_A, tenant_id: T },
+          { id: SCHOOL_B, tenant_id: T },
+        ],
+        tenants: [{ id: T, timezone: 'Africa/Nairobi' }],
+        students: [],
+      });
+      const helpers = {
+        attachGuardian: jest.fn(),
+        attachMedicalRecord: jest.fn(),
+        attachEnrollment: jest.fn(),
+      };
+      const consent = {
+        getPolicy: jest.fn(async () => ({ enabled: false })),
+        enforceAtCreation: jest.fn(() => ({ age: 14, isMinor: false })),
+        recordConsent: jest.fn(),
+      };
+      const audit = { log: jest.fn() };
+      const service = new StudentsMutationsService(
+        db as never as PrismaService,
+        audit as never,
+        helpers as never,
+        consent as never,
+      );
+      const dto: CreateStudentDto = {
+        first_name: 'Asha',
+        last_name: 'Mwangi',
+        admission_number: 'ADM-201',
+        date_of_birth: '2012-03-04',
+        gender: 'female',
+        enrollment_date: '2026-08-17',
+      };
+
+      await service.create(dto, 'admin-a');
+
+      const created = delegates.students.create.mock.calls[0][0].data as Row;
+      expect(created.organization_id).toBe(SCHOOL_B);
     });
   });
 });

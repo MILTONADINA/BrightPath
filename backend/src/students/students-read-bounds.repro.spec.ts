@@ -153,28 +153,4 @@ describe('students repro: capped and private reads (INV-TRUTH-004 / TENANCY-013 
     expect(result).not.toBeNull();
     expect(result).not.toHaveProperty('notes');
   });
-
-  it('a parent asking about an unlinked student gets the same answer as for a missing profile (INV-TENANCY-013)', async () => {
-    const db = fakeDb({
-      students: [
-        {
-          id: 'stu-x',
-          profile_id: 'prof-x',
-          tenant_id: T,
-          organization_id: SCHOOL_A,
-          deleted_at: null,
-        },
-      ],
-      guardians: [],
-      student_guardians: [],
-    });
-    const svc = new StudentsProfileService(db as never as PrismaService);
-    const caller = { userId: 'parent-u', roles: ['parent'] };
-    const missing = await svc.getByProfile('prof-none', T, caller);
-    const unlinked = await svc.getByProfile('prof-x', T, caller).then(
-      (v) => v,
-      (e: unknown) => e,
-    );
-    expect(unlinked).toEqual(missing);
-  });
 });

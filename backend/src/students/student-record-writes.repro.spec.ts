@@ -1,7 +1,6 @@
 import type { PrismaService } from '../prisma/prisma.service';
 import type { UpdateStudentDto } from './dto/update-student.dto';
 import { resolveStudentCreationCalendarDates } from './student-creation-calendar-date.helper';
-import { softDeleteStudentCascade } from './student-soft-delete.helper';
 import { updateActiveStudentAtomically } from './student-atomic-update.helper';
 import { StudentsCoreService } from './students-core.service';
 
@@ -135,21 +134,6 @@ describe('students repro: write paths keep creation invariants (INV-TIME-001 / T
         scopeA,
       ),
     ).rejects.toThrow();
-  });
-
-  it('soft-delete for a tenant that does not own the student leaves the row live (INV-TENANCY-001)', async () => {
-    const tables = baseTables();
-    const db = fakeDb(tables);
-    const result = await softDeleteStudentCascade(
-      db as never as PrismaService,
-      'stu-a',
-      'tenant-other',
-    ).then(
-      () => 'resolved',
-      () => 'rejected',
-    );
-    expect(result).toBe('rejected');
-    expect(tables.students[0].deleted_at).toBeNull();
   });
 
   it('PATCH writes an audit row for the official record (INV-VERIFY-068 unaudited mutation)', async () => {

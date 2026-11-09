@@ -20,7 +20,6 @@ import {
 import { toCursorPage } from '../common/keyset-pagination.helper';
 import {
   cappedListWindow,
-  emptyCappedPage,
   type CappedListPage,
   type CappedListResult,
 } from './grades-capped-list.helper';

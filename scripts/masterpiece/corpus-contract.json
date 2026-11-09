@@ -341,6 +341,12 @@
     "INV-CONC-040": [
       "c3"
     ],
+    "INV-CONC-042": [
+      "c3"
+    ],
+    "INV-CONC-043": [
+      "c3"
+    ],
     "INV-CONTRACT-001": [
       "c7"
     ],
@@ -435,6 +441,9 @@
       "c7"
     ],
     "INV-CONTRACT-038": [
+      "c7"
+    ],
+    "INV-CONTRACT-043": [
       "c7"
     ],
     "INV-DATA-001": [
@@ -644,7 +653,19 @@
     "INV-SEC-058": [
       "c2"
     ],
+    "INV-SEC-059": [
+      "c2"
+    ],
+    "INV-SEC-060": [
+      "c2"
+    ],
     "INV-SEC-061": [
+      "c2"
+    ],
+    "INV-SEC-062": [
+      "c2"
+    ],
+    "INV-SEC-063": [
       "c2"
     ],
     "INV-STORAGE-001": [
@@ -734,6 +755,9 @@
     "INV-TENANCY-021": [
       "c2"
     ],
+    "INV-TENANCY-022": [
+      "c2"
+    ],
     "INV-TENANCY-023": [
       "c2"
     ],
@@ -759,6 +783,9 @@
       "c6"
     ],
     "INV-TIME-007": [
+      "c6"
+    ],
+    "INV-TIME-008": [
       "c6"
     ],
     "INV-TRUTH-001": [
@@ -846,6 +873,24 @@
       "c9"
     ],
     "INV-TRUTH-033": [
+      "c9"
+    ],
+    "INV-TRUTH-034": [
+      "c9"
+    ],
+    "INV-TRUTH-035": [
+      "c9"
+    ],
+    "INV-TRUTH-036": [
+      "c9"
+    ],
+    "INV-TRUTH-037": [
+      "c9"
+    ],
+    "INV-TRUTH-038": [
+      "c9"
+    ],
+    "INV-TRUTH-040": [
       "c9"
     ],
     "INV-VERIFY-001": [
@@ -1095,7 +1140,7 @@
       "c9"
     ]
   },
-  "contract_id": "741ec0539daa3bc21e19a6c7507b95c1f00479181b5be574aed12a3e0da7b161",
+  "contract_id": "61a7905c63593567808bc5506e3add5171e20a5c2c1c5034798533a76e0bc447",
   "historical_entries": [
     {
       "authoritative_successors": [
@@ -1430,25 +1475,25 @@
       "historical-control": 9,
       "mechanically-derived": 6,
       "opaque": 43,
-      "semantic": 15498
+      "semantic": 15595
     },
-    "classified_sha256": "dbd3a22cf71452c4074727a89e245fdc662b6abab1ea26e6a36393bafbffa919",
-    "count": 15556,
+    "classified_sha256": "5f2ef270a5c244f7e36c7ebc05e8d01b45cf4c0a62fa687916b581e90e79f85f",
+    "count": 15653,
     "lens_counts": {
-      "c1": 1508,
-      "c2": 535,
+      "c1": 1521,
+      "c2": 540,
       "c3": 173,
       "c4": 462,
-      "c5": 5133,
-      "c6": 4031,
+      "c5": 5138,
+      "c6": 4105,
       "c7": 1799,
       "c8": 629,
       "c9": 1228
     },
-    "paths_sha256": "5c594f791600cead671f40c7b6ef1d663d06f4074db0d8463d93251fbf1c7ff7"
+    "paths_sha256": "2f62af8e401e44c1376b31e4daa4b8e59ec6a93362cd5fae16c75f50d206884f"
   },
   "specification": {
     "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-    "sha256": "eb695ae37d28583a15484590d82a8f1703eee7a2fcac107b6da7edcf9f73e127"
+    "sha256": "58a32b9e9b594b801d93b1158c190169efa3a4767c7a24b3dbfff9d72d9d6710"
   }
 }

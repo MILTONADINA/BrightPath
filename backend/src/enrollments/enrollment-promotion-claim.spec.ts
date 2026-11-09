@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { asPrisma, matches, type Row } from '../common/testing/in-memory-where';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
@@ -127,6 +128,7 @@ async function service(rows: Row[]) {
     providers: [
       EnrollmentsPromotionsService,
       { provide: PrismaService, useValue: asPrisma(h.prisma) },
+      { provide: AuditService, useValue: { logAwait: jest.fn() } },
     ],
   }).compile();
   return { ...h, svc: module.get(EnrollmentsPromotionsService) };

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { EnrollmentsController } from './enrollments.controller';
 import { EnrollmentsClassQueriesController } from './enrollments-class-queries.controller';
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
+import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
 import { EnrollmentsService } from './enrollments.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
@@ -18,6 +19,7 @@ import { PrismaService } from '../prisma/prisma.service';
     EnrollmentsController,
     EnrollmentsClassQueriesController,
     EnrollmentsBulkController,
+    EnrollmentsBatchWithdrawController,
     EnrollmentsMutationsController,
     StudentEnrollmentsCompatController,
   ],

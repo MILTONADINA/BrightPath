@@ -1,23 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  partitionPromotable,
-  markAllAlreadyPromoted,
-  markUnclaimed,
-} from './enrollment-promotion-partition';
+import { AuditService } from '../audit/audit.service';
 import { writePromotedEnrollments } from './enrollment-promotion-writer';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
-import {
-  assertPromotionChangesSection,
-  excludeTargetSectionEnrollments,
-} from './enrollment-promotion-target-guard';
+import { assertPromotionChangesSection } from './enrollment-promotion-target-guard';
 import { assertPromotionTargetInTenant } from './enrollment-promotion-fk-guard';
-import {
-  alreadyActiveResults,
-  partitionAlreadyActiveInYear,
-} from './enrollment-active-year-guard';
+import { partitionAlreadyActiveInYear } from './enrollment-active-year-guard';
 import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
+import { batchPromoteEnrollments } from './enrollment-batch-promote.helper';
 
 // Promotion flows extracted from EnrollmentsMutationsService for Q-10.
 // Single-class and batch promotion both move enrollments from one class
@@ -26,7 +17,10 @@ import { runEnrollmentSerializableTransaction } from './enrollment-serializable-
 
 @Injectable()
 export class EnrollmentsPromotionsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
+  ) {}
 
   async promote(
     tenantId: string,
@@ -34,6 +28,7 @@ export class EnrollmentsPromotionsService {
     toClassSectionId: string,
     toGradeLevelId: string,
     academicYearId: string,
+    actorId?: string | null,
   ) {
     assertPromotionChangesSection(fromClassSectionId, toClassSectionId);
     await assertPromotionTargetInTenant(
@@ -102,6 +97,8 @@ export class EnrollmentsPromotionsService {
         claimed,
         { toClassSectionId, toGradeLevelId, academicYearId },
         enrollmentDate,
+        this.auditService,
+        actorId ?? null,
       );
       const promoted = results.filter((r) => r.success).length;
       return { promoted, failed: enrollments.length - promoted };
@@ -114,86 +111,17 @@ export class EnrollmentsPromotionsService {
     toClassSectionId: string,
     toGradeLevelId: string,
     academicYearId: string,
+    actorId?: string | null,
   ) {
-    if (enrollmentIds.length === 0) return [];
-    await assertPromotionTargetInTenant(
+    return batchPromoteEnrollments(
       this.prisma,
+      this.auditService,
       tenantId,
+      enrollmentIds,
       toClassSectionId,
       toGradeLevelId,
       academicYearId,
+      actorId ?? null,
     );
-    // Tenant-local @db.Date, resolved once before the tx (see promote()).
-    const enrollmentDate = new Date(
-      await resolveTenantLocalDate(this.prisma, tenantId),
-    );
-    return runEnrollmentSerializableTransaction(this.prisma, async (tx) => {
-      const existingEnrollments = await tx.student_enrollments.findMany({
-        // prisma-scan-allow-unbounded: bounded by the caller-supplied id list;
-        // batch promotion must process EVERY requested id (no silent cap — see
-        // enrollments.service.spec "without a take cap").
-        where: {
-          deleted_at: null,
-          id: { in: enrollmentIds },
-          tenant_id: tenantId,
-        },
-      });
-      // not-found + not-enrolled rows seed the envelope; only eligible written.
-      const { eligible, results } = partitionPromotable(
-        enrollmentIds,
-        existingEnrollments,
-      );
-      const validEnrollments = excludeTargetSectionEnrollments(
-        eligible,
-        toClassSectionId,
-        results,
-      );
-      if (validEnrollments.length === 0) return results;
-      // INV-CONC-017: refuse already-active students BEFORE the claim, so their
-      // source row is never completed without a promoted_to link.
-      const { free, blocked } = await partitionAlreadyActiveInYear(
-        tx,
-        tenantId,
-        { academicYearId, toClassSectionId },
-        validEnrollments,
-      );
-      results.push(...alreadyActiveResults(blocked));
-      if (free.length === 0) return results;
-      const validIds = free.map((e) => e.id);
-      // TOCTOU: claim the source rows atomically FIRST (enrolled→completed only
-      // while still 'enrolled'). A concurrent / replayed batchPromote that
-      // already completed them returns zero rows, so we bail before createMany
-      // instead of inserting duplicate target enrollments. Mirrors promote().
-      // Returning exact rows also prevents a partial claim from promoting an id
-      // that a concurrent complete/transfer workflow transitioned first.
-      const claimed = await tx.student_enrollments.updateManyAndReturn({
-        where: {
-          id: { in: validIds },
-          tenant_id: tenantId,
-          deleted_at: null,
-          status: { in: ENROLLED_STATUSES },
-        },
-        data: { status: 'completed', completion_date: enrollmentDate },
-        select: { id: true, student_id: true, tenant_id: true },
-      });
-      if (claimed.length === 0) {
-        results.push(...markAllAlreadyPromoted(free));
-        return results;
-      }
-      // Claim won (>=1 row): create the target rows for the claimed subset,
-      // dedupe partial-overlap students, wire back-links, emit per-item results.
-      const claimedIds = new Set(claimed.map((e) => e.id));
-      results.push(...markUnclaimed(free, claimedIds));
-      results.push(
-        ...(await writePromotedEnrollments(
-          tx,
-          tenantId,
-          claimed,
-          { toClassSectionId, toGradeLevelId, academicYearId },
-          enrollmentDate,
-        )),
-      );
-      return results;
-    });
   }
 }

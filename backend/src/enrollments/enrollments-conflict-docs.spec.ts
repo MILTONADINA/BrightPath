@@ -1,4 +1,5 @@
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
+import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
 import { EnrollmentsClassQueriesController } from './enrollments-class-queries.controller';
 import { EnrollmentsController } from './enrollments.controller';
@@ -40,7 +41,7 @@ describe('conflict-throwing mutations publish 409', () => {
     [EnrollmentsBulkController, 'bulkEnrollStudents'],
     [EnrollmentsBulkController, 'promote'],
     [EnrollmentsBulkController, 'batchPromote'],
-    [EnrollmentsBulkController, 'batchWithdraw'],
+    [EnrollmentsBatchWithdrawController, 'batchWithdraw'],
   ] as const)('%p.%s', (controller, method) => {
     expect(Object.keys(responses(controller, method))).toContain('409');
   });

@@ -5,6 +5,7 @@ import {
   ROUTE_ARGS_METADATA,
 } from '@nestjs/common/constants';
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
+import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsClassQueriesController } from './enrollments-class-queries.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
 import { EnrollmentsController } from './enrollments.controller';
@@ -20,13 +21,12 @@ interface IdentityCase {
 const CASES: IdentityCase[] = [
   {
     controller: EnrollmentsBulkController,
-    tenant: [
-      'bulkEnroll',
-      'bulkEnrollStudents',
-      'promote',
-      'batchPromote',
-      'batchWithdraw',
-    ],
+    tenant: ['bulkEnroll', 'bulkEnrollStudents', 'promote', 'batchPromote'],
+    actor: [],
+  },
+  {
+    controller: EnrollmentsBatchWithdrawController,
+    tenant: ['batchWithdraw'],
     actor: [],
   },
   {

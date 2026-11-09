@@ -1632,6 +1632,7 @@ fire-and-forget logger on a separate connection, so a committed money change
 could persist with no audit row and an audit failure was silently dropped.
 
 **Enforced by:** `backend/src/finance/refund-process-audit-transaction.spec.ts`,
+`backend/src/finance/refund-create.audit-transaction.spec.ts`,
 `backend/src/finance/finance-invoice-actions.service.spec.ts`,
 `backend/src/finance/payments-write.service.spec.ts`,
 `backend/src/finance/payment-reversal.service.spec.ts`,
@@ -3192,6 +3193,7 @@ of terminal rows, leaving every pre-approval shortcut open at the backend.
 approval workflows in `backend/src/assessments/assessment-status-graph.spec.ts`,
 `backend/src/assessments/assessment-status-guard.spec.ts`,
 `backend/src/assessments/assessment-status-atomicity.spec.ts`,
+`backend/src/assessments/assessment-status-cas-null.spec.ts`,
 `backend/src/assessments/assessment-delete-status.spec.ts` and
 `backend/src/grades/grades.service.spec.ts` (generic status flip),
 `backend/src/grades/grades-assessments-workflow.null-status.spec.ts` (NULL-status
@@ -11597,8 +11599,9 @@ or official-record finding rated below high. The category-to-family derivation h
 no mechanical check and is not counted. Behavioral regression specs for the
 official-record enrolment audits and the DELETE status predicate (completed,
 withdrawn and transferred history is never soft-deleted):
-`backend/src/enrollments/enrollment-create-audit.spec.ts` and
-`backend/src/enrollments/enrollment-mutations-history.spec.ts`.
+`backend/src/enrollments/enrollment-create-audit.spec.ts`,
+`backend/src/enrollments/enrollment-mutations-history.spec.ts` and
+`backend/src/enrollments/enrollment-official-record-audit.spec.ts`.
 
 ### INV-VERIFY-069 — Full detection cycles MUST be capped, with residuals reported and not gated
 

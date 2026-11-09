@@ -2434,6 +2434,8 @@
 "backend/src/academic/courses.service.ts",
 "backend/src/academic/dto/academic-timetable-init.dto.ts",
 "backend/src/academic/dto/academic.dto.ts",
+"backend/src/academic/dto/course-material-class-query.dto.ts",
+"backend/src/academic/dto/course-material-page-response.dto.ts",
 "backend/src/academic/dto/course-material.dto.ts",
 "backend/src/academic/dto/create-academic-year-compat.dto.ts",
 "backend/src/academic/dto/create-enrollment.dto.ts",

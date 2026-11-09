@@ -1688,6 +1688,10 @@ placement (PATCH `/students/:id/class` and the initial enrolment on POST
 `/students`) refuses a student outside the caller's schools and a class or
 section outside the student's school in
 `backend/src/students/student-school-placement.spec.ts`. Student create and legacy import take the school from the authorizing role row and refuse a profile outside the caller's schools or without a student row (INV-TENANCY-024) in `backend/src/students/students-school-import.spec.ts`. Repository-wide
+
+`backend/src/students/student-school-placement.spec.ts`. The user role listing
+drops tenant-wide (NULL-school) rows for a school-scoped administrator in
+`backend/src/users/users-consent-and-scope-convergence.spec.ts`. Repository-wide
 coverage remains detection-only.
 
 ### INV-TENANCY-003 — A school-scoped label MUST be a school-scoped figure
@@ -4353,6 +4357,10 @@ proves a late multi-invoice conflict rolls the enclosing transaction back. A
 communication-recipient attachment is serialized against send/delete by a
 tenant- and sender-scoped parent-row lock, with an interleaving proof in
 `backend/src/communication/communication-recipient-attach.helper.spec.ts`.
+Profile consent and notification-preference consent writes merge `profiles.consents`
+in one jsonb statement (`backend/src/users/users-consent-merge.helper.ts`); two
+concurrent writes keeping both keys are covered by
+`backend/src/users/users-consent-and-scope-convergence.spec.ts`.
 The provider-neutral subscription reservation uses the same tenant finance
 advisory lock and invoice row lock for Stripe and M-Pesa, with behavioral proof
 in `backend/src/finance/subscription-collection-reservation.helper.spec.ts`.
@@ -12126,7 +12134,9 @@ relevant records.
 
 **Enforced by:** `backend/src/users/users-profile-consents.spec.ts`, which seeds a
 stored consent object with keys the write does not supply and asserts they survive
-`UsersProfileService.updateProfileConsents`.
+`UsersProfileService.updateProfileConsents`; and
+`backend/src/users/users-consent-and-scope-convergence.spec.ts`, which asserts a
+recorded terms acceptance date is not replaced by a later consent write.
 
 ### INV-SEC-058 — A forced-password-change acknowledgement MUST write the credential only while a change is pending
 

@@ -1,5 +1,6 @@
 import { PrismaService } from '../prisma/prisma.service';
 import type { Prisma } from '@prisma/client';
+import { ForbiddenException } from '@nestjs/common';
 import type {
   ActorOrganizationScope,
   ActorRoleRow,
@@ -57,14 +58,9 @@ export async function enforceParentChildAccess(
   caller?: CallerContext,
 ): Promise<boolean> {
   if (!caller || !student) return true;
-  await validateParentChildAccess(
-    prisma,
-    caller.userId,
-    student.id,
-    caller.roles,
-    tenantId,
-  );
-  if (isLearnerOnly(caller.roles)) return true;
+  if (isLearnerOnly(caller.roles)) {
+    return learnerHoldsStudent(prisma, caller, student.id, tenantId);
+  }
   return studentReadRelationshipHolds(
     prisma,
     {
@@ -74,4 +70,30 @@ export async function enforceParentChildAccess(
     },
     student,
   );
+}
+
+/**
+ * INV-TENANCY-013: an unlinked child must answer exactly like a missing one.
+ * The caller maps false to the same null, so the learner is never told the
+ * record exists (no 403 naming the child).
+ */
+async function learnerHoldsStudent(
+  prisma: PrismaService,
+  caller: CallerContext,
+  studentId: string,
+  tenantId: string,
+): Promise<boolean> {
+  try {
+    await validateParentChildAccess(
+      prisma,
+      caller.userId,
+      studentId,
+      caller.roles,
+      tenantId,
+    );
+    return true;
+  } catch (error) {
+    if (error instanceof ForbiddenException) return false;
+    throw error;
+  }
 }

@@ -43,12 +43,12 @@ describe('GradesAcademicStandingController', () => {
 
   it('gpaRecords delegates with caller + studentId', async () => {
     await controller.gpaRecords('stu-1', req);
-    expect(service.gpaRecords).toHaveBeenCalledWith('user-1', 'stu-1');
+    expect(service.gpaRecords).toHaveBeenCalledWith('user-1', 'stu-1', false);
   });
 
   it('currentGpa delegates with caller + studentId', async () => {
     await controller.currentGpa('stu-1', req);
-    expect(service.currentGpa).toHaveBeenCalledWith('user-1', 'stu-1');
+    expect(service.currentGpa).toHaveBeenCalledWith('user-1', 'stu-1', false);
   });
 
   it('calculateGpa delegates with caller + studentId + dto', async () => {

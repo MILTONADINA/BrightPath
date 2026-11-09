@@ -5,6 +5,8 @@ import { PrismaService } from '../prisma/prisma.service';
 
 describe('UsersNotificationPreferencesService', () => {
   let service: UsersNotificationPreferencesService;
+  // Stored profiles.consents for the atomic merge model below.
+  let storedConsents: Record<string, unknown> = {};
 
   const mockPrisma = {
     notification_preferences: {
@@ -20,6 +22,26 @@ describe('UsersNotificationPreferencesService', () => {
       findFirst: jest.fn(),
       update: jest.fn(),
     },
+    // Atomic consent merge (users-consent-merge.helper.ts, INV-CONC-001):
+    // values = [patchJson, userId, tenantId|null]. Acceptance keys are kept.
+    $executeRaw: jest.fn(async (sql: { values: unknown[] }) => {
+      const [patchJson] = sql.values as [string];
+      const kept = Object.fromEntries(
+        Object.entries(storedConsents).filter(([k]) =>
+          [
+            'terms_accepted_at',
+            'privacy_accepted_at',
+            'data_processing_accepted_at',
+          ].includes(k),
+        ),
+      );
+      storedConsents = {
+        ...storedConsents,
+        ...(JSON.parse(patchJson) as Record<string, unknown>),
+        ...kept,
+      };
+      return 1;
+    }),
     // F-040: callback-form $transaction runs the body with the tx client
     // (here the same mock), so the two writes commit atomically.
     $transaction: jest.fn((cb: (tx: typeof mockPrisma) => unknown) =>
@@ -101,10 +123,7 @@ describe('UsersNotificationPreferencesService', () => {
   it('maps the student payload (*_enabled) and persists consent flags', async () => {
     mockPrisma.notification_preferences.findFirst.mockResolvedValue(null);
     mockPrisma.notification_preferences.create.mockResolvedValue({ id: 'p1' });
-    mockPrisma.profiles.findUnique.mockResolvedValue({
-      consents: { existing: true },
-    });
-    mockPrisma.profiles.update.mockResolvedValue({});
+    storedConsents = { existing: true };
 
     await service.upsert(
       'user-1',
@@ -117,9 +136,11 @@ describe('UsersNotificationPreferencesService', () => {
       'tenant-1',
     );
 
-    const consentArg = mockPrisma.profiles.update.mock.calls[0][0];
-    expect(consentArg.where).toEqual({ id: 'user-1', tenant_id: 'tenant-1' });
-    expect(consentArg.data.consents).toMatchObject({
+    const merge = mockPrisma.$executeRaw.mock.calls[0][0] as {
+      values: unknown[];
+    };
+    expect(merge.values.slice(1)).toEqual(['user-1', 'tenant-1', 'tenant-1']);
+    expect(storedConsents).toMatchObject({
       existing: true,
       photo_consent: true,
       data_sharing_consent: false,
@@ -131,6 +152,7 @@ describe('UsersNotificationPreferencesService', () => {
     mockPrisma.notification_preferences.findFirst.mockResolvedValue(null);
     mockPrisma.notification_preferences.create.mockResolvedValue({ id: 'p1' });
     await service.upsert('user-1', { email_enabled: true }, 'tenant-1');
+    expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
     expect(mockPrisma.profiles.update).not.toHaveBeenCalled();
   });
 

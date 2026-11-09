@@ -130,7 +130,7 @@ vi.mock('@/hooks/useAlumni', () => ({
 }));
 vi.mock('@/hooks/useProcurement', () => ({
   useProcurementStats: () => q({}),
-  useRequisitions: () => q([]),
+  useRequisitions: () => q({ data: [], meta: { total: 0, limit: 20, hasMore: false, nextCursor: null } }),
   usePurchaseOrders: () => q([{ id: 'po1', po_number: 'PO-1', status: 'pending', order_date: '2026-01-01', total_amount: 10, suppliers: { name: 'S' } }]),
   useSuppliers: () => q([]),
   useCreateRequisition: () => m(),

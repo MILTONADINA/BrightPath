@@ -18431,6 +18431,31 @@
             "required": false,
             "in": "query",
             "schema": {
+              "type": "string",
+              "enum": [
+                "sms",
+                "email",
+                "whatsapp"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous page",
+            "schema": {
               "type": "string"
             }
           }
@@ -18454,7 +18479,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "List message templates",
+        "summary": "List message templates (one bounded page)",
         "tags": [
           "Finance"
         ]
@@ -21557,6 +21582,18 @@
             "required": false,
             "in": "query",
             "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous page",
+            "schema": {
               "type": "string"
             }
           }
@@ -21580,7 +21617,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "List purchase requisitions",
+        "summary": "List purchase requisitions (one bounded page)",
         "tags": [
           "Finance"
         ]

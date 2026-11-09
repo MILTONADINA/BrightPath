@@ -76,7 +76,10 @@ describe('adjudication repro: message template list (finance-message-templates.s
   it('list page size is <= 100', async () => {
     const prisma: any = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
-      message_templates: { findMany: jest.fn().mockResolvedValue([]) },
+      message_templates: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
     };
     const svc = await build(FinanceMessageTemplatesService, prisma);
     await svc.list(U);
@@ -94,6 +97,7 @@ describe('adjudication repro: requisition list walks full set (procurement-list.
     const prisma: any = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       purchase_requisitions: {
+        count: jest.fn().mockResolvedValue(rows.length),
         findMany: jest.fn(async (args: any) => {
           const start = args.cursor
             ? rows.findIndex((r) => r.id === args.cursor.id) + 1
@@ -108,6 +112,6 @@ describe('adjudication repro: requisition list walks full set (procurement-list.
       tenantWide: true,
       organizationIds: [],
     });
-    expect(result.length).toBeLessThanOrEqual(5);
+    expect(result.data.length).toBeLessThanOrEqual(5);
   });
 });

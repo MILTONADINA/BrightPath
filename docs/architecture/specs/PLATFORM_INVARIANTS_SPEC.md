@@ -925,6 +925,47 @@ renamed or deleted. Wording outside the vocabulary passes this gate.
 
 **Enforced by:** `backend/src/attendance/attendance-teacher-dashboard-scope.spec.ts`
 
+### INV-TRUTH-036 — A mutation of an official record MUST write its audit row in the same transaction
+
+**Applies to:** backend (every create, update, status change and soft-delete of
+an official record, starting with the student master row)
+
+**Normative:** A mutation of an official record MUST write its audit row inside
+the same database transaction as the mutation. If the audit insert fails, the
+mutation MUST roll back; it MUST NOT commit without its audit row. The audit row
+MUST name the acting user and the tenant, and MUST describe the change by field
+names or status values, never by the personal values written.
+
+**Falsified by:** a PATCH, status change or DELETE of an official record that
+commits with no `audit_logs` row; an audit row written after the transaction
+commits; an audit row that copies a changed personal value.
+
+**Why:** INV-VERIFY-068 rates an unaudited mutation of an official record as high.
+An audit row written after the commit can be lost with the request, and one
+written outside the transaction can record a change that was rolled back.
+
+**Enforced by:** `backend/src/students/student-record-writes.spec.ts` (the PATCH,
+status change and DELETE of a student each write their audit row, and the PATCH
+audit names changed fields without the value written).
+
+### INV-TRUTH-037 — A placement MUST resolve only an active section, in a fixed order
+
+**Applies to:** backend (every placement of a learner into a class section)
+
+**Normative:** A placement of a learner into a class section MUST choose only an
+active section, and MUST order the candidate sections deterministically. A class
+with no active section MUST refuse the placement, not fall back to an inactive
+section.
+
+**Falsified by:** a placement section lookup with no active-status predicate, or
+with no ordering, so that the chosen section depends on row order.
+
+**Why:** the placement lookup had no active predicate and no ordering, so a
+learner could be placed into a section that is not open, and which section was
+chosen depended on storage order.
+
+**Enforced by:** `backend/src/students/student-school-placement-order.spec.ts`
+
 ---
 
 ## INV-MONEY — amounts, currencies, provider units
@@ -1469,11 +1510,15 @@ device's zone.
 working day in Nairobi; attendance marks were rejected as "future" and dropped
 rather than queued; a travelling teacher would overwrite the adjacent day.
 
-**Enforced by:** `UNENFORCED` — detection only. The tenant-day helpers
+**Enforced by:** `backend/src/students/child-consent-time.spec.ts` (minor age is
+the same in two zones, and the age uses UTC calendar days) and
+`backend/src/students/student-record-writes.spec.ts` (PATCH date_of_birth refuses
+a future day on the tenant calendar). The rest of the clause is `UNENFORCED` —
+detection only. The tenant-day helpers
 (`apps/portal/src/lib/date/tenant-day.ts`,
 `apps/flutter/lib/core/time/tenant_clock.dart`,
 `backend/src/common/tenant-timezone.util.ts`) exist to be used, but nothing
-forces their use.
+forces their use across surfaces.
 
 ### INV-TIME-002 — A date claim MUST be checked against the correct model
 
@@ -12182,6 +12227,28 @@ utilities.
 unset: no development write-back, dev role route 403, no echoed code, email
 non-delivery, release-restricted runtime; exact-match truth table);
 `backend/src/app-env-validation.spec.ts` (no `NODE_ENV` default).
+
+### INV-SEC-063 — Clinical free text on a learner intake path MUST go to the encrypted medical record
+
+**Applies to:** backend (every creation path that accepts medical or clinical
+free text for a learner: CSV bulk import, legacy import, and forms)
+
+**Normative:** Medical or clinical free text supplied on any learner intake path
+MUST be written to the encrypted medical record store. It MUST NOT be written to
+a plaintext learner column such as `students.special_needs`. Each intake path
+MUST map its medical field to the same encrypted field the canonical creation
+path uses.
+
+**Falsified by:** an intake path that writes a medical value into a plaintext
+learner column, or maps the same datum to a different field than the canonical
+path.
+
+**Why:** the CSV create wrote the medical text into a plaintext column, while the
+legacy import routed the same text to the encrypted record. Two intake paths for
+the same datum must not disagree about where it is stored.
+
+**Enforced by:** `backend/src/students/students-create-with-profile-medical.spec.ts`
+
 ### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate that asserts a non-empty test set
 
 **Applies to:** every `*.test.mjs` and `*.sh` file directly under `deploy/selfhost/tests/`,

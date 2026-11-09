@@ -2,8 +2,8 @@ import { spawnSync } from 'child_process';
 import path from 'path';
 
 /**
- * Convergence repro, module students (cycles 1-2). Age for the minor gate
- * must not depend on the server's zone (INV-TIME-001).
+ * Regression spec, module students. Age for the minor gate must not depend on
+ * the server's zone (INV-TIME-001).
  *
  * Jest's sandbox does not propagate `process.env.TZ` to the real process, so
  * the real service runs in a child process with TZ set. The child pins `new
@@ -22,18 +22,18 @@ globalThis.Date = class extends RealDate {
 };
 const m = await import(process.env.SVC_PATH);
 const s = new m.ChildConsentPolicyService({});
-const out = s.assessMinor('2012-05-08', { enabled: true, minorAgeThreshold: 13, consentBasis: 'school_authorization', requireGuardianForMinor: true });
+const out = s.assessMinor(process.env.DOB, { enabled: true, minorAgeThreshold: 13, consentBasis: 'school_authorization', requireGuardianForMinor: true });
 console.log(JSON.stringify(out));
 `;
 
-function assessInZone(tz: string): string {
+function assessInZone(tz: string, dob: string): string {
   const run = spawnSync(
     process.execPath,
     ['--import', 'tsx', '--input-type=module', '-e', CHILD],
     {
       cwd: BACKEND_ROOT,
       encoding: 'utf8',
-      env: { ...process.env, TZ: tz, SVC_PATH: SERVICE_PATH },
+      env: { ...process.env, TZ: tz, SVC_PATH: SERVICE_PATH, DOB: dob },
       timeout: 60_000,
     },
   );
@@ -41,10 +41,18 @@ function assessInZone(tz: string): string {
   return run.stdout.trim().split('\n').pop() ?? '';
 }
 
-describe('students repro: minor age is zone-independent (INV-TIME-001)', () => {
+describe('students: minor age is zone-independent (INV-TIME-001)', () => {
   it('DOB 2012-05-08 at 2025-05-07T12:00Z is classified the same in UTC and Chicago', () => {
-    const utc = assessInZone('UTC');
-    const chicago = assessInZone('America/Chicago');
+    const utc = assessInZone('UTC', '2012-05-08');
+    const chicago = assessInZone('America/Chicago', '2012-05-08');
     expect(chicago).toBe(utc);
+    expect(utc).toBe('{"age":12,"isMinor":true}');
+  }, 120_000);
+
+  it('positive control: an adult DOB stays adult in both zones', () => {
+    const utc = assessInZone('UTC', '2000-01-01');
+    const chicago = assessInZone('America/Chicago', '2000-01-01');
+    expect(chicago).toBe(utc);
+    expect(utc).toBe('{"age":25,"isMinor":false}');
   }, 120_000);
 });

@@ -1,13 +1,13 @@
 import type { PrismaService } from '../prisma/prisma.service';
-import type { UpdateStudentDto } from './dto/update-student.dto';
-import { resolveStudentCreationCalendarDates } from './student-creation-calendar-date.helper';
 import { softDeleteStudentCascade } from './student-soft-delete.helper';
-import { updateActiveStudentAtomically } from './student-atomic-update.helper';
-import { StudentsCoreService } from './students-core.service';
 
 /**
  * Convergence repro, module students (cycles 1-2). Fakes filter the real
  * `where`, so a write that ignores a predicate shows up as a success.
+ *
+ * The create-rule, PATCH date-of-birth and official-record audit cases moved to
+ * student-record-writes.spec.ts (regression spec). This file keeps the
+ * tenant-scope case for the soft-delete cascade.
  */
 
 type Row = Record<string, unknown>;
@@ -88,7 +88,6 @@ function fakeDb(tables: Record<string, Row[]>) {
 
 const T = 'tenant-1';
 const SCHOOL_A = 'school-a';
-const scopeA = { tenantWide: false, organizationIds: [SCHOOL_A] };
 
 function baseTables(): Record<string, Row[]> {
   return {
@@ -112,31 +111,7 @@ function baseTables(): Record<string, Row[]> {
   };
 }
 
-describe('students repro: write paths keep creation invariants (INV-TIME-001 / TENANCY-001 / VERIFY-068)', () => {
-  it('create rejects a future date_of_birth (baseline: the create rule the update must match)', async () => {
-    const db = fakeDb(baseTables());
-    await expect(
-      resolveStudentCreationCalendarDates(db as never as PrismaService, T, {
-        dateOfBirth: '2099-01-01',
-        enrollmentDate: '2026-08-17',
-      }),
-    ).rejects.toThrow('cannot be in the future');
-  });
-
-  it('PATCH refuses a future date_of_birth that create refuses (INV-TIME-001 parity)', async () => {
-    const db = fakeDb(baseTables());
-    const dto: UpdateStudentDto = { date_of_birth: '2099-01-01' };
-    await expect(
-      updateActiveStudentAtomically(
-        db as never as PrismaService,
-        'stu-a',
-        dto,
-        'admin-a',
-        scopeA,
-      ),
-    ).rejects.toThrow();
-  });
-
+describe('students repro: write paths keep tenant scope (INV-TENANCY-001)', () => {
   it('soft-delete for a tenant that does not own the student leaves the row live (INV-TENANCY-001)', async () => {
     const tables = baseTables();
     const db = fakeDb(tables);
@@ -144,25 +119,12 @@ describe('students repro: write paths keep creation invariants (INV-TIME-001 / T
       db as never as PrismaService,
       'stu-a',
       'tenant-other',
+      'admin-a',
     ).then(
       () => 'resolved',
       () => 'rejected',
     );
     expect(result).toBe('rejected');
     expect(tables.students[0].deleted_at).toBeNull();
-  });
-
-  it('PATCH writes an audit row for the official record (INV-VERIFY-068 unaudited mutation)', async () => {
-    const db = fakeDb(baseTables());
-    const core = new StudentsCoreService(db as never as PrismaService);
-    await core.update('stu-a', { first_name: 'Renamed' }, 'admin-a', scopeA);
-    expect((db.audit_logs as Delegate).create).toHaveBeenCalled();
-  });
-
-  it('DELETE writes an audit row for the official record (INV-VERIFY-068 unaudited mutation)', async () => {
-    const db = fakeDb(baseTables());
-    const core = new StudentsCoreService(db as never as PrismaService);
-    await core.remove('stu-a', 'admin-a', {}, T);
-    expect((db.audit_logs as Delegate).create).toHaveBeenCalled();
   });
 });

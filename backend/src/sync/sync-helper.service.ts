@@ -68,6 +68,7 @@ export class SyncHelperService {
     table: SyncableTable,
     id: string,
     tenantId: string,
+    actorUserId: string,
   ): Promise<void> {
     switch (table) {
       case 'grades':
@@ -92,7 +93,13 @@ export class SyncHelperService {
           where: { id, tenant_id: tenantId },
           select: { id: true },
         });
-        if (owned) await softDeleteStudentCascade(this.prisma, id, tenantId);
+        if (owned)
+          await softDeleteStudentCascade(
+            this.prisma,
+            id,
+            tenantId,
+            actorUserId,
+          );
         break;
       }
       case 'attendance_records':

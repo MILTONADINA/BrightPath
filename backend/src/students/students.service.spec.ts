@@ -70,6 +70,8 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
     },
     $queryRaw: jest.fn().mockResolvedValue([{ present: true }]),
     $executeRaw: jest.fn().mockResolvedValue(0),
+    // Official-record mutations write their audit row in the same transaction.
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
       cb(mockPrismaService),
     ),

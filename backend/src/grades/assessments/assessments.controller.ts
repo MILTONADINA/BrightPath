@@ -11,7 +11,8 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiOperation } from '@nestjs/swagger';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { GradesAssessmentsPageDto } from '../dto/capped-list-response.dto';
 import { GradesService } from '../grades.service';
 import { GradesCreateAssessmentDto } from '../dto/create-assessment.dto';
 import { GradesUpdateAssessmentDto } from '../dto/update-assessment.dto';
@@ -53,6 +54,7 @@ export class GradesAssessmentsController {
   @Get()
   @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'List all assessments' })
+  @ApiResponse({ status: 200, type: GradesAssessmentsPageDto })
   findAll(
     @Query() query: GradesAssessmentsQueryDto,
     @Req() req: AuthenticatedRequest,

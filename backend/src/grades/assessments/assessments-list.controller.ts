@@ -20,6 +20,7 @@ import { GradesService } from '../grades.service';
 import { GradesAssessmentsListService } from '../grades-assessments-list.service';
 import { ListAssessmentsQueryDto } from '../dto/list-assessments.dto';
 import { CappedListQueryDto } from '../dto/capped-list-query.dto';
+import * as Pages from '../dto/capped-list-response.dto';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
@@ -91,7 +92,7 @@ export class AssessmentsListController {
     UserRole.DIRECTOR_OF_STUDIES,
   )
   @ApiOperation({ summary: 'Assessment workflow / approval list' })
-  @ApiResponse({ status: 200, description: 'Assessments with workflow status' })
+  @ApiResponse({ status: 200, type: Pages.GradesWorkflowPageDto })
   workflow(@Query() q: CappedListQueryDto, @Req() req: AuthenticatedRequest) {
     const tenantId = requireTenantId(req.user.tenant_id);
     const caller = assessmentRouteCaller(req);
@@ -119,6 +120,7 @@ export class AssessmentsListController {
   @Get(':id/grades')
   @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get grades for an assessment' })
+  @ApiResponse({ status: 200, type: Pages.GradesAssessmentGradesPageDto })
   @ApiParam({ name: 'id', format: 'uuid' })
   getGrades(
     @Param('id', ParseUUIDPipe) id: string,

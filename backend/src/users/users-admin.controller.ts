@@ -75,8 +75,13 @@ export class UsersAdminController {
   create(
     @CurrentUser() user: UsersAdminPrincipal,
     @Body() data: CreateUserDto,
+    @Request() req?: RoleScopedRequest,
   ) {
-    return this.usersService.create(requireTenantId(user.tenant_id), data);
+    return this.usersService.create(
+      requireTenantId(user.tenant_id),
+      data,
+      req?.organizationScope,
+    );
   }
   @Get()
   @Roles(...USER_DIRECTORY_ROLES)

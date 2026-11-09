@@ -13,6 +13,7 @@ import { UsersProfileService } from './users-profile.service';
 import { deprovisionProfile } from './users-deprovision.helper';
 import { updateForcedPassword } from './users-password-change.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { createScopedProfile } from './users-create-school.helper';
 import { profileOrganizationAuthorityWhere } from './users-profile-organization-scope.helper';
 import {
   PROFILE_DIRECTORY_SELECT,
@@ -49,7 +50,11 @@ export class UsersService {
     return profile;
   }
 
-  async create(tenantId: string, data: Prisma.profilesUncheckedCreateInput) {
+  async create(
+    tenantId: string,
+    data: Prisma.profilesUncheckedCreateInput,
+    scope?: ActorOrganizationScope,
+  ) {
     // INV-TENANCY-026/027: bind the email to the auth identity and require a
     // pending invitation for this tenant before any profile row is written.
     const email = await resolveCreateIdentityEmail(
@@ -59,11 +64,13 @@ export class UsersService {
       data.email,
     );
     try {
-      const { school_id: _pendingSchoolId, ...appliedData } = data;
-      return await this.prisma.profiles.create({
-        data: { ...appliedData, email, tenant_id: tenantId },
-        select: PROFILE_DIRECTORY_SELECT,
-      });
+      return await createScopedProfile(
+        this.prisma,
+        tenantId,
+        data,
+        email,
+        scope,
+      );
     } catch (err) {
       // profiles.id is a non-defaulted FK to the auth user, so a caller-supplied
       // id that does not reference an existing auth user (P2003) — or a

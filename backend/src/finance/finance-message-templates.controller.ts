@@ -14,6 +14,7 @@ import {
 import {
   ApiTags,
   ApiOperation,
+  ApiOkResponse,
   ApiBearerAuth,
   ApiParam,
   ApiUnauthorizedResponse,
@@ -25,6 +26,7 @@ import {
   UpdateMessageTemplateDto,
 } from './dto/message-template.dto';
 import { MessageTemplatePageQueryDto } from './dto/message-template-page-query.dto';
+import { MessageTemplatePageResponseDto } from './dto/finance-page-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -50,6 +52,7 @@ export class FinanceMessageTemplatesController {
   @Get()
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'List message templates (one bounded page)' })
+  @ApiOkResponse({ type: MessageTemplatePageResponseDto })
   list(
     @Req() req: RoleScopedRequest,
     @Query() query: MessageTemplatePageQueryDto,

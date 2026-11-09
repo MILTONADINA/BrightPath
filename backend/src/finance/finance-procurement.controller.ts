@@ -13,6 +13,7 @@ import {
 import {
   ApiTags,
   ApiOperation,
+  ApiOkResponse,
   ApiBearerAuth,
   ApiParam,
   ApiUnauthorizedResponse,
@@ -25,6 +26,7 @@ import {
   UpdateRequisitionDto,
 } from './dto/requisition.dto';
 import { RequisitionPageQueryDto } from './dto/requisition-page-query.dto';
+import { RequisitionPageResponseDto } from './dto/finance-page-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -55,6 +57,7 @@ export class FinanceProcurementController {
   @Get('requisitions')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'List purchase requisitions (one bounded page)' })
+  @ApiOkResponse({ type: RequisitionPageResponseDto })
   listRequisitions(
     @Req() req: RoleScopedRequest,
     @Query() query: RequisitionPageQueryDto,

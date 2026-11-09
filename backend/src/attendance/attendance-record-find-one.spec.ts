@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { AttendanceRecordsService } from './attendance-records.service';
+import { AuditService } from '../audit/audit.service';
 
 // C1: GET /attendance/records/:id must answer 404 for a missing or
 // out-of-scope record, not 200 with a null body.
@@ -13,7 +14,10 @@ describe('AttendanceRecordsService.findOneRecord', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new AttendanceRecordsService(prisma as never);
+    service = new AttendanceRecordsService(
+      prisma as never,
+      new AuditService(prisma as never),
+    );
     prisma.user_roles.findMany.mockResolvedValue([
       { role: 'admin', organization_id: null },
     ]);

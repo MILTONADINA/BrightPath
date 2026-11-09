@@ -15,6 +15,7 @@ describe('GradesAcademicStandingService', () => {
     student_course_enrollments: { findMany: jest.Mock };
     grades: { findMany: jest.Mock; groupBy: jest.Mock; aggregate: jest.Mock };
     grading_systems: { findFirst: jest.Mock };
+    user_roles: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -33,6 +34,11 @@ describe('GradesAcademicStandingService', () => {
         aggregate: jest.fn().mockResolvedValue({ _avg: { percentage: 0 } }),
       },
       grading_systems: { findFirst: jest.fn().mockResolvedValue(null) },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
+      },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [

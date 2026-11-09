@@ -41,6 +41,8 @@ function makeRegister(
     notes: null as string | null,
   };
   const prisma = {
+    $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     attendance_records: {
       updateMany: jest.fn(async ({ where, data }: any) => {
         if (where.id !== row.id || where.tenant_id !== row.tenant_id) {

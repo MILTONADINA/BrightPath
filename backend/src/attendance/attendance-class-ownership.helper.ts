@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   resolveActorRoleRows,
@@ -145,7 +146,7 @@ export function resolveAttendanceClassOrganizationFromSnapshot(
 }
 
 export async function resolveAuthorizedAttendanceClassOrganization(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   userId: string,
   classId: string,
   tenantId: string,
@@ -166,7 +167,7 @@ export async function resolveAuthorizedAttendanceClassOrganization(
 
 /** Preserve the assertion-only contract used by all non-publishing callers. */
 export async function assertCanMarkClass(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   userId: string,
   classId: string,
   tenantId: string,

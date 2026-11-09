@@ -60,11 +60,12 @@ describe('GradesEnrollmentsService', () => {
   afterEach(() => jest.clearAllMocks());
 
   // ---- listEnrollments -------------------------------------------------
-  it('listEnrollments returns an empty page without a tenant', async () => {
+  it('listEnrollments refuses a caller without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
-    const page = await service.listEnrollments(U, 'stu-1');
-    expect(page.data).toEqual([]);
-    expect(page.meta).toMatchObject({ total: 0, hasMore: false });
+    await expect(service.listEnrollments(U, 'stu-1')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(prisma.student_course_enrollments.findMany).not.toHaveBeenCalled();
   });
 
   it('listEnrollments tenant-scopes and filters by term', async () => {
@@ -325,7 +326,7 @@ describe('GradesEnrollmentsService', () => {
     });
     expect(prisma.student_course_enrollments.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'e1' },
+        where: { id: 'e1', tenant_id: T },
         data: expect.objectContaining({ grade: 'B+' }),
       }),
     );

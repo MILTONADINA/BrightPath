@@ -27,6 +27,12 @@ describe('StudentsMutationsService import options [PENDING MIGRATION — NOT DEP
     organizations: {
       findFirst: jest.fn().mockResolvedValue({ id: 'org-tag' }),
     },
+    // Tenant-wide admin row: create keeps the profile's school (INV-TENANCY-002).
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
     },

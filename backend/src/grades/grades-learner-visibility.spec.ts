@@ -467,6 +467,11 @@ describe('learner grade visibility', () => {
     };
     await new GradesAcademicReportsService({
       profiles,
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
+      },
       grades: { findMany },
     } as any).recentGradesWithAssessments('user-1', 'student-1');
     expect(findMany.mock.calls[0][0].where).not.toHaveProperty('OR');

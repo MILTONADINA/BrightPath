@@ -54,7 +54,7 @@ export class GradesEnrollmentsService {
     page?: CappedListPage,
   ): Promise<CappedListResult<StudentEnrollmentRow>> {
     const tenantId = await this.tenant(userId);
-    if (!tenantId) return emptyCappedPage(page);
+    if (!tenantId) throw new ForbiddenException('No tenant context');
     if (roles) {
       await assertStudentCourseStudentScope(
         this.prisma,
@@ -184,8 +184,10 @@ export class GradesEnrollmentsService {
       select: { id: true },
     });
     if (!existing) throw new NotFoundException('Enrollment not found');
+    // The write carries the tenant too (INV-TENANCY-001): a row that left the
+    // caller's tenant after the read matches nothing and surfaces as P2025 → 404.
     const updated = await this.prisma.student_course_enrollments.update({
-      where: { id: enrollmentId },
+      where: { id: enrollmentId, tenant_id: tenantId },
       // gradePoints has no column; grade drives the derived response value.
       data: {
         ...(dto.grade !== undefined ? { grade: dto.grade } : {}),

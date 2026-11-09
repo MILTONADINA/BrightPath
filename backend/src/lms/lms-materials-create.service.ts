@@ -1,17 +1,18 @@
-import {
-  BadRequestException,
-  Injectable,
-  InternalServerErrorException,
-  Logger,
-} from '@nestjs/common';
-import { randomUUID } from 'crypto';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
-import { safeContentType } from '../common/safe-content-type';
 import { authorizeLmsRefs } from './lms-refs-guard';
 // Shared with the delete path — the object removed there MUST be this object.
-import { LMS_MATERIAL_STORAGE_BUCKET as STORAGE_BUCKET } from './lms-material-object-delete.helper';
+import {
+  LMS_MATERIAL_STORAGE_BUCKET as STORAGE_BUCKET,
+  materialStorageKey,
+} from './lms-material-object-delete.helper';
+import {
+  assertMaterialUploadFile,
+  storeMaterialObject,
+  type MaterialUploadFile,
+} from './lms-material-upload.helper';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
 import {
@@ -19,16 +20,8 @@ import {
   resolveMaterialOrganizationId,
 } from './lms-material-create.helper';
 
-/** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
-const MAX_FILE_BYTES = 50 * 1024 * 1024;
-
-/** Minimal multipart-file shape (avoids a hard @types/multer dependency). */
-export interface UploadedFileLike {
-  originalname: string;
-  mimetype: string;
-  buffer: Buffer;
-  size: number;
-}
+/** Minimal multipart-file shape (see lms-material-upload.helper). */
+export type UploadedFileLike = MaterialUploadFile;
 
 /** Portal-facing course-material shape (BigInt→number, dates as ISO). */
 export interface CourseMaterialView {
@@ -75,47 +68,23 @@ export class LmsMaterialsCreateService {
     return u?.tenant_id ?? null;
   }
 
-  private assertFile(
-    file?: UploadedFileLike,
-  ): asserts file is UploadedFileLike {
-    if (!file?.buffer) throw new BadRequestException('No file provided');
-    if (file.size > MAX_FILE_BYTES || file.buffer.length > MAX_FILE_BYTES) {
-      throw new BadRequestException('File exceeds the 50MB limit');
-    }
-  }
-
-  private safeName(name: string): string {
-    const cleaned = name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 200);
-    return cleaned || 'file';
-  }
-
   /** POST /lms/materials/upload — store bytes, return the storage URL. */
   async uploadFile(
     userId: string,
     file?: UploadedFileLike,
   ): Promise<{ url: string }> {
-    this.assertFile(file);
+    assertMaterialUploadFile(file);
     const tenantId = await this.tenant(userId);
     if (!tenantId) {
       throw new BadRequestException('User is not associated with a tenant');
     }
-    const path = `${tenantId}/lms-materials/${randomUUID()}-${this.safeName(file.originalname)}`;
     const client = this.supabase.getClient();
-    const { error } = await client.storage
-      .from(STORAGE_BUCKET)
-      .upload(path, file.buffer, {
-        // SECURITY: sanitise the stored Content-Type — `uploads` is public, so a
-        // script-capable type (text/html, svg) would execute inline on the
-        // storage origin (stored XSS). Downgrade to octet-stream at rest.
-        contentType: safeContentType(file.mimetype),
-        upsert: false,
-      });
-    if (error) {
-      this.logger.warn(`Storage upload failed for "${path}": ${error.message}`);
-      throw new InternalServerErrorException(
-        'Failed to store the uploaded file',
-      );
-    }
+    const path = await storeMaterialObject({
+      client,
+      logger: this.logger,
+      tenantId,
+      file,
+    });
     const { data } = client.storage.from(STORAGE_BUCKET).getPublicUrl(path);
     return { url: data.publicUrl };
   }
@@ -129,6 +98,14 @@ export class LmsMaterialsCreateService {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
     const visibility = dto.visibility ?? 'students_only';
+    // INV-STORAGE-003: file_url may name an external link only. A Storage key
+    // (bare key or uploads-bucket URL) is server-minted; accepting a client one
+    // lets the LMS delete path purge that object later.
+    if (dto.file_url && materialStorageKey(dto.file_url) !== null) {
+      throw new BadRequestException(
+        'file_url may not reference a stored file; Storage keys are server-minted. Use external_url for a link.',
+      );
+    }
     const audienceCount =
       Number(Boolean(dto.class_id)) + Number(Boolean(dto.course_id));
     if (visibility !== 'draft' && audienceCount !== 1) {

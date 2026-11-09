@@ -76,7 +76,7 @@ describe('CourseMaterialsWriteController + Service', () => {
       {
         title: 'Algebra notes',
         category: 'document',
-        file_path: 'path/to/file.pdf',
+        external_url: 'https://example.org/notes',
         file_size: 2048,
         is_published: true,
         course_id: '11111111-1111-1111-1111-111111111111',
@@ -95,7 +95,9 @@ describe('CourseMaterialsWriteController + Service', () => {
           organization_id: 'org-1',
           uploaded_by: 'user-1',
           material_type: 'document',
-          file_url: 'path/to/file.pdf',
+          // No client Storage key is persisted (INV-STORAGE-003).
+          file_url: null,
+          external_url: 'https://example.org/notes',
           file_size_bytes: BigInt(2048),
           visibility: 'students_only',
         }),

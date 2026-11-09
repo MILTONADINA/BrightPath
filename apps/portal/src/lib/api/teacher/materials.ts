@@ -6,7 +6,7 @@
  */
 
 import { backendApi } from '../backendApi';
-import { uploadCourseMaterial as uploadCourseMaterialFile } from '@/lib/services/storageService';
+import { buildCourseMaterialFormData } from '../course-material-form';
 import type { TeacherMaterial } from './core';
 
 export interface TeacherCourse {
@@ -70,28 +70,24 @@ export async function deleteCourseMaterial(params: DeleteMaterialParams): Promis
 /**
  * Upload a teacher course material.
  *
- * R85: the previous POST /teacher/materials/upload had NO backend route (404).
- * Repointed onto the proven storageService presigned-URL flow + POST
- * /course-materials (the only served material-create route, bound to
- * CreateCourseMaterialDto), matching UploadMaterialDialog / useCourseMaterials.
- * tenant_id + uploaded_by are derived from the JWT server-side and are NOT sent
- * (not whitelisted → forbidNonWhitelisted 400).
+ * The file is sent as the multipart `file` part of POST /course-materials
+ * (INV-STORAGE-003): the server stores the bytes and mints the Storage key.
+ * tenant_id + uploaded_by are derived from the JWT server-side and are NOT sent.
+ * Only the metadata fields the backend whitelists are forwarded.
  */
 export async function uploadCourseMaterial(params: UploadMaterialParams): Promise<UploadMaterialResult> {
   const { file, metadata } = params;
-  const { filePath } = await uploadCourseMaterialFile('', file);
-
-  const { data } = await backendApi.post<UploadMaterialResult>('/course-materials', {
+  const formData = buildCourseMaterialFormData(file, {
     title: metadata.title,
-    description: metadata.description || undefined,
-    course_id: metadata.course_id || undefined,
-    class_id: metadata.class_id || undefined,
+    description: metadata.description,
     category: metadata.category,
-    file_name: file.name,
-    file_path: filePath,
-    file_type: file.type,
-    file_size: file.size,
+    course_id: metadata.course_id,
+    class_id: metadata.class_id,
     is_published: metadata.is_published,
+  });
+
+  const { data } = await backendApi.post<UploadMaterialResult>('/course-materials', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
   });
   return data;
 }

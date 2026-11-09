@@ -5513,7 +5513,11 @@ mutations in the mandatory suite collected by
 transport exclusion in `scripts/check-direct-db-calls.mjs` through gate `[8]`;
 and the narrower server-selected reservation-before-URL/path shape in
 `backend/src/files/files-upload.service.spec.ts` and
-`backend/src/files/path-safety.helper.spec.ts`. The Flutter HTTP test proves only
+`backend/src/files/path-safety.helper.spec.ts`; and the course-material and LMS
+material Storage-key rules (server-minted keys only; client `file_path` /
+Storage-key `file_url` refused; purge gated on the minted key) in
+`backend/src/academic/course-materials-storage-key.spec.ts` and
+`backend/src/lms/lms-materials-create.service.spec.ts`. The Flutter HTTP test proves only
 that bytes use the issued URL and confirmation returns to NestJS; it is not
 quarantine/scan/attachment evidence. Live bucket, policy, general-operation,
 old-object and public-URL probes remain Owner Actions receipts; repository

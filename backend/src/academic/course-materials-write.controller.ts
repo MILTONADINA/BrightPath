@@ -4,18 +4,25 @@ import {
   Delete,
   Body,
   Param,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
+  ApiExtraModels,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  getSchemaPath,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { CourseMaterialsService } from './course-materials.service';
@@ -26,6 +33,8 @@ import { Roles } from '../auth/roles.decorator';
 import { ACADEMIC_COURSE_MATERIAL_WRITE_ROLES } from './academic-course-material-policy.roles';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
+import type { MaterialUploadFile } from '../lms/lms-material-upload.helper';
 
 /**
  * CourseMaterialsWriteController — create/delete course materials.
@@ -38,18 +47,43 @@ import { requireActorId } from '../common/require-actor-id';
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('course-materials')
 @UseGuards(SupabaseGuard, RolesGuard)
+@ApiExtraModels(AcademicCreateCourseMaterialDto)
 export class CourseMaterialsWriteController {
   constructor(private readonly service: CourseMaterialsService) {}
 
   @Post()
   @Roles(...ACADEMIC_COURSE_MATERIAL_WRITE_ROLES)
+  @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
+  @ApiConsumes('multipart/form-data', 'application/json')
   @ApiOperation({ summary: 'Create a course material record' })
+  @ApiBody({
+    schema: {
+      allOf: [
+        { $ref: getSchemaPath(AcademicCreateCourseMaterialDto) },
+        {
+          type: 'object',
+          properties: {
+            file: {
+              type: 'string',
+              format: 'binary',
+              description:
+                'Optional. The server stores it and mints the Storage key.',
+            },
+          },
+        },
+      ],
+    },
+  })
   @ApiResponse({ status: 201, description: 'Course material created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
-  create(@Body() dto: AcademicCreateCourseMaterialDto, @Req() req: Request) {
+  create(
+    @Body() dto: AcademicCreateCourseMaterialDto,
+    @Req() req: Request,
+    @UploadedFile() file: MaterialUploadFile | undefined,
+  ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const uploadedBy = requireActorId(req.user?.sub);
-    return this.service.create(dto, tenantId, uploadedBy);
+    return this.service.create(dto, tenantId, uploadedBy, file);
   }
 
   @Delete(':id')

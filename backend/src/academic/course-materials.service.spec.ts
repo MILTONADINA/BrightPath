@@ -155,7 +155,7 @@ describe('CourseMaterialsService FK tenant guards', () => {
         organization_id: 'org-1',
         uploaded_by: 'user-1',
         file_url:
-          'https://example.supabase.co/storage/v1/object/public/uploads/tenant-1/mat-1.pdf',
+          'https://example.supabase.co/storage/v1/object/public/uploads/tenant-1/lms-materials/3f2b8c1e-9d4a-4b7e-8c2f-1a2b3c4d5e6f-mat-1.pdf',
       });
       mockPrisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
 
@@ -180,7 +180,7 @@ describe('CourseMaterialsService FK tenant guards', () => {
         organization_id: 'org-1',
         uploaded_by: 'user-1',
         file_url:
-          'https://example.supabase.co/storage/v1/object/public/uploads/tenant-1/mat-1.pdf',
+          'https://example.supabase.co/storage/v1/object/public/uploads/tenant-1/lms-materials/3f2b8c1e-9d4a-4b7e-8c2f-1a2b3c4d5e6f-mat-1.pdf',
       });
 
       await expect(

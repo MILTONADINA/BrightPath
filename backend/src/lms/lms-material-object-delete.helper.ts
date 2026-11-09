@@ -88,6 +88,31 @@ export function materialStorageKey(
   return value;
 }
 
+/** Server-minted object name: `${randomUUID()}-<safeName>` (see uploadFile). */
+const MINTED_NAME_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-[A-Za-z0-9._-]+$/i;
+
+/**
+ * True only for a key this server minted for `tenantId`:
+ * `${tenantId}/lms-materials/${uuid}-${name}`, path-safe. A client-chosen key
+ * (any other tenant, any other folder, a free-form name) is never ours to
+ * destroy, because course-material rows can carry a client-supplied file_url.
+ */
+export function isServerMintedMaterialKey(
+  key: string,
+  tenantId: string,
+): boolean {
+  const prefix = `${tenantId}/lms-materials/`;
+  if (!key.startsWith(prefix)) return false;
+  if (!MINTED_NAME_PATTERN.test(key.slice(prefix.length))) return false;
+  try {
+    assertSafeTenantPath(key, tenantId);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Destroy the storage object behind a course material BEFORE its row (or its
  * file_url pointer) is dropped.
@@ -110,11 +135,12 @@ export function materialStorageKey(
  * and the caller must NOT delete the row: "retry later", never "forget
  * forever".
  *
- * The key is re-validated at the point of destruction. `create()` persists a
- * CLIENT-supplied file_url, so without this check `remove()` would be a
- * cross-tenant destruction primitive: a caller could store another tenant's key
- * and then delete their material to destroy it. Such a key is refused (never
- * removed) and the delete fails closed.
+ * The key is re-validated at the point of destruction, and only a key this
+ * server minted for this tenant is ever removed (isServerMintedMaterialKey).
+ * Any other stored value — another tenant's key, a client-chosen name, a
+ * legacy row — is NOT ours to destroy: the row may be deleted, but no Storage
+ * call is made. Without this, a teacher could store a victim's key and delete
+ * their own material to destroy the victim's bytes.
  */
 export async function removeMaterialStorageObject(
   args: RemoveMaterialObjectArgs,
@@ -122,24 +148,13 @@ export async function removeMaterialStorageObject(
   const { client, logger, fileUrl, tenantId, materialId } = args;
 
   const key = materialStorageKey(fileUrl);
-  if (key === null) {
+  if (key === null || !isServerMintedMaterialKey(key, tenantId)) {
+    // The stored value is not a key we minted; never log the value itself.
     logger.warn(
-      `Course material ${materialId} has no ${LMS_MATERIAL_STORAGE_BUCKET} object to remove ` +
-        `(file_url=${fileUrl ?? 'null'})`,
+      `Course material ${materialId} references no server-minted ${LMS_MATERIAL_STORAGE_BUCKET} object; ` +
+        `no storage call made`,
     );
     return;
-  }
-
-  try {
-    assertSafeTenantPath(key, tenantId);
-  } catch {
-    logger.error(
-      `${MATERIAL_PURGE_FAILED_MARKER} id="${materialId}" key="${key}": not a safe ` +
-        `tenant-scoped path — REFUSING to remove; manual review required`,
-    );
-    throw new InternalServerErrorException(
-      'Course material storage object could not be verified as belonging to this tenant; the material was not deleted',
-    );
   }
 
   const { error } = await client.storage

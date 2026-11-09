@@ -7,7 +7,7 @@ import {
 } from './lms-material-object-delete.helper';
 
 const TENANT = '11111111-1111-1111-1111-111111111111';
-const KEY = `${TENANT}/lms-materials/abc-notes.pdf`;
+const KEY = `${TENANT}/lms-materials/3f2b8c1e-9d4a-4b7e-8c2f-1a2b3c4d5e6f-abc-notes.pdf`;
 const PUBLIC_URL = `https://proj.supabase.co/storage/v1/object/public/uploads/${KEY}`;
 
 function makeClient(error: { message: string } | null = null) {
@@ -116,7 +116,7 @@ describe('removeMaterialStorageObject', () => {
     );
   });
 
-  it("REFUSES to remove another tenant's key and fails closed", async () => {
+  it("never removes another tenant's key and makes no storage call", async () => {
     const { client, remove } = makeClient();
     const logger = makeLogger();
     const foreign = `https://proj.supabase.co/storage/v1/object/public/uploads/22222222-2222-2222-2222-222222222222/lms-materials/secret.pdf`;
@@ -128,24 +128,34 @@ describe('removeMaterialStorageObject', () => {
         tenantId: TENANT,
         materialId: 'm1',
       }),
-    ).rejects.toBeInstanceOf(InternalServerErrorException);
+    ).resolves.toBeUndefined();
     expect(remove).not.toHaveBeenCalled();
-    expect(String((logger.error as jest.Mock).mock.calls[0][0])).toContain(
-      MATERIAL_PURGE_FAILED_MARKER,
+    expect(String((logger.warn as jest.Mock).mock.calls[0][0])).not.toContain(
+      'secret.pdf',
     );
   });
 
-  it('REFUSES a traversal key that starts with the tenant prefix', async () => {
+  it('never removes a same-tenant key the server did not mint', async () => {
     const { client, remove } = makeClient();
-    await expect(
-      removeMaterialStorageObject({
-        client,
-        logger: makeLogger(),
-        fileUrl: `${TENANT}/../${TENANT}x/secret.pdf`,
-        tenantId: TENANT,
-        materialId: 'm1',
-      }),
-    ).rejects.toBeInstanceOf(InternalServerErrorException);
+    await removeMaterialStorageObject({
+      client,
+      logger: makeLogger(),
+      fileUrl: `${TENANT}/lms-materials/victim-uuid-syllabus.pdf`,
+      tenantId: TENANT,
+      materialId: 'm1',
+    });
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('never removes a traversal key that starts with the tenant prefix', async () => {
+    const { client, remove } = makeClient();
+    await removeMaterialStorageObject({
+      client,
+      logger: makeLogger(),
+      fileUrl: `${TENANT}/lms-materials/3f2b8c1e-9d4a-4b7e-8c2f-1a2b3c4d5e6f-../../x.pdf`,
+      tenantId: TENANT,
+      materialId: 'm1',
+    });
     expect(remove).not.toHaveBeenCalled();
   });
 });

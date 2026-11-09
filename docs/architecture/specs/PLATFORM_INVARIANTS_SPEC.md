@@ -4387,7 +4387,9 @@ reservation/completion/indeterminate cases in
 `backend/src/common/interceptors/idempotency.interceptor.spec.ts`, and
 resolved-error cases in
 `apps/portal/src/tests/lib/database/transactions.test.ts` preserve the repaired
-backend and portal instances. Subscription provider reservation, exact
+backend and portal instances. Single-create enrolment writes its CREATE audit in
+the same serializable transaction as the row, so a failed audit rolls the create
+back: `backend/src/enrollments/enrollment-create-audit.spec.ts`. Subscription provider reservation, exact
 compare-and-set handoff, callback-alias recovery, and rejection-only release are
 exercised by
 `backend/src/finance/subscription-collection-lifecycle.helper.spec.ts`,
@@ -6099,7 +6101,9 @@ denial events were silently lost.
 `apps/portal/src/tests/lib/auth/securityAuditLogger.test.ts` and
 `backend/src/auth/impersonation-end-atomic.spec.ts` (an impersonation end and
 its audit row commit in one transaction, so a failed audit insert leaves the
-session open and retryable).
+session open and retryable), and the enrolment CREATE audit names the
+authenticated actor rather than `system`
+(`backend/src/enrollments/enrollment-create-audit.spec.ts`).
 
 ### INV-SEC-011 — Equivalent sensitive authorization mutations MUST share step-up
 
@@ -11116,7 +11120,11 @@ lets the blocking set shrink without evidence.
 `.claude/agents/verification-gatekeeper.md` requires each binding finding's severity to be derived from its
 category under the closed rubric and rejects any tenant, money, auth or session,
 or official-record finding rated below high. The category-to-family derivation has
-no mechanical check and is not counted.
+no mechanical check and is not counted. Behavioral regression specs for the
+official-record enrolment audits and the DELETE status predicate (completed,
+withdrawn and transferred history is never soft-deleted):
+`backend/src/enrollments/enrollment-create-audit.spec.ts` and
+`backend/src/enrollments/enrollment-mutations-history.spec.ts`.
 
 ### INV-VERIFY-069 — Full detection cycles MUST be capped, with residuals reported and not gated
 

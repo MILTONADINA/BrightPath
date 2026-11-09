@@ -94,7 +94,13 @@ describe('EnrollmentsService', () => {
           provide: PrismaService,
           useValue: mockPrismaService,
         },
-        { provide: AuditService, useValue: { log: jest.fn() } },
+        {
+          provide: AuditService,
+          useValue: {
+            log: jest.fn(),
+            logAwait: jest.fn().mockResolvedValue(undefined),
+          },
+        },
       ],
     }).compile();
 
@@ -778,6 +784,7 @@ describe('EnrollmentsService', () => {
           id: 'enroll-1',
           tenant_id: 'tenant-1',
           deleted_at: null,
+          status: { in: expect.arrayContaining(['enrolled', 'pending']) },
         },
         data: { deleted_at: expect.any(Date) },
       });

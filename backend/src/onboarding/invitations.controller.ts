@@ -47,7 +47,11 @@ export class InvitationsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'List invitations for the current tenant' })
   list(@Request() req: AuthenticatedRequest, @Query('status') status?: string) {
-    return this.service.list(req.user?.tenant_id, status);
+    return this.service.list(
+      req.user?.tenant_id,
+      status,
+      req.user?.sub ?? req.user?.userId,
+    );
   }
 
   @Post(':id/resend')

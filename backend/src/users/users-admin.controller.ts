@@ -5,7 +5,6 @@ import {
   Body,
   Patch,
   Param,
-  Delete,
   UseGuards,
   ParseUUIDPipe,
   BadRequestException,
@@ -126,25 +125,5 @@ export class UsersAdminController {
   ) {
     const tenantId = requireTenantId(user.tenant_id);
     return this.usersService.update(tenantId, id, data, req?.organizationScope);
-  }
-
-  @Delete(':id')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Delete a user by ID' })
-  @ApiParam({ name: 'id', description: 'User UUID' })
-  @ApiResponse({ status: 200, description: 'User deleted' })
-  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
-  remove(
-    @CurrentUser() user: UsersAdminPrincipal,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Request() req?: RoleScopedRequest,
-  ) {
-    const tenantId = requireTenantId(user.tenant_id);
-    return this.usersService.remove(
-      tenantId,
-      id,
-      user.sub,
-      req?.organizationScope,
-    );
   }
 }

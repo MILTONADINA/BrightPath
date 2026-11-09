@@ -68,7 +68,7 @@ describe('InvitationsManagementService', () => {
 
     it('scopes the query to the caller tenant and status filter', async () => {
       mockPrisma.user_invitations_v2.findMany.mockResolvedValue([]);
-      await service.list('tenant-1', 'pending');
+      await service.list('tenant-1', 'pending', 'admin-1');
       expect(mockPrisma.user_invitations_v2.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1', status: 'pending' },
         omit: { school_id: true, invitation_token: true },

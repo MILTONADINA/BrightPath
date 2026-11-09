@@ -5,13 +5,17 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
-import { deleteAssessmentWithoutGrades } from './assessment-delete-guard';
+import {
+  approvalDeleteGuard,
+  deleteAssessmentWithoutGrades,
+} from './assessment-delete-guard';
 import { authorizeAssessmentUpdate } from './assessment-tenant-guard';
 import {
   assertCallerCanMutateAssessment,
   type AssessmentCaller,
 } from './assessment-ownership';
 import { transitionAssessmentStatus } from './assessment-status-transition';
+import { resolveUpdateStatusPatch } from './assessment-status-patch.helper';
 import { updateAssessmentWithGradeFloor } from './assessment-grade-floor-update.helper';
 import {
   AssessmentReadCaller,
@@ -63,7 +67,7 @@ export class AssessmentsGradesService {
       throw new NotFoundException(`Assessment with ID ${id} not found`);
 
     // Object-level auth: a plain teacher may only edit an assessment for a class/subject they teach; privileged roles bypass.
-    await assertCallerCanMutateAssessment(
+    const effectiveRoles = await assertCallerCanMutateAssessment(
       this.prisma,
       assessment,
       tenantId,
@@ -94,15 +98,17 @@ export class AssessmentsGradesService {
       updateDto,
     );
 
-    // Status is a role-gated approval-chain field — route any change through the state machine (rejects draft->verified/released) so a teacher can't self-release a draft via this path.
-    if (updateDto.status && updateDto.status !== assessment.status)
-      await transitionAssessmentStatus(
-        this.prisma,
-        id,
-        tenantId,
-        updateDto.status,
-        caller,
-      );
+    // Status is a role-gated approval-chain field, validated against the graph
+    // before any write. It is written in the SAME compare-and-set as the field
+    // edits below, so a rejected field edit leaves the status unchanged (INV-AUTHZ-023).
+    const statusPatch = await resolveUpdateStatusPatch(this.prisma, {
+      id,
+      tenantId,
+      currentStatus: assessment.status,
+      status: updateDto.status,
+      caller,
+      effectiveRoles,
+    });
 
     // assessments.class_section_id FKs to classes.id but the portal submits a class_sections.id — resolve section→parent-class (as create() does) or the raw id causes a P2003 FK violation (409) on edit.
     return updateAssessmentWithGradeFloor(
@@ -125,6 +131,7 @@ export class AssessmentsGradesService {
         due_date: dueDate,
         date: assessmentDate,
         updated_at: new Date(),
+        ...statusPatch,
       },
       // Pin the write to the pair authorization actually inspected.
       {
@@ -138,6 +145,7 @@ export class AssessmentsGradesService {
           updateDto.class_section_id === undefined ? undefined : classSectionId,
         term_id: updateDto.term_id,
       },
+      statusPatch ? assessment.status : undefined,
     );
   }
 
@@ -165,11 +173,16 @@ export class AssessmentsGradesService {
       throw new NotFoundException(`Assessment with ID ${id} not found`);
 
     // Object-level auth: a plain teacher may only delete an assessment for a class/subject they teach; privileged roles bypass.
-    await assertCallerCanMutateAssessment(
+    const effectiveRoles = await assertCallerCanMutateAssessment(
       this.prisma,
       assessment,
       tenantId,
       caller,
+    );
+    const protectedStatuses = approvalDeleteGuard(
+      assessment.status,
+      caller,
+      effectiveRoles,
     );
 
     return deleteAssessmentWithoutGrades(
@@ -181,6 +194,7 @@ export class AssessmentsGradesService {
         class_section_id: assessment.class_section_id,
         subject_id: assessment.subject_id,
       },
+      protectedStatuses,
     );
   }
 }

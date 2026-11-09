@@ -9,6 +9,7 @@ import {
   resolveGrantOrganizationId,
 } from '../auth/role-grant-scope.helper';
 import { resolveUserRoleAdminRows } from './user-role-admin-authority.helper';
+import { profileOrganizationAuthorityWhere } from './users-profile-organization-scope.helper';
 import { withUserRoleMembershipTransaction } from './user-role-membership-transaction.helper';
 
 export interface UserAccountProfilePatch {
@@ -54,6 +55,15 @@ async function replaceInsideTransaction(
   // authority from one school to every school in the tenant.
   const actorRows = await resolveUserRoleAdminRows(tx, tenantId, actorUserId);
   const actorScope = scopeFromRoleRows(actorRows);
+  // The target PROFILE is in the same school boundary as the role rows: an
+  // actor may not read or rewrite a sibling school's profile by id, even when
+  // the delta is empty. A miss is a 404, identical to "no such user".
+  const profileScope = profileOrganizationAuthorityWhere(actorScope);
+  const inScope = await tx.profiles.findFirst({
+    where: { id: userId, tenant_id: tenantId, ...profileScope },
+    select: { id: true },
+  });
+  if (!inScope) throw new NotFoundException('User not found in tenant');
   const writeOrganizationId = resolveGrantOrganizationId(
     actorScope,
     organizationId,
@@ -95,7 +105,7 @@ async function replaceInsideTransaction(
 
   if (profile) {
     await tx.profiles.updateMany({
-      where: { id: userId, tenant_id: tenantId },
+      where: { id: userId, tenant_id: tenantId, ...profileScope },
       data: {
         ...(profile.full_name !== undefined && {
           full_name: profile.full_name,
@@ -129,7 +139,9 @@ async function replaceInsideTransaction(
   }
 
   const [updatedProfile, updatedRows] = await Promise.all([
-    tx.profiles.findFirst({ where: { id: userId, tenant_id: tenantId } }),
+    tx.profiles.findFirst({
+      where: { id: userId, tenant_id: tenantId, ...profileScope },
+    }),
     tx.user_roles.findMany({
       // prisma-scan-allow-unbounded: the post-write role set returned to the
       // caller. A cap would report a user as holding fewer roles than they do,

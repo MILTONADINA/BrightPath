@@ -5,6 +5,11 @@ import { EmailService } from '../communication/email/email.service';
 import { escapeHtml } from '../common/escape-html';
 import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import {
+  requiredOrganizationRecordScopeWhere,
+  resolveActorCapabilityOrganizationScope,
+} from '../common/organization-scope.helper';
+import { APP_ROLES } from '../auth/app-roles';
+import {
   cancelPendingInvitation,
   rotatePendingInvitationForResend,
 } from './invitation-resend.guard';
@@ -14,6 +19,13 @@ import {
   hashInvitationToken,
   issueInvitationToken,
 } from './invitation-token.helper';
+
+/** Capability rows that authorize the invitation-management routes. */
+const INVITATION_MANAGEMENT_ROLES = [
+  APP_ROLES.ADMIN,
+  APP_ROLES.PRINCIPAL,
+  APP_ROLES.OWNER,
+];
 
 /**
  * Tenant-scoped invitation listing + resend for the staff-management UI.
@@ -37,11 +49,33 @@ export class InvitationsManagementService {
     return tenantId;
   }
 
-  /** List invitations for the caller's tenant, optionally filtered by status. */
-  async list(tenantId: string | undefined, status?: string) {
+  /**
+   * List invitations for the caller's tenant, optionally filtered by status.
+   * INV-TENANCY-002: a school-scoped actor sees only invitations filed under a
+   * school their own capability row (ADMIN/PRINCIPAL/OWNER) covers. Resend and
+   * cancel apply the same school check, so a listed row is always actionable.
+   */
+  async list(
+    tenantId: string | undefined,
+    status?: string,
+    actorUserId?: string,
+  ) {
     const tenant = this.assertTenant(tenantId);
+    if (!actorUserId) {
+      throw new ForbiddenException('Cannot resolve the caller organization scope');
+    }
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenant,
+      actorUserId,
+      INVITATION_MANAGEMENT_ROLES,
+    );
     return this.prisma.user_invitations_v2.findMany({
-      where: { tenant_id: tenant, ...(status ? { status } : {}) },
+      where: {
+        tenant_id: tenant,
+        ...requiredOrganizationRecordScopeWhere(scope),
+        ...(status ? { status } : {}),
+      },
       omit: {
         ...USER_INVITATIONS_V2_UNAPPLIED_OMIT,
         invitation_token: true,

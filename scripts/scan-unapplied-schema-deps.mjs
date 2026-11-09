@@ -52,6 +52,7 @@
  *     letting it manufacture ~16 phantom `*.updated_at` findings.
  *
  * Usage:
+ *   node scripts/scan-unapplied-schema-deps.mjs --prod-ledger   # SHIP-TIME: applied = production ledger (APPLIED_THROUGH); default = whole migration chain (OWNER-2026-11-08-LOCAL)
  *   node scripts/scan-unapplied-schema-deps.mjs
  *   node scripts/scan-unapplied-schema-deps.mjs --update
  *   node scripts/scan-unapplied-schema-deps.mjs --selftest
@@ -60,7 +61,14 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { APPLIED_THROUGH } from './vendor-applied-ddl.mjs';
+import {
+  APPLIED_THROUGH,
+  backfilledColumnsFor,
+  buildAppliedDdl,
+  dynamicColumnBackfillsIn,
+  ledgerHead,
+  LOCAL_CHAIN_HEAD,
+} from './vendor-applied-ddl.mjs';
 import {
   compareIdentityRecordDebt,
   updateShrinkOnlyRatchet,
@@ -219,60 +227,7 @@ async function loadGate43Parsers() {
   return mod;
 }
 
-/**
- * Columns that an applied migration adds through DYNAMIC DDL.
- *
- * `20260324000004` runs a DO block whose cursor selects every public table with
- * a `created_at` column and no `updated_at`, then
- * `EXECUTE format('ALTER TABLE public.%I ADD COLUMN IF NOT EXISTS updated_at ...')`.
- * The column name and the driving column name are both static text inside the
- * block, so the RULE is readable even though the table list is not: after this
- * point, every applied table with `created_at` has `updated_at`.
- *
- * Modelling that one construct is what keeps ~16 real applied columns
- * (`fee_reminder_logs.updated_at`, `subscription_payments.updated_at`, …) from
- * being reported as pending forever. It is deliberately narrow: it fires only
- * on `ADD COLUMN IF NOT EXISTS <col>` inside `EXECUTE format(` whose enclosing
- * DO block filters `information_schema.columns` on `column_name = '<driver>'`.
- * Anything else dynamic stays unreadable, and stays a finding.
- *
- * @returns {{column: string, driver: string, index: number}[]}
- */
-export function dynamicColumnBackfillsIn(sql) {
-  const out = [];
-  const regex =
-    /EXECUTE\s+format\s*\(\s*'ALTER TABLE public\.%I ADD COLUMN IF NOT EXISTS ([a-z_][a-z0-9_]*)\b/gi;
-  for (const match of sql.matchAll(regex)) {
-    const blockStart = sql.lastIndexOf('DO $$', match.index);
-    if (blockStart === -1) continue;
-    const preamble = sql.slice(blockStart, match.index);
-    if (!/information_schema\.columns/i.test(preamble)) continue;
-    const driver = preamble.match(/column_name\s*=\s*'([a-z_][a-z0-9_]*)'/i);
-    if (!driver) continue;
-    out.push({ column: match[1].toLowerCase(), driver: driver[1].toLowerCase(), index: blockStart });
-  }
-  return out;
-}
-
-/**
- * Apply each backfill against the schema state AS OF the block's position, not
- * the final state. A table created AFTER the DO block never went through it, so
- * projecting the rule onto the final catalog would invent columns production
- * does not have — the exact error class this gate exists to catch.
- */
-export function backfilledColumnsFor(appliedSql, definedSchemaIn) {
-  const added = new Set();
-  for (const backfill of dynamicColumnBackfillsIn(appliedSql)) {
-    const asOf = definedSchemaIn(appliedSql.slice(0, backfill.index));
-    for (const column of asOf.columns) {
-      const dot = column.lastIndexOf('.');
-      if (dot === -1) continue;
-      if (column.slice(dot + 1) !== backfill.driver) continue;
-      added.add(`${column.slice(0, dot)}.${backfill.column}`);
-    }
-  }
-  return added;
-}
+export { dynamicColumnBackfillsIn, backfilledColumnsFor };
 
 // ───────────────────────── JS lexing ─────────────────────────
 
@@ -923,7 +878,22 @@ function includeNames(source) {
 }
 
 const SELFTEST = [
-  // ── resolver A says YES ──
+  {
+    name: 'LEDGER MODE: default applies the whole chain, --prod-ledger stops at APPLIED_THROUGH (OWNER-2026-11-08-LOCAL)',
+    run: () => {
+      const all = buildAppliedDdl(ledgerHead([]));
+      const prod = buildAppliedDdl(ledgerHead(['--prod-ledger']));
+      const newest = readdirSync(PENDING_DIR).filter((f) => f.endsWith('.sql')).sort().pop();
+      const ok =
+        ledgerHead([]) === LOCAL_CHAIN_HEAD &&
+        ledgerHead(['--prod-ledger']) === APPLIED_THROUGH &&
+        all.count > prod.count &&
+        all.text.includes(`-- ─── ${newest} ───`) &&
+        !prod.text.includes(`-- ─── ${newest} ───`);
+      return ok ? ['ok'] : [];
+    },
+    expect: ['ok'],
+  },
   {
     name: 'A/YES: a table literal is resolved',
     run: () => supabaseNames(`await db.from('dunning_dispatches').select('id')`).tables,
@@ -1373,7 +1343,13 @@ async function main() {
   let appliedSql = '';
   for (const file of APPLIED) {
     if (!existsSync(file)) fail(`${file} is missing — the applied schema IS this gate's subject.`);
-    appliedSql += `${readFileSync(file, 'utf8')}\n`;
+    // OWNER-2026-11-08-LOCAL: dev mode applies the WHOLE migration chain;
+    // --prod-ledger (ship-time) keeps the vendored production-ledger slice.
+    const text =
+      file.endsWith('applied-ddl.sql') && ledgerHead() === LOCAL_CHAIN_HEAD
+        ? buildAppliedDdl(LOCAL_CHAIN_HEAD).text
+        : readFileSync(file, 'utf8');
+    appliedSql += `${text}\n`;
   }
   if (!existsSync(PRISMA_SCHEMA)) fail(`${PRISMA_SCHEMA} is missing.`);
 
@@ -1470,7 +1446,7 @@ async function main() {
     };
     for (const file of readdirSync(PENDING_DIR).sort()) {
       if (!file.endsWith('.sql')) continue;
-      if (file.slice(0, 14) <= APPLIED_THROUGH) continue;
+      if (file.slice(0, 14) <= ledgerHead()) continue;
       const next = gate43.definedSchemaIn(readFileSync(join(PENDING_DIR, file), 'utf8'), state);
       for (const name of [...next.tables, ...next.columns]) {
         if (state.tables.has(name) || state.columns.has(name)) continue;

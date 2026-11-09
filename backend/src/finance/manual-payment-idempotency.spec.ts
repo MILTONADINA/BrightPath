@@ -51,6 +51,7 @@ function request(overrides: Record<string, unknown> = {}) {
 function harness(existing: ReturnType<typeof payment> | null) {
   const events: string[] = [];
   const tx = {
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $queryRaw: jest.fn(async (query: { strings: readonly string[] }) => {
       const sql = query.strings.join(' ');
       if (
@@ -136,7 +137,7 @@ describe('manual payment stable-reference replay', () => {
       });
 
       await expect(
-        createManualPayment(prisma, TENANT, request()),
+        createManualPayment(prisma, TENANT, 'user-1', request()),
       ).resolves.toEqual({ payment: existing, created: false });
 
       expect(events).toEqual([
@@ -163,7 +164,7 @@ describe('manual payment stable-reference replay', () => {
     );
 
     await expect(
-      createManualPayment(prisma, TENANT, request()),
+      createManualPayment(prisma, TENANT, 'user-1', request()),
     ).rejects.toBeInstanceOf(ConflictException);
 
     expect(events).toEqual([
@@ -192,7 +193,7 @@ describe('manual payment stable-reference replay', () => {
       const { prisma, tx, events } = harness(payment());
 
       await expect(
-        createManualPayment(prisma, TENANT, changed),
+        createManualPayment(prisma, TENANT, 'user-1', changed),
       ).rejects.toBeInstanceOf(ConflictException);
 
       expect(events).toEqual([
@@ -220,6 +221,7 @@ describe('manual payment stable-reference replay', () => {
       createManualPayment(
         prisma,
         TENANT,
+        'user-1',
         request({ invoice_id: undefined, organization_id: undefined }),
       ),
     ).resolves.toEqual({ payment: existing, created: false });
@@ -240,6 +242,7 @@ describe('manual payment stable-reference replay', () => {
       createManualPayment(
         prisma,
         TENANT,
+        'user-1',
         request({ payment_reference: undefined, status: undefined }),
       ),
     ).rejects.toThrow(/invoice/i);

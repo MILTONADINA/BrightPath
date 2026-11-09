@@ -843,6 +843,19 @@ export async function settleSubscriptionPaymentInTransaction(
     const nextStatus = coverage.plus(incoming).greaterThanOrEqualTo(total)
       ? 'paid'
       : 'partial';
+    // The invoice's paid-coverage guard derives 'paid' from COMPLETED payments,
+    // so the payment claim must complete before the invoice is advanced.
+    const completed = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      UPDATE public.subscription_payments AS payment
+      SET status = 'completed', processed_at = ${dto.processed_at}::timestamptz
+      WHERE payment.id = ${dto.payment_id}::uuid
+        AND payment.tenant_id = ${dto.tenant_id}::uuid
+        AND payment.invoice_id IS NOT DISTINCT FROM ${payment.invoice_id}::uuid
+        AND payment.payment_reference = ${dto.provider_reference}
+        AND payment.status = 'pending'
+      RETURNING payment.id
+    `);
+    requireWrite(completed, 'Subscription payment claim was lost');
     const paid = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
       WITH source AS (
         SELECT payment.id
@@ -851,7 +864,7 @@ export async function settleSubscriptionPaymentInTransaction(
           AND payment.tenant_id = ${dto.tenant_id}::uuid
           AND payment.invoice_id = ${payment.invoice_id}::uuid
           AND payment.payment_reference = ${dto.provider_reference}
-          AND payment.status = 'pending'
+          AND payment.status = 'completed'
       )
       UPDATE public.subscription_invoices AS invoice
       SET status = ${nextStatus},
@@ -874,16 +887,5 @@ export async function settleSubscriptionPaymentInTransaction(
     }
   }
 
-  const completed = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-    UPDATE public.subscription_payments AS payment
-    SET status = 'completed', processed_at = ${dto.processed_at}::timestamptz
-    WHERE payment.id = ${dto.payment_id}::uuid
-      AND payment.tenant_id = ${dto.tenant_id}::uuid
-      AND payment.invoice_id IS NOT DISTINCT FROM ${payment.invoice_id}::uuid
-      AND payment.payment_reference = ${dto.provider_reference}
-      AND payment.status = 'pending'
-    RETURNING payment.id
-  `);
-  requireWrite(completed, 'Subscription payment claim was lost');
   return 'settled';
 }

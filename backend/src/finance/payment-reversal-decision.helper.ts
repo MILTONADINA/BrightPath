@@ -136,6 +136,21 @@ export async function decidePaymentReversal(
       });
     }
 
+    // Decision audit inside the same transaction as the claim and any invoice
+    // reversal: the decision, its money effect and its audit row commit or roll
+    // back together. Replays return early above and never reach this write.
+    await tx.audit_logs.create({
+      data: {
+        tenant_id: tenantId,
+        user_id: args.deciderId,
+        action: 'UPDATE',
+        resource_type: 'PaymentReversal',
+        resource_id: args.id,
+        changes: { action: args.decision, previousStatus: 'requested' },
+        status: 'success',
+      },
+    });
+
     const row = await tx.payment_reversals.findFirst({
       where: { id: args.id, tenant_id: tenantId },
     });

@@ -100,6 +100,19 @@ export async function requestPaymentReversal(
         requested_by: args.requestedBy,
       } satisfies Prisma.payment_reversalsUncheckedCreateInput,
     });
+    // Request audit on the same transaction client (INV-MONEY-018): the
+    // reversal request and its audit row commit or roll back together.
+    await tx.audit_logs.create({
+      data: {
+        tenant_id: tenantId,
+        user_id: args.requestedBy,
+        action: 'CREATE',
+        resource_type: 'PaymentReversal',
+        resource_id: row.id,
+        changes: { status: 'requested', amount: String(row.amount) },
+        status: 'success',
+      },
+    });
     return { row, replayed: false };
   });
 }

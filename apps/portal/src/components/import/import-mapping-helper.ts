@@ -1,6 +1,10 @@
 /** Pure import-contract helpers shared by the wizard and its behavioral tests. */
 export function normalizeImportHeader(header: string): string {
-  return header.toLowerCase().replace(/\W+/g, "_").trim();
+  return header
+    .toLowerCase()
+    .trim()
+    .replace(/\W+/g, "_")
+    .replace(/^_+|_+$/g, "");
 }
 
 export function detectImportMapping(

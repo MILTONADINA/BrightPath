@@ -4,6 +4,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { AppRole } from '../auth/app-roles';
 import { materialAccessWhereForCaller } from './lms-material-access.helper';
 import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
+import {
   MATERIAL_DETAIL_CAP,
   MATERIAL_PAGE_CAP,
   warnIfCapped,
@@ -112,17 +117,23 @@ export class LmsMaterialsQueryService {
     return warnIfCapped(rows, MATERIAL_PAGE_CAP, 'listRawForClass');
   }
 
-  // Raw rows for a set of courses, gated for non-staff (enrolled class +
-  // published only, so a course_id alone can't leak non-enrolled classes).
+  // Keyset page of raw rows for a set of courses, gated for non-staff (enrolled
+  // class + published only, so a course_id alone can't leak non-enrolled
+  // classes). `total` is counted under the same where as the page, and the
+  // caller follows meta.nextCursor until hasMore is false (INV-TRUTH-004).
   async listRawForCourses(params: {
     tenantId: string;
     userId: string | undefined;
     userRoles: AppRole[];
     courseIds: string[];
     staffCapabilityRoles?: readonly string[];
+    limit?: number;
+    after?: string;
   }) {
     const { tenantId, userId, userRoles, courseIds, staffCapabilityRoles } =
       params;
+    const limit = Math.min(Math.max(1, params.limit ?? 100), 100);
+    const cursor = decodeCreatedAtCursor(params.after);
     const where: Prisma.course_materialsWhereInput = {
       tenant_id: tenantId,
       course_id: { in: courseIds },
@@ -134,13 +145,31 @@ export class LmsMaterialsQueryService {
       userRoles,
       staffCapabilityRoles,
     );
-    if (access.length === 0) return [];
+    if (access.length === 0) return toCursorPage([], limit, 0);
     where.AND = [{ OR: access }];
-    const rows = await this.prisma.course_materials.findMany({
-      where,
-      orderBy: [{ course_id: 'asc' }, { display_order: 'asc' }],
-      take: MATERIAL_PAGE_CAP,
-    });
-    return warnIfCapped(rows, MATERIAL_PAGE_CAP, 'listRawForCourses');
+    // course_id is non-null for every matched row; id is the unique tie-break.
+    // display_order is nullable, so it is not a keyset column.
+    const [rows, total] = await Promise.all([
+      this.prisma.course_materials.findMany({
+        where,
+        orderBy: [{ course_id: 'asc' }, { id: 'asc' }],
+        ...createdAtCursorArgs(cursor),
+        take: limit + 1,
+      }),
+      this.prisma.course_materials.count({ where }),
+    ]);
+    const page = toCursorPage(rows, limit, total);
+    return { ...page, data: page.data.map(toCourseMaterialRow) };
   }
+}
+
+// BigInt → number (JSON can't serialize BigInt), matching listDetailed.
+function toCourseMaterialRow<T extends { file_size_bytes: bigint | null }>(
+  row: T,
+) {
+  return {
+    ...row,
+    file_size_bytes:
+      row.file_size_bytes == null ? null : Number(row.file_size_bytes),
+  };
 }

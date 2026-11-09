@@ -10,6 +10,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiResponse,
+  ApiOkResponse,
   ApiQuery,
   ApiBearerAuth,
   ApiUnauthorizedResponse,
@@ -24,6 +25,10 @@ import {
   ACADEMIC_COURSE_MATERIAL_READ_ROLES,
   ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
 } from './academic-course-material-policy.roles';
+import {
+  CourseMaterialsByCoursesPageDto,
+  CourseMaterialsByCoursesQueryDto,
+} from './dto/course-materials-by-courses.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 
@@ -77,35 +82,39 @@ export class CourseMaterialsController {
   @Get('by-courses')
   @Roles(...ACADEMIC_COURSE_MATERIAL_READ_ROLES)
   @ApiOperation({ summary: 'List course materials for a set of courses' })
-  @ApiQuery({
-    name: 'courseIds',
-    description: 'Comma-separated list of course UUIDs',
-  })
-  @ApiResponse({ status: 200, description: 'List of course materials' })
-  @ApiResponse({ status: 400, description: 'Invalid course ids' })
+  @ApiOkResponse({ type: CourseMaterialsByCoursesPageDto })
+  @ApiResponse({ status: 400, description: 'Invalid course ids or cursor' })
   async byCourses(
     @Request() req: AuthenticatedRequest,
-    @Query('courseIds') courseIds?: string,
-  ) {
+    @Query() query: CourseMaterialsByCoursesQueryDto = {},
+  ): Promise<CourseMaterialsByCoursesPageDto> {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const ids = (courseIds ?? '')
+    const ids = (query.courseIds ?? '')
       .split(',')
       .map((id) => id.trim())
       .filter((id) => id.length > 0);
 
-    if (ids.length === 0) return [];
+    if (ids.length === 0) {
+      const limit = query.limit ?? 100;
+      return {
+        data: [],
+        meta: { total: 0, limit, hasMore: false, nextCursor: null },
+      };
+    }
     if (ids.some((id) => !UUID_RE.test(id))) {
       throw new BadRequestException('courseIds must be valid UUIDs');
     }
 
     // Same enrollment + visibility gate as byClass, constrained to the
-    // requested course ids; a non-enrolled student receives [].
+    // requested course ids; a non-enrolled student receives an empty page.
     return this.materialsQuery.listRawForCourses({
       tenantId,
       userId: requireActorId(req.user?.sub),
       userRoles: req.userRoles ?? [],
       courseIds: ids,
       staffCapabilityRoles: ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
+      limit: query.limit ?? 100,
+      after: query.after,
     });
   }
 }

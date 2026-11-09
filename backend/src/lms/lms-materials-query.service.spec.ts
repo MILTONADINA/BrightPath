@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('LmsMaterialsQueryService', () => {
   let service: LmsMaterialsQueryService;
   let prisma: {
-    course_materials: { findMany: jest.Mock };
+    course_materials: { findMany: jest.Mock; count: jest.Mock };
     user_roles: { findMany: jest.Mock };
     students: { findFirst: jest.Mock };
     student_guardians: { findMany: jest.Mock };
@@ -33,7 +33,7 @@ describe('LmsMaterialsQueryService', () => {
         {
           provide: PrismaService,
           useValue: {
-            course_materials: { findMany: jest.fn() },
+            course_materials: { findMany: jest.fn(), count: jest.fn() },
             user_roles: {
               findMany: jest
                 .fn()
@@ -454,8 +454,70 @@ describe('LmsMaterialsQueryService', () => {
         userRoles: ['student'],
         courseIds: ['c1'],
       });
-      expect(result).toEqual([]);
+      expect(result).toEqual({
+        data: [],
+        meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+      });
       expect(prisma.course_materials.findMany).not.toHaveBeenCalled();
+    });
+
+    it('returns a page envelope: limit+1 probe, count() on the same where, and a continuation cursor', async () => {
+      const rows = Array.from({ length: 101 }, (_, i) => ({
+        ...sampleRow,
+        id: `m${String(i).padStart(3, '0')}`,
+        course_id: 'c1',
+      }));
+      prisma.course_materials.findMany.mockResolvedValue(rows);
+      prisma.course_materials.count.mockResolvedValue(150);
+      const page = await service.listRawForCourses({
+        tenantId: 't1',
+        userId: 'u1',
+        userRoles: ['admin'],
+        courseIds: ['c1', 'c2'],
+        limit: 100,
+      });
+      const findArgs = prisma.course_materials.findMany.mock.calls[0][0];
+      expect(findArgs.take).toBe(101);
+      expect(findArgs.orderBy).toEqual([{ course_id: 'asc' }, { id: 'asc' }]);
+      expect(prisma.course_materials.count.mock.calls[0][0].where).toEqual(
+        findArgs.where,
+      );
+      expect(page.data).toHaveLength(100);
+      expect(page.meta).toMatchObject({
+        total: 150,
+        limit: 100,
+        hasMore: true,
+      });
+      expect(page.meta.nextCursor).toEqual(expect.any(String));
+    });
+
+    it('continues from the cursor of the previous page without skipping the first unseen row', async () => {
+      const rows = Array.from({ length: 101 }, (_, i) => ({
+        ...sampleRow,
+        id: `m${String(i).padStart(3, '0')}`,
+        course_id: 'c1',
+      }));
+      prisma.course_materials.findMany.mockResolvedValue(rows);
+      prisma.course_materials.count.mockResolvedValue(101);
+      const first = await service.listRawForCourses({
+        tenantId: 't1',
+        userId: 'u1',
+        userRoles: ['admin'],
+        courseIds: ['c1'],
+        limit: 100,
+      });
+      prisma.course_materials.findMany.mockResolvedValue([rows[100]]);
+      await service.listRawForCourses({
+        tenantId: 't1',
+        userId: 'u1',
+        userRoles: ['admin'],
+        courseIds: ['c1'],
+        limit: 100,
+        after: first.meta.nextCursor!,
+      });
+      const secondArgs = prisma.course_materials.findMany.mock.calls[1][0];
+      expect(secondArgs.cursor).toEqual({ id: 'm100' });
+      expect(secondArgs.skip).toBe(0);
     });
   });
 

@@ -955,12 +955,13 @@ describe('Students API', () => {
 
   describe('fetchCourseMaterialsForStudent', () => {
     it('should fetch course materials', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'cm1' }] } as never);
+      const page = { data: [{ id: 'cm1' }], meta: { total: 1, limit: 100, hasMore: false, nextCursor: null } };
+      mockGet.mockResolvedValue({ data: page } as never);
       const result = await fetchCourseMaterialsForStudent(['c1', 'c2']);
       expect(mockGet).toHaveBeenCalledWith('/academic/materials/by-courses', {
         params: { courseIds: 'c1,c2' },
       });
-      expect(result).toEqual([{ id: 'cm1' }]);
+      expect(result).toEqual(page);
     });
   });
 

@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { CourseMaterialsController } from './course-materials.controller';
+import { CourseMaterialsByCoursesQueryDto } from './dto/course-materials-by-courses.dto';
 import { LmsMaterialsQueryService } from '../lms/lms-materials-query.service';
 import { UserRole } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -35,14 +38,22 @@ describe('CourseMaterialsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('returns [] when no course ids supplied', async () => {
-    expect(await controller.byCourses(req, '')).toEqual([]);
+  it('returns an empty page when no course ids supplied', async () => {
+    expect(await controller.byCourses(req, { courseIds: '' })).toEqual({
+      data: [],
+      meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+    });
     expect(mockQuery.listRawForCourses).not.toHaveBeenCalled();
   });
 
   it('delegates to the gated query service with caller identity + roles', async () => {
-    mockQuery.listRawForCourses.mockResolvedValue([{ id: 'm-1' }]);
-    await controller.byCourses(req, `${id1},${id2}`);
+    mockQuery.listRawForCourses.mockResolvedValue({
+      data: [{ id: 'm-1' }],
+      meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+    });
+    const result = await controller.byCourses(req, {
+      courseIds: `${id1},${id2}`,
+    });
     expect(mockQuery.listRawForCourses).toHaveBeenCalledWith({
       tenantId: 't-1',
       userId: 'u-1',
@@ -54,13 +65,43 @@ describe('CourseMaterialsController', () => {
         UserRole.HOD,
       ],
       courseIds: [id1, id2],
+      limit: 100,
+      after: undefined,
+    });
+    expect(result).toEqual({
+      data: [{ id: 'm-1' }],
+      meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
     });
   });
 
-  it('rejects non-uuid course ids', async () => {
-    await expect(controller.byCourses(req, 'not-a-uuid')).rejects.toThrow(
-      BadRequestException,
+  it('forwards limit and after so a later page can be requested', async () => {
+    mockQuery.listRawForCourses.mockResolvedValue({
+      data: [],
+      meta: { total: 0, limit: 25, hasMore: false, nextCursor: null },
+    });
+    await controller.byCourses(req, {
+      courseIds: id1,
+      limit: 25,
+      after: 'cursor-1',
+    });
+    expect(mockQuery.listRawForCourses).toHaveBeenCalledWith(
+      expect.objectContaining({ limit: 25, after: 'cursor-1' }),
     );
+  });
+
+  it('rejects a limit above 100 at the validation layer', async () => {
+    const dto = plainToInstance(CourseMaterialsByCoursesQueryDto, {
+      courseIds: id1,
+      limit: '101',
+    });
+    const errors = await validate(dto);
+    expect(errors.map((e) => e.property)).toContain('limit');
+  });
+
+  it('rejects non-uuid course ids', async () => {
+    await expect(
+      controller.byCourses(req, { courseIds: 'not-a-uuid' }),
+    ).rejects.toThrow(BadRequestException);
     expect(mockQuery.listRawForCourses).not.toHaveBeenCalled();
   });
 

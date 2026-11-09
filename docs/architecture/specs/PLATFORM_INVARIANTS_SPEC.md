@@ -3469,7 +3469,12 @@ by the narrow dynamic `updated_at` DO-block backfill
 fail-closed boundaries and mutation-test the same-name spoof, wrong-module
 import, and unguarded sibling shapes; their missing-function-to-named-503
 behavior is executed by `backend/src/common/common-edge-coverage.spec.ts` and
-`supabase/functions/_shared/pending-schema_test.ts`. Gate `[43]` audits
+`supabase/functions/_shared/pending-schema_test.ts`. The local real-PostgreSQL
+finance-writer proof (run by `scripts/run-migration-regression-gate.sh`, gate
+`[17]`) replays the WHOLE migration chain derived from the directory, never a
+hand-listed subset (OWNER-2026-11-08-LOCAL); its fixture reset skips triggers
+only inside the disposable test transaction, so the retained-record guards stay
+in the production DDL. Gate `[43]` audits
 post-migration fixtures against the deployment catalog even when their
 production caller is safely guarded. Pending raw-warden ownership reads and
 writes, including the exact migration named by their 503, are covered by

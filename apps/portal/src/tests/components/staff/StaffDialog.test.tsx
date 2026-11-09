@@ -372,4 +372,35 @@ describe('CreateStaffDialog (StaffDialog)', () => {
     expect(updateMutateAsync.mock.calls[0][0].data.salary).toBe('85000.25');
     expect(typeof updateMutateAsync.mock.calls[0][0].data.salary).toBe('string');
   });
+
+  it('sends no date of birth on edit when the staff record has none (INV-TRUTH-040)', () => {
+    updateMutateAsync.mockClear();
+    const staff = {
+      id: 's2',
+      tenant_id: 't1',
+      organization_id: 'o1',
+      user_id: 'u2',
+      staff_number: 'EMP-2',
+      employee_type: 'full_time',
+      designation: 'Teacher',
+      department: null,
+      date_of_birth: null,
+      gender: 'not_specified',
+      phone: '+234****0003',
+      address: null,
+      emergency_contact_name: null,
+      emergency_contact_phone: null,
+      hire_date: '2025-01-15T00:00:00.000Z',
+      employment_status: 'active',
+      salary: null,
+      created_at: '',
+      updated_at: '',
+      profiles: { full_name: 'Sam Doe', email: 'sam@example.test' },
+    } as any;
+    wrap(<CreateStaffDialog open={true} onOpenChange={vi.fn()} staff={staff} />);
+    fireEvent.click(screen.getByText('Update Staff'));
+    const body = updateMutateAsync.mock.calls[0][0].data;
+    expect(body.date_of_birth).toBeUndefined();
+    expect(JSON.stringify(body)).not.toContain('1990');
+  });
 });

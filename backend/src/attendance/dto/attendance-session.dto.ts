@@ -26,6 +26,15 @@ export class AttendanceSessionsQueryDto {
   @Min(1)
   @Max(100)
   limit?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Continuation cursor: the meta.nextCursor of the previous page (a session id)',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  after?: string;
 }
 
 /**

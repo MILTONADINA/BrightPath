@@ -10,9 +10,11 @@ import {
   Param,
   ParseUUIDPipe,
 } from '@nestjs/common';
+import { AttendanceSessionPageDto } from './dto/attendance-session-page-response.dto';
 import {
   ApiTags,
   ApiOperation,
+  ApiOkResponse,
   ApiResponse,
   ApiBearerAuth,
   ApiUnauthorizedResponse,
@@ -50,9 +52,14 @@ export class AttendanceSessionsController {
   @Get('sessions')
   @Roles(...ATTENDANCE_STAFF_READ_ROLES)
   @ApiOperation({
-    summary: 'List recent attendance sessions (records) for the directory',
+    summary:
+      'List attendance sessions (records) for the directory, newest first, one bounded page at a time',
   })
-  @ApiResponse({ status: 200, description: 'Attendance sessions returned' })
+  @ApiOkResponse({
+    description:
+      'Bounded page: data plus meta (total, limit, hasMore, nextCursor)',
+    type: AttendanceSessionPageDto,
+  })
   listSessions(
     @Req() req: AuthenticatedRequest,
     @Query() query: AttendanceSessionsQueryDto,
@@ -61,6 +68,7 @@ export class AttendanceSessionsController {
       requireActorId(req.user?.sub),
       query.limit ?? 20,
       req.authorizedRoles ?? req.userRoles ?? [],
+      query.after,
     );
   }
 

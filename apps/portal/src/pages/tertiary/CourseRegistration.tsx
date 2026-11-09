@@ -62,7 +62,7 @@ export default function CourseRegistration() {
 
   // Use existing hooks instead of inline queries
   const { data: availableCourses, isLoading: coursesLoading } = useCourseOfferings();
-  const { data: registrations, isLoading: registrationsLoading, error, } = useStudentEnrollments(user?.id);
+  const { data: registrations, isLoading: registrationsLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage, total, complete } = useStudentEnrollments(user?.id);
 
   const isLoading = coursesLoading || registrationsLoading;
 
@@ -118,7 +118,7 @@ export default function CourseRegistration() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {registrations?.filter((r) => r.status === "enrolled").length || 0}
+              {complete === false ? "—" : registrations?.filter((r) => r.status === "enrolled").length || 0}
             </Box>
           </CardContent>
         </Card>
@@ -127,7 +127,7 @@ export default function CourseRegistration() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Credits</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalCredits}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{complete === false ? "—" : totalCredits}</Box>
           </CardContent>
         </Card>
         <Card>
@@ -136,7 +136,7 @@ export default function CourseRegistration() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
-              {registrations?.filter((r) => r.status === "completed").length || 0}
+              {complete === false ? "—" : registrations?.filter((r) => r.status === "completed").length || 0}
             </Box>
           </CardContent>
         </Card>
@@ -167,7 +167,7 @@ export default function CourseRegistration() {
           <CardTitle>{courseQuery ? `Registered courses matching "${searchQuery.trim()}"` : "My Registered Courses"}</CardTitle>
           <CardDescription>
             {courseQuery
-              ? `${visibleRegistrations.length} of ${(registrations ?? []).length} registrations`
+              ? `${visibleRegistrations.length} of ${total ?? (registrations ?? []).length} registrations`
               : "Current semester course registrations"}
           </CardDescription>
         </CardHeader>
@@ -215,6 +215,11 @@ export default function CourseRegistration() {
                 </Button>
               )}
             </Box>
+          )}
+          {hasNextPage && (
+            <Button variant="outline" sx={{ mt: 2 }} disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+              Load more
+            </Button>
           )}
         </CardContent>
       </Card>

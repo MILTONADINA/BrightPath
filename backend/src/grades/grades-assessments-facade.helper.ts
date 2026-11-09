@@ -4,6 +4,7 @@ import { GradesCreateAssessmentDto } from './dto/create-assessment.dto';
 import { GradesUpdateAssessmentDto } from './dto/update-assessment.dto';
 import { type AssessmentCaller } from '../assessments/assessment-ownership';
 import { type AssessmentReadCaller } from '../assessments/assessment-read.helper';
+import { type CappedListPage } from './grades-capped-list.helper';
 
 /**
  * Assessment half of the GradesService facade.
@@ -36,8 +37,9 @@ export class GradesAssessmentsFacade {
     tenantId: string,
     filters?: { termId?: string; classId?: string; subjectId?: string },
     caller?: AssessmentReadCaller,
+    page?: CappedListPage,
   ) {
-    return this.assessments.findAllAssessments(tenantId, filters, caller);
+    return this.assessments.findAllAssessments(tenantId, filters, caller, page);
   }
   findAssessmentById(
     id: string,
@@ -81,8 +83,9 @@ export class GradesAssessmentsFacade {
     id: string,
     tenantId: string,
     caller?: AssessmentReadCaller,
+    page?: CappedListPage,
   ) {
-    return this.assessments.getAssessmentGrades(id, tenantId, caller);
+    return this.assessments.getAssessmentGrades(id, tenantId, caller, page);
   }
   getAssessmentScores(
     id: string,

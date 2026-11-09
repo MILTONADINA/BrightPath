@@ -104,19 +104,40 @@ export interface StudentEnrollment {
  * server-side from the JWT, never trusted from the client. The studentId is the
  * path segment.
  */
+export interface StudentEnrollmentsPage {
+  data: StudentEnrollment[];
+  meta: {
+    total: number;
+    limit: number;
+    hasMore: boolean;
+    nextCursor: string | null;
+  };
+}
+
+const EMPTY_ENROLLMENTS_PAGE: StudentEnrollmentsPage = {
+  data: [],
+  meta: { total: 0, limit: 0, hasMore: false, nextCursor: null },
+};
+
+/** One keyset page of a student's enrollments (INV-TRUTH-022). */
 export async function fetchStudentEnrollments(
   _tenantId: string,
   studentId: string,
-  termId?: string
-): Promise<StudentEnrollment[]> {
+  termId?: string,
+  after?: string
+): Promise<StudentEnrollmentsPage> {
+  const params = {
+    ...(termId ? { termId } : {}),
+    ...(after ? { after } : {}),
+  };
   try {
-    const { data } = await backendApi.get<StudentEnrollment[]>(
+    const { data } = await backendApi.get<StudentEnrollmentsPage>(
       `/grades/students/${studentId}/enrollments`,
-      { params: termId ? { termId } : undefined }
+      { params: Object.keys(params).length > 0 ? params : undefined }
     );
     return data;
   } catch (error) {
-    return fallbackOn404(error, [] as StudentEnrollment[]);
+    return fallbackOn404(error, EMPTY_ENROLLMENTS_PAGE);
   }
 }
 

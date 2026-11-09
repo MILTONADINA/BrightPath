@@ -214,6 +214,10 @@ parser self-tests, and tracked-source mutation proof); gate `[5]` separately
 rejects unbounded Prisma reads, with a documented marker for the cases where
 completeness is required. The workflow implementation and its mutation proof
 are also covered by `scripts/code-quality-subgates.py` and
+`scripts/test_code_quality_subgates.py`. Regression specs for capped reads
+whose completeness is made explicit: `backend/src/attendance/attendance-read-contract.spec.ts`
+(attendance session list `meta.hasMore`; bulk entry response returns every
+requested record x student pair).
 `scripts/test_code_quality_subgates.py`. The onboarding invitation list and the
 onboarding-state read return one cursor page with `meta.total`/`hasMore`, proved
 by `backend/src/onboarding/onboarding-otp.service.spec.ts` and
@@ -717,6 +721,8 @@ totals from a page reports a plausible but false population.
 `backend/src/finance/payment-plan-completeness.spec.ts`,
 `backend/src/finance/refunds-query-pagination.spec.ts`,
 `backend/src/finance/finance-fee-reminders.service.spec.ts`,
+`backend/src/grades/grades-capped-lists.spec.ts` (grade enrollment, assessment,
+assessment-grade and workflow lists walked to exhaustion via `meta.nextCursor`),
 `backend/src/academic/research-projects.service.spec.ts`,
 `backend/src/academic/terms.service.spec.ts`,
 
@@ -729,6 +735,13 @@ totals from a page reports a plausible but false population.
 `apps/portal/src/tests/hooks/usePaymentPlans.test.ts`,
 `apps/portal/src/tests/hooks/useInvoicesContinuation.test.ts`,
 `apps/portal/src/tests/hooks/queries/useRefundsContinuation.test.ts`,
+`apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`, and
+`backend/src/attendance/attendance-read-contract.spec.ts` (attendance session
+directory: bounded page, `meta.nextCursor`, newest-first keyset order) with
+`apps/portal/src/tests/components/attendance/AttendanceSessionsList.test.tsx`
+(Load more follows the cursor), and
+`apps/portal/src/tests/hooks/useCourseCredits.test.ts` /
+`apps/portal/src/tests/lib/api/grades.test.ts` (course-enrollment cursor forwarding).
 `apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`,
 `backend/src/onboarding/invitations-list-pagination.spec.ts`,
 `backend/src/onboarding/invitations-list-school-scope.spec.ts`,
@@ -3180,6 +3193,9 @@ approval workflows in `backend/src/assessments/assessment-status-graph.spec.ts`,
 `backend/src/assessments/assessment-status-guard.spec.ts`,
 `backend/src/assessments/assessment-status-atomicity.spec.ts`,
 `backend/src/assessments/assessment-delete-status.spec.ts` and
+`backend/src/grades/grades.service.spec.ts` (generic status flip),
+`backend/src/grades/grades-assessments-workflow.null-status.spec.ts` (NULL-status
+source CAS on the grades-side flip).
 `backend/src/grades/grades.service.spec.ts` (generic status flip), and
 `backend/src/assessments/assessment-status-release-grade-stamp.spec.ts`
 (release stamps grade release evidence in the same transaction).
@@ -12528,7 +12544,10 @@ egress path and implies a third-party data flow that has not been approved.
 **Enforced by:** `apps/portal/src/tests/security/telemetry-off.test.ts`, run by
 gate `[21]` of `scripts/ci-local-gates.sh` through the portal Vitest shards, and
 gate `[29]`, which runs `scripts/check-portal-csp.mjs` and fails on telemetry
-hosts in every header file.
+hosts in every header file. The readiness-scan telemetry-off behaviour (no
+Sentry recommendation when telemetry is off) is executed by
+`scripts/cto-readiness-error-tracking.test.mjs`, registered with `run_proof` in
+`.github/workflows/workflow-guard-tests.yml`.
 
 ### INV-SEC-056 — `/logs/errors` MUST redact bearer tokens, JWT-shaped strings, token-like URL parameters and email addresses before it persists a report
 

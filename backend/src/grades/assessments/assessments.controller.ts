@@ -11,11 +11,13 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiOperation } from '@nestjs/swagger';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { GradesAssessmentsPageDto } from '../dto/capped-list-response.dto';
 import { GradesService } from '../grades.service';
 import { GradesCreateAssessmentDto } from '../dto/create-assessment.dto';
 import { GradesUpdateAssessmentDto } from '../dto/update-assessment.dto';
 import { GradesUpdateAssessmentStatusDto } from '../dto/update-assessment-status.dto';
+import { GradesAssessmentsQueryDto } from '../dto/capped-list-query.dto';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
@@ -52,21 +54,21 @@ export class GradesAssessmentsController {
   @Get()
   @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'List all assessments' })
+  @ApiResponse({ status: 200, type: GradesAssessmentsPageDto })
   findAll(
-    @Query('termId') termId: string,
-    @Query('classId') classId: string,
-    @Query('subjectId') subjectId: string,
+    @Query() query: GradesAssessmentsQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.findAllAssessments(
       tenantId,
       {
-        termId,
-        classId,
-        subjectId,
+        termId: query.termId,
+        classId: query.classId,
+        subjectId: query.subjectId,
       },
       assessmentRouteCaller(req),
+      { limit: query.limit, after: query.after },
     );
   }
   @Get(':id')

@@ -9,7 +9,6 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
-import 'package:brightpath_api/src/model/academic_create_course_material_dto.dart';
 import 'package:brightpath_api/src/model/academic_create_grade_level_dto.dart';
 import 'package:brightpath_api/src/model/academic_update_grade_level_dto.dart';
 import 'package:brightpath_api/src/model/create_academic_year_compat_dto.dart';
@@ -1789,7 +1788,19 @@ class AcademicApi {
   ///
   ///
   /// Parameters:
-  /// * [academicCreateCourseMaterialDto]
+  /// * [title] - Material title
+  /// * [description] - Material description
+  /// * [courseId] - Course identifier
+  /// * [subjectId] - Subject identifier
+  /// * [classId] - Class identifier
+  /// * [category] - Material category / type (e.g. document, video, link)
+  /// * [filePath] - Deprecated and always refused with 400: Storage keys are server-minted. Send the bytes as the multipart `file` part instead.
+  /// * [externalUrl] - External URL (for link materials)
+  /// * [fileName] - Original file name
+  /// * [fileType] - File MIME type
+  /// * [fileSize] - File size in bytes. Ignored when a multipart `file` is sent: the server measures it.
+  /// * [isPublished] - Whether the material is published to students
+  /// * [file] - Optional. The server stores it and mints the Storage key.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1800,7 +1811,19 @@ class AcademicApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> courseMaterialsWriteControllerCreate({
-    required AcademicCreateCourseMaterialDto academicCreateCourseMaterialDto,
+    required String title,
+    String? description,
+    String? courseId,
+    String? subjectId,
+    String? classId,
+    JsonObject? category,
+    String? filePath,
+    String? externalUrl,
+    String? fileName,
+    String? fileType,
+    num? fileSize,
+    bool? isPublished,
+    MultipartFile? file,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1818,18 +1841,87 @@ class AcademicApi {
         ],
         ...?extra,
       },
-      contentType: 'application/json',
+      contentType: 'multipart/form-data',
       validateStatus: validateStatus,
     );
 
     dynamic _bodyData;
 
     try {
-      const _type = FullType(AcademicCreateCourseMaterialDto);
-      _bodyData = _serializers.serialize(
-        academicCreateCourseMaterialDto,
-        specifiedType: _type,
-      );
+      _bodyData = FormData.fromMap(<String, dynamic>{
+        r'title': encodeFormParameter(
+          _serializers,
+          title,
+          const FullType(String),
+        ),
+        if (description != null)
+          r'description': encodeFormParameter(
+            _serializers,
+            description,
+            const FullType(String),
+          ),
+        if (courseId != null)
+          r'course_id': encodeFormParameter(
+            _serializers,
+            courseId,
+            const FullType(String),
+          ),
+        if (subjectId != null)
+          r'subject_id': encodeFormParameter(
+            _serializers,
+            subjectId,
+            const FullType(String),
+          ),
+        if (classId != null)
+          r'class_id': encodeFormParameter(
+            _serializers,
+            classId,
+            const FullType(String),
+          ),
+        if (category != null)
+          r'category': encodeFormParameter(
+            _serializers,
+            category,
+            const FullType(JsonObject),
+          ),
+        if (filePath != null)
+          r'file_path': encodeFormParameter(
+            _serializers,
+            filePath,
+            const FullType(String),
+          ),
+        if (externalUrl != null)
+          r'external_url': encodeFormParameter(
+            _serializers,
+            externalUrl,
+            const FullType(String),
+          ),
+        if (fileName != null)
+          r'file_name': encodeFormParameter(
+            _serializers,
+            fileName,
+            const FullType(String),
+          ),
+        if (fileType != null)
+          r'file_type': encodeFormParameter(
+            _serializers,
+            fileType,
+            const FullType(String),
+          ),
+        if (fileSize != null)
+          r'file_size': encodeFormParameter(
+            _serializers,
+            fileSize,
+            const FullType(num),
+          ),
+        if (isPublished != null)
+          r'is_published': encodeFormParameter(
+            _serializers,
+            isPublished,
+            const FullType(bool),
+          ),
+        if (file != null) r'file': file,
+      });
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _options.compose(_dio.options, _path),

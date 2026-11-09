@@ -16,7 +16,7 @@ const source = readFileSync(
   "utf8",
 );
 const start = source.indexOf("\nPORTAL_MIN_TESTS=");
-const end = source.indexOf("\n# The production PWA check", start);
+const end = source.indexOf("\n# The PWA-off check", start);
 assert.ok(
   start >= 0 && end > start,
   "the complete production shard block must exist",

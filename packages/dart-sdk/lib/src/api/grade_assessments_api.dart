@@ -9,6 +9,9 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/assessments_list_controller_get_grades200_response.dart';
+import 'package:brightpath_api/src/model/assessments_list_controller_workflow200_response.dart';
+import 'package:brightpath_api/src/model/grades_assessments_controller_find_all200_response.dart';
 import 'package:brightpath_api/src/model/grades_create_assessment_dto.dart';
 import 'package:brightpath_api/src/model/grades_update_assessment_dto.dart';
 import 'package:brightpath_api/src/model/grades_update_assessment_status_dto.dart';
@@ -25,6 +28,8 @@ class GradeAssessmentsApi {
   ///
   /// Parameters:
   /// * [id]
+  /// * [limit] - Items per page (max 100)
+  /// * [after] - Cursor for the next page (opaque string from the previous meta.nextCursor)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -32,10 +37,13 @@ class GradeAssessmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssessmentsListControllerGetGrades200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assessmentsListControllerGetGrades({
+  Future<Response<AssessmentsListControllerGetGrades200Response>>
+  assessmentsListControllerGetGrades({
     required String id,
+    int? limit = 100,
+    String? after,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -61,15 +69,62 @@ class GradeAssessmentsApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(int),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssessmentsListControllerGetGrades200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AssessmentsListControllerGetGrades200Response,
+              ),
+            ) as AssessmentsListControllerGetGrades200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssessmentsListControllerGetGrades200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get the bare score list for an assessment
@@ -213,6 +268,8 @@ class GradeAssessmentsApi {
   ///
   ///
   /// Parameters:
+  /// * [limit] - Items per page (max 100)
+  /// * [after] - Cursor for the next page (opaque string from the previous meta.nextCursor)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -220,9 +277,12 @@ class GradeAssessmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssessmentsListControllerWorkflow200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assessmentsListControllerWorkflow({
+  Future<Response<AssessmentsListControllerWorkflow200Response>>
+  assessmentsListControllerWorkflow({
+    int? limit = 100,
+    String? after,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -243,15 +303,62 @@ class GradeAssessmentsApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(int),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssessmentsListControllerWorkflow200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AssessmentsListControllerWorkflow200Response,
+              ),
+            ) as AssessmentsListControllerWorkflow200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssessmentsListControllerWorkflow200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Assessment workflow summary counts
@@ -369,9 +476,11 @@ class GradeAssessmentsApi {
   ///
   ///
   /// Parameters:
-  /// * [termId]
-  /// * [classId]
-  /// * [subjectId]
+  /// * [limit] - Items per page (max 100)
+  /// * [after] - Cursor for the next page (opaque string from the previous meta.nextCursor)
+  /// * [termId] - Filter by academic term
+  /// * [classId] - Filter by class section
+  /// * [subjectId] - Filter by subject
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -379,12 +488,15 @@ class GradeAssessmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [GradesAssessmentsControllerFindAll200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> gradesAssessmentsControllerFindAll({
-    required String termId,
-    required String classId,
-    required String subjectId,
+  Future<Response<GradesAssessmentsControllerFindAll200Response>>
+  gradesAssessmentsControllerFindAll({
+    int? limit = 100,
+    String? after,
+    String? termId,
+    String? classId,
+    String? subjectId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -406,21 +518,36 @@ class GradeAssessmentsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'termId': encodeQueryParameter(
-        _serializers,
-        termId,
-        const FullType(String),
-      ),
-      r'classId': encodeQueryParameter(
-        _serializers,
-        classId,
-        const FullType(String),
-      ),
-      r'subjectId': encodeQueryParameter(
-        _serializers,
-        subjectId,
-        const FullType(String),
-      ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(int),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+      if (termId != null)
+        r'termId': encodeQueryParameter(
+          _serializers,
+          termId,
+          const FullType(String),
+        ),
+      if (classId != null)
+        r'classId': encodeQueryParameter(
+          _serializers,
+          classId,
+          const FullType(String),
+        ),
+      if (subjectId != null)
+        r'subjectId': encodeQueryParameter(
+          _serializers,
+          subjectId,
+          const FullType(String),
+        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -432,7 +559,38 @@ class GradeAssessmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    GradesAssessmentsControllerFindAll200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                GradesAssessmentsControllerFindAll200Response,
+              ),
+            ) as GradesAssessmentsControllerFindAll200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<GradesAssessmentsControllerFindAll200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get an assessment by ID

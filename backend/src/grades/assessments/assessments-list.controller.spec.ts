@@ -79,17 +79,21 @@ describe('AssessmentsListController', () => {
   describe('workflow', () => {
     it('delegates to workflowList with tenant', async () => {
       listService.workflowList.mockResolvedValue([{ id: 'a1' }]);
-      const result = await controller.workflow(req);
-      expect(listService.workflowList).toHaveBeenCalledWith('t1', {
-        userId: 'u1',
-        roles: [],
-      });
+      const result = await controller.workflow({}, req);
+      expect(listService.workflowList).toHaveBeenCalledWith(
+        't1',
+        {
+          userId: 'u1',
+          roles: [],
+        },
+        {},
+      );
       expect(result).toEqual([{ id: 'a1' }]);
     });
 
     it('rejects with 403 and never calls the service when the tenant is missing', async () => {
       await expect(async () =>
-        controller.workflow(authenticatedRequestFixture({ user: {} })),
+        controller.workflow({}, authenticatedRequestFixture({ user: {} })),
       ).rejects.toThrow(ForbiddenException);
       expect(listService.workflowList).not.toHaveBeenCalled();
     });
@@ -122,18 +126,23 @@ describe('AssessmentsListController', () => {
   describe('getGrades', () => {
     it('delegates to gradesService.getAssessmentGrades', async () => {
       gradesService.getAssessmentGrades.mockResolvedValue([{ id: 'g1' }]);
-      const result = await controller.getGrades('a1', req);
+      const result = await controller.getGrades('a1', {}, req);
       expect(gradesService.getAssessmentGrades).toHaveBeenCalledWith(
         'a1',
         't1',
         { userId: 'u1', roles: [] },
+        {},
       );
       expect(result).toHaveLength(1);
     });
 
     it('rejects with 403 and never calls the service when the tenant is missing', async () => {
       await expect(async () =>
-        controller.getGrades('a1', authenticatedRequestFixture({ user: {} })),
+        controller.getGrades(
+          'a1',
+          {},
+          authenticatedRequestFixture({ user: {} }),
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(gradesService.getAssessmentGrades).not.toHaveBeenCalled();
     });

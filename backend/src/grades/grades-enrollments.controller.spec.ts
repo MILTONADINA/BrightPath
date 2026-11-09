@@ -41,6 +41,7 @@ describe('GradesEnrollmentsController', () => {
       'stu-1',
       't1',
       ['director_of_studies'],
+      { termId: 't1' },
     );
   });
 
@@ -51,6 +52,7 @@ describe('GradesEnrollmentsController', () => {
       'stu-1',
       undefined,
       ['director_of_studies'],
+      {},
     );
   });
 

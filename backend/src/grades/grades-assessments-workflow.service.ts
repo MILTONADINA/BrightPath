@@ -53,7 +53,7 @@ export class GradesAssessmentsWorkflowService {
   private async transition(
     id: string,
     tenantId: string,
-    from: string[],
+    from: (string | null)[],
     to: string,
     releasedBy?: string,
   ) {
@@ -92,11 +92,13 @@ export class GradesAssessmentsWorkflowService {
         action: `status-${status}`,
       });
     }
-    const currentStatus = current.status ?? 'draft';
+    // The CAS keys on the stored source status exactly, NULL included: a NULL
+    // row is never matched by `IN ('draft')`, so mapping it to 'draft' here
+    // made every attempt 409 (INV-AUTHZ-023 compare-and-set on the source state).
     return this.transition(
       id,
       tenantId,
-      [currentStatus],
+      [current.status],
       status,
       caller?.userId,
     );

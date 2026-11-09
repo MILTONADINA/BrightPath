@@ -15,11 +15,13 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { GradesEnrollmentsService } from './grades-enrollments.service';
 import { GradesCreateEnrollmentDto } from './dto/create-enrollment.dto';
 import { GradesUpdateEnrollmentDto } from './dto/update-enrollment.dto';
-import { TermFilterQueryDto } from './dto/term-filter-query.dto';
+import { GradesEnrollmentsQueryDto } from './dto/capped-list-query.dto';
+import { GradesEnrollmentsPageDto } from './dto/capped-list-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -41,10 +43,11 @@ export class GradesEnrollmentsController {
   @Roles(...STUDENT_COURSE_ENROLLMENT_READ_ROLES)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: "List a student's course enrollments" })
+  @ApiResponse({ status: 200, type: GradesEnrollmentsPageDto })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   listEnrollments(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Query() query: TermFilterQueryDto,
+    @Query() query: GradesEnrollmentsQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
     return this.service.listEnrollments(
@@ -52,6 +55,7 @@ export class GradesEnrollmentsController {
       studentId,
       query.termId,
       req.authorizedRoles ?? req.userRoles,
+      query,
     );
   }
 

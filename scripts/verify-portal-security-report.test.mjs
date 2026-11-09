@@ -214,11 +214,11 @@ function fileSpecs(report, file) {
   return allSpecs(wrapped);
 }
 
-test('accepts the exact 18-file, 104-test, and 14/7 security contract', () => {
+test('accepts the exact 19-file, 106-test, and 14/7 security contract', () => {
   assert.deepEqual(verifyPortalSecurityReport(validReport()), {
-    files: 18,
-    tests: 104,
-    passed: 59,
+    files: 19,
+    tests: 106,
+    passed: 61,
     skipped: 45,
     securityPassed: 14,
     securitySkipped: 7,
@@ -252,7 +252,7 @@ test('rejects a narrowed file or altered per-file outcome allocation', () => {
             .suites[0].specs.pop();
         })
       ),
-    /expected 104 test records/
+    /expected 106 test records/
   );
   assert.throws(
     () =>
@@ -468,7 +468,7 @@ test('CLI propagates exact valid and invalid report verdicts', () => {
       encoding: 'utf8',
     });
     assert.equal(accepted.status, 0, accepted.stderr);
-    assert.match(accepted.stdout, /binds 104 tests in 18 files/);
+    assert.match(accepted.stdout, /binds 106 tests in 19 files/);
 
     const invalid = mutate((report) => {
       report.config.grep = { r: 'security' };

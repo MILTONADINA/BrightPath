@@ -29,6 +29,11 @@ import {
   getReadableAssessmentScores,
 } from './grades-assessment-result-read.helper';
 import { findGradesAssessment } from './grades-assessment-lookup.helper';
+import { toCursorPage } from '../common/keyset-pagination.helper';
+import {
+  cappedListWindow,
+  type CappedListPage,
+} from './grades-capped-list.helper';
 
 @Injectable()
 export class GradesAssessmentsService {
@@ -59,6 +64,7 @@ export class GradesAssessmentsService {
     tenantId: string,
     filters?: { termId?: string; classId?: string; subjectId?: string },
     caller?: AssessmentReadCaller,
+    page?: CappedListPage,
   ) {
     const where: Prisma.assessmentsWhereInput = caller
       ? await assessmentReadScopeWhere(this.prisma, tenantId, caller)
@@ -66,11 +72,17 @@ export class GradesAssessmentsService {
     if (filters?.termId) where.term_id = filters.termId;
     if (filters?.classId) where.class_section_id = filters.classId;
     if (filters?.subjectId) where.subject_id = filters.subjectId;
-    return this.prisma.assessments.findMany({
-      where,
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+    const { limit, take, cursorArgs } = cappedListWindow(page);
+    const [rows, total] = await Promise.all([
+      this.prisma.assessments.findMany({
+        where,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        ...cursorArgs,
+        take,
+      }),
+      this.prisma.assessments.count({ where }),
+    ]);
+    return toCursorPage(rows, limit, total);
   }
 
   async findAssessmentById(
@@ -150,8 +162,9 @@ export class GradesAssessmentsService {
     id: string,
     tenantId: string,
     caller?: AssessmentReadCaller,
+    page?: CappedListPage,
   ) {
-    return getReadableAssessmentGrades(this.prisma, id, tenantId, caller);
+    return getReadableAssessmentGrades(this.prisma, id, tenantId, caller, page);
   }
 
   async getAssessmentScores(

@@ -168,6 +168,7 @@ describe('call sites compare-and-set at observed precision', () => {
  * Sweep gate: a trigger/now()-stamped `updated_at` read back from the database
  * must never be compared by equality inside a write predicate again.
  */
+// INV-VERIFY-024-CLASS: Enumerates every non-spec backend source file for the no-millisecond-equality write rule.
 describe('no millisecond equality on a read-back updated_at in a write predicate', () => {
   const root = join(__dirname, '..');
   const files: string[] = [];

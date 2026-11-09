@@ -62,24 +62,29 @@ describe('FilesService.getFile non-staff gate (by role)', () => {
   const readAs = (roles: string[]) =>
     service.getFile('file-1', 'tenant-1', { userId: 'stranger-9', roles });
 
-  describe.each(ALL_ROLES)(
-    'lone role %s, file not uploaded by caller',
+  const STAFF_OR_UNKNOWN_ROLES = ALL_ROLES.filter(
+    (role) => !LEARNER_ONLY.includes(role),
+  );
+
+  describe.each(LEARNER_ONLY)(
+    'lone learner role %s, file not uploaded by caller',
     (role) => {
-      it(
-        LEARNER_ONLY.includes(role)
-          ? 'is refused as not found'
-          : 'reads the file',
-        async () => {
-          if (LEARNER_ONLY.includes(role)) {
-            await expect(readAs([role])).rejects.toThrow('not found');
-          } else {
-            await expect(readAs([role])).resolves.toMatchObject({
-              id: 'file-1',
-            });
-            expect(storage.getSignedDownloadUrl).toHaveBeenCalledTimes(1);
-          }
-        },
-      );
+      it('is refused as not found', async () => {
+        await expect(readAs([role])).rejects.toThrow('not found');
+        expect(storage.getSignedDownloadUrl).not.toHaveBeenCalled();
+      });
+    },
+  );
+
+  describe.each(STAFF_OR_UNKNOWN_ROLES)(
+    'lone staff or unknown role %s, file not uploaded by caller',
+    (role) => {
+      it('reads the file', async () => {
+        await expect(readAs([role])).resolves.toMatchObject({
+          id: 'file-1',
+        });
+        expect(storage.getSignedDownloadUrl).toHaveBeenCalledTimes(1);
+      });
     },
   );
 

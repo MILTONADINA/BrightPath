@@ -2,7 +2,7 @@
  * Course Credits & GPA Hooks - with authorization
  */
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as gradesApi from "@/lib/api/grades";
 import { registerStudentForCourse } from "@/lib/api/tertiary";
 import { useAuth } from "@/contexts/AuthContext";
@@ -25,14 +25,25 @@ export function checkGraduationEligibility(gpa: number, creditsEarned: number, r
   return { eligible: issues.length === 0, issues };
 }
 
-// Course Enrollment Hooks
+// Course Enrollment Hooks. Paged by server cursor (INV-TRUTH-022): `data` is the
+// rows loaded so far, `total` the server population, and `complete` is true only
+// once the cursor is exhausted, so no consumer derives a population KPI from a page.
 export function useStudentEnrollments(studentId?: string, termId?: string) {
   const { profile } = useAuth();
-  return useQuery({
+  const query = useInfiniteQuery({
     queryKey: ["course-enrollments", studentId, termId, profile?.tenant_id],
-    queryFn: async () => { if (!profile?.tenant_id || !studentId) throw new Error("Missing context"); return gradesApi.fetchStudentEnrollments(profile.tenant_id, studentId, termId); },
+    queryFn: async ({ pageParam }) => { if (!profile?.tenant_id || !studentId) throw new Error("Missing context"); return gradesApi.fetchStudentEnrollments(profile.tenant_id, studentId, termId, pageParam); },
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
     enabled: !!profile?.tenant_id && !!studentId,
   });
+  const pages = query.data?.pages ?? [];
+  return {
+    ...query,
+    data: pages.flatMap((p) => p.data),
+    total: pages[0]?.meta.total ?? 0,
+    complete: pages.length > 0 && !query.hasNextPage,
+  };
 }
 
 export function useEnrollInCourse() {

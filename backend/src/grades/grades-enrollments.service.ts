@@ -17,6 +17,12 @@ import {
   assertStudentCourseEnrollmentScope,
   assertStudentCourseStudentScope,
 } from '../academic/student-course-enrollment-scope.helper';
+import { toCursorPage } from '../common/keyset-pagination.helper';
+import {
+  cappedListWindow,
+  type CappedListPage,
+  type CappedListResult,
+} from './grades-capped-list.helper';
 
 export type { StudentEnrollmentRow } from './grades-enrollments-mapping.helper';
 
@@ -38,13 +44,14 @@ export class GradesEnrollmentsService {
     return u?.tenant_id ?? null;
   }
 
-  /** List a student's course enrollments, optionally filtered by semester. */
+  /** Course enrollments, newest first, one keyset page at a time (INV-TRUTH-022). */
   async listEnrollments(
     userId: string,
     studentId: string,
     termId?: string,
     roles?: string[],
-  ): Promise<StudentEnrollmentRow[]> {
+    page?: CappedListPage,
+  ): Promise<CappedListResult<StudentEnrollmentRow>> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new ForbiddenException('No tenant context');
     if (roles) {
@@ -56,17 +63,24 @@ export class GradesEnrollmentsService {
         roles,
       );
     }
-    const rows = await this.prisma.student_course_enrollments.findMany({
-      where: {
-        tenant_id: tenantId,
-        student_id: studentId,
-        ...(termId ? { semester_id: termId } : {}),
-      },
-      select: ENROLLMENT_SELECT,
-      orderBy: { enrollment_date: 'desc' },
-      take: 1000,
-    });
-    return rows.map(mapEnrollmentRow);
+    const where = {
+      tenant_id: tenantId,
+      student_id: studentId,
+      ...(termId ? { semester_id: termId } : {}),
+    };
+    const { limit, take, cursorArgs } = cappedListWindow(page);
+    const [rows, total] = await Promise.all([
+      this.prisma.student_course_enrollments.findMany({
+        where,
+        select: ENROLLMENT_SELECT,
+        orderBy: [{ enrollment_date: 'desc' }, { id: 'desc' }],
+        ...cursorArgs,
+        take,
+      }),
+      this.prisma.student_course_enrollments.count({ where }),
+    ]);
+    const { data, meta } = toCursorPage(rows, limit, total);
+    return { data: data.map(mapEnrollmentRow), meta };
   }
 
   /** Enrol a student in a course (staff only). */

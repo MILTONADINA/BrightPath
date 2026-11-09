@@ -17,7 +17,7 @@ part 'create_invitation_dto.g.dart';
 /// * [username] - Username to pre-assign
 /// * [displayName] - Display name for the user
 /// * [phone] - Phone number
-/// * [expiresInHours] - Hours until invitation expires
+/// * [expiresInHours] - DEPRECATED. Invitations always expire 72 hours after issue; 72 is the only accepted value and any other value is rejected with 400.
 @BuiltValue()
 abstract class CreateInvitationDto
     implements Built<CreateInvitationDto, CreateInvitationDtoBuilder> {
@@ -42,7 +42,8 @@ abstract class CreateInvitationDto
   @BuiltValueField(wireName: r'phone')
   String? get phone;
 
-  /// Hours until invitation expires
+  /// DEPRECATED. Invitations always expire 72 hours after issue; 72 is the only accepted value and any other value is rejected with 400.
+  @Deprecated('expiresInHours has been deprecated')
   @BuiltValueField(wireName: r'expires_in_hours')
   num? get expiresInHours;
 
@@ -52,8 +53,7 @@ abstract class CreateInvitationDto
       _$CreateInvitationDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(CreateInvitationDtoBuilder b) =>
-      b..expiresInHours = 168;
+  static void _defaults(CreateInvitationDtoBuilder b) => b..expiresInHours = 72;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CreateInvitationDto> get serializer =>

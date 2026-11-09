@@ -3,6 +3,19 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
+ * The source-status predicate for a compare-and-set. `assessments.status` is
+ * nullable and SQL `IN (...)` never matches NULL, so a NULL source is matched
+ * with an explicit `status IS NULL` branch (the assessments-side CAS does the
+ * same), never folded into 'draft'.
+ */
+function sourceStatusWhere(from: (string | null)[]) {
+  const live = from.filter((s): s is string => s !== null);
+  if (!from.includes(null)) return { status: { in: live } };
+  if (live.length === 0) return { status: null };
+  return { OR: [{ status: null }, { status: { in: live } }] };
+}
+
+/**
  * Release evidence on the official grade rows (INV-AUTHZ-023): every live,
  * not-yet-verified grade of the assessment is stamped with the release instant
  * and releaser. Shared by the named release path and the generic status PATCH
@@ -38,7 +51,7 @@ export async function transitionAssessmentWithGradeLock(
   args: {
     id: string;
     tenantId: string;
-    from: string[];
+    from: (string | null)[];
     to: string;
     releasedBy?: string;
   },
@@ -49,7 +62,7 @@ export async function transitionAssessmentWithGradeLock(
       where: {
         id: args.id,
         tenant_id: args.tenantId,
-        status: { in: args.from },
+        ...sourceStatusWhere(args.from),
       },
       data: {
         status: args.to,

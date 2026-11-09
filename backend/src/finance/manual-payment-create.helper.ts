@@ -247,7 +247,9 @@ export async function createManualPayment(
           amount:
             typeof data.amount === 'number'
               ? data.amount
-              : String(data.amount),
+              : new Prisma.Decimal(
+                  data.amount as Prisma.Decimal.Value,
+                ).toString(),
           ...(data.invoice_id ? { invoiceId: data.invoice_id } : {}),
           method: data.payment_method,
         },

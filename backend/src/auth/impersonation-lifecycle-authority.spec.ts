@@ -224,6 +224,8 @@ describe('effective impersonation request (INV-SEC-012, INV-SEC-059)', () => {
     });
     await expect(
       resolveEffectiveImpersonation(prisma as never, 'admin-1', TOKEN),
-    ).resolves.toEqual(expect.objectContaining({ effectiveUserId: 'target-1' }));
+    ).resolves.toEqual(
+      expect.objectContaining({ effectiveUserId: 'target-1' }),
+    );
   });
 });

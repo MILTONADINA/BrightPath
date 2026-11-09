@@ -29,12 +29,12 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
-    "@playwright/test": "^1.62.0",
-    "@types/node": "^25.9.5",
+    "@playwright/test": "^1.65.0",
+    "@types/node": "^25.9.9",
     "@types/react": "^19.2.14",
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^5.1.0",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.65.0"
+    "typescript-eslint": "^8.72.1"
   }
 }

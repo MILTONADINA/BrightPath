@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { AttendanceRecordsService } from './attendance-records.service';
+import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ATTENDANCE_APPROVER_ROLES,
@@ -41,6 +42,7 @@ function makeRegister(
     notes: null as string | null,
   };
   const prisma = {
+    $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
     attendance_records: {
       updateMany: jest.fn(async ({ where, data }: any) => {
         if (where.id !== row.id || where.tenant_id !== row.tenant_id) {
@@ -79,6 +81,7 @@ describe('F1 (INV-AUTHZ-037): PATCH may set status approved only for an approver
       const { prisma, row } = makeRegister('draft');
       const svc = new AttendanceRecordsService(
         prisma as unknown as PrismaService,
+        new AuditService(prisma as unknown as PrismaService),
       );
       await expect(
         svc.updateRecord(RECORD, { status: 'approved' }, TENANT, 'user-1', [
@@ -96,6 +99,7 @@ describe('F1 (INV-AUTHZ-037): PATCH may set status approved only for an approver
       const { prisma, row } = makeRegister('draft');
       const svc = new AttendanceRecordsService(
         prisma as unknown as PrismaService,
+        new AuditService(prisma as unknown as PrismaService),
       );
       await svc.updateRecord(RECORD, { status: 'approved' }, TENANT, 'user-1', [
         role,
@@ -108,6 +112,7 @@ describe('F1 (INV-AUTHZ-037): PATCH may set status approved only for an approver
     const { prisma, row } = makeRegister('draft');
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
+      new AuditService(prisma as unknown as PrismaService),
     );
     await svc.updateRecord(
       RECORD,
@@ -142,6 +147,7 @@ describe('INV-AUTHZ-037 PATCH approval is scoped to the register school', () => 
     });
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
+      new AuditService(prisma as unknown as PrismaService),
     );
     await expect(
       svc.updateRecord(RECORD, { status: 'approved' }, TENANT, 'user-1', [
@@ -160,6 +166,7 @@ describe('INV-AUTHZ-037 PATCH approval is scoped to the register school', () => 
     });
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
+      new AuditService(prisma as unknown as PrismaService),
     );
     await svc.updateRecord(RECORD, { status: 'approved' }, TENANT, 'user-1', [
       'principal',

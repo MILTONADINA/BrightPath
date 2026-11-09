@@ -2,6 +2,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { AttendanceRecordsService } from './attendance-records.service';
+import { AuditService } from '../audit/audit.service';
 
 /**
  * Convergence repro (module attendance, cycles 1-2). These specs are expected
@@ -24,6 +25,7 @@ function registerUpdatePrisma(opts: {
   enrollments: EnrollmentRow[];
 }) {
   const prisma = {
+    $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
     attendance_records: {
       findFirst: jest.fn().mockResolvedValue(opts.record),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -86,6 +88,7 @@ describe('AttendanceRecordsService.updateRecord — repro (convergence attendanc
     });
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
+      new AuditService(prisma as unknown as PrismaService),
     );
 
     await svc.updateRecord(
@@ -129,6 +132,7 @@ describe('AttendanceRecordsService.updateRecord — repro (convergence attendanc
     });
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
+      new AuditService(prisma as unknown as PrismaService),
     );
 
     const error = await svc

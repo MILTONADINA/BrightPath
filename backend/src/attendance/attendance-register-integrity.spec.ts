@@ -2,6 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AttendanceBulkService } from './attendance-bulk.service';
 import { AttendanceRecordsService } from './attendance-records.service';
+import { AuditService } from '../audit/audit.service';
 import { upsertAttendanceEntriesInTransaction } from './attendance-entry-transaction.helper';
 import { commitBulkAttendance } from './attendance-mark-transaction.helper';
 import { assertAttendanceRecordUpdatable } from './attendance-record-authz.helper';
@@ -78,6 +79,7 @@ function txFake(recordStatus = 'draft') {
 describe('C6: attendance register UPDATE carries the tenant predicate', () => {
   it('updateRecord writes where { id, tenant_id, not approved }, not id alone', async () => {
     const prisma = {
+      $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
       attendance_records: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findFirst: jest.fn().mockResolvedValue({ id: RECORD }),
@@ -85,6 +87,7 @@ describe('C6: attendance register UPDATE carries the tenant predicate', () => {
     };
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
+      new AuditService(prisma as unknown as PrismaService),
     );
     await svc.updateRecord(RECORD, { notes: 'x' }, TENANT, 'user-1', ['admin']);
     expect(prisma.attendance_records.updateMany).toHaveBeenCalledWith(
@@ -98,6 +101,7 @@ describe('C6: attendance register UPDATE carries the tenant predicate', () => {
     // Stateful fake: the UPDATE honours its where clause like PostgreSQL does.
     const rows = [{ id: RECORD, tenant_id: TENANT, notes: 'original' }];
     const prisma = {
+      $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
       attendance_records: {
         updateMany: jest.fn(async ({ where, data }: any) => {
           const row = rows.find(
@@ -114,6 +118,7 @@ describe('C6: attendance register UPDATE carries the tenant predicate', () => {
     };
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
+      new AuditService(prisma as unknown as PrismaService),
     );
     await expect(
       svc.updateRecord(RECORD, { notes: 'hijacked' }, OTHER_TENANT, 'user-1', [
@@ -179,6 +184,7 @@ describe('C5: an approved (official) register cannot be hard-deleted', () => {
     const rows: Row[] = [{ id: RECORD, tenant_id: TENANT, status: 'approved' }];
     const svc = new AttendanceRecordsService(
       makePrisma(rows) as unknown as PrismaService,
+      new AuditService(makePrisma(rows) as unknown as PrismaService),
     );
     await expect(
       svc.removeRecord(RECORD, TENANT, 'user-1', ['admin']),
@@ -190,6 +196,7 @@ describe('C5: an approved (official) register cannot be hard-deleted', () => {
     const rows: Row[] = [{ id: RECORD, tenant_id: TENANT, status: 'draft' }];
     const svc = new AttendanceRecordsService(
       makePrisma(rows) as unknown as PrismaService,
+      new AuditService(makePrisma(rows) as unknown as PrismaService),
     );
     await expect(
       svc.removeRecord(RECORD, TENANT, 'user-1', ['admin']),
@@ -271,6 +278,7 @@ describe('C8: direct entry enrolment check runs inside the write transaction', (
     const prisma = makePrisma(tx);
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
+      new AuditService(prisma as unknown as PrismaService),
     );
     await expect(
       svc.upsertEntry(entry, TENANT, 'user-1', ['admin']),
@@ -285,6 +293,7 @@ describe('C8: direct entry enrolment check runs inside the write transaction', (
     const prisma = makePrisma(tx);
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
+      new AuditService(prisma as unknown as PrismaService),
     );
     await svc.upsertEntry(entry, TENANT, 'user-1', ['admin']);
     expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
@@ -381,6 +390,7 @@ describe('F1: PATCH cannot change an approved register', () => {
       date: DATE,
     };
     const prisma = {
+      $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
       // INV-AUTHZ-037 school scope: the register's class, its school, and a
       // tenant-wide admin role row for the approving caller.
       classes: {
@@ -421,6 +431,7 @@ describe('F1: PATCH cannot change an approved register', () => {
       const { prisma, row } = makeRegister('approved');
       const svc = new AttendanceRecordsService(
         prisma as unknown as PrismaService,
+        new AuditService(prisma as unknown as PrismaService),
       );
       await expect(
         svc.updateRecord(RECORD, patch, TENANT, 'user-1', ['admin']),
@@ -433,6 +444,7 @@ describe('F1: PATCH cannot change an approved register', () => {
     const { prisma, row } = makeRegister('draft');
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
+      new AuditService(prisma as unknown as PrismaService),
     );
     await svc.updateRecord(RECORD, { status: 'approved' }, TENANT, 'user-1', [
       'admin',
@@ -450,6 +462,7 @@ describe('F1: PATCH cannot change an approved register', () => {
       });
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
+      new AuditService(prisma as unknown as PrismaService),
     );
     await expect(
       svc.updateRecord(RECORD, { notes: 'late edit' }, TENANT, 'user-1', [
@@ -495,6 +508,7 @@ describe('F2/F3/F4: entry writes into an approved register are refused', () => {
     const prisma = rootWith(tx);
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
+      new AuditService(prisma as unknown as PrismaService),
     );
     await expect(
       svc.upsertEntry(entry, TENANT, 'user-1', ['admin']),
@@ -507,6 +521,7 @@ describe('F2/F3/F4: entry writes into an approved register are refused', () => {
     const prisma = rootWith(tx);
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
+      new AuditService(prisma as unknown as PrismaService),
     );
     await expect(
       svc.upsertEntry(entry, TENANT, 'user-1', ['admin']),
@@ -554,6 +569,7 @@ describe('F2/F3/F4: entry writes into an approved register are refused', () => {
     const prisma = rootWith(tx);
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
+      new AuditService(prisma as unknown as PrismaService),
     );
     await svc.upsertEntry(entry, TENANT, 'user-1', ['admin']);
     expect(tx.attendance_entries.upsert).toHaveBeenCalledWith(

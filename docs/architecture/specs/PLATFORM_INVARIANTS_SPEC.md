@@ -1540,7 +1540,8 @@ serializable-commit assertions in
 `backend/src/attendance/attendance-mark.service.spec.ts`, the direct-entry
 captured-date assertions in
 `backend/src/attendance/attendance-bulk.service.spec.ts` and
-`backend/src/attendance/attendance-entries-enrollment.helper.spec.ts`, and
+`backend/src/attendance/attendance-entries-enrollment.helper.spec.ts`,
+`backend/src/attendance/attendance-register-update.spec.ts` (a PATCH that moves a register's day re-validates its entries' enrolment on the new day), and
 `apps/flutter/test/features/attendance/screens/attendance_partial_commit_replay_test.dart`.
 
 ### INV-TIME-005 — Calendar input MUST be a real, ordered day range
@@ -3156,6 +3157,23 @@ their own register with no amendment flow. The approver set is a CTO default
 **Enforced by:** `backend/src/attendance/attendance-approval-authz.spec.ts`,
 `backend/src/sync/sync-attendance-approval.spec.ts`.
 
+### INV-AUTHZ-038 — Approving an attendance register MUST leave an audit row
+
+**Applies to:** backend
+
+**Normative:** Every write that sets an attendance register's status to
+`approved` MUST await an audit row for that register, attributed to the
+approving actor, before the request reports success. The audit write MUST NOT be
+fire-and-forget, because an approved register is the official record.
+
+**Falsified by:** an approving PATCH that returns success with no `audit_logs`
+row for the register, or that issues the audit write without awaiting it.
+
+**Why:** an approved register is immutable official record; without a durable
+audit row its approval cannot be attributed or reviewed.
+
+**Enforced by:** `backend/src/attendance/attendance-register-update.spec.ts`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers
@@ -4343,6 +4361,9 @@ tenant- and sender-scoped parent-row lock, with an interleaving proof in
 The provider-neutral subscription reservation uses the same tenant finance
 advisory lock and invoice row lock for Stripe and M-Pesa, with behavioral proof
 in `backend/src/finance/subscription-collection-reservation.helper.spec.ts`.
+Direct attendance-entry and bulk-entry writes check class assignment inside the
+Serializable unit that performs the write, with a revoke-before-commit proof in
+`backend/src/attendance/attendance-direct-entry-race.spec.ts`.
 Repository-wide check-then-act coverage remains detection-only.
 Transport custody and authority-lock serialization (release versus report,
 boarding versus ending a seat, mixed captures, the FOR SHARE authority lock) is

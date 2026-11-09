@@ -2,6 +2,8 @@ import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AttendanceRecordsService } from './attendance-records.service';
+import { AttendanceBulkService } from './attendance-bulk.service';
+import { AuditService } from '../audit/audit.service';
 
 /**
  * Convergence repro (module attendance, cycles 1-2) for the direct-entry
@@ -51,6 +53,11 @@ function directEntryPrisma(store: Store, revokeBeforeTx: boolean) {
         .mockResolvedValue([{ role: 'teacher', organization_id: 'org-1' }]),
     },
     staff: { findFirst: jest.fn().mockResolvedValue(null) },
+    students: {
+      findMany: jest.fn(async (args: { where: { id: { in: string[] } } }) =>
+        args.where.id.in.map((id) => ({ id })),
+      ),
+    },
     class_sections: { findMany: jest.fn().mockResolvedValue([]) },
     // Real predicate: a teacher's subject assignment in this class.
     class_subjects: {
@@ -65,6 +72,8 @@ function directEntryPrisma(store: Store, revokeBeforeTx: boolean) {
       ),
     },
     attendance_entries: {
+      // Existing-row lookup of the bulk write path: no prior entries.
+      findMany: jest.fn().mockResolvedValue([]),
       upsert: jest.fn(async (args: { create: Record<string, unknown> }) => {
         entries.push(args.create);
         return { id: 'e-1', ...args.create };
@@ -95,6 +104,7 @@ describe('AttendanceRecordsService.upsertEntry — assignment race repro (conver
     const { prisma, entries } = directEntryPrisma(store, false);
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
+      new AuditService(prisma as unknown as PrismaService),
     );
 
     await svc.upsertEntry(entry, 'tenant-1', 'teacher-1', ['teacher']);
@@ -107,6 +117,7 @@ describe('AttendanceRecordsService.upsertEntry — assignment race repro (conver
     const { prisma, entries } = directEntryPrisma(store, true);
     const svc = new AttendanceRecordsService(
       prisma as unknown as PrismaService,
+      new AuditService(prisma as unknown as PrismaService),
     );
 
     // The check reads the assignment while it still exists; the revocation
@@ -120,6 +131,28 @@ describe('AttendanceRecordsService.upsertEntry — assignment race repro (conver
 
     // Current code: the check runs outside the Serializable transaction, so
     // the write commits to a class the teacher no longer owns.
+    expect(outcome).toBeInstanceOf(ForbiddenException);
+    expect(entries).toHaveLength(0);
+  });
+});
+
+describe('AttendanceBulkService.bulkUpsertEntries — assignment race repro (convergence attendance)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('a teacher unassigned before the bulk write transaction commits must not write (INV-CONC-001)', async () => {
+    const store: Store = { assigned: true };
+    const { prisma, entries } = directEntryPrisma(store, true);
+    const svc = new AttendanceBulkService(prisma as unknown as PrismaService);
+
+    const outcome = await svc
+      .bulkUpsertEntries([entry], 'tenant-1', 'teacher-1', ['teacher'])
+      .then(
+        () => 'committed',
+        (e: unknown) => e,
+      );
+
     expect(outcome).toBeInstanceOf(ForbiddenException);
     expect(entries).toHaveLength(0);
   });

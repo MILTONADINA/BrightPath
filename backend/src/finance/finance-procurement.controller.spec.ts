@@ -1,8 +1,11 @@
 import { requestFixture } from '../../test/request-fixture';
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
 import { FinanceProcurementController } from './finance-procurement.controller';
 import { FinanceProcurementService } from './finance-procurement.service';
+import { RequisitionPageQueryDto } from './dto/requisition-page-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -52,13 +55,39 @@ describe('FinanceProcurementController', () => {
     expect(svc.listSuppliers).toHaveBeenCalledWith('u-1', scope);
   });
 
-  it('listRequisitions parses limit (default 20 on NaN)', async () => {
-    await controller.listRequisitions(req, '50');
-    expect(svc.listRequisitions).toHaveBeenCalledWith('u-1', 50, scope);
-    await controller.listRequisitions(req, 'x');
-    expect(svc.listRequisitions).toHaveBeenCalledWith('u-1', 20, scope);
-    await controller.listRequisitions(req);
-    expect(svc.listRequisitions).toHaveBeenCalledWith('u-1', 20, scope);
+  it('listRequisitions forwards the bounded limit and cursor', async () => {
+    await controller.listRequisitions(req, { limit: 50 });
+    expect(svc.listRequisitions).toHaveBeenCalledWith(
+      'u-1',
+      50,
+      scope,
+      undefined,
+    );
+    await controller.listRequisitions(req, { limit: 5, after: 'cursor-1' });
+    expect(svc.listRequisitions).toHaveBeenCalledWith(
+      'u-1',
+      5,
+      scope,
+      'cursor-1',
+    );
+    await controller.listRequisitions(req, {});
+    expect(svc.listRequisitions).toHaveBeenLastCalledWith(
+      'u-1',
+      20,
+      scope,
+      undefined,
+    );
+  });
+
+  it('rejects a non-numeric or unbounded requisition page size', () => {
+    for (const limit of ['x', 0, 101, 9999]) {
+      const dto = plainToInstance(RequisitionPageQueryDto, { limit });
+      expect(validateSync(dto).length).toBeGreaterThan(0);
+    }
+    expect(
+      validateSync(plainToInstance(RequisitionPageQueryDto, { limit: 100 }))
+        .length,
+    ).toBe(0);
   });
 
   it('create / update requisition delegate', async () => {

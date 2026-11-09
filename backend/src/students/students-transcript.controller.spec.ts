@@ -50,18 +50,19 @@ describe('StudentsTranscriptController', () => {
     );
   });
 
-  it('getHistory forwards student id and sub', () => {
+  it('getHistory forwards student id, sub and the page query', () => {
     service.getHistory.mockReturnValue([]);
     const organizationScope = {
       tenantWide: false,
       organizationIds: ['org-2'],
     };
     const req = { user: { sub: 'u-2' }, organizationScope } as never;
-    controller.getHistory('s-2', req);
+    controller.getHistory('s-2', req, { limit: 10 });
     expect(service.getHistory).toHaveBeenCalledWith(
       's-2',
       'u-2',
       organizationScope,
+      { limit: 10 },
     );
   });
 

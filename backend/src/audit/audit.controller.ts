@@ -11,6 +11,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiOkResponse,
   ApiBadRequestResponse,
   ApiUnauthorizedResponse,
@@ -20,6 +21,7 @@ import { Request } from 'express';
 import { AuditService } from './audit.service';
 import { AuditSearchService } from './audit-search.service';
 import { CreateAuditLogDto } from './dto/create-audit-log.dto';
+import { AuditLogRecordResponseDto } from './dto/audit-log-record-response.dto';
 import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
 import { AuditSearchResponseDto } from './dto/audit-search-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -58,6 +60,10 @@ export class AuditController {
     UserRole.PLATFORM_ADMIN,
   )
   @ApiOperation({ summary: 'Record an audit-log entry for the current tenant' })
+  @ApiCreatedResponse({
+    description: 'The persisted audit_logs row for the client-reported entry.',
+    type: AuditLogRecordResponseDto,
+  })
   async create(@Body() dto: CreateAuditLogDto, @Req() req: Request) {
     const caller = req.user as { sub?: string; tenant_id?: string } | undefined;
     return this.auditService.record({

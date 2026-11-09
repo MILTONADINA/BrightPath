@@ -407,7 +407,10 @@ describe('Analytics API', () => {
     it('loads the persisted state for the requested persona', async () => {
       const ownerState = { id: 'owner-state', persona: 'school_admin', current_step: 3 };
       mockGet.mockResolvedValue({
-        data: [{ id: 'end-user-state', persona: 'end_user', current_step: 1 }, ownerState],
+        data: {
+          data: [{ id: 'end-user-state', persona: 'end_user', current_step: 1 }, ownerState],
+          meta: { total: 2, limit: 25, hasMore: false, nextCursor: null },
+        },
       } as never);
 
       const result = await fetchOnboardingState('u1', 'school_admin');

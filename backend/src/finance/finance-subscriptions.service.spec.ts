@@ -591,13 +591,19 @@ describe('FinanceSubscriptionsService', () => {
     ]);
   });
 
-  it('degrades without a tenant', async () => {
+  it('refuses every read for a caller without a tenant (INV-TENANCY-012)', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
-    expect(await service.listInvoices(U)).toEqual([]);
-    expect(await service.upcomingInvoices(U)).toEqual([]);
-    expect(await service.listPayments(U)).toEqual([]);
-    expect(await service.listPlanInstances(U)).toEqual([]);
-    expect(await service.billingHistory(U)).toEqual([]);
+    await expect(service.listInvoices(U)).rejects.toThrow('No tenant context');
+    await expect(service.upcomingInvoices(U)).rejects.toThrow(
+      'No tenant context',
+    );
+    await expect(service.listPayments(U)).rejects.toThrow('No tenant context');
+    await expect(service.listPlanInstances(U)).rejects.toThrow(
+      'No tenant context',
+    );
+    await expect(service.billingHistory(U)).rejects.toThrow(
+      'No tenant context',
+    );
   });
 
   it('invoiceDto falls back to amount and default status when total/status null', async () => {
@@ -618,7 +624,7 @@ describe('FinanceSubscriptionsService', () => {
     expect(res[0].paid_date).toBeUndefined();
   });
 
-  it('listInvoices clamps the limit into the 1..500 range', async () => {
+  it('listInvoices clamps the limit into the 1..100 range', async () => {
     await service.listInvoices(U, 0);
     expect(
       prisma.subscription_invoices.findMany.mock.calls.at(-1)[0].take,
@@ -626,7 +632,7 @@ describe('FinanceSubscriptionsService', () => {
     await service.listInvoices(U, 9999);
     expect(
       prisma.subscription_invoices.findMany.mock.calls.at(-1)[0].take,
-    ).toBe(500);
+    ).toBe(100);
   });
 
   it('listPayments defaults nullish amount/status/reference', async () => {

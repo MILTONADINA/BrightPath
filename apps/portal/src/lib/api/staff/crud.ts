@@ -19,7 +19,7 @@ export interface Staff {
   employee_type: 'full_time' | 'part_time' | 'contract' | 'intern' | 'consultant';
   designation: string;
   department?: string | null;
-  date_of_birth: string;
+  date_of_birth: string | null;
   gender: 'male' | 'female' | 'other';
   national_id?: string;
   phone: string;

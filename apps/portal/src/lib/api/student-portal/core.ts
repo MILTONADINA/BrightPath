@@ -176,10 +176,10 @@ export const studentPortalService = {
    * Get terms for a tenant
    */
   async getTerms(_tenantId: string): Promise<{ id: string; name: string; is_current: boolean }[]> {
-    const { data } = await backendApi.get<{ id: string; name: string; is_current: boolean }[]>(
+    const { data } = await backendApi.get<{ data: { id: string; name: string; is_current: boolean }[] }>(
       '/academic/terms'
     );
-    return data;
+    return data.data;
   },
 
   async getStudentPayments(invoiceIds: string[], _tenantId: string): Promise<StudentPayment[]> {

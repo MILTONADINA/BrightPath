@@ -6,6 +6,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import {
+  academicCalendarDay,
+  optionalAcademicCalendarDay,
+} from './academic-calendar-day.helper';
+import {
   assertYearDatesValid,
   updateAcademicYearSafely,
 } from './academic-year-write.helper';
@@ -34,16 +38,22 @@ export class AcademicYearsService {
   // forward range. Without it, both create() and update() admitted end < start.
   // Mirrors TermsService.assertTermDatesValid; no-op when either date is absent.
   create(data: Prisma.academic_yearsUncheckedCreateInput) {
-    assertYearDatesValid(data.start_date, data.end_date);
-    if (data.is_current !== true) {
-      return this.prisma.academic_years.create({ data });
+    // INV-TIME-008: store the calendar day written, never a UTC-shifted one.
+    const row = {
+      ...data,
+      start_date: optionalAcademicCalendarDay(data.start_date, 'start_date'),
+      end_date: optionalAcademicCalendarDay(data.end_date, 'end_date'),
+    };
+    assertYearDatesValid(row.start_date, row.end_date);
+    if (row.is_current !== true) {
+      return this.prisma.academic_years.create({ data: row });
     }
     return this.prisma.$transaction(async (tx) => {
       await tx.academic_years.updateMany({
-        where: { tenant_id: data.tenant_id, is_current: true },
+        where: { tenant_id: row.tenant_id, is_current: true },
         data: { is_current: false },
       });
-      return tx.academic_years.create({ data });
+      return tx.academic_years.create({ data: row });
     });
   }
 
@@ -79,8 +89,23 @@ export class AcademicYearsService {
   async update(
     id: string,
     tenantId: string,
-    data: Prisma.academic_yearsUpdateInput,
+    input: Prisma.academic_yearsUpdateInput,
   ) {
+    const data: Prisma.academic_yearsUpdateInput = {
+      ...input,
+      ...(input.start_date !== undefined && {
+        start_date: academicCalendarDay(
+          input.start_date as Date | string,
+          'start_date',
+        ),
+      }),
+      ...(input.end_date !== undefined && {
+        end_date: academicCalendarDay(
+          input.end_date as Date | string,
+          'end_date',
+        ),
+      }),
+    };
     if (
       data.start_date === undefined &&
       data.end_date === undefined &&

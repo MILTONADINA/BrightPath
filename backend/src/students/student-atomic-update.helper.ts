@@ -8,6 +8,8 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { UpdateStudentDto } from './dto/update-student.dto';
 import { normalizeAdmissionNumber } from './student-admission-number.helper';
+import { resolveStudentDateOfBirth } from './student-creation-calendar-date.helper';
+import { auditStudentRecordMutation } from './student-official-record-audit.helper';
 
 export const NO_STUDENT_ORGANIZATION_SCOPE: ActorOrganizationScope = {
   tenantWide: false,
@@ -26,7 +28,8 @@ export async function updateActiveStudentAtomically(
     where: { id: userId },
     select: { tenant_id: true },
   });
-  if (!profile?.tenant_id) {
+  const tenantId = profile?.tenant_id;
+  if (!tenantId) {
     throw new DomainException(
       ErrorCode.TENANT_NOT_FOUND,
       'User tenant not found',
@@ -37,23 +40,47 @@ export async function updateActiveStudentAtomically(
     ...(typeof data.admission_number === 'string' && {
       admission_number: normalizeAdmissionNumber(data.admission_number),
     }),
+    // INV-TIME-001: the same not-in-future rule create applies.
+    ...(data.date_of_birth !== undefined && {
+      date_of_birth: await resolveStudentDateOfBirth(
+        prisma,
+        tenantId,
+        data.date_of_birth,
+      ),
+    }),
     updated_at: new Date(),
   };
-  const [updated] = await prisma.students.updateManyAndReturn({
-    where: {
-      id,
-      tenant_id: profile.tenant_id,
-      deleted_at: null,
-      ...requiredOrganizationRecordScopeWhere(organizationScope),
-    },
-    data: writeData,
+  // INV-TRUTH-036: the write and its audit row commit or roll back together.
+  return prisma.$transaction(async (tx) => {
+    const [updated] = await tx.students.updateManyAndReturn({
+      where: {
+        id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...requiredOrganizationRecordScopeWhere(organizationScope),
+      },
+      data: writeData,
+    });
+    if (!updated) {
+      throw new DomainException(
+        ErrorCode.STUDENT_NOT_FOUND,
+        'Student not found',
+        { studentId: id },
+      );
+    }
+    await auditStudentRecordMutation(tx, {
+      tenantId,
+      actorUserId: userId,
+      studentId: id,
+      schoolId: updated.organization_id,
+      action: 'UPDATE',
+      // Field names only: the audit trail does not copy the personal values.
+      changes: {
+        fields: (Object.keys(data) as (keyof UpdateStudentDto)[]).filter(
+          (key) => data[key] !== undefined,
+        ),
+      },
+    });
+    return updated;
   });
-  if (!updated) {
-    throw new DomainException(
-      ErrorCode.STUDENT_NOT_FOUND,
-      'Student not found',
-      { studentId: id },
-    );
-  }
-  return updated;
 }

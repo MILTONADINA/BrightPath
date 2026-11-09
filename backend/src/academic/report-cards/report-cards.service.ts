@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { resolveTenantTimezone } from '../../common/tenant-timezone.util';
 import { ReportCardsPdfService } from './report-cards-pdf.service';
 import { loadReportCardGradeResolver } from './report-card-grading.helper';
+import { loadTermYearEnrollment } from './report-card-term-class.helper';
 import {
   AttendanceRecord,
   GradeRecord,
@@ -47,6 +48,18 @@ export class ReportCardsService {
     })) as StudentRecord | null;
 
     if (!student) throw new NotFoundException('Student not found');
+
+    // TRUTH-038: no term-keyed row (writers leave term_id NULL) falls back to the
+    // enrollment governing the requested term's academic year.
+    if (!student.student_enrollments?.length) {
+      const yearEnrollment = await loadTermYearEnrollment(
+        this.prisma,
+        studentId,
+        termId,
+        tenantId,
+      );
+      if (yearEnrollment) student.student_enrollments = [yearEnrollment];
+    }
 
     // A missing/deleted/cross-tenant term must 404: buildCardData falls back to
     // `term?.name || 'Term 1'` + the current year and attendanceWhere drops its

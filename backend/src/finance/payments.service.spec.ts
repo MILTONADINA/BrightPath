@@ -85,7 +85,13 @@ describe('PaymentsService', () => {
         PaymentInstallmentsService,
         PaymentsWriteService,
         { provide: PrismaService, useValue: mockPrisma },
-        { provide: AuditService, useValue: { log: jest.fn() } },
+        {
+          provide: AuditService,
+          useValue: {
+            log: jest.fn(),
+            logAwait: jest.fn().mockResolvedValue(undefined),
+          },
+        },
       ],
     }).compile();
     service = module.get<PaymentsService>(PaymentsService);

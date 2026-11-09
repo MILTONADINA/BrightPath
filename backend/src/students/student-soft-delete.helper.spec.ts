@@ -42,6 +42,10 @@ function fakeDb(tables: Record<string, Row[]>) {
             rows.find((r) => matches(r, a?.where)) ?? null,
           findMany: async (a?: { where?: Where; take?: number }) =>
             rows.filter((r) => matches(r, a?.where)).slice(0, a?.take),
+          create: async (a: { data: Row }) => {
+            rows.push({ ...a.data });
+            return a.data;
+          },
           update: async (a: { where: Where; data: Row }) => {
             const hit = rows.find((r) => matches(r, a.where));
             if (!hit) throw new Error(`${key}.update: no row matches`);

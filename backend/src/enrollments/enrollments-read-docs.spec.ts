@@ -6,7 +6,7 @@ import { StudentsLifecycleController } from '../students/students-lifecycle.cont
 import { StudentsByProfileController } from '../students/students-by-profile.controller';
 import { StudentsController } from '../students/students.controller';
 import { StudentsEnrollOpsController } from '../students/students-enroll-ops.controller';
-import { StudentsProfileController } from '../students/students-profile.controller';
+import { StudentsRecordsController } from '../students/students-records.controller';
 
 /**
  * The published error responses of the school-scoped read routes: a route that
@@ -87,12 +87,12 @@ describe('school-scoped read routes publish their error responses', () => {
       ['200', '400', '401', '403', '404', '409'],
     ],
     [
-      StudentsProfileController,
+      StudentsRecordsController,
       'getCertificates',
       ['200', '400', '401', '403', '404'],
     ],
     [
-      StudentsProfileController,
+      StudentsRecordsController,
       'getAchievements',
       ['200', '400', '401', '403', '404'],
     ],
@@ -103,14 +103,14 @@ describe('school-scoped read routes publish their error responses', () => {
 
 describe('student record lists publish a typed 200 (INV-CONTRACT-023)', () => {
   it.each(['getCertificates', 'getAchievements'] as const)(
-    '%s 200 carries an array schema, not a bare description',
+    '%s 200 is a named page DTO with a typed data array and a meta block',
     (method) => {
       const meta = Reflect.getMetadata(
         'swagger/apiResponse',
-        StudentsProfileController.prototype[method],
+        StudentsRecordsController.prototype[method],
       );
-      expect(meta['200']).toMatchObject({ isArray: true });
       expect(meta['200'].type).toBeDefined();
+      expect(meta['200'].type.name).toMatch(/PageDto$/);
     },
   );
 });

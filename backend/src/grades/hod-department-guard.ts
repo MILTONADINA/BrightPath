@@ -229,10 +229,15 @@ export async function assertHodDepartmentAuthority(
   });
 }
 
-/** Assessment status transition bound to the canonical subject department. */
+/**
+ * Assessment status transition bound to the canonical subject department. Every
+ * ALLOWED decision is recorded (INV-SEC-010) before the caller writes, so an
+ * approval or release leaves an audit row; a failed audit write fails the
+ * decision rather than being swallowed.
+ */
 export async function assertHodAuthorityAudited(
   prisma: PrismaService,
-  _audit: Pick<AuditService, 'record'>,
+  audit: Pick<AuditService, 'record'>,
   params: {
     userId: string;
     tenantId: string;
@@ -241,12 +246,19 @@ export async function assertHodAuthorityAudited(
     action: string;
   },
 ): Promise<void> {
-  const { userId, tenantId, assessmentId, roles } = params;
-  return assertHodDepartmentAuthority(prisma, {
+  const { userId, tenantId, assessmentId, roles, action } = params;
+  await assertHodDepartmentAuthority(prisma, {
     userId,
     tenantId,
     assessmentId,
     roles,
+  });
+  await audit.record({
+    tenantId,
+    userId,
+    action,
+    resourceType: 'assessments',
+    resourceId: assessmentId,
   });
 }
 

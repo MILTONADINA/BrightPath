@@ -33,7 +33,7 @@ describe('LmsMaterialsQueryService', () => {
         {
           provide: PrismaService,
           useValue: {
-            course_materials: { findMany: jest.fn() },
+            course_materials: { findMany: jest.fn(), count: jest.fn() },
             user_roles: {
               findMany: jest
                 .fn()
@@ -400,7 +400,7 @@ describe('LmsMaterialsQueryService', () => {
         userRoles: ['student'],
         classId: 'class-x',
       });
-      expect(result).toEqual([]);
+      expect(result.data).toEqual([]);
       expect(prisma.course_materials.findMany).toHaveBeenCalledTimes(1);
     });
   });

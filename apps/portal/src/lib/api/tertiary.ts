@@ -160,10 +160,10 @@ export async function createCourse(
  * Fetch courses
  */
 export async function fetchCourses(level?: number): Promise<Course[]> {
-  const { data } = await backendApi.get<Course[]>('/academic/courses', {
+  const { data } = await backendApi.get<{ data: Course[] }>('/academic/courses', {
     params: level ? { level: String(level) } : undefined,
   });
-  return data;
+  return data.data;
 }
 
 /**

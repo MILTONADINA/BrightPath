@@ -11,3 +11,14 @@ export const ApiStudentRecordList = (description: string, item: Type) =>
     ApiResponse({ status: 200, description, type: item, isArray: true }),
     ApiStudentScopeResponses(),
   );
+
+/**
+ * A bounded student record page (INV-TRUTH-004): the `{ data, meta }` page DTO
+ * whose `meta.hasMore` / `meta.nextCursor` say whether more rows exist. The
+ * page DTO is a named schema so generated clients get a typed page.
+ */
+export const ApiStudentRecordPage = (description: string, page: Type) =>
+  applyDecorators(
+    ApiResponse({ status: 200, description, type: page }),
+    ApiStudentScopeResponses(),
+  );

@@ -146,7 +146,7 @@ describe('api/data-ops', () => {
   it('checkCourseExists matches a code in GET /academic/courses', async () => {
     mockGet.mockResolvedValue({ data: [{ course_code: 'CS101' }, { course_code: 'MATH200' }] });
     const result = await checkCourseExists('cs101');
-    expect(mockGet).toHaveBeenCalledWith('/academic/courses');
+    expect(mockGet).toHaveBeenCalledWith('/academic/courses', expect.anything());
     expect(result).toBe(true);
   });
 

@@ -6,7 +6,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/useToast';
 import { resendInvitation, cancelInvitation } from '@/lib/api/invitations';
 import { fetchPendingInvitations } from '@/lib/api/staff';
@@ -31,15 +31,14 @@ export function PendingInvitationsTab() {
     id: string | null;
   }>({ open: false, id: null });
 
-  const {
-    data: invitations,
-    isLoading,
-    error,
-    refetch,
-  } = useQuery({
+  const invitationsQuery = useInfiniteQuery({
     queryKey: ['staff-invitations'],
-    queryFn: () => fetchPendingInvitations(),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => fetchPendingInvitations(pageParam),
+    getNextPageParam: (lastPage) => lastPage.meta.nextCursor ?? undefined,
   });
+  const { isLoading, error, refetch } = invitationsQuery;
+  const invitations = invitationsQuery.data?.pages.flatMap((page) => page.data);
 
   const resendMutation = useMutation({
     mutationFn: async (invitationId: string) => {
@@ -232,6 +231,18 @@ export function PendingInvitationsTab() {
               </TableBody>
             </Table>
           )}
+          {invitationsQuery.hasNextPage ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', pt: 2 }}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void invitationsQuery.fetchNextPage()}
+                disabled={invitationsQuery.isFetchingNextPage}
+              >
+                {invitationsQuery.isFetchingNextPage ? 'Loading...' : 'Load more'}
+              </Button>
+            </Box>
+          ) : null}
         </CardContent>
       </Card>
 

@@ -33,9 +33,9 @@ export async function fetchStudentIdByProfile(
 /**
  * Fetch terms for student
  */
-export async function fetchTermsForStudent(_tenantId?: string) {
-  const { data } = await backendApi.get('/academic/terms');
-  return data;
+export async function fetchTermsForStudent(_tenantId?: string): Promise<{ id: string; name: string }[]> {
+  const { data } = await backendApi.get<{ data: { id: string; name: string }[] }>('/academic/terms');
+  return data.data;
 }
 
 /**

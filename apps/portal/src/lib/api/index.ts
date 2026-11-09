@@ -94,11 +94,14 @@ function createResource<
           params.ascending = options.ascending ?? true;
         }
 
-        const { data } = await backendApi.get<TModel[]>(resourcePath, {
+        const { data } = await backendApi.get<TModel[] | { data: TModel[] }>(resourcePath, {
           params,
         });
+        // Envelope routes (terms, courses) return { data, meta }; plain arrays
+        // are still accepted for every other resource.
+        const rows = Array.isArray(data) ? data : data.data;
         return {
-          data: data.map((item) => snakeToCamel(item) as TModel),
+          data: rows.map((item) => snakeToCamel(item) as TModel),
           error: null,
         };
       } catch (err) {
@@ -186,11 +189,12 @@ function createResource<
           params.ascending = options.ascending ?? true;
         }
 
-        const { data } = await backendApi.get<TModel[]>(resourcePath, {
+        const { data } = await backendApi.get<TModel[] | { data: TModel[] }>(resourcePath, {
           params,
         });
+        const rows = Array.isArray(data) ? data : data.data;
         return {
-          data: data.map((item) => snakeToCamel(item) as TModel),
+          data: rows.map((item) => snakeToCamel(item) as TModel),
           error: null,
         };
       } catch (err) {

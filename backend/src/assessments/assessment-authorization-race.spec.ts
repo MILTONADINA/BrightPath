@@ -10,7 +10,7 @@ describe('assessment authorization snapshot races', () => {
   };
 
   it('status CAS fails when the assessment was reassigned after authorization', async () => {
-    const prisma = {
+    const db = {
       classes: {
         findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
       },
@@ -36,6 +36,10 @@ describe('assessment authorization snapshot races', () => {
               : 1,
         })),
       },
+    };
+    const prisma = {
+      ...db,
+      $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
     } as unknown as PrismaService;
 
     await expect(

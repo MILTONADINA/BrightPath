@@ -149,6 +149,16 @@ describe('SubjectsAdminController', () => {
     );
   });
 
+  it('update of a subject missing from the tenant is 404, never 200 {count:0} (INV-TENANCY-013)', async () => {
+    mockPrisma.subjects.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(
+      controller.update('s1', req, { name: 'Biology' } as any),
+    ).rejects.toThrow(NotFoundException);
+    expect(mockPrisma.subjects.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 's1', tenant_id: 't1' } }),
+    );
+  });
+
   // ---- PRESERVATION: the legitimate flow must still work end to end ----
   it('P-F0530-unreferenced-subject-still-deletes (tenant-scoped)', async () => {
     const result = await controller.remove('s1', req);

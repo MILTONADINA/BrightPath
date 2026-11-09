@@ -105,6 +105,25 @@ export class AcademicEnrollmentCreateService {
       'class-enrollment',
       [tenantId, dto.class_id],
       async (tx) => {
+        // CONC-042: a transfer closes the source placement in the same
+        // transaction as the target create, so the student is never open in
+        // both classes. Skipped for a same-class request so the target is not
+        // closed by its own create.
+        if (
+          dto.transfer_from_class_id &&
+          dto.transfer_from_class_id !== dto.class_id
+        ) {
+          await tx.enrollment_history.updateMany({
+            where: {
+              tenant_id: tenantId,
+              student_id: dto.student_id,
+              class_id: dto.transfer_from_class_id,
+              exited_at: null,
+              deleted_at: null,
+            },
+            data: { exited_at: enrolledAt, updated_at: new Date() },
+          });
+        }
         const existing = await tx.enrollment_history.findFirst({
           where: {
             tenant_id: tenantId,

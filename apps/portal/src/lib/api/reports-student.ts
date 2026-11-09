@@ -46,8 +46,8 @@ interface OfficialReportCardResponse {
 }
 
 export async function fetchReportTerms(): Promise<ReportTerm[]> {
-  const { data } = await backendApi.get<ReportTerm[]>('/academic/terms');
-  return data ?? [];
+  const { data } = await backendApi.get<{ data: ReportTerm[] }>('/academic/terms');
+  return data?.data ?? [];
 }
 
 export async function generateStudentReport(

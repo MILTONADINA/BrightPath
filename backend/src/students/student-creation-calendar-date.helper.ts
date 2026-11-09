@@ -28,6 +28,19 @@ async function requiredCalendarDate(
   }
 }
 
+/**
+ * INV-TIME-001: a date of birth may not be later than the tenant's local day.
+ * Shared by create and PATCH so both paths enforce the same rule.
+ */
+function assertDateOfBirthNotFuture(dateOfBirth: Date, tenantDay: string) {
+  if (dateOfBirth.toISOString().slice(0, 10) > tenantDay) {
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'date_of_birth cannot be in the future',
+    );
+  }
+}
+
 /** Normalize student @db.Date inputs and enforce DOB against the tenant day. */
 export async function resolveStudentCreationCalendarDates(
   prisma: PrismaService,
@@ -44,11 +57,23 @@ export async function resolveStudentCreationCalendarDates(
     ),
     resolveTenantLocalDate(prisma, tenantId),
   ]);
-  if (dateOfBirth.toISOString().slice(0, 10) > tenantDay) {
-    throw new DomainException(
-      ErrorCode.VALIDATION_FIELD_INVALID,
-      'date_of_birth cannot be in the future',
-    );
-  }
+  assertDateOfBirthNotFuture(dateOfBirth, tenantDay);
   return { dateOfBirth, enrollmentDate };
+}
+
+/** A PATCH date of birth: the same calendar-day and not-in-future rule as create. */
+export async function resolveStudentDateOfBirth(
+  prisma: PrismaService,
+  tenantId: string,
+  value: string,
+): Promise<Date> {
+  const dateOfBirth = await requiredCalendarDate(
+    prisma,
+    tenantId,
+    value,
+    'date_of_birth',
+  );
+  const tenantDay = await resolveTenantLocalDate(prisma, tenantId);
+  assertDateOfBirthNotFuture(dateOfBirth, tenantDay);
+  return dateOfBirth;
 }

@@ -6,6 +6,10 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  academicCalendarDay,
+  optionalAcademicCalendarDay,
+} from './academic-calendar-day.helper';
+import {
   AcademicTransaction,
   lockAcademicParent,
   runAcademicSerialized,
@@ -53,8 +57,14 @@ async function rejectOverlap(
 
 export function createTermSafely(
   prisma: PrismaService,
-  data: Prisma.termsUncheckedCreateInput,
+  input: Prisma.termsUncheckedCreateInput,
 ) {
+  // INV-TIME-008: validate and store the calendar day written, not a shifted one.
+  const data = {
+    ...input,
+    start_date: optionalAcademicCalendarDay(input.start_date, 'start_date'),
+    end_date: optionalAcademicCalendarDay(input.end_date, 'end_date'),
+  };
   return runAcademicSerialized(prisma, async (tx) => {
     await lockAcademicParent(
       tx,
@@ -84,8 +94,18 @@ export async function updateTermSafely(
   prisma: PrismaService,
   id: string,
   tenantId: string,
-  data: Prisma.termsUpdateInput,
+  input: Prisma.termsUpdateInput,
 ) {
+  // INV-TIME-008: same calendar-day authority as create; absent bounds stay absent.
+  const data: Prisma.termsUpdateInput = {
+    ...input,
+    ...(input.start_date && {
+      start_date: academicCalendarDay(input.start_date as string, 'start_date'),
+    }),
+    ...(input.end_date && {
+      end_date: academicCalendarDay(input.end_date as string, 'end_date'),
+    }),
+  };
   const snapshot = await prisma.terms.findFirst({
     where: { id, tenant_id: tenantId },
     select: { academic_year_id: true },

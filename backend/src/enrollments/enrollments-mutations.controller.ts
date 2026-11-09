@@ -33,6 +33,7 @@ import { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
 import { EnrollmentsTransferEnrollmentDto } from './dto/transfer-enrollment.dto';
 import { UpdateEnrollmentDto } from './dto/bulk-enroll.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { mutationIdentity } from './enrollment-mutation-identity';
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
@@ -53,8 +54,8 @@ export class EnrollmentsMutationsController {
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiConflictState()
   async create(@Body() body: CreateEnrollmentDto, @Req() req: Request) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.enrollmentsService.create({ ...body, tenant_id: tenantId });
+    const { tenant_id, actorId } = mutationIdentity(req);
+    return this.enrollmentsService.create({ ...body, tenant_id }, actorId);
   }
 
   @Patch(':id')
@@ -95,8 +96,8 @@ export class EnrollmentsMutationsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: WithdrawEnrollmentDto,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.enrollmentsService.withdraw(tenantId, id, dto.reason);
+    const { tenant_id, actorId } = mutationIdentity(req);
+    return this.enrollmentsService.withdraw(tenant_id, id, dto.reason, actorId);
   }
 
   @Post(':id/transfer')
@@ -130,8 +131,8 @@ export class EnrollmentsMutationsController {
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
   @ApiConflictState()
   async complete(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.enrollmentsService.complete(tenantId, id);
+    const { tenant_id, actorId } = mutationIdentity(req);
+    return this.enrollmentsService.complete(tenant_id, id, actorId);
   }
 
   @Delete(':id')
@@ -142,7 +143,7 @@ export class EnrollmentsMutationsController {
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
   async delete(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.enrollmentsService.delete(tenantId, id);
+    const { tenant_id, actorId } = mutationIdentity(req);
+    return this.enrollmentsService.delete(tenant_id, id, actorId);
   }
 }

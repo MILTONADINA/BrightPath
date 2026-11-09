@@ -6,10 +6,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { requireActorId } from '../common/require-actor-id';
 import { normalizeRole, APP_ROLES } from '../auth/app-roles';
-import {
-  scopeFromRoleRows,
-  organizationRecordScopeWhere,
-} from '../common/organization-scope.helper';
+import { scopeFromRoleRows } from '../common/organization-scope.helper';
+import { roleRowWriteScopeWhere } from '../auth/role-grant-scope.helper';
 import { assignRoleInActorScope } from './user-role-grant.helper';
 import {
   replaceUserRoleSet,
@@ -78,8 +76,10 @@ export class UsersRolesAdminService {
    */
   async listRoles(userId: string, tenantId?: string, actorUserId?: string) {
     const tenant = this.assertTenant(tenantId);
+    // INV-TENANCY-002: a NULL-organization row is tenant-wide authority, which
+    // a school-scoped actor does not hold, so it is excluded from their view.
     const scopeWhere = actorUserId
-      ? organizationRecordScopeWhere(
+      ? roleRowWriteScopeWhere(
           scopeFromRoleRows(
             await resolveUserRoleAdminRows(this.prisma, tenant, actorUserId),
           ),

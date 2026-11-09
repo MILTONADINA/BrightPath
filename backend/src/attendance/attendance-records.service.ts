@@ -17,6 +17,10 @@ import {
   assertCanMarkEntries,
 } from './attendance-write-authz.helper';
 import { assertSingleEntryEnrolled } from './attendance-entries-enrollment.helper';
+import {
+  assertRegisterEntriesEnrolledOnDate,
+  auditRegisterApproval,
+} from './attendance-register-update.helper';
 import { assertCanApproveAttendanceRecord } from './attendance-approval-authz.helper';
 import { upsertSingleAttendanceEntryWithVersion } from './attendance-record-version.helper';
 import {
@@ -44,16 +48,12 @@ export class AttendanceRecordsService {
     userId?: string,
     roles?: string[],
   ) {
-    // Object-level authz: a plain teacher may only upsert an entry into a class
-    // they are assigned to (mirrors the bulk path via assertCanMarkEntries,
-    // which resolves the class from the referenced attendance_record and asserts
-    // ownership). Privileged roles bypass; userId absent = internal no-op. The
-    // cross-tenant FK guard already ran in the facade before this call.
-    await assertCanMarkEntries(this.prisma, [data], tenantId, userId, roles);
-    // Enrolment check, same as the bulk path. It runs inside the same
-    // Serializable unit as the write, so a concurrent unenrolment cannot slip
-    // between the check and the entry upsert.
+    // Object-level authz and enrolment run inside the Serializable unit with the
+    // write (INV-CONC-001), so a concurrent revocation or unenrolment cannot slip
+    // between check and upsert. Privileged roles bypass; userId absent = internal
+    // no-op. The cross-tenant FK guard already ran in the facade.
     return runAttendanceSerializableTransaction(this.prisma, async (tx) => {
+      await assertCanMarkEntries(tx, [data], tenantId, userId, roles);
       await assertSingleEntryEnrolled(tx, data, tenantId);
       return upsertSingleAttendanceEntryWithVersion(tx, data, tenantId);
     });
@@ -108,21 +108,29 @@ export class AttendanceRecordsService {
     // INV-AUTHZ-037: approving is a leadership act in the register's own school.
     await assertCanApproveAttendanceRecord(this.prisma, id, tenantId, userId, data.status, roles); // prettier-ignore
     // An approved register is the official record and is never edited. The
-    // status predicate sits in the UPDATE itself, so an approval committed
-    // after the mutability check still blocks the write. The predicate reads
-    // the pre-update status, so the transition INTO approved stays allowed.
-    const updated = await this.prisma.attendance_records.updateMany({
-      where: {
-        id,
-        tenant_id: tenantId,
-        status: { not: ATTENDANCE_RECORD_STATUS.APPROVED },
+    // status predicate sits in the UPDATE itself and reads the pre-update status,
+    // so the transition INTO approved stays allowed. A moved day re-runs the
+    // enrolment check (INV-TIME-004) in the same Serializable unit (INV-CONC-001).
+    const updated = await runAttendanceSerializableTransaction(
+      this.prisma,
+      async (tx) => {
+        if (data.date !== undefined) await assertRegisterEntriesEnrolledOnDate(tx, id, tenantId, new Date(data.date)); // prettier-ignore
+        const result = await tx.attendance_records.updateMany({
+          where: {
+            id,
+            tenant_id: tenantId,
+            status: { not: ATTENDANCE_RECORD_STATUS.APPROVED },
+          },
+          data: {
+            ...(data.date !== undefined ? { date: new Date(data.date) } : {}),
+            ...(data.status !== undefined ? { status: data.status } : {}),
+            ...(data.notes !== undefined ? { notes: data.notes } : {}),
+          },
+        });
+        if (result.count > 0) await auditRegisterApproval(tx, id, tenantId, data.status, userId); // prettier-ignore
+        return result;
       },
-      data: {
-        ...(data.date !== undefined ? { date: new Date(data.date) } : {}),
-        ...(data.status !== undefined ? { status: data.status } : {}),
-        ...(data.notes !== undefined ? { notes: data.notes } : {}),
-      },
-    });
+    );
     if (updated.count === 0) {
       throw new ConflictException(
         'Attendance register is approved or changed concurrently and cannot be changed',

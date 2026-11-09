@@ -66,8 +66,13 @@ describe('AttendanceBulkService', () => {
       },
       $transaction: jest.fn().mockImplementation(async (cb: any) =>
         cb({
-          // Same simulated database as the root client: the enrolment gate now
-          // runs inside the transaction, so tx reads must see the same fakes.
+          // Same simulated database as the root client: the enrolment gate and
+          // the assignment gate now run inside the transaction, so tx reads must
+          // see the same fakes.
+          classes: prisma.classes,
+          staff: prisma.staff,
+          class_subjects: prisma.class_subjects,
+          user_roles: prisma.user_roles,
           student_enrollments: prisma.student_enrollments,
           attendance_records: {
             // Shared rows, with the version column defaulted: per-test overrides
@@ -513,8 +518,12 @@ describe('AttendanceBulkService', () => {
           'teacher',
         ]),
       ).rejects.toThrow(ForbiddenException);
-      // Rejected before any write.
-      expect(prisma.$transaction).not.toHaveBeenCalled();
+      // The assignment gate runs inside the Serializable unit; it must refuse
+      // before any entry is read or written.
+      expect(prisma.attendance_entries.findMany).not.toHaveBeenCalled();
+      expect(prisma.attendance_entries.upsert).not.toHaveBeenCalled();
+      expect(prisma.attendance_entries.createMany).not.toHaveBeenCalled();
+      expect(prisma.attendance_entries.update).not.toHaveBeenCalled();
     });
 
     it('ALLOWS a plain teacher who is the class_teacher of the section', async () => {

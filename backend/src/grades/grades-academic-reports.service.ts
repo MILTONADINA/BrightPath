@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildAssessmentCoverage } from './grades-academic-reports.util';
 import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
+import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 import { buildProgramRequirements } from './grades-academic-reports-program.helper';
 import {
@@ -84,11 +85,17 @@ export class GradesAcademicReportsService {
   ): Promise<GradeWithAssessmentRow[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
+    // Staff reads are confined to the caller's school (INV-TENANCY-013); a
+    // guardian/student read is decided by its relationship at the route guard.
+    const schoolWhere = learnerOnly
+      ? {}
+      : await gradeStaffSchoolWhere(this.prisma, tenantId, userId);
     const grades = await this.prisma.grades.findMany({
       where: {
         deleted_at: null,
         tenant_id: tenantId,
         student_id: studentId,
+        ...schoolWhere,
         ...learnerGradeVisibilityWhere(learnerOnly),
       },
       select: {

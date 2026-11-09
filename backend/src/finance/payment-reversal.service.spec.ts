@@ -325,6 +325,13 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
     // The decision audit is committed in the same transaction as the reversal.
     expect(after.audit_logs).toEqual([
       expect.objectContaining({
+        action: 'CREATE',
+        resource_type: 'PaymentReversal',
+        resource_id: requested.id,
+        user_id: PREPARER,
+        status: 'success',
+      }),
+      expect.objectContaining({
         action: 'UPDATE',
         resource_type: 'PaymentReversal',
         resource_id: requested.id,

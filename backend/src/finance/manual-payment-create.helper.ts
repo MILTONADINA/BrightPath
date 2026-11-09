@@ -244,8 +244,11 @@ export async function createManualPayment(
         resource_type: 'Payment',
         resource_id: created.id,
         changes: {
-          amount: String(data.amount),
-          invoiceId: data.invoice_id ?? null,
+          amount:
+            typeof data.amount === 'number'
+              ? data.amount
+              : String(data.amount),
+          ...(data.invoice_id ? { invoiceId: data.invoice_id } : {}),
           method: data.payment_method,
         },
         status: 'success',

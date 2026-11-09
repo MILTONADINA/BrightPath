@@ -1453,7 +1453,8 @@ calls in
 
 **Applies to:** backend finance writers that change payment, invoice credit,
 refund or reversal state (refund processing, receipt verification, payment
-reconciliation, manual payment creation, payment reversal decisions)
+reconciliation, manual payment creation, payment reversal requests and
+decisions, refund approve/reject decisions and refund soft delete)
 
 **Normative:** A transaction that changes money state MUST write its audit row
 with the transaction client inside that same transaction, so the money change
@@ -1474,8 +1475,10 @@ could persist with no audit row and an audit failure was silently dropped.
 
 **Enforced by:** `backend/src/finance/refund-process-audit-transaction.spec.ts`,
 `backend/src/finance/finance-invoice-actions.service.spec.ts`,
-`backend/src/finance/payments-write.service.spec.ts` and
-`backend/src/finance/payment-reversal.service.spec.ts`.
+`backend/src/finance/payments-write.service.spec.ts`,
+`backend/src/finance/payment-reversal.service.spec.ts`,
+`backend/src/finance/refunds-workflow.service.spec.ts` and
+`backend/src/finance/refunds.service.spec.ts`.
 
 ---
 

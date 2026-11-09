@@ -30,6 +30,27 @@ describe('PATCH /users/me/consents preserves existing consent keys (c1r1/c1r3, I
           },
         ),
       },
+      // The atomic merge statement (users-consent-merge.helper.ts): the patch
+      // is jsonb-concatenated onto the stored object; acceptance keys are kept.
+      $executeRaw: jest.fn(async (sql: { values: unknown[] }) => {
+        const [patchJson] = sql.values as [string];
+        const base = stored.consents;
+        const kept = Object.fromEntries(
+          Object.entries(base).filter(([k]) =>
+            [
+              'terms_accepted_at',
+              'privacy_accepted_at',
+              'data_processing_accepted_at',
+            ].includes(k),
+          ),
+        );
+        stored.consents = {
+          ...base,
+          ...(JSON.parse(patchJson) as Record<string, unknown>),
+          ...kept,
+        };
+        return 1;
+      }),
     } as unknown as PrismaService;
 
     const service = new UsersProfileService(prisma);

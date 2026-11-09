@@ -86050,6 +86050,11 @@
             "description": "Enrollment date (ISO 8601)",
             "example": "2025-01-10"
           },
+          "guardian_id": {
+            "type": "string",
+            "description": "Existing guardian to link. Must already be linked to a student of the same school; otherwise 404. Required to reuse a guardian whose phone or email matches (otherwise 409).",
+            "format": "uuid"
+          },
           "guardian_title": {
             "type": "string",
             "description": "Guardian title",
@@ -86277,6 +86282,11 @@
             "type": "string",
             "description": "Enrollment date (ISO 8601)",
             "example": "2025-01-10"
+          },
+          "guardian_id": {
+            "type": "string",
+            "description": "Existing guardian to link. Must already be linked to a student of the same school; otherwise 404. Required to reuse a guardian whose phone or email matches (otherwise 409).",
+            "format": "uuid"
           },
           "guardian_title": {
             "type": "string",
@@ -86560,6 +86570,11 @@
             "type": "string",
             "description": "Enrollment date (ISO 8601)",
             "example": "2025-01-10"
+          },
+          "guardian_id": {
+            "type": "string",
+            "description": "Existing guardian to link. Must already be linked to a student of the same school; otherwise 404. Required to reuse a guardian whose phone or email matches (otherwise 409).",
+            "format": "uuid"
           },
           "guardian_title": {
             "type": "string",

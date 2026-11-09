@@ -1,5 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { DurableEffectReconciliationRequired } from '../common/durable-effect-reconciliation.error';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import {
   PENDING_MIGRATION,
   requireAppliedSchema,
@@ -14,6 +16,23 @@ export interface StudentBulkImportEffectIdentity {
   rowIndex: number;
   sourceRow: number;
   intentFingerprint: string;
+}
+
+/** A bulk-import effect may only be claimed inside the actor's tenant and school. */
+export function assertBulkImportEffectScope(
+  effect: StudentBulkImportEffectIdentity | undefined,
+  tenantId: string,
+  organizationId: string,
+): void {
+  if (
+    effect &&
+    (effect.tenantId !== tenantId || effect.organizationId !== organizationId)
+  ) {
+    throw new DomainException(
+      ErrorCode.AUTH_TENANT_MISMATCH,
+      'Bulk import effect scope does not match the authenticated actor',
+    );
+  }
 }
 
 export async function reconcileStudentBulkImportEffect(

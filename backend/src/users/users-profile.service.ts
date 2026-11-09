@@ -7,6 +7,7 @@ import { getProfilesWithRolesPage } from './users-profile-role-page.helper';
 import { getAllTenantProfilesWithRoles } from './users-profile-roles-complete.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PROFILE_APPLIED_SELECT } from '../common/applied-schema-selects';
+import { mergeProfileConsents } from './users-consent-merge.helper';
 
 /** A JSON object value, or an empty object for anything else (fail closed). */
 function asJsonObject(value: unknown): Prisma.JsonObject {
@@ -71,24 +72,18 @@ export class UsersProfileService {
   /**
    * Merge, never replace (INV-DATA-006): keys owned by other writers (photo
    * consent) and the onboarding acceptance timestamps survive a change to one
-   * consent category. Prisma JSON columns are overwritten by the literal value.
+   * consent category. The merge is one DB statement (INV-CONC-001), so two
+   * concurrent consent writes both survive.
    */
   async updateProfileConsents(userId: string, consents: Prisma.InputJsonValue) {
-    const existing = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { id: true, consents: true },
+    const updated = await mergeProfileConsents(this.prisma, {
+      userId,
+      patch: asJsonObject(consents),
     });
-    if (!existing) throw new NotFoundException('Profile not found');
+    if (updated !== 1) throw new NotFoundException('Profile not found');
 
-    return this.prisma.profiles.update({
+    return this.prisma.profiles.findUnique({
       where: { id: userId },
-      data: {
-        consents: {
-          ...asJsonObject(existing.consents),
-          ...asJsonObject(consents),
-        },
-        updated_at: new Date(),
-      },
       select: PROFILE_APPLIED_SELECT,
     });
   }

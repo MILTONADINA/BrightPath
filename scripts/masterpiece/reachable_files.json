@@ -2772,6 +2772,7 @@
 "backend/src/attendance/attendance-record-status.ts",
 "backend/src/attendance/attendance-record-version.helper.ts",
 "backend/src/attendance/attendance-records.service.ts",
+"backend/src/attendance/attendance-register-update.helper.ts",
 "backend/src/attendance/attendance-serializable-transaction.helper.ts",
 "backend/src/attendance/attendance-service-delegates.helper.ts",
 "backend/src/attendance/attendance-session-mapper.ts",

@@ -121,7 +121,7 @@ export async function checkEntryRefsInTenant(
  * the internal mark path pre-asserts ownership and passes none — skip → no-op.
  */
 export async function assertCanMarkEntries(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   entries: Prisma.attendance_entriesUncheckedCreateInput[],
   tenantId: string,
   userId?: string,

@@ -20,14 +20,7 @@ export async function resolveCreateIdentityEmail(
   userId: string,
   requested: unknown,
 ): Promise<string> {
-  const authUser = await prisma.auth_users.findUnique({
-    where: { id: userId },
-    select: { email: true },
-  });
-  if (!authUser) {
-    throw new BadRequestException('id must reference an existing auth user');
-  }
-  const identityEmail = authUser.email;
+  const identityEmail = await readAuthIdentityEmail(prisma, userId);
   if (
     typeof requested !== 'string' ||
     !identityEmail ||
@@ -53,4 +46,23 @@ export async function resolveCreateIdentityEmail(
     );
   }
   return identityEmail;
+}
+
+/**
+ * The auth identity (auth.users) is a platform-global record with no tenant
+ * column, so it is read by id alone. Tenant binding is the pending invitation
+ * check in resolveCreateIdentityEmail, which runs before anything is written.
+ */
+async function readAuthIdentityEmail(
+  prisma: PrismaService,
+  userId: string,
+): Promise<string | null> {
+  const authUser = await prisma.auth_users.findUnique({
+    where: { id: userId },
+    select: { email: true },
+  });
+  if (!authUser) {
+    throw new BadRequestException('id must reference an existing auth user');
+  }
+  return authUser.email;
 }

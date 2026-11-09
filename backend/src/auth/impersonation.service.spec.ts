@@ -168,6 +168,7 @@ describe('ImpersonationService', () => {
           tenant_id: true,
           organization_id: true,
           school_id: true,
+          status: true,
         },
       });
     });
@@ -421,6 +422,7 @@ describe('ImpersonationService', () => {
           tenant_id: true,
           organization_id: true,
           school_id: true,
+          status: true,
         },
       });
     });

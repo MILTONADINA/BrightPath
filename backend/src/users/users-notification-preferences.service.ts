@@ -1,7 +1,12 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpsertUserNotificationPreferencesDto } from './dto/user-notification-preferences.dto';
+import { mergeProfileConsents } from './users-consent-merge.helper';
 
 /**
  * Self-service notification + consent preferences for the authenticated user.
@@ -157,29 +162,16 @@ export class UsersNotificationPreferencesService {
       }
 
       if (Object.keys(consentPatch).length > 0) {
-        const profile = await tx.profiles.findUnique({
-          where: {
-            id: userId,
-            ...(tenantId ? { tenant_id: tenantId } : {}),
-          },
-          select: { consents: true },
+        // One atomic JSON merge (INV-CONC-001): a concurrent consent write
+        // cannot drop a key this save did not supply (INV-DATA-006).
+        const merged = await mergeProfileConsents(tx, {
+          userId,
+          tenantId,
+          patch: consentPatch,
         });
-        const existing =
-          profile?.consents && typeof profile.consents === 'object'
-            ? (profile.consents as Record<string, unknown>)
-            : {};
-        await tx.profiles.update({
-          where: {
-            id: userId,
-            ...(tenantId ? { tenant_id: tenantId } : {}),
-          },
-          data: {
-            consents: {
-              ...existing,
-              ...consentPatch,
-            } as Prisma.InputJsonValue,
-          },
-        });
+        if (merged !== 1) {
+          throw new NotFoundException('Profile not found');
+        }
       }
 
       return prefs;

@@ -1670,7 +1670,9 @@ school-scoped authority in
 `backend/src/communication/communication-settings.controller.spec.ts`; SSE
 attendance delivery preserves role-row school scope and tenant-wide grants in
 `backend/src/events/events.service.spec.ts`,
-`backend/src/events/events.gateway.spec.ts`. Durable producer DDL structure
+`backend/src/events/events.gateway.spec.ts`; the onboarding invitation list
+filters by the caller's school capability rows in
+`backend/src/onboarding/invitations-list-school-scope.spec.ts`. Durable producer DDL structure
 is checked by
 `supabase/migrations/tests/r124_durable_realtime_producers.test.mjs` through
 the migration regression gate; that structural check is not runtime
@@ -2477,7 +2479,8 @@ legitimate teachers.
 
 **Enforced by:**
 `backend/src/assignments/assignment-grade-authz.spec.ts`,
-`backend/src/assignments/assignment-hod-relationship-scope.spec.ts`, and the
+`backend/src/assignments/assignment-hod-relationship-scope.spec.ts`,
+`backend/src/enrollments/enrollment-write-teacher-relationship.spec.ts`, and the
 academic relationship-policy behavioral suites.
 
 ### INV-AUTHZ-008 — Paid provider effects MUST reserve an authoritative plan grant

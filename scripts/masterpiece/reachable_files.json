@@ -3354,6 +3354,7 @@
 "backend/src/enrollments/enrollment-update-input.ts",
 "backend/src/enrollments/enrollment-update-transition.helper.ts",
 "backend/src/enrollments/enrollment-write-scope.guard.ts",
+"backend/src/enrollments/enrollment-write-teaching.helper.ts",
 "backend/src/enrollments/enrollments-bulk.controller.ts",
 "backend/src/enrollments/enrollments-bulk.service.ts",
 "backend/src/enrollments/enrollments-class-queries.controller.ts",

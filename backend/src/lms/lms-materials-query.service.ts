@@ -34,7 +34,7 @@ export class LmsMaterialsQueryService {
   }) {
     const { tenantId, userId, userRoles, classId, staffCapabilityRoles } =
       params;
-    const { limit, args } = materialPagingArgs(params.limit, params.after);
+    const { limit, cursor } = materialPagingArgs(params.limit, params.after);
     const where: Prisma.course_materialsWhereInput = { tenant_id: tenantId };
     const access = await materialAccessWhereForCaller(
       this.prisma,
@@ -57,7 +57,8 @@ export class LmsMaterialsQueryService {
           courses: { select: { course_name: true, course_code: true } },
         },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        ...args,
+        ...cursor,
+        take: limit + 1,
       }),
       this.prisma.course_materials.count({ where }),
     ]);
@@ -109,7 +110,7 @@ export class LmsMaterialsQueryService {
   }) {
     const { tenantId, userId, userRoles, classId, staffCapabilityRoles } =
       params;
-    const { limit, args } = materialPagingArgs(params.limit, params.after);
+    const { limit, cursor } = materialPagingArgs(params.limit, params.after);
     const where: Prisma.course_materialsWhereInput = {
       tenant_id: tenantId,
       class_id: classId,
@@ -131,7 +132,8 @@ export class LmsMaterialsQueryService {
           { created_at: 'desc' },
           { id: 'desc' },
         ],
-        ...args,
+        ...cursor,
+        take: limit + 1,
       }),
       this.prisma.course_materials.count({ where }),
     ]);
@@ -154,7 +156,7 @@ export class LmsMaterialsQueryService {
   }) {
     const { tenantId, userId, userRoles, courseIds, staffCapabilityRoles } =
       params;
-    const { limit, args } = materialPagingArgs(params.limit, params.after);
+    const { limit, cursor } = materialPagingArgs(params.limit, params.after);
     const where: Prisma.course_materialsWhereInput = {
       tenant_id: tenantId,
       course_id: { in: courseIds },
@@ -177,7 +179,8 @@ export class LmsMaterialsQueryService {
           { display_order: 'asc' },
           { id: 'asc' },
         ],
-        ...args,
+        ...cursor,
+        take: limit + 1,
       }),
       this.prisma.course_materials.count({ where }),
     ]);

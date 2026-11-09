@@ -12,19 +12,15 @@ export function clampMaterialLimit(limit?: number): number {
 }
 
 /**
- * Prisma paging arguments for one keyset page: limit+1 probe row plus the
- * `cursor`/`skip` for `after`. The caller's orderBy MUST end in the unique,
+ * Prisma cursor arguments (`cursor`/`skip`) for `after` plus the clamped page
+ * size; callers add `take: limit + 1` (the has-more probe row). The caller's orderBy MUST end in the unique,
  * non-null `id`. Nullable earlier keys (display_order) are safe: Prisma's cursor
  * compares NULLs correctly (proved against PostgreSQL 16, see PR body).
  */
 export function materialPagingArgs(limit?: number, after?: string) {
-  const size = clampMaterialLimit(limit);
   return {
-    limit: size,
-    args: {
-      ...createdAtCursorArgs(decodeCreatedAtCursor(after)),
-      take: size + 1,
-    },
+    limit: clampMaterialLimit(limit),
+    cursor: createdAtCursorArgs(decodeCreatedAtCursor(after)),
   };
 }
 

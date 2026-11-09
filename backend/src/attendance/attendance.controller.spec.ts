@@ -156,6 +156,7 @@ describe('AttendanceController', () => {
         'u1',
         50,
         [],
+        undefined,
       );
     });
 
@@ -166,6 +167,7 @@ describe('AttendanceController', () => {
         'u1',
         20,
         [],
+        undefined,
       );
     });
 

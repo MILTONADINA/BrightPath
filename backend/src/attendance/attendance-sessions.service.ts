@@ -14,6 +14,7 @@ import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
 import {
   getAttendanceSession,
   listAttendanceSessions,
+  type AttendanceSessionPage,
 } from './attendance-session-read.helper';
 /**
  * Portal read/write view over attendance_records (one row per class+date, with
@@ -62,9 +63,17 @@ export class AttendanceSessionsService {
     userId: string,
     limit = 20,
     roles: string[] = [],
-  ): Promise<AttendanceSessionView[]> {
+    after?: string,
+  ): Promise<AttendanceSessionPage> {
     const tenantId = await this.resolveTenant(userId);
-    return listAttendanceSessions(this.prisma, tenantId, userId, limit, roles);
+    return listAttendanceSessions(
+      this.prisma,
+      tenantId,
+      userId,
+      limit,
+      roles,
+      after,
+    );
   }
 
   async getSession(

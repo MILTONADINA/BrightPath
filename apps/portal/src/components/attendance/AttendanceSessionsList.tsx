@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -21,10 +21,22 @@ import { ErrorState } from "@/components/shared/ErrorState";
 export function AttendanceSessionsList() {
   const navigate = useNavigate();
 
-  const { data: sessions, isLoading, error, refetch } = useQuery({
+  const {
+    data,
+    isLoading,
+    error,
+    refetch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
     queryKey: ["attendance-sessions"],
-    queryFn: () => fetchAttendanceSessions(20),
+    queryFn: ({ pageParam }) => fetchAttendanceSessions(20, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.meta.nextCursor ?? undefined,
   });
+  const sessions: AttendanceSession[] =
+    data?.pages.flatMap((page) => page.data) ?? [];
 
   if (isLoading) {
     return (
@@ -46,7 +58,7 @@ export function AttendanceSessionsList() {
     );
   }
 
-  if (!sessions || sessions.length === 0) {
+  if (sessions.length === 0) {
     return (
       <Box sx={{ textAlign: 'center', py: 6, border: 1, borderColor: 'divider', borderRadius: 2 }}>
         <Box component="p" sx={{ color: 'text.secondary' }}>No attendance sessions found</Box>
@@ -122,6 +134,18 @@ export function AttendanceSessionsList() {
           })}
         </TableBody>
       </Table>
+      {hasNextPage && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 1.5 }}>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={isFetchingNextPage}
+            onClick={() => void fetchNextPage()}
+          >
+            {isFetchingNextPage ? "Loading…" : "Load more"}
+          </Button>
+        </Box>
+      )}
     </Box>
   );
 }

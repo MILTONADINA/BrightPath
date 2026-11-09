@@ -3,29 +3,31 @@ import { listAttendanceSessions } from './attendance-session-read.helper';
 import { upsertAttendanceEntriesInTransaction } from './attendance-entry-transaction.helper';
 
 /**
- * Convergence repro (module attendance, cycles 1-2). Expected to FAIL on the
- * current code. Fixtures apply the real `where` and `take` of each query so
- * the outcome depends on which rows the database would return.
+ * Regression specs for the attendance read contract (INV-TRUTH-004 /
+ * INV-TRUTH-022). Fixtures apply the real `where`, `take` and `cursor` of each
+ * query so the outcome depends on which rows the database would return.
  */
 
-describe('listAttendanceSessions — continuation repro (INV-TRUTH-004 / INV-TRUTH-022)', () => {
-  it('a register list larger than one page exposes that more rows exist', async () => {
-    const rows = Array.from({ length: 150 }, (_, i) => ({
-      id: `rec-${i}`,
-      class_id: 'class-1',
-      date: new Date(Date.UTC(2026, 2, 1) + i * 86_400_000),
-      created_at: new Date('2026-03-01T00:00:00Z'),
-      status: 'draft',
-      marked_by: 'admin-1',
-      notes: null,
-      classes: { id: 'class-1', name: 'Grade 1' },
-      attendance_entries: [],
-    })).reverse();
-    const prisma = {
+describe('listAttendanceSessions — bounded page with explicit continuation (INV-TRUTH-004 / INV-TRUTH-022)', () => {
+  const rows = Array.from({ length: 150 }, (_, i) => ({
+    id: `rec-${i}`,
+    class_id: 'class-1',
+    date: new Date(Date.UTC(2026, 2, 1) + i * 86_400_000),
+    created_at: new Date('2026-03-01T00:00:00Z'),
+    status: 'draft',
+    marked_by: 'admin-1',
+    notes: null,
+    classes: { id: 'class-1', name: 'Grade 1' },
+    attendance_entries: [],
+  })).reverse();
+
+  function buildPrisma() {
+    return {
       attendance_records: {
-        findMany: jest.fn(async (args: { take?: number }) =>
+        findMany: jest.fn(async (args: { take?: number; skip?: number }) =>
           rows.slice(0, args.take ?? rows.length),
         ),
+        count: jest.fn(async () => rows.length),
       },
       classes: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -39,7 +41,10 @@ describe('listAttendanceSessions — continuation repro (INV-TRUTH-004 / INV-TRU
       },
       profiles: { findMany: jest.fn().mockResolvedValue([]) },
     };
+  }
 
+  it('a register list larger than one page exposes that more rows exist', async () => {
+    const prisma = buildPrisma();
     const result = await listAttendanceSessions(
       prisma as unknown as PrismaService,
       'tenant-1',
@@ -48,13 +53,41 @@ describe('listAttendanceSessions — continuation repro (INV-TRUTH-004 / INV-TRU
       ['admin'],
     );
 
-    // Current code returns a bare array of the first 100 rows with no
-    // meta.hasMore or cursor, so a caller reads it as complete.
-    expect(result).toMatchObject({ meta: { hasMore: true } });
+    expect(result).toMatchObject({
+      meta: { hasMore: true, total: 150, limit: 100 },
+    });
+    expect(result.data).toHaveLength(100);
+    expect(result.meta.nextCursor).toBe('rec-50');
+    // Newest first, with a unique tiebreak so the cursor order is total.
+    expect(prisma.attendance_records.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        take: 101,
+        orderBy: [{ date: 'desc' }, { id: 'desc' }],
+      }),
+    );
+  });
+
+  it('a continuation cursor reads the page after that session', async () => {
+    const prisma = buildPrisma();
+    await listAttendanceSessions(
+      prisma as unknown as PrismaService,
+      'tenant-1',
+      'admin-1',
+      100,
+      ['admin'],
+      'rec-50',
+    );
+
+    expect(prisma.attendance_records.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cursor: { id: 'rec-50' },
+        skip: 1,
+      }),
+    );
   });
 });
 
-describe('upsertAttendanceEntriesInTransaction — response completeness repro (INV-TRUTH-004)', () => {
+describe('upsertAttendanceEntriesInTransaction — response completeness (INV-TRUTH-004)', () => {
   it('the bulk response returns every requested (record, student) pair', async () => {
     const recordIds = Array.from({ length: 25 }, (_, r) => `rec-${r}`);
     const studentIds = Array.from({ length: 40 }, (_, s) => `stu-${s}`);
@@ -169,9 +202,7 @@ describe('upsertAttendanceEntriesInTransaction — response completeness repro (
       returned.map((e) => `${e.attendance_record_id}|${e.student_id}`),
     );
     const missing = requestedKeys.filter((k) => !returnedKeys.has(k));
-    // Current code: the response read is findMany with take 500 and no
-    // orderBy over the record x student cross product, so it returns the
-    // first 500 product rows, none of which is a requested pair.
     expect(missing).toEqual([]);
+    expect(returned).toHaveLength(requested.length);
   });
 });

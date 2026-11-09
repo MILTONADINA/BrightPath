@@ -413,7 +413,10 @@ describe('masterpiece statement coverage closure', () => {
       await expect(
         listAttendanceSessions(
           asPrisma({
-            attendance_records: { findMany },
+            attendance_records: {
+              findMany,
+              count: jest.fn().mockResolvedValue(0),
+            },
             profiles: { findMany: profileFindMany },
           }),
           'tenant-1',
@@ -421,13 +424,16 @@ describe('masterpiece statement coverage closure', () => {
           0,
           ['admin'],
         ),
-      ).resolves.toEqual([]);
+      ).resolves.toMatchObject({ data: [], meta: { hasMore: false } });
       expect(profileFindMany).not.toHaveBeenCalled();
     });
 
     it('maps marker names for a bounded session page', async () => {
       const prisma = asPrisma({
-        attendance_records: { findMany: jest.fn().mockResolvedValue([record]) },
+        attendance_records: {
+          findMany: jest.fn().mockResolvedValue([record]),
+          count: jest.fn().mockResolvedValue(1),
+        },
         profiles: {
           findMany: jest
             .fn()
@@ -443,7 +449,7 @@ describe('masterpiece statement coverage closure', () => {
         ['admin'],
       );
 
-      expect(result[0]?.profiles.full_name).toBe('Amina Kamau');
+      expect(result.data[0]?.profiles.full_name).toBe('Amina Kamau');
     });
 
     it('rejects a missing directly requested session', async () => {

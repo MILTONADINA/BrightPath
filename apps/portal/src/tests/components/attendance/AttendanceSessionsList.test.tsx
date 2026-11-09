@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -41,26 +41,50 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AttendanceSessionsList', () => {
+  const emptyPage = { data: [], meta: { total: 0, limit: 20, hasMore: false, nextCursor: null } };
+
   it('renders AttendanceSessionsList without crashing', () => {
-    fetchAttendanceSessions.mockResolvedValue([]);
+    fetchAttendanceSessions.mockResolvedValue(emptyPage);
     const { container } = wrap(<AttendanceSessionsList />);
     expect(container).toBeTruthy();
   });
 
   it('uses only fields the session response actually supplies', async () => {
-    fetchAttendanceSessions.mockResolvedValue([{
-      id: 'session-1',
-      date: '2026-08-24',
-      class_sections: { id: 'class-1', name: 'Form 2 East' },
-      profiles: { full_name: 'Grace Hopper' },
-      attendance_records: [{ status: 'present' }],
-    }]);
+    fetchAttendanceSessions.mockResolvedValue({
+      data: [{
+        id: 'session-1',
+        date: '2026-08-24',
+        class_sections: { id: 'class-1', name: 'Form 2 East' },
+        profiles: { full_name: 'Grace Hopper' },
+        attendance_records: [{ status: 'present' }],
+      }],
+      meta: { total: 1, limit: 20, hasMore: false, nextCursor: null },
+    });
     const { container } = wrap(<AttendanceSessionsList />);
     expect(await screen.findByText('Form 2 East')).toBeInTheDocument();
     expect(container.textContent).not.toContain('Course');
     expect(container.textContent).not.toContain('Type');
     expect(container.textContent).not.toContain('Regular');
     expect(container.textContent).not.toContain('General');
+  });
+
+  it('pages on demand: Load more requests the next page with its cursor', async () => {
+    fetchAttendanceSessions.mockReset();
+    fetchAttendanceSessions
+      .mockResolvedValueOnce({
+        data: [{ id: 'session-1', date: '2026-08-24', class_sections: { id: 'class-1', name: 'Form 2 East' } }],
+        meta: { total: 2, limit: 20, hasMore: true, nextCursor: 'session-1' },
+      })
+      .mockResolvedValueOnce({
+        data: [{ id: 'session-2', date: '2026-08-23', class_sections: { id: 'class-2', name: 'Form 3 West' } }],
+        meta: { total: 2, limit: 20, hasMore: false, nextCursor: null },
+      });
+    wrap(<AttendanceSessionsList />);
+    expect(await screen.findByText('Form 2 East')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Load more'));
+    expect(await screen.findByText('Form 3 West')).toBeInTheDocument();
+    expect(fetchAttendanceSessions).toHaveBeenNthCalledWith(2, 20, 'session-1');
+    expect(screen.queryByText('Load more')).toBeNull();
   });
 
   it('does not present a failed session read as no sessions', async () => {

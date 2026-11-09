@@ -23,6 +23,7 @@ describe('AttendanceSessionsService', () => {
     attendance_records: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
       create: jest.fn(),
     },
     attendance_entries: {
@@ -98,14 +99,15 @@ describe('AttendanceSessionsService', () => {
       prisma.profiles.findMany.mockResolvedValue([
         { id: 'teacher-1', full_name: 'Ada Lovelace' },
       ]);
+      prisma.attendance_records.count.mockResolvedValue(1);
 
       const result = await service.listSessions('user-1', 10);
 
       expect(prisma.attendance_records.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ tenant_id: 'tenant-1' }),
-          take: 10,
-          orderBy: { date: 'desc' },
+          take: 11,
+          orderBy: [{ date: 'desc' }, { id: 'desc' }],
         }),
       );
       expect(prisma.profiles.findMany).toHaveBeenCalledWith(
@@ -116,22 +118,25 @@ describe('AttendanceSessionsService', () => {
           },
         }),
       );
-      expect(result).toEqual([
-        {
-          id: 'rec-1',
-          date: '2026-03-20T00:00:00.000Z',
-          session_type: null,
-          created_at: '2026-03-20T08:00:00.000Z',
-          class_sections: { id: 'class-1', name: 'Grade 5A' },
-          courses: null,
-          profiles: { full_name: 'Ada Lovelace' },
-          attendance_records: [
-            { status: 'present' },
-            { status: 'absent' },
-            { status: 'present' },
-          ],
-        },
-      ]);
+      expect(result).toEqual({
+        data: [
+          {
+            id: 'rec-1',
+            date: '2026-03-20T00:00:00.000Z',
+            session_type: null,
+            created_at: '2026-03-20T08:00:00.000Z',
+            class_sections: { id: 'class-1', name: 'Grade 5A' },
+            courses: null,
+            profiles: { full_name: 'Ada Lovelace' },
+            attendance_records: [
+              { status: 'present' },
+              { status: 'absent' },
+              { status: 'present' },
+            ],
+          },
+        ],
+        meta: { total: 1, limit: 10, hasMore: false, nextCursor: null },
+      });
     });
 
     it('clamps limit to [1,100] and tolerates a missing class/profile', async () => {
@@ -148,10 +153,10 @@ describe('AttendanceSessionsService', () => {
 
       const result = await service.listSessions('user-1', 9999);
       expect(prisma.attendance_records.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 100 }),
+        expect.objectContaining({ take: 101 }),
       );
-      expect(result[0].class_sections).toBeNull();
-      expect(result[0].profiles).toEqual({ full_name: null });
+      expect(result.data[0].class_sections).toBeNull();
+      expect(result.data[0].profiles).toEqual({ full_name: null });
     });
 
     it('rejects a user with no tenant', async () => {
@@ -166,12 +171,16 @@ describe('AttendanceSessionsService', () => {
 
       const result = await service.listSessions('user-1');
 
-      expect(result).toEqual([]);
-      // Default page size when the caller omits `limit`.
+      expect(result).toMatchObject({
+        data: [],
+        meta: { hasMore: false, nextCursor: null },
+      });
+      // Default page size when the caller omits `limit` (one extra row probes
+      // for another page).
       expect(prisma.attendance_records.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ tenant_id: 'tenant-1' }),
-          take: 20,
+          take: 21,
         }),
       );
       // An empty marker set must short-circuit: no profiles round-trip, and in

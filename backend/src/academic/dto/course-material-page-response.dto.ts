@@ -8,10 +8,10 @@ export class CourseMaterialRowResponseDto {
   @ApiProperty({ format: 'uuid' })
   tenant_id!: string;
 
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   course_id?: string | null;
 
-  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   class_id?: string | null;
 
   @ApiProperty()
@@ -20,16 +20,16 @@ export class CourseMaterialRowResponseDto {
   @ApiProperty()
   title!: string;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   description?: string | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   file_url?: string | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   external_url?: string | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   visibility?: string | null;
 
   @ApiPropertyOptional({ type: 'integer', nullable: true })

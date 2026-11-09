@@ -91261,12 +91261,12 @@
             "format": "uuid"
           },
           "course_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
           "class_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -91277,19 +91277,19 @@
             "type": "string"
           },
           "description": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "file_url": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "external_url": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "visibility": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "display_order": {

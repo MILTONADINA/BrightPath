@@ -124,6 +124,7 @@ describe('research project read is tenant-proofed on embedded relations (INV-TEN
       // The FK points at a tenant-2 enrollment (FK drift or service_role write).
       // Honour an embedded relation's own tenant predicate, as Prisma does.
       research_projects: {
+        count: jest.fn().mockResolvedValue(1),
         findMany: jest.fn(
           async (args: {
             include: Record<string, { where?: { tenant_id?: string } }>;
@@ -162,6 +163,7 @@ describe('research project read is tenant-proofed on embedded relations (INV-TEN
     const prisma = {
       ...adminPrisma(),
       research_projects: {
+        count: jest.fn().mockResolvedValue(1),
         findMany: jest.fn().mockResolvedValue([
           {
             id: 'rp-2',
@@ -176,7 +178,7 @@ describe('research project read is tenant-proofed on embedded relations (INV-TEN
     };
     const service = await build(prisma);
     const rows = await service.findAll('u1');
-    expect(rows[0].student_program_enrollments).toEqual({
+    expect(rows.data[0].student_program_enrollments).toEqual({
       id: 'enr-1',
       registration_number: 'R1',
       students: { profiles: { full_name: 'Own Student' } },
@@ -187,7 +189,10 @@ describe('research project read is tenant-proofed on embedded relations (INV-TEN
   it('positive control: the read predicate carries the tenant on the project and its enrollment', async () => {
     const prisma = {
       ...adminPrisma(),
-      research_projects: { findMany: jest.fn().mockResolvedValue([]) },
+      research_projects: {
+        count: jest.fn().mockResolvedValue(0),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
     };
     const service = await build(prisma);
     await service.findAll('u1');

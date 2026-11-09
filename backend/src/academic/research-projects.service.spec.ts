@@ -164,11 +164,15 @@ describe('ResearchProjectsService', () => {
     expect(first.meta.nextCursor).toEqual(expect.any(String));
     expect(mockPrisma.research_projects.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        where: { tenant_id: 't-1' },
+        where: expect.objectContaining({ tenant_id: 't-1' }),
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         take: 101,
       }),
     );
+    // The count uses the SAME where as the page (school scope included).
+    expect(mockPrisma.research_projects.count).toHaveBeenLastCalledWith({
+      where: mockPrisma.research_projects.findMany.mock.calls[0][0].where,
+    });
     // The continuation starts at the first unreturned row (rp-100).
     mockPrisma.research_projects.findMany.mockResolvedValueOnce([]);
     await service.findAll('user-1', { after: first.meta.nextCursor ?? '' });

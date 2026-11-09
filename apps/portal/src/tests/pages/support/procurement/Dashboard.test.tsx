@@ -49,7 +49,7 @@ vi.mock('@/hooks/useProcurement', () => ({
   }),
   useRequisitions: () => ({
     ...reads,
-    data: [
+    data: { meta: { total: 1, limit: 20, hasMore: false, nextCursor: null }, data: [
       {
         id: 'req1',
         title: 'Science Lab Reagents',
@@ -61,7 +61,7 @@ vi.mock('@/hooks/useProcurement', () => ({
         currency: reads.rowCurrency,
         created_at: '2026-04-01T08:00:00Z',
       },
-    ],
+    ] },
     isLoading: false,
   }),
   usePurchaseOrders: () => ({

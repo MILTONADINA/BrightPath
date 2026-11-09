@@ -82,6 +82,14 @@ export function createdAtCursorArgs(cursor: CreatedAtCursor | null): {
     : {};
 }
 
+/** The page returned when the caller has no tenant context (nothing to list). */
+export function emptyCursorPage(limit: number) {
+  return {
+    data: [],
+    meta: { total: 0, limit, hasMore: false, nextCursor: null },
+  };
+}
+
 export function toCursorPage<T extends CursorRow>(
   rows: T[],
   limit: number,

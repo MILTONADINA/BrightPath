@@ -37,8 +37,8 @@ describe('FinanceMessageTemplatesController', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('delegates list (with type)/create/update/remove', async () => {
-    await controller.list(req, 'sms');
-    expect(svc.list).toHaveBeenCalledWith('u-1', 'sms');
+    await controller.list(req, { type: 'sms' });
+    expect(svc.list).toHaveBeenCalledWith('u-1', { type: 'sms' });
     await controller.create(req, { name: 'T', type: 'sms', body: 'B' });
     expect(svc.create).toHaveBeenCalledWith('u-1', {
       name: 'T',

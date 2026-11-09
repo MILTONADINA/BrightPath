@@ -1,4 +1,5 @@
 import { backendApi } from '../backend-api-client';
+import type { BoundedPage } from '../bounded-page';
 import { hasValidInteractivePageMeta } from './interactive-page-validation';
 import {
   isWireIsoDateTime,
@@ -164,9 +165,9 @@ export async function fetchFeeReminderStats(): Promise<FeeReminderStats> {
 
 export async function fetchMessageTemplates(
   type?: 'sms' | 'email' | 'whatsapp',
-): Promise<MessageTemplate[]> {
-  const { data } = await backendApi.get<MessageTemplate[]>('/finance/message-templates', {
-    params: type ? { type } : undefined,
+): Promise<BoundedPage<MessageTemplate>> {
+  const { data } = await backendApi.get<BoundedPage<MessageTemplate>>('/finance/message-templates', {
+    params: { ...(type ? { type } : {}), limit: 100 },
   });
   return data;
 }

@@ -221,7 +221,9 @@ specs: `backend/src/academic/research-projects.service.spec.ts`,
 `backend/src/academic/program-enrollments.service.spec.ts`,
 `backend/src/academic/courses.service.spec.ts`,
 `backend/src/academic/terms.service.spec.ts`, and
-`backend/src/academic/academic-timetable-init.service.spec.ts`.
+`backend/src/academic/academic-timetable-init.service.spec.ts`. The class-materials page contract
+(`GET /academic/materials`: bounded page, exact `meta.total`, cursor followed to
+exhaustion) is pinned by `backend/src/academic/academic-class-materials-pagination.spec.ts`.
 
 ### INV-TRUTH-005 — A placeholder MUST NOT become persisted state
 
@@ -2391,6 +2393,8 @@ exists.
 **Enforced by:** `backend/src/students/students-profile-access.spec.ts` (an unlinked child answers the by-profile read exactly like a missing one, and a linked parent still reads the record); gate `[28]` (the canonical backend verification receipt, whose
 backend jest run collects every spec named here) and gate `[6]` (backend
 compile) hold the swept set below; no gate detects an unswept school-owned read
+(see the coverage limit at the end of this list). The subject PATCH of an id missing from the caller's tenant is 404, never 200 `{count:0}`, pinned by `backend/src/academic/subjects-admin.controller.spec.ts`. The in-memory-WHERE evaluators in
+
 (see the coverage limit at the end of this list). The grade-read school and
 learner predicates are proven by
 `backend/src/grades/grades-academic-standing-school.spec.ts`,

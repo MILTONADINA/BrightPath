@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AppRole } from '../auth/app-roles';
 import { materialAccessWhereForCaller } from './lms-material-access.helper';
+import { toIdCursorPage } from '../common/id-cursor-page.helper';
 import {
   MATERIAL_DETAIL_CAP,
   MATERIAL_PAGE_CAP,
@@ -81,16 +82,21 @@ export class LmsMaterialsQueryService {
     }));
   }
 
-  // Raw rows for one class, gated by the caller's paired staff/learner scopes.
+  // One page of raw rows for one class, gated by the caller's paired
+  // staff/learner scopes. Completeness is explicit (INV-TRUTH-004): the page
+  // carries meta.total (exact count, same where) and meta.hasMore/nextCursor.
   async listRawForClass(params: {
     tenantId: string;
     userId: string | undefined;
     userRoles: AppRole[];
     classId: string;
     staffCapabilityRoles?: readonly string[];
+    limit?: number;
+    after?: string;
   }) {
     const { tenantId, userId, userRoles, classId, staffCapabilityRoles } =
       params;
+    const limit = Math.min(Math.max(params.limit ?? 100, 1), 100);
     const where: Prisma.course_materialsWhereInput = {
       tenant_id: tenantId,
       class_id: classId,
@@ -102,14 +108,22 @@ export class LmsMaterialsQueryService {
       userRoles,
       staffCapabilityRoles,
     );
-    if (access.length === 0) return [];
+    if (access.length === 0) return toIdCursorPage([], limit, 0);
     where.AND = [{ OR: access }];
-    const rows = await this.prisma.course_materials.findMany({
-      where,
-      orderBy: [{ display_order: 'asc' }, { created_at: 'desc' }],
-      take: MATERIAL_PAGE_CAP,
-    });
-    return warnIfCapped(rows, MATERIAL_PAGE_CAP, 'listRawForClass');
+    const [rows, total] = await Promise.all([
+      this.prisma.course_materials.findMany({
+        where,
+        orderBy: [
+          { display_order: 'asc' },
+          { created_at: 'desc' },
+          { id: 'asc' },
+        ],
+        take: limit + 1,
+        ...(params.after ? { cursor: { id: params.after }, skip: 1 } : {}),
+      }),
+      this.prisma.course_materials.count({ where }),
+    ]);
+    return toIdCursorPage(rows, limit, total);
   }
 
   // Raw rows for a set of courses, gated for non-staff (enrolled class +

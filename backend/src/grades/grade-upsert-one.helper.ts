@@ -3,6 +3,24 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { assertAssessmentsAcceptGradeWrites } from './grades-assessment-write-lock.helper';
+import { calculateLetterGrade, loadGradeRanges } from './grades-scale.helper';
+
+/**
+ * Letter grade for a single-record write: the caller's explicit letter wins,
+ * otherwise the tenant's scale (the same rule as createOrRestore). INV-DATA-007.
+ */
+async function resolveUpsertLetterGrade(
+  tx: Prisma.TransactionClient,
+  dto: CreateGradeDto,
+  max: number,
+): Promise<string> {
+  if (dto.letter_grade) return dto.letter_grade;
+  const percentage = max > 0 ? (dto.marks_obtained / max) * 100 : 0;
+  return calculateLetterGrade(
+    percentage,
+    await loadGradeRanges(tx, dto.tenant_id),
+  );
+}
 
 /** Upsert one grade after locking the assessment's mutable/max-marks state. */
 export async function upsertOneGrade(
@@ -23,10 +41,14 @@ export async function upsertOneGrade(
     ],
   );
   const lockedServerMax = lockedMax.get(dto.assessment_id) ?? serverMax;
+  // Full composite key inside the tenant (INV-TENANCY-023): a write for another
+  // subject or term in the same assessment is a different record, never an update.
   const existing = await tx.grades.findFirst({
     where: {
       student_id: dto.student_id,
+      subject_id: dto.subject_id,
       assessment_id: dto.assessment_id,
+      term_id: dto.term_id,
       tenant_id: dto.tenant_id,
     },
   });
@@ -47,16 +69,21 @@ export async function upsertOneGrade(
         { gradeId: existing.id },
       );
     }
+    // Derived grading is recomputed from the new marks (INV-DATA-007). A restored
+    // tombstone is a new, unverified record, so its verifier stamp is cleared.
     return tx.grades.update({
       where: { id: existing.id },
       data: {
         marks_obtained: dto.marks_obtained,
         max_marks: lockedServerMax,
-        letter_grade: dto.letter_grade,
+        letter_grade: await resolveUpsertLetterGrade(tx, dto, lockedServerMax),
+        points: dto.points ?? null,
         remarks: dto.remarks,
         updated_at: new Date(),
         entered_by: userId,
         deleted_at: null,
+        verified_by: null,
+        verified_at: null,
       },
     });
   }
@@ -70,7 +97,7 @@ export async function upsertOneGrade(
       term_id: dto.term_id,
       marks_obtained: dto.marks_obtained,
       max_marks: lockedServerMax,
-      letter_grade: dto.letter_grade,
+      letter_grade: await resolveUpsertLetterGrade(tx, dto, lockedServerMax),
       points: dto.points,
       remarks: dto.remarks,
       entered_by: userId,

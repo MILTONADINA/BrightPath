@@ -130,7 +130,10 @@ summaries reject internally inconsistent negative balances instead of emitting
 a schema-shaped success, as proved by
 `backend/src/finance/invoice-stats.helper.spec.ts` and
 `backend/src/finance/invoices-analytics.service.spec.ts`.
-Repository-wide rendering decisions remain detection-only.
+Repository-wide rendering decisions remain detection-only. The usage-meter write
+path refuses a failed counter write with an error rather than a 2xx success, as
+proved by `backend/src/finance/finance-tenant-billing-refusal.spec.ts` and
+`backend/src/finance/billing.controller.spec.ts`.
 
 ### INV-TRUTH-002 — A displayed figure MUST be derived from the viewer's data
 
@@ -2153,7 +2156,10 @@ longer records that the value may be absent.
 positive and negative fixture in `scripts/tests/semgrep-gates-regression.sh`;
 helper behavior is covered by
 `backend/src/common/require-request-identity.spec.ts` and the request-level
-delegation tests in `backend/src/common/request-identity.spec.ts`.
+delegation tests in `backend/src/common/request-identity.spec.ts`. Service-level
+refusal of a tenant-less caller on the subscription read path is covered by
+`backend/src/finance/finance-subscriptions.service.spec.ts` and
+`backend/src/finance/finance-tenant-billing-refusal.spec.ts`.
 
 
 ---
@@ -4394,7 +4400,10 @@ exercised by
 `backend/src/finance/subscription-stripe-payment.service.spec.ts`, and
 `backend/src/finance/subscription-mpesa-payment.service.spec.ts`. Cross-surface
 marker/effect ordering otherwise remains `UNENFORCED` and is swept by the audit
-loop.
+loop. Finance fee-reminder batches carry no duplicate queued claim key, and a
+platform subscription-invoice resend replays its completed operation key
+instead of sending again, as proved by
+`backend/src/finance/finance-adjudication-writes.spec.ts`.
 
 ### INV-CONC-003 — supabase-js resolves with an error; it never throws
 
@@ -6099,7 +6108,10 @@ denial events were silently lost.
 `apps/portal/src/tests/lib/auth/securityAuditLogger.test.ts` and
 `backend/src/auth/impersonation-end-atomic.spec.ts` (an impersonation end and
 its audit row commit in one transaction, so a failed audit insert leaves the
-session open and retryable).
+session open and retryable). The subscription-plan delete writes its audit row on
+the same transaction as the delete and fails closed when that row cannot be
+written, as proved by `backend/src/finance/finance-adjudication-writes.spec.ts`
+and `backend/src/finance/finance-platform-writes.service.spec.ts`.
 
 ### INV-SEC-011 — Equivalent sensitive authorization mutations MUST share step-up
 

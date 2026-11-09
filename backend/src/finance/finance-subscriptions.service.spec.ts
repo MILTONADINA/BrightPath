@@ -591,13 +591,19 @@ describe('FinanceSubscriptionsService', () => {
     ]);
   });
 
-  it('degrades without a tenant', async () => {
+  it('refuses every read for a caller without a tenant (INV-TENANCY-012)', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
-    expect(await service.listInvoices(U)).toEqual([]);
-    expect(await service.upcomingInvoices(U)).toEqual([]);
-    expect(await service.listPayments(U)).toEqual([]);
-    expect(await service.listPlanInstances(U)).toEqual([]);
-    expect(await service.billingHistory(U)).toEqual([]);
+    await expect(service.listInvoices(U)).rejects.toThrow('No tenant context');
+    await expect(service.upcomingInvoices(U)).rejects.toThrow(
+      'No tenant context',
+    );
+    await expect(service.listPayments(U)).rejects.toThrow('No tenant context');
+    await expect(service.listPlanInstances(U)).rejects.toThrow(
+      'No tenant context',
+    );
+    await expect(service.billingHistory(U)).rejects.toThrow(
+      'No tenant context',
+    );
   });
 
   it('invoiceDto falls back to amount and default status when total/status null', async () => {

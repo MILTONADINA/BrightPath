@@ -105,11 +105,11 @@ export class BillingController {
         'incrementUsage failed',
         (error as Error)?.message || error,
       );
-      return {
-        success: false,
-        error: 'Usage tracking unavailable',
-        retryable: true,
-      };
+      // INV-TRUTH-001: a failed counter write is an error, never a 2xx success.
+      throw new ServiceUnavailableException({
+        code: 'USAGE_METER_UNAVAILABLE',
+        message: 'Usage tracking is temporarily unavailable',
+      });
     }
   }
 

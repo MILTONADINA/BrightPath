@@ -1,5 +1,5 @@
-// Adjudication repro specs (convergence finance cycles 1-2). Each test encodes
-// the clause the candidate violates and is expected to FAIL on current code.
+// Adjudication regression specs (convergence finance cycle 1-2). Each test encodes
+// the clause the defect violated; each fails on the unfixed code.
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger.service';
 import { FinancePlatformInvoicesController } from './finance-platform-invoices.controller';
@@ -22,9 +22,14 @@ describe('adjudication repro: bulk trigger batch violates queued-claim uniquenes
 
   beforeEach(async () => {
     prisma = {
-      $transaction: jest.fn(async (run: (tx: unknown) => unknown) => run(prisma)),
+      $transaction: jest.fn(async (run: (tx: unknown) => unknown) =>
+        run(prisma),
+      ),
       $queryRaw: jest.fn().mockResolvedValue([
-        { poisoned_invoice_relation: false, poisoned_payment_relation: false },
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
       ]),
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       fee_reminder_rules: {
@@ -73,9 +78,14 @@ describe('adjudication repro: subscription invoice resend ignores its idempotenc
     email = {
       resendSubscriptionInvoice: jest.fn().mockResolvedValue({ sent: true }),
     };
+    // Durable idempotency store: create() rejects a duplicate key with P2002,
+    // as the real unique index does.
+    const store = new Map<string, any>();
     const prisma: any = {
       user_roles: {
-        findFirst: jest.fn().mockResolvedValue({ user_id: U, role: 'platform_admin' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ user_id: U, role: 'platform_admin' }),
       },
       subscription_invoices: {
         findFirst: jest.fn().mockResolvedValue({
@@ -83,6 +93,28 @@ describe('adjudication repro: subscription invoice resend ignores its idempotenc
           status: 'pending',
           paid_at: null,
         }),
+      },
+      idempotency_keys: {
+        findUnique: jest.fn(({ where }: { where: { key: string } }) =>
+          Promise.resolve(store.get(where.key) ?? null),
+        ),
+        create: jest.fn(({ data }: { data: { key: string } }) => {
+          if (store.has(data.key)) return Promise.reject({ code: 'P2002' });
+          store.set(data.key, { ...data });
+          return Promise.resolve(data);
+        }),
+        update: jest.fn(
+          ({
+            where,
+            data,
+          }: {
+            where: { key: string };
+            data: Record<string, unknown>;
+          }) => {
+            store.set(where.key, { ...store.get(where.key), ...data });
+            return Promise.resolve(store.get(where.key));
+          },
+        ),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -124,6 +156,9 @@ describe('adjudication repro: plan delete reports success before audit persists 
         ),
       },
     };
+    prisma.$transaction = jest.fn((run: (tx: unknown) => unknown) =>
+      run(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinancePlatformWritesService,
@@ -136,11 +171,9 @@ describe('adjudication repro: plan delete reports success before audit persists 
 
   it('does not resolve the delete until the audit row is persisted', async () => {
     let settled = false;
-    const pending = service
-      .deleteSubscriptionPlan(U, T, 'plan-1')
-      .then(() => {
-        settled = true;
-      });
+    const pending = service.deleteSubscriptionPlan(U, T, 'plan-1').then(() => {
+      settled = true;
+    });
     await new Promise((r) => setImmediate(r));
     expect(prisma.subscription_plans.deleteMany).toHaveBeenCalled();
     expect(settled).toBe(false);

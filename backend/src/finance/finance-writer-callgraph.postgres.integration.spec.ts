@@ -96,6 +96,10 @@ async function resetFixture(): Promise<void> {
   try {
     await resetClient.query('BEGIN');
     await resetClient.query("SET LOCAL lock_timeout='15s'");
+    // The retained-record guards (payment_reversals, ...) stay enabled in the
+    // migration DDL; this disposable test database skips triggers for the
+    // fixture reset only, inside this transaction (superuser, local proof DB).
+    await resetClient.query("SET LOCAL session_replication_role = 'replica'");
     await resetClient.query(`TRUNCATE TABLE
     public.notifications, public.idempotency_keys,
     public.credit_note_applications, public.credit_notes, public.refunds,
@@ -105,7 +109,7 @@ async function resetFixture(): Promise<void> {
     public.invoice_items, public.invoices, public.fee_structures,
     public.student_guardians, public.guardians, public.students,
     public.terms, public.academic_years, public.profiles, public.users,
-    public.organizations, public.tenants CASCADE`);
+    public.schools, public.organizations, public.tenants CASCADE`);
     await resetClient.query('TRUNCATE TABLE auth.users CASCADE');
     await resetClient.query(`INSERT INTO auth.users (id) VALUES ($1)`, [
       IDS.profile,
@@ -118,8 +122,12 @@ async function resetFixture(): Promise<void> {
       [IDS.tenant],
     );
     await resetClient.query(
-      `INSERT INTO public.organizations (id, tenant_id, name, type)
-     VALUES ($1, $2, 'Writer Proof School', 'school')`,
+      `WITH org AS (
+         INSERT INTO public.organizations (id, tenant_id, name, type)
+         VALUES ($1, $2, 'Writer Proof School', 'school') RETURNING id
+       )
+       INSERT INTO public.schools (tenant_id, organization_id, name)
+       SELECT $2, id, 'Writer Proof School' FROM org`,
       [IDS.organization, IDS.tenant],
     );
     await resetClient.query(
@@ -210,8 +218,8 @@ async function insertInvoice(
   await pool.query(
     `INSERT INTO public.invoice_items (
        tenant_id, invoice_id, fee_structure_id, description,
-       quantity, unit_price
-     ) VALUES ($1, $2, $3, 'Tuition', 1, $4::numeric)`,
+       quantity, unit_price, amount
+     ) VALUES ($1, $2, $3, 'Tuition', 1, $4::numeric, $4::numeric)`,
     [IDS.tenant, id, IDS.fee, total],
   );
 }
@@ -1120,9 +1128,15 @@ describePg('production finance writer call graphs on real PostgreSQL', () => {
          'KE', 'Africa/Nairobi', 'KES')`,
       [IDS.tenantTwo],
     );
+    // The school-authorization topology requires each non-group organization to
+    // carry exactly one schools profile, created in the same statement.
     await pool.query(
-      `INSERT INTO public.organizations (id, tenant_id, name, type)
-       VALUES ($1, $2, 'Other Writer School', 'school')`,
+      `WITH org AS (
+         INSERT INTO public.organizations (id, tenant_id, name, type)
+         VALUES ($1, $2, 'Other Writer School', 'school') RETURNING id
+       )
+       INSERT INTO public.schools (tenant_id, organization_id, name)
+       SELECT $2, id, 'Other Writer School' FROM org`,
       [IDS.organizationTwo, IDS.tenantTwo],
     );
     await pool.query(

@@ -21,6 +21,7 @@
  *   node scripts/check-applied-schema-deps.mjs
  *   node scripts/check-applied-schema-deps.mjs --update
  *   node scripts/check-applied-schema-deps.mjs --selftest
+ *   node scripts/check-applied-schema-deps.mjs --prod-ledger   # SHIP-TIME: applied = production ledger (APPLIED_THROUGH); default = whole migration chain (OWNER-2026-11-08-LOCAL)
  */
 import {
   readFileSync,
@@ -31,7 +32,13 @@ import {
 } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import ts from 'typescript';
-import { APPLIED_THROUGH } from './vendor-applied-ddl.mjs';
+import {
+  APPLIED_THROUGH,
+  backfilledColumnsFor,
+  buildAppliedDdl,
+  ledgerHead,
+  LOCAL_CHAIN_HEAD,
+} from './vendor-applied-ddl.mjs';
 import {
   compareIdentityRecordDebt,
   updateShrinkOnlyRatchet,
@@ -1292,6 +1299,33 @@ function lineAt(source, index) {
 
 const SELFTEST = [
   {
+    name: 'LEDGER MODE: default applies the whole chain, --prod-ledger stops at APPLIED_THROUGH (OWNER-2026-11-08-LOCAL)',
+    run: () => {
+      const all = buildAppliedDdl(ledgerHead([]));
+      const prod = buildAppliedDdl(ledgerHead(['--prod-ledger']));
+      const newest = readdirSync(PENDING_DIR).filter((f) => f.endsWith('.sql')).sort().pop();
+      return (
+        ledgerHead([]) === LOCAL_CHAIN_HEAD &&
+        ledgerHead(['--prod-ledger']) === APPLIED_THROUGH &&
+        all.count > prod.count &&
+        all.text.includes(`-- ─── ${newest} ───`) &&
+        !prod.text.includes(`-- ─── ${newest} ───`)
+      );
+    },
+  },
+  {
+    name: 'LEDGER MODE: the dynamic updated_at DO-block backfill is an applied column in both modes',
+    run: () => {
+      const sql =
+        `CREATE TABLE public.t (id int, created_at timestamptz);\n` +
+        `DO $$ BEGIN FOR r IN SELECT table_name FROM information_schema.columns WHERE column_name = 'created_at' LOOP ` +
+        `EXECUTE format('ALTER TABLE public.%I ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ', r); END LOOP; END; $$;\n` +
+        `CREATE TABLE public.late (id int, created_at timestamptz);`;
+      const added = backfilledColumnsFor(sql, (text) => definedSchemaIn(text));
+      return added.has('t.updated_at') && !added.has('late.updated_at');
+    },
+  },
+  {
     name: 'rpc names are found in every quote style at their own positions',
     run: () => {
       const refs = rpcRefsIn(`a.rpc("one", x); b.rpc('two'); c.rpc(\`three\`)`);
@@ -2139,7 +2173,12 @@ function main() {
       );
       process.exit(1);
     }
-    appliedSql += readFileSync(file, 'utf8');
+    // OWNER-2026-11-08-LOCAL: dev mode applies the WHOLE migration chain;
+    // --prod-ledger (ship-time) keeps the vendored production-ledger slice.
+    appliedSql +=
+      file.endsWith('applied-ddl.sql') && ledgerHead() === LOCAL_CHAIN_HEAD
+        ? buildAppliedDdl(LOCAL_CHAIN_HEAD).text
+        : readFileSync(file, 'utf8');
   }
   if (appliedSql.length < MIN_APPLIED_BYTES) {
     console.error(
@@ -2154,6 +2193,9 @@ function main() {
 
   const appliedFunctions = definedFunctionsIn(appliedSql);
   const appliedSchema = definedSchemaIn(appliedSql);
+  // Columns added by dynamic DDL (the updated_at DO block) are real applied columns.
+  for (const column of backfilledColumnsFor(appliedSql, definedSchemaIn))
+    appliedSchema.columns.add(column);
   if (
     appliedSchema.tables.size < MIN_APPLIED_TABLES ||
     appliedSchema.columns.size < MIN_APPLIED_COLUMNS
@@ -2205,7 +2247,7 @@ function main() {
   if (existsSync(PENDING_DIR)) {
     for (const file of readdirSync(PENDING_DIR).sort()) {
       if (!file.endsWith('.sql')) continue;
-      if (file.slice(0, 14) <= APPLIED_THROUGH) continue;
+      if (file.slice(0, 14) <= ledgerHead()) continue;
       const sql = readFileSync(join(PENDING_DIR, file), 'utf8');
       for (const name of definedFunctionsIn(sql)) {
         if (!appliedFunctions.has(name) && !pendingSources.rpcs.has(name))
@@ -2270,7 +2312,9 @@ function main() {
   // safe to ship while its post-migration fixture still must say NOT DEPLOYED.
   const missingTableSources = new Map(pendingSources.tables);
   const fixtureIssues = [];
-  for (const file of fixtureFiles) {
+  // OWNER-2026-11-08-LOCAL: the deployment-catalog fixture labels are a
+  // ship-time (--prod-ledger) concern; in the local whole-chain mode nothing is pending.
+  for (const file of ledgerHead() === LOCAL_CHAIN_HEAD ? [] : fixtureFiles) {
     const source = readFileSync(file, 'utf8');
     for (const issue of pendingFixtureIssues(source, missingTableSources)) {
       fixtureIssues.push(`${file}: ${issue}`);

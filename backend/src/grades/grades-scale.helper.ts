@@ -122,9 +122,12 @@ export function calculateLetterGrade(
   return 'F';
 }
 
-/** Load the tenant's active default grade ranges (falls back to any active). */
+/**
+ * Load the tenant's active default grade ranges (falls back to any active).
+ * Takes only the delegate it reads, so a transaction client can call it too.
+ */
 export async function loadGradeRanges(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'grading_systems'>,
   tenantId: string,
 ): Promise<GradeRange[] | null> {
   const gradingSystem = await prisma.grading_systems.findFirst({

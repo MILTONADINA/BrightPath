@@ -134,7 +134,10 @@ describe('AttendanceService', () => {
           provide: NotificationService,
           useValue: { notifyAbsence: jest.fn(), sendNotification: jest.fn() },
         },
-        { provide: AuditService, useValue: { log: jest.fn() } },
+        {
+          provide: AuditService,
+          useValue: { log: jest.fn(), logAwait: jest.fn() },
+        },
       ],
     }).compile();
 
@@ -176,6 +179,7 @@ describe('AttendanceService', () => {
     tx.class_sections ??= mockPrismaService.class_sections;
     tx.class_subjects ??= mockPrismaService.class_subjects;
     tx.staff ??= mockPrismaService.staff;
+    tx.user_roles ??= mockPrismaService.user_roles;
     tx.student_enrollments ??= mockPrismaService.student_enrollments;
     tx.attendance_records ??= {};
     tx.attendance_records.findMany ??= jest
@@ -568,13 +572,24 @@ describe('AttendanceService', () => {
         (mockPrismaService as any).class_subjects.findFirst = jest
           .fn()
           .mockResolvedValue(null); // teaches nothing in the class
-        (mockPrismaService as any).$transaction = jest.fn();
+        // The assignment gate runs inside the Serializable unit (INV-CONC-001),
+        // so the transaction client is what must refuse the write.
+        const txUpsert = jest.fn();
+        (mockPrismaService as any).$transaction = jest
+          .fn()
+          .mockImplementation(async (fn: any) =>
+            fn(
+              withAttendanceVersion({
+                attendance_entries: { upsert: txUpsert },
+              }),
+            ),
+          );
 
         await expect(
           service.upsertEntry(entry, 'tenant-1', 'teacher-1', ['teacher']),
         ).rejects.toThrow(ForbiddenException);
         // Rejected before any write.
-        expect((mockPrismaService as any).$transaction).not.toHaveBeenCalled();
+        expect(txUpsert).not.toHaveBeenCalled();
       });
 
       it('ALLOWS an assigned plain teacher (class_teacher of the section)', async () => {

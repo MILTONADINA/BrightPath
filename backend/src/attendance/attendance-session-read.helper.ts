@@ -1,8 +1,20 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { toIdCursorPage } from '../common/id-cursor-page.helper';
 import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
 import { mapAttendanceSessionView } from './attendance-session-mapper';
 import type { AttendanceSessionView } from './attendance-sessions.service';
+
+/** Bounded session page: `meta.hasMore`/`nextCursor` make truncation explicit. */
+export interface AttendanceSessionPage {
+  data: AttendanceSessionView[];
+  meta: {
+    total: number;
+    limit: number;
+    hasMore: boolean;
+    nextCursor: string | null;
+  };
+}
 
 async function markerNames(
   prisma: PrismaService,
@@ -25,26 +37,44 @@ export async function listAttendanceSessions(
   userId: string,
   limit: number,
   roles: string[],
-): Promise<AttendanceSessionView[]> {
-  const records = await prisma.attendance_records.findMany({
-    where: await attendanceRecordReadWhere(prisma, tenantId, userId, roles),
-    take: Math.min(Math.max(limit, 1), 100),
-    orderBy: { date: 'desc' },
-    include: {
-      classes: { select: { id: true, name: true } },
-      attendance_entries: { select: { status: true } },
-    },
-  });
-  const names = await markerNames(prisma, tenantId, [
-    ...new Set(records.map((record) => record.marked_by)),
-  ]);
-  return records.map((record) =>
-    mapAttendanceSessionView(
-      record,
-      record.classes,
-      names.get(record.marked_by) ?? null,
-    ),
+  after?: string,
+): Promise<AttendanceSessionPage> {
+  const take = Math.min(Math.max(limit, 1), 100);
+  const where = await attendanceRecordReadWhere(
+    prisma,
+    tenantId,
+    userId,
+    roles,
   );
+  const [records, total] = await Promise.all([
+    prisma.attendance_records.findMany({
+      where,
+      // One extra row proves whether another page exists.
+      take: take + 1,
+      // Newest first; id breaks ties so the cursor order is total.
+      orderBy: [{ date: 'desc' }, { id: 'desc' }],
+      ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+      include: {
+        classes: { select: { id: true, name: true } },
+        attendance_entries: { select: { status: true } },
+      },
+    }),
+    prisma.attendance_records.count({ where }),
+  ]);
+  const page = toIdCursorPage(records, take, total);
+  const names = await markerNames(prisma, tenantId, [
+    ...new Set(page.data.map((record) => record.marked_by)),
+  ]);
+  return {
+    ...page,
+    data: page.data.map((record) =>
+      mapAttendanceSessionView(
+        record,
+        record.classes,
+        names.get(record.marked_by) ?? null,
+      ),
+    ),
+  };
 }
 
 export async function getAttendanceSession(

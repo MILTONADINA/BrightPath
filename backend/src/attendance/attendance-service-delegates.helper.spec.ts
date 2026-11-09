@@ -29,7 +29,12 @@ describe('AttendanceServiceDelegates session methods', () => {
 
     expect(delegates.listSessions('actor-a')).toBe('sessions');
     expect(delegates.getSession('actor-a', 'session-a')).toBe('session');
-    expect(sessions.listSessions).toHaveBeenCalledWith('actor-a', 20, []);
+    expect(sessions.listSessions).toHaveBeenCalledWith(
+      'actor-a',
+      20,
+      [],
+      undefined,
+    );
     expect(sessions.getSession).toHaveBeenCalledWith(
       'actor-a',
       'session-a',

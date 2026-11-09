@@ -187,8 +187,13 @@ export class AttendanceServiceDelegates {
     return this.trendsSvc.getTrends(userId, days, scope);
   }
 
-  listSessions(userId: string, limit = 20, roles: string[] = []) {
-    return this.sessionsSvc.listSessions(userId, limit, roles);
+  listSessions(
+    userId: string,
+    limit = 20,
+    roles: string[] = [],
+    after?: string,
+  ) {
+    return this.sessionsSvc.listSessions(userId, limit, roles, after);
   }
 
   getSession(userId: string, id: string, roles: string[] = []) {

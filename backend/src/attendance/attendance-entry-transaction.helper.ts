@@ -55,7 +55,7 @@ export async function upsertAttendanceEntriesInTransaction(
       });
     }
   }
-  await Promise.all(
+  const updated = await Promise.all(
     toUpdate.map((entry) =>
       tx.attendance_entries.update({
         where: { id: entry.id, tenant_id: tenantId },
@@ -67,7 +67,7 @@ export async function upsertAttendanceEntriesInTransaction(
       }),
     ),
   );
-  await Promise.all(
+  const upserted = await Promise.all(
     toCreate.map((entry) =>
       tx.attendance_entries.upsert({
         where: {
@@ -87,12 +87,7 @@ export async function upsertAttendanceEntriesInTransaction(
     ),
   );
   await advanceAttendanceRecordVersions(tx, recordIds, tenantId);
-  return tx.attendance_entries.findMany({
-    where: {
-      attendance_record_id: { in: recordIds },
-      student_id: { in: studentIds },
-      tenant_id: tenantId,
-    },
-    take: 500,
-  });
+  // Every requested pair is returned by its own write. A follow-up read over
+  // the record x student cross product is capped and can omit requested rows.
+  return [...updated, ...upserted];
 }

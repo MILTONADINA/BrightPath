@@ -204,7 +204,10 @@ parser self-tests, and tracked-source mutation proof); gate `[5]` separately
 rejects unbounded Prisma reads, with a documented marker for the cases where
 completeness is required. The workflow implementation and its mutation proof
 are also covered by `scripts/code-quality-subgates.py` and
-`scripts/test_code_quality_subgates.py`.
+`scripts/test_code_quality_subgates.py`. Regression specs for capped reads
+whose completeness is made explicit: `backend/src/attendance/attendance-read-contract.spec.ts`
+(attendance session list `meta.hasMore`; bulk entry response returns every
+requested record x student pair).
 
 ### INV-TRUTH-005 — A placeholder MUST NOT become persisted state
 
@@ -690,8 +693,12 @@ totals from a page reports a plausible but false population.
 `apps/portal/src/tests/pages/platform/SupportTicketsDashboard.test.tsx`,
 `apps/portal/src/tests/hooks/usePaymentPlans.test.ts`,
 `apps/portal/src/tests/hooks/useInvoicesContinuation.test.ts`,
-`apps/portal/src/tests/hooks/queries/useRefundsContinuation.test.ts`, and
-`apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`.
+`apps/portal/src/tests/hooks/queries/useRefundsContinuation.test.ts`,
+`apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`, and
+`backend/src/attendance/attendance-read-contract.spec.ts` (attendance session
+directory: bounded page, `meta.nextCursor`, newest-first keyset order) with
+`apps/portal/src/tests/components/attendance/AttendanceSessionsList.test.tsx`
+(Load more follows the cursor).
 
 ### INV-TRUTH-023 — Optimistic durable state MUST expose acknowledgement and recovery
 

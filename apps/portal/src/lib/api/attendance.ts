@@ -271,15 +271,18 @@ export async function fetchAttendanceWeeklySummary(): Promise<AttendanceSummaryD
   return data;
 }
 
+/** One bounded page of sessions; follow `meta.nextCursor` for the next page. */
+export interface AttendanceSessionPage { data: AttendanceSession[]; meta: { total: number; limit: number; hasMore: boolean; nextCursor: string | null } }
+
 /**
  * Recent attendance sessions for the directory / session-detail views. Backed
  * by GET /attendance/sessions (AttendanceSessionsController) which maps
  * tenant-scoped attendance_records into the AttendanceSession shape (nested
  * class_sections, profiles, and attendance_records[].status from entries).
  */
-export async function fetchAttendanceSessions(limit = 20): Promise<AttendanceSession[]> {
-  const { data } = await backendApi.get<AttendanceSession[]>('/attendance/sessions', {
-    params: { limit },
+export async function fetchAttendanceSessions(limit = 20, after?: string): Promise<AttendanceSessionPage> {
+  const { data } = await backendApi.get<AttendanceSessionPage>('/attendance/sessions', {
+    params: { limit, after },
   });
   return data;
 }

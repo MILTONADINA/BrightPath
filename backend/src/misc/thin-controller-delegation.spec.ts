@@ -239,9 +239,12 @@ describe('thin controller delegation contracts', () => {
       }),
     ).toBe('created');
     expect(controller.getWeeklySummary(req as never)).toBe('summary');
-    expect(attendance.listSessions).toHaveBeenCalledWith('actor-a', 20, [
-      'class_teacher',
-    ]);
+    expect(attendance.listSessions).toHaveBeenCalledWith(
+      'actor-a',
+      20,
+      ['class_teacher'],
+      undefined,
+    );
     expect(attendance.getSession).toHaveBeenCalledWith('actor-a', 'session-a', [
       'class_teacher',
     ]);

@@ -14,6 +14,7 @@ import {
 import {
   ApiTags,
   ApiOperation,
+  ApiOkResponse,
   ApiResponse,
   ApiBearerAuth,
   ApiParam,
@@ -29,6 +30,7 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { CreateUserDto, UpdateUserDto } from './dto/create-user.dto';
 import { ListUsersQueryDto } from './dto/list-users-query.dto';
+import { UserDirectoryPageResponseDto } from './dto/user-directory-page-response.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
   USER_ADMIN_ROLES,
@@ -79,7 +81,7 @@ export class UsersAdminController {
   @Get()
   @Roles(...USER_DIRECTORY_ROLES)
   @ApiOperation({ summary: 'List all users' })
-  @ApiResponse({ status: 200, description: 'List of users returned' })
+  @ApiOkResponse({ type: UserDirectoryPageResponseDto })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   findAll(
     @CurrentUser() user: UsersAdminPrincipal,

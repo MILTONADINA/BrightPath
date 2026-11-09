@@ -63,7 +63,7 @@ vi.mock('@/lib/api/students', () => ({
   fetchBorrowedBooksWithDetails: vi.fn().mockResolvedValue([{ id: 'bb1' }]),
   fetchStudentWithEnrollmentsForMaterials: vi.fn().mockResolvedValue({ id: 's1' }),
   fetchEnrolledSubjectsFromTimetable: vi.fn().mockResolvedValue([{ id: 'sub1' }]),
-  fetchCourseMaterialsForStudent: vi.fn().mockResolvedValue([{ id: 'cm1' }]),
+  fetchCourseMaterialsForStudent: vi.fn().mockResolvedValue({ data: [{ id: 'cm1' }], meta: { total: 1, limit: 100, hasMore: false, nextCursor: null } }),
   fetchStudentActivities: vi.fn().mockResolvedValue([{ id: 'act1' }]),
   fetchStudentsForExport: vi.fn().mockResolvedValue([{ full_name: 'Student 1', admission_number: 'ADM001', status: 'active' }]),
   fetchStaffForExport: vi.fn().mockResolvedValue([{ full_name: 'Staff 1', employee_number: 'EMP001', role: 'teacher' }]),

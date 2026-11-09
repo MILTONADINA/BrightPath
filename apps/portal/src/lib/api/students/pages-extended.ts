@@ -62,12 +62,23 @@ export async function fetchEnrolledSubjectsFromTimetable(classIds: string[]) {
   return [...byId.values()];
 }
 
+/** One page of GET /academic/materials/by-courses (INV-TRUTH-004: check meta.hasMore). */
+export interface CourseMaterialsPage<T = unknown> {
+  data: T[];
+  meta: { total: number; limit: number; hasMore: boolean; nextCursor: string | null };
+}
+
 /**
- * Fetch course materials for student
+ * Fetch one page of course materials for student. Callers must follow
+ * meta.nextCursor until meta.hasMore is false before treating the list as complete.
  */
-export async function fetchCourseMaterialsForStudent(courseIds: string[], _tenantId?: string) {
-  const { data } = await backendApi.get('/academic/materials/by-courses', {
-    params: { courseIds: courseIds.join(',') },
+export async function fetchCourseMaterialsForStudent(
+  courseIds: string[],
+  _tenantId?: string,
+  after?: string,
+): Promise<CourseMaterialsPage> {
+  const { data } = await backendApi.get<CourseMaterialsPage>('/academic/materials/by-courses', {
+    params: { courseIds: courseIds.join(','), ...(after ? { after } : {}) },
   });
   return data;
 }

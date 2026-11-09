@@ -3,7 +3,7 @@
  * assignments, library, materials, messages, activity log
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import {
   fetchStudentAttendanceRecords,
   fetchStudentTimetableByClass,
@@ -161,10 +161,18 @@ export function useEnrolledSubjectsFromTimetable(classIds: string[] | undefined)
   });
 }
 
+/**
+ * Pages through by-courses. `data` is the materials loaded so far; while
+ * `hasNextPage` is true the list is partial and fetchNextPage() must be shown
+ * to the user (never render it as complete).
+ */
 export function useCourseMaterialsForStudent(courseIds: string[] | undefined, tenantId: string | undefined) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ['student-course-materials', courseIds, tenantId],
-    queryFn: () => fetchCourseMaterialsForStudent(courseIds!, tenantId!),
+    queryFn: ({ pageParam }) => fetchCourseMaterialsForStudent(courseIds!, tenantId!, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => (last.meta.hasMore ? (last.meta.nextCursor ?? undefined) : undefined),
+    select: (result) => result.pages.flatMap((page) => page.data),
     enabled: !!courseIds && courseIds.length > 0 && !!tenantId,
   });
 }

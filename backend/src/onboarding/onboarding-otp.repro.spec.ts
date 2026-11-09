@@ -43,7 +43,11 @@ describe('OnboardingOtpService (convergence repros)', () => {
   };
   const prisma = {
     verification_codes: verificationCodes,
-    onboarding_state: { findFirst: jest.fn(), findMany: jest.fn() },
+    onboarding_state: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      count: jest.fn(),
+    },
   };
   const email = { sendEmail: jest.fn().mockResolvedValue({ success: true }) };
   const rateLimit = {

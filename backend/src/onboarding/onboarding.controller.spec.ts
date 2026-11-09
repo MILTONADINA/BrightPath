@@ -390,10 +390,9 @@ describe('OnboardingController', () => {
       expect(result).toEqual({ tenant_id: null, school_id: null });
     });
 
-    it('should handle DB error gracefully', async () => {
+    it('surfaces a database error instead of 200 nulls (INV-TRUTH-001)', async () => {
       mockPrisma.profiles.findUnique.mockRejectedValue(new Error('DB'));
-      const result = await controller.getProfileStatus(user);
-      expect(result).toEqual({ tenant_id: null, school_id: null });
+      await expect(controller.getProfileStatus(user)).rejects.toThrow('DB');
     });
   });
 

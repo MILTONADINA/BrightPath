@@ -50,6 +50,7 @@ describe('OnboardingService', () => {
     onboarding_state: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
+      count: jest.fn(),
       create: jest.fn(),
     },
   };
@@ -661,8 +662,10 @@ describe('OnboardingService', () => {
       mockPrismaService.onboarding_state.findMany.mockResolvedValue([
         { id: 's1' },
       ]);
+      mockPrismaService.onboarding_state.count.mockResolvedValue(1);
       const result = await service.getOnboardingState('user-1');
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
+      expect(result.meta.hasMore).toBe(false);
       expect(mockPrismaService.onboarding_state.findMany).toHaveBeenCalled();
     });
   });

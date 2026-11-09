@@ -39,8 +39,14 @@ export async function validateInvitationOrganization(
   tx: OrganizationLookupClient,
   invitation: ClaimableInvitation,
 ): Promise<string | null> {
+  // The legacy school_id is an organization binding only for roles that need
+  // one. A tenant-wide grant (organization_id null, e.g. owner) must not be
+  // narrowed by a stale school_id left on a row (INV-TENANCY-002).
   const organizationId =
-    invitation.organization_id ?? invitation.school_id ?? null;
+    invitation.organization_id ??
+    (roleRequiresOrganization(invitation.role)
+      ? (invitation.school_id ?? null)
+      : null);
   if (!organizationId && roleRequiresOrganization(invitation.role)) {
     throw new InvitationAcceptanceGuardError(INVALID_ORGANIZATION);
   }

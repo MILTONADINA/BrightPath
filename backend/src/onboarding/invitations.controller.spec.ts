@@ -35,22 +35,29 @@ describe('InvitationsController', () => {
   it('list forwards tenant, status filter and the authenticated actor', () => {
     service.list.mockReturnValue([]);
     const req = { user: { tenant_id: 't-1', sub: 'u-1' } } as never;
-    controller.list(req, 'pending');
-    expect(service.list).toHaveBeenCalledWith('t-1', 'pending', 'u-1');
+    controller.list(req, { status: 'pending' });
+    expect(service.list).toHaveBeenCalledWith('t-1', 'pending', 'u-1', {
+      status: 'pending',
+    });
   });
 
   it('list passes undefined status when omitted', () => {
     service.list.mockReturnValue([]);
     const req = { user: { tenant_id: 't-2', sub: 'u-2' } } as never;
-    controller.list(req);
-    expect(service.list).toHaveBeenCalledWith('t-2', undefined, 'u-2');
+    controller.list(req, {});
+    expect(service.list).toHaveBeenCalledWith('t-2', undefined, 'u-2', {});
   });
 
   it('list tolerates a missing user (undefined tenant and actor)', () => {
     service.list.mockReturnValue([]);
     const req = {} as never;
-    controller.list(req);
-    expect(service.list).toHaveBeenCalledWith(undefined, undefined, undefined);
+    controller.list(req, {});
+    expect(service.list).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      undefined,
+      {},
+    );
   });
 
   it('resend forwards the invitation id and tenant', () => {

@@ -58,17 +58,20 @@ describe('InvitationsManagementService.list pagination (repro, INV-TRUTH-022)', 
       ),
     },
     user_invitations_v2: {
-      findMany: jest.fn(
-        ({ where, take }: { where: Where; take?: number }) => {
-          const rows = invitations
-            .filter((row) => rowMatches(row, where))
-            .sort(
-              (a, b) =>
-                (b.created_at as Date).getTime() -
-                (a.created_at as Date).getTime(),
-            );
-          return Promise.resolve(take === undefined ? rows : rows.slice(0, take));
-        },
+      findMany: jest.fn(({ where, take }: { where: Where; take?: number }) => {
+        const rows = invitations
+          .filter((row) => rowMatches(row, where))
+          .sort(
+            (a, b) =>
+              (b.created_at as Date).getTime() -
+              (a.created_at as Date).getTime(),
+          );
+        return Promise.resolve(take === undefined ? rows : rows.slice(0, take));
+      }),
+      count: jest.fn(({ where }: { where: Where }) =>
+        Promise.resolve(
+          invitations.filter((row) => rowMatches(row, where)).length,
+        ),
       ),
     },
   };

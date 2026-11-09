@@ -70251,10 +70251,32 @@
     "/api/v1/onboarding/state": {
       "get": {
         "operationId": "OnboardingController_getOnboardingState",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (default 25, maximum 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor: nextCursor from the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "One cursor page, newest first: { data, meta: { total, limit, hasMore, nextCursor } }"
           },
           "401": {
             "description": "Unauthorized"
@@ -70280,10 +70302,32 @@
     "/api/v1/onboarding/status": {
       "get": {
         "operationId": "OnboardingController_getOnboardingStatus",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (default 25, maximum 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor: nextCursor from the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "One cursor page, newest first: { data, meta: { total, limit, hasMore, nextCursor } }"
           },
           "401": {
             "description": "Unauthorized"
@@ -70579,17 +70623,48 @@
         "operationId": "InvitationsController_list",
         "parameters": [
           {
-            "name": "status",
-            "required": true,
+            "name": "limit",
+            "required": false,
             "in": "query",
+            "description": "Page size (default 25, maximum 100)",
             "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor: nextCursor from the previous page",
+            "schema": {
+              "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filter by invitation status; unknown values are rejected",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "accepted",
+                "cancelled",
+                "expired"
+              ]
             }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "One cursor page, newest first: { data, meta: { total, limit, hasMore, nextCursor } }"
+          },
+          "400": {
+            "description": "Unknown status filter, malformed limit or cursor"
           },
           "401": {
             "description": "Unauthorized"

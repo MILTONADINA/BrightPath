@@ -980,7 +980,23 @@ describe('AssessmentsService', () => {
     // the list include) and returned.
     mockPrisma.assessments.findFirst
       .mockResolvedValueOnce({ id: 'existing-a' }) // dedup hit (select id)
-      .mockResolvedValueOnce({ id: 'existing-a', name: 'Test' }); // re-fetch
+      .mockResolvedValueOnce({
+        // re-fetch: the stored row this same request would have written
+        id: 'existing-a',
+        name: 'Test',
+        subject_id: 's1',
+        class_section_id: 'c1',
+        term_id: 't1',
+        type: 'exam',
+        max_marks: 100,
+        weight: null,
+        passing_marks: null,
+        due_date: null,
+        date: null,
+        description: null,
+        course_id: null,
+        status: 'draft',
+      });
     await service.create(
       {
         tenant_id: tenantId,

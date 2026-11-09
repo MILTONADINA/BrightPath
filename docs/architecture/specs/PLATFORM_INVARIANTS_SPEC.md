@@ -2829,7 +2829,9 @@ shortcuts for the same teaching workflow.
 
 **Enforced by:**
 `backend/src/teacher/teacher.service.spec.ts`,
-`backend/src/assessments/assessment-read.helper.spec.ts`, and
+`backend/src/assessments/assessment-read.helper.spec.ts`,
+`backend/src/assessments/assessment-read-null-class.spec.ts`,
+`backend/src/assessments/assessment-read-timetable-scope.spec.ts`, and
 `backend/src/grades/grades-assessment-reads.service.spec.ts`.
 
 ### INV-AUTHZ-022 — One request MUST use one immutable authorization snapshot
@@ -2884,7 +2886,9 @@ approval workflows in `backend/src/assessments/assessment-status-graph.spec.ts`,
 `backend/src/assessments/assessment-status-guard.spec.ts`,
 `backend/src/assessments/assessment-status-atomicity.spec.ts`,
 `backend/src/assessments/assessment-delete-status.spec.ts` and
-`backend/src/grades/grades.service.spec.ts` (generic status flip).
+`backend/src/grades/grades.service.spec.ts` (generic status flip), and
+`backend/src/assessments/assessment-status-release-grade-stamp.spec.ts`
+(release stamps grade release evidence in the same transaction).
 
 ### INV-AUTHZ-024 — A role-specific discovery route MUST expose only its required identity
 
@@ -4576,7 +4580,8 @@ use a price the operator did not submit.
 `backend/src/finance/finance-payments-extra.service.spec.ts`,
 `backend/src/common/interceptors/idempotency.interceptor.spec.ts`, and
 `backend/src/finance/finance-reminder-delivery.helper.spec.ts` prove request-,
-principal-, recipient-, and rendered-content-bound replay identities.
+principal-, recipient-, and rendered-content-bound replay identities. The assessment create replay identity
+is proven by `backend/src/assessments/assessment-create-collision.spec.ts`.
 
 ### INV-CONC-009 — Durable queue coordination MUST survive disposable workers
 
@@ -6096,7 +6101,9 @@ denial events were silently lost.
 
 **Enforced by:**
 `backend/src/security/security-events.controller.spec.ts`,
-`apps/portal/src/tests/lib/auth/securityAuditLogger.test.ts` and
+`apps/portal/src/tests/lib/auth/securityAuditLogger.test.ts`,
+`backend/src/grades/assessment-approval-audit.spec.ts`,
+`backend/src/grades/hod-department-guard.spec.ts`, and
 `backend/src/auth/impersonation-end-atomic.spec.ts` (an impersonation end and
 its audit row commit in one transaction, so a failed audit insert leaves the
 session open and retryable).

@@ -104,7 +104,6 @@
     "GET /api/v1/academic/enrollment/history/student/{studentId} 200 MiscEnrollmentHistoryController_historyForStudent",
     "GET /api/v1/academic/grade-levels 200 AcademicGradeLevelsController_findAllGradeLevels",
     "GET /api/v1/academic/grade-levels/{id} 200 AcademicGradeLevelsController_findOneGradeLevel",
-    "GET /api/v1/academic/materials 200 CourseMaterialsController_byClass",
     "GET /api/v1/academic/materials/by-courses 200 CourseMaterialsController_byCourses",
     "GET /api/v1/academic/program-enrollments 200 ProgramEnrollmentsController_findAll",
     "GET /api/v1/academic/program-pages 200 ProgramPagesController_findPage",

@@ -27,6 +27,7 @@ import {
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 import { CourseMaterialClassQueryDto } from './dto/course-material-class-query.dto';
+import { CourseMaterialPageResponseDto } from './dto/course-material-page-response.dto';
 import { toIdCursorPage } from '../common/id-cursor-page.helper';
 
 const UUID_RE =
@@ -54,6 +55,7 @@ export class CourseMaterialsController {
     status: 200,
     description:
       'One page of course materials: { data, meta: { total, limit, hasMore, nextCursor } }',
+    type: CourseMaterialPageResponseDto,
   })
   @ApiResponse({ status: 400, description: 'Invalid class id or cursor' })
   async byClass(

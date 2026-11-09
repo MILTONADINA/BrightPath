@@ -214,7 +214,7 @@ describe('bulkUpsert recomputes derived fields on every write (INV-DATA-008)', (
     expect(row.points).not.toBe(1);
   });
 
-  it('control: the tenant grade scale sets the letter and points of a re-save', async () => {
+  it('control: the tenant grade scale sets the letter of a re-save; omitted points are stored as null', async () => {
     const row = grade({
       id: 'g-scale',
       marks_obtained: 40,
@@ -241,7 +241,7 @@ describe('bulkUpsert recomputes derived fields on every write (INV-DATA-008)', (
       'u1',
     );
     expect(row.letter_grade).toBe('A');
-    expect(row.points).toBe(5);
+    expect(row.points).toBeNull();
   });
 });
 

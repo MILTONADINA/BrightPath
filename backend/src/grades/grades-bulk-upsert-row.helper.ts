@@ -5,7 +5,6 @@ import {
   GradeRange,
   calculateLetterGrade,
   loadGradeRanges,
-  pointsForLetter,
 } from './grades-scale.helper';
 
 /**
@@ -32,7 +31,7 @@ export async function loadBatchGradeRanges(
  * Derived fields (letter, points) are recomputed on every write from the
  * SERVER max and the tenant scale, so a re-save never keeps the letter or
  * points of the marks it replaced. An explicit letter/points from the caller
- * is stored as given.
+ * is stored as given; omitted points are stored as null.
  *
  * Only unverified or soft-deleted rows reach this write: the caller runs
  * assertNoVerifiedGradeInBatch first, in the same Serializable transaction.
@@ -50,7 +49,9 @@ export function upsertBulkGradeRow(
   const { userId, now, maxMarks, ranges } = opts;
   const percentage = maxMarks > 0 ? (dto.marks_obtained / maxMarks) * 100 : 0;
   const letter = dto.letter_grade ?? calculateLetterGrade(percentage, ranges);
-  const points = dto.points ?? pointsForLetter(ranges, letter);
+  // Points are stored as supplied, or null, exactly as the create path stores
+  // them; readers derive points from the letter when the column is null.
+  const points = dto.points ?? null;
   return tx.grades.upsert({
     where: {
       student_id_subject_id_assessment_id_term_id: {

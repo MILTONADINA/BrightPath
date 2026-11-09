@@ -12126,7 +12126,9 @@ computed (marks, a maximum, the tenant scale, or the letter from which points ar
 derived) MUST store that derived field recomputed from the post-write source, under
 the tenant's current scale, in the same write. It MUST NOT keep the derived value of
 the source it replaced. A value the caller supplies explicitly MUST be stored as
-given.
+given. A derived value the caller omits MAY instead be stored as null when every
+reader derives it from its source (grade `points` are stored as supplied or null,
+exactly as the create path stores them, and readers derive them from the letter).
 
 **Falsified by:** a bulk re-save of an existing grade that changes
 `marks_obtained` from 40 to 95 while `letter_grade` still holds the letter of 40
@@ -12139,7 +12141,7 @@ null, so the stale letter was never corrected.
 
 **Enforced by:** `backend/src/grades/grades-bulk-upsert.spec.ts`, which re-saves an
 existing grade with changed marks and asserts the stored letter and points change,
-and asserts the tenant grade scale sets them.
+and asserts the tenant grade scale sets the letter.
 
 ### INV-DATA-009 — A write that restores a soft-deleted record MUST clear the verification stamp the record held
 

@@ -73,6 +73,15 @@ export class ImportStudentRecordDto {
   guardian_relationship?: string;
 
   @ApiPropertyOptional({
+    description:
+      'Existing guardian to link (same school). Needed to reuse a guardian whose phone or email matches; otherwise 409.',
+    format: 'uuid',
+  })
+  @IsUUID()
+  @IsOptional()
+  guardian_id?: string;
+
+  @ApiPropertyOptional({
     description: 'Medical conditions imported into the encrypted record',
   })
   @IsString()

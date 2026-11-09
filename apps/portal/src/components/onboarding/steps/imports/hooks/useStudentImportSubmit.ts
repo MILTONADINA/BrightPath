@@ -96,6 +96,7 @@ export function useStudentImportSubmit(correlationId: string, onComplete: () => 
             guardian_phone: student.guardian_phone || null,
             guardian_email: student.guardian_email || null,
             guardian_relationship: student.guardian_relationship || null,
+            guardian_id: student.guardian_id || null,
             medical_info: student.medical_info || null,
           }, tenantDay);
           if (!created?.id) throw new Error("Failed to create student");

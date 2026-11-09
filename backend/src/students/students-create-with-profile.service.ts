@@ -69,6 +69,7 @@ export class StudentsCreateWithProfileService {
       guardian_phone: dto.p_guardian_phone || undefined,
       guardian_email: dto.p_guardian_email || undefined,
       guardian_relationship: dto.p_guardian_relationship || 'guardian',
+      guardian_id: dto.p_guardian_id || undefined,
     };
 
     return this.students.create(studentDto, userId);

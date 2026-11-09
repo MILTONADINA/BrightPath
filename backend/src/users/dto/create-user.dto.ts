@@ -36,6 +36,15 @@ export class CreateUserDto {
   @IsOptional()
   @IsUUID()
   tenant_id?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'School the profile is filed under. Required when the creator is scoped to several schools; must be within the creator scope (or the tenant, for a tenant-wide creator).',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  organization_id?: string;
 }
 
 export class UpdateUserDto {

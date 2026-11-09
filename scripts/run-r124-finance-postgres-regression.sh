@@ -49,11 +49,16 @@ readonly JEST_TEST_FLOOR=11
 readonly WRITER_JEST_TEST_FILE="src/finance/finance-writer-callgraph.postgres.integration.spec.ts"
 readonly WRITER_JEST_TEST_FLOOR=21
 readonly WRITER_SUPABASE_IDENTITIES_FIXTURE="supabase/migrations/tests/fixtures/r124_finance_postgres_writer_bootstrap.sql"
-readonly WRITER_BASELINE="backend/prisma/migrations/0_baseline/migration.sql"
-readonly WRITER_APPLIED_DDL="backend/prisma/applied-ddl.sql"
-readonly WRITER_STRIPE_DDL="supabase/migrations/20260814120000_atomic_stripe_financial_lifecycle.sql"
-readonly WRITER_RECEIPT_DDL="supabase/migrations/20260825100000_allow_receipt_verification_payment_statuses.sql"
-readonly WRITER_R124_DDL="supabase/migrations/20260826090000_finance_relation_coherence_materializations.sql"
+# OWNER-2026-11-08-LOCAL / INV-CONTRACT-008: the writer database replays the WHOLE
+# repository migration chain, derived from the directory (never a hand list), so
+# the proof cannot silently run against a stale schema. The chain begins with the
+# Supabase baseline migration, exactly like a real from-scratch replay.
+readonly WRITER_MIGRATION_DIR="supabase/migrations"
+readonly WRITER_MIN_CHAIN_FILES=200
+WRITER_CHAIN_FILES=()
+while IFS= read -r _chain_file; do
+  WRITER_CHAIN_FILES+=("$_chain_file")
+done < <(ls "$WRITER_MIGRATION_DIR"/*.sql 2>/dev/null | LC_ALL=C sort)
 
 tap_metric() {
   _tap_output="$1"
@@ -332,17 +337,16 @@ for _required_file in \
     "backend/$INVITATION_REISSUE_JEST_TEST_FILE" \
     "backend/$JEST_TEST_FILE" \
     "backend/$WRITER_JEST_TEST_FILE" \
-    "$WRITER_SUPABASE_IDENTITIES_FIXTURE" \
-    "$WRITER_BASELINE" \
-    "$WRITER_APPLIED_DDL" \
-    "$WRITER_STRIPE_DDL" \
-    "$WRITER_RECEIPT_DDL" \
-    "$WRITER_R124_DDL"; do
+    "$WRITER_SUPABASE_IDENTITIES_FIXTURE"; do
   if [ ! -f "$_required_file" ]; then
     echo "FAIL: required production-writer PostgreSQL input is missing: $_required_file"
     exit 1
   fi
 done
+if [ "${#WRITER_CHAIN_FILES[@]}" -lt "$WRITER_MIN_CHAIN_FILES" ]; then
+  echo "FAIL: derived only ${#WRITER_CHAIN_FILES[@]} migrations from $WRITER_MIGRATION_DIR (floor $WRITER_MIN_CHAIN_FILES)"
+  exit 1
+fi
 if ! command -v docker >/dev/null 2>&1; then
   echo "FAIL: Docker is required for the mandatory PostgreSQL 17 proof"
   exit 1
@@ -735,11 +739,7 @@ apply_writer_ddl() {
 }
 
 for _writer_ddl in \
-    "$WRITER_BASELINE" \
-    "$WRITER_APPLIED_DDL" \
-    "$WRITER_STRIPE_DDL" \
-    "$WRITER_RECEIPT_DDL" \
-    "$WRITER_R124_DDL"; do
+    "${WRITER_CHAIN_FILES[@]}"; do
   apply_writer_ddl "$_writer_ddl" || exit 1
 done
 

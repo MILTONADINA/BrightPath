@@ -24,6 +24,7 @@ describe('RefundsWorkflowService', () => {
   // Transaction mock helper — the callback receives the same mock prisma
   const mockTx = {
     $queryRaw: jest.fn(),
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
     refunds: {
       aggregate: jest.fn(),
       findFirst: jest.fn(),
@@ -153,15 +154,55 @@ describe('RefundsWorkflowService', () => {
           approved_by: approverId,
         }),
       });
-      expect(mockAuditService.logAwait).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tenantId,
-          userId: approverId,
+      expect(mockTx.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          user_id: approverId,
           action: 'UPDATE',
-          resourceType: 'Refund',
-          resourceId: 'ref-1',
+          resource_type: 'Refund',
+          resource_id: 'ref-1',
+          changes: { action: 'approve', previousStatus: 'pending' },
+          status: 'success',
         }),
-      );
+      });
+      expect(mockAuditService.log).not.toHaveBeenCalled();
+    });
+
+    it('rolls the approval back when its audit row cannot be written', async () => {
+      mockPrisma.refunds.findFirst
+        .mockResolvedValueOnce({
+          id: 'ref-1',
+          status: 'pending',
+          student_id: 'student-1',
+          payments: { student_id: 'student-1' },
+        })
+        .mockResolvedValueOnce({ id: 'ref-1', status: 'approved' });
+      mockPrisma.refunds.updateMany.mockResolvedValue({ count: 1 });
+      mockTx.audit_logs.create.mockRejectedValueOnce(new Error('audit down'));
+
+      await expect(
+        service.approve('ref-1', tenantId, approverId),
+      ).rejects.toThrow('audit down');
+      expect(mockAuditService.log).not.toHaveBeenCalled();
+    });
+
+    it('rolls the rejection back when its audit row cannot be written', async () => {
+      mockPrisma.refunds.findFirst
+        .mockResolvedValueOnce({
+          id: 'ref-1',
+          status: 'pending',
+          reason: 'r',
+          student_id: 'student-1',
+          payments: { student_id: 'student-1' },
+        })
+        .mockResolvedValueOnce({ id: 'ref-1', status: 'rejected' });
+      mockPrisma.refunds.updateMany.mockResolvedValue({ count: 1 });
+      mockTx.audit_logs.create.mockRejectedValueOnce(new Error('audit down'));
+
+      await expect(
+        service.reject('ref-1', tenantId, approverId, 'no'),
+      ).rejects.toThrow('audit down');
+      expect(mockAuditService.log).not.toHaveBeenCalled();
     });
 
     it('throws 409 when a concurrent request already decided the refund', async () => {
@@ -237,14 +278,19 @@ describe('RefundsWorkflowService', () => {
           reason: 'Original reason | Rejection: Insufficient documentation',
         }),
       });
-      expect(mockAuditService.logAwait).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(mockTx.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          user_id: approverId,
+          resource_type: 'Refund',
+          resource_id: 'ref-1',
           changes: expect.objectContaining({
             action: 'reject',
             rejectionReason: 'Insufficient documentation',
           }),
         }),
-      );
+      });
+      expect(mockAuditService.log).not.toHaveBeenCalled();
     });
 
     it('should keep original reason when no rejection reason given', async () => {
@@ -365,14 +411,16 @@ describe('RefundsWorkflowService', () => {
           processed_date: expect.any(Date),
         }),
       });
-      expect(mockAuditService.log).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(mockTx.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: 'UPDATE',
+          resource_type: 'Refund',
           changes: expect.objectContaining({
             action: 'process',
             amount: '5000.00',
           }),
         }),
-      );
+      });
     });
 
     it('throws and does not reverse the invoice when a concurrent request already processed it', async () => {

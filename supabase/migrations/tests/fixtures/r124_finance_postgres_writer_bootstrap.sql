@@ -6,8 +6,21 @@
 
 BEGIN;
 
+DO $roles$
+DECLARE r text;
+BEGIN
+  FOREACH r IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
+    IF to_regrole(r) IS NULL THEN
+      EXECUTE format('CREATE ROLE %I NOLOGIN', r);
+    END IF;
+  END LOOP;
+END
+$roles$;
+
 CREATE ROLE supabase_migrations NOLOGIN;
 CREATE ROLE supabase_realtime NOLOGIN;
+CREATE ROLE supabase_auth_admin NOLOGIN;
+CREATE ROLE supabase_storage_admin NOLOGIN;
 ALTER ROLE service_role BYPASSRLS;
 
 CREATE SCHEMA auth;
@@ -19,6 +32,39 @@ CREATE FUNCTION auth.role() RETURNS text
 LANGUAGE sql STABLE AS $$SELECT NULL::text$$;
 CREATE FUNCTION auth.email() RETURNS text
 LANGUAGE sql STABLE AS $$SELECT NULL::text$$;
+
+-- Minimal auth.users so the Supabase baseline's FKs resolve in this hermetic cluster.
+CREATE TABLE auth.users (id uuid PRIMARY KEY);
+
+GRANT USAGE ON SCHEMA auth TO supabase_auth_admin;
+GRANT ALL ON auth.users TO supabase_auth_admin;
+CREATE SCHEMA IF NOT EXISTS storage;
+GRANT USAGE ON SCHEMA storage TO supabase_storage_admin;
+CREATE SCHEMA IF NOT EXISTS realtime;
+
+-- Provider-owned Storage contract (minimal columns migrations reference).
+CREATE TABLE storage.buckets (
+  id text PRIMARY KEY,
+  name text NOT NULL,
+  owner uuid,
+  public boolean DEFAULT false,
+  file_size_limit bigint,
+  allowed_mime_types text[],
+  created_at timestamptz DEFAULT now(),
+  updated_at timestamptz DEFAULT now()
+);
+CREATE TABLE storage.objects (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  bucket_id text REFERENCES storage.buckets (id),
+  name text,
+  owner uuid,
+  metadata jsonb,
+  created_at timestamptz DEFAULT now(),
+  updated_at timestamptz DEFAULT now()
+);
+ALTER TABLE storage.buckets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+GRANT ALL ON storage.buckets, storage.objects TO supabase_storage_admin;
 
 CREATE PUBLICATION supabase_realtime;
 

@@ -49,12 +49,35 @@ export async function decidePendingRefund(
           }
         : {}),
     };
-    return claimPendingRefund(
+    const updated = await claimPendingRefund(
       tx,
       args.id,
       args.tenantId,
       data,
       args.actorScope,
     );
+    // Decision audit on the same transaction client (INV-MONEY-018): the
+    // approve/reject decision and its audit row commit or roll back together.
+    await tx.audit_logs.create({
+      data: {
+        tenant_id: args.tenantId,
+        user_id: args.approverId,
+        action: 'UPDATE',
+        resource_type: 'Refund',
+        resource_id: args.id,
+        changes:
+          args.status === 'approved'
+            ? { action: 'approve', previousStatus: 'pending' }
+            : {
+                action: 'reject',
+                previousStatus: 'pending',
+                ...(args.reason !== undefined
+                  ? { rejectionReason: args.reason }
+                  : {}),
+              },
+        status: 'success',
+      },
+    });
+    return updated;
   });
 }

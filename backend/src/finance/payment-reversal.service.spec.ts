@@ -61,6 +61,7 @@ type Db = {
   payment_allocations: Row[];
   payment_reversals: Row[];
   payment_reversal_allocations: Row[];
+  audit_logs: Row[];
 };
 
 const TENANT_A = '11111111-1111-4111-8111-111111111111';
@@ -108,6 +109,7 @@ function freshDb(overrides: Partial<Db> = {}): Db {
     payment_allocations: [],
     payment_reversals: [],
     payment_reversal_allocations: [],
+    audit_logs: [],
     ...overrides,
   };
 }
@@ -121,6 +123,7 @@ const clone = (db: Db): Db => ({
   payment_reversal_allocations: db.payment_reversal_allocations.map((r) => ({
     ...r,
   })),
+  audit_logs: db.audit_logs.map((r) => ({ ...r })),
 });
 
 function matchValue(actual: unknown, expected: unknown): boolean {
@@ -233,6 +236,7 @@ function buildDb(state: Db) {
     refunds: table('refunds'),
     payment_reversals: table('payment_reversals'),
     payment_reversal_allocations: table('payment_reversal_allocations'),
+    audit_logs: table('audit_logs'),
     $queryRaw: rawQuery,
   };
 }
@@ -321,9 +325,23 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
     expect(money(after.payment_reversal_allocations[0].amount)).toBe('1234.56');
     // The original payment row is retained untouched.
     expect(JSON.stringify(after.payments)).toBe(paymentBefore);
-    expect(h.audit.logAwait).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'UPDATE', userId: APPROVER }),
-    );
+    // The decision audit is committed in the same transaction as the reversal.
+    expect(after.audit_logs).toEqual([
+      expect.objectContaining({
+        action: 'CREATE',
+        resource_type: 'PaymentReversal',
+        resource_id: requested.id,
+        user_id: PREPARER,
+        status: 'success',
+      }),
+      expect.objectContaining({
+        action: 'UPDATE',
+        resource_type: 'PaymentReversal',
+        resource_id: requested.id,
+        user_id: APPROVER,
+        status: 'success',
+      }),
+    ]);
   });
 
   it('positive: approving the same decision twice is a replay and reverses once', async () => {

@@ -46,6 +46,7 @@ describe('RefundsService', () => {
     payment_reversals: {
       aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
     },
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
     refunds: {
       findMany: jest.fn(),
       count: jest.fn().mockResolvedValue(0),
@@ -910,15 +911,18 @@ describe('RefundsService', () => {
           approved_by: approverId,
         }),
       });
-      expect(mockAuditService.logAwait).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tenantId,
-          userId: approverId,
+      expect(mockTx.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          user_id: approverId,
           action: 'UPDATE',
-          resourceType: 'Refund',
-          resourceId: 'ref-1',
+          resource_type: 'Refund',
+          resource_id: 'ref-1',
+          changes: { action: 'approve', previousStatus: 'pending' },
+          status: 'success',
         }),
-      );
+      });
+      expect(mockAuditService.log).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when refund not found', async () => {
@@ -980,14 +984,19 @@ describe('RefundsService', () => {
           reason: 'Original reason | Rejection: Insufficient documentation',
         }),
       });
-      expect(mockAuditService.logAwait).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(mockTx.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          user_id: approverId,
+          resource_type: 'Refund',
+          resource_id: 'ref-1',
           changes: expect.objectContaining({
             action: 'reject',
             rejectionReason: 'Insufficient documentation',
           }),
         }),
-      );
+      });
+      expect(mockAuditService.log).not.toHaveBeenCalled();
     });
 
     it('should keep original reason when no rejection reason given', async () => {
@@ -1078,14 +1087,16 @@ describe('RefundsService', () => {
           processed_date: expect.any(Date),
         }),
       });
-      expect(mockAuditService.log).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(mockTx.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: 'UPDATE',
+          resource_type: 'Refund',
           changes: expect.objectContaining({
             action: 'process',
             amount: '5000.00',
           }),
         }),
-      );
+      });
     });
 
     it('should throw NotFoundException when refund not found', async () => {
@@ -1134,12 +1145,31 @@ describe('RefundsService', () => {
           updated_at: expect.any(Date),
         }),
       });
-      expect(mockAuditService.logAwait).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(mockTx.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          user_id: userId,
           action: 'DELETE',
+          resource_type: 'Refund',
+          resource_id: 'ref-1',
           changes: { action: 'soft_delete' },
+          status: 'success',
         }),
-      );
+      });
+      expect(mockAuditService.log).not.toHaveBeenCalled();
+    });
+
+    it('rolls the soft delete back when its audit row cannot be written', async () => {
+      mockTx.refunds.findFirst.mockResolvedValueOnce({
+        id: 'ref-1',
+        status: 'pending',
+      });
+      mockTx.audit_logs.create.mockRejectedValueOnce(new Error('audit down'));
+
+      await expect(
+        service.softDelete('ref-1', tenantId, userId),
+      ).rejects.toThrow('audit down');
+      expect(mockAuditService.log).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when refund not found', async () => {

@@ -229,6 +229,7 @@ describe('refund process/delete serialization', () => {
             updateMany: jest.fn(),
           },
           credit_notes: { create: jest.fn() },
+          audit_logs: { create: jest.fn() },
           $queryRaw: jest.fn(
             async (query: TemplateStringsArray | { sql: string }) => {
               const sql =
@@ -278,12 +279,8 @@ describe('refund process/delete serialization', () => {
       payments: paymentApi,
       $transaction: transaction,
     } as unknown as PrismaService;
-    const audit = {
-      log: jest.fn(),
-      logAwait: jest.fn().mockResolvedValue(undefined),
-    } as unknown as AuditService;
-    const workflow = new RefundsWorkflowService(prisma, audit);
-    const service = new RefundsService(prisma, audit, {} as any, workflow);
+    const workflow = new RefundsWorkflowService(prisma);
+    const service = new RefundsService(prisma, {} as any, workflow);
 
     return {
       service,

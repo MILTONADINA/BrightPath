@@ -222,11 +222,13 @@ async function retryWithFreshCsrf(error: unknown): Promise<unknown> {
     const config: CsrfRetryConfig = error.config;
     const method = (config.method ?? 'get').toLowerCase();
     if (NETWORK_RETRYABLE_READ_METHODS.has(method) || config.__csrfRetried === true) throw error;
-    const sent = AxiosHeaders.from(config.headers).get(BFF_CSRF_HEADER);
+    const headers = config.headers instanceof AxiosHeaders ? config.headers : new AxiosHeaders(config.headers);
+    const sent = headers.get(BFF_CSRF_HEADER);
     const fresh = await refreshBffCsrf().catch(() => null);
     if (fresh === null || fresh === sent) throw error;
     config.__csrfRetried = true;
-    AxiosHeaders.from(config.headers).set(BFF_CSRF_HEADER, fresh);
+    headers.set(BFF_CSRF_HEADER, fresh);
+    config.headers = headers;
     return backendApi.request(config);
 }
 

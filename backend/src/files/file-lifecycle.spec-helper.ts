@@ -116,8 +116,8 @@ export class FakeTable {
   async count(args: { where: Row }) {
     return this.rows.filter((r) => matches(r, args.where)).length;
   }
-  async create(args: { data: Row }) {
-    const row = { id: randomUUID(), ...this.defaults(), ...args.data };
+  async create(args: { data: Row }): Promise<Row> {
+    const row: Row = { id: randomUUID(), ...this.defaults(), ...args.data };
     this.rows.push(row);
     return row;
   }

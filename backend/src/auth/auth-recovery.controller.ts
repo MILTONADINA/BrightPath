@@ -15,7 +15,6 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SecretIdempotencyBody } from '../common/secret-idempotency-body.decorator';
-import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { BffRoute } from './bff-route-mode.decorator';
 import { BffSessionApiErrors } from './bff-web-session.swagger';
 import {
@@ -31,11 +30,12 @@ import {
 /**
  * Password recovery ceremony (BP-IDENTITY-RECOVERY-001, ADR-005). Anonymous
  * ceremony routes behind the same-origin intake proof. Registered by AuthModule
- * only when BFF_WEB_SESSION_ENABLED=true; otherwise they answer 404.
+ * only when BFF_WEB_SESSION_ENABLED=true; otherwise they answer 404. Both routes
+ * stay under the idempotency interceptor: SECURITY_SPEC 1.5 exempts only the
+ * web-session login, refresh and logout routes.
  */
 @ApiTags('Auth')
 @SkipSubscription()
-@SkipIdempotency()
 @Controller('auth/recovery')
 export class AuthRecoveryController {
   constructor(

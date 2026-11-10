@@ -18,6 +18,11 @@ import {
   toObligationResult,
   type ObligationRow,
 } from './clinical-billing.helper';
+import {
+  decideObligationItem,
+  decideObligationPayer,
+  refusalException,
+} from '../common/graph-clinical-policy-helper';
 import { CreateClinicalObligationDto } from './dto/clinical-billing.dto';
 
 /**
@@ -77,27 +82,23 @@ export class ClinicalBillingService {
       assertBillingReplay(prior, digest);
       return toObligationResult(prior, true);
     }
-    if (
-      !(await this.catalog.isApprovedItem({
+    const refusedItem = decideObligationItem({
+      approvedItem: await this.catalog.isApprovedItem({
         tenantId,
         organizationId,
         serviceItemRef: dto.service_item_ref,
         currencyCode: dto.currency_code,
-      }))
-    ) {
-      throw new ConflictException(
-        'No approved clinical service item for this currency',
-      );
-    }
-    if (
-      !(await this.payers.payerHasAuthority({
+      }),
+    });
+    if (refusedItem) throw refusalException(refusedItem);
+    const refusedPayer = decideObligationPayer({
+      payerAuthorised: await this.payers.payerHasAuthority({
         tenantId,
         organizationId,
         payerRef: dto.payer_ref,
-      }))
-    ) {
-      throw new ConflictException('Payer has no current authority');
-    }
+      }),
+    });
+    if (refusedPayer) throw refusalException(refusedPayer);
     try {
       const row = await this.prisma.clinical_service_obligations.create({
         data: {

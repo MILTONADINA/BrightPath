@@ -1,6 +1,5 @@
 import {
   ConflictException,
-  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -17,6 +16,11 @@ import {
   type MedicationPrescriberPort,
 } from './clinical-medication.ports';
 import { orderDigest } from './medication.helper';
+import {
+  decideIntentReplay,
+  decideMedicationOrder,
+  refusalException,
+} from '../common/graph-clinical-policy-helper';
 import { RecordMedicationOrderDto } from './dto/record-medication-order.dto';
 
 /**
@@ -57,14 +61,13 @@ export class ClinicalMedicationOrderService {
     const prior = await this.prisma.clinical_medication_orders.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
-    if (prior) {
-      if (prior.effect_digest !== digest) {
-        throw new ConflictException(
-          'This intent id was used for a different medication order',
-        );
-      }
-      return toOrderResult(prior, true);
+    const replay = decideIntentReplay(prior?.effect_digest, digest);
+    if (replay === 'conflict') {
+      throw new ConflictException(
+        'This intent id was used for a different medication order',
+      );
     }
+    if (prior && replay === 'replay') return toOrderResult(prior, true);
     const authorised = await this.prescribers.prescriberHasAuthority({
       tenantId,
       organizationId: learner.organization_id,
@@ -72,11 +75,8 @@ export class ClinicalMedicationOrderService {
       learnerId: learner.id,
       medicationRef: dto.medication_ref,
     });
-    if (!authorised) {
-      throw new ForbiddenException(
-        'Prescriber authority is required for this medication',
-      );
-    }
+    const refused = decideMedicationOrder({ prescriberAuthorised: authorised });
+    if (refused) throw refusalException(refused);
     try {
       const row = await this.prisma.clinical_medication_orders.create({
         data: {

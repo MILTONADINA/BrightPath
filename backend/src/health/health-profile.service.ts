@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import { decryptMedicalRecord } from '../medical-records/medical-records-crypto.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { decideClinicalProjection } from '../common/graph-clinical-policy-helper';
 import { assertHealthStudentAccess } from './health-organization-scope.helper';
 import { STUDENT_MEDICAL_RECORD_APPLIED_SELECT } from '../medical-records/student-medical-record-applied.select';
 import {
@@ -168,11 +169,10 @@ export class HealthProfileService {
     actorId?: string,
   ): Promise<StudentHealthProfile> {
     await assertHealthStudentAccess(this.prisma, tenantId, studentId, scope);
-    const withClinical = await this.hasClinicalRead(
-      tenantId,
-      studentId,
-      actorId,
-    );
+    const withClinical =
+      decideClinicalProjection(
+        await this.hasClinicalRead(tenantId, studentId, actorId),
+      ) === 'clinical';
     const [clinicVisits, immunizations, medicalRecord] = await Promise.all([
       this.clinicVisits(tenantId, studentId, withClinical),
       this.immunizations(tenantId, studentId),

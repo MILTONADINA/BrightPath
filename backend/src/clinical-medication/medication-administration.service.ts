@@ -7,8 +7,6 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import {
   scopeCoversOrganization,
   type ActorOrganizationScope,
@@ -17,11 +15,15 @@ import {
   MEDICATION_ADMINISTRATION_POLICY_PORT,
   type MedicationAdministrationPolicyPort,
 } from './clinical-medication.ports';
+import { administrationDigest } from './medication.helper';
 import {
-  administrationDigest,
-  hasFailedCheck,
-  missingChecks,
-} from './medication.helper';
+  decideAdministrationPolicy,
+  decideAdministrationTarget,
+  decideDuplicateDose,
+  decideIntentReplay,
+  refusalException,
+  safeIntervalStart,
+} from '../common/graph-clinical-policy-helper';
 import { RecordMedicationAdministrationDto } from './dto/record-medication-administration.dto';
 
 /**
@@ -70,51 +72,35 @@ export class ClinicalMedicationAdministrationService {
       await this.prisma.clinical_medication_administrations.findFirst({
         where: { tenant_id: tenantId, intent_id: dto.intent_id },
       });
-    if (prior) {
-      if (prior.effect_digest !== digest) {
-        throw new ConflictException(
-          'This intent id was used for a different administration',
-        );
-      }
-      return { id: prior.id, outcome: 'administered', replayed: true };
-    }
-    if (dto.learner_id !== order.learner_id) {
-      throw new DomainException(
-        ErrorCode.CLINICAL_WRONG_LEARNER,
-        'The order is for another learner',
+    const replay = decideIntentReplay(prior?.effect_digest, digest);
+    if (replay === 'conflict') {
+      throw new ConflictException(
+        'This intent id was used for a different administration',
       );
     }
-    await this.assertCurrentVersion(tenantId, order, dto.order_version);
+    if (prior && replay === 'replay') {
+      return { id: prior.id, outcome: 'administered', replayed: true };
+    }
+    const refusedTarget = decideAdministrationTarget({
+      orderLearnerId: order.learner_id,
+      requestedLearnerId: dto.learner_id,
+      orderVersionNo: order.version_no,
+      requestedVersion: dto.order_version,
+      orderIsLatestVersion: await this.isLatestVersion(tenantId, order),
+    });
+    if (refusedTarget) throw refusalException(refusedTarget);
     const policy = await this.policies.administrationPolicy({
       tenantId,
       organizationId: order.organization_id,
       actorId,
       learnerId: order.learner_id,
     });
-    if (!policy) {
-      throw new DomainException(
-        ErrorCode.CLINICAL_ADMINISTRATION_POLICY_MISSING,
-        'No administration policy is configured',
-      );
-    }
-    if (!policy.canAdminister) {
-      throw new ForbiddenException(
-        'Administering authority is required for this learner',
-      );
-    }
-    if (
-      hasFailedCheck(dto.checks) ||
-      missingChecks(policy.requiredChecks, dto.checks).length > 0
-    ) {
-      throw new DomainException(
-        ErrorCode.CLINICAL_CHECK_MISSING,
-        'Every required safety check must be confirmed',
-      );
-    }
+    const decided = decideAdministrationPolicy(policy, dto.checks);
+    if (!decided.ok) throw refusalException(decided.refusal);
     await this.assertOutsideSafeInterval(
       tenantId,
       order.order_group_id,
-      policy.safeIntervalMinutes,
+      decided.policy.safeIntervalMinutes,
     );
     try {
       const row = await this.prisma.clinical_medication_administrations.create({
@@ -148,27 +134,17 @@ export class ClinicalMedicationAdministrationService {
     }
   }
 
-  /** WRONG order version: the nurse must re-read the current order (ORDER_VERSION_STALE). */
-  private async assertCurrentVersion(
+  /** True when the order row is the newest version of its group. */
+  private async isLatestVersion(
     tenantId: string,
-    order: { id: string; order_group_id: string; version_no: number },
-    orderVersion: number,
-  ): Promise<void> {
+    order: { id: string; order_group_id: string },
+  ): Promise<boolean> {
     const latest = await this.prisma.clinical_medication_orders.findFirst({
       where: { tenant_id: tenantId, order_group_id: order.order_group_id },
       orderBy: { version_no: 'desc' },
       select: { id: true },
     });
-    if (
-      orderVersion !== order.version_no ||
-      !latest ||
-      latest.id !== order.id
-    ) {
-      throw new DomainException(
-        ErrorCode.CLINICAL_ORDER_VERSION_STALE,
-        'Re-read the current order',
-      );
-    }
+    return latest?.id === order.id;
   }
 
   /** A second dose inside the safe interval is a duplicate dose (DUPLICATE_DOSE). */
@@ -177,7 +153,7 @@ export class ClinicalMedicationAdministrationService {
     orderGroupId: string,
     safeIntervalMinutes: number,
   ): Promise<void> {
-    const since = new Date(Date.now() - safeIntervalMinutes * 60_000);
+    const since = safeIntervalStart(new Date(), safeIntervalMinutes);
     const recent =
       await this.prisma.clinical_medication_administrations.findFirst({
         where: {
@@ -187,11 +163,9 @@ export class ClinicalMedicationAdministrationService {
         },
         select: { id: true },
       });
-    if (recent) {
-      throw new DomainException(
-        ErrorCode.CLINICAL_DUPLICATE_DOSE,
-        'An administration was recorded inside the safe interval',
-      );
-    }
+    const refused = decideDuplicateDose({
+      administrationInsideInterval: Boolean(recent),
+    });
+    if (refused) throw refusalException(refused);
   }
 }

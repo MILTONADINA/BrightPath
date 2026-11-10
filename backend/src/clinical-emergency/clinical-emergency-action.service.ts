@@ -1,6 +1,5 @@
 import {
   ConflictException,
-  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -19,6 +18,11 @@ import {
   type EmergencyWindowPort,
 } from './clinical-emergency.ports';
 import { RecordEmergencyActionDto } from './dto/record-emergency-action.dto';
+import {
+  decideEmergencyWindow,
+  decideIntentReplay,
+  refusalException,
+} from '../common/graph-clinical-policy-helper';
 import { effectDigest } from '../clinical-effects/clinical-effect.contract';
 
 /**
@@ -51,16 +55,15 @@ export class ClinicalEmergencyActionService {
     if (!learner || !scopeCoversOrganization(scope, learner.organization_id)) {
       throw new NotFoundException('Learner not found');
     }
-    const window = await this.windows.currentWindow({
-      tenantId,
-      organizationId: learner.organization_id,
-      actorId,
-    });
-    if (!window) {
-      throw new ForbiddenException(
-        'No current emergency or break-glass window for this actor',
-      );
-    }
+    const decidedWindow = decideEmergencyWindow(
+      await this.windows.currentWindow({
+        tenantId,
+        organizationId: learner.organization_id,
+        actorId,
+      }),
+    );
+    if (!decidedWindow.ok) throw refusalException(decidedWindow.refusal);
+    const window = decidedWindow.window;
     const prior = await this.prisma.clinical_emergency_actions.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
@@ -74,13 +77,14 @@ export class ClinicalEmergencyActionService {
       learner.id,
       dto,
     );
-    if (prior) {
+    const replay = decideIntentReplay(prior?.effect_digest, digest);
+    if (replay === 'conflict') {
       // FR-011: a replay matches only the same operation, actor, school and content.
-      if (prior.effect_digest !== digest) {
-        throw new ConflictException(
-          'This intent id was used for a different emergency action',
-        );
-      }
+      throw new ConflictException(
+        'This intent id was used for a different emergency action',
+      );
+    }
+    if (prior && replay === 'replay') {
       // A replay returns the stored dispatch state and never dispatches again.
       return {
         id: prior.id,

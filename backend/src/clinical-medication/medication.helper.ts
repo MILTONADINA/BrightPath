@@ -1,6 +1,7 @@
+import type { SafetyCheck } from '../common/graph-clinical-policy-helper';
 import { effectDigest } from '../clinical-effects/clinical-effect.contract';
 
-export type MedicationCheck = { check_code: string; passed: boolean };
+export type MedicationCheck = SafetyCheck;
 
 /**
  * Effect digest for one medication order version (FR-011). Binds the operation,
@@ -53,19 +54,4 @@ export function administrationDigest(
       .sort()
       .join(';'),
   });
-}
-
-/** Required checks that are absent or not confirmed (passed must be exactly true). */
-export function missingChecks(
-  required: readonly string[],
-  checks: readonly MedicationCheck[],
-): string[] {
-  return required.filter(
-    (code) => !checks.some((c) => c.check_code === code && c.passed === true),
-  );
-}
-
-/** True when any supplied check reports a failure. A failed check refuses the dose. */
-export function hasFailedCheck(checks: readonly MedicationCheck[]): boolean {
-  return checks.some((c) => c.passed !== true);
 }

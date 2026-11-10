@@ -1,5 +1,7 @@
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
+import {
+  decideConsentPolicy,
+  refusalException,
+} from '../common/graph-clinical-policy-helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
 export interface CurrentConsentPolicy {
@@ -22,11 +24,7 @@ export async function requireCurrentConsentPolicy(
     orderBy: { version_no: 'desc' },
     select: { id: true, version_no: true },
   });
-  if (!current) {
-    throw new DomainException(
-      ErrorCode.CLINICAL_CONSENT_POLICY_MISSING,
-      'No consent/assent policy is published for this school',
-    );
-  }
-  return current;
+  const decision = decideConsentPolicy(current);
+  if (!decision.ok) throw refusalException(decision.refusal);
+  return decision.policy;
 }

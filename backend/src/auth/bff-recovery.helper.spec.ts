@@ -39,6 +39,7 @@ function fixtures(overrides: Partial<Record<string, jest.Mock>> = {}) {
     store as never,
     provider as never,
     strategy as never,
+    { allow: jest.fn(async () => true) },
   );
   return { lifecycle, provider, store, strategy, calls };
 }

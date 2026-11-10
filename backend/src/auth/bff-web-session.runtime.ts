@@ -16,6 +16,7 @@ import { BffRecoveryLifecycle } from './bff-recovery.helper';
 import { BffSetupLifecycle, type BffCeremonyDeps } from './bff-setup.helper';
 import { BffMfaExchange } from './bff-mfa-exchange.helper';
 import { BffMfaLifecycle } from './bff-mfa.helper';
+import { postgresAttemptBudget } from './bff-attempt-budget.helper';
 
 /** Injection token. Its value is null whenever BFF_WEB_SESSION_ENABLED is off. */
 export const BFF_WEB_SESSION_RUNTIME = 'BFF_WEB_SESSION_RUNTIME';
@@ -86,6 +87,7 @@ export function createBffWebSessionRuntime(
       ),
   );
   const store = new BffSessionStore(db, crypto);
+  const budget = postgresAttemptBudget(db);
   const authenticator = new BffSessionAuthenticator(store, strategy);
   const idleMs = lifetime.idleSeconds * 1000;
   const lifecycle = new BffSessionLifecycle(
@@ -101,7 +103,12 @@ export function createBffWebSessionRuntime(
       refreshAttemptMs: REFRESH_ATTEMPT_MS,
     },
   );
-  const recovery = new BffRecoveryLifecycle(store, recoveryProvider, strategy);
+  const recovery = new BffRecoveryLifecycle(
+    store,
+    recoveryProvider,
+    strategy,
+    budget,
+  );
   const setup = new BffSetupLifecycle(ceremonies, store);
   const mfaProvider = wrapConfig(
     ['SUPABASE_URL', 'SUPABASE_ANON_KEY'],
@@ -123,6 +130,8 @@ export function createBffWebSessionRuntime(
       absoluteMs: lifetime.absoluteSeconds * 1000,
       refreshAttemptMs: REFRESH_ATTEMPT_MS,
     },
+    Date.now,
+    budget,
   );
   return { policy, authenticator, lifecycle, recovery, setup, mfa, idleMs };
 }

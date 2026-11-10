@@ -101,6 +101,7 @@ function build(options: { clock: { now: number }; principal?: object }) {
     authenticator,
     { idleMs: 900_000, absoluteMs: 3_600_000, refreshAttemptMs: 30_000 },
     () => options.clock.now,
+    { allow: jest.fn(async () => true) },
   );
   return { lifecycle, store, provider, password, strategy };
 }

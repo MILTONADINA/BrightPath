@@ -13,7 +13,7 @@ export interface RateLimitHitRow {
  * block expiry, so a fixed-window rollover cannot erase an advertised block.
  */
 export function incrementRateLimit(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, '$queryRaw'>,
   input: {
     identifier: string;
     windowStart: number;

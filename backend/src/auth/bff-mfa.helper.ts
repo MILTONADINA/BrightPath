@@ -1,4 +1,4 @@
-import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, HttpException, HttpStatus, UnauthorizedException } from '@nestjs/common';
 import type { BffProviderExchange } from './bff-provider-exchange.helper';
 import type { BffProviderCredentials } from './bff-session-crypto.helper';
 import type { BffSessionAuthenticator } from './bff-session-authenticator';
@@ -10,6 +10,10 @@ import type {
   MfaFactorSummary,
 } from './bff-mfa-exchange.helper';
 import { hasFreshElevation } from './bff-mfa-proof.helper';
+import {
+  CODE_ATTEMPT_BUDGET,
+  type BffAttemptBudget,
+} from './bff-attempt-budget.helper';
 
 export interface BffMfaPolicy {
   idleMs: number;
@@ -72,7 +76,8 @@ export class BffMfaLifecycle {
       'authenticate'
     >,
     private readonly policy: BffMfaPolicy,
-    private readonly now: () => number = Date.now,
+    private readonly now: () => number,
+    private readonly budget: BffAttemptBudget,
   ) {}
 
   /**
@@ -96,7 +101,8 @@ export class BffMfaLifecycle {
    * verified factor is preferred when one exists.
    */
   async challenge(handle: string, code: string): Promise<BffRotatedSession> {
-    const { accessToken } = await this.current(handle);
+    const { principal, accessToken } = await this.current(handle);
+    await this.spendCodeAttempt(principal.userId);
     const factor = await this.challengeableTotp(accessToken);
     const tokens = await this.verifyCode(accessToken, factor, code);
     return this.rotate(handle, tokens);
@@ -113,6 +119,8 @@ export class BffMfaLifecycle {
     code: string,
   ): Promise<BffRotatedSession> {
     const { principal, accessToken: previous } = await this.current(handle);
+    // Counted before the password grant: the grant itself is a guess oracle.
+    await this.spendCodeAttempt(principal.userId);
     const grant = await this.password.password(principal.email, password);
     const proven = await this.strategy
       .validateProviderAccessToken(grant.accessToken)
@@ -152,6 +160,26 @@ export class BffMfaLifecycle {
     const principal = await this.authenticator.authenticate(handle);
     const material = await this.store.load(handle);
     return { principal, accessToken: material.credentials.accessToken };
+  }
+
+  /**
+   * Per-user budget for code and step-up attempts (feature-34). Every attempt
+   * counts, so a stolen session cannot guess codes across rotating sources.
+   */
+  private async spendCodeAttempt(userId: string): Promise<void> {
+    const within = await this.budget.allow(
+      'mfa-code',
+      userId,
+      CODE_ATTEMPT_BUDGET,
+    );
+    if (!within)
+      throw new HttpException(
+        {
+          code: 'ATTEMPTS_EXCEEDED',
+          message: 'Too many attempts. Try again later.',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
   }
 
   private async verifiedTotp(accessToken: string): Promise<MfaFactorSummary> {

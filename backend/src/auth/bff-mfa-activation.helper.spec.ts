@@ -131,6 +131,7 @@ function build(now = T0) {
     authenticator,
     { idleMs: 900_000, absoluteMs: 3_600_000, refreshAttemptMs: 30_000 },
     () => now,
+    { allow: async () => true },
   );
   return { lifecycle, provider, store };
 }

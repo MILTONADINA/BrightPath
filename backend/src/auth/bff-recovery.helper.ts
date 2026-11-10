@@ -2,6 +2,10 @@ import { BadRequestException } from '@nestjs/common';
 import type { BffSessionStore } from './bff-session.store';
 import type { SupabaseStrategy } from './supabase.strategy';
 import type { BffRecoveryExchange } from './bff-recovery-exchange.helper';
+import {
+  RECOVERY_REQUEST_BUDGET,
+  type BffAttemptBudget,
+} from './bff-attempt-budget.helper';
 
 /** bcrypt, which the provider uses, reads at most 72 bytes of a password. */
 const MAX_PASSWORD_BYTES = 72;
@@ -24,10 +28,20 @@ export class BffRecoveryLifecycle {
       SupabaseStrategy,
       'validateProviderAccessToken'
     >,
+    private readonly budget: BffAttemptBudget,
   ) {}
 
   async request(email: string): Promise<void> {
-    // Identical answer for every outcome: a provider failure is never surfaced.
+    // Identical answer for every outcome. A spent per-address budget sends no
+    // mail; a failing budget store also sends nothing (fail closed).
+    const within = await this.budget
+      .allow(
+        'recovery-request',
+        email.trim().toLowerCase(),
+        RECOVERY_REQUEST_BUDGET,
+      )
+      .catch(() => false);
+    if (!within) return;
     await this.provider.requestRecovery(email).catch(() => undefined);
   }
 

@@ -38,9 +38,16 @@ export interface DeliveryStatusDto {
   message_id: string;
   recipient_id: string;
   channel_type: string;
-  status: 'pending' | 'sent' | 'delivered' | 'failed' | 'bounced';
+  /**
+   * BP-COMMS-READ-ACK-001: `sent` is an accepted, unread row; `read` is an
+   * authenticated recipient read acknowledgement. Read time is not delivery
+   * evidence, so `delivered_at` stays null until a provider or push-wake record
+   * exists (none is stored for in-app messages today).
+   */
+  status: 'pending' | 'sent' | 'delivered' | 'read' | 'failed' | 'bounced';
   sent_at: string | null;
   delivered_at: string | null;
+  read_at: string | null;
   error_message: string | null;
 }
 

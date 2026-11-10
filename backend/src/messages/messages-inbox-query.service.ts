@@ -114,9 +114,10 @@ export class MessagesInboxQueryService {
       message_id: messageId,
       recipient_id: r.recipient_id,
       channel_type: 'in_app',
-      status: r.read_at ? ('delivered' as const) : ('sent' as const),
+      status: r.read_at ? ('read' as const) : ('sent' as const),
       sent_at: sentAt,
-      delivered_at: r.read_at ? r.read_at.toISOString() : null,
+      delivered_at: null,
+      read_at: r.read_at ? r.read_at.toISOString() : null,
       error_message: null,
     }));
   }

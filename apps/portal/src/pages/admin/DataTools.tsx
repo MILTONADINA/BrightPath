@@ -3,7 +3,7 @@
  * CSV templates, imports/exports, data health checks
  */
 
-import React, { useState, useRef } from "react";
+import { useState } from "react";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import StorageIcon from "@mui/icons-material/Storage";
 import TaskAltIcon from "@mui/icons-material/TaskAlt";
@@ -24,7 +24,6 @@ export default function DataTools() {
   const [importType, setImportType] = useState<string>("");
   const [selectedImportId, setSelectedImportId] = useState<string | null>(null);
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
-  const _fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
     data: recentImports,

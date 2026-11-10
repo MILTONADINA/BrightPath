@@ -59,14 +59,6 @@ const DepartmentGrades = () => {
     },
   });
 
-  const _handleSelectAll = (checked: boolean) => {
-    if (checked) {
-      setSelectedGrades(new Set(pendingGrades?.map(g => g.id) || []));
-    } else {
-      setSelectedGrades(new Set());
-    }
-  };
-
   const handleSelectGrade = (gradeId: string, checked: boolean) => {
     const newSelection = new Set(selectedGrades);
     if (checked) {

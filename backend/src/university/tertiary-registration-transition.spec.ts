@@ -394,3 +394,142 @@ describe('FR-011 correct transition (BP-BLUEPRINT-0508-CORRECT-001)', () => {
     );
   });
 });
+
+describe('FR-012 drop transition (BP-BLUEPRINT-0508-DROP-001)', () => {
+  let controller: TertiaryRegistrationTransitionController;
+  let state: State;
+
+  beforeEach(async () => {
+    state = freshState();
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [TertiaryRegistrationTransitionController],
+      providers: [
+        UniversityRegistrationTransitionService,
+        { provide: PrismaService, useValue: buildPrisma(state) },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(TertiaryRegistrationTransitionController);
+  });
+
+  // The held seat is on off-a, whose enrolled count is 1 in the fixture.
+  const drop = (
+    overrides: Record<string, unknown> = {},
+    request = universityTestRequest(TENANT, 'user-1', 'registrar'),
+  ) =>
+    controller.dropRegistration(
+      plainToInstance(
+        RegistrationTransitionDto,
+        body({
+          intent_id: 'drop-1',
+          target_offering_id: undefined,
+          capacity_version: 1,
+          ...overrides,
+        }),
+      ),
+      request,
+    );
+
+  it('FR-012 drops the held seat, keeps its row as history and releases capacity', async () => {
+    const result = await drop();
+
+    expect(result).toEqual({
+      status: 'applied',
+      transition_id: `rtx:${STUDENT}:drop:drop-1`,
+      kind: 'drop',
+      offering_id: 'off-a',
+      target_offering_id: null,
+      membership_version: 2,
+    });
+    expect(state.reservations).toHaveLength(1);
+    expect(state.reservations[0]).toMatchObject({
+      id: 'res-held',
+      outcome: 'dropped',
+    });
+    expect(state.offerings.find((o) => o.id === 'off-a')).toMatchObject({
+      current_enrollment: 0,
+    });
+    expect(state.transitions).toEqual([
+      expect.objectContaining({ kind: 'drop', from_version: 1, to_version: 2 }),
+    ]);
+    expect(state.audit).toEqual([
+      expect.objectContaining({
+        action: 'tertiary.registration.drop',
+        school_id: SCHOOL,
+      }),
+    ]);
+  });
+
+  it('FR-012 retry with the same intent returns the same transition identity and writes nothing', async () => {
+    const first = await drop();
+    const snapshot = JSON.stringify(state);
+
+    const retry = await drop();
+
+    expect(retry).toEqual({ ...first, status: 'replayed' });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-012 refuses a reused intent_id that names a different offering with no write', async () => {
+    await drop();
+    const snapshot = JSON.stringify(state);
+
+    await expect(drop({ offering_id: 'off-b' })).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-012 refuses a stale base version and writes nothing', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(drop({ base_version: 0 })).rejects.toMatchObject({
+      response: { code: 'STALE_REGISTRATION_BASE' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-012 refuses a closed window and writes nothing', async () => {
+    state.semesters[0].add_drop_deadline = new Date(Date.now() - 3 * DAY);
+    const snapshot = JSON.stringify(state);
+
+    await expect(drop()).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-012 refuses when the offering changed capacity since the caller read it', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(drop({ capacity_version: 0 })).rejects.toMatchObject({
+      response: { code: 'REGISTRATION_CAPACITY_CHANGED' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+    expect(state.reservations[0].outcome).toBe('reserved');
+  });
+
+  it('FR-012 refuses to drop a seat the learner does not hold and writes nothing', async () => {
+    state.reservations[0].outcome = 'withdrawn';
+    const snapshot = JSON.stringify(state);
+
+    await expect(drop()).rejects.toMatchObject({
+      response: { code: 'REGISTRATION_SEAT_NOT_HELD' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-012 refuses a caller whose role row is scoped to another school', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(
+      drop(
+        {},
+        universityTestRequest(TENANT, 'user-1', 'registrar', 'school-other'),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+});

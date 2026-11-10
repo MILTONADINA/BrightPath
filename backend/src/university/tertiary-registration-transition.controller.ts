@@ -42,6 +42,36 @@ export class TertiaryRegistrationTransitionController {
     private readonly service: UniversityRegistrationTransitionService,
   ) {}
 
+  @Post('registrations/drop')
+  @Roles(...TRANSITION_ROLES)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Drop a held seat as one idempotent, versioned transition; the seat history is kept (FR-012)',
+  })
+  @ApiResponse({ status: 200, description: 'Drop applied or replayed' })
+  @ApiResponse({ status: 400, description: 'Invalid transition' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
+  @ApiResponse({
+    status: 409,
+    description: 'Stale base, changed capacity or reused intent',
+  })
+  @ApiResponse({
+    status: 422,
+    description: 'Closed window or seat not held',
+  })
+  dropRegistration(
+    @Body() dto: RegistrationTransitionDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.transition(
+      'drop',
+      universityAuthorizationContext(req),
+      dto,
+    );
+  }
+
   @Post('registrations/correct')
   @Roles(...TRANSITION_ROLES)
   @HttpCode(HttpStatus.OK)

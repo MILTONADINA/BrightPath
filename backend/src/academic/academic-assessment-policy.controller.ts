@@ -23,7 +23,6 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
-import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { RolesGuard } from '../auth/roles.guard';
@@ -33,6 +32,7 @@ import { AssessmentPolicyVersionsService } from './assessment-policy-versions.se
 import {
   ACADEMIC_DEFINE_ROLES,
   ACADEMIC_POLICY_ROLES,
+  type AcademicRequest,
   requireAcademicIdempotencyKey,
 } from './academic-structure.helper';
 import {
@@ -41,11 +41,6 @@ import {
   PublishAssessmentPolicyDto,
   SupersedeAssessmentPolicyDto,
 } from './dto/academic-structure.dto';
-
-type AcademicRequest = {
-  user: { sub?: string; tenant_id?: string };
-  organizationScope?: ActorOrganizationScope;
-};
 
 const READ_ROLES = [...ACADEMIC_POLICY_ROLES, ...ACADEMIC_DEFINE_ROLES];
 
@@ -84,12 +79,12 @@ export class AcademicAssessmentPolicyController {
     @Body() dto: PublishAssessmentPolicyDto,
     @Headers('idempotency-key') key?: string,
   ): Promise<AssessmentPolicyVersionDto> {
-    requireAcademicIdempotencyKey(key);
     return this.policies.publish(
       requireActorId(req.user.sub),
       dto,
       req.organizationScope,
       requireTenantId(req.user.tenant_id),
+      requireAcademicIdempotencyKey(key),
     );
   }
 
@@ -108,13 +103,13 @@ export class AcademicAssessmentPolicyController {
     @Body() dto: SupersedeAssessmentPolicyDto,
     @Headers('idempotency-key') key?: string,
   ): Promise<AssessmentPolicyVersionDto> {
-    requireAcademicIdempotencyKey(key);
     return this.policies.supersede(
       requireActorId(req.user.sub),
       id,
       dto,
       req.organizationScope,
       requireTenantId(req.user.tenant_id),
+      requireAcademicIdempotencyKey(key),
     );
   }
 

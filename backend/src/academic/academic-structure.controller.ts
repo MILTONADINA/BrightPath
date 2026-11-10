@@ -1,14 +1,12 @@
 import {
   Body,
   Controller,
-  Get,
   Headers,
   HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
   Put,
-  Query,
   Request,
   UseGuards,
 } from '@nestjs/common';
@@ -19,12 +17,10 @@ import {
   ApiForbiddenResponse,
   ApiHeader,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
-import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { RolesGuard } from '../auth/roles.guard';
@@ -34,25 +30,15 @@ import { AssessmentDefinitionBindingService } from './assessment-definition-bind
 import {
   ACADEMIC_DEFINE_ROLES,
   ACADEMIC_POLICY_ROLES,
+  type AcademicRequest,
   requireAcademicIdempotencyKey,
 } from './academic-structure.helper';
 import {
   AssessmentDefinitionVersionDto,
-  AssessmentListQueryDto,
-  AssessmentPreviewDto,
-  AssessmentVersionListQueryDto,
   ChangeAssessmentDto,
   ChangeAssessmentResponseDto,
   DefineAssessmentDto,
-  PreviewAssessmentDto,
 } from './dto/academic-structure.dto';
-
-type AcademicRequest = {
-  user: { sub?: string; tenant_id?: string };
-  organizationScope?: ActorOrganizationScope;
-};
-
-const READ_ROLES = [...ACADEMIC_POLICY_ROLES, ...ACADEMIC_DEFINE_ROLES];
 
 /**
  * BP-ASSESSMENT-DEFINE-001 routes (US-02.2, FR-002, FR-005), relative to /api/v1. Thin: DTO
@@ -90,12 +76,12 @@ export class AcademicStructureController {
     @Body() dto: DefineAssessmentDto,
     @Headers('idempotency-key') key?: string,
   ): Promise<AssessmentDefinitionVersionDto> {
-    requireAcademicIdempotencyKey(key);
     return this.definitions.define(
       requireActorId(req.user.sub),
       dto,
       req.organizationScope,
       requireTenantId(req.user.tenant_id),
+      requireAcademicIdempotencyKey(key),
     );
   }
 
@@ -118,73 +104,13 @@ export class AcademicStructureController {
     @Body() dto: ChangeAssessmentDto,
     @Headers('idempotency-key') key?: string,
   ): Promise<ChangeAssessmentResponseDto> {
-    requireAcademicIdempotencyKey(key);
     return this.definitions.change(
       requireActorId(req.user.sub),
       id,
       dto,
       req.organizationScope,
       requireTenantId(req.user.tenant_id),
-    );
-  }
-
-  @Get('assessments')
-  @Roles(...READ_ROLES)
-  @ApiOperation({
-    summary: 'List assessment definitions of one period (keyset, limit <= 100)',
-  })
-  @ApiOkResponse({
-    description:
-      'Keyset page of AssessmentDefinitionVersionDto (latest version each)',
-  })
-  list(
-    @Request() req: AcademicRequest,
-    @Query() query: AssessmentListQueryDto,
-  ) {
-    return this.definitions.list(
-      query,
-      req.organizationScope,
-      requireTenantId(req.user.tenant_id),
-    );
-  }
-
-  @Get('assessments/:id/versions')
-  @Roles(...READ_ROLES)
-  @ApiOperation({
-    summary: 'Read-only version history of one definition (limit <= 100)',
-  })
-  versions(
-    @Request() req: AcademicRequest,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Query() query: AssessmentVersionListQueryDto,
-  ) {
-    return this.definitions.versions(
-      id,
-      query,
-      req.organizationScope,
-      requireTenantId(req.user.tenant_id),
-    );
-  }
-
-  @Post('assessments/:id/preview')
-  @HttpCode(200)
-  @Roles(...ACADEMIC_DEFINE_ROLES)
-  @ApiOperation({
-    summary:
-      'Preview a contribution from exact source values; nothing is stored (preview: true)',
-  })
-  @ApiOkResponse({ type: AssessmentPreviewDto })
-  preview(
-    @Request() req: AcademicRequest,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: PreviewAssessmentDto,
-  ) {
-    requireActorId(req.user.sub);
-    return this.definitions.preview(
-      id,
-      dto,
-      req.organizationScope,
-      requireTenantId(req.user.tenant_id),
+      requireAcademicIdempotencyKey(key),
     );
   }
 }

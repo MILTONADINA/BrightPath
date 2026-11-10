@@ -3,6 +3,11 @@ import { validateSync } from 'class-validator';
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
+  effectDigest,
+  resolveEffectIntent,
+} from './academic-effect-intent.helper';
+import { runIntentOnce } from './academic-effect-intent-persistence.helper';
+import {
   applyNamedRounding,
   checkBaseVersion,
   checkPolicyBinding,
@@ -26,6 +31,7 @@ import {
 import {
   ACADEMIC_DEFINE_ROLES,
   ACADEMIC_POLICY_ROLES,
+  AcademicStructureRefusalException,
   academicNotFound,
   assertSchoolInScope,
   requireAcademicIdempotencyKey,
@@ -370,6 +376,114 @@ describe('FR-005', () => {
     expect(requireAcademicIdempotencyKey('abcdef-123456')).toBe(
       'abcdef-123456',
     );
+  });
+
+  it('FR-005: the same Idempotency-Key with the identical body replays the stored response; a different body is refused', () => {
+    const body = {
+      organization_id: 'school-1',
+      required_total: '100',
+      weights: [{ component_key: 'test', weight: '30' }],
+    };
+    const digest = effectDigest('ASSESSMENT_POLICY_PUBLISH', null, body);
+    // Field order does not change the effect, so it does not change the digest.
+    expect(
+      effectDigest('ASSESSMENT_POLICY_PUBLISH', null, {
+        weights: [{ weight: '30', component_key: 'test' }],
+        required_total: '100',
+        organization_id: 'school-1',
+      }),
+    ).toBe(digest);
+    // Any effect-defining field changes it, and so does the operation or target.
+    expect(
+      effectDigest('ASSESSMENT_POLICY_PUBLISH', null, {
+        ...body,
+        required_total: '90',
+      }),
+    ).not.toBe(digest);
+    expect(effectDigest('ASSESSMENT_POLICY_SUPERSEDE', null, body)).not.toBe(
+      digest,
+    );
+    expect(resolveEffectIntent(null, digest)).toEqual({
+      ok: true,
+      value: { kind: 'NEW' },
+    });
+    expect(
+      resolveEffectIntent(
+        { effect_digest: digest, response: { id: 'v1' } },
+        digest,
+      ),
+    ).toEqual({
+      ok: true,
+      value: { kind: 'REPLAY', response: { id: 'v1' } },
+    });
+    expect(
+      resolveEffectIntent(
+        { effect_digest: digest, response: { id: 'v1' } },
+        effectDigest('ASSESSMENT_POLICY_PUBLISH', null, {
+          ...body,
+          required_total: '90',
+        }),
+      ),
+    ).toEqual({ ok: false, refusal: 'IDEMPOTENCY_KEY_REUSED' });
+  });
+
+  it('FR-005: a reused key with a different body runs no effect and records nothing; a new key runs once and records its response', async () => {
+    const digest = effectDigest('ASSESSMENT_DEFINE', null, { period_id: 'p' });
+    const effect = jest.fn(async () => ({ id: 'def-1', version: 1 }));
+    const record = jest.fn(async (_response: object) => undefined);
+
+    // Same key, stored under another digest: refused before the effect.
+    await expect(
+      runIntentOnce(
+        {
+          find: async () => ({
+            effect_digest: 'f'.repeat(64),
+            response: { id: 'old' },
+          }),
+          record,
+        },
+        digest,
+        effect,
+      ),
+    ).rejects.toMatchObject({ refusal: 'IDEMPOTENCY_KEY_REUSED' });
+    expect(effect).not.toHaveBeenCalled();
+    expect(record).not.toHaveBeenCalled();
+
+    // No stored intent: the effect runs once and its response is recorded.
+    const result = await runIntentOnce(
+      { find: async () => null, record },
+      digest,
+      effect,
+    );
+    expect(result).toEqual({ id: 'def-1', version: 1 });
+    expect(effect).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenCalledWith({ id: 'def-1', version: 1 });
+
+    // Same digest stored: the stored response replays and the effect does not run again.
+    const replayed = await runIntentOnce(
+      {
+        find: async () => ({
+          effect_digest: digest,
+          response: { id: 'def-1' },
+        }),
+        record,
+      },
+      digest,
+      effect,
+    );
+    expect(replayed).toEqual({ id: 'def-1' });
+    expect(effect).toHaveBeenCalledTimes(1);
+  });
+
+  it('FR-005: IDEMPOTENCY_KEY_REUSED is a 409 with a visible message and no protected identifiers', () => {
+    const refusal = new AcademicStructureRefusalException(
+      'IDEMPOTENCY_KEY_REUSED',
+    );
+    expect(refusal.getStatus()).toBe(409);
+    expect(refusal.getResponse()).toEqual({
+      code: 'IDEMPOTENCY_KEY_REUSED',
+      message: expect.any(String),
+    });
   });
 });
 

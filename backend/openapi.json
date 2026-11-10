@@ -14296,7 +14296,7 @@
         ]
       },
       "get": {
-        "operationId": "AcademicStructureController_list",
+        "operationId": "AcademicAssessmentReadController_list",
         "parameters": [
           {
             "name": "organization_id",
@@ -14466,7 +14466,7 @@
     },
     "/api/v1/academic/assessments/{id}/versions": {
       "get": {
-        "operationId": "AcademicStructureController_versions",
+        "operationId": "AcademicAssessmentReadController_versions",
         "parameters": [
           {
             "name": "id",
@@ -14527,7 +14527,7 @@
     },
     "/api/v1/academic/assessments/{id}/preview": {
       "post": {
-        "operationId": "AcademicStructureController_preview",
+        "operationId": "AcademicAssessmentReadController_preview",
         "parameters": [
           {
             "name": "id",

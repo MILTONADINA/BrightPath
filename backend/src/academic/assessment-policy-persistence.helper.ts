@@ -82,3 +82,36 @@ export function loadPolicyVersions(
     })
     .then((rows) => rows.map((row) => toPolicyVersion(row)));
 }
+
+/** Inserts one immutable policy version (the caller holds the school row lock). */
+export function insertPolicyVersion(
+  tx: Pick<Prisma.TransactionClient, 'assessment_policy_versions'>,
+  actorId: string,
+  tenantId: string,
+  organizationId: string,
+  created: PolicyVersion,
+  dto: AssessmentPolicyContentDto,
+) {
+  return tx.assessment_policy_versions.create({
+    data: {
+      id: created.id,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      version: created.version,
+      effective_from: new Date(`${created.effective_from}T00:00:00.000Z`),
+      effective_to: null,
+      rounding_policy: created.rounding_policy,
+      required_total: created.required_total,
+      weights: created.weights.map((w) => ({
+        component_key: w.component_key,
+        weight: String(w.weight),
+      })),
+      status_semantics: parseStatusSemantics(
+        dto.status_semantics ?? {},
+      ) as Prisma.InputJsonValue,
+      descriptor_profile_key: dto.descriptor_profile_key ?? null,
+      created_by: actorId,
+    },
+    select: POLICY_SELECT,
+  });
+}

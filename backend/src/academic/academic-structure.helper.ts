@@ -64,6 +64,7 @@ const REFUSAL_STATUS: Record<AcademicStructureRefusal, HttpStatus> = {
   CORE_SCHOOL_OUTCOME_NOT_ENABLED: HttpStatus.FORBIDDEN,
   COLLISION: HttpStatus.CONFLICT,
   STALE_BASE_VERSION: HttpStatus.CONFLICT,
+  IDEMPOTENCY_KEY_REUSED: HttpStatus.CONFLICT,
 };
 
 const REFUSAL_MESSAGE: Record<AcademicStructureRefusal, string> = {
@@ -92,6 +93,14 @@ const REFUSAL_MESSAGE: Record<AcademicStructureRefusal, string> = {
   COLLISION:
     'An assessment for this subject, cohort and period already exists. Open it or change the component.',
   STALE_BASE_VERSION: 'This changed since you opened it. Reload and try again.',
+  IDEMPOTENCY_KEY_REUSED:
+    'This request key was already used for a different change. Start a new change.',
+};
+
+/** Authenticated request shape of the academic structure routes (tenant, actor, school scope). */
+export type AcademicRequest = {
+  user: { sub?: string; tenant_id?: string };
+  organizationScope?: ActorOrganizationScope;
 };
 
 /** A refusal carries a working code (feature 53 registers the final names) and a visible message. */

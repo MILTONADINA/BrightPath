@@ -31,6 +31,7 @@ import { AcademicEnrollmentCreateService } from './academic-enrollment-create.se
 import { ProgramPagesController } from './program-pages.controller';
 import { ProgramPagesService } from './program-pages.service';
 import { AcademicStructureController } from './academic-structure.controller';
+import { AcademicAssessmentReadController } from './academic-assessment-read.controller';
 import { AcademicAssessmentPolicyController } from './academic-assessment-policy.controller';
 import { AssessmentPolicyVersionsService } from './assessment-policy-versions.service';
 import { AssessmentDefinitionBindingService } from './assessment-definition-binding.service';
@@ -55,6 +56,7 @@ import { AssessmentDefinitionBindingService } from './assessment-definition-bind
     AcademicEnrollmentCreateController,
     ProgramPagesController,
     AcademicStructureController,
+    AcademicAssessmentReadController,
     AcademicAssessmentPolicyController,
   ],
   providers: [

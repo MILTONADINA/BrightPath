@@ -41,6 +41,7 @@ export type AcademicStructureRefusal =
   | 'COLLISION'
   | 'POLICY_STALE'
   | 'STALE_BASE_VERSION'
+  | 'IDEMPOTENCY_KEY_REUSED'
   | 'CORE_SCHOOL_OUTCOME_NOT_ENABLED';
 
 export type Verdict<T> =

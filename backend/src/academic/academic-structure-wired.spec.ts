@@ -22,6 +22,7 @@ const ORG = '70000000-0000-4000-8000-000000000001';
 const SIBLING_ORG = '70000000-0000-4000-8000-000000000002';
 const USER = '40000000-0000-4000-8000-000000000001';
 const PERIOD = '80000000-0000-4000-8000-000000000001';
+const YEAR = '80000000-0000-4000-8000-000000000002';
 const SUBJECT = '90000000-0000-4000-8000-000000000001';
 const COHORT = 'a0000000-0000-4000-8000-000000000001';
 const SIBLING_COHORT = 'a0000000-0000-4000-8000-000000000002';
@@ -60,10 +61,20 @@ interface Seed {
 function seedWorld(): Seed {
   return {
     classes: [
-      { id: COHORT, tenant_id: TENANT, organization_id: ORG },
-      { id: SIBLING_COHORT, tenant_id: TENANT, organization_id: SIBLING_ORG },
+      {
+        id: COHORT,
+        tenant_id: TENANT,
+        organization_id: ORG,
+        academic_year_id: YEAR,
+      },
+      {
+        id: SIBLING_COHORT,
+        tenant_id: TENANT,
+        organization_id: SIBLING_ORG,
+        academic_year_id: YEAR,
+      },
     ],
-    terms: [{ id: PERIOD, tenant_id: TENANT }],
+    terms: [{ id: PERIOD, tenant_id: TENANT, academic_year_id: YEAR }],
     class_subjects: [
       {
         id: 'cs-1',
@@ -73,7 +84,13 @@ function seedWorld(): Seed {
         class_sections: {
           class_id: COHORT,
           tenant_id: TENANT,
-          classes: { id: COHORT, organization_id: ORG, tenant_id: TENANT },
+          is_active: true,
+          classes: {
+            id: COHORT,
+            organization_id: ORG,
+            tenant_id: TENANT,
+            academic_year_id: YEAR,
+          },
         },
       },
     ],

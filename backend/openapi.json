@@ -65394,8 +65394,27 @@
             "name": "timetableId",
             "required": false,
             "in": "query",
+            "description": "Tertiary exam timetable entry to scope the list to",
             "schema": {
-              "format": "uuid"
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Only assignments currently in this lifecycle state",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "offered",
+                "assigned",
+                "confirmed",
+                "declined",
+                "replaced",
+                "cancelled"
+              ]
             }
           }
         ],
@@ -85351,6 +85370,64 @@
           }
         ],
         "summary": "Record a special-arrangements request",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/clock": {
+      "get": {
+        "operationId": "UniversityExamClockController_currentClock",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExamClockProvenanceDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Current tertiary exam clock provenance",
         "tags": [
           "University"
         ]
@@ -124254,6 +124331,44 @@
         "required": [
           "reason",
           "intent_id"
+        ]
+      },
+      "ExamClockProvenanceDto": {
+        "type": "object",
+        "properties": {
+          "registered_instant": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Authoritative instant (server UTC)"
+          },
+          "registered_local_time": {
+            "format": "date-time",
+            "type": "string",
+            "description": "School-local wall time stored as the UTC representation of its components"
+          },
+          "clock_timezone": {
+            "type": "string",
+            "description": "IANA timezone of the school clock"
+          },
+          "calendar_id": {
+            "type": "string",
+            "enum": [
+              "gregorian"
+            ]
+          },
+          "clock_source": {
+            "type": "string",
+            "enum": [
+              "server_utc"
+            ]
+          }
+        },
+        "required": [
+          "registered_instant",
+          "registered_local_time",
+          "clock_timezone",
+          "calendar_id",
+          "clock_source"
         ]
       },
       "CreateExamSlotDto": {

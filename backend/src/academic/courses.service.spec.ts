@@ -11,6 +11,11 @@ import { PrismaService } from '../prisma/prisma.service';
  * with no Prisma model (course_prerequisites, discussion_forums) is queried at
  * all.
  */
+/** Deterministic database as-of instant for list snapshots (US-52.1). */
+const LIST_AS_OF = '2026-11-10T08:00:00.000Z';
+/** SQL text of a `$queryRaw` call: a tagged template or a `{ strings }` object. */
+const sqlText = (query: any): string =>
+  (Array.isArray(query) ? query : (query?.strings ?? [])).join('');
 let cascadeCounts: Record<string, number> = {};
 const setCascadeCounts = (counts: Record<string, number>) => {
   cascadeCounts = counts;
@@ -81,8 +86,10 @@ describe('CoursesService', () => {
     // Run the callback against the prisma mock itself so tx.* resolves to the
     // same jest mocks; surface a thrown create so the link replacement is atomic.
     $transaction: jest.fn((cb: any) => cb(mockPrismaService)),
-    $queryRaw: jest.fn(async (query: { strings?: string[] }) => {
-      const sql = query?.strings?.join('') ?? '';
+    $queryRaw: jest.fn(async (query: any) => {
+      const sql = sqlText(query);
+      // US-52.1 as-of read: the list snapshot's transaction timestamp.
+      if (sql.includes('now()')) return [{ now: new Date(LIST_AS_OF) }];
       if (!sql.includes('child_table')) return [{ id: 'locked-parent' }];
       return cascadeCountRows(sql);
     }),

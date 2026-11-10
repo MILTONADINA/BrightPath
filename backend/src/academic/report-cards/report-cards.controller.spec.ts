@@ -16,6 +16,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { APP_ROLES } from '../../auth/app-roles';
 import { ROLES_KEY } from '../../auth/roles.decorator';
+import { ReleaseOperationDisabledGuard } from '../../common/guards/release-operation-disabled.guard';
 
 describe('ReportCardsController', () => {
   let controller: ReportCardsController;
@@ -380,6 +381,10 @@ describe('ReportCardsController', () => {
         .overrideGuard(ParentChildGuard)
         .useValue({ canActivate: () => true })
         .overrideGuard(FeatureEntitlementGuard)
+        .useValue({ canActivate: () => true })
+        // This suite exercises the ParseUUIDPipe on the route. The V1 refusal
+        // that runs before it (FR-009) is proven in report-cards.fr-009.spec.ts.
+        .overrideGuard(ReleaseOperationDisabledGuard)
         .useValue({ canActivate: () => true })
         .compile();
       app = mod.createNestApplication();

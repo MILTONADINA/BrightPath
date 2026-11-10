@@ -4188,6 +4188,27 @@ model research_proposal_reviews {
   @@schema("public")
 }
 
+model research_proposal_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  project_id      String   @db.Uuid
+  version         Int
+  content_digest  String   @db.VarChar(64)
+  transition      String   @db.VarChar(40)
+  provenance      String   @db.VarChar(20)
+  actor_id        String   @db.Uuid
+  recorded_at     DateTime @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  intent_digest   String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, project_id, version], map: "research_proposal_versions_project_version_key")
+  @@unique([tenant_id, intent_id], map: "research_proposal_versions_intent_key")
+  @@index([tenant_id, project_id, version(sort: Desc)], map: "research_proposal_versions_project_idx")
+  @@schema("public")
+}
+
 model research_progress_rules {
   id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String   @db.Uuid

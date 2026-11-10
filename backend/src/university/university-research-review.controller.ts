@@ -27,7 +27,7 @@ import {
 } from './dto/university-research-review.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 
-const PANEL_ROLES = [
+export const PANEL_ROLES = [
   UserRole.ADMIN,
   UserRole.VICE_CHANCELLOR,
   UserRole.DEPUTY_VICE_CHANCELLOR,

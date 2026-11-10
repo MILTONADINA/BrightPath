@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { statementSourceVersion } from './finance-statement-digest.helper';
 import { decimalFromUnknown } from './exact-decimal.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
@@ -22,19 +23,24 @@ const NON_OWING_STATUSES = ['cancelled', 'refunded', 'draft'];
 const STATEMENT_INTERNAL_BATCH_SIZE = 500;
 const STATEMENT_TRANSACTION_TIMEOUT_MS = 30_000;
 
+export interface StatementSnapshotOptions {
+  /** Internal read batch size. Paging must never change totals (FR-034). */
+  internalBatchSize?: number;
+}
+
 export async function getStudentStatementSnapshot(
   prisma: PrismaService,
   tenantId: string | null,
   studentId: string,
   actorScope?: ActorOrganizationScope,
+  options: StatementSnapshotOptions = {},
 ) {
+  const batchSize = options.internalBatchSize ?? STATEMENT_INTERNAL_BATCH_SIZE;
   const empty = {
     invoices: [] as unknown[],
     payments: [] as unknown[],
     summary: {
-      totalInvoiced: '0.00',
-      totalPaid: '0.00',
-      totalOutstanding: '0.00',
+      ...singleCurrencyTotals([]),
       currencies: [] as string[],
       byCurrency: [] as StatementCurrencyTotal[],
     },
@@ -46,6 +52,12 @@ export async function getStudentStatementSnapshot(
         invoiceCount: 0,
         paymentCount: 0,
         complete: true as const,
+        ...statementDisclosure({
+          actorScope,
+          currencies: [],
+          invoices: [],
+          payments: [],
+        }),
       },
     };
   }
@@ -75,82 +87,70 @@ export async function getStudentStatementSnapshot(
         invoiceFilter: Prisma.sql`AND integrity_base_invoice.student_id = ${studentId}::uuid`,
         paymentFilter: Prisma.sql`AND integrity_base_payment.student_id = ${studentId}::uuid`,
       });
-      const [invoices, payments, ledgerAgg, currencyGroups] = await Promise.all(
-        [
-          loadAllRows(STATEMENT_INTERNAL_BATCH_SIZE, (after) =>
-            tx.invoices.findMany({
-              where: invoiceWhere,
-              take: STATEMENT_INTERNAL_BATCH_SIZE,
-              orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-              ...(after ? { cursor: { id: after }, skip: 1 } : {}),
-              select: {
-                id: true,
-                tenant_id: true,
-                student_id: true,
-                invoice_number: true,
-                term_id: true,
-                total_amount: true,
-                amount_paid: true,
-                currency: true,
-                status: true,
-                due_date: true,
-                terms: { select: { id: true, name: true } },
-              },
-            }),
-          ),
-          loadAllRows(STATEMENT_INTERNAL_BATCH_SIZE, (after) =>
-            tx.payments.findMany({
-              where: paymentWhere,
-              take: STATEMENT_INTERNAL_BATCH_SIZE,
-              orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-              ...(after ? { cursor: { id: after }, skip: 1 } : {}),
-              select: {
-                id: true,
-                tenant_id: true,
-                student_id: true,
-                invoice_id: true,
-                amount: true,
-                currency: true,
-                payment_method: true,
-                payment_reference: true,
-                payment_date: true,
-                status: true,
-                invoices: {
-                  select: {
-                    id: true,
-                    invoice_number: true,
-                    student_id: true,
-                    currency: true,
-                  },
+      const [invoices, payments, currencyGroups] = await Promise.all([
+        loadAllRows(batchSize, (after) =>
+          tx.invoices.findMany({
+            where: invoiceWhere,
+            take: batchSize,
+            orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+            ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+            select: {
+              id: true,
+              tenant_id: true,
+              student_id: true,
+              invoice_number: true,
+              term_id: true,
+              total_amount: true,
+              amount_paid: true,
+              currency: true,
+              status: true,
+              due_date: true,
+              terms: { select: { id: true, name: true } },
+            },
+          }),
+        ),
+        loadAllRows(batchSize, (after) =>
+          tx.payments.findMany({
+            where: paymentWhere,
+            take: batchSize,
+            orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+            ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+            select: {
+              id: true,
+              tenant_id: true,
+              student_id: true,
+              invoice_id: true,
+              amount: true,
+              currency: true,
+              payment_method: true,
+              payment_reference: true,
+              payment_date: true,
+              status: true,
+              invoices: {
+                select: {
+                  id: true,
+                  invoice_number: true,
+                  student_id: true,
+                  currency: true,
                 },
               },
-            }),
-          ),
-          tx.invoices.aggregate({
-            where: owingWhere,
-            _sum: { total_amount: true, amount_paid: true },
+            },
           }),
-          // invoices.currency is VARCHAR(3) DEFAULT 'KES' PER ROW, and the
-          // aggregate above has no currency predicate — it adds KES 300,000 to
-          // USD 10,000 and returns a bare number. Every consumer then stamped its
-          // own default denomination on that sum ("KSh 310,000"). The distinct
-          // currency set travels with the totals so a client can say "Mixed
-          // currencies" instead of inventing one, exactly as ChildFees already
-          // does from the invoice rows.
-          tx.invoices.groupBy({
-            by: ['currency'],
-            where: owingWhere,
-            _sum: { total_amount: true, amount_paid: true },
-          }),
-        ],
-      );
-      const totalInvoiced = exactDecimal(ledgerAgg._sum.total_amount);
-      const totalPaid = exactDecimal(ledgerAgg._sum.amount_paid);
-      const totalOutstanding = exactOutstanding(
-        totalInvoiced,
-        totalPaid,
-        'Statement aggregate',
-      );
+        ),
+        // invoices.currency is VARCHAR(3) DEFAULT 'KES' PER ROW. An unscoped
+        // aggregate would add KES 300,000 to USD 10,000 (FR-033), so totals
+        // are only ever summed inside one currency group. The distinct
+        // currency set travels with the totals so a client can say "Mixed
+        // currencies" instead of inventing one, exactly as ChildFees already
+        // does from the invoice rows.
+        tx.invoices.groupBy({
+          by: ['currency'],
+          where: owingWhere,
+          _sum: { total_amount: true, amount_paid: true },
+        }),
+      ]);
+      // FR-033: totals are per currency. No cross-currency sum exists anywhere
+      // in this read; a scalar total is derived only from a single group.
       const byCurrency = summariseByCurrency(currencyGroups);
       const invoiceRows = invoices.map((invoice) => ({
         ...invoice,
@@ -182,9 +182,7 @@ export async function getStudentStatementSnapshot(
           invoices: invoiceRows,
           payments: paymentRows,
           summary: {
-            totalInvoiced: totalInvoiced.toFixed(2),
-            totalPaid: totalPaid.toFixed(2),
-            totalOutstanding: totalOutstanding.toFixed(2),
+            ...singleCurrencyTotals(byCurrency),
             currencies: byCurrency.map((c) => c.currency),
             byCurrency,
           },
@@ -193,12 +191,18 @@ export async function getStudentStatementSnapshot(
           invoiceCount: invoices.length,
           paymentCount: payments.length,
           complete: true as const,
+          ...statementDisclosure({
+            actorScope,
+            currencies: byCurrency.map((c) => c.currency),
+            invoices: invoiceRows,
+            payments: paymentRows,
+          }),
         },
       };
     },
     {
       isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
-      // The complete row sets and ledger aggregate must share one snapshot.
+      // The complete row sets and owing-status groups must share one snapshot.
       // Allow that bounded, internally batched read to outlive Prisma's 5s
       // default without letting a client-selected page size amplify round trips.
       timeout: STATEMENT_TRANSACTION_TIMEOUT_MS,
@@ -211,6 +215,54 @@ export interface StatementCurrencyTotal {
   totalInvoiced: string;
   totalPaid: string;
   totalOutstanding: string;
+}
+
+interface StatementDisclosureRow {
+  id: string;
+  status: string;
+  [key: string]: unknown;
+}
+
+/**
+ * Explicit disclosure of what the statement covers (BP-STATEMENT-VIEW-001 /
+ * FR-033): the complete cohort is loaded without a page cap or estimate, the
+ * authorization scope is named, and `sourceVersion` is a content digest of the
+ * exact rows read, so two reads that report the same digest saw the same
+ * cohort and any change to a row is visible as a new version.
+ */
+function statementDisclosure(input: {
+  actorScope: ActorOrganizationScope | undefined;
+  currencies: string[];
+  invoices: StatementDisclosureRow[];
+  payments: StatementDisclosureRow[];
+}) {
+  const scope: 'school' | 'tenant' =
+    input.actorScope && !input.actorScope.tenantWide ? 'school' : 'tenant';
+  return {
+    generatedAt: new Date().toISOString(),
+    sourceVersion: statementSourceVersion(input.invoices, input.payments),
+    currencies: input.currencies,
+    coverage: { capped: false as const, estimated: false as const },
+    authorization: { scope },
+  };
+}
+
+/**
+ * FR-033: a scalar total is only meaningful in exactly one currency. With zero
+ * or several currencies every scalar is null and the per-currency rows in
+ * `byCurrency` are the only totals.
+ */
+function singleCurrencyTotals(byCurrency: StatementCurrencyTotal[]): {
+  totalInvoiced: string | null;
+  totalPaid: string | null;
+  totalOutstanding: string | null;
+} {
+  const only = byCurrency.length === 1 ? byCurrency[0] : null;
+  return {
+    totalInvoiced: only?.totalInvoiced ?? null,
+    totalPaid: only?.totalPaid ?? null,
+    totalOutstanding: only?.totalOutstanding ?? null,
+  };
 }
 
 /**

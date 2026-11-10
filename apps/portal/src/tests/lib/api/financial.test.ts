@@ -925,9 +925,9 @@ describe('Financial API Service', () => {
         invoices: [],
         payments: [],
         summary: {
-          totalInvoiced: '0.00',
-          totalPaid: '0.00',
-          totalOutstanding: '0.00',
+          totalInvoiced: null,
+          totalPaid: null,
+          totalOutstanding: null,
           currencies: [],
           byCurrency: [],
         },
@@ -994,9 +994,9 @@ describe('Financial API Service', () => {
 
     it('preserves an empty statement snapshot', async () => {
       const summary = {
-        totalInvoiced: '0.00',
-        totalPaid: '0.00',
-        totalOutstanding: '0.00',
+        totalInvoiced: null,
+        totalPaid: null,
+        totalOutstanding: null,
         currencies: [],
         byCurrency: [],
       };
@@ -1337,6 +1337,41 @@ describe('Financial API Service', () => {
             },
           },
           meta: { invoiceCount: 1, paymentCount: 0, complete: true },
+        },
+      });
+
+      await expect(
+        getStudentFinancialSummary(statementStudentId),
+      ).rejects.toThrow('Student statement response is incomplete or inconsistent');
+    });
+
+    // FR-033: a scalar total names one currency only. A mixed-currency summary
+    // that carries a summed scalar is refused rather than displayed.
+    it('refuses a summed scalar total beside several currencies (FR-033)', async () => {
+      const kes = statementInvoiceRow();
+      const usd = statementInvoiceRow('70000000-0000-4000-8000-000000000002', {
+        invoice_number: 'INV-STMT-2',
+        total_amount: '50.00',
+        amount_paid: '0.00',
+        currency: 'USD',
+      });
+      mockGet.mockResolvedValue({
+        data: {
+          data: {
+            invoices: [kes, usd],
+            payments: [],
+            summary: {
+              totalInvoiced: '150.00',
+              totalPaid: '20.00',
+              totalOutstanding: '130.00',
+              currencies: ['KES', 'USD'],
+              byCurrency: [
+                { currency: 'KES', totalInvoiced: '100.00', totalPaid: '20.00', totalOutstanding: '80.00' },
+                { currency: 'USD', totalInvoiced: '50.00', totalPaid: '0.00', totalOutstanding: '50.00' },
+              ],
+            },
+          },
+          meta: { invoiceCount: 2, paymentCount: 0, complete: true },
         },
       });
 

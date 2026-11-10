@@ -1,28 +1,21 @@
 import { RetiredLegacyLedgerWriter } from './retired-legacy-ledger-writer.guard';
 import {
-  Controller,
   Get,
   Post,
   Body,
   Query,
-  UseGuards,
   Request,
   Param,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import {
-  ApiTags,
   ApiOperation,
-  ApiBearerAuth,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiParam,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { ReconciliationService } from './reconciliation.service';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ReconcilePaymentDto } from './dto/reconcile-payment.dto';
 import { MatchPaymentDto } from './dto/match-payment.dto';
@@ -34,6 +27,7 @@ import {
   CreditNotePageResponseDto,
 } from './dto/credit-note-redemption.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { FinanceRouteController } from './finance-route-controller.decorator';
 
 const RECONCILIATION_ROLES = [
   UserRole.ADMIN,
@@ -41,12 +35,7 @@ const RECONCILIATION_ROLES = [
   UserRole.BURSAR,
 ] as const;
 
-@ApiTags('Finance')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
-@Controller('finance')
-@UseGuards(SupabaseGuard, RolesGuard)
+@FinanceRouteController()
 export class FinanceReconciliationController {
   constructor(
     private readonly reconciliationService: ReconciliationService,

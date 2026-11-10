@@ -1,34 +1,29 @@
 import { RetiredLegacyLedgerWriter } from './retired-legacy-ledger-writer.guard';
 import {
-  Controller,
   Get,
   Post,
   Body,
   Param,
   Query,
-  UseGuards,
   Request,
   ParseUUIDPipe,
   BadRequestException,
 } from '@nestjs/common';
 import { isUUID } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiOperation } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { PaymentsService } from './payments.service';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { ReconcileWithReceiptDto } from './dto/reconcile-with-receipt.dto';
 import { PaymentsQueryDto } from './dto/payments-query.dto';
 import { ApiFinancePaymentList } from './finance-list-docs.decorator';
 import { ApiReconcilePayment } from './finance-reconcile-docs.decorator';
+import { FinanceRouteController } from './finance-route-controller.decorator';
 
-@ApiTags('Finance')
-@ApiBearerAuth('supabase-jwt')
-@Controller('finance')
-@UseGuards(SupabaseGuard, RolesGuard)
+@FinanceRouteController({ documentAuthResponses: false })
 export class FinancePaymentsController {
   constructor(private readonly paymentService: PaymentsService) {}
   @Post('payments')

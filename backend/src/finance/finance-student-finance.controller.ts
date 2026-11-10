@@ -1,6 +1,5 @@
 import { RetiredLegacyLedgerWriter } from './retired-legacy-ledger-writer.guard';
 import {
-  Controller,
   Get,
   Post,
   Body,
@@ -12,19 +11,10 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiBearerAuth,
-  ApiOkResponse,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiOkResponse } from '@nestjs/swagger';
 import { PaymentsService } from './payments.service';
 import { InvoicesService } from './invoices.service';
 import { FinanceStudentsService } from './finance-students.service';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
@@ -37,12 +27,8 @@ import { CreatePaymentPlanDto } from './dto/create-payment-plan.dto';
 import { FinancePaginationQueryDto } from './dto/finance-student-pagination-query.dto';
 import { StudentFinancialSummaryResponseDto } from './dto/student-statement-response.dto';
 import { requireTenantId } from '../common/require-tenant-id';
-@ApiTags('Finance')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
-@Controller('finance')
-@UseGuards(SupabaseGuard, RolesGuard)
+import { FinanceRouteController } from './finance-route-controller.decorator';
+@FinanceRouteController()
 export class FinanceStudentFinanceController {
   constructor(
     private readonly paymentService: PaymentsService,

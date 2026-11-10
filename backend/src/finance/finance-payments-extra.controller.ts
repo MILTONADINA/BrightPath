@@ -1,6 +1,5 @@
 import { RetiredLegacyLedgerWriter } from './retired-legacy-ledger-writer.guard';
 import {
-  Controller,
   Get,
   Post,
   Patch,
@@ -8,19 +7,14 @@ import {
   Param,
   Query,
   Req,
-  UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import {
-  ApiTags,
   ApiOperation,
-  ApiBearerAuth,
   ApiParam,
   ApiQuery,
   ApiOkResponse,
   ApiResponse,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { PaymentsService } from './payments.service';
 import { FinancePaymentsExtraService } from './finance-payments-extra.service';
@@ -30,21 +24,16 @@ import { UpdatePaymentDto } from './dto/update-payment.dto';
 import { paymentUpdateData } from './finance-payment-update-data.helper';
 import { PaymentsExportQueryDto } from './dto/payments-export-query.dto';
 import { PaymentsExportQueryService } from './payments-export-query.service';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PaymentExportPageResponseDto } from './dto/finance-paged-response.dto';
 import { requireActorId } from '../common/require-actor-id';
+import { FinanceRouteController } from './finance-route-controller.decorator';
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 const actorId = (req: RoleScopedRequest) => requireActorId(req.user?.sub);
 const tenantArg = (req: RoleScopedRequest): string[] =>
   req.tenantId === undefined ? [] : [req.tenantId];
-@ApiTags('Finance')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
-@Controller('finance')
-@UseGuards(SupabaseGuard, RolesGuard)
+@FinanceRouteController()
 export class FinancePaymentsExtraController {
   constructor(
     private readonly payments: PaymentsService,

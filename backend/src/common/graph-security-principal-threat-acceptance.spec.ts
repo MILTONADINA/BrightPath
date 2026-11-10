@@ -237,3 +237,68 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT acceptance', () => {
     }
   });
 });
+
+describe('Feature 82 user stories', () => {
+  it('US-82.1 a document status never enables a journey; inventory, evidence and decision do', () => {
+    const blocked = securityLifecycleState({
+      requirementId: 'BP-BLUEPRINT-0417-001',
+      journeyId: 'J-CLINIC-VISIT',
+      documentStatus: 'APPROVED',
+      inventory: null,
+    });
+    expect(blocked.state).toBe('UNINVENTORIED');
+    const enabled = securityLifecycleState({
+      requirementId: 'BP-BLUEPRINT-0417-001',
+      journeyId: 'J-CLINIC-VISIT',
+      inventory: healthInventory(),
+      journeyEvidenceRef: 'evidence',
+      acceptedDecisionRef: 'decision',
+    });
+    expect(enabled.state).toBe('ENABLED');
+  });
+
+  it('US-82.2 every catalogued boundary names its own check and denial contract', () => {
+    for (const boundary of TRUST_BOUNDARIES) {
+      expect(boundary.enforcingCheck.length).toBeGreaterThan(0);
+      expect(boundary.denialContract.length).toBeGreaterThan(0);
+      expect(boundary.testAnchor.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('US-82.3 a local biometric never satisfies the server step-up', () => {
+    const presence = localPresenceGrantsNothing('SUCCESS');
+    expect(presence.serverMfa || presence.serverElevation).toBe(false);
+    expect(reauthRequiredException().getStatus()).toBe(HttpStatus.FORBIDDEN);
+  });
+
+  it('US-82.4 the next snapshot after revocation denies even with a cached rank', () => {
+    const after = createAuthorizationSnapshot({
+      principalId: 'admin',
+      tenantId: TENANT,
+      grants: [],
+      publishedOperations: [OPERATION.operationId],
+      takenAt: NOW,
+    });
+    expect(
+      authorityFromSnapshot(after, OPERATION, NOW, { roleRank: 0, cachedRoles: ['admin'] })
+        .allowed,
+    ).toBe(false);
+  });
+
+  it('US-82.5 a support elevation without an expiry is refused as expired', () => {
+    expect(() =>
+      assertSupportElevationNotExpired({ expires_at: null }, NOW),
+    ).toThrow('Support elevation has expired');
+  });
+
+  it('US-82.6 no native signal combination yields server authority or telemetry', () => {
+    const c = nativeSignalAuthority({
+      rooted: false,
+      jailbroken: false,
+      emulator: false,
+      certificateChainValid: true,
+      storeMetadataPresent: true,
+    });
+    expect(c.serverAuthority || c.telemetryPermission || c.availability).toBe(false);
+  });
+});

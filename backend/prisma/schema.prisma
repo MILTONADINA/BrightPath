@@ -8849,3 +8849,177 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+/// Feature 76 (BP-INT-WEBHOOK-001): control-plane catalogue of event types that
+/// may be subscribed. Closed class (no tenant_id): rows are platform-reviewed;
+/// a type without approved_at (data-class decision, LB-08) cannot be subscribed.
+model webhook_event_types {
+  event_type           String    @id @db.VarChar(100)
+  schema_version       String    @db.VarChar(20)
+  payload_contract_ref String    @db.VarChar(200)
+  allowed_fields       String[]  @default([])
+  data_classes         String[]  @default([])
+  max_payload_bytes    Int?
+  approved_by          String?   @db.Uuid
+  approved_at          DateTime? @db.Timestamptz(6)
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// Feature 76 (LB-08-RETENTION): versioned retention policy rows; no period is
+/// defaulted in code. Closed control-plane class (no tenant_id).
+model webhook_retention_policies {
+  version                Int       @id
+  outbox_retention_days  Int
+  history_retention_days Int
+  decision_ref           String    @db.VarChar(200)
+  approved_at            DateTime? @db.Timestamptz(6)
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// Feature 76 FR-002: a tenant school's webhook destination (HTTPS only).
+model webhook_subscriptions {
+  id                              String                            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                       String                            @db.Uuid
+  organization_id                 String                            @db.Uuid
+  url                             String
+  events                          String[]
+  status                          String                            @default("PENDING_VERIFICATION") @db.VarChar(30)
+  verified_at                     DateTime?                         @db.Timestamptz(6)
+  current_key_id                  String?                           @db.Uuid
+  version                         Int                               @default(1)
+  intent_id                       String                            @db.Uuid
+  request_digest                  String                            @db.VarChar(64)
+  created_by                      String?                           @db.Uuid
+  created_at                      DateTime                          @default(now()) @db.Timestamptz(6)
+  updated_at                      DateTime                          @default(now()) @db.Timestamptz(6)
+  webhook_signing_keys            webhook_signing_keys[]
+  webhook_verification_challenges webhook_verification_challenges[]
+  webhook_deliveries              webhook_deliveries[]
+
+  @@unique([tenant_id, intent_id], map: "webhook_subscriptions_intent_key")
+  @@unique([tenant_id, url], map: "webhook_subscriptions_tenant_url_key")
+  @@index([tenant_id, organization_id, id], map: "idx_webhook_subscriptions_scope")
+  @@schema("public")
+}
+
+/// Feature 76 FR-002: single-use verification challenge, stored as a digest only.
+model webhook_verification_challenges {
+  id                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String                @db.Uuid
+  organization_id       String                @db.Uuid
+  subscription_id       String                @db.Uuid
+  challenge_digest      String                @db.VarChar(64)
+  expires_at            DateTime              @db.Timestamptz(6)
+  consumed_at           DateTime?             @db.Timestamptz(6)
+  created_at            DateTime              @default(now()) @db.Timestamptz(6)
+  webhook_subscriptions webhook_subscriptions @relation(fields: [subscription_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([tenant_id, subscription_id], map: "idx_webhook_challenges_subscription")
+  @@schema("public")
+}
+
+/// Feature 76 FR-003 / FR-007: encrypted signing keys (no plaintext column).
+model webhook_signing_keys {
+  id                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String                @db.Uuid
+  organization_id       String                @db.Uuid
+  subscription_id       String                @db.Uuid
+  secret_encrypted      String
+  state                 String                @db.VarChar(20)
+  valid_until           DateTime?             @db.Timestamptz(6)
+  rotated_at            DateTime?             @db.Timestamptz(6)
+  created_at            DateTime              @default(now()) @db.Timestamptz(6)
+  webhook_subscriptions webhook_subscriptions @relation(fields: [subscription_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([tenant_id, subscription_id, state], map: "idx_webhook_signing_keys_state")
+  @@schema("public")
+}
+
+/// Feature 76 FR-005 / FR-006: immutable outbox event; id is the stable event id.
+model webhook_outbox {
+  id                 String               @id @db.Uuid
+  tenant_id          String               @db.Uuid
+  organization_id    String               @db.Uuid
+  event_type         String               @db.VarChar(100)
+  schema_version     String               @db.VarChar(20)
+  payload            Json                 @default("{}")
+  payload_digest     String               @db.VarChar(64)
+  occurred_at        DateTime             @db.Timestamptz(6)
+  expires_at         DateTime?            @db.Timestamptz(6)
+  payload_purged_at  DateTime?            @db.Timestamptz(6)
+  created_at         DateTime             @default(now()) @db.Timestamptz(6)
+  webhook_deliveries webhook_deliveries[]
+
+  @@index([tenant_id, organization_id], map: "idx_webhook_outbox_scope")
+  @@schema("public")
+}
+
+/// Feature 76 FR-006: one logical delivery per (event, subscription); attempts
+/// are counters on this row, never new identities.
+model webhook_deliveries {
+  id                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String                @db.Uuid
+  organization_id       String                @db.Uuid
+  outbox_id             String                @db.Uuid
+  subscription_id       String                @db.Uuid
+  attempt               Int                   @default(0)
+  replay_count          Int                   @default(0)
+  status                String                @default("PENDING") @db.VarChar(20)
+  lease_owner           String?               @db.VarChar(100)
+  lease_expires_at      DateTime?             @db.Timestamptz(6)
+  next_attempt_at       DateTime?             @db.Timestamptz(6)
+  last_attempt_at       DateTime?             @db.Timestamptz(6)
+  last_status_class     String?               @db.VarChar(40)
+  resolved_addr_class   String?               @db.VarChar(20)
+  indeterminate         Boolean               @default(false)
+  signing_key_id        String?               @db.Uuid
+  latency_ms            Int?
+  created_at            DateTime              @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime              @default(now()) @db.Timestamptz(6)
+  webhook_outbox        webhook_outbox        @relation(fields: [outbox_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  webhook_subscriptions webhook_subscriptions @relation(fields: [subscription_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([outbox_id, subscription_id], map: "webhook_deliveries_logical_key")
+  @@index([status, next_attempt_at], map: "idx_webhook_deliveries_due")
+  @@index([tenant_id, organization_id, subscription_id, id], map: "idx_webhook_deliveries_history")
+  @@schema("public")
+}
+
+/// Feature 76: durable intents for verify/rotate/patch/revoke/replay (no secrets in result).
+model webhook_mutation_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  operation       String   @db.VarChar(40)
+  request_digest  String   @db.VarChar(64)
+  subscription_id String   @db.Uuid
+  result          Json
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "webhook_mutation_intents_key")
+  @@schema("public")
+}
+
+/// Feature 76 FR-012: independently recorded sandbox case results; never a real effect.
+model provider_sandbox_case_records {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  run_id           String   @db.Uuid
+  case_id          String   @db.VarChar(60)
+  environment      String   @db.VarChar(20)
+  expected_outcome String   @db.VarChar(20)
+  observed_outcome String   @db.VarChar(20)
+  reason_class     String   @db.VarChar(60)
+  matched          Boolean
+  real_effect      Boolean  @default(false)
+  recorded_by      String?  @db.Uuid
+  recorded_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, id], map: "idx_provider_sandbox_records_scope")
+  @@schema("public")
+}

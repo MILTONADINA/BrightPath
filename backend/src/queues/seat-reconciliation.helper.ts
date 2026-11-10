@@ -97,12 +97,19 @@ export async function decideHeldSeatUnit(
   }
 }
 
+/** An operator decision carries its intent and reason into the audit fact. */
+export interface OperatorSeatDecisionContext {
+  intentId: string;
+  reason: string;
+}
+
 async function auditSeatUnit(
   tx: Prisma.TransactionClient,
   unit: HeldSeatUnit,
   eventType: string,
   severity: 'medium' | 'high',
   description: string,
+  extra: Prisma.InputJsonObject = {},
 ): Promise<void> {
   await tx.security_audit_events.create({
     data: {
@@ -113,6 +120,7 @@ async function auditSeatUnit(
       metadata: {
         reservation_id: unit.id,
         counter_key: unit.counter_key,
+        ...extra,
       },
       resolved: true,
       resolved_at: new Date(),
@@ -126,7 +134,14 @@ export async function applyHeldSeatDecision(
   unit: HeldSeatUnit,
   decision: SeatUnitDecision,
   now: Date,
+  operator?: OperatorSeatDecisionContext,
 ): Promise<'committed' | 'released' | 'indeterminate' | 'pending' | 'skipped'> {
+  const operatorFact: Prisma.InputJsonObject = operator
+    ? {
+        operator_intent_id: operator.intentId,
+        operator_reason: operator.reason,
+      }
+    : {};
   if (decision.kind === 'PENDING') return 'pending';
   if (decision.kind === 'INDETERMINATE') {
     const attempts = unit.reconcile_attempts + 1;
@@ -171,6 +186,7 @@ export async function applyHeldSeatDecision(
           'seat_reservation_committed',
           'medium',
           'Held seat unit committed: invite proven effected',
+          operatorFact,
         );
       } else {
         await releaseSeatUnit(tx, unit.tenant_id, unit.id, 'NOT_EFFECTED');
@@ -180,6 +196,7 @@ export async function applyHeldSeatDecision(
           'seat_reservation_released',
           'medium',
           'Held seat unit released: invite proven not effected',
+          operatorFact,
         );
       }
     });

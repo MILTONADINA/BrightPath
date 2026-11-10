@@ -57979,6 +57979,62 @@
         ]
       }
     },
+    "/api/v1/platform/tenants/{id}/quota-reservations/{rid}/reconcile": {
+      "post": {
+        "operationId": "PlatformQuotaReservationsController_reconcile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconcileQuotaReservationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Decide one HELD seat unit from its provisioning proof (operator)",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
     "/api/v1/platform/tenants/{id}/domain-claims": {
       "post": {
         "operationId": "PlatformTenantDomainController_issue",
@@ -112295,6 +112351,25 @@
           "reason",
           "intent_id",
           "base_version"
+        ]
+      },
+      "ReconcileQuotaReservationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Stable per operator decision. The decision is recorded with this intent; a replay after the unit is decided returns its state without writing.",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Operator reason, recorded with the decision audit fact.",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "reason"
         ]
       },
       "IssueTenantDomainClaimDto": {

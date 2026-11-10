@@ -4,6 +4,8 @@ import { PlatformPoliciesController } from './platform-policies.controller';
 import { PlatformTenantsController } from './platform-tenants.controller';
 import { PlatformTenantRestrictionsController } from './platform-tenant-restrictions.controller';
 import { PlatformTenantRestrictionsService } from './platform-tenant-restrictions.service';
+import { PlatformQuotaReservationsController } from './platform-quota-reservations.controller';
+import { PlatformQuotaReservationsService } from './platform-quota-reservations.service';
 import { PlatformSubscriptionsController } from './platform-subscriptions.controller';
 import { PlatformAdminController } from './platform-admin.controller';
 import { PlatformSystemController } from './platform-system.controller';
@@ -49,6 +51,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformPoliciesController,
     PlatformTenantsController,
     PlatformTenantRestrictionsController,
+    PlatformQuotaReservationsController,
     PlatformTenantDomainController,
     PlatformSubscriptionsController,
     PlatformAdminController,
@@ -73,6 +76,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     BillingCurrencyRatesService,
     PlatformTenantsService,
     PlatformTenantRestrictionsService,
+    PlatformQuotaReservationsService,
     PlatformTenantDomainService,
     DnsDomainProofReader,
     PlatformTenantPrincipalService,

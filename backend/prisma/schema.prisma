@@ -896,6 +896,7 @@ model attachment_logbooks {
   tenant_id                String               @db.Uuid
   attachment_id            String               @db.Uuid
   entry_date               DateTime             @db.Date
+  entry_version            Int                  @default(1)
   week_number              Int?
   hours_worked             Int?
   activities_description   String
@@ -907,6 +908,7 @@ model attachment_logbooks {
   updated_at               DateTime             @default(now()) @db.Timestamptz(6)
   industry_attachments     industry_attachments @relation(fields: [attachment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                  tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  placement_log_attestations placement_log_attestations[]
 
   @@index([attachment_id, entry_date(sort: Desc)], map: "idx_attachment_logbooks_attachment")
   @@index([created_at(sort: Desc)], map: "idx_attachment_logbooks_created_at")
@@ -3712,6 +3714,7 @@ model org_users {
 model organizations {
   valuation_policy_versions    valuation_policy_versions[]
   placement_conflict_declarations placement_conflict_declarations[]
+  placement_log_attestations placement_log_attestations[]
   id                          String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                   String                        @db.Uuid
   name                        String                        @db.VarChar(255)
@@ -5471,6 +5474,7 @@ model tenants {
   academic_effect_intents academic_effect_intents[]
   placement_approvals placement_approvals[]
   placement_conflict_declarations placement_conflict_declarations[]
+  placement_log_attestations placement_log_attestations[]
   placement_requirements placement_requirements[]
   placement_evidence_records placement_evidence_records[]
   placement_plan_obligations placement_plan_obligations[]
@@ -5520,6 +5524,29 @@ model placement_conflict_declarations {
   @@unique([tenant_id, placement_id, declared_actor_id], map: "placement_conflict_declarations_actor_key")
   @@unique([tenant_id, placement_id, intent_id], map: "placement_conflict_declarations_intent_key")
   @@index([tenant_id, placement_id], map: "placement_conflict_declarations_placement_idx")
+  @@schema("public")
+}
+
+/// feature-92 FR-007: immutable, attributable attestation of one exact log entry version.
+model placement_log_attestations {
+  id                         String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String                @db.Uuid
+  organization_id            String                @db.Uuid
+  logbook_id                 String                @db.Uuid
+  entry_version              Int
+  content_digest             String                @db.VarChar(64)
+  signer_id                  String                @db.Uuid
+  kind                       String                @db.VarChar(20)
+  signer_authority_snapshot  Json                  @default("{}")
+  signature                  String
+  intent_id                  String                @db.VarChar(128)
+  server_received_at         DateTime              @default(now()) @db.Timestamptz(6)
+  tenants                    tenants               @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations              organizations         @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  attachment_logbooks        attachment_logbooks   @relation(fields: [logbook_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, logbook_id, entry_version, signer_id, kind], map: "placement_log_attestations_signer_key")
+  @@unique([tenant_id, logbook_id, intent_id], map: "placement_log_attestations_intent_key")
   @@schema("public")
 }
 

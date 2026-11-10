@@ -1,0 +1,202 @@
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+import { Request } from 'express';
+import { AuditService } from '../audit/audit.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { TvetLogbookAttestController } from './tvet-logbook-attest.controller';
+import { TvetLogbookAttestService } from './tvet-logbook-attest.service';
+import { logbookEntryDigest } from './tvet-logbook-attest.helper';
+
+const TENANT = 'tenant-a';
+const ENTRY = 'entry-1';
+const LEARNER = 'learner-profile-1';
+const STUDENT = 'stu-1';
+const ORG = 'org-1';
+const ATTEST_INPUT = {
+  entry_version: 3,
+  intent_id: 'intent-logbook-attest-01',
+  signature: 'I confirm this entry is accurate',
+};
+
+const ENTRY_ROW = {
+  attachment_id: 'att-1',
+  entry_version: 3,
+  entry_date: new Date('2026-01-05T00:00:00.000Z'),
+  week_number: 1,
+  hours_worked: 6,
+  activities_description: 'Repaired the fuel pump',
+  skills_learned: 'Fuel system diagnostics',
+  supervisor_comments: null,
+  supervisor_signature_url: null,
+  industry_attachments: { students: { organization_id: ORG } },
+};
+
+function request(roles: string[]): Request {
+  return {
+    user: { tenant_id: TENANT, sub: LEARNER },
+    authorizedRoles: roles,
+    authorizedRoleRows: [],
+  } as unknown as Request;
+}
+
+type AttestPrisma = {
+  placement_log_attestations: { findFirst: jest.Mock; create: jest.Mock };
+  attachment_logbooks: { findFirst: jest.Mock };
+  industry_attachments: { findFirst: jest.Mock };
+  students: { findFirst: jest.Mock };
+  $transaction: jest.Mock;
+};
+
+describe('FR-007 learner attestation of an exact log entry version', () => {
+  let controller: TvetLogbookAttestController;
+  let audit: { logAwait: jest.Mock };
+  let prisma: AttestPrisma;
+
+  beforeEach(async () => {
+    audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
+    prisma = {
+      placement_log_attestations: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
+      attachment_logbooks: {
+        findFirst: jest.fn().mockResolvedValue(ENTRY_ROW),
+      },
+      industry_attachments: {
+        findFirst: jest.fn().mockResolvedValue({ student_id: STUDENT }),
+      },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({ id: STUDENT }),
+      },
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [TvetLogbookAttestController],
+      providers: [
+        TvetLogbookAttestService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: AuditService, useValue: audit },
+      ],
+    }).compile();
+    controller = module.get(TvetLogbookAttestController);
+  });
+
+  it('FR-007 records the learner attestation of the exact version with its digest, authority and audit in one transaction', async () => {
+    prisma.placement_log_attestations.create.mockResolvedValue({
+      id: 'att-row-1',
+    });
+
+    const res = await controller.attestEntry(
+      ENTRY,
+      ATTEST_INPUT,
+      request(['student']),
+    );
+
+    expect(res).toEqual({ id: 'att-row-1' });
+    expect(prisma.placement_log_attestations.create).toHaveBeenCalledWith({
+      data: {
+        tenant_id: TENANT,
+        organization_id: ORG,
+        logbook_id: ENTRY,
+        entry_version: 3,
+        content_digest: logbookEntryDigest(ENTRY_ROW),
+        signer_id: LEARNER,
+        kind: 'learner',
+        signer_authority_snapshot: {
+          roles: ['student'],
+          basis: 'learner_of_placement',
+        },
+        signature: ATTEST_INPUT.signature,
+        intent_id: ATTEST_INPUT.intent_id,
+      },
+    });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(audit.logAwait).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: TENANT, userId: LEARNER }),
+      expect.objectContaining({ tx: prisma }),
+    );
+  });
+
+  it('FR-007 refuses a stale entry version with PLACEMENT.ENTRY_VERSION.STALE and writes nothing', async () => {
+    await expect(
+      controller.attestEntry(
+        ENTRY,
+        { ...ATTEST_INPUT, entry_version: 2 },
+        request(['student']),
+      ),
+    ).rejects.toMatchObject({
+      code: 'PLACEMENT.ENTRY_VERSION.STALE',
+      details: { currentVersion: 3 },
+    });
+
+    expect(prisma.placement_log_attestations.create).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(audit.logAwait).not.toHaveBeenCalled();
+  });
+
+  it('FR-007 refuses a staff caller attesting as the learner with 403 and writes nothing', async () => {
+    await expect(
+      controller.attestEntry(ENTRY, ATTEST_INPUT, request(['teacher'])),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    expect(prisma.placement_log_attestations.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-007 refuses a learner who does not own the entry attachment and returns no stored attestation', async () => {
+    prisma.students.findFirst.mockResolvedValue(null);
+    prisma.placement_log_attestations.findFirst.mockResolvedValue({
+      id: 'other-learner-attestation',
+    });
+
+    await expect(
+      controller.attestEntry(ENTRY, ATTEST_INPUT, request(['student'])),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    expect(prisma.placement_log_attestations.findFirst).not.toHaveBeenCalled();
+    expect(prisma.placement_log_attestations.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-007 returns the stored attestation for a retried intent without a second write', async () => {
+    prisma.placement_log_attestations.findFirst.mockResolvedValueOnce({
+      id: 'att-row-1',
+      intent_id: ATTEST_INPUT.intent_id,
+    });
+
+    const res = await controller.attestEntry(
+      ENTRY,
+      ATTEST_INPUT,
+      request(['student']),
+    );
+
+    expect(res).toEqual({ id: 'att-row-1', intent_id: ATTEST_INPUT.intent_id });
+    expect(prisma.placement_log_attestations.create).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('FR-007 refuses an entry outside the tenant with 404', async () => {
+    prisma.attachment_logbooks.findFirst.mockResolvedValue(null);
+
+    await expect(
+      controller.attestEntry(ENTRY, ATTEST_INPUT, request(['student'])),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    expect(prisma.attachment_logbooks.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: ENTRY, tenant_id: TENANT }),
+      }),
+    );
+    expect(prisma.placement_log_attestations.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-007 digest binds the exact entry content: an edit changes the digest', () => {
+    const edited = { ...ENTRY_ROW, supervisor_comments: 'Corrected hours' };
+
+    expect(logbookEntryDigest(ENTRY_ROW)).toMatch(/^[0-9a-f]{64}$/);
+    expect(logbookEntryDigest(edited)).not.toEqual(
+      logbookEntryDigest(ENTRY_ROW),
+    );
+    expect(logbookEntryDigest({ ...ENTRY_ROW })).toEqual(
+      logbookEntryDigest(ENTRY_ROW),
+    );
+  });
+});

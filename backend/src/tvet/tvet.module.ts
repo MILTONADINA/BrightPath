@@ -7,6 +7,8 @@ import { TvetPlacementEvidenceController } from './tvet-placement-evidence.contr
 import { TvetPlacementEvidenceService } from './tvet-placement-evidence.service';
 import { TvetPlacementConflictController } from './tvet-placement-conflict.controller';
 import { TvetPlacementConflictService } from './tvet-placement-conflict.service';
+import { TvetLogbookAttestController } from './tvet-logbook-attest.controller';
+import { TvetLogbookAttestService } from './tvet-logbook-attest.service';
 import { TvetLogbookController } from './tvet-logbook.controller';
 import { TvetLogbookEntriesController } from './tvet-logbook-entries.controller';
 import { TvetIndustryController } from './tvet-industry.controller';
@@ -38,6 +40,7 @@ import { TvetStatsController } from './tvet-stats.controller';
     TvetAttachmentTransitionsController,
     TvetPlacementEvidenceController,
     TvetPlacementConflictController,
+    TvetLogbookAttestController,
     TvetLogbookController,
     TvetLogbookEntriesController,
     TvetIndustryController,
@@ -54,6 +57,7 @@ import { TvetStatsController } from './tvet-stats.controller';
     TvetAttachmentsService,
     TvetPlacementEvidenceService,
     TvetPlacementConflictService,
+    TvetLogbookAttestService,
     TvetIndustryFacade,
     TvetIndustryService,
     TvetTradesService,

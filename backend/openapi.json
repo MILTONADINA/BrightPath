@@ -49418,6 +49418,55 @@
         ]
       }
     },
+    "/api/v1/tvet/logbook/{id}/attest": {
+      "post": {
+        "operationId": "TvetLogbookAttestController_attestEntry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttestLogbookEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Attest one exact log entry version as the placement learner (idempotent by intent_id; stale versions refused)",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
     "/api/v1/tvet/attachments/{attachmentId}/logbook": {
       "post": {
         "operationId": "TvetLogbookController_addLogbookEntry",
@@ -110676,6 +110725,34 @@
           "intent_id",
           "actor_id",
           "reason"
+        ]
+      },
+      "AttestLogbookEntryDto": {
+        "type": "object",
+        "properties": {
+          "entry_version": {
+            "type": "number",
+            "description": "The entry version the attester read; a stale value is refused with PLACEMENT.ENTRY_VERSION.STALE",
+            "minimum": 1,
+            "example": 1
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent identity; a retry with the same value returns the stored attestation",
+            "maxLength": 128,
+            "example": "intent-logbook-attest-01"
+          },
+          "signature": {
+            "type": "string",
+            "description": "Attestation component: the attester statement, recorded verbatim with the server digest",
+            "maxLength": 256,
+            "example": "I confirm this entry is accurate"
+          }
+        },
+        "required": [
+          "entry_version",
+          "intent_id",
+          "signature"
         ]
       },
       "CreateLogbookEntryDto": {

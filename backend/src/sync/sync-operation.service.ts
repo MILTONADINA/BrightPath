@@ -16,6 +16,7 @@ import {
   assertSyncOperationJourneyAdmitted,
 } from './sync-operation-journey';
 import { conflictContractFor } from './sync-operation-conflict-contract';
+import { versionedOperationConflict } from './sync-operation-conflict-result';
 import { OfflineJourneyDescriptor } from '../offline/offline-journey-descriptor';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { assertOperationBaseCurrent } from './sync-operation-base.helper';
@@ -173,12 +174,17 @@ export class SyncOperationService {
     }
     // FR-020: the operation's base_version is the only base the server honours;
     // a payload-supplied _base_updated_at never drives the timestamp rule.
-    return this.upsertService.upsert(
-      descriptor.table,
-      { ...payload, id: dto.record_id, _base_updated_at: dto.base_version },
-      userId,
-      tenantId,
-      roles,
-    );
+    try {
+      return await this.upsertService.upsert(
+        descriptor.table,
+        { ...payload, id: dto.record_id, _base_updated_at: dto.base_version },
+        userId,
+        tenantId,
+        roles,
+      );
+    } catch (err) {
+      // FR-021: a conflict keeps both versions in one versioned result.
+      throw versionedOperationConflict(dto, payload, err);
+    }
   }
 }

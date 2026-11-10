@@ -13,7 +13,7 @@ after(closeAllDbs);
 
 const MIGRATIONS = async () => [
   await migrationFile(/^20261110121000_academic_version_boundaries\.sql$/),
-  await migrationFile(/^20261110084134_academic_cohort_drafts\.sql$/),
+  await migrationFile(/^20261110130100_academic_cohort_drafts\.sql$/),
 ];
 const COHORT_KEY = 'c1000000-0000-4000-8000-000000000001';
 const OTHER_KEY = 'c1000000-0000-4000-8000-000000000002';

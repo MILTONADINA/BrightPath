@@ -42,14 +42,28 @@ export class FeePolicyInvoiceIssueService {
         'Set exactly one target: student_id or class_section_id',
       );
     }
-    return this.prisma.$transaction(
-      (tx) =>
-        this.issueInTransaction(tx, userId, versionId, dto, scope, tenantId),
-      {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-        timeout: 20_000,
-      },
-    );
+    try {
+      return await this.prisma.$transaction(
+        (tx) =>
+          this.issueInTransaction(tx, userId, versionId, dto, scope, tenantId),
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+          timeout: 20_000,
+        },
+      );
+    } catch (error) {
+      // Two overlapping issues for one target: the loser aborts (P2034) or
+      // hits a unique clash (P2002). The retry sees the winner's invoices.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        (error.code === 'P2002' || error.code === 'P2034')
+      ) {
+        throw new ConflictException(
+          'These invoices are already being issued; retry with the same idempotency key',
+        );
+      }
+      throw error;
+    }
   }
 
   private async issueInTransaction(

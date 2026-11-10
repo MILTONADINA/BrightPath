@@ -1,4 +1,5 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { createFakeDb } from './fee-invoice-fake-db.spec-helper';
@@ -326,5 +327,23 @@ describe('issuing invoices from a published fee policy version (INV-MONEY-019)',
       { student_id: S_B1, reason: 'outside_version_school' },
     ]);
     expect(db.tables.invoices).toHaveLength(0);
+  });
+
+  it('maps a serialization abort or unique clash on a concurrent issue to a conflict, not a 500', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    for (const code of ['P2034', 'P2002']) {
+      db.client.$transaction = () =>
+        Promise.reject(
+          new Prisma.PrismaClientKnownRequestError('concurrent write', {
+            code,
+            clientVersion: 'test',
+          }),
+        );
+
+      await expect(
+        service.issue(USER, V_PUBLISHED, { student_id: S_A1 }, schoolA, TENANT),
+      ).rejects.toBeInstanceOf(ConflictException);
+    }
   });
 });

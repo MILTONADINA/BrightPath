@@ -11,6 +11,8 @@ export const COUNSELING_CAPABILITY = {
   CASE_READ: 'counseling.case.read',
   NOTE_READ: 'counseling.note.read',
   NOTE_WRITE: 'counseling.note.write',
+  POLICY_DRAFT: 'counseling.policy.draft',
+  POLICY_PUBLISH: 'counseling.policy.publish',
 } as const;
 
 /**

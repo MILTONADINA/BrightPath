@@ -1690,9 +1690,32 @@ model counseling_policy_versions {
   lawful_bases                String[]
   separation_of_duty_required Boolean
   published_by                String   @db.Uuid
+  source_draft_id             String?  @db.Uuid
+  approved_by_ref             String?  @db.VarChar(120)
+  publish_intent_id           String?  @db.Uuid
+  publish_digest              String?  @db.VarChar(64)
   created_at                  DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, version], map: "counseling_policy_versions_version_key")
+  @@unique([tenant_id, source_draft_id], map: "counseling_policy_versions_draft_key")
+  @@unique([tenant_id, publish_intent_id], map: "counseling_policy_versions_publish_intent_key")
+  @@schema("public")
+}
+
+/// BPA-COUNSELING: immutable staff draft of counseling policy values; published at most once.
+model counseling_policy_drafts {
+  id                          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String   @db.Uuid
+  organization_id             String   @db.Uuid
+  lawful_bases                String[]
+  separation_of_duty_required Boolean
+  drafted_by                  String   @db.Uuid
+  intent_id                   String   @db.Uuid
+  request_digest              String   @db.VarChar(64)
+  created_at                  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "counseling_policy_drafts_scope_key")
+  @@unique([tenant_id, intent_id], map: "counseling_policy_drafts_intent_key")
   @@schema("public")
 }
 

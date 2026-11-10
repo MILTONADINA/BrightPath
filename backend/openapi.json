@@ -33547,6 +33547,94 @@
         ]
       }
     },
+    "/api/v1/counseling/policy-drafts": {
+      "post": {
+        "operationId": "CounselingPolicyController_createDraft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePolicyDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft the counseling policy values (not in force)",
+        "tags": [
+          "Counseling"
+        ]
+      }
+    },
+    "/api/v1/counseling/policy-drafts/{draftId}/publish": {
+      "post": {
+        "operationId": "CounselingPolicyController_publishDraft",
+        "parameters": [
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishPolicyDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a draft as the next immutable policy version",
+        "tags": [
+          "Counseling"
+        ]
+      }
+    },
     "/api/v1/health/students/{studentId}/profile": {
       "get": {
         "description": "Clinic visits, immunization records, and medical record for one student.",
@@ -102788,6 +102876,59 @@
         },
         "required": [
           "authority_ref"
+        ]
+      },
+      "CreatePolicyDraftDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School the policy governs"
+          },
+          "lawful_bases": {
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "Lawful-basis codes the policy lists (no default)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "separation_of_duty_required": {
+            "type": "boolean",
+            "description": "Whether the disclosure requester and authorizer must be different people"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Request intent"
+          }
+        },
+        "required": [
+          "organization_id",
+          "lawful_bases",
+          "separation_of_duty_required",
+          "intent_id"
+        ]
+      },
+      "PublishPolicyDraftDto": {
+        "type": "object",
+        "properties": {
+          "approved_by_ref": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Reference to the competent authority decision approving the draft"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Publish intent"
+          }
+        },
+        "required": [
+          "approved_by_ref",
+          "intent_id"
         ]
       },
       "StudentGradeSubjectDto": {

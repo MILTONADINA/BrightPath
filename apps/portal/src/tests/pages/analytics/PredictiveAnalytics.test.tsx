@@ -75,8 +75,8 @@ vi.mock('@/components/ui/progress', () => ({
   Progress: ({ value }: any) => <div data-testid="progress" data-value={value} />,
 }));
 
-vi.mock('@/pages/analytics/AtRiskStudentsTab', () => ({
-  AtRiskStudentsTab: () => <div data-testid="at-risk-students-tab" />,
+vi.mock('@/pages/analytics/SupportCuesTab', () => ({
+  SupportCuesTab: () => <div data-testid="support-cues-tab" />,
 }));
 
 vi.mock('date-fns', async (importOriginal) => {
@@ -126,7 +126,7 @@ describe('PredictiveAnalytics', () => {
     render(<PredictiveAnalytics />, { wrapper: Wrapper });
     expect(screen.getByText('Overview')).toBeTruthy();
     expect(screen.getByText('Alerts')).toBeTruthy();
-    expect(screen.getByText('At-Risk Students')).toBeTruthy();
+    expect(screen.getByText('Support Cues')).toBeTruthy();
   });
 
   it('renders recalculate button', () => {

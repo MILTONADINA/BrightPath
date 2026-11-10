@@ -117,3 +117,52 @@ Open items:
   not verified.
 - Guardian/learner consent for recognition publication stays denied (CONSENT_STALE)
   until P3 (LB-08), per CTO 09:45.
+
+Round 4 (CTO 10:20 capability correction; remaining rows FR-007, FR-009, FR-011, US-63.1, US-63.2):
+- FR-011 (capabilities): DONE for the feature-63 routes. The vocabulary is one new file,
+  backend/src/common/capabilities/lms-analytics-recognition.capabilities.ts (13 ids; award,
+  approve and author are separate). AnalyticsCapabilityGuard replaces RolesGuard and every
+  @Roles array on the 12 routes (indicators, contests, support cues, collection policy,
+  recognition definitions/awards/corrections/audience). Grants come from
+  AnalyticsCapabilityGrantSource; the bound default grants nothing, so each route refuses with
+  CAPABILITY.NOT_GRANTED until a grant source exists (OWNER-GRANT-001). Audience reads split
+  read (school leaf), read_assigned (needs a current class assignment) and read_own, each with its
+  own school scope so one grant never widens another. The cue and contest stores now decide
+  "reviewer for this school" by capability too (no user_roles lookup). Spec:
+  fr-011-capability-grants.spec.ts (10 tests) and fr-005-reviewer-capability.spec.ts (6 tests).
+- FR-007: DONE for the three named outputs. Portal now renders the students-at-risk route as
+  review cues: ReviewCuesCard (was StudentAtRiskCard), AttendanceAlertsCard, AcademicAnalytics,
+  AdvancedAnalyticsDashboard show "Suggested - needs review", reasons and limits, no score or
+  level. The "At-Risk Students" tab of PredictiveAnalytics is replaced by SupportCuesTab
+  ("Support cues - need your review", Confirm / Dismiss / Need more info, banner, online-only,
+  denied state), backed by GET /analytics/support-cues/review-queue and POST .../review.
+  Nothing in the backend creates risk_alerts any more (only updateMany on legacy rows);
+  migration 20261110093120 copies legacy rows to SUGGESTED cues.
+  Open: GET /analytics/risk/alerts still lists legacy rows with `severity`, and the portal
+  alerts tab shows it; see open question 3.
+- FR-009: DONE. fr-009-publication-endpoint.spec.ts runs POST /recognition/awards through the real
+  controller, service and Prisma store: CONSENT_STALE (409), DEFINITION_NOT_APPROVED (422),
+  self-approval, missing definition, five ranking kinds (RANKING_FORBIDDEN) and the legacy
+  is_public body flag (400) all write no award.
+- US-63.1: DONE. Gap fixed: no route parameter existed through which a quality field could be
+  requested, so "refused and counted as a denied field" was unprovable. The indicator route takes
+  an optional `fields` list; assertIndicatorQuery refuses non-allowlisted fields (422
+  ANALYTICS.FIELD.DENIED) before any read and counts them (analytics_field_denied, surface
+  participation.indicators.request). openapi.json and the Dart analytics_api regenerated
+  (check-openapi-freshness: PASS). Spec: us-63-1-quality-field-request.spec.ts.
+- US-63.2: DONE for the backend cue flow and the portal review tab. See open questions 1, 2.
+- US-63.3: no code change this round. Approved/accessible/correctable recognition is covered by
+  us-63-3-recognition-acceptance.spec.ts plus FR-009/FR-010 above. Learner-facing recognition
+  (alt-text tile) is P3 (LB-08) and stays out; StudentRankingCard is grade ranking, outside the
+  recognition leaderboard rule (CTO 10:12 ruling for FR-002).
+
+Open questions (round 4):
+1. The review queue rows ({cueId, state, reasonCodes, sources, missingSources, limits}) carry no
+   learner id, so the portal tab cannot say whom a cue is about. Spec line 143 lists the same row
+   shape. Add studentId to the row?
+2. The spec lists the review body as { intent_id, outcome, note }; the DTO takes only outcome
+   (the 409 state check makes a replay harmless). Add intent_id and note?
+3. Should GET /analytics/risk/alerts (legacy rows with severity) be relabelled as cues or removed
+   under migration step 4/5? Not a named FR-007 output, so it was left.
+4. "Approved cue policy" (US-63.2 given) has no model other than the collection policy; cue
+   generation runs from a stored value, which exists only under an ACTIVE collection policy.

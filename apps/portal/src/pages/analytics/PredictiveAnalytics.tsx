@@ -20,7 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AtRiskStudentsTab } from "./AtRiskStudentsTab";
+import { SupportCuesTab } from "./SupportCuesTab";
 import { Progress } from "@/components/ui/progress";
 import {
   useStudentRiskScores,
@@ -154,7 +154,7 @@ export default function PredictiveAnalytics() {
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="students">At-Risk Students</TabsTrigger>
+          <TabsTrigger value="students">Support Cues</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
@@ -288,9 +288,9 @@ export default function PredictiveAnalytics() {
           </Card>
         </TabsContent>
 
-        {/* At-Risk Students Tab */}
+        {/* Support Cues Tab */}
         <TabsContent value="students">
-          <AtRiskStudentsTab riskScores={riskScores} />
+          <SupportCuesTab />
         </TabsContent>
       </Tabs>
     </Box>

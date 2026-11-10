@@ -59,6 +59,21 @@ export function canTransition(
   return LIFECYCLE_TRANSITIONS[family][from]?.includes(to) ?? false;
 }
 
+/**
+ * Returns `state` only when the family's own lifecycle declares it. A write
+ * that names a state from another family's lifecycle (or an undeclared one)
+ * fails loudly instead of persisting an unknown state.
+ */
+export function lifecycleStateFor(
+  family: ContributionFamily,
+  state: string,
+): string {
+  if (!LIFECYCLE_STATES[family].includes(state)) {
+    throw new Error(`undeclared lifecycle state for ${family}: ${state}`);
+  }
+  return state;
+}
+
 export interface LifecycleProjection {
   state: 'OFFERED';
   settled: false;
@@ -103,6 +118,8 @@ export const INSTANT_FIELDS = [
   'allocation_at',
   'service_completed_at',
 ] as const;
+
+export type InstantField = (typeof INSTANT_FIELDS)[number];
 
 /**
  * Projects the five authoritative instants separately. A missing instant is

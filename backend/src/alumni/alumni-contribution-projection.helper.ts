@@ -1,7 +1,9 @@
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
+  INSTANT_FIELDS,
   projectInstants,
+  type InstantField,
   type InstantRow,
 } from '../common/graph-alumni-contribution-model-rules-helper';
 import { assertAlumniInScope } from './alumni-organization-scope.helper';
@@ -18,21 +20,18 @@ import type { ContributionIndexQueryDto } from './dto/alumni-contribution-index.
  * when it was evidenced (US-44.1).
  */
 
-/** Instant kinds written by the offer, finance-link and acceptance operations. */
-type InstantField =
-  | 'offer_at'
-  | 'receipt_at'
-  | 'acceptance_at'
-  | 'allocation_at'
-  | 'service_completed_at';
-
-const KIND_TO_FIELD: Record<string, InstantField> = {
-  offer: 'offer_at',
-  receipt: 'receipt_at',
-  acceptance: 'acceptance_at',
-  allocation: 'allocation_at',
-  service_completed: 'service_completed_at',
+/** Instant kind written by the offer, finance-link and acceptance operations. */
+const FIELD_TO_KIND: Record<InstantField, string> = {
+  offer_at: 'offer',
+  receipt_at: 'receipt',
+  acceptance_at: 'acceptance',
+  allocation_at: 'allocation',
+  service_completed_at: 'service_completed',
 };
+
+const KIND_TO_FIELD: Record<string, InstantField> = Object.fromEntries(
+  INSTANT_FIELDS.map((field) => [FIELD_TO_KIND[field], field]),
+);
 
 export interface ContributionIndexDeps {
   prisma: PrismaService;

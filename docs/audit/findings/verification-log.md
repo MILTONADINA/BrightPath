@@ -2789,3 +2789,16 @@ Complete trusted inventory, Flutter-loader compatibility, startup write boundary
 private per-role mutations/report mapping and final native receipts remain OPEN.
 No CLOSED finding, full expensive verification, commit, push, deploy, zero or
 repeat. The full shipping scope and active goal remain unchanged.
+
+## 2026-11-09 — INV-CONC-005 portal source floor contracted by reviewed deletions
+
+The full `ci-local-gates.sh` run on dev 8f7024edd, and again on a2ba60af3, failed gate [45a]. The portal had 2881 production sources against a floor of 2901, and 82 relevant calls against 86. Both floors were set at fa097efd1 (2026-09-21). The required PR checks do not run this gate, so the shrink went unseen when it landed.
+
+`node scripts/check-browser-supabase-resolved-errors.mjs --update --reviewed-deletions fa097efd1` lists 42 portal production sources that fa097efd1 holds and HEAD does not (marketing: 0). They are the deliberately removed:
+- generic offline mutation queue, replay and service worker (36b8838f3, LB-18, 2026-11-07, CLAUDE.md rule 6: never queue arbitrary HTTP mutations);
+- client telemetry and monitoring providers;
+- dead analytics and PWA components.
+
+The 4 calls that left are offline-preload `getUser`, offline-replay `getSession` and two offline-replay `refreshSession`. All were inside the removed replay queue. The same scan holds 0 unchecked sites, 0 added sites, 0 unknown spellings and the exact inventory digest.
+
+The new floors are portal 2881 files and 82 calls. Marketing rises from 22 to 24 files. A shrinking inventory does not certify replacement product behaviour or browser-session conformance.

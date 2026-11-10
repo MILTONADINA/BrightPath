@@ -4942,12 +4942,22 @@ floor did not shrink, every relevant call is observed, no unknown SDK method
 spelling exists, and the current SDK method inventory matches its recomputed
 content digest. Directly lowering the stored call count is not conformance.
 
+A production source-file floor MAY contract only through
+`--update --reviewed-deletions REV`. REV is a reviewed ancestor of HEAD, both
+surface trees match HEAD exactly, and the detector itself lists the production
+sources REV holds and HEAD does not. The contraction must be fully explained by
+that list, and the same live scan must hold zero unchecked, added or unknown
+sites with the exact method inventory digest. The revision, the deleting commits
+and the reason are recorded in `docs/audit/findings/verification-log.md`.
+Directly editing a stored source floor is not conformance.
+
 **Falsified by:** discarding the
 result of `refreshSession()`; attaching only a promise rejection handler to
 `functions.invoke()`; or destructuring Auth data without its error and returning
 before correctness-relevant work is recorded; or lowering the detector's call
 floor after deleting source, while unchecked/unknown sites remain, or against a
-stale method-inventory digest.
+stale method-inventory digest; or contracting a source-file floor by more than
+the files a reviewed ancestor revision holds and HEAD lost.
 
 **Why:** R122 found a revoked
 refresh token reported as refreshed, failed analytics delivery with an

@@ -6512,6 +6512,28 @@ model user_sessions {
   @@schema("public")
 }
 
+/// Feature 42 FR-009: purpose-bound elevation (migration *_42_session_elevations.sql).
+/// One active row per (tenant_id, user_id, session_id, purpose) via a partial unique index.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model session_elevations {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  user_id            String    @db.Uuid
+  session_id         String
+  session_generation Int
+  purpose            String
+  factor_id          String
+  factor_version     Int
+  method             String
+  granted_at         DateTime  @db.Timestamptz(6)
+  expires_at         DateTime  @db.Timestamptz(6)
+  revoked_at         DateTime? @db.Timestamptz(6)
+  created_at         DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@index([tenant_id, user_id], map: "idx_session_elevations_principal_active")
+  @@schema("public")
+}
+
 model session_reauth_proofs {
   tenant_id        String   @db.Uuid
   user_id          String   @db.Uuid

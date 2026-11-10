@@ -12,13 +12,15 @@ jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
  */
 function makeTx() {
   const staffCreate = jest.fn().mockResolvedValue({ id: 'staff-1' });
+  const seatCommit = jest.fn().mockResolvedValue({ count: 1 });
   const tx = {
     profiles: { upsert: jest.fn().mockResolvedValue({}) },
     public_users: { upsert: jest.fn().mockResolvedValue({}) },
     staff: { create: staffCreate },
     user_roles: { create: jest.fn().mockResolvedValue({}) },
+    quota_reservations: { updateMany: seatCommit },
   };
-  return { tx, staffCreate };
+  return { tx, staffCreate, seatCommit };
 }
 
 function makeParams(
@@ -43,6 +45,7 @@ function makeParams(
     organizationId: 'org-1',
     userId: 'user-1',
     staffNumber: 'ST-0001',
+    seatHoldId: 'hold-1',
   };
 }
 
@@ -64,5 +67,18 @@ describe('createStaffDatabaseRows date_of_birth (INV-TRUTH-040)', () => {
     expect(staffCreate.mock.calls[0][0].data.date_of_birth).toEqual(
       new Date('1985-03-14'),
     );
+  });
+});
+
+describe('createStaffDatabaseRows seat commit (feature-36 FR-002)', () => {
+  it('commits the held unit to the created staff row in the same transaction', async () => {
+    const { tx, seatCommit } = makeTx();
+
+    await createStaffDatabaseRows(makeParams(tx, undefined));
+
+    expect(seatCommit).toHaveBeenCalledWith({
+      where: { id: 'hold-1', tenant_id: 'tenant-1', state: 'HELD' },
+      data: { state: 'COMMITTED', outcome_ref: 'staff-1' },
+    });
   });
 });

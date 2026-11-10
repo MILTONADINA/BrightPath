@@ -3,6 +3,7 @@ import { AuditService } from '../audit/audit.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { assertTenantSeatAvailable } from '../entitlements/tenant-seat-quota.helper';
 import { QuotaCounterKey } from '../entitlements/quota-counter-key';
+import { commitStaffSeatHold } from './staff-seat-hold.helper';
 
 interface CreateStaffDatabaseRowsParams {
   tx: Prisma.TransactionClient;
@@ -13,6 +14,8 @@ interface CreateStaffDatabaseRowsParams {
   organizationId: string;
   userId: string;
   staffNumber: string;
+  /** The seat unit held before the invite (feature-36 FR-002). */
+  seatHoldId: string;
 }
 
 /**
@@ -29,8 +32,14 @@ export async function createStaffDatabaseRows({
   organizationId,
   userId,
   staffNumber,
+  seatHoldId,
 }: CreateStaffDatabaseRowsParams) {
-  await assertTenantSeatAvailable(tx, tenantId, QuotaCounterKey.MAX_STAFF);
+  await assertTenantSeatAvailable(
+    tx,
+    tenantId,
+    QuotaCounterKey.MAX_STAFF,
+    seatHoldId,
+  );
   await tx.profiles.upsert({
     where: { id: userId },
     create: {
@@ -112,6 +121,7 @@ export async function createStaffDatabaseRows({
       role: createStaffDto.role,
     },
   });
+  await commitStaffSeatHold(tx, tenantId, seatHoldId, staff.id);
 
   auditService.log({
     tenantId,

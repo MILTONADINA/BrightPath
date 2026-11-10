@@ -7,9 +7,19 @@ import {
 import { Prisma } from '@prisma/client';
 import { StaffCoreService } from './staff-core.service';
 import { BackendProvisioningPending } from '../common/provisioning-saga.helper';
+import {
+  holdStaffSeatUnit,
+  releaseStaffSeatHold,
+} from './staff-seat-hold.helper';
 
 jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
   assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
+}));
+
+jest.mock('./staff-seat-hold.helper', () => ({
+  holdStaffSeatUnit: jest.fn().mockResolvedValue('hold-1'),
+  commitStaffSeatHold: jest.fn().mockResolvedValue(undefined),
+  releaseStaffSeatHold: jest.fn().mockResolvedValue(undefined),
 }));
 
 describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask)', () => {
@@ -429,6 +439,75 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       }),
     );
     expect(inviteUserByEmail).toHaveBeenCalledTimes(1);
+  });
+
+  describe('feature-36 FR-002 staff seat unit hold', () => {
+    const holdMock = holdStaffSeatUnit as jest.Mock;
+    const releaseMock = releaseStaffSeatHold as jest.Mock;
+
+    beforeEach(() => {
+      holdMock.mockClear();
+      holdMock.mockResolvedValue('hold-1');
+      releaseMock.mockClear();
+      releaseMock.mockResolvedValue(undefined);
+    });
+
+    it('holds the unit for the saga before the external invitation is sent', async () => {
+      $transaction.mockImplementation(async (operation) =>
+        operation({
+          security_audit_events: (prisma as any).security_audit_events,
+          profiles: { upsert: jest.fn().mockResolvedValue({}) },
+          public_users: { upsert: jest.fn().mockResolvedValue({}) },
+          staff: { create: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+          user_roles: { create: jest.fn().mockResolvedValue({}) },
+        }),
+      );
+
+      await svc.create(dto, 'creator-1', 'tenant-1');
+
+      expect(holdMock).toHaveBeenCalledTimes(1);
+      expect(holdMock).toHaveBeenCalledWith(
+        prisma,
+        'tenant-1',
+        expect.stringMatching(/^[0-9a-f-]{36}$/),
+      );
+      expect(holdMock.mock.invocationCallOrder[0]).toBeLessThan(
+        inviteUserByEmail.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('sends no invitation when the seat hold refuses the admission', async () => {
+      const refusal = new ConflictException('Staff limit reached');
+      holdMock.mockRejectedValueOnce(refusal);
+
+      await expect(svc.create(dto, 'creator-1', 'tenant-1')).rejects.toBe(
+        refusal,
+      );
+      expect(inviteUserByEmail).not.toHaveBeenCalled();
+    });
+
+    it('releases the unit only after the auth rollback is confirmed', async () => {
+      $transaction.mockRejectedValue(new Error('db exploded'));
+
+      await expect(
+        svc.create(dto, 'creator-1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(InternalServerErrorException);
+      expect(deleteUser).toHaveBeenCalledWith('u1');
+      expect(releaseMock).toHaveBeenCalledWith(prisma, 'tenant-1', 'hold-1');
+    });
+
+    it('keeps the unit HELD while the auth rollback is unconfirmed', async () => {
+      $transaction.mockRejectedValue(new Error('db exploded'));
+      deleteUser.mockResolvedValue({
+        data: { user: null },
+        error: { message: 'delete denied' },
+      });
+
+      await expect(
+        svc.create(dto, 'creator-1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(BackendProvisioningPending);
+      expect(releaseMock).not.toHaveBeenCalled();
+    });
   });
 
   it('replays a completed provisioning receipt without inviting twice', async () => {

@@ -16,6 +16,10 @@ import { generateStaffNumber } from './staff-number.util';
 import { rollbackProvisionedAuthUser } from '../common/auth-user-rollback.helper';
 import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
 import { createStaffDatabaseRows } from './staff-core-create.helper';
+import {
+  holdStaffSeatUnit,
+  releaseStaffSeatHold,
+} from './staff-seat-hold.helper';
 import { resolveStaffProvisioningContext } from './staff-provisioning-context.helper';
 import {
   BackendProvisioningPending,
@@ -84,6 +88,8 @@ export class StaffCoreService {
       throw new ConflictException('Completed staff provisioning is incomplete');
     }
     const saga = begun.saga;
+    // feature-36 FR-002: fence the seat before any external invite is sent.
+    const seatHoldId = await holdStaffSeatUnit(this.prisma, tenantId, saga.id);
     const identity = await inviteProvisionedIdentity(
       this.prisma,
       this.supabase,
@@ -117,6 +123,7 @@ export class StaffCoreService {
           organizationId: context.organizationId,
           userId,
           staffNumber,
+          seatHoldId,
         });
         const completion = await completeBackendProvisioningSaga(
           tx,
@@ -139,6 +146,9 @@ export class StaffCoreService {
           'Failed to create staff records and auth rollback could not be confirmed',
         );
       }
+      // The rollback is confirmed, so the invite did not take effect: release
+      // the unit. A pending or unconfirmed rollback threw above and keeps it.
+      await releaseStaffSeatHold(this.prisma, tenantId, seatHoldId);
       // A deliberately-thrown HttpException (e.g. NotFound 'Tenant has no
       // organization defined', or a validation 400) already carries the correct
       // client status — re-throw it as-is. Wrapping it in a 500 would mask the

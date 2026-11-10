@@ -8,8 +8,7 @@ import type { SeatQuotaKey } from './quota-counter-key';
  * response or an unknown provider state is not one of them: an ambiguous
  * effect keeps its unit until one of these is proven (feature-36 FR-002).
  */
-export const SEAT_RELEASE_PROOFS = ['ROLLED_BACK', 'NOT_EFFECTED'] as const;
-export type SeatReleaseProof = (typeof SEAT_RELEASE_PROOFS)[number];
+const SEAT_RELEASE_PROOFS = ['ROLLED_BACK', 'NOT_EFFECTED'] as const;
 
 /**
  * Hold one seat unit for an intent in the caller's transaction. The caller has
@@ -96,13 +95,22 @@ export async function releaseSeatUnit(
   }
 }
 
-/** Units still held for a seat counter; these count against the cap. */
+/**
+ * Units still held for a seat counter; these count against the cap. A caller
+ * admitting its own unit passes that reservation id so it is not counted twice.
+ */
 export async function countHeldSeatUnits(
   tx: Prisma.TransactionClient,
   tenantId: string,
   key: SeatQuotaKey,
+  excludeReservationId?: string,
 ): Promise<number> {
   return tx.quota_reservations.count({
-    where: { tenant_id: tenantId, counter_key: key, state: 'HELD' },
+    where: {
+      tenant_id: tenantId,
+      counter_key: key,
+      state: 'HELD',
+      ...(excludeReservationId ? { id: { not: excludeReservationId } } : {}),
+    },
   });
 }

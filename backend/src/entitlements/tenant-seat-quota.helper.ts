@@ -18,6 +18,7 @@ export async function assertTenantSeatAvailable(
   tx: Prisma.TransactionClient,
   tenantId: string,
   key: SeatQuotaKey,
+  ownReservationId?: string,
 ): Promise<void> {
   const limits = await tx.$queryRaw<TenantSeatLimits[]>(Prisma.sql`
     SELECT max_students, max_staff
@@ -34,6 +35,7 @@ export async function assertTenantSeatAvailable(
   const limit = students ? tenant.max_students : tenant.max_staff;
   if (limit === null) return;
   // HELD reservations (feature-36 FR-002) keep an ambiguous effect's unit.
+  // The caller's own hold is excluded: it is the unit being admitted.
   const current =
     (students
       ? await tx.students.count({
@@ -41,7 +43,7 @@ export async function assertTenantSeatAvailable(
         })
       : await tx.staff.count({
           where: { tenant_id: tenantId, deleted_at: null },
-        })) + (await countHeldSeatUnits(tx, tenantId, key));
+        })) + (await countHeldSeatUnits(tx, tenantId, key, ownReservationId));
   if (current < limit) return;
 
   throw new DomainException(

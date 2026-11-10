@@ -12,6 +12,11 @@ import { ConductProtectiveMeasureController } from './conduct-protective-measure
 import { ConductProtectiveMeasureService } from './conduct-protective-measure.service';
 import { PROTECTIVE_ACTIONS } from './conduct-protective-measure.policy';
 import { intakeRequestDigest } from './conduct-intake.helper';
+import {
+  SAFETY_CAPABILITY,
+  SAFETY_DENIED_MESSAGE,
+  SAFETY_SCHOOL_HIDDEN_MESSAGE,
+} from './conduct-safety-authority.helper';
 import { CreateProtectiveMeasureDto } from '../dto/conduct-protective-measure.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -227,6 +232,14 @@ describe('FR-002 emergency protective measure is not punishment (route level)', 
     await expect(
       controller.record(INCIDENT_ID, validDto(), requestFor('tenant-1', ACTOR)),
     ).rejects.toThrow(ForbiddenException);
+    await expect(
+      controller.record(INCIDENT_ID, validDto(), requestFor('tenant-1', ACTOR)),
+    ).rejects.toThrow(SAFETY_DENIED_MESSAGE);
+    expect(prisma.conduct_safety_assignments.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ capability: SAFETY_CAPABILITY }),
+      }),
+    );
     expect(prisma.conduct_protective_measures.create).not.toHaveBeenCalled();
     expect(prisma.audit_logs.create).not.toHaveBeenCalled();
   });
@@ -238,6 +251,9 @@ describe('FR-002 emergency protective measure is not punishment (route level)', 
     await expect(
       controller.record(INCIDENT_ID, validDto(), requestFor('tenant-1', ACTOR)),
     ).rejects.toThrow(NotFoundException);
+    await expect(
+      controller.record(INCIDENT_ID, validDto(), requestFor('tenant-1', ACTOR)),
+    ).rejects.toThrow(SAFETY_SCHOOL_HIDDEN_MESSAGE);
     expect(prisma.conduct_protective_measures.create).not.toHaveBeenCalled();
   });
 

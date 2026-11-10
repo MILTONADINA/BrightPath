@@ -13,6 +13,7 @@ import { WelfareRecordsController } from './welfare-records.controller';
 import { CounselingCaseNotesController } from './counseling-case-notes.controller';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { CounselingCapabilityGuard } from './counseling-capability.guard';
 import { AuditService } from '../audit/audit.service';
 
 describe('counseling profile guard (FR-009)', () => {
@@ -110,19 +111,20 @@ describe('counseling profile guard (FR-009)', () => {
   });
 
   it('FR-009: every counseling controller is guarded by the profile check before auth and roles', () => {
-    const controllers = [
+    const legacy = [
       CounselingController,
       CounselingQueriesController,
       CounselingActionsController,
       WelfareRecordsController,
-      CounselingCaseNotesController,
     ];
+    const controllers = [...legacy, CounselingCaseNotesController];
     for (const controller of controllers) {
       const guards = Reflect.getMetadata('__guards__', controller) as unknown[];
+      // FR-007: the legacy routes are gated by capability, not by a role list.
       expect(guards).toEqual([
         SupabaseGuard,
         CounselingProfileGuard,
-        RolesGuard,
+        legacy.includes(controller) ? CounselingCapabilityGuard : RolesGuard,
       ]);
       expect(Reflect.getMetadata(COUNSELING_OPERATION_KEY, controller)).toEqual(
         expect.any(String),

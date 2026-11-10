@@ -112,6 +112,7 @@ export class CounselingSessionsService {
     actorScope: ActorOrganizationScope | undefined,
     studentId: string,
     page: CounselingPageQueryDto = new CounselingPageQueryDto(),
+    counselorId?: string,
   ) {
     return counselingSessionPage(
       this.prisma,
@@ -119,6 +120,7 @@ export class CounselingSessionsService {
       {
         ...counselingSessionScopeWhere(tenantId, actorScope),
         student_id: studentId,
+        ...(counselorId ? { counselor_id: counselorId } : {}),
       },
       [{ session_date: 'desc' }, { session_time: 'desc' }, { id: 'desc' }],
       page,

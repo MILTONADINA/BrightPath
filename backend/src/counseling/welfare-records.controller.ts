@@ -24,26 +24,32 @@ import { CreateWelfareRecordDto } from './dto/create-welfare-record.dto';
 import { UpdateWelfareRecordDto } from './dto/update-welfare-record.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { CounselingDenialAuditFilter } from './counseling-denial-audit.filter';
-import { RolesGuard } from '../auth/roles.guard';
 import {
   CounselingOperation,
   CounselingProfileGuard,
 } from './counseling-profile.guard';
-import { Roles } from '../auth/roles.decorator';
+import {
+  CounselingCapabilityGuard,
+  RequiresCounselingCapability,
+} from './counseling-capability.guard';
+import { COUNSELING_CAPABILITY } from './counseling-capability.service';
+import { CounselingLegacyAccessService } from './counseling-legacy-access.service';
 import { AuditService } from '../audit/audit.service';
-import { COUNSELING_ROLES, auditWelfare } from './counseling.access';
+import { auditWelfare } from './counseling.access';
+import { counselingActor } from './counseling-actor';
 import { WelfareRecordsQueryDto } from './dto/welfare-records-query.dto';
 
 @ApiTags('Counseling')
 @ApiBearerAuth('supabase-jwt')
 @Controller('counseling/welfare-records')
 @CounselingOperation('counseling.welfare-records')
-@UseGuards(SupabaseGuard, CounselingProfileGuard, RolesGuard)
+@UseGuards(SupabaseGuard, CounselingProfileGuard, CounselingCapabilityGuard)
 @UseFilters(CounselingDenialAuditFilter)
 export class WelfareRecordsController {
   constructor(
     private readonly service: WelfareRecordsService,
     private readonly auditService: AuditService,
+    private readonly access: CounselingLegacyAccessService,
   ) {}
 
   private tenantOrThrow(req: RoleScopedRequest): string {
@@ -53,7 +59,7 @@ export class WelfareRecordsController {
   }
 
   @Get()
-  @Roles(...COUNSELING_ROLES)
+  @RequiresCounselingCapability(COUNSELING_CAPABILITY.WELFARE_READ)
   @ApiOperation({ summary: 'List welfare cases for authorized schools' })
   findAll(
     @Req() req: RoleScopedRequest,
@@ -65,7 +71,7 @@ export class WelfareRecordsController {
   }
 
   @Post()
-  @Roles(...COUNSELING_ROLES)
+  @RequiresCounselingCapability(COUNSELING_CAPABILITY.WELFARE_WRITE)
   @ApiOperation({ summary: 'Report a welfare concern' })
   create(@Body() dto: CreateWelfareRecordDto, @Req() req: RoleScopedRequest) {
     const tenantId = this.tenantOrThrow(req);
@@ -74,7 +80,7 @@ export class WelfareRecordsController {
   }
 
   @Patch(':id')
-  @Roles(...COUNSELING_ROLES)
+  @RequiresCounselingCapability(COUNSELING_CAPABILITY.WELFARE_WRITE)
   @ApiOperation({ summary: 'Update a welfare case status' })
   @ApiParam({ name: 'id', description: 'Welfare record UUID' })
   updateStatus(
@@ -83,7 +89,12 @@ export class WelfareRecordsController {
     @Req() req: RoleScopedRequest,
   ) {
     const tenantId = this.tenantOrThrow(req);
-    auditWelfare(this.auditService, req, 'UPDATE', 'status', id);
-    return this.service.updateStatus(tenantId, id, dto);
+    counselingActor(req);
+    return this.access
+      .requireWelfareInScope(tenantId, req.organizationScope, id)
+      .then(() => {
+        auditWelfare(this.auditService, req, 'UPDATE', 'status', id);
+        return this.service.updateStatus(tenantId, id, dto);
+      });
   }
 }

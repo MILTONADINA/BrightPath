@@ -22,14 +22,19 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { CounselingSessionsService } from './counseling-sessions.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { CounselingDenialAuditFilter } from './counseling-denial-audit.filter';
-import { RolesGuard } from '../auth/roles.guard';
 import {
   CounselingOperation,
   CounselingProfileGuard,
 } from './counseling-profile.guard';
-import { Roles } from '../auth/roles.decorator';
+import {
+  CounselingCapabilityGuard,
+  RequiresCounselingCapability,
+} from './counseling-capability.guard';
+import { COUNSELING_CAPABILITY } from './counseling-capability.service';
+import { CounselingLegacyAccessService } from './counseling-legacy-access.service';
 import { AuditService } from '../audit/audit.service';
-import { COUNSELING_ROLES, auditCounseling } from './counseling.access';
+import { auditCounseling } from './counseling.access';
+import { counselingActor } from './counseling-actor';
 import { CounselingPageQueryDto } from './dto/counseling-page-query.dto';
 import { requireActorId } from '../common/require-actor-id';
 
@@ -40,12 +45,13 @@ import { requireActorId } from '../common/require-actor-id';
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('counseling')
 @CounselingOperation('counseling.queries')
-@UseGuards(SupabaseGuard, CounselingProfileGuard, RolesGuard)
+@UseGuards(SupabaseGuard, CounselingProfileGuard, CounselingCapabilityGuard)
 @UseFilters(CounselingDenialAuditFilter)
 export class CounselingQueriesController {
   constructor(
     private readonly service: CounselingSessionsService,
     private readonly auditService: AuditService,
+    private readonly access: CounselingLegacyAccessService,
   ) {}
 
   private tenantOrThrow(req: RoleScopedRequest): string {
@@ -55,22 +61,24 @@ export class CounselingQueriesController {
   }
 
   @Get('statistics')
-  @Roles(...COUNSELING_ROLES)
-  @ApiOperation({ summary: 'Aggregate counseling statistics' })
+  @RequiresCounselingCapability(COUNSELING_CAPABILITY.STATISTICS_READ)
+  @ApiOperation({ summary: 'Aggregate statistics over my own sessions' })
   @ApiQuery({ name: 'counselorId', required: false })
   statistics(
     @Req() req: RoleScopedRequest,
     @Query('counselorId') counselorId?: string,
   ) {
-    return this.service.getStatistics(
-      this.tenantOrThrow(req),
-      req.organizationScope,
-      counselorId,
-    );
+    const tenantId = this.tenantOrThrow(req);
+    const { actorId } = counselingActor(req);
+    return this.access
+      .ownCounselor(tenantId, actorId, counselorId)
+      .then((own) =>
+        this.service.getStatistics(tenantId, req.organizationScope, own),
+      );
   }
 
   @Get('students/:studentId/history')
-  @Roles(...COUNSELING_ROLES)
+  @RequiresCounselingCapability(COUNSELING_CAPABILITY.SESSION_READ)
   @ApiOperation({ summary: "A student's counseling history" })
   @ApiParam({ name: 'studentId', description: 'Student UUID' })
   history(
@@ -79,23 +87,27 @@ export class CounselingQueriesController {
     @Query() page: CounselingPageQueryDto = new CounselingPageQueryDto(),
   ) {
     const tenantId = this.tenantOrThrow(req);
-    auditCounseling(
-      this.auditService,
-      req,
-      'READ',
-      'student-history',
-      studentId,
-    );
-    return this.service.findByStudent(
-      tenantId,
-      req.organizationScope,
-      studentId,
-      page,
-    );
+    const { actorId } = counselingActor(req);
+    return this.access.ownCounselor(tenantId, actorId).then((counselorId) => {
+      auditCounseling(
+        this.auditService,
+        req,
+        'READ',
+        'student-history',
+        studentId,
+      );
+      return this.service.findByStudent(
+        tenantId,
+        req.organizationScope,
+        studentId,
+        page,
+        counselorId,
+      );
+    });
   }
 
   @Get('counselors/:counselorId/upcoming')
-  @Roles(...COUNSELING_ROLES)
+  @RequiresCounselingCapability(COUNSELING_CAPABILITY.SESSION_READ)
   @ApiOperation({ summary: 'Upcoming scheduled sessions for a counselor' })
   @ApiParam({ name: 'counselorId', description: 'Counselor (staff) UUID' })
   async upcoming(
@@ -104,6 +116,8 @@ export class CounselingQueriesController {
     @Query() page: CounselingPageQueryDto = new CounselingPageQueryDto(),
   ) {
     const tenantId = this.tenantOrThrow(req);
+    const { actorId } = counselingActor(req);
+    await this.access.ownCounselor(tenantId, actorId, counselorId);
     // A READ of confidential counseling PII has no mutation row as secondary
     // evidence. Await persistence before querying/returning the session details.
     await this.auditService.logAwait({

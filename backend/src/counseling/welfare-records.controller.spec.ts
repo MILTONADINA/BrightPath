@@ -5,7 +5,8 @@ import { WelfareRecordsController } from './welfare-records.controller';
 import { WelfareRecordsService } from './welfare-records.service';
 import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { CounselingCapabilityGuard } from './counseling-capability.guard';
+import { CounselingLegacyAccessService } from './counseling-legacy-access.service';
 import {
   WelfareCategory,
   WelfareSeverity,
@@ -24,6 +25,11 @@ describe('WelfareRecordsController', () => {
   let controller: WelfareRecordsController;
   let service: jest.Mocked<WelfareRecordsService>;
   let audit: { log: jest.Mock };
+  let access: {
+    ownCounselor: jest.Mock;
+    requireOwnSession: jest.Mock;
+    requireWelfareInScope: jest.Mock;
+  };
 
   beforeEach(async () => {
     service = {
@@ -31,6 +37,11 @@ describe('WelfareRecordsController', () => {
       create: jest.fn().mockResolvedValue({ id: 'w-1' }),
       updateStatus: jest.fn().mockResolvedValue({ id: 'w-1' }),
     } as unknown as jest.Mocked<WelfareRecordsService>;
+    access = {
+      ownCounselor: jest.fn().mockResolvedValue('staff-1'),
+      requireOwnSession: jest.fn().mockResolvedValue(undefined),
+      requireWelfareInScope: jest.fn().mockResolvedValue(undefined),
+    };
     audit = { log: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -38,11 +49,12 @@ describe('WelfareRecordsController', () => {
       providers: [
         { provide: WelfareRecordsService, useValue: service },
         { provide: AuditService, useValue: audit },
+        { provide: CounselingLegacyAccessService, useValue: access },
       ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
-      .overrideGuard(RolesGuard)
+      .overrideGuard(CounselingCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(WelfareRecordsController);

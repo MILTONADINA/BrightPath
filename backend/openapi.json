@@ -32534,7 +32534,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "List counseling sessions (filterable)",
+        "summary": "List my counseling sessions (filterable)",
         "tags": [
           "Counseling"
         ]
@@ -32621,7 +32621,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Aggregate counseling statistics",
+        "summary": "Aggregate statistics over my own sessions",
         "tags": [
           "Counseling"
         ]

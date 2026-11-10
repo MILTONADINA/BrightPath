@@ -10,6 +10,7 @@ import { WelfareRecordsService } from './welfare-records.service';
 import { CounselingCaseNotesController } from './counseling-case-notes.controller';
 import { CounselingCaseNotesService } from './counseling-case-notes.service';
 import { CounselingCapabilityService } from './counseling-capability.service';
+import { CounselingLegacyAccessService } from './counseling-legacy-access.service';
 import { CounselingReferralsController } from './counseling-referrals.controller';
 import { CounselingDisclosuresController } from './counseling-disclosures.controller';
 import { CounselingDisclosureService } from './counseling-disclosure.service';
@@ -58,6 +59,7 @@ import { CounselingSafetyActionService } from './counseling-safety-action.servic
     CounselingSupportActionService,
     CounselingSafetyActionService,
     CounselingCapabilityService,
+    CounselingLegacyAccessService,
   ],
   exports: [
     CounselingSessionsService,

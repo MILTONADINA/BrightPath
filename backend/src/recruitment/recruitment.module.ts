@@ -13,6 +13,15 @@ import { RecruitmentConversionController } from './recruitment-conversion.contro
 import { RecruitmentConversionService } from './recruitment-conversion.service';
 import { RecruitmentOffersController } from './recruitment-offers.controller';
 import { RecruitmentOffersService } from './recruitment-offers.service';
+import {
+  DenyAllRecruitmentGrantSource,
+  RecruitmentCapabilityGuard,
+  RecruitmentGrantSource,
+} from './recruitment-capability.guard';
+import { RecruitmentPoliciesController } from './recruitment-policies.controller';
+import { RecruitmentPoliciesService } from './recruitment-policies.service';
+import { RecruitmentRequisitionReviewController } from './recruitment-requisition-review.controller';
+import { RecruitmentRequisitionReviewService } from './recruitment-requisition-review.service';
 import { RecruitmentRequisitionsController } from './recruitment-requisitions.controller';
 import { RecruitmentRequisitionsService } from './recruitment-requisitions.service';
 
@@ -20,7 +29,9 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
 @Module({
   imports: [PrismaModule],
   controllers: [
+    RecruitmentPoliciesController,
     RecruitmentRequisitionsController,
+    RecruitmentRequisitionReviewController,
     RecruitmentApplicationsController,
     RecruitmentDecisionsController,
     RecruitmentAssessmentsController,
@@ -29,6 +40,13 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentConversionController,
   ],
   providers: [
+    {
+      provide: RecruitmentGrantSource,
+      useClass: DenyAllRecruitmentGrantSource,
+    },
+    RecruitmentCapabilityGuard,
+    RecruitmentPoliciesService,
+    RecruitmentRequisitionReviewService,
     RecruitmentRequisitionsService,
     RecruitmentApplicationsService,
     RecruitmentDecisionsService,

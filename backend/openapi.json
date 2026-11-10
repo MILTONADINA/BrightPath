@@ -45477,6 +45477,152 @@
         ]
       }
     },
+    "/api/v1/recruitment/policies": {
+      "post": {
+        "operationId": "RecruitmentPoliciesController_createDraft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecruitmentPolicyDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a school recruitment policy version (idempotent by intent_id; no default values)",
+        "tags": [
+          "Recruitment"
+        ]
+      },
+      "get": {
+        "operationId": "RecruitmentPoliciesController_list",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque keyset cursor returned as meta.nextCursor.",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List policy versions in scope, newest first (keyset, at most 100)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/policies/{id}/publish": {
+      "post": {
+        "operationId": "RecruitmentPoliciesController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishRecruitmentPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a complete policy draft; a published version is immutable (idempotent by intent_id)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
     "/api/v1/recruitment/requisitions": {
       "post": {
         "operationId": "RecruitmentRequisitionsController_create",
@@ -45658,6 +45804,93 @@
           }
         ],
         "summary": "Publish a successor version and retire the published one; the prior version is retained (FR-010)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/requisitions/{id}/checklist": {
+      "get": {
+        "operationId": "RecruitmentRequisitionReviewController_checklist",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Completeness checklist of a requisition version: every missing part, and whether it can be published (FR-007)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/requisitions/{id}/review-status": {
+      "get": {
+        "operationId": "RecruitmentRequisitionReviewController_reviewStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "reviewed_revision",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Whether a review of an earlier draft revision is still valid; an edit invalidates it (FR-009)",
         "tags": [
           "Recruitment"
         ]
@@ -109663,6 +109896,63 @@
         },
         "required": [
           "graduationYear"
+        ]
+      },
+      "CreateRecruitmentPolicyDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same draft."
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The leaf school."
+          },
+          "policy_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Reference to the approved job, employment and outreach policy."
+          },
+          "required_application_fields": {
+            "type": "array",
+            "maxItems": 20,
+            "description": "The minimum application fields this school requires; empty until the school decides (publication refuses an empty list).",
+            "items": {
+              "type": "string",
+              "enum": [
+                "full_name",
+                "contact_email",
+                "contact_phone",
+                "employment_history",
+                "qualifications",
+                "availability",
+                "cv_file_ref"
+              ]
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "policy_reference",
+          "required_application_fields"
+        ]
+      },
+      "PublishRecruitmentPolicyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same publication."
+          }
+        },
+        "required": [
+          "intent_id"
         ]
       },
       "CreateRecruitmentRequisitionDto": {

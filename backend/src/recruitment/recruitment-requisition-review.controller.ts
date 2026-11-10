@@ -1,0 +1,78 @@
+import {
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiOperation,
+  ApiParam,
+  ApiQuery,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { recruitmentActorOf } from './recruitment-actor.helper';
+import {
+  RecruitmentCapabilityGuard,
+  RequireRecruitmentCapability,
+} from './recruitment-capability.guard';
+import { RecruitmentRequisitionReviewService } from './recruitment-requisition-review.service';
+
+/**
+ * BPA-RECRUITMENT requisition review reads (FR-007, FR-009). Routes are
+ * relative to /api/v1. Read-only; they never publish or edit.
+ */
+@ApiTags('Recruitment')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@Controller('recruitment/requisitions')
+@UseGuards(SupabaseGuard, RolesGuard, RecruitmentCapabilityGuard)
+@RequireRecruitmentCapability('recruitment.requisition.publish')
+export class RecruitmentRequisitionReviewController {
+  constructor(private readonly service: RecruitmentRequisitionReviewService) {}
+
+  @Get(':id/checklist')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary:
+      'Completeness checklist of a requisition version: every missing part, and whether it can be published (FR-007)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  checklist(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.checklist(recruitmentActorOf(req), id);
+  }
+
+  @Get(':id/review-status')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary:
+      'Whether a review of an earlier draft revision is still valid; an edit invalidates it (FR-009)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiQuery({ name: 'reviewed_revision', type: Number, minimum: 1 })
+  reviewStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('reviewed_revision', ParseIntPipe) reviewedRevision: number,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.reviewStatus(
+      recruitmentActorOf(req),
+      id,
+      reviewedRevision,
+    );
+  }
+}

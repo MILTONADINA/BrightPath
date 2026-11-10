@@ -8605,14 +8605,35 @@ model recruitment_policy_versions {
   tenant_id           String   @db.Uuid
   organization_id     String   @db.Uuid
   version_no          Int
-  policy_reference    String   @db.Text
-  approved_by_user_id String?  @db.Uuid
-  approved_at         DateTime @db.Timestamptz(6)
-  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  policy_reference    String    @db.Text
+  /// draft until published; a published version is immutable (database trigger).
+  status              String    @default("published") @db.Text
+  /// The school's declared minimum application fields; read only by the factual completeness screen.
+  required_application_fields Json @default("[]")
+  created_by_user_id  String?   @db.Uuid
+  approved_by_user_id String?   @db.Uuid
+  approved_at         DateTime? @db.Timestamptz(6)
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, version_no], map: "recruitment_policy_versions_one_per_version")
   @@unique([tenant_id, organization_id, id], map: "recruitment_policy_versions_scope_identity")
   @@index([tenant_id], map: "idx_recruitment_policy_versions_tenant")
+  @@schema("public")
+}
+
+/// BPA-RECRUITMENT: durable idempotency for policy draft and publish (intent_id + semantic digest).
+model recruitment_policy_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  operation       String   @db.Text
+  digest          String   @db.Char(64)
+  policy_id       String   @db.Uuid
+  actor_user_id   String?  @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "recruitment_policy_intents_tenant_intent")
   @@schema("public")
 }
 

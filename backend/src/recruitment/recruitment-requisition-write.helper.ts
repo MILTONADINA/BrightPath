@@ -58,14 +58,18 @@ export function refusalException(verdict: Extract<Verdict, { ok: false }>) {
   );
 }
 
-/** Latest school-approved policy version, or null: no default is ever supplied (LB-07). */
+/** Latest PUBLISHED school policy version, or null: no default is ever supplied (LB-07). */
 export async function approvedPolicyVersion(
   db: RecruitmentDb,
   tenantId: string,
   organizationId: string,
 ): Promise<number | null> {
   const row = await db.recruitment_policy_versions.findFirst({
-    where: { tenant_id: tenantId, organization_id: organizationId },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      status: 'published',
+    },
     orderBy: { version_no: 'desc' },
     select: { version_no: true },
   });

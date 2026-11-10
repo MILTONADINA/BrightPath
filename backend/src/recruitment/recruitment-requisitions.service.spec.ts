@@ -59,6 +59,7 @@ interface Seed {
     tenant_id: string;
     organization_id: string;
     version_no: number;
+    status: string;
   }>;
 }
 
@@ -67,7 +68,12 @@ function createStore(seed: Seed) {
   let state = {
     requisitions: seed.requisitions ?? [completeRequisition()],
     policies: seed.policies ?? [
-      { tenant_id: TENANT, organization_id: SCHOOL_A, version_no: 7 },
+      {
+        tenant_id: TENANT,
+        organization_id: SCHOOL_A,
+        version_no: 7,
+        status: 'published',
+      },
     ],
     intents: [] as Array<Record<string, unknown>>,
   };
@@ -235,6 +241,32 @@ describe('BPA-RECRUITMENT requisitions (features/feature-32-recruitment.md)', ()
       expect(store.requisitions()[0].status).toBe('draft');
     });
 
+    it('FR-008: a policy that is only a draft is not an approved policy, so publication still refuses', async () => {
+      const { service, store, actor } = setup({
+        requisitions: [completeRequisition({ policy_version_no: null })],
+        policies: [
+          {
+            tenant_id: TENANT,
+            organization_id: SCHOOL_A,
+            version_no: 1,
+            status: 'draft',
+          },
+        ],
+      });
+
+      const code = await codeOf(
+        service.publish(actor, REQUISITION, {
+          intent_id: PUBLISH_INTENT,
+          reviewed_revision: 1,
+        }),
+      );
+
+      expect(code).toBe(
+        ErrorCode.RECRUITMENT_REQUISITION_POLICY_NOT_CONFIGURED,
+      );
+      expect(store.requisitions()[0].status).toBe('draft');
+    });
+
     it('FR-009: an edit invalidates the earlier review, so the stale revision cannot publish', async () => {
       const { service, store, actor } = setup();
 
@@ -334,8 +366,18 @@ describe('BPA-RECRUITMENT requisitions (features/feature-32-recruitment.md)', ()
       const { service, store, actor } = setup({
         requisitions: [completeRequisition({ policy_version_no: 7 })],
         policies: [
-          { tenant_id: TENANT, organization_id: SCHOOL_A, version_no: 7 },
-          { tenant_id: TENANT, organization_id: SCHOOL_A, version_no: 8 },
+          {
+            tenant_id: TENANT,
+            organization_id: SCHOOL_A,
+            version_no: 7,
+            status: 'published',
+          },
+          {
+            tenant_id: TENANT,
+            organization_id: SCHOOL_A,
+            version_no: 8,
+            status: 'published',
+          },
         ],
       });
 

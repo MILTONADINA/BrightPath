@@ -367,6 +367,7 @@ import 'package:brightpath_api/src/model/create_primary_homework_dto.dart';
 import 'package:brightpath_api/src/model/create_program_dto.dart';
 import 'package:brightpath_api/src/model/create_program_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/create_provisioned_student_dto.dart';
+import 'package:brightpath_api/src/model/create_recruitment_policy_draft_dto.dart';
 import 'package:brightpath_api/src/model/create_recruitment_requisition_dto.dart';
 import 'package:brightpath_api/src/model/create_refund_dto.dart';
 import 'package:brightpath_api/src/model/create_requisition_dto.dart';
@@ -823,6 +824,7 @@ import 'package:brightpath_api/src/model/publish_assessment_policy_dto.dart';
 import 'package:brightpath_api/src/model/publish_assessments_dto.dart';
 import 'package:brightpath_api/src/model/publish_bulk_grades_dto.dart';
 import 'package:brightpath_api/src/model/publish_fee_policy_dto.dart';
+import 'package:brightpath_api/src/model/publish_recruitment_policy_dto.dart';
 import 'package:brightpath_api/src/model/publish_recruitment_requisition_dto.dart';
 import 'package:brightpath_api/src/model/publish_route_dto.dart';
 import 'package:brightpath_api/src/model/pwa_install_dto.dart';
@@ -1644,6 +1646,7 @@ part 'serializers.g.dart';
   CreateProgramDto,
   CreateProgramEnrollmentDto,
   CreateProvisionedStudentDto,
+  CreateRecruitmentPolicyDraftDto,
   CreateRecruitmentRequisitionDto,
   CreateRefundDto,
   CreateRequisitionDto,
@@ -2100,6 +2103,7 @@ part 'serializers.g.dart';
   PublishAssessmentsDto,
   PublishBulkGradesDto,
   PublishFeePolicyDto,
+  PublishRecruitmentPolicyDto,
   PublishRecruitmentRequisitionDto,
   PublishRouteDto,
   PwaInstallDto,

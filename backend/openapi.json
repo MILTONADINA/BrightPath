@@ -43861,6 +43861,102 @@
         ]
       }
     },
+    "/api/v1/alumni/contributions/{id}/complete": {
+      "post": {
+        "operationId": "AlumniContributionCustodyController_complete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteInKindDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Attach independent custody evidence to an in-kind acceptance (FR-008)",
+        "tags": [
+          "Alumni"
+        ]
+      }
+    },
+    "/api/v1/alumni/contributions/{id}/corrections": {
+      "post": {
+        "operationId": "AlumniContributionCustodyController_correct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectInKindDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append a linked correction to an in-kind acceptance; the original is retained (FR-008)",
+        "tags": [
+          "Alumni"
+        ]
+      }
+    },
     "/api/v1/alumni/events": {
       "post": {
         "operationId": "AlumniEventsController_createEvent",
@@ -107228,6 +107324,75 @@
           "finance_settlement_id",
           "currency",
           "intent_id"
+        ]
+      },
+      "CompleteInKindDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent identifier for idempotent replay",
+            "maxLength": 128
+          },
+          "evidence_reference": {
+            "type": "string",
+            "description": "Independent evidence reference for the custody handover",
+            "maxLength": 255
+          },
+          "custody_outcome": {
+            "type": "string",
+            "description": "Custody actually confirmed by the evidence",
+            "enum": [
+              "received",
+              "partially_received"
+            ]
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Acceptance version the caller last saw (compare-and-swap)",
+            "minimum": 1,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "intent_id",
+          "evidence_reference",
+          "custody_outcome"
+        ]
+      },
+      "CorrectInKindDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent identifier for idempotent replay",
+            "maxLength": 128
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the acceptance is corrected",
+            "maxLength": 500
+          },
+          "custody_outcome": {
+            "type": "string",
+            "description": "The actual custody outcome after the correction",
+            "enum": [
+              "received",
+              "partially_received",
+              "not_received"
+            ]
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Acceptance version the caller last saw (compare-and-swap)",
+            "minimum": 1,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "intent_id",
+          "reason",
+          "custody_outcome"
         ]
       },
       "CreateEventDto": {

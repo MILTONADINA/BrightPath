@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AlumniController } from './alumni.controller';
 import { AlumniContributionsController } from './alumni-contributions.controller';
 import { AlumniContributionModelController } from './alumni-contribution-model.controller';
+import { AlumniContributionCustodyController } from './alumni-contribution-custody.controller';
 import { AlumniEventsController } from './alumni-events.controller';
 import { AlumniEmploymentController } from './alumni-employment.controller';
 import { AlumniService } from './alumni.service';
@@ -21,6 +22,7 @@ import { AlumniCollectionPagesService } from './alumni-collection-pages.service'
     AlumniCollectionPagesController,
     AlumniContributionsController,
     AlumniContributionModelController,
+    AlumniContributionCustodyController,
     AlumniEventsController,
     AlumniEmploymentController,
     AlumniController,

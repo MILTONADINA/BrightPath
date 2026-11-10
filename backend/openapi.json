@@ -5321,6 +5321,92 @@
         ]
       }
     },
+    "/api/v1/payroll/runs/{runId}/recovery/instructions": {
+      "get": {
+        "operationId": "PayrollRecoveryController_instructionStates",
+        "parameters": [
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found or no recovery grant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Restricted view of initiated instructions for reconciliation (FR-018)",
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
+    "/api/v1/payroll/runs/{runId}/payment-returns": {
+      "post": {
+        "operationId": "PayrollReturnController_recordReturn",
+        "parameters": [
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Unauthenticated, wrong-environment or unknown-instruction return"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an authenticated return as a new fact; triggers employee-safe recovery (FR-019, FR-020)",
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
     "/api/v1/search": {
       "get": {
         "operationId": "SearchController_globalSearch",
@@ -89113,6 +89199,40 @@
         },
         "required": [
           "batchId",
+          "evidenceRef",
+          "environment",
+          "signature"
+        ]
+      },
+      "PayrollReturnDto": {
+        "type": "object",
+        "properties": {
+          "returnId": {
+            "type": "string",
+            "description": "Replay key: the same return is recorded once (FR-019)"
+          },
+          "instructionId": {
+            "type": "string",
+            "description": "Instruction the bank returned"
+          },
+          "evidenceRef": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "SANDBOX",
+              "LIVE"
+            ]
+          },
+          "signature": {
+            "type": "string",
+            "description": "HMAC-SHA256 over return:<returnId>|evidenceRef|environment"
+          }
+        },
+        "required": [
+          "returnId",
+          "instructionId",
           "evidenceRef",
           "environment",
           "signature"

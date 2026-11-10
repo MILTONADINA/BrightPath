@@ -13,6 +13,7 @@ import { StaffByUserController } from './staff-by-user.controller';
 import { StaffHomeroomController } from './staff-homeroom.controller';
 import { PayrollController } from './payroll.controller';
 import { PayrollRecoveryController } from './payroll.recovery.controller';
+import { PayrollReturnController } from './payroll.return.controller';
 import { PayrollRecoveryService } from './payroll/payroll-recovery.service';
 import { PayrollProfileService } from './payroll/payroll-profile';
 import { PayrollSandboxStore } from './payroll/payroll-run-context';
@@ -57,6 +58,7 @@ import { PayrollPayslipService } from './payroll/payroll-payslip.service';
     StaffHomeroomController,
     PayrollController,
     PayrollRecoveryController,
+    PayrollReturnController,
   ],
   exports: [StaffService],
 })

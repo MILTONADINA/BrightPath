@@ -132,3 +132,30 @@ export class PayrollAcceptanceDto {
   @MaxLength(128)
   signature!: string;
 }
+
+export class PayrollReturnDto {
+  @ApiProperty({
+    description: 'Replay key: the same return is recorded once (FR-019)',
+  })
+  @IsString()
+  @MaxLength(128)
+  returnId!: string;
+
+  @ApiProperty({ description: 'Instruction the bank returned' })
+  @IsString()
+  @MaxLength(256)
+  instructionId!: string;
+
+  @ApiProperty() @IsString() @MaxLength(128) evidenceRef!: string;
+
+  @ApiProperty({ enum: ['SANDBOX', 'LIVE'] })
+  @IsIn(['SANDBOX', 'LIVE'])
+  environment!: 'SANDBOX' | 'LIVE';
+
+  @ApiProperty({
+    description: 'HMAC-SHA256 over return:<returnId>|evidenceRef|environment',
+  })
+  @IsString()
+  @MaxLength(128)
+  signature!: string;
+}

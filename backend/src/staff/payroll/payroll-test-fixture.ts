@@ -3,6 +3,7 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';
 import { PayrollController } from '../payroll.controller';
 import { PayrollRecoveryController } from '../payroll.recovery.controller';
+import { PayrollReturnController } from '../payroll.return.controller';
 import { PayrollRecoveryService } from './payroll-recovery.service';
 import { PayrollRunCreateDto } from '../dto/payroll.dto';
 import { PayrollProfileService } from './payroll-profile';
@@ -40,6 +41,7 @@ const PAYROLL_ENV = {
 export interface PayrollFixture {
   controller: PayrollController;
   recovery: PayrollRecoveryController;
+  returns: PayrollReturnController;
   exports: PayrollExportService;
   req: (principalId: string, tenantId?: string) => RoleScopedRequest;
   actor: (principalId: string) => PayrollActor;
@@ -57,7 +59,11 @@ export async function createPayrollFixture(
     else process.env[k] = v;
   }
   const module: TestingModule = await Test.createTestingModule({
-    controllers: [PayrollController, PayrollRecoveryController],
+    controllers: [
+      PayrollController,
+      PayrollRecoveryController,
+      PayrollReturnController,
+    ],
     providers: [
       PayrollRecoveryService,
       PayrollProfileService,
@@ -84,6 +90,7 @@ export async function createPayrollFixture(
   return {
     controller: module.get(PayrollController),
     recovery: module.get(PayrollRecoveryController),
+    returns: module.get(PayrollReturnController),
     exports: module.get(PayrollExportService),
     req,
     actor: (principalId: string) => ({

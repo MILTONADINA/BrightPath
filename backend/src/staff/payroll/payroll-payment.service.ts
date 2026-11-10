@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PayrollAcceptanceDto } from '../dto/payroll.dto';
+import { PayrollAcceptanceDto, PayrollReturnDto } from '../dto/payroll.dto';
 import {
+  appendPaymentFact,
   derivePaymentState,
+  employeeSafeRecovery,
   PaymentLedger,
   recordBatchAcceptance,
 } from './payroll-payment';
@@ -73,6 +75,61 @@ export class PayrollPaymentService {
     if (!outcome.ok) throw refuse(422, outcome.code);
     this.store.put({ ...run, ledgers: outcome.ledgers });
     return this.summary(actor, runId);
+  }
+
+  /**
+   * FR-019 / FR-020: an authenticated return is a new fact on the instruction's
+   * own ledger. Earlier initiation and acceptance history stays; the amount and
+   * payee are the instruction's, never another payee's. A replay is a no-op.
+   */
+  recordReturn(actor: PayrollActor, runId: string, dto: PayrollReturnDto) {
+    const profile = this.profiles.current();
+    requireEnabled(profile);
+    if (profile.providerEnvironment !== 'SANDBOX') {
+      throw refuse(403, 'payroll.provider_environment_not_admitted');
+    }
+    const run = findVisibleRun(this.store, actor, runId);
+    const index = run.ledgers.findIndex(
+      (l) => l.instruction.id === dto.instructionId,
+    );
+    if (index < 0) throw refuse(422, 'payroll.instruction_unknown');
+    const ledger = run.ledgers[index];
+    const evidence = verifySandboxEvidence(
+      {
+        batchId: `return:${dto.returnId}`,
+        evidenceRef: dto.evidenceRef,
+        environment: dto.environment,
+        signature: dto.signature,
+      },
+      process.env,
+    );
+    const outcome = appendPaymentFact(
+      ledger,
+      {
+        id: dto.returnId,
+        kind: 'RETURN',
+        instructionId: ledger.instruction.id,
+        employeeId: ledger.instruction.employeeId,
+        amount: ledger.instruction.amount,
+        currency: ledger.instruction.currency,
+        evidence,
+      },
+      profile.providerEnvironment,
+    );
+    if (!outcome.ok) throw refuse(422, outcome.code);
+    if (!outcome.replay) {
+      this.store.put({
+        ...run,
+        ledgers: run.ledgers.map((l, i) => (i === index ? outcome.ledger : l)),
+      });
+    }
+    return {
+      instructionId: ledger.instruction.id,
+      replay: outcome.replay,
+      state: derivePaymentState(outcome.ledger),
+      facts: outcome.ledger.facts.length,
+      recovery: employeeSafeRecovery(outcome.ledger),
+    };
   }
 
   /** Accepted and settled value are reported separately, per currency. */

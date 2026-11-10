@@ -151,7 +151,9 @@ ErrorOutcome decodeErrorResponse({
         status: status,
         code: code,
         correlationId: correlationId,
-        messageKey: error['message_key'] as String?,
+        messageKey: error['message_key'] is String
+            ? error['message_key'] as String
+            : null,
         retryable: error['retryable'] == true,
         details: details,
       );

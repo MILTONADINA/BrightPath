@@ -4,6 +4,7 @@ import { HealthProfileService } from './health-profile.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import { STUDENT_MEDICAL_RECORD_APPLIED_SELECT } from '../medical-records/student-medical-record-applied.select';
+import { HEALTH_CLINICAL_READ_PORT } from './health-clinical-read.port';
 
 describe('HealthProfileService', () => {
   let service: HealthProfileService;
@@ -23,6 +24,14 @@ describe('HealthProfileService', () => {
         HealthProfileService,
         { provide: PrismaService, useValue: prisma },
         { provide: EncryptionService, useValue: encryption },
+        // This spec covers the clinical-read path with the capability granted;
+        // withheld content is covered by health-profile.FR-002.spec.ts.
+        {
+          provide: HEALTH_CLINICAL_READ_PORT,
+          useValue: {
+            hasClinicalReadAuthority: jest.fn().mockResolvedValue(true),
+          },
+        },
       ],
     }).compile();
     service = module.get(HealthProfileService);
@@ -46,7 +55,7 @@ describe('HealthProfileService', () => {
   });
 
   it('tenant-scopes every query and soft-delete-filters clinic visits', async () => {
-    await service.getProfile('ten-1', 'stu-1', TENANT_WIDE);
+    await service.getProfile('ten-1', 'stu-1', TENANT_WIDE, 'user-1');
     expect(prisma.students.findFirst).toHaveBeenCalledWith({
       where: { id: 'stu-1', tenant_id: 'ten-1', deleted_at: null },
       select: { id: true },
@@ -91,7 +100,12 @@ describe('HealthProfileService', () => {
         updated_at: new Date('2026-01-01'),
       },
     ]);
-    const result = await service.getProfile('ten-1', 'stu-1', TENANT_WIDE);
+    const result = await service.getProfile(
+      'ten-1',
+      'stu-1',
+      TENANT_WIDE,
+      'user-1',
+    );
     expect(result.clinicVisits[0].temperature).toBe(37.5);
     expect(result.clinicVisits[0].weight).toBe(42.3);
     expect(result.clinicVisits[0].return_to_class).toBe(true);
@@ -121,7 +135,12 @@ describe('HealthProfileService', () => {
         updated_at: new Date(),
       },
     ]);
-    const result = await service.getProfile('ten-1', 'stu-1', TENANT_WIDE);
+    const result = await service.getProfile(
+      'ten-1',
+      'stu-1',
+      TENANT_WIDE,
+      'user-1',
+    );
     expect(result.clinicVisits[0].temperature).toBeNull();
     expect(result.clinicVisits[0].weight).toBeNull();
     expect(result.clinicVisits[0].return_to_class).toBe(false);
@@ -138,7 +157,12 @@ describe('HealthProfileService', () => {
       genotype: 'ENC_AA',
       medical_conditions: 'bpplain:v0:s:asthma',
     });
-    const result = await service.getProfile('ten-1', 'stu-1', TENANT_WIDE);
+    const result = await service.getProfile(
+      'ten-1',
+      'stu-1',
+      TENANT_WIDE,
+      'user-1',
+    );
     expect(encryption.decrypt).toHaveBeenCalledWith('ENC_A');
     expect(encryption.decrypt).toHaveBeenCalledWith('ENC_AA');
     expect(result.medicalRecord).toMatchObject({
@@ -160,12 +184,22 @@ describe('HealthProfileService', () => {
       tenant_id: 'ten-1',
       blood_group: 'bpplain:v0:s:legacy-plain',
     });
-    const result = await service.getProfile('ten-1', 'stu-1', TENANT_WIDE);
+    const result = await service.getProfile(
+      'ten-1',
+      'stu-1',
+      TENANT_WIDE,
+      'user-1',
+    );
     expect(result.medicalRecord).toMatchObject({ blood_group: 'legacy-plain' });
   });
 
   it('returns null medicalRecord when none exists', async () => {
-    const result = await service.getProfile('ten-1', 'stu-1', TENANT_WIDE);
+    const result = await service.getProfile(
+      'ten-1',
+      'stu-1',
+      TENANT_WIDE,
+      'user-1',
+    );
     expect(result.medicalRecord).toBeNull();
   });
 });

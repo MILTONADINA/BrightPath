@@ -69,6 +69,7 @@ export class HealthProfileController {
       requireTenantId(req.user?.tenant_id),
       studentId,
       req.organizationScope,
+      requireActorId(req.user?.sub),
     );
   }
 }

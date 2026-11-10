@@ -3,6 +3,8 @@ import type { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { claimPendingRefund } from './refund-claim';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { refundOrganizationWhere } from './finance-organization-scope.helper';
 import { lockRefundRow } from './refund-row-lock.helper';
 import { assertRefundRelationIdentity } from './refund-relation-identity.helper';
@@ -35,6 +37,14 @@ export async function decidePendingRefund(
     if (refund.status !== 'pending') {
       throw new BadRequestException(
         `Cannot ${args.status === 'approved' ? 'approve' : 'reject'} refund with status '${refund.status}'. Only pending refunds can be ${args.status}.`,
+      );
+    }
+    // FR-027: separation of duties. The requester may withdraw (reject) but
+    // never approve their own refund.
+    if (args.status === 'approved' && refund.requested_by === args.approverId) {
+      throw new DomainException(
+        ErrorCode.FINANCE_SEPARATION_OF_DUTIES,
+        'The requester of this refund cannot also approve it',
       );
     }
     const data: Prisma.refundsUncheckedUpdateManyInput = {

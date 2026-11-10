@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { assertFileUploadsEnabled } from '@/lib/file-upload-gate';
 
 // ============================================
 // Types
@@ -30,6 +31,7 @@ export async function uploadFile(
   bucket: string,
   path: string
 ): Promise<UploadResult> {
+  assertFileUploadsEnabled();
   const formData = new FormData();
   formData.append('file', file);
   formData.append('bucket', bucket);

@@ -30987,6 +30987,16 @@
               "default": 25,
               "type": "number"
             }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from the previous response `nextCursor` (forward only)",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
           }
         ],
         "responses": {

@@ -1,4 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
+import {
+  decodeAudienceCursor,
+  encodeAudienceCursor,
+} from './recognition-audience-cursor.helper';
 
 export interface RecognitionAudienceScope {
   tenantId: string;
@@ -20,10 +24,12 @@ export interface AudienceAwardRow {
  * and its history stay, the audience view does not).
  */
 export interface RecognitionAudienceStore {
+  /** Returns up to `take` rows strictly after `afterAwardId` (keyset). */
   listVisibleAwards(
     scope: RecognitionAudienceScope,
     studentId: string,
-    limit: number,
+    take: number,
+    afterAwardId: string | null,
   ): Promise<AudienceAwardRow[]>;
 }
 
@@ -45,10 +51,20 @@ export class RecognitionAudienceService {
     scope: RecognitionAudienceScope,
     studentId: string,
     limit: number,
+    after?: string,
   ) {
-    const rows = await this.store.listVisibleAwards(scope, studentId, limit);
+    const afterAwardId = decodeAudienceCursor(after, scope, studentId);
+    const rows = await this.store.listVisibleAwards(
+      scope,
+      studentId,
+      limit + 1,
+      afterAwardId,
+    );
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+    const last = page[page.length - 1];
     return {
-      items: rows.map((row) => ({
+      items: page.map((row) => ({
         awardId: row.awardId,
         definitionId: row.definitionId,
         altText: row.altText,
@@ -57,6 +73,11 @@ export class RecognitionAudienceService {
         supersedesId: row.supersedesId,
       })),
       limit,
+      hasMore,
+      nextCursor:
+        hasMore && last
+          ? encodeAudienceCursor(scope, studentId, last.awardId)
+          : null,
     };
   }
 }

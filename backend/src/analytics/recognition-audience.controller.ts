@@ -108,6 +108,7 @@ export class RecognitionAudienceController {
       { tenantId: context.tenantId, organizationId },
       studentId,
       query.limit ?? 25,
+      query.after,
     );
   }
 }

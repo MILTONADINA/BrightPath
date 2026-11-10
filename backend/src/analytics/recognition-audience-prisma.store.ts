@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { WITHDRAWN_AUDIENCE } from './analytics-collection-policy-prisma.store';
+import { createdAtCursorArgs } from '../common/keyset-pagination.helper';
 import {
   AudienceAwardRow,
   RecognitionAudienceScope,
@@ -21,7 +22,8 @@ export class RecognitionAudiencePrismaStore implements RecognitionAudienceStore 
   async listVisibleAwards(
     scope: RecognitionAudienceScope,
     studentId: string,
-    limit: number,
+    take: number,
+    afterAwardId: string | null,
   ): Promise<AudienceAwardRow[]> {
     const awards = await this.prisma.recognition_awards.findMany({
       where: {
@@ -33,7 +35,8 @@ export class RecognitionAudiencePrismaStore implements RecognitionAudienceStore 
         },
       },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      take: limit,
+      ...createdAtCursorArgs(afterAwardId ? { id: afterAwardId } : null),
+      take,
       select: {
         id: true,
         definition_id: true,
@@ -49,7 +52,6 @@ export class RecognitionAudiencePrismaStore implements RecognitionAudienceStore 
         id: { in: [...new Set(awards.map((a) => a.definition_id))] },
       },
       select: { id: true, alt_text: true },
-      take: limit,
     });
     const altText = new Map(definitions.map((d) => [d.id, d.alt_text]));
     return awards.map((a) => ({

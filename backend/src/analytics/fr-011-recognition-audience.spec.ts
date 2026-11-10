@@ -164,7 +164,7 @@ describe('FR-011 recognition audience read', () => {
             none: { tenant_id: TENANT, audience: 'COLLECTION_WITHDRAWN' },
           },
         }),
-        take: 25,
+        take: 26, // page size 25 plus one row of lookahead for hasMore,
       }),
     );
   });
@@ -199,6 +199,68 @@ describe('FR-011 recognition audience read', () => {
         'supersedesId',
       ]);
     }
+  });
+
+  it('FR-011 pages the audience read with an opaque cursor, 100 max per page', async () => {
+    const awardRow = (id: string) => ({
+      id,
+      definition_id: 'd1',
+      version_no: 1,
+      supersedes_id: null,
+      created_at: new Date(),
+    });
+    const { controller, prisma } = build({
+      own: { organization_id: 'school-a' },
+      awards: [awardRow('a1'), awardRow('a2')],
+      definitions: [{ id: 'd1', alt_text: 'Reads every day' }],
+    });
+    const req = {
+      user: { sub: 'learner-1', tenant_id: TENANT },
+      authorizedRoleRows: [{ role: 'student', organization_id: 'school-a' }],
+    } as never;
+    const first = await controller.listStudentAwards(
+      LEARNER,
+      { limit: 1 } as never,
+      req,
+    );
+    expect(prisma.recognition_awards.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ take: 2 }),
+    );
+    expect(first.items.map((i) => i.awardId)).toEqual(['a1']);
+    expect(first.hasMore).toBe(true);
+    expect(typeof first.nextCursor).toBe('string');
+    expect(first.nextCursor).not.toContain('a1');
+
+    await controller.listStudentAwards(
+      LEARNER,
+      { limit: 1, after: first.nextCursor } as never,
+      req,
+    );
+    expect(prisma.recognition_awards.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cursor: { id: 'a1' }, skip: 1, take: 2 }),
+    );
+  });
+
+  it('FR-011 refuses a cursor minted for another school and reads no awards', async () => {
+    const { controller, prisma } = build({
+      own: { organization_id: 'school-a' },
+      awards: [],
+    });
+    const req = {
+      user: { sub: 'learner-1', tenant_id: TENANT },
+      authorizedRoleRows: [{ role: 'student', organization_id: 'school-a' }],
+    } as never;
+    const foreign = Buffer.from(
+      JSON.stringify({ v: 1, b: 'not-this-scope', a: 'a1' }),
+    ).toString('base64url');
+    await expect(
+      controller.listStudentAwards(
+        LEARNER,
+        { limit: 10, after: foreign } as never,
+        req,
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(prisma.recognition_awards.findMany).not.toHaveBeenCalled();
   });
 
   it('FR-011 caps the list at 100 per page through the DTO', async () => {

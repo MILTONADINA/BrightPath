@@ -30,7 +30,7 @@ export function useWhatsApp() {
         tenantId: profile.tenant_id,
         action: "whatsapp.message_sent",
         entityType: "whatsapp_message",
-        details: { to: params.to.slice(-4), templateName: params.templateName }, // Last 4 digits for privacy
+        details: { to: params.to.slice(-4) }, // Last 4 digits for privacy
       });
 
       return result;

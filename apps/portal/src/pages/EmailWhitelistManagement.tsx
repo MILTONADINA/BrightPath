@@ -76,24 +76,6 @@ export default function EmailWhitelistManagement() {
     });
   };
 
-  const _handleDelete = (id: string) => {
-    deleteEmailMutation.mutate(id, {
-      onSuccess: () => {
-        toast({
-          title: "Email Removed",
-          description: "The email has been removed from the whitelist",
-        });
-      },
-      onError: (error: Error) => {
-        toast({
-          title: "Error",
-          description: error.message || "Failed to remove email",
-          variant: "destructive",
-        });
-      },
-    });
-  };
-
   // INV-TRUTH-001: a rejected whitelist read is not an empty list or a safe writable form.
   if (error) return <DashboardLayout><ErrorState error={error} retry={() => { void refetch(); }} /></DashboardLayout>;
 

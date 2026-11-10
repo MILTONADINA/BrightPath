@@ -169,7 +169,7 @@ export default function UsersRoles() {
                           >
                             {user.roles?.map((ur, idx: number) => (
                               <Badge key={idx} variant="outline">
-                                {ur.role.replaceAll('_', ' ')}
+                                {ur.role.replace(/_/g, ' ')}
                               </Badge>
                             ))}
                           </Box>

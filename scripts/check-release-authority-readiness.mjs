@@ -424,7 +424,7 @@ function selftest() {
 { provide: APP_GUARD, useClass: ReleaseAdmissionGuard }
 { provide: APP_GUARD, useClass: AppThrottlerGuard }`,
     releaseGuard: `RELEASE_AUTHORITY_PROBE_KEY
-environment.NODE_ENV === 'production'
+!isExplicitDevelopmentOrTest(environment.NODE_ENV)
 environment.VERCEL === '1'
 environment.VERCEL_ENV !== undefined
 code: 'RELEASE_AUTHORITY_UNAVAILABLE'`,
@@ -470,6 +470,12 @@ Meilisearch index bootstrap withheld: release authority is unavailable`,
         releaseGuard: valid.releaseGuard.replace(
           "environment.VERCEL === '1'",
           "false",
+        ),
+      },
+      {
+        releaseGuard: valid.releaseGuard.replace(
+          "!isExplicitDevelopmentOrTest(environment.NODE_ENV)",
+          "environment.NODE_ENV === 'production'",
         ),
       },
       { health: valid.health.replace("? 'down'", "? 'up'") },

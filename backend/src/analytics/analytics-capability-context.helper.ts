@@ -3,7 +3,10 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import type { LmsAnalyticsRecognitionCapability } from '../common/capabilities/lms-analytics-recognition.capabilities';
-import type { CapabilityScopedRequest } from './analytics-capability.guard';
+import type {
+  AnalyticsCapabilityGrantSource,
+  CapabilityScopedRequest,
+} from './analytics-capability.guard';
 
 export interface CapabilityAccessContext {
   tenantId: string;
@@ -49,4 +52,23 @@ export function capabilityAccessContext(
       ? scopes[0]
       : { tenantWide: false, organizationIds: [] as string[] };
   return { tenantId, userId, grants, organizationScope };
+}
+
+/**
+ * True when `userId` holds `capability` for the school leaf (a tenant-wide
+ * grant covers every school; otherwise the leaf must be named). Role labels
+ * never answer this: only the grant source does (OWNER-GRANT-001).
+ */
+export async function holdsCapabilityForLeaf(
+  grants: AnalyticsCapabilityGrantSource,
+  scope: { tenantId: string; organizationId: string },
+  userId: string,
+  capability: LmsAnalyticsRecognitionCapability,
+): Promise<boolean> {
+  const granted = await grants.grantedScope(scope.tenantId, userId, capability);
+  return (
+    granted !== null &&
+    (granted.tenantWide ||
+      granted.organizationIds.includes(scope.organizationId))
+  );
 }

@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  AnalyticsCapabilityGrantSource,
+  DenyAllAnalyticsCapabilityGrantSource,
+} from './analytics-capability.guard';
+import { holdsCapabilityForLeaf } from './analytics-capability-context.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { ContestReviewResult } from './participation-contest.helper';
 import { isStaffAssignedToSection } from './participation-assignment.helper';
@@ -11,7 +16,6 @@ import {
 } from './participation-contests.service';
 
 /** Roles that may review a contest for the school (FR-003 human reviewer). */
-const REVIEWER_ROLES = ['admin', 'school_admin', 'principal'];
 
 type ContestRecord = {
   id: string;
@@ -45,7 +49,10 @@ function toContest(record: ContestRecord, studentId: string): ContestRow {
  */
 @Injectable()
 export class ParticipationContestPrismaStore implements ParticipationContestStore {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly grants: AnalyticsCapabilityGrantSource = new DenyAllAnalyticsCapabilityGrantSource(),
+  ) {}
 
   /** The learner is read from the indicator value, which the contest references. */
   private async hydrate(
@@ -118,20 +125,14 @@ export class ParticipationContestPrismaStore implements ParticipationContestStor
     return false;
   }
 
-  async isReviewerForLeaf(
-    scope: ContestScope,
-    actorId: string,
-  ): Promise<boolean> {
-    const role = await this.prisma.user_roles.findFirst({
-      where: {
-        user_id: actorId,
-        tenant_id: scope.tenantId,
-        organization_id: scope.organizationId,
-        role: { in: REVIEWER_ROLES },
-      },
-      select: { id: true },
-    });
-    return role !== null;
+  /** Capability check, not a role check (OWNER-GRANT-001). */
+  isReviewerForLeaf(scope: ContestScope, actorId: string): Promise<boolean> {
+    return holdsCapabilityForLeaf(
+      this.grants,
+      scope,
+      actorId,
+      'analytics.participation.contest.review',
+    );
   }
 
   async findOpenContestForValue(

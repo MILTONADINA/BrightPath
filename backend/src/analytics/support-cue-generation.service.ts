@@ -30,6 +30,12 @@ export interface StoredIndicatorValue {
 
 /** Persistence port for generation. Every method predicates tenant and leaf. */
 export interface SupportCueGenerationStore extends SupportCueStore {
+  /** Generation asks for the generate capability; review for the review one. */
+  isReviewerForLeaf(
+    scope: CueScope,
+    actorId: string,
+    purpose?: 'generate' | 'review',
+  ): Promise<boolean>;
   findIndicatorValue(
     scope: CueScope,
     valueId: string,
@@ -67,7 +73,11 @@ export class SupportCueGenerationService {
     actorId: string,
     input: { valueId: string; intentId: string },
   ): Promise<{ cueId: string; state: 'SUGGESTED' }> {
-    const allowed = await this.store.isReviewerForLeaf(scope, actorId);
+    const allowed = await this.store.isReviewerForLeaf(
+      scope,
+      actorId,
+      'generate',
+    );
     if (!allowed) {
       throw new NotFoundException({ code: 'SUPPORT_CUE.VALUE.NOT_FOUND' });
     }

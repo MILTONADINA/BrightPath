@@ -1,20 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  AnalyticsCapabilityGrantSource,
+  DenyAllAnalyticsCapabilityGrantSource,
+} from './analytics-capability.guard';
+import { holdsCapabilityForLeaf } from './analytics-capability-context.helper';
 import { SupportCueState } from './lms-analytics-recognition.helper';
 import {
   StoredIndicatorValue,
   SupportCueGenerationStore,
 } from './support-cue-generation.service';
 import { CueScope, SupportCueRow } from './support-cues.service';
-
-/** Roles that may review or generate support cues (FR-005 reviewer). */
-export const SUPPORT_CUE_REVIEW_ROLES = [
-  'admin',
-  'school_admin',
-  'principal',
-  'teacher',
-] as const;
 
 const OPEN_STATES: SupportCueState[] = ['SUGGESTED', 'UNDER_REVIEW'];
 
@@ -60,7 +57,10 @@ function toCueRow(record: CueRecord): SupportCueRow {
  */
 @Injectable()
 export class SupportCuesPrismaStore implements SupportCueGenerationStore {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly grants: AnalyticsCapabilityGrantSource = new DenyAllAnalyticsCapabilityGrantSource(),
+  ) {}
 
   private leaf(scope: CueScope) {
     return { tenant_id: scope.tenantId, organization_id: scope.organizationId };
@@ -130,20 +130,20 @@ export class SupportCuesPrismaStore implements SupportCueGenerationStore {
     };
   }
 
-  async isReviewerForLeaf(scope: CueScope, actorId: string): Promise<boolean> {
-    const row = await this.prisma.user_roles.findFirst({
-      where: {
-        user_id: actorId,
-        role: { in: [...SUPPORT_CUE_REVIEW_ROLES] },
-        tenant_id: scope.tenantId,
-        OR: [
-          { organization_id: scope.organizationId },
-          { organization_id: null },
-        ],
-      },
-      select: { id: true },
-    });
-    return row !== null;
+  /** Capability check, not a role check: generate or review for this leaf. */
+  isReviewerForLeaf(
+    scope: CueScope,
+    actorId: string,
+    purpose: 'generate' | 'review' = 'review',
+  ): Promise<boolean> {
+    return holdsCapabilityForLeaf(
+      this.grants,
+      scope,
+      actorId,
+      purpose === 'generate'
+        ? 'analytics.support_cue.generate'
+        : 'analytics.support_cue.review',
+    );
   }
 
   async findReviewQueue(

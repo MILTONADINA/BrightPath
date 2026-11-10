@@ -107,7 +107,9 @@ export class ExportRetentionService {
       where: {
         tenant_id: tenantId,
         export_id: exportId,
-        ...exportOrganizationWhere(scope),
+        ...(scope.tenantWide
+          ? {}
+          : { organization_id: { in: [...scope.organizationIds] } }),
       },
     });
     if (!row) throw new NotFoundException();

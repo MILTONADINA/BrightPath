@@ -5550,6 +5550,176 @@
         ]
       }
     },
+    "/api/v1/exports/{id}/physical-issue": {
+      "post": {
+        "operationId": "ExportPhysicalIssueController_issue",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePhysicalIssueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the custody receipt of a physical issue of a READY export (FR-016)",
+        "tags": [
+          "Export"
+        ]
+      }
+    },
+    "/api/v1/exports/{id}/paged-read-verdict": {
+      "post": {
+        "operationId": "ExportGenerationController_verdict",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPagedReadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check generation pages against the frozen snapshot: CONFLICT, PARTIAL or COMPLETE (FR-007)",
+        "tags": [
+          "Export"
+        ]
+      }
+    },
+    "/api/v1/exports/{id}/retained-report": {
+      "post": {
+        "operationId": "ExportRetentionController_retain",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Retain an encrypted offline report where the release profile approves it (FR-017)",
+        "tags": [
+          "Export"
+        ]
+      },
+      "get": {
+        "operationId": "ExportRetentionController_offlineView",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Offline view decision: shows as-of identity, or locks/purges on expiry or revocation; never renews authority (FR-017)",
+        "tags": [
+          "Export"
+        ]
+      }
+    },
     "/api/v1/notifications/bulk": {
       "post": {
         "operationId": "NotificationBroadcastController_createBulk",
@@ -88879,6 +89049,59 @@
         },
         "required": [
           "recipient_id"
+        ]
+      },
+      "CreatePhysicalIssueDto": {
+        "type": "object",
+        "properties": {
+          "recipient_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The confirmed recipient receiving the physical issue"
+          }
+        },
+        "required": [
+          "recipient_id"
+        ]
+      },
+      "PagedReadPageDto": {
+        "type": "object",
+        "properties": {
+          "snapshot_digest": {
+            "type": "string",
+            "description": "Digest of this page captured at SNAPSHOT_BOUND (hex SHA-256)"
+          },
+          "read_digest": {
+            "type": "string",
+            "description": "Digest of the same page read during generation (hex SHA-256)"
+          },
+          "row_count": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "snapshot_digest",
+          "read_digest",
+          "row_count"
+        ]
+      },
+      "RecordPagedReadDto": {
+        "type": "object",
+        "properties": {
+          "pages": {
+            "minItems": 1,
+            "maxItems": 500,
+            "description": "Pages in read order; each page holds at most 100 rows",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PagedReadPageDto"
+            }
+          }
+        },
+        "required": [
+          "pages"
         ]
       },
       "BulkNotificationItemDto": {

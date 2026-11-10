@@ -53,7 +53,8 @@ export class ApiProviderObservabilityCapabilityGuard implements CanActivate {
     if (capability && tenantId && actorId) {
       const rows = await resolveActorRoleRows(this.prisma, tenantId, actorId);
       const roles = rows.map((r) => r.role);
-      if (holdsApiProviderObservabilityCapability(roles, capability)) return true;
+      if (holdsApiProviderObservabilityCapability(roles, capability))
+        return true;
     }
     this.signals.record('auth_denial_total', {
       surface: capability?.startsWith('ops.') ? 'control_plane' : 'reconcile',

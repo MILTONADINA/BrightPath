@@ -1,7 +1,5 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import { ProductionSignalService } from '../audit/production-signal.service';
 import {
   findProviderOperationContract,
@@ -19,6 +17,12 @@ import {
   type ProviderCallbackProfilePort,
 } from './provider-callback-receipt.helper';
 import { verifyProviderCallback } from './provider-callback-verifier.helper';
+import {
+  callbackAcknowledged,
+  callbackDisabled,
+  callbackRejected,
+  callbackUnavailable,
+} from './provider-callback-outcome.helper';
 import {
   isPrismaUniqueViolation,
   loadRoutingCandidates,
@@ -50,9 +54,15 @@ export class ProviderCallbackService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly signals: ProductionSignalService,
-    @Optional() @Inject(PROVIDER_CALLBACK_CATALOGUE_TOKEN) catalogue?: readonly ProviderOperationContract[],
-    @Optional() @Inject(PROVIDER_CALLBACK_KEY_PORT) keys?: ProviderCallbackKeyPort,
-    @Optional() @Inject(PROVIDER_CALLBACK_PROFILE_PORT) profile?: ProviderCallbackProfilePort,
+    @Optional()
+    @Inject(PROVIDER_CALLBACK_CATALOGUE_TOKEN)
+    catalogue?: readonly ProviderOperationContract[],
+    @Optional()
+    @Inject(PROVIDER_CALLBACK_KEY_PORT)
+    keys?: ProviderCallbackKeyPort,
+    @Optional()
+    @Inject(PROVIDER_CALLBACK_PROFILE_PORT)
+    profile?: ProviderCallbackProfilePort,
   ) {
     this.catalogue = catalogue ?? PROVIDER_CALLBACK_CATALOGUE;
     this.keys = keys ?? new NoProviderCallbackKeys();
@@ -66,41 +76,67 @@ export class ProviderCallbackService {
     nowMs = Date.now(),
   ): Promise<ProviderCallbackAck> {
     const contract = await this.admit(providerOperation);
-    const label = this.signalOperation(contract.providerOperation);
-
-    const candidates = await loadRoutingCandidates(this.prisma, this.keys, contract);
-    const verdict = verifyProviderCallback({ contract, rawBody, headers, candidates, nowMs });
+    const candidates = await loadRoutingCandidates(
+      this.prisma,
+      this.keys,
+      contract,
+    );
+    const verdict = verifyProviderCallback({
+      contract,
+      rawBody,
+      headers,
+      candidates,
+      nowMs,
+    });
     if (!verdict.ok) {
-      // Internal reason code only; never body, signature, headers or IP.
-      this.logger.warn(
-        JSON.stringify({ event: 'provider.callback.rejected', operation: label, reason: verdict.reason }),
+      throw callbackRejected(
+        this.logger,
+        this.signals,
+        providerOperation,
+        verdict.reason,
       );
-      this.signals.record('provider_callback_total', { operation: label, outcome: 'rejected' });
-      this.signals.record('auth_denial_total', { surface: 'callback' });
-      if (verdict.reason === 'signature')
-        this.signals.record('provider_callback_body_mutation_suspected_total', { operation: label });
-      throw this.rejected();
     }
-
-    const outcome = await this.persist(contract, verdict, rawBody as Buffer, nowMs);
+    const outcome = await this.persist(
+      contract,
+      verdict,
+      rawBody as Buffer,
+      nowMs,
+    );
     if (outcome.kind === 'replay') {
-      this.logger.warn(
-        JSON.stringify({ event: 'provider.callback.rejected', operation: label, reason: 'replay_nonce' }),
+      throw callbackRejected(
+        this.logger,
+        this.signals,
+        providerOperation,
+        'replay_nonce',
       );
-      this.signals.record('provider_callback_total', { operation: label, outcome: 'rejected' });
-      throw this.rejected();
     }
-    this.signals.record('provider_callback_total', { operation: label, outcome: outcome.outcome });
-    this.signals.record('provider_callback_ack_latency', { operation: label }, Math.max(0, Date.now() - nowMs));
+    callbackAcknowledged(
+      this.signals,
+      providerOperation,
+      outcome.outcome,
+      nowMs,
+    );
     return { status: contract.acknowledgement.status, body: outcome.body };
   }
 
-  private async admit(providerOperation: string): Promise<ProviderOperationContract> {
-    const contract = findProviderOperationContract(this.catalogue, providerOperation);
-    // Code-level disable answers before any database read (O-53-4).
-    if (!contract || !contract.enabled) throw this.disabled();
-    const profileAdmits = this.profile.admits(contract.providerOperation, contract.contractVersion);
-    if (!profileAdmits) throw this.disabled();
+  /** Code + profile admission only (no I/O): disabled answers before any read. */
+  assertCodeAdmitted(providerOperation: string): ProviderOperationContract {
+    const contract = findProviderOperationContract(
+      this.catalogue,
+      providerOperation,
+    );
+    if (!contract || !contract.enabled) throw callbackDisabled();
+    if (
+      !this.profile.admits(contract.providerOperation, contract.contractVersion)
+    )
+      throw callbackDisabled();
+    return contract;
+  }
+
+  private async admit(
+    providerOperation: string,
+  ): Promise<ProviderOperationContract> {
+    const contract = this.assertCodeAdmitted(providerOperation);
     const row = await this.prisma.provider_operation_contracts.findUnique({
       where: {
         provider_operation_contract_version: {
@@ -113,9 +149,9 @@ export class ProviderCallbackService {
     const admission = resolveCallbackAdmission({
       contract,
       contractRowEnabled: row?.enabled === true,
-      profileAdmits,
+      profileAdmits: true, // asserted by assertCodeAdmitted
     });
-    if (admission !== 'admitted') throw this.disabled();
+    if (admission !== 'admitted') throw callbackDisabled();
     return contract;
   }
 
@@ -127,7 +163,13 @@ export class ProviderCallbackService {
   ) {
     const run = () =>
       this.prisma.$transaction((tx) =>
-        persistVerifiedCallback(tx, contract, verdict, rawBody, new Date(nowMs)),
+        persistVerifiedCallback(
+          tx,
+          contract,
+          verdict,
+          rawBody,
+          new Date(nowMs),
+        ),
       );
     try {
       try {
@@ -138,26 +180,7 @@ export class ProviderCallbackService {
         throw error;
       }
     } catch {
-      this.signals.record('provider_callback_total', {
-        operation: this.signalOperation(contract.providerOperation),
-        outcome: 'unavailable',
-      });
-      throw new DomainException(
-        ErrorCode.PROVIDER_CALLBACK_UNAVAILABLE,
-        'Callback not accepted; retry later',
-      );
+      throw callbackUnavailable(this.signals, contract.providerOperation);
     }
-  }
-
-  private signalOperation(op: string): string {
-    return op === 'resend.email.delivery-status' || op === 'fixture.payment.settlement' ? op : 'other';
-  }
-
-  private rejected(): DomainException {
-    return new DomainException(ErrorCode.PROVIDER_CALLBACK_REJECTED, 'Callback rejected');
-  }
-
-  private disabled(): DomainException {
-    return new DomainException(ErrorCode.RELEASE_OPERATION_DISABLED, 'Operation is not enabled');
   }
 }

@@ -60,7 +60,11 @@ export function signResend(
     .digest('base64');
   return {
     rawBody,
-    headers: { 'svix-id': id, 'svix-timestamp': ts, 'svix-signature': `v1,${sig}` },
+    headers: {
+      'svix-id': id,
+      'svix-timestamp': ts,
+      'svix-signature': `v1,${sig}`,
+    },
   };
 }
 
@@ -81,7 +85,12 @@ export function signPayment(
   const environment = opts.environment ?? 'production';
   const rawBody = Buffer.from(body, 'utf8');
   const sig = createHmac('sha256', secret)
-    .update(Buffer.concat([Buffer.from(`${ts}.${id}.${account}.${environment}.`), rawBody]))
+    .update(
+      Buffer.concat([
+        Buffer.from(`${ts}.${id}.${account}.${environment}.`),
+        rawBody,
+      ]),
+    )
     .digest('hex');
   return {
     rawBody,
@@ -121,12 +130,22 @@ export class CallbackTablesDouble {
           : row[k] === v,
       );
     return {
-      findFirst: async ({ where }: Row) => rows().find((r) => match(r, where)) ?? null,
+      findFirst: async ({ where }: Row) =>
+        rows().find((r) => match(r, where)) ?? null,
       findMany: async ({ where, take }: Row) =>
-        rows().filter((r) => match(r, where)).slice(0, take ?? 1000),
-      count: async ({ where }: Row) => rows().filter((r) => match(r, where)).length,
+        rows()
+          .filter((r) => match(r, where))
+          .slice(0, take ?? 1000),
+      count: async ({ where }: Row) =>
+        rows().filter((r) => match(r, where)).length,
       create: async ({ data }: Row) => {
-        const row = { id: `id-${++this.seq}`, version: 1, duplicate_count: 0, outcome: null, ...data };
+        const row = {
+          id: `id-${++this.seq}`,
+          version: 1,
+          duplicate_count: 0,
+          outcome: null,
+          ...data,
+        };
         set([...rows(), row]);
         return row;
       },
@@ -138,9 +157,10 @@ export class CallbackTablesDouble {
             count += 1;
             const next = { ...r };
             for (const [k, v] of Object.entries(data)) {
-              next[k] = v && typeof v === 'object' && 'increment' in (v as Row)
-                ? (r[k] ?? 0) + (v as Row).increment
-                : v;
+              next[k] =
+                v && typeof v === 'object' && 'increment' in (v as Row)
+                  ? (r[k] ?? 0) + (v as Row).increment
+                  : v;
             }
             return next;
           }),
@@ -153,13 +173,22 @@ export class CallbackTablesDouble {
   client(): any {
     const self = this;
     const tx = {
-      provider_callback_receipts: this.table(() => self.receipts, (r) => (self.receipts = r)),
+      provider_callback_receipts: this.table(
+        () => self.receipts,
+        (r) => (self.receipts = r),
+      ),
       provider_callback_reconciliations: this.table(
         () => self.reconciliations,
         (r) => (self.reconciliations = r),
       ),
-      audit_logs: this.table(() => self.audit, (r) => (self.audit = r)),
-      provider_callback_accounts: this.table(() => self.accounts, (r) => (self.accounts = r)),
+      audit_logs: this.table(
+        () => self.audit,
+        (r) => (self.audit = r),
+      ),
+      provider_callback_accounts: this.table(
+        () => self.accounts,
+        (r) => (self.accounts = r),
+      ),
     };
     return {
       ...tx,
@@ -167,8 +196,10 @@ export class CallbackTablesDouble {
         findUnique: async ({ where }: Row) =>
           self.contracts.find(
             (c) =>
-              c.provider_operation === where.provider_operation_contract_version.provider_operation &&
-              c.contract_version === where.provider_operation_contract_version.contract_version,
+              c.provider_operation ===
+                where.provider_operation_contract_version.provider_operation &&
+              c.contract_version ===
+                where.provider_operation_contract_version.contract_version,
           ) ?? null,
       },
       $transaction: async (fn: (t: unknown) => Promise<unknown>) => {

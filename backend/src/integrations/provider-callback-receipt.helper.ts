@@ -91,9 +91,16 @@ export function retainedResultFrom(
   const out: Record<string, string | number | boolean> = {};
   for (const field of contract.retainedResultFields) {
     const value = (parsed as Record<string, unknown>)[field];
-    if (typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) {
+    if (
+      typeof value === 'boolean' ||
+      (typeof value === 'number' && Number.isFinite(value))
+    ) {
       out[field] = value;
-    } else if (typeof value === 'string' && SAFE_SCALAR.test(value) && !value.includes('@')) {
+    } else if (
+      typeof value === 'string' &&
+      SAFE_SCALAR.test(value) &&
+      !value.includes('@')
+    ) {
       out[field] = value;
     }
   }

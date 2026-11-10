@@ -36,7 +36,9 @@ import {
   ApiProviderObservabilityReconcileDto,
 } from './dto/provider-callback.dto';
 
-type IdentityRequest = { user?: { sub?: string | null; tenant_id?: string | null } };
+type IdentityRequest = {
+  user?: { sub?: string | null; tenant_id?: string | null };
+};
 
 /**
  * Feature 55 FR-005 - operator receipt read and reconciliation.
@@ -53,15 +55,26 @@ type IdentityRequest = { user?: { sub?: string | null; tenant_id?: string | null
 @UseGuards(SupabaseGuard, RolesGuard, ApiProviderObservabilityCapabilityGuard)
 @SkipRoles()
 export class ProviderCallbackReceiptsController {
-  constructor(private readonly reconciliation: ProviderCallbackReconciliationService) {}
+  constructor(
+    private readonly reconciliation: ProviderCallbackReconciliationService,
+  ) {}
 
   @Get(':id')
   @RequireApiProviderObservabilityCapability('provider.callback.receipt.read')
-  @ApiOperation({ summary: 'Read one provider callback receipt (tenant scoped)' })
+  @ApiOperation({
+    summary: 'Read one provider callback receipt (tenant scoped)',
+  })
   @ApiOkResponse({ type: ApiProviderObservabilityReceiptDto })
   @ApiNotFoundResponse({ description: 'RESOURCE.NOT_FOUND' })
-  get(@Param() params: ApiProviderObservabilityReceiptIdParamDto, @Req() req: IdentityRequest) {
-    return this.reconciliation.getReceipt(requestTenantId(req), requestActorId(req), params.id);
+  get(
+    @Param() params: ApiProviderObservabilityReceiptIdParamDto,
+    @Req() req: IdentityRequest,
+  ) {
+    return this.reconciliation.getReceipt(
+      requestTenantId(req),
+      requestActorId(req),
+      params.id,
+    );
   }
 
   @Post(':id/reconcile')
@@ -69,13 +82,15 @@ export class ProviderCallbackReceiptsController {
   @RequireApiProviderObservabilityCapability('provider.callback.reconcile')
   @ApiOperation({
     summary: 'Record a reconciliation outcome for a receipt',
-    description: 'Records an outcome only; never applies or replays a provider effect.',
+    description:
+      'Records an outcome only; never applies or replays a provider effect.',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOkResponse({ type: ApiProviderObservabilityReceiptDto })
   @ApiNotFoundResponse({ description: 'RESOURCE.NOT_FOUND' })
   @ApiConflictResponse({
-    description: 'PROVIDER.CALLBACK.RECEIPT_STALE or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+    description:
+      'PROVIDER.CALLBACK.RECEIPT_STALE or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
   })
   reconcile(
     @Param() params: ApiProviderObservabilityReceiptIdParamDto,

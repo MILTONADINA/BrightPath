@@ -66,7 +66,10 @@ export class ApiProviderObservabilityReceiptDto {
 
 /** Body of POST /integrations/callbacks/receipts/:id/reconcile. */
 export class ApiProviderObservabilityReconcileDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent id (idempotency)' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent id (idempotency)',
+  })
   @IsUUID()
   intent_id!: string;
 

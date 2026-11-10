@@ -74,7 +74,11 @@ export async function persistVerifiedCallback(
     provider_event_id: verified.providerEventId,
   };
   const existing = await tx.provider_callback_receipts.findFirst({
-    where: { ...key, tenant_id: verified.route.tenantId },
+    where: {
+      ...key,
+      tenant_id: verified.route.tenantId,
+      organization_id: verified.route.organizationId,
+    },
     select: {
       id: true,
       state: true,
@@ -116,7 +120,13 @@ export async function persistVerifiedCallback(
       },
       select: { id: true },
     });
-    await auditFact(tx, verified, created.id, 'provider.callback.received', contract);
+    await auditFact(
+      tx,
+      verified,
+      created.id,
+      'provider.callback.received',
+      contract,
+    );
     return {
       kind: 'acknowledged',
       outcome: 'received',
@@ -127,7 +137,11 @@ export async function persistVerifiedCallback(
 
   const receipt = existing!;
   await tx.provider_callback_receipts.updateMany({
-    where: { id: receipt.id, tenant_id: verified.route.tenantId },
+    where: {
+      id: receipt.id,
+      tenant_id: verified.route.tenantId,
+      organization_id: verified.route.organizationId,
+    },
     data: {
       delivery_nonces: appendDeliveryNonce(
         receipt.delivery_nonces,
@@ -148,7 +162,13 @@ export async function persistVerifiedCallback(
         created_at: now,
       },
     });
-    await auditFact(tx, verified, receipt.id, 'provider.callback.conflict', contract);
+    await auditFact(
+      tx,
+      verified,
+      receipt.id,
+      'provider.callback.conflict',
+      contract,
+    );
     return {
       kind: 'acknowledged',
       outcome: 'conflict',
@@ -160,7 +180,13 @@ export async function persistVerifiedCallback(
     };
   }
 
-  await auditFact(tx, verified, receipt.id, 'provider.callback.duplicate', contract);
+  await auditFact(
+    tx,
+    verified,
+    receipt.id,
+    'provider.callback.duplicate',
+    contract,
+  );
   return {
     kind: 'acknowledged',
     outcome: 'duplicate',

@@ -35,7 +35,8 @@ export async function loadRoutingCandidates(
   });
   const out: ProviderRoutingCandidate[] = [];
   for (const row of rows) {
-    if (row.environment !== 'sandbox' && row.environment !== 'production') continue;
+    if (row.environment !== 'sandbox' && row.environment !== 'production')
+      continue;
     const resolved = await keys.resolveKeys(
       contract.providerOperation,
       row.provider_account_ref,
@@ -56,6 +57,7 @@ export async function loadRoutingCandidates(
 
 export function isPrismaUniqueViolation(error: unknown): boolean {
   return (
-    error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
   );
 }

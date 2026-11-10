@@ -11,6 +11,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { SkipThrottle } from '@nestjs/throttler';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { DomainException } from '../common/errors/domain.exception';
@@ -45,6 +46,8 @@ export class ProviderCallbackController {
   @HttpCode(200)
   @SkipSubscription()
   @SkipIdempotency()
+  // The layered per-origin budget below replaces the legacy per-IP throttle.
+  @SkipThrottle()
   @ApiOperation({
     summary: 'Receive a provider callback (provider-authenticated, raw body)',
     description:
@@ -53,21 +56,31 @@ export class ProviderCallbackController {
   @ApiConsumes('application/json')
   @ApiBody({ schema: { type: 'string', format: 'binary' } })
   @ApiOkResponse({ type: ApiProviderObservabilityCallbackAckDto })
-  @ApiUnauthorizedResponse({ description: 'PROVIDER.CALLBACK.REJECTED (non-revealing)' })
+  @ApiUnauthorizedResponse({
+    description: 'PROVIDER.CALLBACK.REJECTED (non-revealing)',
+  })
   @ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED' })
   @ApiTooManyRequestsResponse({ description: 'ABUSE.BUDGET.EXCEEDED' })
-  @ApiServiceUnavailableResponse({ description: 'PROVIDER.CALLBACK.UNAVAILABLE (retry)' })
+  @ApiServiceUnavailableResponse({
+    description: 'PROVIDER.CALLBACK.UNAVAILABLE (retry)',
+  })
   async receive(
     @Param() params: ApiProviderObservabilityCallbackParamDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<ApiProviderObservabilityCallbackAckDto> {
+    // Code-level admission first: a disabled operation answers before any
+    // database read or counter write (O-53-4).
+    this.callbacks.assertCodeAdmitted(params.providerOperation);
     const budget = await this.budgets.reserve({
       operation: 'provider.callback',
       origin: req.ip ?? 'unknown',
     });
     if (!budget.allowed) {
-      throw new DomainException(ErrorCode.ABUSE_BUDGET_EXCEEDED, 'Too many requests');
+      throw new DomainException(
+        ErrorCode.ABUSE_BUDGET_EXCEEDED,
+        'Too many requests',
+      );
     }
     const ack = await this.callbacks.receive(
       params.providerOperation,

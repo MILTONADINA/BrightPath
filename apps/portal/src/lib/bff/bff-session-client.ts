@@ -42,6 +42,13 @@ export class BffSessionError extends Error {
 
 type Fetcher = typeof fetch;
 
+/** Mirrors the identity events the portal session manager already understands. */
+export type BffSessionEvent = 'SIGNED_IN' | 'TOKEN_REFRESHED' | 'SIGNED_OUT';
+export type BffSessionListener = (
+  event: BffSessionEvent,
+  principal: BffPrincipalSummary | null,
+) => void;
+
 function errorFor(status: number): BffSessionError {
   if (status === 401) return new BffSessionError('SESSION_ENDED', status);
   if (status === 403) return new BffSessionError('REQUEST_NOT_VERIFIED', status);
@@ -72,6 +79,11 @@ function unwrap(body: unknown): unknown {
 export function createBffSessionClient(fetcher: Fetcher = (...args) => fetch(...args)) {
   let csrfToken: string | null = null;
   let principal: BffPrincipalSummary | null = null;
+  const listeners = new Set<BffSessionListener>();
+
+  function notify(event: BffSessionEvent): void {
+    for (const listener of [...listeners]) listener(event, principal);
+  }
 
   async function call(
     method: 'GET' | 'POST',
@@ -111,21 +123,32 @@ export function createBffSessionClient(fetcher: Fetcher = (...args) => fetch(...
   return {
     /** Password sign-in; the server sets the cookie, we keep only the CSRF value in memory. */
     async login(email: string, password: string): Promise<BffSessionStatus> {
-      return adopt(await call('POST', '/login', { email, password }));
+      const status = await adopt(await call('POST', '/login', { email, password }));
+      notify('SIGNED_IN');
+      return status;
     },
     /** Reads the current principal and CSRF value, e.g. after a page reload. */
     async loadStatus(): Promise<BffSessionStatus> {
       return adopt(await call('GET', '/status'));
     },
+    /** Subscribes to sign-in, refresh and sign-out; returns the unsubscribe function. */
+    subscribe(listener: BffSessionListener): () => void {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
     /** Rotates the handle; true when a fresh session is held, false when it ended. */
     async refresh(): Promise<boolean> {
       try {
         await adopt(await call('POST', '/refresh'));
+        notify('TOKEN_REFRESHED');
         return true;
       } catch (error) {
         if (error instanceof BffSessionError && error.code === 'SESSION_ENDED') {
           csrfToken = null;
           principal = null;
+          notify('SIGNED_OUT');
           return false;
         }
         throw error;
@@ -138,6 +161,7 @@ export function createBffSessionClient(fetcher: Fetcher = (...args) => fetch(...
       } finally {
         csrfToken = null;
         principal = null;
+        notify('SIGNED_OUT');
       }
     },
     getCsrfToken: (): string | null => csrfToken,

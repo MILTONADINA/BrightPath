@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/auth/supabase-client";
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
+import { isBffWebSessionMode } from "@/lib/bff/bff-mode";
 import { normalizeRoles } from "./auth-utils";
 import type { UserRole } from "./auth-types";
 
@@ -106,9 +107,12 @@ export async function fetchRolesWithRetry(
   // and accept it ONLY if its user matches userId. If we cannot get a matching
   // token we refuse to fetch (return no roles, do NOT cache) so the next auth
   // event re-fetches with the correct token rather than poisoning the cache.
+  // BFF mode (FR-004): the opaque cookie session identifies the caller, no
+  // browser-held token exists, and the request goes through backendApi.
+  const bffMode = isBffWebSessionMode();
   let resolvedToken: string | undefined = accessToken;
   let sessionLookupError: Error | null = null;
-  if (!resolvedToken) {
+  if (!resolvedToken && !bffMode) {
     try {
       const { data: sess, error } = await supabase.auth.getSession();
       if (error) throw error;
@@ -119,7 +123,7 @@ export async function fetchRolesWithRetry(
       sessionLookupError = error instanceof Error ? error : new Error(String(error));
     }
   }
-  if (!resolvedToken) {
+  if (!resolvedToken && !bffMode) {
     prodConsole.warn(
       '[AuthContext] No session token matching user; skipping role fetch to avoid cross-user cache poisoning:',
       userId,
@@ -143,13 +147,17 @@ export async function fetchRolesWithRetry(
       // which would resolve against the portal origin and hit the SPA
       // index.html rewrite instead of the API (audit F-013).
       const apiBase = (backendApi.defaults.baseURL ?? '/api/v1').replace(/\/$/, '');
-      const rolePromise = fetch(`${apiBase}/auth/roles`, {
-        headers: { Authorization: `Bearer ${resolvedToken}` },
-      }).then(async (r) => {
-        if (!r.ok) throw new Error(`/auth/roles ${r.status}`);
-        const body = (await r.json()) as { data?: { roles: string[] } };
-        return { data: body.data ?? body };
-      });
+      const rolePromise = bffMode
+        ? backendApi
+            .get<{ roles: string[] }>('/auth/roles')
+            .then((r) => ({ data: r.data }))
+        : fetch(`${apiBase}/auth/roles`, {
+            headers: { Authorization: `Bearer ${resolvedToken}` },
+          }).then(async (r) => {
+            if (!r.ok) throw new Error(`/auth/roles ${r.status}`);
+            const body = (await r.json()) as { data?: { roles: string[] } };
+            return { data: body.data ?? body };
+          });
       const result = await Promise.race([
         rolePromise,
         new Promise<never>((_, reject) =>

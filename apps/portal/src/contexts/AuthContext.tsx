@@ -26,6 +26,8 @@ import {
 import { User, Session } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/auth/supabase-client";
+import { isBffWebSessionMode } from "@/lib/bff/bff-mode";
+import { bffSession } from "@/lib/bff/bff-session-client";
 import { RateLimiter } from "@/lib/rate-limiter";
 import { prodConsole } from "@/lib/production-logger";
 import { useNavigate } from "react-router-dom";
@@ -197,6 +199,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshToken = async () => {
     try {
+      if (isBffWebSessionMode()) {
+        if (!(await bffSession.refresh())) throw new Error("Session ended");
+        return;
+      }
       const { error } = await supabase.auth.refreshSession();
       if (error) throw error;
     } catch (error) {
@@ -209,7 +215,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshUserData = async () => {
     let userId = user?.id;
 
-    if (!userId) {
+    if (!userId && isBffWebSessionMode()) {
+      userId = bffSession.getPrincipal()?.userId;
+    } else if (!userId) {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
       userId = sessionData?.session?.user?.id;

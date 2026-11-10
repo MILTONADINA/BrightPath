@@ -2,6 +2,9 @@ import { useEffect, useCallback } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/auth/supabase-client";
 import { prodConsole } from "@/lib/production-logger";
+import { isBffWebSessionMode } from "@/lib/bff/bff-mode";
+import { bffPortalSession } from "@/lib/bff/bff-portal-session";
+import { bffSession } from "@/lib/bff/bff-session-client";
 import { flushClientSessionData } from "./auth-helpers";
 import type { Profile, UserRole } from "./auth-types";
 import type {
@@ -134,6 +137,38 @@ export function useSessionManager({
           });
       }, 0);
     };
+
+    // FR-004: in BFF mode identity comes from the cookie session through
+    // NestJS, never from a browser-held provider session.
+    if (isBffWebSessionMode()) {
+      const accept = (
+        principal: Parameters<typeof bffPortalSession>[0] | null,
+        event?: string,
+        options: UserDataLoadOptions = {},
+      ) => {
+        if (!isMounted) return;
+        const revision = ++authRevision;
+        const session = principal ? bffPortalSession(principal) : null;
+        const flushPromise = acceptSession(session, event);
+        if (session) scheduleUserData(session, flushPromise, revision, options);
+      };
+      const unsubscribe = bffSession.subscribe((event, principal) =>
+        accept(principal, event, { bypassRolesCache: true }),
+      );
+      bffSession
+        .loadStatus()
+        .then((status) => {
+          if (authRevision === 0) accept(status.principal);
+        })
+        .catch(() => {
+          if (isMounted && authRevision === 0) accept(null);
+        });
+      return () => {
+        isMounted = false;
+        unsubscribe();
+        if (timeoutId) clearTimeout(timeoutId);
+      };
+    }
 
     // Set up auth state listener FIRST
     const {

@@ -1,0 +1,59 @@
+// BP-ATTENDANCE-PROJECTION-001 (FR-013, FR-014): attendance projections state
+// their numerator and denominator and never present an empty denominator as a
+// rate. UNMARKED (null status) entries are not counted at all. The rate basis
+// is the existing present-over-counted-marks formula; excused and policy-version
+// treatment are school policy values (LB-07) and are deliberately not invented here.
+
+export type AttendanceRateState = 'COMPUTED' | 'NO_MARKED_ENTRIES';
+
+export interface AttendanceProjectionCounts {
+  present: number;
+  absent: number;
+  late: number;
+  excused: number;
+  total: number;
+}
+
+export interface AttendanceProjection extends AttendanceProjectionCounts {
+  numerator: number;
+  denominator: number;
+  attendanceRate: number;
+  rateState: AttendanceRateState;
+  rateBasis: 'PRESENT_OVER_COUNTED_MARKS';
+}
+
+export function countAttendanceEntries(
+  entries: { status: string | null; _count: { status: number } }[],
+): AttendanceProjectionCounts {
+  const counts: Record<string, number> = {
+    present: 0,
+    absent: 0,
+    late: 0,
+    excused: 0,
+    total: 0,
+  };
+  entries.forEach((entry) => {
+    if (entry.status) {
+      counts[entry.status] = (counts[entry.status] ?? 0) + entry._count.status;
+      counts.total += entry._count.status;
+    }
+  });
+  return counts as unknown as AttendanceProjectionCounts;
+}
+
+export function projectAttendanceRate(
+  counts: AttendanceProjectionCounts,
+): AttendanceProjection {
+  const denominator = counts.total;
+  const numerator = counts.present;
+  const hasDenominator = denominator > 0;
+  return {
+    ...counts,
+    numerator,
+    denominator,
+    // Kept numeric for existing consumers; rateState is the authoritative label.
+    attendanceRate: hasDenominator ? (numerator / denominator) * 100 : 0,
+    rateState: hasDenominator ? 'COMPUTED' : 'NO_MARKED_ENTRIES',
+    rateBasis: 'PRESENT_OVER_COUNTED_MARKS',
+  };
+}

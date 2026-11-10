@@ -9,7 +9,13 @@ import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import {
   SYNC_OPERATION_CATALOGUE,
   SyncOperationDescriptor,
+  SyncOperationId,
 } from './sync-operation-catalogue';
+import {
+  SYNC_OPERATION_JOURNEYS,
+  assertSyncOperationJourneyAdmitted,
+} from './sync-operation-journey';
+import { OfflineJourneyDescriptor } from '../offline/offline-journey-descriptor';
 import { semanticDigest } from './sync-operation-digest.helper';
 import {
   SYNC_OFFLINE_RELEASE_PROFILE,
@@ -39,6 +45,9 @@ export class SyncOperationService {
     tenantId: string,
     roles?: string[],
     profile: SyncOfflineProfile = SYNC_OFFLINE_RELEASE_PROFILE,
+    journeys: Partial<
+      Record<SyncOperationId, OfflineJourneyDescriptor>
+    > = SYNC_OPERATION_JOURNEYS,
   ): Promise<SyncOperationResult> {
     // The DTO already restricts operation_id to the catalogue keys; the lookup
     // is still checked so a wider runtime value can never reach a write.
@@ -62,6 +71,9 @@ export class SyncOperationService {
         'Operation is not listed in the offline release profile',
       );
     }
+    // FR-006: an operation without an admitted journey descriptor is refused
+    // before any write, even when the release profile lists it.
+    assertSyncOperationJourneyAdmitted(dto.operation_id, journeys);
     if (dto.dependencies.includes(dto.intent_id)) {
       throw new BadRequestException('An intent cannot depend on itself');
     }

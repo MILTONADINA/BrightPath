@@ -490,15 +490,10 @@ describe('TvetController', () => {
   });
 
   describe('gradeAttachment', () => {
-    it('should call service with id, tenant_id, and grading dto', () => {
+    it('FR-011 delegates to the retired-route refusal without passing a score body', () => {
       const dto = { supervisorScore: 80, assessorScore: 90 } as any;
       controller.gradeAttachment('att1', dto, mockReq());
-      expect(mockTvetService.gradeAttachment).toHaveBeenCalledWith(
-        'att1',
-        'tenant-1',
-        dto,
-        emptyOrganizationCaller,
-      );
+      expect(mockTvetService.gradeAttachment).toHaveBeenCalledWith();
     });
   });
 
@@ -1081,7 +1076,7 @@ describe('TvetController', () => {
       expect(mockTvetService.completeAttachment).not.toHaveBeenCalled();
     });
 
-    // gradeAttachment — missing tenant_id is refused
+    // gradeAttachment (retired, FR-011) — missing tenant_id is refused before the retired-route refusal
     it('gradeAttachment with missing tenant_id', async () => {
       const dto = { supervisorScore: 70, assessorScore: 75 } as any;
       await expect(async () =>
@@ -1510,15 +1505,10 @@ describe('TvetController', () => {
     });
 
     // ── gradeAttachment: tenant present ──
-    it('gradeAttachment with tenant present', () => {
+    it('gradeAttachment with tenant present passes no score to the retired route', () => {
       const dto = { supervisorScore: 80 } as any;
       controller.gradeAttachment('a1', dto, mockReq());
-      expect(mockTvetService.gradeAttachment).toHaveBeenCalledWith(
-        'a1',
-        'tenant-1',
-        dto,
-        emptyOrganizationCaller,
-      );
+      expect(mockTvetService.gradeAttachment).toHaveBeenCalledWith();
     });
 
     // ── startAttachment: tenant present ──

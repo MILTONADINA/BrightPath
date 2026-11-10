@@ -17,6 +17,8 @@ import {
 } from './tvet-placement-capability.guard';
 import { TvetPlacementAssessmentSchemaController } from './tvet-placement-assessment-schema.controller';
 import { TvetPlacementAssessmentSchemaService } from './tvet-placement-assessment-schema.service';
+import { TvetPlacementAssessmentController } from './tvet-placement-assessment.controller';
+import { TvetPlacementAssessmentService } from './tvet-placement-assessment.service';
 import { TvetLogbookEvidenceController } from './tvet-logbook-evidence.controller';
 import { TvetLogbookEvidenceService } from './tvet-logbook-evidence.service';
 import { TvetLogbookController } from './tvet-logbook.controller';
@@ -53,6 +55,7 @@ import { TvetStatsController } from './tvet-stats.controller';
     TvetLogbookAttestController,
     TvetPlacementSupervisionController,
     TvetPlacementAssessmentSchemaController,
+    TvetPlacementAssessmentController,
     TvetLogbookEvidenceController,
     TvetLogbookController,
     TvetLogbookEntriesController,
@@ -73,6 +76,7 @@ import { TvetStatsController } from './tvet-stats.controller';
     TvetLogbookAttestService,
     TvetPlacementSupervisionService,
     TvetPlacementAssessmentSchemaService,
+    TvetPlacementAssessmentService,
     { provide: PlacementGrantSource, useClass: DenyAllPlacementGrantSource },
     TvetLogbookEvidenceService,
     TvetIndustryFacade,

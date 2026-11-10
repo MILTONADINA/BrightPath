@@ -450,24 +450,13 @@ describe('TvetAttachmentsService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    it('gradeAttachment 409s on a concurrent flip off ongoing', async () => {
-      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
-        count: 0,
-      });
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'att-1',
-      });
-      await expect(
-        service.gradeAttachment('att-1', 'tenant-a', {
-          industry_supervisor_score: 80,
-          institution_assessor_score: 90,
-        }),
-      ).rejects.toBeInstanceOf(ConflictException);
-      // CAS guard keyed on 'ongoing' with the averaged final score.
-      const call =
-        mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
-      expect(call.where.status).toBe('ongoing');
-      expect(call.data.final_score).toBe(85);
+    it('FR-011 gradeAttachment no longer averages two scores or completes the placement', () => {
+      expect(() => service.gradeAttachment()).toThrow(
+        expect.objectContaining({ code: 'PLACEMENT.SCHEMA.MISMATCH' }),
+      );
+      expect(
+        mockPrismaService.industry_attachments.updateMany,
+      ).not.toHaveBeenCalled();
     });
   });
 

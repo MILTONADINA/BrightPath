@@ -2834,6 +2834,7 @@ model industry_attachments {
   placement_approvals         placement_approvals[]
   placement_conflict_declarations placement_conflict_declarations[]
   placement_supervisor_assignments placement_supervisor_assignments[]
+  placement_assessment_components placement_assessment_components[]
   placement_plan_obligations  placement_plan_obligations[]
   placement_starts            placement_starts[]
   industry_partners           industry_partners?          @relation(fields: [site_partner_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
@@ -5745,6 +5746,7 @@ model placement_assessment_schemas {
   created_at      DateTime @default(now()) @db.Timestamptz(6)
   programs        programs @relation(fields: [program_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   components      placement_assessment_schema_components[]
+  placement_assessment_components placement_assessment_components[]
 
   @@unique([tenant_id, program_id, schema_version], map: "placement_assessment_schemas_version_key")
   @@unique([tenant_id, program_id, intent_id], map: "placement_assessment_schemas_intent_key")
@@ -5772,6 +5774,30 @@ model placement_assessment_schema_components {
 
   @@unique([tenant_id, schema_id, component_key], map: "placement_assessment_schema_components_key")
   @@index([tenant_id, schema_id], map: "placement_assessment_schema_components_schema_idx")
+  @@schema("public")
+}
+
+/// feature-92 FR-011: immutable component outcome by one independently authorized assessor. No score, no weight.
+model placement_assessment_components {
+  id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String               @db.Uuid
+  organization_id String               @db.Uuid
+  placement_id    String               @db.Uuid
+  schema_id       String               @db.Uuid
+  schema_version  Int
+  component_key   String               @db.VarChar(64)
+  role            String               @db.VarChar(64)
+  assessor_id     String               @db.Uuid
+  outcome         String               @db.VarChar(64)
+  intent_id       String               @db.VarChar(128)
+  created_at      DateTime             @default(now()) @db.Timestamptz(6)
+  industry_attachments         industry_attachments         @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  placement_assessment_schemas placement_assessment_schemas @relation(fields: [schema_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, placement_id, schema_id, component_key, role], map: "placement_assessment_components_role_key")
+  @@unique([tenant_id, placement_id, schema_id, component_key, assessor_id], map: "placement_assessment_components_assessor_key")
+  @@unique([tenant_id, placement_id, intent_id, component_key], map: "placement_assessment_components_intent_key")
+  @@index([tenant_id, placement_id], map: "placement_assessment_components_placement_idx")
   @@schema("public")
 }
 

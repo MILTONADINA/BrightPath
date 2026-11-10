@@ -106,16 +106,8 @@ export class TvetAttachmentFacadeHelper {
     );
   }
 
-  gradeAttachment(
-    id: string,
-    tenantId: string,
-    scores: {
-      industry_supervisor_score: number;
-      institution_assessor_score: number;
-    },
-    caller?: TvetOrganizationCaller,
-  ) {
-    return this.attachments.gradeAttachment(id, tenantId, scores, caller);
+  gradeAttachment() {
+    return this.attachments.gradeAttachment();
   }
 
   addLogbookEntry(

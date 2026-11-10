@@ -1578,44 +1578,24 @@ describe('TvetService', () => {
   });
 
   describe('gradeAttachment', () => {
-    it('should grade an ongoing attachment and calculate final score', async () => {
-      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
-        count: 1,
-      });
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'ia1',
-        status: 'completed',
-        final_score: 82.5,
-      });
-
-      const result = (await service.gradeAttachment('ia1', 't1', {
-        industry_supervisor_score: 80,
-        institution_assessor_score: 85,
-      })) as { status: string; final_score: number };
-
-      expect(result.final_score).toBe(82.5);
-      expect(result.status).toBe('completed');
-      // The computed final score is written via the guarded compare-and-set.
-      const claim =
-        mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
-      expect(claim.where.status).toBe('ongoing');
-      expect(claim.data.final_score).toBe(82.5);
-    });
-
-    it('should throw when attachment is not ongoing', async () => {
-      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
-        count: 0,
-      });
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'ia1',
-      });
-
-      await expect(
-        service.gradeAttachment('ia1', 't1', {
-          industry_supervisor_score: 80,
-          institution_assessor_score: 85,
-        }),
-      ).rejects.toThrow('Attachment must be ongoing to grade');
+    it('FR-011 refuses the retired two-score average and writes nothing', () => {
+      expect.assertions(3);
+      try {
+        service.gradeAttachment();
+      } catch (err) {
+        expect(err).toMatchObject({
+          code: 'PLACEMENT.SCHEMA.MISMATCH',
+          response: {
+            details: { replacement: 'POST /tvet/attachments/:id/assessments' },
+          },
+        });
+      }
+      expect(
+        mockPrismaService.industry_attachments.updateMany,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.industry_attachments.update,
+      ).not.toHaveBeenCalled();
     });
   });
 

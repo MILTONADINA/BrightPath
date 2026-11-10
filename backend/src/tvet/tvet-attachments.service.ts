@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import {
@@ -129,32 +131,17 @@ export class TvetAttachmentsService extends TvetAttachmentsCrudHelper {
     );
   }
 
-  async gradeAttachment(
-    id: string,
-    tenantId: string,
-    scores: {
-      industry_supervisor_score: number;
-      institution_assessor_score: number;
-    },
-    caller?: TvetOrganizationCaller,
-  ) {
-    const finalScore =
-      (scores.industry_supervisor_score + scores.institution_assessor_score) /
-      2;
-    return transitionAttachmentStatus(
-      this.prisma,
-      id,
-      tenantId,
-      'ongoing',
-      {
-        industry_supervisor_score: scores.industry_supervisor_score,
-        institution_assessor_score: scores.institution_assessor_score,
-        final_score: finalScore,
-        status: 'completed',
-        updated_at: new Date(),
-      },
-      'Attachment must be ongoing to grade',
-      caller?.organizationScope,
+  /**
+   * FR-011/BR-03: the plain average of two 0-100 scores that also completed the
+   * placement is retired. Component outcomes are recorded against the approved
+   * schema (POST /tvet/attachments/:id/assessments) and a completion only ever
+   * comes from the outcome transition.
+   */
+  gradeAttachment(): never {
+    throw new DomainException(
+      ErrorCode.PLACEMENT_SCHEMA_MISMATCH,
+      'The two-score average grade is retired; record component outcomes against the approved schema',
+      { replacement: 'POST /tvet/attachments/:id/assessments' },
     );
   }
 }

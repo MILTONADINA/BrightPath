@@ -112,18 +112,18 @@ export class TvetAttachmentTransitionsController {
 
   @Post('attachments/:id/grade')
   @Roles(...ATTACHMENT_GRADING_ROLES)
-  @ApiOperation({ summary: 'Grade an attachment with both score components' })
+  @ApiOperation({
+    summary:
+      'Retired: the two-score average grade. Use POST /tvet/attachments/:id/assessments',
+    deprecated: true,
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   gradeAttachment(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: GradeAttachmentDto,
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Body() _dto: GradeAttachmentDto,
     @Req() req: Request,
   ) {
-    return this.tvetService.gradeAttachment(
-      id,
-      requireTenantId(req.user?.tenant_id),
-      dto,
-      caller(req),
-    );
+    requireTenantId(req.user?.tenant_id);
+    return this.tvetService.gradeAttachment();
   }
 }

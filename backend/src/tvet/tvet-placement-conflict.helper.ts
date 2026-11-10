@@ -88,6 +88,30 @@ export async function assertApproverNotConflicted(
 }
 
 /**
+ * FR-011/FR-012 independence: the learner's own account and any actor with a conflict
+ * declaration for the placement cannot record an assessment or placement outcome. (The
+ * proposer is a conflict for approval only, not for assessment.)
+ */
+export async function assertAssessorIndependent(
+  prisma: PrismaService,
+  tenantId: string,
+  placement: { id: string; studentId: string },
+  assessorId: string,
+  operation: 'placement.assess' | 'placement.outcome' = 'placement.assess',
+): Promise<void> {
+  const actors = await placementConflictActors(prisma, tenantId, {
+    ...placement,
+    proposedBy: null,
+  });
+  if (!actors.has(assessorId)) return;
+  logPlacementDenial(operation, ErrorCode.PLACEMENT_ACTOR_CONFLICTED);
+  throw new DomainException(
+    ErrorCode.PLACEMENT_ACTOR_CONFLICTED,
+    'A conflicted party cannot assess this placement',
+  );
+}
+
+/**
  * FR-003 write path: records a declared conflict of interest. The learner's
  * organization is read from the placement, never from the client. A retried
  * intent returns the stored row; a second declaration for the same actor

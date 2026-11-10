@@ -9,6 +9,12 @@ export interface PlacementGrantQuery {
   actorId: string;
   /** The placement's leaf school (ADR-006), derived server-side. */
   organizationId: string;
+  /**
+   * What the capability is exercised for, when the grant is narrower than the
+   * capability: for placement.assessment.record this is the assessor role
+   * label, so each required role is authorized independently.
+   */
+  scope?: string;
 }
 
 /**
@@ -45,6 +51,6 @@ export async function assertPlacementCapability(
   throw new DomainException(
     ErrorCode.PLACEMENT_CAPABILITY_UNGRANTED,
     'This operation is not granted to the actor for this school',
-    { capability },
+    { capability, scope: query.scope ?? null },
   );
 }

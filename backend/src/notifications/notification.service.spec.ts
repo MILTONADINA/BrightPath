@@ -2882,7 +2882,7 @@ describe('NotificationService', () => {
       expect(service).toBeDefined();
     });
 
-    it('should include notification.data in FCM message when present', async () => {
+    it('FR-027: sends a minimum-content wake hint, never title/body/tenant/data', async () => {
       const admin = require('firebase-admin');
       admin.apps = [];
       const mockSendEach = jest.fn().mockResolvedValue({
@@ -2941,11 +2941,14 @@ describe('NotificationService', () => {
         data: { foo: 'bar', num: 42 },
       });
 
-      expect(mockSendEach).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ foo: 'bar', num: '42' }),
-        }),
-      );
+      const sent = mockSendEach.mock.calls[0][0];
+      expect(sent.data).toEqual({
+        kind: 'wake',
+        category: '',
+        notificationId: expect.any(String),
+      });
+      expect(sent.notification).toBeUndefined();
+      expect(JSON.stringify(sent)).not.toMatch(/"T"|"m"|t1|bar|42/);
     });
   });
 

@@ -8431,3 +8431,22 @@ model sync_conflict_resolutions {
   @@unique([tenant_id, intent_id], map: "sync_conflict_resolutions_intent_key")
   @@schema("public")
 }
+
+/// BP-OFFLINE-REPAIR-001 (US-57.6). Mirrors
+/// supabase/migrations/20261110172230_sync_repair_advisories.sql. One advisory
+/// per client intent (UNIQUE tenant_id, intent_id): a replay returns the first.
+model sync_repair_advisories {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  principal_id    String   @db.Uuid
+  intent_id       String   @db.Uuid
+  idempotency_key String
+  repair_kind     String
+  unsynced_count  Int
+  disclosed_rpo   String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "sync_repair_advisories_tenant_intent_key")
+  @@index([tenant_id, principal_id, created_at(sort: Desc)], map: "idx_sync_repair_advisories_principal")
+  @@schema("public")
+}

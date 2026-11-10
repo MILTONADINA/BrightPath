@@ -994,6 +994,7 @@ import 'package:brightpath_api/src/model/sync_push_clinic_visit_dto.dart';
 import 'package:brightpath_api/src/model/sync_push_grade_dto.dart';
 import 'package:brightpath_api/src/model/sync_push_record_dto.dart';
 import 'package:brightpath_api/src/model/sync_push_security_round_dto.dart';
+import 'package:brightpath_api/src/model/sync_repair_advisory_dto.dart';
 import 'package:brightpath_api/src/model/teacher_assessments_controller_get_assessment_roster200_response.dart';
 import 'package:brightpath_api/src/model/teacher_grade_entry_dto.dart';
 import 'package:brightpath_api/src/model/term_currency_total_dto.dart';
@@ -2242,6 +2243,7 @@ part 'serializers.g.dart';
   SyncPushGradeDto,
   SyncPushRecordDto,
   SyncPushSecurityRoundDto,
+  SyncRepairAdvisoryDto,
   TeacherAssessmentsControllerGetAssessmentRoster200Response,
   TeacherGradeEntryDto,
   TermCurrencyTotalDto,

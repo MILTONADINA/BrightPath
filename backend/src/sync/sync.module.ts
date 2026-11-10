@@ -15,6 +15,8 @@ import { SyncRetainedReportController } from './sync-retained-report.controller'
 import { SyncRetainedReportService } from './sync-retained-report.service';
 import { SyncConflictResolutionService } from './sync-conflict-resolution.service';
 import { SyncOperationStatusService } from './sync-operation-status.service';
+import { SyncRepairAdvisoryController } from './sync-repair-advisory.controller';
+import { SyncRepairAdvisoryService } from './sync-repair-advisory.service';
 
 @Module({
   // SyncOperationController and SyncOfflineController are listed before
@@ -24,6 +26,7 @@ import { SyncOperationStatusService } from './sync-operation-status.service';
   controllers: [
     SyncConflictReadController,
     SyncRetainedReportController,
+    SyncRepairAdvisoryController,
     SyncOfflineController,
     SyncOperationController,
     SyncController,
@@ -38,6 +41,7 @@ import { SyncOperationStatusService } from './sync-operation-status.service';
     SyncConflictReadService,
     SyncConflictResolutionService,
     SyncOperationStatusService,
+    SyncRepairAdvisoryService,
     SyncRetainedReportService,
     PrismaService,
   ],

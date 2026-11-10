@@ -72,6 +72,36 @@ export class TertiaryRegistrationTransitionController {
     );
   }
 
+  @Post('registrations/withdraw')
+  @Roles(...TRANSITION_ROLES)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Withdraw from an offering as one idempotent, versioned transition; the enrolment row is retained (FR-014)',
+  })
+  @ApiResponse({ status: 200, description: 'Withdrawal applied or replayed' })
+  @ApiResponse({ status: 400, description: 'Invalid transition' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
+  @ApiResponse({
+    status: 409,
+    description: 'Stale base, changed capacity or reused intent',
+  })
+  @ApiResponse({
+    status: 422,
+    description: 'Closed window or seat not held',
+  })
+  withdrawRegistration(
+    @Body() dto: RegistrationTransitionDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.transition(
+      'withdraw',
+      universityAuthorizationContext(req),
+      dto,
+    );
+  }
+
   @Post('registrations/correct')
   @Roles(...TRANSITION_ROLES)
   @HttpCode(HttpStatus.OK)

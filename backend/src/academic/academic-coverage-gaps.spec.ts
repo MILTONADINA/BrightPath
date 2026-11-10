@@ -56,7 +56,6 @@ describe('academic coverage contracts', () => {
   describe('DTO coercion and controller delegation', () => {
     it('coerces bounded subject, course, and program page query values', async () => {
       const subjects = plainToInstance(ListSubjectsQueryDto, {
-        page: '2',
         limit: '100',
         isActive: 'false',
       });
@@ -70,7 +69,7 @@ describe('academic coverage contracts', () => {
       });
 
       expect(await validate(subjects)).toHaveLength(0);
-      expect(subjects).toMatchObject({ page: 2, limit: 100, isActive: false });
+      expect(subjects).toMatchObject({ limit: 100, isActive: false });
       expect(await validate(courses)).toHaveLength(0);
       expect(courses).toMatchObject({ page: 3, limit: 25 });
       expect(await validate(programs)).toHaveLength(0);

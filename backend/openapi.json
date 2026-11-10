@@ -12940,13 +12940,13 @@
         "operationId": "SubjectsController_findAll",
         "parameters": [
           {
-            "name": "page",
+            "name": "after",
             "required": false,
             "in": "query",
+            "description": "Id of the last subject on the previous page",
             "schema": {
-              "minimum": 1,
-              "default": 1,
-              "type": "number"
+              "format": "uuid",
+              "type": "string"
             }
           },
           {
@@ -12956,7 +12956,7 @@
             "schema": {
               "minimum": 1,
               "maximum": 100,
-              "default": 50,
+              "default": 25,
               "type": "number"
             }
           },

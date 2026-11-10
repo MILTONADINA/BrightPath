@@ -109,7 +109,12 @@ describe('SubjectsController', () => {
         groupBy: jest
           .fn()
           .mockResolvedValue([{ category: 'core', _count: { _all: 1 } }]),
-        findFirst: jest.fn().mockResolvedValue({ id: 's1', name: 'Math' }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 's1',
+          name: 'Math',
+          needs_school_assignment: false,
+          organization_id: 'org1',
+        }),
         create: jest.fn().mockResolvedValue({ id: 's2', name: 'Science' }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -187,12 +192,12 @@ describe('SubjectsController', () => {
       );
       expect(result).toEqual({
         data: [{ id: 's1', name: 'Math' }],
-        meta: { total: 1, page: 1, limit: 50, hasMore: false },
+        meta: { total: 1, limit: 25, hasMore: false, nextCursor: null },
         categoryCounts: [{ category: 'core', count: 1 }],
       });
     });
 
-    it('returns a stable page and authoritative total beyond the old 200-row ceiling', async () => {
+    it('returns a keyset page and authoritative total beyond the old 200-row ceiling (FR-002)', async () => {
       mockPrisma.subjects.findMany.mockResolvedValueOnce([
         { id: 's201', name: 'Zulu' },
       ]);
@@ -201,20 +206,21 @@ describe('SubjectsController', () => {
         { category: 'core', _count: { _all: 201 } },
       ]);
 
-      const result = await ctrl.findAll(req, { page: 3, limit: 100 });
+      const after = '00000000-0000-4000-8000-000000000200';
+      const result = await ctrl.findAll(req, { after, limit: 100 });
 
       expect(mockPrisma.subjects.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          skip: 200,
-          take: 100,
-          orderBy: [{ name: 'asc' }, { id: 'asc' }],
+          where: expect.objectContaining({ id: { gt: after } }),
+          take: 101,
+          orderBy: { id: 'asc' },
         }),
       );
       expect(result.meta).toEqual({
         total: 201,
-        page: 3,
         limit: 100,
         hasMore: false,
+        nextCursor: null,
       });
       expect(result.categoryCounts).toEqual([{ category: 'core', count: 201 }]);
     });
@@ -253,7 +259,9 @@ describe('SubjectsController', () => {
     it('update should scope to tenant', async () => {
       await ctrl.update('s1', req, { name: 'Biology' } as any);
       expect(mockPrisma.subjects.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 's1', tenant_id: 't1' } }),
+        expect.objectContaining({
+          where: { id: 's1', tenant_id: 't1', needs_school_assignment: false },
+        }),
       );
     });
 
@@ -441,7 +449,7 @@ describe('SubjectsController', () => {
       const result = await ctrl2.findAll(falsyReq);
       expect(result).toEqual({
         data: [],
-        meta: { total: 0, page: 1, limit: 50, hasMore: false },
+        meta: { total: 0, limit: 25, hasMore: false, nextCursor: null },
         categoryCounts: [],
       });
       expect(mockPrisma2.subjects.findMany).not.toHaveBeenCalled();

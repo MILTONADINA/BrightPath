@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SUBJECTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
+import { toIdCursorPage } from '../common/id-cursor-page.helper';
 import type { ListSubjectsQueryDto } from './dto/list-subjects-query.dto';
 
 export async function listSubjectsPage(
@@ -8,12 +9,11 @@ export async function listSubjectsPage(
   tenantId: string | undefined,
   query: ListSubjectsQueryDto,
 ) {
-  const page = query.page ?? 1;
-  const limit = query.limit ?? 50;
+  const limit = Math.min(Math.max(query.limit ?? 25, 1), 100);
   if (!tenantId) {
     return {
       data: [],
-      meta: { total: 0, page, limit, hasMore: false },
+      meta: { total: 0, limit, hasMore: false, nextCursor: null },
       categoryCounts: [],
     };
   }
@@ -34,13 +34,15 @@ export async function listSubjectsPage(
         }
       : {}),
   };
-  const [data, total, grouped] = await Promise.all([
+  const [rows, total, grouped] = await Promise.all([
     prisma.subjects.findMany({
-      where,
+      where: {
+        ...where,
+        ...(query.after ? { id: { gt: query.after } } : {}),
+      },
       omit: SUBJECTS_UNAPPLIED_OMIT,
-      orderBy: [{ name: 'asc' }, { id: 'asc' }],
-      skip: (page - 1) * limit,
-      take: limit,
+      orderBy: { id: 'asc' },
+      take: limit + 1,
     }),
     prisma.subjects.count({ where }),
     prisma.subjects.groupBy({
@@ -55,8 +57,7 @@ export async function listSubjectsPage(
   ]);
 
   return {
-    data,
-    meta: { total, page, limit, hasMore: page * limit < total },
+    ...toIdCursorPage(rows, limit, total),
     categoryCounts: grouped.map((row) => ({
       category: row.category ?? 'uncategorized',
       count: row._count._all,

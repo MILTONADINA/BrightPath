@@ -14,6 +14,20 @@ import { NotificationService } from '../notifications/notification.service';
 import { AuditService } from '../audit/audit.service';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 
+import * as bulkPolicy from './attendance-bulk-policy.helper';
+
+// These specs exercise the bulk commit for a school that approved bulk marking
+// (BP-ATTENDANCE-BULK-001); the refusal path is covered in attendance-mark.service.spec.ts.
+let bulkPolicySpy: jest.SpyInstance;
+beforeEach(() => {
+  bulkPolicySpy = jest
+    .spyOn(bulkPolicy, 'isAttendanceBulkMarkingApproved')
+    .mockReturnValue(true);
+});
+afterEach(() => {
+  bulkPolicySpy.mockRestore();
+});
+
 describe('AttendanceService', () => {
   let service: AttendanceService;
 

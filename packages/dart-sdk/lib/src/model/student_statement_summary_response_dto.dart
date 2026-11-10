@@ -13,7 +13,7 @@ part 'student_statement_summary_response_dto.g.dart';
 /// StudentStatementSummaryResponseDto
 ///
 /// Properties:
-/// * [totalInvoiced]
+/// * [totalInvoiced] - Scalar only when exactly one currency; otherwise null (FR-033)
 /// * [totalPaid]
 /// * [totalOutstanding]
 /// * [currencies]
@@ -25,14 +25,15 @@ abstract class StudentStatementSummaryResponseDto
           StudentStatementSummaryResponseDto,
           StudentStatementSummaryResponseDtoBuilder
         > {
+  /// Scalar only when exactly one currency; otherwise null (FR-033)
   @BuiltValueField(wireName: r'totalInvoiced')
-  String get totalInvoiced;
+  String? get totalInvoiced;
 
   @BuiltValueField(wireName: r'totalPaid')
-  String get totalPaid;
+  String? get totalPaid;
 
   @BuiltValueField(wireName: r'totalOutstanding')
-  String get totalOutstanding;
+  String? get totalOutstanding;
 
   @BuiltValueField(wireName: r'currencies')
   BuiltList<String> get currencies;
@@ -71,20 +72,26 @@ class _$StudentStatementSummaryResponseDtoSerializer
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'totalInvoiced';
-    yield serializers.serialize(
-      object.totalInvoiced,
-      specifiedType: const FullType(String),
-    );
+    yield object.totalInvoiced == null
+        ? null
+        : serializers.serialize(
+            object.totalInvoiced,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'totalPaid';
-    yield serializers.serialize(
-      object.totalPaid,
-      specifiedType: const FullType(String),
-    );
+    yield object.totalPaid == null
+        ? null
+        : serializers.serialize(
+            object.totalPaid,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'totalOutstanding';
-    yield serializers.serialize(
-      object.totalOutstanding,
-      specifiedType: const FullType(String),
-    );
+    yield object.totalOutstanding == null
+        ? null
+        : serializers.serialize(
+            object.totalOutstanding,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'currencies';
     yield serializers.serialize(
       object.currencies,
@@ -127,22 +134,25 @@ class _$StudentStatementSummaryResponseDtoSerializer
         case r'totalInvoiced':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.totalInvoiced = valueDes;
           break;
         case r'totalPaid':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.totalPaid = valueDes;
           break;
         case r'totalOutstanding':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.totalOutstanding = valueDes;
           break;
         case r'currencies':

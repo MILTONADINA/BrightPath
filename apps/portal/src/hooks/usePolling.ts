@@ -25,6 +25,13 @@ interface PollingResult<T> {
     retryCount: number;
 }
 
+function errorMessage(error: unknown): string {
+    if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
+        return error.message;
+    }
+    return '';
+}
+
 export function usePolling<T>(
     queryFn: () => Promise<{ data: T | null; error: unknown }>,
     successCondition: (data: T | null) => boolean,
@@ -55,7 +62,7 @@ export function usePolling<T>(
                 const result = await queryFn();
 
                 if (result.error) {
-                    setError(new Error(result.error.message));
+                    setError(new Error(errorMessage(result.error)));
                     setIsPolling(false);
                     return;
                 }
@@ -122,7 +129,7 @@ export function useManualPolling<T>(
                 const result = await queryFn();
 
                 if (result.error) {
-                    setError(new Error(result.error.message));
+                    setError(new Error(errorMessage(result.error)));
                     setIsPolling(false);
                     return { success: false, data: null };
                 }

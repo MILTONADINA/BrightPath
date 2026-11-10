@@ -236,12 +236,6 @@ function StudentAttendanceRow({
     );
   }
 
-  const _getStatusColor = (rate: number) => {
-    if (rate >= 90) return "text-success";
-    if (rate >= 75) return "text-warning";
-    return "text-destructive";
-  };
-
   const getStatusLabel = (rate: number) => {
     if (rate >= 90) return "Excellent";
     if (rate >= 75) return "Good";

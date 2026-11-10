@@ -68,16 +68,22 @@ const students = [
   { id: 'stu-2', admission_number: 'ADM002', profiles: { full_name: 'Bob Otieno' } },
 ];
 
-// A REAL ledger: the summary's unit is derived from these rows, and can only be
-// named when they agree on a currency AND add up to the summary the server
-// sent. `[{}, {}]` could never satisfy that, so it exercised nothing.
+// A REAL ledger. Totals are per currency (FR-033): the scalar totals are present
+// only for exactly one currency, and each row is named by the server.
 const statementData = {
   invoices: [
     { status: 'partial', currency: 'KES', total_amount: 6000, paid_amount: 4000 },
     { status: 'pending', currency: 'KES', total_amount: 4000, paid_amount: 3000 },
   ],
   payments: [{}],
-  summary: { totalInvoiced: 10000, totalPaid: 7000, totalOutstanding: 3000 },
+  summary: {
+    totalInvoiced: '10000.00',
+    totalPaid: '7000.00',
+    totalOutstanding: '3000.00',
+    byCurrency: [
+      { currency: 'KES', totalInvoiced: '10000.00', totalPaid: '7000.00', totalOutstanding: '3000.00' },
+    ],
+  },
 };
 
 const baseProps = {
@@ -229,61 +235,61 @@ describe('StatementDialog', () => {
     expect((btn as HTMLButtonElement).disabled).toBe(true);
   });
 
-  // The dialog printed a literal `KES` over all three totals while the
-  // downloadable statement built from the SAME payload resolved the unit from
-  // the ledger and refused to guess — so the two disagreed about the same
-  // numbers, and the on-screen one was the confident-and-wrong version.
-  describe('REGRESSION: summary unit comes from the ledger, not a literal', () => {
-    it('names the ledger currency when the rows agree and reconcile', () => {
+  // FR-033: each currency keeps its own unit; currencies are never summed.
+  describe('per-currency totals (BP-STATEMENT-VIEW-001 FR-033)', () => {
+    const mixedData = {
+      ...statementData,
+      invoices: [
+        { status: 'pending', currency: 'KES', total_amount: 6000, paid_amount: 4000 },
+        { status: 'pending', currency: 'NGN', total_amount: 4000, paid_amount: 3000 },
+      ],
+      summary: {
+        totalInvoiced: null,
+        totalPaid: null,
+        totalOutstanding: null,
+        byCurrency: [
+          { currency: 'KES', totalInvoiced: '6000.00', totalPaid: '4000.00', totalOutstanding: '2000.00' },
+          { currency: 'NGN', totalInvoiced: '4000.00', totalPaid: '3000.00', totalOutstanding: '1000.00' },
+        ],
+      },
+    };
+
+    it('names the single currency in the scalar-backed summary', () => {
       const { container } = wrap(
         <StatementDialog {...baseProps} selectedStudent="stu-1" statementData={statementData} />,
       );
       expect(container.textContent).toContain('KSh 10,000');
-      expect(container.textContent).not.toContain('KES 10,000');
+      expect(container.textContent).toContain('KES');
     });
 
-    it('says "Mixed currencies" rather than picking one', () => {
-      const mixed = {
-        ...statementData,
-        invoices: [
-          { status: 'pending', currency: 'KES', total_amount: 6000, paid_amount: 4000 },
-          { status: 'pending', currency: 'NGN', total_amount: 4000, paid_amount: 3000 },
-        ],
-      };
+    it('renders one totals block per currency with each amount in its own unit', () => {
       const { container } = wrap(
-        <StatementDialog {...baseProps} selectedStudent="stu-1" statementData={mixed} />,
+        <StatementDialog {...baseProps} selectedStudent="stu-1" statementData={mixedData} />,
       );
-      expect(container.textContent).toContain('Mixed currencies');
-      expect(container.textContent).not.toContain('KSh 10,000');
+      expect(container.textContent).toContain('KES');
+      expect(container.textContent).toContain('NGN');
+      expect(container.textContent).toContain('KSh 6,000');
+      expect(container.textContent).toContain('4,000');
     });
 
-    it('refuses to name a unit when the ledger does not reconcile with the summary', () => {
-      const partial = {
-        ...statementData,
-        // The page shows a capped invoice list; a summary it cannot reproduce
-        // must not be labelled from the rows that happen to be present.
-        invoices: [
-          { status: 'pending', currency: 'KES', total_amount: 100, paid_amount: 0 },
-        ],
-      };
+    it('never sums mixed currencies into one figure', () => {
       const { container } = wrap(
-        <StatementDialog {...baseProps} selectedStudent="stu-1" statementData={partial} />,
+        <StatementDialog {...baseProps} selectedStudent="stu-1" statementData={mixedData} />,
       );
-      expect(container.textContent).toContain('Currency unavailable');
+      expect(container.textContent).not.toContain('10,000');
+      expect(container.textContent).not.toContain('Mixed currencies');
     });
 
-    it('excludes cancelled/refunded rows from the reconciliation, as the server does', () => {
-      const withVoided = {
+    it('states that there are no owing invoices when no currency is present', () => {
+      const empty = {
         ...statementData,
-        invoices: [
-          ...statementData.invoices,
-          { status: 'cancelled', currency: 'NGN', total_amount: 99999, paid_amount: 0 },
-        ],
+        invoices: [],
+        summary: { totalInvoiced: null, totalPaid: null, totalOutstanding: null, byCurrency: [] },
       };
       const { container } = wrap(
-        <StatementDialog {...baseProps} selectedStudent="stu-1" statementData={withVoided} />,
+        <StatementDialog {...baseProps} selectedStudent="stu-1" statementData={empty} />,
       );
-      expect(container.textContent).toContain('KSh 10,000');
+      expect(container.textContent).toContain('No owing invoices.');
     });
   });
 });

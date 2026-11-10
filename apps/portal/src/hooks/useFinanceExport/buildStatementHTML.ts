@@ -1,10 +1,9 @@
 import { escapeHtml } from '@/lib/html/escapeHtml';
 import {
-  formatFeeAggregate,
   formatStoredFeeBalance,
   formatStoredFeeMoney,
 } from '@/lib/fee-currency';
-import { resolveStatementSummaryCurrency } from './statement-currency';
+import { statementCurrencyLines, type StatementCurrencyRow } from './statement-currency';
 import { formatDbDate } from '@/lib/db-calendar-date';
 
 import type { InvoiceWithStudentRelations, PaymentWithInvoiceRelations } from '@/types/database';
@@ -19,9 +18,11 @@ export interface StatementData {
   invoices: unknown[];
   payments: unknown[];
   summary: {
-    totalInvoiced: string;
-    totalPaid: string;
-    totalOutstanding: string;
+    // Scalars are present only for exactly one currency (FR-033); see byCurrency.
+    totalInvoiced: string | null;
+    totalPaid: string | null;
+    totalOutstanding: string | null;
+    byCurrency: StatementCurrencyRow[];
   };
 }
 
@@ -55,9 +56,9 @@ export function buildStatementHTML(
   const invoiceNumbersById = new Map(
     invoices.map((invoice) => [invoice.id, invoice.invoice_number] as const)
   );
-  // Shared with StatementDialog so the on-screen summary and the generated
-  // document can never state different units for the same numbers.
-  const summaryCurrency = resolveStatementSummaryCurrency(invoices, statementData.summary);
+  // Per currency, each in its own unit: the document never sums or converts
+  // denominations (FR-033) and matches the on-screen StatementDialog.
+  const currencyLines = statementCurrencyLines(statementData.summary.byCurrency);
 
   const invoiceRows = invoices
     .map((invoice) => {
@@ -133,18 +134,28 @@ export function buildStatementHTML(
 
             <div class="summary">
               <h3>Account Summary</h3>
+              ${
+                currencyLines.length === 0
+                  ? '<p>No owing invoices.</p>'
+                  : currencyLines
+                      .map(
+                        (line) => `
+              <h4>${escapeHtml(line.currency)}</h4>
               <div class="summary-row">
                 <span>Total Invoiced:</span>
-                <strong>${formatFeeAggregate(statementData.summary.totalInvoiced, summaryCurrency)}</strong>
+                <strong>${line.invoiced}</strong>
               </div>
               <div class="summary-row">
                 <span>Total Paid:</span>
-                <strong>${formatFeeAggregate(statementData.summary.totalPaid, summaryCurrency)}</strong>
+                <strong>${line.paid}</strong>
               </div>
               <div class="summary-row">
                 <span>Outstanding Balance:</span>
-                <strong>${formatFeeAggregate(statementData.summary.totalOutstanding, summaryCurrency)}</strong>
-              </div>
+                <strong>${line.outstanding}</strong>
+              </div>`
+                      )
+                      .join('')
+              }
             </div>
 
             <h3>Invoices</h3>

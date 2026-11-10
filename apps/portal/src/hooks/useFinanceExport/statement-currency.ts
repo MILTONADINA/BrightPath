@@ -1,51 +1,40 @@
-import {
-  feeLedgerMatchesSummary,
-  resolveFeeAggregateCurrency,
-  type FeeCurrencyResolution,
-} from "@/lib/fee-currency";
+import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
 
 /**
- * The unit a student statement's SUMMARY totals are in.
+ * One totals row per currency, exactly as the server named it (FR-033).
  *
- * `GET /finance/students/:id/statement` returns
- * `summary: { totalInvoiced, totalPaid, totalOutstanding }` with no currency
- * and no currency predicate — the aggregate spans whatever denominations the
- * student's invoices hold. So the unit has to be derived from the ledger rows,
- * and it is only safe to name one when the rows agree AND they add up to the
- * summary the server sent.
- *
- * This lived only inside buildStatementHTML. The on-screen StatementDialog,
- * built from the SAME payload on the same page, printed a literal `KES` over
- * all three totals — so the dialog and the document it generates stated
- * different units for identical numbers, and the dialog stated a unit the
- * downloadable version deliberately refuses to state.
+ * `GET /finance/students/:id/statement` returns `summary.byCurrency`, one row
+ * per ISO code. Scalar totals are present only when exactly one currency
+ * exists, so a mixed-currency statement is shown as per-currency rows and
+ * never as a sum. Nothing here converts or merges denominations.
  */
-export { NON_OWING_INVOICE_STATUSES as NON_OWING_STATUSES } from "@/lib/constants/finance";
-import { NON_OWING_INVOICE_STATUSES } from "@/lib/constants/finance";
-
-interface LedgerRow {
-  status: string;
-  currency?: unknown;
-  total_amount?: unknown;
-  amount_paid?: unknown;
-  paid_amount?: unknown;
+export interface StatementCurrencyRow {
+  currency: string;
+  totalInvoiced: string;
+  totalPaid: string;
+  totalOutstanding: string;
 }
 
-interface StatementSummary {
-  totalInvoiced: unknown;
-  totalPaid: unknown;
-  totalOutstanding: unknown;
+export interface StatementCurrencyLine {
+  currency: string;
+  invoiced: string;
+  paid: string;
+  outstanding: string;
+  outstandingIsOwed: boolean;
 }
 
-export function resolveStatementSummaryCurrency(
-  invoices: LedgerRow[],
-  summary: StatementSummary,
-): FeeCurrencyResolution {
-  // Only the invoices that represent a real obligation feed the summary:
-  // draft/cancelled/refunded rows keep a total_amount the server excluded.
-  const owing = invoices.filter(
-    (invoice) => !NON_OWING_INVOICE_STATUSES.has(invoice.status),
-  );
-  const hasCompleteLedger = feeLedgerMatchesSummary(owing, summary);
-  return resolveFeeAggregateCurrency(owing, hasCompleteLedger);
+/** Format each currency's totals in that currency's own unit. */
+export function statementCurrencyLines(
+  rows: StatementCurrencyRow[] | null | undefined,
+): StatementCurrencyLine[] {
+  return (rows ?? []).map((row) => {
+    const resolution = resolveNamedFeeCurrency(row.currency);
+    return {
+      currency: row.currency,
+      invoiced: formatFeeAggregate(row.totalInvoiced, resolution),
+      paid: formatFeeAggregate(row.totalPaid, resolution),
+      outstanding: formatFeeAggregate(row.totalOutstanding, resolution),
+      outstandingIsOwed: row.totalOutstanding !== "0.00",
+    };
+  });
 }

@@ -444,6 +444,7 @@ model alumni {
   students                   students                     @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                    tenants                      @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   alumni_contributions       alumni_contributions[]
+  alumni_contribution_families alumni_contribution_families[]
   alumni_employment          alumni_employment[]
   alumni_event_registrations alumni_event_registrations[]
 
@@ -473,11 +474,8 @@ model alumni_contributions {
   is_recurring           Boolean?  @default(false)
   frequency              String?   @db.VarChar(50)
   next_contribution_date DateTime? @db.Date
-  receipt_issued         Boolean?  @default(false)
   receipt_number         String?   @db.VarChar(100)
   receipt_url            String?
-  tax_deductible         Boolean?  @default(false)
-  tax_receipt_issued     Boolean?  @default(false)
   payment_method         String?   @db.VarChar(50)
   transaction_reference  String?   @db.VarChar(255)
   acknowledgment_sent    Boolean?  @default(false)
@@ -485,13 +483,14 @@ model alumni_contributions {
   impact_report_sent     Boolean?  @default(false)
   public_acknowledgment  Boolean?  @default(true)
   anonymous              Boolean?  @default(false)
-  status                 String?   @default("received") @db.VarChar(50)
+  status                 String?   @default("LEGACY_UNVERIFIED") @db.VarChar(50)
   notes                  String?
   created_at             DateTime  @default(now()) @db.Timestamptz(6)
   updated_at             DateTime  @default(now()) @db.Timestamptz(6)
   alumni                 alumni    @relation(fields: [alumni_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   students               students? @relation(fields: [beneficiary_student_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   tenants                tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  alumni_contribution_families alumni_contribution_families?
 
   @@index([alumni_id], map: "idx_alumni_contributions_alumni")
   @@index([tenant_id, amount(sort: Desc)], map: "idx_alumni_contributions_amount")
@@ -503,6 +502,61 @@ model alumni_contributions {
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model alumni_contribution_families {
+  id                           String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                    String                        @db.Uuid
+  alumni_id                    String                        @db.Uuid
+  leaf_organization_id         String?                       @db.Uuid
+  family                       String                        @db.Text
+  state                        String                        @db.Text
+  relationship_version_id      String?                       @db.Uuid
+  finance_settlement_id        String?                       @db.Uuid
+  in_kind_aggregate_id         String?                       @db.Uuid
+  engagement_aggregate_id      String?                       @db.Uuid
+  legacy_contribution_id       String?                       @unique @db.Uuid
+  created_at                   DateTime                      @default(now()) @db.Timestamptz(6)
+  updated_at                   DateTime                      @default(now()) @db.Timestamptz(6)
+  alumni                       alumni                        @relation(fields: [alumni_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  alumni_contributions         alumni_contributions?         @relation(fields: [legacy_contribution_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  organizations                organizations?               @relation(fields: [leaf_organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  tenants                      tenants                       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  alumni_contribution_instants alumni_contribution_instants[]
+
+  @@index([tenant_id], map: "idx_alumni_contribution_families_tenant")
+  @@index([tenant_id, alumni_id], map: "idx_alumni_contribution_families_alumni")
+  @@schema("public")
+}
+
+model alumni_contribution_instants {
+  id                            String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                     String                      @db.Uuid
+  contribution_family_id        String                      @db.Uuid
+  kind                          String                      @db.Text
+  instant_utc                   DateTime                    @db.Timestamptz(6)
+  local_value                   String                      @db.Text
+  timezone_calendar_version     String                      @db.Text
+  source                        String                      @db.Text
+  recorded_at                   DateTime                    @default(now()) @db.Timestamptz(6)
+  alumni_contribution_families  alumni_contribution_families @relation(fields: [contribution_family_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants                       tenants                     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([contribution_family_id, kind], map: "alumni_contribution_instants_one_per_kind")
+  @@index([tenant_id], map: "idx_alumni_contribution_instants_tenant")
+  @@schema("public")
+}
+
+model alumni_contributions_legacy_quarantine {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  source_contribution_id String   @unique @db.Uuid
+  payload                Json
+  reason                 String   @default("legacy_unverified_tax_and_receipt_columns_retired") @db.Text
+  archived_at            DateTime @default(now()) @db.Timestamptz(6)
+  tenants                tenants  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@schema("public")
+}
+
 model alumni_employment {
   id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   alumni_id    String    @db.Uuid
@@ -3625,6 +3679,7 @@ model organizations {
   user_invitations_v2         user_invitations_v2[]
   user_roles                  user_roles[]
 
+  alumni_contribution_families alumni_contribution_families[]
   @@index([created_at(sort: Desc)], map: "idx_organizations_created_at")
   @@index([parent_organization_id], map: "idx_organizations_parent_organization_id_fk")
   @@unique([tenant_id, id], map: "idx_organizations_tenant_org_identity")
@@ -5142,6 +5197,9 @@ model tenants {
   ai_settings                        ai_settings[]
   alumni                             alumni[]
   alumni_contributions               alumni_contributions[]
+  alumni_contribution_families alumni_contribution_families[]
+  alumni_contribution_instants alumni_contribution_instants[]
+  alumni_contributions_legacy_quarantine alumni_contributions_legacy_quarantine[]
   alumni_events                      alumni_events[]
   announcements                      announcements[]
   announcement_department_recipients announcement_department_recipients[]

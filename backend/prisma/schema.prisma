@@ -2031,6 +2031,23 @@ model conduct_allegations {
   @@schema("public")
 }
 
+/// FR-021 / FR-008: append-only purpose grants. The database enforces tenant
+/// foreign keys, the closed partition vocabulary and append-only rows.
+model conduct_purpose_grants {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  principal_id    String    @db.Uuid
+  partition       String
+  reason_code     String
+  granted_by      String    @db.Uuid
+  expires_at      DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, principal_id, organization_id], map: "idx_conduct_purpose_grants_principal")
+  @@schema("public")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.

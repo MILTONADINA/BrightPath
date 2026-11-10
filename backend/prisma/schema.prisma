@@ -5255,6 +5255,9 @@ model quota_reservations {
   intent_id     String    @db.Uuid
   outcome_ref   String?   @db.Text
   release_proof String?   @db.Text
+  reconcile_attempts            Int       @default(0)
+  next_check_at                 DateTime? @db.Timestamptz(6)
+  reconcile_indeterminate_at    DateTime? @db.Timestamptz(6)
   created_at    DateTime  @default(now()) @db.Timestamptz(6)
   updated_at    DateTime  @default(now()) @db.Timestamptz(6)
 

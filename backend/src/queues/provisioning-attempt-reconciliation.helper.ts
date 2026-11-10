@@ -1,6 +1,12 @@
 import { Prisma } from '@prisma/client';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 
+export interface ProvisioningAttemptReconciliationResult {
+  reconciled: number;
+  failed: number;
+  remaining: number;
+}
+
 export const PROVISIONING_ATTEMPT_EVENT = 'account_provisioning_attempt';
 export const PROVISIONING_CLEANUP_EVENT = 'provisioning_cleanup_required';
 

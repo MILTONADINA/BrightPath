@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import {
   type AttemptEvent,
+  type ProvisioningAttemptReconciliationResult,
   type AttemptMetadata,
   deliverPendingAccountSetup,
   parseAttemptMetadata,
@@ -12,15 +13,10 @@ import {
   PROVISIONING_CLEANUP_EVENT,
   resolveAttemptAuthIdentity,
 } from './provisioning-attempt-reconciliation.helper';
+import { reconcileHeldSeatUnits } from './seat-reconciliation.helper';
 
 const MAX_BATCH = 100;
 const STALE_AFTER_MS = 10 * 60 * 1000;
-
-export interface ProvisioningAttemptReconciliationResult {
-  reconciled: number;
-  failed: number;
-  remaining: number;
-}
 
 function json(value: unknown): Prisma.InputJsonValue {
   return value as Prisma.InputJsonValue;
@@ -70,6 +66,7 @@ export class ProvisioningAttemptReconciliationService {
         );
       }
     }
+    await reconcileHeldSeatUnits(this.prisma, this.supabaseService, now, take);
     const remaining = await this.prisma.security_audit_events.count({
       where: { event_type: PROVISIONING_ATTEMPT_EVENT, resolved: false },
     });

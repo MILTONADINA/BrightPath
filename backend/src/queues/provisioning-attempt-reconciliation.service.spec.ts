@@ -19,6 +19,9 @@ describe('ProvisioningAttemptReconciliationService', () => {
   };
   const prisma = {
     security_audit_events: { findMany, count, updateMany },
+    // feature-36 BP-QUOTA-RESERVATION-001: the held-seat sweep runs after the
+    // attempt scan; no HELD unit exists in these attempt-only cases.
+    quota_reservations: { findMany: jest.fn().mockResolvedValue([]) },
   };
   const supabase = { getClient: jest.fn(() => authClient) };
   const config = {

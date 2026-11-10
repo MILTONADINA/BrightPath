@@ -33,6 +33,9 @@ export interface ErrorContractFields {
 }
 
 const logger = new Logger('ErrorContract');
+/** Codes already reported, so the alert signal is once per code per instance. */
+const reportedUnknownCodes = new Set<string>();
+const MAX_REPORTED_CODES = 500;
 
 /** Registry binding for [code]; an unregistered code fails closed. */
 export function errorContractFields(
@@ -43,9 +46,15 @@ export function errorContractFields(
   const entry = registryEntryFor(code);
   if (!entry) {
     // Alert source: an unregistered code reaching a client must be zero.
-    logger.warn(
-      `registry_unknown_code code=${code} status=${status} correlation_id=${correlationId}`,
-    );
+    if (
+      !reportedUnknownCodes.has(code) &&
+      reportedUnknownCodes.size < MAX_REPORTED_CODES
+    ) {
+      reportedUnknownCodes.add(code);
+      logger.warn(
+        `registry_unknown_code code=${code} status=${status} correlation_id=${correlationId}`,
+      );
+    }
     return {
       envelope_version: ERROR_ENVELOPE_VERSION,
       correlation_id: correlationId,

@@ -18,8 +18,11 @@ const SECRET_PATTERNS: readonly RegExp[] = [
   /\b(?:sk|pk|rk|whsec)_[A-Za-z0-9_]{8,}\b/g,
   // UUIDs (private record identifiers)
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,
-  // Long opaque hex/base64 runs (hashes, secrets, signed tokens)
-  /\b[A-Za-z0-9+/_-]{32,}={0,2}/g,
+  // Long hex runs (hashes, HMACs, signed tokens)
+  /\b[a-f0-9]{32,}\b/gi,
+  // Long opaque base64-like runs mixing upper, lower and digits (secrets).
+  // Paths ('/') and SCREAMING_SNAKE names never match.
+  /\b(?=[A-Za-z0-9+_-]*\d)(?=[A-Za-z0-9+_-]*[a-z])(?=[A-Za-z0-9+_-]*[A-Z])[A-Za-z0-9+_-]{32,}={0,2}/g,
   // E-mail addresses (existence signals)
   /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
 ];

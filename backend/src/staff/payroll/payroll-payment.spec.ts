@@ -54,7 +54,7 @@ const apply = (ledger: PaymentLedger, f: PaymentFact) => {
   return out.ledger;
 };
 
-describe('payroll payment facts are distinct, authenticated and append-only', () => {
+describe('US-29.5: payroll payment facts are distinct, authenticated and append-only', () => {
   it('FR-016: a lost initiation response keeps one intent and an indeterminate state and cannot be repaid', () => {
     let ledger = fresh('emp-a');
     ledger = apply(ledger, fact('att-1', 'INITIATION_ATTEMPT', 'emp-a'));

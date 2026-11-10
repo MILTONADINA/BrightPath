@@ -3,6 +3,7 @@ import {
   IsString,
   IsOptional,
   IsDateString,
+  IsUUID,
   ArrayMaxSize,
   MaxLength,
 } from 'class-validator';
@@ -18,6 +19,14 @@ export class OfflinePackRequestDto {
   @IsString({ each: true })
   @ArrayMaxSize(20)
   tables!: string[];
+
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'The ONE school leaf this pack is for (ADR-006). The server checks the actor current authority for it; a multi-school actor pulls one pack per school, and a cursor is bound to this school.',
+  })
+  @IsUUID('all')
+  school_id!: string;
 
   @ApiPropertyOptional({
     description:

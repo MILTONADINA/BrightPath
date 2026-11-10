@@ -1,6 +1,5 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { OfflinePackRequestDto } from './dto/offline-pack-request.dto';
 import {
   SYNC_PULL_SCHEMA_VERSION,
@@ -9,13 +8,12 @@ import {
 } from './sync-pull-cursor.service';
 
 /**
- * The school leaf a pull cursor is bound to (FR-016, FR-028). A tenant-wide
- * actor binds to 'tenant-wide'; a school-scoped actor binds to its sorted school
- * ids, so a cursor minted for school A is denied to school B.
+ * The school leaf a pull cursor is bound to (FR-016, FR-028, ADR-006): exactly
+ * ONE school, the leaf the session acts for. A cursor minted for school A used
+ * for school B is a partition denial; a pack is never bound to a school set.
  */
-export function pullSchoolBinding(scope: ActorOrganizationScope): string {
-  if (scope.tenantWide) return 'tenant-wide';
-  return `schools:${[...scope.organizationIds].sort().join(',')}`;
+export function pullSchoolBinding(schoolId: string): string {
+  return `school:${schoolId}`;
 }
 
 export interface SyncPullRequest {
@@ -50,12 +48,11 @@ export function resolvePullRequest(
   data: OfflinePackRequestDto,
   principal: string,
   tenant: string,
-  scope: ActorOrganizationScope,
 ): SyncPullRequest {
   const binding: SyncPullBinding = {
     principal,
     tenant,
-    school: pullSchoolBinding(scope),
+    school: pullSchoolBinding(data.school_id),
     dataset: [...new Set(data.tables)].sort().join(','),
     schemaVersion: SYNC_PULL_SCHEMA_VERSION,
   };
@@ -67,6 +64,14 @@ export function resolvePullRequest(
   if (data.cursor === undefined) return { binding, since: null };
   const since = cursors.verify(data.cursor, binding);
   if (!since) {
+    const minted = cursors.signedSchool(data.cursor);
+    if (minted !== null && minted !== binding.school) {
+      throw new DomainException(
+        ErrorCode.SYNC_CURSOR_PARTITION,
+        'Pull cursor was minted for another school; perform a bounded full resync for this school',
+        { resync: 'FULL' },
+      );
+    }
     throw resyncRequired(
       'Pull cursor is not valid for this principal, scope, dataset or schema',
     );

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { JoinableDbClient } from '../common/joined-transaction.helper';
 import { softDeleteClassCascade } from '../classes/class-soft-delete.helper';
@@ -8,6 +8,7 @@ import { deleteUnapprovedAttendanceRecord } from './sync-attendance-record-delet
 import {
   ActorOrganizationScope,
   resolveActorOrganizationScope,
+  scopeCoversOrganization,
 } from '../common/organization-scope.helper';
 
 const ALLOWED_SYNC_TABLES = [
@@ -43,14 +44,32 @@ export class SyncHelperService {
   }
 
   /**
-   * FR-028: the school leaf the caller may pull, derived from its own role rows
-   * (never from the request body). Fails closed to an empty school list.
+   * FR-028 / ADR-006: a pull names exactly ONE school leaf. The caller's CURRENT
+   * authority for it is read from its own role rows; a school the actor holds no
+   * role in, and a school that is not in the tenant, are the same 403 (no
+   * existence oracle). The returned scope is that one school, so the pull SQL
+   * can never carry another school's rows, even for a tenant-wide actor.
    */
   async resolvePullScope(
     tenantId: string,
     userId: string,
+    schoolId: string,
   ): Promise<ActorOrganizationScope> {
-    return resolveActorOrganizationScope(this.prisma, tenantId, userId);
+    const held = await resolveActorOrganizationScope(
+      this.prisma,
+      tenantId,
+      userId,
+    );
+    const inTenant = await this.prisma.organizations.findFirst({
+      where: { id: schoolId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!inTenant || !scopeCoversOrganization(held, schoolId)) {
+      throw new ForbiddenException(
+        'Your role is not scoped to that school for an offline pack',
+      );
+    }
+    return { tenantWide: false, organizationIds: [schoolId] };
   }
 
   /**

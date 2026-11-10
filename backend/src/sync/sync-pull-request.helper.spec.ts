@@ -2,7 +2,10 @@ import { ConfigService } from '@nestjs/config';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { OfflinePackRequestDto } from './dto/offline-pack-request.dto';
-import { resolvePullRequest } from './sync-pull-cursor.helper';
+import {
+  pullSchoolBinding,
+  resolvePullRequest,
+} from './sync-pull-cursor.helper';
 import {
   SYNC_PULL_SCHEMA_VERSION,
   SyncPullBinding,
@@ -13,7 +16,8 @@ const CURSOR_SIGNING_FIXTURE = 'cursor-fixture-signing-01';
 const NOW = Date.UTC(2026, 10, 10, 12, 0, 0);
 const CHECKPOINT = '2026-11-10T11:59:00.000Z';
 const TABLES = ['classes', 'students'];
-const TENANT_WIDE_SCOPE = { tenantWide: true, organizationIds: [] };
+const SCHOOL_A = '11111111-1111-4111-8111-111111111111';
+const SCHOOL_B = '22222222-2222-4222-8222-222222222222';
 
 function cursors(): SyncPullCursorService {
   const config = {
@@ -26,7 +30,7 @@ function cursors(): SyncPullCursorService {
 function routeBinding(
   principal: string,
   tenant: string,
-  school = 'tenant-wide',
+  school = pullSchoolBinding(SCHOOL_A),
 ): SyncPullBinding {
   return {
     principal,
@@ -37,8 +41,12 @@ function routeBinding(
   };
 }
 
-function request(cursor?: string, since?: string): OfflinePackRequestDto {
-  return { tables: TABLES, cursor, since };
+function request(
+  cursor?: string,
+  since?: string,
+  schoolId = SCHOOL_A,
+): OfflinePackRequestDto {
+  return { tables: TABLES, cursor, since, school_id: schoolId };
 }
 
 describe('resolvePullRequest (FR-016, FR-017, FR-019 CTO-pull-binding)', () => {
@@ -54,7 +62,6 @@ describe('resolvePullRequest (FR-016, FR-017, FR-019 CTO-pull-binding)', () => {
       request(token),
       'user-1',
       'tenant-1',
-      TENANT_WIDE_SCOPE,
     );
     expect(since?.toISOString()).toBe(CHECKPOINT);
   });
@@ -67,43 +74,65 @@ describe('resolvePullRequest (FR-016, FR-017, FR-019 CTO-pull-binding)', () => {
       NOW,
     );
     expect(() =>
-      resolvePullRequest(
-        svc,
-        request(token),
-        'user-1',
-        'tenant-1',
-        TENANT_WIDE_SCOPE,
-      ),
+      resolvePullRequest(svc, request(token), 'user-1', 'tenant-1'),
     ).toThrow(DomainException);
     try {
-      resolvePullRequest(
-        svc,
-        request(token),
-        'user-1',
-        'tenant-1',
-        TENANT_WIDE_SCOPE,
-      );
+      resolvePullRequest(svc, request(token), 'user-1', 'tenant-1');
     } catch (e) {
       expect(e).toMatchObject({ code: ErrorCode.SYNC_CURSOR_RESYNC_REQUIRED });
     }
   });
 
-  it('FR-017: a cursor minted for another school scope demands a full resync', () => {
+  it('FR-016: a cursor minted for school A used for school B is a 403 CURSOR_PARTITION that still demands a bounded full resync', () => {
     const svc = cursors();
     const token = svc.issue(
-      routeBinding('user-1', 'tenant-1', 'school-a'),
+      routeBinding('user-1', 'tenant-1', pullSchoolBinding(SCHOOL_A)),
       CHECKPOINT,
       NOW,
     );
+    let caught: unknown;
+    try {
+      resolvePullRequest(
+        svc,
+        request(token, undefined, SCHOOL_B),
+        'user-1',
+        'tenant-1',
+      );
+    } catch (e) {
+      caught = e;
+    }
+    expect(caught).toBeInstanceOf(DomainException);
+    expect(caught).toMatchObject({
+      code: ErrorCode.SYNC_CURSOR_PARTITION,
+      details: { resync: 'FULL' },
+    });
+    expect((caught as DomainException).getStatus()).toBe(403);
+  });
+
+  it('FR-016: a forged cursor naming school B is NOT reported as a partition (the signature is checked first)', () => {
+    const svc = cursors();
+    const token = svc.issue(
+      routeBinding('user-1', 'tenant-1', pullSchoolBinding(SCHOOL_B)),
+      CHECKPOINT,
+      NOW,
+    );
+    const [payload] = token.split('.');
     expect(() =>
       resolvePullRequest(
         svc,
-        request(token),
+        request(`${payload}.forged-signature`, undefined, SCHOOL_A),
         'user-1',
         'tenant-1',
-        TENANT_WIDE_SCOPE,
       ),
-    ).toThrow(DomainException);
+    ).toThrow(
+      expect.objectContaining({ code: ErrorCode.SYNC_CURSOR_RESYNC_REQUIRED }),
+    );
+  });
+
+  it('FR-028: the pull binding names exactly one school, never a sorted set', () => {
+    expect(pullSchoolBinding(SCHOOL_A)).toBe(`school:${SCHOOL_A}`);
+    expect(pullSchoolBinding(SCHOOL_A)).not.toContain(',');
+    expect(pullSchoolBinding(SCHOOL_A)).not.toBe(pullSchoolBinding(SCHOOL_B));
   });
 
   it("FR-016: another principal's cursor demands a full resync", () => {
@@ -114,13 +143,7 @@ describe('resolvePullRequest (FR-016, FR-017, FR-019 CTO-pull-binding)', () => {
       NOW,
     );
     expect(() =>
-      resolvePullRequest(
-        svc,
-        request(token),
-        'user-1',
-        'tenant-1',
-        TENANT_WIDE_SCOPE,
-      ),
+      resolvePullRequest(svc, request(token), 'user-1', 'tenant-1'),
     ).toThrow(DomainException);
   });
 
@@ -132,13 +155,7 @@ describe('resolvePullRequest (FR-016, FR-017, FR-019 CTO-pull-binding)', () => {
       NOW,
     );
     expect(() =>
-      resolvePullRequest(
-        svc,
-        request(token),
-        'user-1',
-        'tenant-1',
-        TENANT_WIDE_SCOPE,
-      ),
+      resolvePullRequest(svc, request(token), 'user-1', 'tenant-1'),
     ).toThrow(DomainException);
   });
 
@@ -164,7 +181,6 @@ describe('resolvePullRequest (FR-016, FR-017, FR-019 CTO-pull-binding)', () => {
         request(`${forged}.${mac}`),
         'user-1',
         'tenant-1',
-        TENANT_WIDE_SCOPE,
       ),
     ).toThrow(DomainException);
   });
@@ -177,7 +193,6 @@ describe('resolvePullRequest (FR-016, FR-017, FR-019 CTO-pull-binding)', () => {
         request(undefined, '2026-01-01T00:00:00.000Z'),
         'user-1',
         'tenant-1',
-        TENANT_WIDE_SCOPE,
       ),
     ).toThrow(DomainException);
   });

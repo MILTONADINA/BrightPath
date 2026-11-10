@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SyncOfflineController } from './sync-offline.controller';
 import { SyncHelperService } from './sync-helper.service';
@@ -377,79 +377,87 @@ describe('SyncOfflineController', () => {
     });
   });
 
-  describe('FR-028 school-bound offline pack', () => {
-    const SCHOOL_A = { tenantWide: false, organizationIds: ['school-a'] };
-    const SCHOOL_B = { tenantWide: false, organizationIds: ['school-b'] };
-    const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
+  describe('FR-028 school-bound offline pack (ADR-006: exactly one school per pack)', () => {
+    const SCHOOL_A_ID = '11111111-1111-4111-8111-111111111111';
+    const SCHOOL_B_ID = '22222222-2222-4222-8222-222222222222';
+    const teacher = {
+      user: { sub: 'tch-1', tenant_id: 'tenant-1' },
+      userRoles: ['teacher'],
+    } as any;
+    const oneSchool = (id: string) => ({
+      tenantWide: false,
+      organizationIds: [id],
+    });
 
     beforeEach(() => {
       mockHelper.queryTableSafe.mockResolvedValue([{ id: 'x' }]);
+      mockHelper.resolvePullScope.mockImplementation(
+        (_tenant: string, _user: string, school: string) =>
+          Promise.resolve(oneSchool(school)),
+      );
     });
 
-    it('FR-028: a school-A pack reads only through the school-A leaf', async () => {
-      mockHelper.resolvePullScope.mockResolvedValueOnce(SCHOOL_A);
-      await controller.getOfflinePack(
-        {
-          user: { sub: 'tch-1', tenant_id: 'tenant-1' },
-          userRoles: ['teacher'],
-        } as any,
-        { tables: ['students'] } as any,
-      );
+    it('FR-028: a school-A pack asks the server for the actor authority in school A and reads only through that one leaf', async () => {
+      await controller.getOfflinePack(teacher, {
+        tables: ['students'],
+        school_id: SCHOOL_A_ID,
+      } as any);
       expect(mockHelper.resolvePullScope).toHaveBeenCalledWith(
         'tenant-1',
         'tch-1',
+        SCHOOL_A_ID,
       );
       expect(mockHelper.queryTableSafe).toHaveBeenCalledWith(
         'students',
         'tenant-1',
         null,
-        SCHOOL_A,
+        oneSchool(SCHOOL_A_ID),
       );
     });
 
-    it('FR-028: a school-A cursor is denied to a school-B actor with the same principal and tenant', async () => {
-      mockHelper.resolvePullScope.mockResolvedValueOnce(SCHOOL_A);
-      const first: any = await controller.getOfflinePack(
-        {
-          user: { sub: 'tch-1', tenant_id: 'tenant-1' },
-          userRoles: ['teacher'],
-        } as any,
-        { tables: ['students'] } as any,
+    it('FR-028: an actor without authority for the named school is refused before any table is read', async () => {
+      mockHelper.resolvePullScope.mockRejectedValueOnce(
+        new ForbiddenException('not scoped'),
       );
-      mockHelper.resolvePullScope.mockResolvedValueOnce(SCHOOL_B);
       await expect(
-        controller.getOfflinePack(
-          {
-            user: { sub: 'tch-1', tenant_id: 'tenant-1' },
-            userRoles: ['teacher'],
-          } as any,
-          { tables: ['students'], cursor: first.cursor } as any,
-        ),
+        controller.getOfflinePack(teacher, {
+          tables: ['students'],
+          school_id: SCHOOL_B_ID,
+        } as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockHelper.queryTableSafe).not.toHaveBeenCalled();
+    });
+
+    it('FR-016: a school-A cursor used for school B is a 403 CURSOR_PARTITION with a full-resync instruction, even for the same principal and tenant', async () => {
+      const first: any = await controller.getOfflinePack(teacher, {
+        tables: ['students'],
+        school_id: SCHOOL_A_ID,
+      } as any);
+      await expect(
+        controller.getOfflinePack(teacher, {
+          tables: ['students'],
+          school_id: SCHOOL_B_ID,
+          cursor: first.cursor,
+        } as any),
       ).rejects.toMatchObject({
-        code: 'SYNC.CURSOR.RESYNC_REQUIRED',
+        code: 'SYNC.CURSOR.PARTITION',
         details: { resync: 'FULL' },
       });
+      expect(mockHelper.queryTableSafe).toHaveBeenCalledTimes(1);
     });
 
-    it('FR-028: a school-A cursor is denied to a tenant-wide actor (no widening by replay)', async () => {
-      mockHelper.resolvePullScope.mockResolvedValueOnce(SCHOOL_A);
-      const first: any = await controller.getOfflinePack(
-        {
-          user: { sub: 'tch-1', tenant_id: 'tenant-1' },
-          userRoles: ['teacher'],
-        } as any,
-        { tables: ['students'] } as any,
-      );
-      mockHelper.resolvePullScope.mockResolvedValueOnce(TENANT_WIDE);
+    it('FR-016: a school-A cursor still resumes the school-A pack', async () => {
+      const first: any = await controller.getOfflinePack(teacher, {
+        tables: ['students'],
+        school_id: SCHOOL_A_ID,
+      } as any);
       await expect(
-        controller.getOfflinePack(
-          {
-            user: { sub: 'tch-1', tenant_id: 'tenant-1' },
-            userRoles: ['teacher'],
-          } as any,
-          { tables: ['students'], cursor: first.cursor } as any,
-        ),
-      ).rejects.toMatchObject({ code: 'SYNC.CURSOR.RESYNC_REQUIRED' });
+        controller.getOfflinePack(teacher, {
+          tables: ['students'],
+          school_id: SCHOOL_A_ID,
+          cursor: first.cursor,
+        } as any),
+      ).resolves.toMatchObject({ data: { students: [{ id: 'x' }] } });
     });
   });
 });

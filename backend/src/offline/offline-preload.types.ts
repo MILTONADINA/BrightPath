@@ -66,6 +66,19 @@ export interface PreloadDatasetDescriptor {
   reasons: PreloadDatasetReason[];
 }
 
+/**
+ * What a client may rely on before it downloads the dataset: identity, schema
+ * version and the owner-decided expiry policy (FR-001). No tenant data.
+ */
+export interface PreloadDatasetPolicy {
+  dataset_id: string;
+  schema_version: number;
+  /** Owner-decided maximum age in hours; null while the owner has not set one. */
+  max_age_hours: number | null;
+  status: 'AVAILABLE' | 'UNAVAILABLE';
+  reasons: PreloadDatasetReason[];
+}
+
 export interface OfflinePreloadBundle {
   dataset: PreloadDatasetDescriptor;
   students: PreloadStudent[];

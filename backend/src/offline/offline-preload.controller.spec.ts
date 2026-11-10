@@ -5,6 +5,7 @@ import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 
 describe('OfflinePreloadController', () => {
   let service: { preload: jest.Mock };
+  const datasets = { describe: jest.fn() };
   let controller: OfflinePreloadController;
   const bundle = {
     students: [],
@@ -17,7 +18,18 @@ describe('OfflinePreloadController', () => {
 
   beforeEach(() => {
     service = { preload: jest.fn().mockResolvedValue(bundle) };
-    controller = new OfflinePreloadController(service as never);
+    controller = new OfflinePreloadController(
+      service as never,
+      datasets as never,
+    );
+  });
+
+  it('FR-001: the dataset policy route delegates the validated dataset id and returns no tenant data', () => {
+    datasets.describe.mockReturnValue({ dataset_id: 'staff_offline_preload' });
+    expect(
+      controller.describeDataset({ datasetId: 'staff_offline_preload' }),
+    ).toEqual({ dataset_id: 'staff_offline_preload' });
+    expect(datasets.describe).toHaveBeenCalledWith('staff_offline_preload');
   });
 
   it('delegates preload using the JWT subject', async () => {
@@ -39,6 +51,15 @@ describe('OfflinePreloadController', () => {
           OfflinePreloadController.prototype.preload,
         ),
       ).toBeUndefined();
+    });
+
+    it('FR-001: the dataset policy route is staff-only and never skips roles', () => {
+      const handler = OfflinePreloadController.prototype.describeDataset;
+      expect(reflector.get(SKIP_ROLES_KEY, handler)).toBeUndefined();
+      const roles = reflector.get<string[]>(ROLES_KEY, handler);
+      expect(roles).toContain(UserRole.TEACHER);
+      expect(roles).not.toContain(UserRole.PARENT);
+      expect(roles).not.toContain(UserRole.STUDENT);
     });
 
     it('gates preload behind staff roles only', () => {

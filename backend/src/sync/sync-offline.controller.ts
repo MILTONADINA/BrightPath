@@ -80,13 +80,16 @@ export class SyncOfflineController {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
 
-    const scope = await this.helper.resolvePullScope(tenantId, req.user.sub);
+    const scope = await this.helper.resolvePullScope(
+      tenantId,
+      req.user.sub,
+      data.school_id,
+    );
     const { binding, since } = resolvePullRequest(
       this.cursors,
       data,
       req.user.sub,
       tenantId,
-      scope,
     );
     const result: Record<string, unknown[]> = {};
     const deletes: Record<string, string[]> = {};

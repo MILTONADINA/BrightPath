@@ -13,6 +13,7 @@ part 'offline_pack_request_dto.g.dart';
 ///
 /// Properties:
 /// * [tables] - List of table names to include in the offline pack
+/// * [schoolId] - The ONE school leaf this pack is for (ADR-006). The server checks the actor current authority for it; a multi-school actor pulls one pack per school, and a cursor is bound to this school.
 /// * [cursor] - Signed pull cursor from the previous pack (FR-016). Omit for a full pull.
 /// * [since] - Refused (SYNC.CURSOR.RESYNC_REQUIRED). Raw timestamps are not accepted; use cursor.
 @BuiltValue()
@@ -21,6 +22,10 @@ abstract class OfflinePackRequestDto
   /// List of table names to include in the offline pack
   @BuiltValueField(wireName: r'tables')
   BuiltList<String> get tables;
+
+  /// The ONE school leaf this pack is for (ADR-006). The server checks the actor current authority for it; a multi-school actor pulls one pack per school, and a cursor is bound to this school.
+  @BuiltValueField(wireName: r'school_id')
+  String get schoolId;
 
   /// Signed pull cursor from the previous pack (FR-016). Omit for a full pull.
   @BuiltValueField(wireName: r'cursor')
@@ -65,6 +70,11 @@ class _$OfflinePackRequestDtoSerializer
     yield serializers.serialize(
       object.tables,
       specifiedType: const FullType(BuiltList, [FullType(String)]),
+    );
+    yield r'school_id';
+    yield serializers.serialize(
+      object.schoolId,
+      specifiedType: const FullType(String),
     );
     if (object.cursor != null) {
       yield r'cursor';
@@ -113,6 +123,13 @@ class _$OfflinePackRequestDtoSerializer
             specifiedType: const FullType(BuiltList, [FullType(String)]),
           ) as BuiltList<String>;
           result.tables.replace(valueDes);
+          break;
+        case r'school_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.schoolId = valueDes;
           break;
         case r'cursor':
           final valueDes = serializers.deserialize(

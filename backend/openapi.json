@@ -79580,6 +79580,50 @@
         ]
       }
     },
+    "/api/v1/offline/preload/datasets/{datasetId}": {
+      "get": {
+        "operationId": "OfflinePreloadController_describeDataset",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "required": true,
+            "in": "path",
+            "description": "Closed-list dataset id; any other id is a 404",
+            "schema": {
+              "maxLength": 80,
+              "example": "staff_offline_preload",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dataset policy (FR-001)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Dataset id outside the closed list"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Dataset identity, schema version and expiry policy (no tenant data)",
+        "tags": [
+          "Offline"
+        ]
+      }
+    },
     "/api/v1/admin/import-history": {
       "get": {
         "operationId": "AdminController_getImportHistory",
@@ -119944,6 +119988,11 @@
               "type": "string"
             }
           },
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ONE school leaf this pack is for (ADR-006). The server checks the actor current authority for it; a multi-school actor pulls one pack per school, and a cursor is bound to this school."
+          },
           "cursor": {
             "type": "string",
             "description": "Signed pull cursor from the previous pack (FR-016). Omit for a full pull.",
@@ -119957,7 +120006,8 @@
           }
         },
         "required": [
-          "tables"
+          "tables",
+          "school_id"
         ]
       },
       "SyncAttendanceEntryDto": {

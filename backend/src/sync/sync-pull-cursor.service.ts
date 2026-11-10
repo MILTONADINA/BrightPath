@@ -95,6 +95,27 @@ export class SyncPullCursorService {
     return since;
   }
 
+  /**
+   * The school a cursor was minted for, but only when its signature is valid.
+   * Lets the caller tell "minted for another school" (a partition denial)
+   * apart from "forged or malformed" (a full-resync instruction) without
+   * trusting an unsigned payload.
+   */
+  signedSchool(token: string): string | null {
+    const parts = token.split('.');
+    if (parts.length !== 2) return null;
+    const [encoded, mac] = parts;
+    if (!constantTimeEqual(mac, this.sign(encoded))) return null;
+    try {
+      const parsed = JSON.parse(
+        Buffer.from(encoded, 'base64url').toString('utf8'),
+      ) as Partial<SignedPullPayload>;
+      return typeof parsed.school === 'string' ? parsed.school : null;
+    } catch {
+      return null;
+    }
+  }
+
   private sign(encoded: string): string {
     return createHmac('sha256', this.key())
       .update(`sync-pull-cursor.v1|${encoded}`, 'utf8')

@@ -98,6 +98,12 @@ describe('FR-002 preload gating through OfflinePreloadService', () => {
 
   it('FR-002: the default reviewed descriptor lets the preload proceed to tenant resolution', async () => {
     await expect(service.preload('user-1')).resolves.toEqual({
+      // FR-001: an actor with no tenant gets an empty bundle labelled UNAVAILABLE.
+      dataset: expect.objectContaining({
+        dataset_id: 'staff_offline_preload',
+        status: 'UNAVAILABLE',
+        reasons: expect.arrayContaining(['NO_AUTHORIZED_SCOPE']),
+      }),
       students: [],
       classes: [],
       subjects: [],

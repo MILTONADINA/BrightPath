@@ -8,6 +8,7 @@ import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { semanticDigest } from './sync-operation-digest.helper';
 import {
   STORED_CONFLICT_ID,
+  transactionalFixture,
   withOperationDefaults,
 } from './sync-operation.spec-helper';
 
@@ -43,74 +44,6 @@ function operation(
     payload: PAYLOAD,
     ...overrides,
   } as SyncOperationRecordDto;
-}
-
-type Row = Record<string, unknown>;
-
-/**
- * An outer client whose `$transaction` hands the work a SEPARATE transaction
- * client with a durable row store that is discarded on rollback, so a claim
- * that escaped the transaction would still be visible afterwards.
- */
-function transactionalFixture(
-  extra: Record<string, unknown> = {},
-  roleRows?: Array<{ role: string; organization_id: string | null }>,
-) {
-  const durable: Row[] = [];
-  const audits: Row[] = [];
-  const models = {
-    sync_operation_intents: {
-      findFirst: jest.fn().mockResolvedValue(null),
-      createMany: jest.fn(({ data }: { data: Row[] }) => {
-        durable.push(...data.map((d) => ({ ...d })));
-        return Promise.resolve({ count: data.length });
-      }),
-      updateMany: jest.fn(() => {
-        for (const row of durable) row.status = 'COMMITTED';
-        return Promise.resolve({ count: durable.length });
-      }),
-    },
-    audit_logs: {
-      create: jest.fn(({ data }: { data: Row }) => {
-        audits.push(data);
-        return Promise.resolve(data);
-      }),
-    },
-    ...extra,
-  };
-  // Both clients write to the SAME durable store: a claim or audit row made
-  // through the wrong (outer) client would survive the rollback below and fail
-  // the assertions, instead of passing vacuously.
-  const inner = withOperationDefaults(models, roleRows);
-  const escaped = () => {
-    throw new Error('write escaped the transaction onto the outer client');
-  };
-  const outer = withOperationDefaults(
-    {
-      ...models,
-      sync_operation_intents: {
-        ...models.sync_operation_intents,
-        createMany: jest.fn(escaped),
-        updateMany: jest.fn(escaped),
-      },
-      audit_logs: { create: jest.fn(escaped) },
-    },
-    roleRows,
-  );
-  outer.$transaction.mockImplementation(
-    async (work: (tx: unknown) => Promise<unknown>) => {
-      const rows = durable.length;
-      const auditRows = audits.length;
-      try {
-        return await work(inner);
-      } catch (err) {
-        durable.length = rows;
-        audits.length = auditRows;
-        throw err;
-      }
-    },
-  );
-  return { outer, inner, durable, audits };
 }
 
 describe('FR-011 intent claim and write share one transaction', () => {

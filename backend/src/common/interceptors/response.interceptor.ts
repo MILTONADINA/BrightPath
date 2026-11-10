@@ -3,10 +3,17 @@ import {
   NestInterceptor,
   ExecutionContext,
   CallHandler,
+  Logger,
+  Type,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Request, Response } from 'express';
+import {
+  RESPONSE_DTO_KEY,
+  projectResponse,
+  undeclaredResponseKeys,
+} from '../validation/response-projection';
 
 /**
  * Standard API Response Format
@@ -35,6 +42,29 @@ export class ResponseInterceptor<T> implements NestInterceptor<
   T,
   ApiResponse<T>
 > {
+  private readonly logger = new Logger(ResponseInterceptor.name);
+
+  /** FR-006: project a result onto the route's declared response DTO. */
+  private project(context: ExecutionContext, data: T): T {
+    const handler =
+      typeof context.getHandler === 'function'
+        ? context.getHandler()
+        : undefined;
+    const dto = handler
+      ? (Reflect.getMetadata(RESPONSE_DTO_KEY, handler) as
+          Type<unknown> | undefined)
+      : undefined;
+    if (!dto) return data;
+    const extra = undeclaredResponseKeys(dto, data);
+    if (extra.length > 0) {
+      // Names only, never values: a service returned more than its DTO.
+      this.logger.warn(
+        `response_contract_extra_fields dto=${dto.name} fields=${extra.join(',')}`,
+      );
+    }
+    return projectResponse(dto, data) as T;
+  }
+
   intercept(
     context: ExecutionContext,
     next: CallHandler<T>,
@@ -43,7 +73,8 @@ export class ResponseInterceptor<T> implements NestInterceptor<
     const response = context.switchToHttp().getResponse<Response>();
 
     return next.handle().pipe(
-      map((data: T): ApiResponse<T> => {
+      map((handled: T): ApiResponse<T> => {
+        const data = this.project(context, handled);
         // If data is already in the expected format, return as-is
         if (data && typeof data === 'object' && 'success' in (data as object)) {
           return data as unknown as ApiResponse<T>;

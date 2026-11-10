@@ -6583,7 +6583,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiDtoErrorsSessionSettingsResponseDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -91003,6 +91010,28 @@
             "description": "Days before requiring 2FA re-verification (1-365)"
           }
         }
+      },
+      "ApiDtoErrorsSessionSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Always true on a 2xx response",
+            "example": true
+          },
+          "settings": {
+            "description": "The session settings that were persisted",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdateSessionSettingsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "settings"
+        ]
       },
       "CheckRolePermissionDto": {
         "type": "object",

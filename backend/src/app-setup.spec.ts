@@ -8,6 +8,7 @@
  */
 import type { INestApplication } from '@nestjs/common';
 import { ValidationPipe } from '@nestjs/common';
+import { BrightPathValidationPipe } from './common/validation/brightpath-validation.pipe';
 import { configureApp } from './app-setup';
 
 interface FakeApp {
@@ -76,6 +77,22 @@ describe('configureApp — shared bootstrap across both entries', () => {
       expect(fake.trustProxySet).toHaveBeenCalledWith('trust proxy', 1);
     }
     expect(server.use.mock.calls.length).toBe(serverless.use.mock.calls.length);
+  });
+
+  it('FR-002 registers the global pipe with whitelist, forbidNonWhitelisted and transform on both entries', () => {
+    for (const options of [{ allowSwaggerExport: true }, { skipCors: true }]) {
+      const fake = fakeApp();
+      configureApp(fake.app, options);
+      const pipe = fake.useGlobalPipes.mock.calls[0][0];
+      expect(pipe).toBeInstanceOf(BrightPathValidationPipe);
+      expect(
+        (pipe as BrightPathValidationPipe).brightPathOptions,
+      ).toMatchObject({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      });
+    }
   });
 
   it('keeps Nest-managed CORS on the server path only (serverless owns CORS itself)', () => {

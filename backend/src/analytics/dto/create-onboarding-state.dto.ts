@@ -7,6 +7,7 @@ import {
   IsUUID,
   MaxLength,
   Min,
+  ArrayMaxSize,
 } from 'class-validator';
 
 export class CreateOnboardingStateDto {
@@ -26,11 +27,13 @@ export class CreateOnboardingStateDto {
   total_steps!: number;
 
   @ApiProperty({ description: 'Indices of completed steps', type: [Number] })
+  @ArrayMaxSize(100)
   @IsArray()
   @IsNumber({}, { each: true })
   completed_steps!: number[];
 
   @ApiProperty({ description: 'Indices of skipped steps', type: [Number] })
+  @ArrayMaxSize(100)
   @IsArray()
   @IsNumber({}, { each: true })
   skipped_steps!: number[];

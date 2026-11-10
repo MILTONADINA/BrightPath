@@ -74,3 +74,32 @@ describe('OffsetPaginationQueryDto (no cursor / sort the service would ignore)',
     expect(Object.keys(new OffsetPaginationQueryDto())).toEqual(['limit']);
   });
 });
+
+describe('FR-005 pagination modes are mutually exclusive', () => {
+  const errorsFor = (payload: Record<string, unknown>) =>
+    validate(plainToInstance(PaginationQueryDto, payload));
+
+  it('FR-005 rejects a cursor combined with an offset page', async () => {
+    for (const payload of [
+      { after: 'abc', page: '2' },
+      { before: 'abc', page: '2' },
+    ]) {
+      const errors = await errorsFor(payload);
+      const constraints = errors.flatMap((e) =>
+        Object.keys(e.constraints ?? {}),
+      );
+      expect(constraints).toContain('bpMutuallyExclusive');
+    }
+  });
+
+  it('FR-005 accepts a cursor alone, an offset page alone and a limit with either', async () => {
+    for (const payload of [
+      { after: 'abc', limit: '50' },
+      { before: 'abc' },
+      { after: 'abc', before: 'def' },
+      { page: '2', limit: '100' },
+    ]) {
+      await expect(errorsFor(payload)).resolves.toHaveLength(0);
+    }
+  });
+});

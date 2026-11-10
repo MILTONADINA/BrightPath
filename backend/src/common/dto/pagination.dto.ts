@@ -10,6 +10,7 @@ import {
 import { Transform } from 'class-transformer';
 import { queryInt } from './query-int.transform';
 import { PAGE_WINDOW_MAX_PAGE } from './page-window.dto';
+import { MutuallyExclusiveWith } from '../validation/cross-field.decorators';
 
 /**
  * Shared pagination query DTO (Batch 2.0)
@@ -42,6 +43,8 @@ export class PaginationQueryDto {
   })
   @IsOptional()
   @IsString()
+  // FR-005: a cursor and an offset page are different pagination modes; mixing them is rejected, never reinterpreted.
+  @MutuallyExclusiveWith(['page'])
   after?: string;
 
   @ApiPropertyOptional({
@@ -49,6 +52,7 @@ export class PaginationQueryDto {
   })
   @IsOptional()
   @IsString()
+  @MutuallyExclusiveWith(['page'])
   before?: string;
 
   @ApiPropertyOptional({

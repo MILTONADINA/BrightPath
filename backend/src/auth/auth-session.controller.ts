@@ -20,6 +20,8 @@ import { SkipRoles } from './skip-roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
 import { UpdateSessionSettingsDto } from './dto/auth.dto';
+import { ApiDtoErrorsSessionSettingsResponseDto } from './dto/api-dto-errors-session-settings-response.dto';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { upsertSessionSettings } from './auth-session-settings.util';
 import type { Request as ExpressRequest } from 'express';
 import { recordSuccessfulLogin } from './session-tracking.helper';
@@ -103,6 +105,7 @@ export class AuthSessionController {
   // un-gated; any STUDENT/PARENT could change it). Mirrors org-config R121.
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'Update session settings for tenant' })
+  @ProjectedResponse(ApiDtoErrorsSessionSettingsResponseDto)
   async updateSessionSettings(
     @Request() req: AuthenticatedRequest,
     @Body() data: UpdateSessionSettingsDto,

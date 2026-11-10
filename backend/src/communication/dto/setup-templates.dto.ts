@@ -5,6 +5,7 @@ import {
   ValidateNested,
   IsOptional,
   IsBoolean,
+  ArrayMaxSize,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -34,6 +35,7 @@ class TemplateDto {
     description: 'Communication channels (e.g. email, sms)',
     type: [String],
   })
+  @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   channel!: string[];
@@ -42,6 +44,7 @@ class TemplateDto {
     description: 'Template variable placeholders',
     type: [String],
   })
+  @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   variables!: string[];
@@ -67,6 +70,7 @@ export class SetupTemplatesDto {
     description: 'Array of message templates',
     type: [TemplateDto],
   })
+  @ArrayMaxSize(100)
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => TemplateDto)

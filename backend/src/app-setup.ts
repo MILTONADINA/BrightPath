@@ -1,12 +1,8 @@
-import {
-  INestApplication,
-  ValidationPipe,
-  Logger,
-  BadRequestException,
-} from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as express from 'express';
 import helmet from 'helmet';
+import { BrightPathValidationPipe } from './common/validation/brightpath-validation.pipe';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { createBrightPathOpenApiDocument } from './openapi-response-envelope';
 import { isReleaseRestrictedRuntime } from './common/guards/release-admission.guard';
@@ -134,24 +130,9 @@ export function configureApp(
     });
   }
 
-  // Global validation pipe for DTOs
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      exceptionFactory: (errors) => {
-        logger.error(`Validation failed for ${errors.length} fields`);
-        return new BadRequestException({
-          message: 'Validation failed',
-          errors: errors.map((e) => ({
-            field: e.property,
-            constraints: e.constraints,
-          })),
-        });
-      },
-    }),
-  );
+  // Global validation pipe for DTOs (feature 53 FR-002/FR-007): whitelist,
+  // forbidNonWhitelisted and transform with typed VALIDATION.* failures.
+  app.useGlobalPipes(new BrightPathValidationPipe());
 
   // API versioning — all endpoints prefixed with /api/v1
   app.setGlobalPrefix('api/v1');

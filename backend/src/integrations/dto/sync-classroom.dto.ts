@@ -1,4 +1,4 @@
-import { IsArray, IsOptional } from 'class-validator';
+import { IsArray, IsOptional, ArrayMaxSize } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
@@ -13,6 +13,7 @@ export class SyncClassroomDto {
     items: { type: 'object' },
   })
   @IsOptional()
+  @ArrayMaxSize(100)
   @IsArray()
   courses?: Array<Record<string, unknown>>;
 }

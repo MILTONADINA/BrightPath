@@ -12,7 +12,7 @@
 ## Rows not yet built on this branch
 
 - FR-017 moderated immutable results: built (6bdc3f7d2). Blocked on owner items: grading, moderation and board policy values (no default; publication refuses POLICY_MISSING until configured).
-- FR-020 reports: built for registration and venue-utilisation (REPORT_KINDS). NOT BUILT, blocked on source: sitting-attendance report (no attendance source for tertiary sittings) and grading-version report (no grading-version source). The minimum cohort size is unset, so every report refuses until configured (owner item, logged).
+- FR-020 reports (CTO 10:20): all four built from this feature's own records. registration and venue-utilisation as before; sitting-attendance reads university_exam_sitting_attendance (20261110164829_tertiary_exam_sitting_attendance.sql, written by POST timetable/:id/attendance); grading-version reads mark entries and published result versions. The minimum cohort size is unset by default, so every report refuses POLICY_MISSING until configured (owner item, logged).
 - FR-022 adverse-case suite: partial. Built (university-exam-adverse-cases.spec.ts, university-exam-results.service.spec.ts): window boundary, venue race, accommodation disclosure and stale decision, result supersession, reviewer conflict, script separation. Not built, source missing in this repo:
   - duplicate or swapped applicant identity (no applicant identity source)
   - stale qualification or equivalency evidence (no qualification source)

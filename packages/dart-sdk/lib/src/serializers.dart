@@ -850,6 +850,7 @@ import 'package:brightpath_api/src/model/record_registration_decision_dto.dart';
 import 'package:brightpath_api/src/model/record_report_policy_dto.dart';
 import 'package:brightpath_api/src/model/record_result_decision_dto.dart';
 import 'package:brightpath_api/src/model/record_session_attendance_dto.dart';
+import 'package:brightpath_api/src/model/record_sitting_attendance_dto.dart';
 import 'package:brightpath_api/src/model/record_subscription_payment_dto.dart';
 import 'package:brightpath_api/src/model/record_toilet_log_dto.dart';
 import 'package:brightpath_api/src/model/record_usage_dto.dart';
@@ -2131,6 +2132,7 @@ part 'serializers.g.dart';
   RecordReportPolicyDto,
   RecordResultDecisionDto,
   RecordSessionAttendanceDto,
+  RecordSittingAttendanceDto,
   RecordSubscriptionPaymentDto,
   RecordToiletLogDto,
   RecordUsageDto,

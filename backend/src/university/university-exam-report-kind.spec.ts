@@ -11,6 +11,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { UniversityExamReportsController } from './university-exam-reports.controller';
 import { UniversityExamReportsService } from './university-exam-reports.service';
+import { UniversityExamReportsSittingsService } from './university-exam-reports-sittings.service';
 import { UniversityExamReportPolicyService } from './university-exam-report-policy.service';
 import {
   ExamReportKindParamDto,
@@ -35,6 +36,7 @@ describe('FR-020 report kinds wired to the single report route', () => {
       controllers: [UniversityExamReportsController],
       providers: [
         UniversityExamReportsService,
+        UniversityExamReportsSittingsService,
         UniversityExamReportPolicyService,
         { provide: PrismaService, useValue: {} },
         {
@@ -54,8 +56,13 @@ describe('FR-020 report kinds wired to the single report route', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
-  it('FR-020 the catalogue names exactly the two built reports', () => {
-    expect([...REPORT_KINDS]).toEqual(['registration', 'venue-utilisation']);
+  it('FR-020 the catalogue names exactly the four built reports', () => {
+    expect([...REPORT_KINDS]).toEqual([
+      'registration',
+      'venue-utilisation',
+      'sitting-attendance',
+      'grading-version',
+    ]);
   });
 
   it('FR-020 the route dispatches a registration request to the registration report only', async () => {

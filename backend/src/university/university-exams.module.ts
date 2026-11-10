@@ -55,6 +55,9 @@ import { UniversityExamResultsPublishService } from './university-exam-results-p
 import { UniversityExamResultDecisionsService } from './university-exam-result-decisions.service';
 import { UniversityExamConflictsController } from './university-exam-conflicts.controller';
 import { UniversityExamConflictsService } from './university-exam-conflicts.service';
+import { UniversityExamSittingAttendanceController } from './university-exam-sitting-attendance.controller';
+import { UniversityExamSittingAttendanceService } from './university-exam-sitting-attendance.service';
+import { UniversityExamReportsSittingsService } from './university-exam-reports-sittings.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import {
   DenyAllExamCapabilityGrants,
@@ -92,6 +95,7 @@ import {
     UniversityExamResultsController,
     UniversityExamResultsPublicationController,
     UniversityExamConflictsController,
+    UniversityExamSittingAttendanceController,
   ],
   providers: [
     { provide: ExamCapabilityGrants, useClass: DenyAllExamCapabilityGrants },
@@ -128,6 +132,8 @@ import {
     UniversityExamResultsPublishService,
     UniversityExamResultDecisionsService,
     UniversityExamConflictsService,
+    UniversityExamSittingAttendanceService,
+    UniversityExamReportsSittingsService,
   ],
 })
 export class UniversityExamsModule {}

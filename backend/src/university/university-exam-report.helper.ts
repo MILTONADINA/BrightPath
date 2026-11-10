@@ -1,5 +1,10 @@
-/** FR-020 report kinds built in this round. Attendance and grade distribution need sources that do not exist yet. */
-export const REPORT_KINDS = ['registration', 'venue-utilisation'] as const;
+/** FR-020 report kinds. Sitting attendance and grading versions read this feature's own records. */
+export const REPORT_KINDS = [
+  'registration',
+  'venue-utilisation',
+  'sitting-attendance',
+  'grading-version',
+] as const;
 
 export type ReportKind = (typeof REPORT_KINDS)[number];
 

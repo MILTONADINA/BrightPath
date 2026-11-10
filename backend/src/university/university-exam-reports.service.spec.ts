@@ -4,6 +4,7 @@ import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { PrismaService } from '../prisma/prisma.service';
 import { UniversityExamReportsService } from './university-exam-reports.service';
+import { UniversityExamReportsSittingsService } from './university-exam-reports-sittings.service';
 import { UniversityExamReportPolicyService } from './university-exam-report-policy.service';
 import {
   ExamReportPageQueryDto,
@@ -49,6 +50,7 @@ describe('FR-020 exam reports and suppression', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UniversityExamReportsService,
+        UniversityExamReportsSittingsService,
         UniversityExamReportPolicyService,
         { provide: PrismaService, useValue: prisma },
       ],

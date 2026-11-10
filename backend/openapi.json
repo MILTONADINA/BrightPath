@@ -86155,7 +86155,9 @@
               "type": "string",
               "enum": [
                 "registration",
-                "venue-utilisation"
+                "venue-utilisation",
+                "sitting-attendance",
+                "grading-version"
               ]
             }
           },
@@ -86649,6 +86651,57 @@
           }
         ],
         "summary": "Record a reviewer conflict against one registration (append-only)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/timetable/{id}/attendance": {
+      "post": {
+        "operationId": "UniversityExamSittingAttendanceController_recordAttendance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSittingAttendanceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Attendance recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Unpublished slot, no seat, or attendance already recorded"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record one immutable sitting attendance row for a seated candidate",
         "tags": [
           "University"
         ]
@@ -126217,6 +126270,34 @@
           "declared_user_id",
           "conflict_kind",
           "reason"
+        ]
+      },
+      "RecordSittingAttendanceDto": {
+        "type": "object",
+        "properties": {
+          "registration_id": {
+            "type": "string",
+            "description": "Candidate registration",
+            "format": "uuid"
+          },
+          "attendance_status": {
+            "type": "string",
+            "enum": [
+              "present",
+              "absent",
+              "late"
+            ]
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "registration_id",
+          "attendance_status",
+          "intent_id"
         ]
       },
       "CreateExamSlotDto": {

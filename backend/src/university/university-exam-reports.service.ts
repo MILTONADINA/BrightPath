@@ -6,6 +6,7 @@ import {
   REPORT_SNAPSHOT_OPTIONS,
   requireLatestReportPolicy,
 } from './university-exam-report-policy.service';
+import { UniversityExamReportsSittingsService } from './university-exam-reports-sittings.service';
 import {
   reportEnvelope,
   suppressCell,
@@ -20,7 +21,10 @@ import {
  */
 @Injectable()
 export class UniversityExamReportsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly sittings: UniversityExamReportsSittingsService,
+  ) {}
 
   /** Single route dispatch over the closed REPORT_KINDS catalogue (FR-020). */
   async report(
@@ -33,6 +37,10 @@ export class UniversityExamReportsService {
         return this.registrationReport(context);
       case 'venue-utilisation':
         return this.venueUtilisationReport(context, limit);
+      case 'sitting-attendance':
+        return this.sittings.sittingAttendanceReport(context);
+      case 'grading-version':
+        return this.sittings.gradingVersionReport(context);
       default:
         throw new BadRequestException('Unknown exam report kind');
     }

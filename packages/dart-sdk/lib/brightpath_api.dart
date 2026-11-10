@@ -945,6 +945,7 @@ export 'package:brightpath_api/src/model/record_registration_decision_dto.dart';
 export 'package:brightpath_api/src/model/record_report_policy_dto.dart';
 export 'package:brightpath_api/src/model/record_result_decision_dto.dart';
 export 'package:brightpath_api/src/model/record_session_attendance_dto.dart';
+export 'package:brightpath_api/src/model/record_sitting_attendance_dto.dart';
 export 'package:brightpath_api/src/model/record_subscription_payment_dto.dart';
 export 'package:brightpath_api/src/model/record_toilet_log_dto.dart';
 export 'package:brightpath_api/src/model/record_usage_dto.dart';

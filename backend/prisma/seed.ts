@@ -217,6 +217,7 @@ async function main() {
       needs_school_assignment: false,
       name: 'Mathematics',
       code: 'MATH101',
+      code_normalized: 'MATH101',
       category: 'core',
       is_active: true,
     },

@@ -51,6 +51,21 @@ describe('FR-015 revocation is a durable backend transition, never a cache flag'
     }
   });
 
+  it('a principal that never began a BFF login has no sessions and gets no principal row', async () => {
+    const tx = {
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([{ installed: true }])
+        .mockResolvedValueOnce([]),
+    };
+    await expect(
+      revokeAllBffSessionsInTransaction(tx as never, USER),
+    ).resolves.toBe('NO_SESSIONS');
+    expect(sqlText(tx.$queryRaw.mock.calls[1])).toContain(
+      'FROM public.bff_session_principals p',
+    );
+  });
+
   it('a database without the BFF schema reports NOT_INSTALLED and runs no routine', async () => {
     const tx = {
       $queryRaw: jest.fn().mockResolvedValueOnce([{ installed: false }]),

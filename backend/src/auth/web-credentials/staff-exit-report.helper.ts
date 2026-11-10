@@ -47,7 +47,7 @@ export interface StaffExitOutcome {
   /** Sessions were in scope for this actor (tenant-wide actor or global disable). */
   readonly sessionsInScope: boolean;
   /** BFF storage outcome from revokeBffSessionsForScope. */
-  readonly bff: 'REVOKED' | 'NOT_INSTALLED' | null;
+  readonly bff: 'REVOKED' | 'NO_SESSIONS' | 'NOT_INSTALLED' | null;
 }
 
 /**

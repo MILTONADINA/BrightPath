@@ -207,13 +207,6 @@ export async function revokeAllUserSessions(
       },
       data: { is_active: false, ended_at: now, updated_at: now },
     });
-    // Feature 42 FR-015/016/017: the portal BFF sessions of the same scope
-    // are revoked in this transaction; a BFF failure rolls everything back.
-    await revokeBffSessionsForScope(
-      tx as Partial<Pick<PrismaService, '$queryRaw' | '$executeRaw'>>,
-      userId,
-      options.tenantId,
-    );
     await lockSessionKey(tx, userId, cutoffToken);
     const refreshed = await tx.user_sessions.updateMany({
       where: { user_id: userId, session_token: cutoffToken },
@@ -237,6 +230,13 @@ export async function revokeAllUserSessions(
         },
       });
     }
+    // Feature 42 FR-015/016/017: the portal BFF sessions of the same scope
+    // are revoked in this transaction; a BFF failure rolls everything back.
+    await revokeBffSessionsForScope(
+      tx as Partial<Pick<PrismaService, '$queryRaw' | '$executeRaw'>>,
+      userId,
+      options.tenantId,
+    );
     return result;
   };
 

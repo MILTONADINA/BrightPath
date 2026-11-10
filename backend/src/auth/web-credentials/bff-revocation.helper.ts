@@ -22,7 +22,7 @@ import type { PrismaService } from '../../prisma/prisma.service';
  * keyed by user_id), so this revokes the user's BFF sessions in every scope.
  * Revocation only narrows access; it never deletes principal history.
  */
-export type BffRevocationOutcome = 'REVOKED' | 'NOT_INSTALLED';
+export type BffRevocationOutcome = 'REVOKED' | 'NO_SESSIONS' | 'NOT_INSTALLED';
 
 export class BffRevocationError extends Error {
   constructor() {
@@ -40,9 +40,15 @@ export async function revokeAllBffSessionsInTransaction(
   );
   if (!Array.isArray(probe) || probe[0]?.installed !== true)
     return 'NOT_INSTALLED';
+  // Driven from the principal row: a user who never began a BFF login has no
+  // principal and therefore no BFF session; calling the routine for them would
+  // insert a principal (FK to auth.users) and could abort the caller's
+  // transaction for an account without a provider identity.
   const rows = await tx.$queryRaw<Array<{ epoch: number }>>(
-    Prisma.sql`SELECT public.bff_revoke_all(${verifiedUserId}::uuid) AS epoch`,
+    Prisma.sql`SELECT public.bff_revoke_all(p.user_id) AS epoch
+      FROM public.bff_session_principals p WHERE p.user_id = ${verifiedUserId}::uuid`,
   );
+  if (Array.isArray(rows) && rows.length === 0) return 'NO_SESSIONS';
   if (
     !Array.isArray(rows) ||
     rows.length !== 1 ||

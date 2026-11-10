@@ -1,0 +1,226 @@
+import { NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { AssessmentDefinitionBindingService } from './assessment-definition-binding.service';
+import { hasLiveSubjectCohortAssignment } from './academic-structure.helper';
+import type { DefineAssessmentDto } from './dto/academic-structure.dto';
+
+/**
+ * PR #548 finding 1 (FR-004, INV-TENANCY-001). A definer with a subject/cohort assignment in
+ * sibling school B must not satisfy the assignment check for a definition written under school A.
+ * The assignment lookup is bound to the target school and to the cohort's own school, so the
+ * B assignment is not visible to A. Stub matches nested where clauses on the real column names.
+ */
+
+const TENANT = '10000000-0000-4000-8000-000000000001';
+const ORG_A = '70000000-0000-4000-8000-000000000001';
+const ORG_B = '70000000-0000-4000-8000-000000000002';
+const CLASS_A = '20000000-0000-4000-8000-00000000000a';
+const CLASS_B = '20000000-0000-4000-8000-00000000000b';
+const SUBJECT = '30000000-0000-4000-8000-000000000001';
+const PERIOD = '40000000-0000-4000-8000-000000000001';
+const POLICY = '50000000-0000-4000-8000-0000000000a1';
+const ACTOR = '60000000-0000-4000-8000-000000000001';
+
+type Row = Record<string, unknown>;
+
+function matches(row: Row, where: Row | undefined): boolean {
+  if (!where) return true;
+  return Object.entries(where).every(([key, expected]) => {
+    if (key === 'OR') {
+      return (expected as Row[]).some((branch) => matches(row, branch));
+    }
+    const actual = row[key];
+    if (
+      expected !== null &&
+      typeof expected === 'object' &&
+      !(expected instanceof Date) &&
+      !(expected instanceof Prisma.Decimal)
+    ) {
+      return (
+        actual !== null &&
+        typeof actual === 'object' &&
+        matches(actual as Row, expected as Row)
+      );
+    }
+    return actual === expected;
+  });
+}
+
+/** Assignments of ACTOR: one in school A (CLASS_A) and one in sibling school B (CLASS_B). */
+const classSubjects: Row[] = [
+  {
+    id: 'cs-a',
+    tenant_id: TENANT,
+    subject_id: SUBJECT,
+    teacher_id: ACTOR,
+    class_sections: {
+      id: 'sec-a',
+      tenant_id: TENANT,
+      class_id: CLASS_A,
+      classes: { id: CLASS_A, tenant_id: TENANT, organization_id: ORG_A },
+    },
+  },
+  {
+    id: 'cs-b',
+    tenant_id: TENANT,
+    subject_id: SUBJECT,
+    teacher_id: ACTOR,
+    class_sections: {
+      id: 'sec-b',
+      tenant_id: TENANT,
+      class_id: CLASS_B,
+      classes: { id: CLASS_B, tenant_id: TENANT, organization_id: ORG_B },
+    },
+  },
+];
+
+const classes: Row[] = [
+  { id: CLASS_A, tenant_id: TENANT, organization_id: ORG_A },
+  { id: CLASS_B, tenant_id: TENANT, organization_id: ORG_B },
+];
+
+function makeTx() {
+  const creates = {
+    definition: jest.fn(async ({ data }: { data: Row }) => ({ ...data })),
+    version: jest.fn(async ({ data }: { data: Row }) => ({
+      version: data.version,
+      supersedes_version: data.supersedes_version,
+      policy_version_id: data.policy_version_id,
+      max_score: new Prisma.Decimal(String(data.max_score)),
+      unit: data.unit,
+      weight: new Prisma.Decimal(String(data.weight)),
+      assessment_date: data.assessment_date,
+    })),
+    intent: jest.fn(async () => ({})),
+    audit: jest.fn(async () => ({})),
+  };
+  const tx = {
+    $queryRaw: jest.fn(async () => [{ id: ORG_A }]),
+    terms: {
+      findFirst: jest.fn(async () => ({ id: PERIOD })),
+    },
+    classes: {
+      findFirst: jest.fn(
+        async ({ where }: { where: Row }) =>
+          classes.find((r) => matches(r, where)) ?? null,
+      ),
+    },
+    class_subjects: {
+      findFirst: jest.fn(
+        async ({ where }: { where: Row }) =>
+          classSubjects.find((r) => matches(r, where)) ?? null,
+      ),
+    },
+    assessment_policy_versions: {
+      findFirst: jest.fn(
+        async ({ where }: { where: Row }) =>
+          [
+            {
+              id: POLICY,
+              organization_id: ORG_A,
+              tenant_id: TENANT,
+              version: 1,
+              effective_from: new Date('2026-01-01T00:00:00.000Z'),
+              effective_to: null,
+              rounding_policy: 'HALF_UP_2DP',
+              required_total: new Prisma.Decimal('100'),
+              weights: [
+                { component_key: 'test', weight: '30' },
+                { component_key: 'exam', weight: '70' },
+              ],
+              status_semantics: {},
+              descriptor_profile_key: null,
+            },
+          ].find((r) => matches(r, where)) ?? null,
+      ),
+    },
+    assessment_definitions: {
+      findMany: jest.fn(async () => []),
+      create: creates.definition,
+    },
+    assessment_definition_versions: {
+      findFirst: jest.fn(async () => null),
+      create: creates.version,
+    },
+    academic_effect_intents: {
+      findUnique: jest.fn(async () => null),
+      create: creates.intent,
+    },
+    audit_logs: { create: creates.audit },
+  };
+  return { tx, creates };
+}
+
+function serviceWith(tx: ReturnType<typeof makeTx>['tx']) {
+  const prisma = {
+    $transaction: (fn: (t: unknown) => Promise<unknown>) => fn(tx),
+  };
+  return new AssessmentDefinitionBindingService(prisma as never);
+}
+
+const dto = (cohort: string): DefineAssessmentDto =>
+  ({
+    organization_id: ORG_A,
+    period_id: PERIOD,
+    subject_id: SUBJECT,
+    cohort_id: cohort,
+    component_key: 'test',
+    policy_version_id: POLICY,
+    max_score: '20',
+    unit: 'marks',
+    weight: '30',
+    assessment_date: '2026-03-01',
+  }) as DefineAssessmentDto;
+
+const scope = { tenantWide: false, organizationIds: [ORG_A] };
+
+describe('FR-004 assignment lookup is bound to the definition school', () => {
+  it('FR-004: a subject/cohort assignment in sibling school B does not satisfy a check for school A', async () => {
+    const { tx } = makeTx();
+    // Target school A, cohort of school B: the lookup must answer false.
+    const live = await hasLiveSubjectCohortAssignment(
+      tx as never,
+      TENANT,
+      ACTOR,
+      CLASS_B,
+      SUBJECT,
+      ORG_A,
+    );
+    expect(live).toBe(false);
+  });
+
+  it('FR-004: a live assignment of school A still satisfies the check for school A', async () => {
+    const { tx } = makeTx();
+    const live = await hasLiveSubjectCohortAssignment(
+      tx as never,
+      TENANT,
+      ACTOR,
+      CLASS_A,
+      SUBJECT,
+      ORG_A,
+    );
+    expect(live).toBe(true);
+  });
+
+  it('FR-004: define under school A refuses a sibling-school cohort with the identical not-found and writes nothing', async () => {
+    const { tx, creates } = makeTx();
+    await expect(
+      serviceWith(tx).define(ACTOR, dto(CLASS_B), scope, TENANT, 'key-b-00001'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(creates.definition).not.toHaveBeenCalled();
+    expect(creates.version).not.toHaveBeenCalled();
+  });
+
+  it('FR-004: define under school A with its own cohort and assignment still writes version 1', async () => {
+    const { tx, creates } = makeTx();
+    const created = await serviceWith(tx).define(
+      ACTOR,
+      dto(CLASS_A),
+      scope,
+      TENANT,
+      'key-a-00001',
+    );
+    expect(created).toMatchObject({ version: 1 });
+    expect(creates.version).toHaveBeenCalledTimes(1);
+  });
+});

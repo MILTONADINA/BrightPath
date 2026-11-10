@@ -172,20 +172,29 @@ export async function writeAcademicAudit(
   });
 }
 
-/** Live assignment for the subject and cohort (class section of the class), read at commit. */
+/**
+ * Live assignment for the subject and cohort (class section of the class), read at commit.
+ * FR-004: bound to the target school and to the cohort's own school, so an assignment held in a
+ * sibling school of the same tenant never satisfies a definition written under `organizationId`.
+ */
 export async function hasLiveSubjectCohortAssignment(
   tx: Pick<Prisma.TransactionClient, 'class_subjects'>,
   tenantId: string,
   userId: string,
   cohortId: string,
   subjectId: string,
+  organizationId: string,
 ): Promise<boolean> {
   const row = await tx.class_subjects.findFirst({
     where: {
       tenant_id: tenantId,
       subject_id: subjectId,
       teacher_id: userId,
-      class_sections: { class_id: cohortId, tenant_id: tenantId },
+      class_sections: {
+        class_id: cohortId,
+        tenant_id: tenantId,
+        classes: { organization_id: organizationId, tenant_id: tenantId },
+      },
     },
     select: { id: true },
   });

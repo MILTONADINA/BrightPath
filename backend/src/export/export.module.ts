@@ -13,6 +13,7 @@ import { ExportGenerationService } from './export-generation.service';
 import { ExportGenerationController } from './export-generation.controller';
 import { ExportRetentionService } from './export-retention.service';
 import { ExportRetentionController } from './export-retention.controller';
+import { ExportPayrollBankFileController } from './export-payroll-bank-file.controller';
 import { SupabaseModule } from '../supabase/supabase.module';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
 
@@ -35,6 +36,7 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
     ExportPhysicalIssueController,
     ExportGenerationController,
     ExportRetentionController,
+    ExportPayrollBankFileController,
   ],
   exports: [DataExportService],
 })

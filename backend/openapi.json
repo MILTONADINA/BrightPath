@@ -5720,6 +5720,45 @@
         ]
       }
     },
+    "/api/v1/export/payroll/bank-files": {
+      "post": {
+        "operationId": "ExportPayrollBankFileController_requestBankFile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePayrollBankFileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Request a payroll bank file (disabled in this release)",
+        "tags": [
+          "Export"
+        ]
+      }
+    },
     "/api/v1/notifications/bulk": {
       "post": {
         "operationId": "NotificationBroadcastController_createBulk",
@@ -89102,6 +89141,19 @@
         },
         "required": [
           "pages"
+        ]
+      },
+      "CreatePayrollBankFileDto": {
+        "type": "object",
+        "properties": {
+          "period_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The approved payroll period a bank file is requested for"
+          }
+        },
+        "required": [
+          "period_id"
         ]
       },
       "BulkNotificationItemDto": {

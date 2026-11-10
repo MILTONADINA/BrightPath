@@ -25,6 +25,7 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { ParentChildGuard } from '../../common/guards/parent-child.guard';
+import { ReleaseOperationDisabledGuard } from '../../common/guards/release-operation-disabled.guard';
 import { QueueService } from '../../queues/queue.service';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import {
@@ -50,7 +51,7 @@ const REPORT_CARD_STAFF_ROLES = [
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('report-cards')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(ReleaseOperationDisabledGuard, SupabaseGuard, RolesGuard)
 export class ReportCardsController {
   constructor(
     private readonly reportCardsService: ReportCardsService,

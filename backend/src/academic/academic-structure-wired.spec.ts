@@ -199,14 +199,14 @@ function defineDto(overrides: Partial<DefineAssessmentDto> = {}) {
   } as DefineAssessmentDto;
 }
 
-function defineWith(tx: Tx, dto: DefineAssessmentDto) {
+function defineWith(tx: Tx, dto: DefineAssessmentDto, key = IDEM) {
   return defineDefinition(
     tx as unknown as Prisma.TransactionClient,
     USER,
     dto,
     scope,
     TENANT,
-    IDEM,
+    key,
   );
 }
 
@@ -370,5 +370,69 @@ describe('FR-005', () => {
     });
     expect(tx.assessment_definitions.create).toHaveBeenCalledTimes(1);
     expect(seed.versions).toHaveLength(1);
+  });
+});
+
+describe('US-02.2', () => {
+  it('US-02.2: a zero or negative maximum, an out-of-range weight and an invalid date are each refused with a typed error and nothing is written', async () => {
+    const seed = seedWorld();
+    const tx = makeTx(seed);
+    await expect(
+      notFoundOrRefusal(defineWith(tx, defineDto({ max_score: '0' }))),
+    ).resolves.toMatchObject({ code: 'MAX_NOT_POSITIVE' });
+    await expect(
+      notFoundOrRefusal(defineWith(tx, defineDto({ max_score: '-5' }))),
+    ).resolves.toMatchObject({ code: 'MAX_NOT_POSITIVE' });
+    await expect(
+      notFoundOrRefusal(defineWith(tx, defineDto({ weight: '150' }))),
+    ).resolves.toMatchObject({ code: 'WEIGHT_INVALID' });
+    await expect(
+      notFoundOrRefusal(
+        defineWith(tx, defineDto({ assessment_date: '2031-02-30' })),
+      ),
+    ).resolves.toMatchObject({ code: 'DATE_INVALID' });
+    expect(tx.assessment_definitions.create).not.toHaveBeenCalled();
+    expect(seed.versions).toHaveLength(0);
+  });
+
+  it('US-02.2: a second definition with the same subject, cohort, period and component is a typed COLLISION and the first one stands', async () => {
+    const seed = seedWorld();
+    const tx = makeTx(seed);
+    await defineWith(tx, defineDto());
+    const collision = await notFoundOrRefusal(
+      defineWith(
+        tx,
+        defineDto({ intent_id: '60000000-0000-4000-8000-000000000002' }),
+        'idem-key-wired-08',
+      ),
+    );
+    expect(collision).toMatchObject({ code: 'COLLISION' });
+    expect(seed.definitions).toHaveLength(1);
+    expect(seed.versions).toHaveLength(1);
+  });
+
+  it('US-02.2: editing a defined assessment creates version 2 that supersedes version 1, and version 1 keeps its maximum', async () => {
+    const seed = seedWorld();
+    const tx = makeTx(seed);
+    await defineWith(tx, defineDto());
+    const definitionId = (seed.definitions[0] as Row).id as string;
+    const changed = await changeWith(
+      tx,
+      definitionId,
+      {
+        ...defineDto({ max_score: '25' }),
+        base_version: 1,
+      } as ChangeAssessmentDto,
+      'idem-key-wired-03',
+    );
+    expect(changed).toMatchObject({
+      version: 2,
+      supersedes_version: 1,
+      max_score: '25.0000',
+      prior_version_retained: true,
+    });
+    const v1 = seed.versions.find((v) => v.version === 1);
+    expect((v1?.max_score as Prisma.Decimal).toFixed(4)).toBe('20.0000');
+    expect(seed.versions).toHaveLength(2);
   });
 });

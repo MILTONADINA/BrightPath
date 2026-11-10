@@ -44,6 +44,10 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
 import { ReportDatasetsController } from './report-datasets.controller';
 import { ReportDatasetsService } from './report-datasets.service';
+import { RecognitionController } from './recognition.controller';
+import { RecognitionAwardsService } from './recognition-awards.service';
+import { RecognitionPrismaStore } from './recognition-prisma.store';
+import { RECOGNITION_STORE } from './lms-analytics-recognition.helper';
 
 @Module({
   imports: [PrismaModule, EntitlementsModule],
@@ -63,6 +67,7 @@ import { ReportDatasetsService } from './report-datasets.service';
     AnalyticsRiskController,
     AnalyticsPredictiveController,
     ReportDatasetsController,
+    RecognitionController,
   ],
   providers: [
     ActivityFeedService,
@@ -93,6 +98,8 @@ import { ReportDatasetsService } from './report-datasets.service';
     AnalyticsPredictiveService,
     AnalyticsListsService,
     ReportDatasetsService,
+    RecognitionAwardsService,
+    { provide: RECOGNITION_STORE, useClass: RecognitionPrismaStore },
   ],
 })
 export class AnalyticsModule {}

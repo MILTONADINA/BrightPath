@@ -30861,6 +30861,61 @@
         ]
       }
     },
+    "/api/v1/recognition/awards/{awardId}/corrections": {
+      "post": {
+        "operationId": "RecognitionController_correctAward",
+        "parameters": [
+          {
+            "name": "awardId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectRecognitionAwardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Corrected version appended"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller not scoped to the school"
+          },
+          "404": {
+            "description": "Award not found in scope"
+          },
+          "409": {
+            "description": "Stale version or reused intent"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append a corrected recognition award version (prior versions kept)",
+        "tags": [
+          "Recognition"
+        ]
+      }
+    },
     "/api/v1/medical-records": {
       "get": {
         "operationId": "MedicalRecordsReadController_findAll",
@@ -99793,6 +99848,23 @@
           "grades",
           "students",
           "profileMap"
+        ]
+      },
+      "CorrectRecognitionAwardDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "reason"
         ]
       },
       "ImmunizationRecord": {

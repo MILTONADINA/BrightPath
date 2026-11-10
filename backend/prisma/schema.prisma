@@ -8287,6 +8287,69 @@ model report_templates {
   @@schema("public")
 }
 
+/// FR-008/FR-009: approved recognition rule. Mirrors supabase migration 20261110085400 (SQL owns the checks and triggers).
+model recognition_definitions {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  code            String
+  version_no      Int
+  criteria        Json
+  criteria_kind   String
+  audience        String
+  alt_text        String
+  correction_rule String
+  consent_ref     String
+  created_by      String    @db.Uuid
+  approved_by     String?   @db.Uuid
+  approved_at     DateTime? @db.Timestamptz(6)
+  effective_from  DateTime  @db.Timestamptz(6)
+  effective_to    DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, code, version_no], map: "recognition_definitions_scope_key")
+  @@unique([id, tenant_id], map: "recognition_definitions_id_tenant_key")
+  @@schema("public")
+}
+
+/// FR-009/FR-010: one append-only award version. Mirrors supabase migration 20261110085400.
+model recognition_awards {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  definition_id   String   @db.Uuid
+  student_id      String   @db.Uuid
+  version_no      Int
+  supersedes_id   String?  @db.Uuid
+  intent_id       String   @db.Uuid
+  state           String
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  audience_history recognition_audience_history[]
+
+  @@unique([tenant_id, intent_id], map: "recognition_awards_intent_key")
+  @@unique([tenant_id, student_id, definition_id, version_no], map: "recognition_awards_version_key")
+  @@unique([id, tenant_id], map: "recognition_awards_id_tenant_key")
+  @@index([tenant_id, student_id, definition_id, version_no(sort: Desc)], map: "idx_recognition_awards_student")
+  @@schema("public")
+}
+
+/// FR-010: every audience permitted to see an award version. Append-only.
+model recognition_audience_history {
+  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String             @db.Uuid
+  organization_id String             @db.Uuid
+  award_id        String             @db.Uuid
+  audience        String
+  permitted_from  DateTime           @db.Timestamptz(6)
+  recorded_at     DateTime           @default(now()) @db.Timestamptz(6)
+  award           recognition_awards @relation(fields: [award_id, tenant_id], references: [id, tenant_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([tenant_id, award_id, permitted_from], map: "idx_recognition_audience_award")
+  @@schema("public")
+}
+
 model risk_alerts {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String    @db.Uuid

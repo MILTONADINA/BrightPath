@@ -6031,6 +6031,25 @@ model boarding_handovers {
   @@schema("public")
 }
 
+/// BP-BOARDING-WELFARE-001: confidential welfare support; never joined to dashboards; no authority flag, deny-all to client roles.
+model boarding_welfare_events {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  student_id        String   @db.Uuid
+  intent_id         String   @db.Uuid
+  category          String   @db.VarChar(40)
+  detail            String   @db.VarChar(2000)
+  escalation_status String   @default("NOT_ESCALATED") @db.VarChar(24)
+  grants_authority  Boolean  @default(false)
+  recorded_by       String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "boarding_welfare_events_intent_key")
+  @@index([tenant_id, organization_id, student_id, created_at], map: "boarding_welfare_events_learner_idx")
+  @@schema("public")
+}
+
 /// BP-BOARDING-PLACE-001: versioned placement policy, no default; deny-all to client roles, backend-only.
 model boarding_placement_policy_versions {
   id                           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

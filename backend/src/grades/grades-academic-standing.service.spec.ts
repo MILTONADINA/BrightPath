@@ -34,6 +34,7 @@ describe('GradesAcademicStandingService', () => {
     grades: { findMany: jest.Mock; groupBy: jest.Mock; aggregate: jest.Mock };
     grading_systems: { findFirst: jest.Mock };
     user_roles: { findMany: jest.Mock };
+    academic_standing_decisions: { findFirst: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -60,6 +61,10 @@ describe('GradesAcademicStandingService', () => {
         findMany: jest
           .fn()
           .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
+      },
+      // FR-023: standing comes from the latest decision; none recorded by default.
+      academic_standing_decisions: {
+        findFirst: jest.fn().mockResolvedValue(null),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -89,13 +94,33 @@ describe('GradesAcademicStandingService', () => {
     );
   });
 
-  it('FR-002 reports not_configured standing when the tenant has no grading scale', async () => {
-    prisma.grading_systems.findFirst.mockResolvedValue(null);
+  it('FR-023 reports no_decision standing when no decision is recorded, whatever the GPA', async () => {
     prisma.student_program_enrollments.findMany.mockResolvedValueOnce([
       { id: 'spe1', cumulative_gpa: 3.9, total_credits_earned: 90 },
     ]);
     const res = await service.gpaRecords(U, 'stu-1');
-    expect(res[0].academic_standing).toBe('not_configured');
+    expect(res[0].academic_standing).toBe('no_decision');
+  });
+
+  it('FR-023 standing is the latest decision, never a band derived from the cached GPA', async () => {
+    prisma.academic_standing_decisions.findFirst.mockResolvedValueOnce({
+      standing_code: 'probation',
+    });
+    prisma.student_program_enrollments.findMany.mockResolvedValueOnce([
+      { id: 'spe1', cumulative_gpa: 3.9, total_credits_earned: 90 },
+      { id: 'spe2', cumulative_gpa: 0.5, total_credits_earned: 10 },
+    ]);
+    const res = await service.gpaRecords(U, 'stu-1');
+    expect(prisma.academic_standing_decisions.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: T, student_id: 'stu-1' },
+        orderBy: { decision_no: 'desc' },
+      }),
+    );
+    expect(res.map((r) => r.academic_standing)).toEqual([
+      'probation',
+      'probation',
+    ]);
   });
 
   it('gpaRecords returns [] without a tenant', async () => {
@@ -103,7 +128,10 @@ describe('GradesAcademicStandingService', () => {
     expect(await service.gpaRecords(U, 'stu-1')).toEqual([]);
   });
 
-  it('gpaRecords maps program GPA rows and derives standing', async () => {
+  it('gpaRecords maps program GPA rows and carries the recorded standing', async () => {
+    prisma.academic_standing_decisions.findFirst.mockResolvedValueOnce({
+      standing_code: 'good_standing',
+    });
     prisma.student_program_enrollments.findMany.mockResolvedValueOnce([
       { id: 'spe1', cumulative_gpa: 3.9, total_credits_earned: 90 },
       { id: 'spe2', cumulative_gpa: null, total_credits_earned: null },
@@ -120,12 +148,12 @@ describe('GradesAcademicStandingService', () => {
       gpa: 3.9,
       credits: 90,
       credits_earned: 90,
-      academic_standing: 'president_list',
+      academic_standing: 'good_standing',
     });
     expect(res[1]).toMatchObject({
       gpa: 0,
       credits: 0,
-      academic_standing: 'suspension',
+      academic_standing: 'good_standing',
     });
   });
 
@@ -138,7 +166,10 @@ describe('GradesAcademicStandingService', () => {
     );
   });
 
-  it('gpaRecords maps mid-range GPAs to good/dean standing', async () => {
+  it('FR-023 mid-range and low GPAs under one decision share that decision standing', async () => {
+    prisma.academic_standing_decisions.findFirst.mockResolvedValueOnce({
+      standing_code: 'reduced_load',
+    });
     prisma.student_program_enrollments.findMany.mockResolvedValueOnce([
       { id: 'a', cumulative_gpa: 3.6, total_credits_earned: 10 },
       { id: 'b', cumulative_gpa: 2.5, total_credits_earned: 10 },
@@ -146,9 +177,9 @@ describe('GradesAcademicStandingService', () => {
     ]);
     const res = await service.gpaRecords(U, 'stu-1');
     expect(res.map((r) => r.academic_standing)).toEqual([
-      'dean_list',
-      'good',
-      'probation',
+      'reduced_load',
+      'reduced_load',
+      'reduced_load',
     ]);
   });
 

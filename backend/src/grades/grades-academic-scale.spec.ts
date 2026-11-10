@@ -1,8 +1,4 @@
-import {
-  calculateGpaSummary,
-  letterToPoints,
-  standingFromGpa,
-} from './grades-academic.helper';
+import { calculateGpaSummary, letterToPoints } from './grades-academic.helper';
 import {
   maxScalePoints,
   pointsForLetter,
@@ -113,37 +109,6 @@ describe('tenant-configured grade scales', () => {
       const summary = calculateGpaSummary(rows, 't1');
       expect(summary.totalCredits).toBe(0);
       expect(summary.cumulativeGpa).toBe(0);
-    });
-  });
-
-  describe('standingFromGpa', () => {
-    it('REGRESSION: does not award president’s list for 3.9 on a 5.0 scale', () => {
-      // 3.9/5 = 78%. Absolute thresholds called this president's list.
-      expect(standingFromGpa(3.9, 5)).toBe('good');
-    });
-
-    it('awards the top band at the equivalent fraction of a 5.0 scale', () => {
-      expect(standingFromGpa(4.9, 5)).toBe('president_list');
-      expect(standingFromGpa(4.4, 5)).toBe('dean_list');
-    });
-
-    it('REGRESSION: a failing student on a 9-point scale is not "good"', () => {
-      // 2.0/9 = 22% — the absolute band read this as good standing.
-      expect(standingFromGpa(2.0, 9)).toBe('suspension');
-    });
-
-    it('FR-002: the band fractions apply to the configured scale maximum', () => {
-      expect(standingFromGpa(3.9, 4)).toBe('president_list');
-      expect(standingFromGpa(3.6, 4)).toBe('dean_list');
-      expect(standingFromGpa(2.5, 4)).toBe('good');
-      expect(standingFromGpa(1.5, 4)).toBe('probation');
-      expect(standingFromGpa(0.5, 4)).toBe('suspension');
-    });
-
-    it('FR-002/FR-001: an absent or nonsensical scale max is not_configured, never a 4.0 default', () => {
-      expect(standingFromGpa(3.9)).toBe('not_configured');
-      expect(standingFromGpa(3.9, null)).toBe('not_configured');
-      expect(standingFromGpa(3.9, 0)).toBe('not_configured');
     });
   });
 });

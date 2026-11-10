@@ -8552,3 +8552,28 @@ model support_plans {
   @@index([recorded_by], map: "support_plans_recorded_by_fk_idx")
   @@schema("public")
 }
+
+/// FR-023 (BP-BLUEPRINT-0590-001): append-only academic standing decisions. Each row is a
+/// reasoned, versioned decision by an authorized actor with notice and appeal deadline; it
+/// is never derived from a cached GPA. Migration: 20261110130135_academic_standing_decisions.sql.
+/// Backend-only; RLS deny-all.
+model academic_standing_decisions {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  student_id         String   @db.Uuid
+  intent_id          String   @db.Uuid
+  decision_no        Int
+  standing_code      String
+  programme_rule_ref String
+  evidence_ref       String
+  reason             String
+  notice_issued_at   DateTime @db.Timestamptz(6)
+  appeal_deadline    DateTime @db.Timestamptz(6)
+  decided_by         String   @db.Uuid
+  decided_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "academic_standing_decisions_intent_unique")
+  @@unique([tenant_id, student_id, decision_no], map: "academic_standing_decisions_version_unique")
+  @@index([decided_by], map: "academic_standing_decisions_decided_by_fk_idx")
+  @@schema("public")
+}

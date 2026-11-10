@@ -68,6 +68,8 @@ import { TranscriptReadinessController } from './transcript-readiness.controller
 import { TranscriptReadinessService } from './transcript-readiness.service';
 import { ResultMappingController } from './result-mapping.controller';
 import { ResultMappingService } from './result-mapping.service';
+import { AcademicStandingDecisionController } from './academic-standing-decision.controller';
+import { AcademicStandingDecisionService } from './academic-standing-decision.service';
 
 @Module({
   imports: [PrismaModule],
@@ -100,6 +102,7 @@ import { ResultMappingService } from './result-mapping.service';
     GradingScaleVersionController,
     TranscriptReadinessController,
     ResultMappingController,
+    AcademicStandingDecisionController,
   ],
   providers: [
     GradesService,
@@ -142,6 +145,7 @@ import { ResultMappingService } from './result-mapping.service';
     GradingScaleVersionService,
     TranscriptReadinessService,
     ResultMappingService,
+    AcademicStandingDecisionService,
   ],
   exports: [GradesService],
 })

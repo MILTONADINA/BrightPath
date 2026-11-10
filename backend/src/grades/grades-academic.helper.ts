@@ -125,36 +125,3 @@ export function letterToPoints(
   if (!grade) return null;
   return pointsForLetter(scale, grade);
 }
-
-/**
- * Academic-standing codes the portal renders (useCourseCredits.getStandingLabel).
- * `not_configured` (FR-001 / US-90.1) is returned when the tenant has no scale,
- * so no standing is inferred from a default maximum.
- */
-export type AcademicStanding =
-  | 'president_list'
-  | 'dean_list'
-  | 'good'
-  | 'probation'
-  | 'suspension'
-  | 'not_configured';
-
-/** Derive an academic-standing code from a cumulative GPA on the tenant scale. */
-export function standingFromGpa(
-  gpa: number,
-  scaleMax?: number | null,
-): AcademicStanding {
-  // Without a configured scale maximum no band can be applied (FR-002: no 4.0
-  // default), so the standing is explicitly "not configured".
-  if (!scaleMax || !(scaleMax > 0)) return 'not_configured';
-  // The bands are fractions of the scale, not absolute points. On a 5.0 scale a
-  // 3.9 GPA is 78% — solid, not president's list — while the old absolute
-  // thresholds would have awarded the top honour, and on a 9-point scale every
-  // student above 2.0 read as "good" regardless of performance.
-  const ratio = gpa / scaleMax;
-  if (ratio >= 3.85 / 4) return 'president_list';
-  if (ratio >= 3.5 / 4) return 'dean_list';
-  if (ratio >= 2.0 / 4) return 'good';
-  if (ratio >= 1.0 / 4) return 'probation';
-  return 'suspension';
-}

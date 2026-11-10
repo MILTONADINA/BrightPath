@@ -36930,6 +36930,84 @@
         ]
       }
     },
+    "/api/v1/grades/standing/decisions": {
+      "post": {
+        "operationId": "AcademicStandingDecisionController_decide",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStandingDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a reasoned, appealable academic standing decision with notice and appeal deadline (idempotent)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/students/{studentId}/standing": {
+      "get": {
+        "operationId": "AcademicStandingDecisionController_standing",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Minimum standing projection of the latest decision (404 when none; never GPA-derived)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",
@@ -103547,6 +103625,67 @@
         },
         "required": [
           "intent_id"
+        ]
+      },
+      "CreateStandingDecisionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "standing_code": {
+            "type": "string",
+            "enum": [
+              "good_standing",
+              "reduced_load",
+              "probation",
+              "support_action",
+              "discontinuation"
+            ]
+          },
+          "programme_rule_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Programme rule the decision applies"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Reference to the evidence relied on"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "notice_issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When notice of the decision was issued"
+          },
+          "appeal_deadline": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Appeal deadline (after the notice)"
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id",
+          "standing_code",
+          "programme_rule_ref",
+          "evidence_ref",
+          "reason",
+          "notice_issued_at",
+          "appeal_deadline"
         ]
       },
       "CreateLeaveRequestDto": {

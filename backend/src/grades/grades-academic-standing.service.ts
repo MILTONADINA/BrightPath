@@ -4,12 +4,12 @@ import { CalculateGpaDto } from './dto/calculate-gpa.dto';
 import {
   calculateGpaSummary,
   round2,
-  standingFromGpa,
   type AcademicPerformanceResult,
   type GpaRecordRow,
   type StudentGpaResult,
 } from './grades-academic.helper';
-import { loadGradeRanges, maxScalePoints } from './grades-scale.helper';
+import { NO_DECISION } from './academic-standing-decision.helper';
+import { loadGradeRanges } from './grades-scale.helper';
 import {
   exhaustIdCursorPages,
   loadCompleteGpaRows,
@@ -60,11 +60,8 @@ export class GradesAcademicStandingService {
         ...page,
       }),
     );
-    // Standing bands are fractions of the tenant's scale, so the scale maximum
-    // has to be loaded before any of them can be applied.
-    const scaleMax = maxScalePoints(
-      await loadGradeRanges(this.prisma, tenantId),
-    );
+    // FR-023: standing is the learner's latest recorded decision, never a GPA band.
+    const standing = await this.latestStandingCode(tenantId, studentId);
     return rows.map((r) => {
       const gpa = round2(Number(r.cumulative_gpa ?? 0));
       const credits = r.total_credits_earned ?? 0;
@@ -74,9 +71,21 @@ export class GradesAcademicStandingService {
         gpa,
         credits,
         credits_earned: credits,
-        academic_standing: standingFromGpa(gpa, scaleMax),
+        academic_standing: standing,
       };
     });
+  }
+
+  private async latestStandingCode(
+    tenantId: string,
+    studentId: string,
+  ): Promise<string> {
+    const row = await this.prisma.academic_standing_decisions.findFirst({
+      where: { tenant_id: tenantId, student_id: studentId },
+      orderBy: { decision_no: 'desc' },
+      select: { standing_code: true },
+    });
+    return row?.standing_code ?? NO_DECISION;
   }
 
   /** All stored program GPA records for the student. */

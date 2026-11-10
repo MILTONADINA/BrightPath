@@ -27,6 +27,7 @@ import {
 } from './attendance-configured-commit-roster.helper';
 import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.dto';
 import { writeCommit } from './attendance-configured-commit-write.helper';
+import { assertMarksEnabled } from './attendance-status-enablement.helper';
 
 /**
  * Commit a configured session (BP-ATTENDANCE-COMMIT-001, FR-006..FR-009).
@@ -170,7 +171,7 @@ export class AttendanceConfiguredCommitService {
         organization_id: organizationId,
         status: 'published',
       },
-      select: { id: true },
+      select: { id: true, configuration: true },
     });
     if (!published) {
       throw new DomainException(
@@ -193,5 +194,6 @@ export class AttendanceConfiguredCommitService {
         'The session roster changed since the marks were taken; reload and review',
       );
     }
+    assertMarksEnabled(published.configuration, dto.marks);
   }
 }

@@ -29023,7 +29023,7 @@
             "description": "Forbidden"
           },
           "409": {
-            "description": "ATTENDANCE_ROSTER_CONFLICT, ATTENDANCE_POLICY_CONFLICT, ATTENDANCE_COMMIT_INCOMPLETE, ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_SESSION_COMMITTED or ATTENDANCE_INTENT_CONFLICT"
+            "description": "ATTENDANCE_ROSTER_CONFLICT, ATTENDANCE_POLICY_CONFLICT, ATTENDANCE_COMMIT_INCOMPLETE, ATTENDANCE_STATUS_NOT_ENABLED, ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_SESSION_COMMITTED or ATTENDANCE_INTENT_CONFLICT"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -29335,7 +29335,7 @@
             "description": "Forbidden"
           },
           "409": {
-            "description": "ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_CORRECTION_WINDOW_CLOSED, ATTENDANCE_CORRECTION_CONFLICT or ATTENDANCE_INTENT_CONFLICT"
+            "description": "ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_CORRECTION_WINDOW_CLOSED, ATTENDANCE_CORRECTION_CONFLICT, ATTENDANCE_STATUS_NOT_ENABLED or ATTENDANCE_INTENT_CONFLICT"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

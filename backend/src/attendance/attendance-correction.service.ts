@@ -7,19 +7,18 @@ import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class
 import {
   ATTENDANCE_CONFIGURED_FEATURE,
   ATTENDANCE_CORRECTIONS_MIGRATION,
-  isUniqueViolation,
 } from './attendance-intent.helper';
+import { COMMIT_SELECT } from './attendance-configured-commit.helper';
 import {
-  COMMIT_SELECT,
-  CommitRow,
-} from './attendance-configured-commit.helper';
-import {
-  CORRECTION_SELECT,
   CorrectionView,
   DAY_MS,
   correctionWindowDays,
-  toCorrectionView,
 } from './attendance-correction.helper';
+import {
+  appendCorrection,
+  assertCorrectionStatusEnabled,
+  correctionByIntent,
+} from './attendance-correction-write.helper';
 import { CorrectAttendanceMarkDto } from './dto/attendance-correction.dto';
 
 /**
@@ -81,7 +80,8 @@ export class AttendanceCorrectionService {
             'Attendance class is outside your scope',
           );
         }
-        const replay = await this.correctionByIntent(
+        const replay = await correctionByIntent(
+          this.prisma,
           tenantId,
           organizationId,
           commit,
@@ -115,7 +115,15 @@ export class AttendanceCorrectionService {
             'The learner has no committed mark in this commit',
           );
         }
-        return this.appendCorrection(
+        await assertCorrectionStatusEnabled(
+          this.prisma,
+          tenantId,
+          organizationId,
+          commit.policy_version_id,
+          dto.status,
+        );
+        return appendCorrection(
+          this.prisma,
           actorId,
           tenantId,
           organizationId,
@@ -124,88 +132,5 @@ export class AttendanceCorrectionService {
         );
       },
     );
-  }
-
-  /** The correction this intent appended, or null. A different request on it is a conflict. */
-  private async correctionByIntent(
-    tenantId: string,
-    organizationId: string,
-    commit: CommitRow,
-    dto: CorrectAttendanceMarkDto,
-  ): Promise<CorrectionView | null> {
-    const row = await this.prisma.attendance_corrections.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        intent_id: dto.intent_id,
-      },
-      select: CORRECTION_SELECT,
-    });
-    if (!row) return null;
-    if (
-      row.commit_id !== commit.id ||
-      row.learner_id !== dto.learner_id ||
-      row.status !== dto.status ||
-      row.reason !== dto.reason.trim()
-    ) {
-      throw new DomainException(
-        ErrorCode.ATTENDANCE_INTENT_CONFLICT,
-        'This intent was already used for a different correction',
-      );
-    }
-    return toCorrectionView(row);
-  }
-
-  private async appendCorrection(
-    actorId: string,
-    tenantId: string,
-    organizationId: string,
-    commit: CommitRow,
-    dto: CorrectAttendanceMarkDto,
-  ): Promise<CorrectionView> {
-    const latest = await this.prisma.attendance_corrections.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        commit_id: commit.id,
-        learner_id: dto.learner_id,
-      },
-      select: { version_no: true },
-      orderBy: { version_no: 'desc' },
-    });
-    try {
-      const row = await this.prisma.attendance_corrections.create({
-        data: {
-          tenant_id: tenantId,
-          organization_id: organizationId,
-          commit_id: commit.id,
-          session_id: commit.session_id,
-          learner_id: dto.learner_id,
-          intent_id: dto.intent_id,
-          version_no: (latest?.version_no ?? 1) + 1,
-          status: dto.status,
-          reason: dto.reason.trim(),
-          policy_version_id: commit.policy_version_id,
-          corrected_by: actorId,
-        },
-        select: CORRECTION_SELECT,
-      });
-      return toCorrectionView(row);
-    } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
-      // A concurrent correction took this version number, or the same intent won.
-      // The same intent returns its own correction; anything else is a lost race.
-      const winner = await this.correctionByIntent(
-        tenantId,
-        organizationId,
-        commit,
-        dto,
-      );
-      if (winner) return winner;
-      throw new DomainException(
-        ErrorCode.ATTENDANCE_CORRECTION_CONFLICT,
-        'Another correction of this mark was recorded concurrently; reload and review',
-      );
-    }
   }
 }

@@ -2,6 +2,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommitMarkDto } from './dto/attendance-configured-commit.dto';
+import { statusEnablementDbRefusal } from './attendance-status-enablement.helper';
 
 export const COMMIT_SELECT = {
   id: true,
@@ -104,6 +105,8 @@ export async function sameCommitRequest(
 /** Map a database refusal from the commit guards to its coded conflict. */
 export function commitDbRefusal(error: unknown): DomainException | null {
   const message = error instanceof Error ? error.message : '';
+  const enablement = statusEnablementDbRefusal(error);
+  if (enablement) return enablement;
   if (message.includes('attendance.roster_conflict')) {
     return new DomainException(
       ErrorCode.ATTENDANCE_ROSTER_CONFLICT,

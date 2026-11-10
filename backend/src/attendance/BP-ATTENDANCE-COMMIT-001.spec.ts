@@ -114,6 +114,10 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
     prisma.attendance_commits.findFirst.mockResolvedValue(null);
     prisma.attendance_policy_versions.findFirst.mockResolvedValue({
       id: POLICY,
+      configuration: {
+        sessions: [{ id: 'morning' }],
+        statuses: ['PRESENT', 'ABSENT', 'EXCUSED'],
+      },
     });
     prisma.attendance_session_marks.findMany.mockResolvedValue([
       { learner_id: LEARNER_A },

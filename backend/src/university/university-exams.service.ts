@@ -1,5 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { examClockFor } from './university-exam-clock.helper';
 import {
   CreateExamPeriodDto,
   CreateExamRegistrationDto,
@@ -114,10 +119,20 @@ export class UniversityExamsService {
 
     const period = await this.prisma.university_exam_periods.findFirst({
       where: { id: dto.exam_period_id, tenant_id: tenantId },
-      select: { id: true },
+      select: { id: true, version: true },
     });
     if (!period) {
       throw new NotFoundException('Exam period not found for this tenant');
+    }
+    // FR-005: a registration made against a superseded period version is a
+    // substituted aggregate and is refused, not silently re-bound.
+    if (
+      dto.expected_period_version !== undefined &&
+      dto.expected_period_version !== period.version
+    ) {
+      throw new ConflictException(
+        'Exam period version changed; re-read the period before registering',
+      );
     }
 
     // Cross-tenant FK guard: the optional student_id is client-supplied and
@@ -130,7 +145,11 @@ export class UniversityExamsService {
       dto.student_id,
     );
 
-    return createExamRegistration(this.prisma, tenantId, dto);
+    const clock = await examClockFor(this.prisma, tenantId);
+    return createExamRegistration(this.prisma, tenantId, dto, {
+      ...clock,
+      period_version: period.version,
+    });
   }
 
   // ---- Timetable ----

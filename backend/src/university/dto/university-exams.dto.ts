@@ -83,6 +83,17 @@ export class CreateExamRegistrationDto {
   @IsString()
   @MaxLength(50)
   status?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Exam period version the caller read; a different current version is refused with 409',
+    example: 1,
+    minimum: 1,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  expected_period_version?: number;
 }
 
 // ---- Exam timetable ----

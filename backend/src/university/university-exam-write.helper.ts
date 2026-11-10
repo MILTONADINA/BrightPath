@@ -1,5 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ExamClockProvenance } from './university-exam-clock.helper';
 import {
   CreateExamRegistrationDto,
   CreateExamTimetableDto,
@@ -13,6 +14,7 @@ export async function createExamRegistration(
   prisma: PrismaService,
   tenantId: string,
   dto: CreateExamRegistrationDto,
+  provenance: ExamClockProvenance & { period_version: number },
 ) {
   try {
     return await prisma.university_exam_registrations.create({
@@ -22,7 +24,13 @@ export async function createExamRegistration(
         course_registration_id: dto.course_registration_id,
         student_id: dto.student_id ?? null,
         status: dto.status ?? 'registered',
-        registered_at: new Date(),
+        registered_at: provenance.registered_instant,
+        period_version: provenance.period_version,
+        registered_instant: provenance.registered_instant,
+        registered_local_time: provenance.registered_local_time,
+        clock_timezone: provenance.clock_timezone,
+        calendar_id: provenance.calendar_id,
+        clock_source: provenance.clock_source,
       },
     });
   } catch (error) {

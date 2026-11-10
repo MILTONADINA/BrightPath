@@ -7744,6 +7744,7 @@ model university_exam_periods {
   start_date  DateTime? @db.Date
   end_date    DateTime? @db.Date
   status      String    @default("planned")
+  version     Int       @default(1)
   created_at  DateTime  @default(now()) @db.Timestamptz(6)
   updated_at  DateTime  @default(now()) @db.Timestamptz(6)
 
@@ -7758,6 +7759,12 @@ model university_exam_registrations {
   course_registration_id String?   @db.Uuid
   status                 String    @default("registered")
   registered_at          DateTime? @db.Timestamptz(6)
+  period_version         Int?
+  registered_instant     DateTime? @db.Timestamptz(6)
+  registered_local_time  DateTime? @db.Timestamp(6)
+  clock_timezone         String?   @db.VarChar(100)
+  calendar_id            String?   @db.VarChar(40)
+  clock_source           String?   @db.VarChar(40)
   created_at             DateTime  @default(now()) @db.Timestamptz(6)
   updated_at             DateTime  @default(now()) @db.Timestamptz(6)
 

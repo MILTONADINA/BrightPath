@@ -14,6 +14,7 @@ describe('UniversityExamsService', () => {
   const prisma = {
     profiles: { findUnique: jest.fn() },
     semesters: { findFirst: jest.fn() },
+    tenants: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
     university_exam_periods: {
       create: jest.fn(),
@@ -212,6 +213,64 @@ describe('UniversityExamsService', () => {
       exam_period_id: 'p1',
       course_registration_id: 'cr1',
     };
+
+    beforeEach(() => {
+      prisma.tenants.findFirst.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+    });
+
+    it('FR-005: refuses a stale period version without creating a registration', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({
+        id: 'p1',
+        version: 2,
+      });
+
+      await expect(
+        service.createRegistration(context, {
+          ...dto,
+          expected_period_version: 1,
+        }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(
+        prisma.university_exam_registrations.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('FR-005: stamps the current period version and clock provenance', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({
+        id: 'p1',
+        version: 2,
+      });
+      prisma.university_exam_registrations.create.mockResolvedValue({
+        id: 'r3',
+      });
+
+      await service.createRegistration(context, {
+        ...dto,
+        expected_period_version: 2,
+      });
+
+      expect(prisma.tenants.findFirst).toHaveBeenCalledWith({
+        where: { id: TENANT },
+        select: { timezone: true },
+      });
+      const { data } =
+        prisma.university_exam_registrations.create.mock.calls[0][0];
+      expect(data).toEqual(
+        expect.objectContaining({
+          period_version: 2,
+          registered_at: data.registered_instant,
+          registered_instant: expect.any(Date),
+          registered_local_time: expect.any(Date),
+          clock_timezone: 'Africa/Nairobi',
+          calendar_id: 'gregorian',
+          clock_source: 'server_utc',
+        }),
+      );
+    });
 
     it('rejects a duplicate registration', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });

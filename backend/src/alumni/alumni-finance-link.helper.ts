@@ -11,6 +11,8 @@ import {
 } from '../common/graph-alumni-contribution-model-policy-helper';
 import {
   reconcileFinanceClaim,
+  reconcileFinanceReferences,
+  type FinanceReferenceFacts,
   type FinanceSettlementFacts,
 } from '../common/graph-alumni-contribution-model-rules-helper';
 import { assertAlumniInScope } from './alumni-organization-scope.helper';
@@ -35,6 +37,14 @@ export interface FinanceLinkPorts extends Pick<
     tenantId: string,
     settlementId: string,
   ): Promise<FinanceSettlementFacts | null>;
+  /**
+   * A restricted allocation, mandate or correction/refund in the tenant's
+   * finance ledger (FR-006), or null when it does not resolve.
+   */
+  financeReference(
+    tenantId: string,
+    referenceId: string,
+  ): Promise<FinanceReferenceFacts | null>;
 }
 
 /** No finance, relationship or calendar adapter exists in this build: every link refuses. */
@@ -42,6 +52,7 @@ export const UNCONFIGURED_FINANCE_LINK_PORTS: FinanceLinkPorts = {
   relationshipFacts: async () => null,
   schoolCalendar: async () => null,
   financeSettlement: async () => null,
+  financeReference: async () => null,
 };
 
 export interface FinanceLinkDeps {
@@ -114,6 +125,24 @@ export async function linkFinanceContribution(
     throw new UnprocessableEntityException({ code });
   }
 
+  // FR-006: every other supplied finance reference must resolve to the same
+  // ledger and currency, or the claim stays unproved and nothing is written.
+  const refIds = [
+    body.restricted_allocation_id,
+    body.mandate_id,
+    body.correction_id,
+  ];
+  const refFacts = await Promise.all(
+    refIds
+      .filter((id): id is string => id !== undefined)
+      .map((id) => deps.ports.financeReference(ctx.tenantId, id)),
+  );
+  const refVerdict = reconcileFinanceReferences(body.currency, refFacts);
+  if (!refVerdict.proved && refVerdict.code) {
+    await refuse(deps, ctx, refVerdict.code);
+    throw new UnprocessableEntityException({ code: refVerdict.code });
+  }
+
   // One settlement backs one contribution. The same alumnus repeating the
   // link is a replay (same record); another alumnus is a conflict.
   const linked = await deps.prisma.alumni_contribution_families.findFirst({
@@ -151,6 +180,9 @@ export async function linkFinanceContribution(
           state: 'RECEIVED_SETTLED',
           relationship_version_id: body.relationship_version_id,
           finance_settlement_id: body.finance_settlement_id,
+          restricted_allocation_id: body.restricted_allocation_id ?? null,
+          mandate_id: body.mandate_id ?? null,
+          correction_id: body.correction_id ?? null,
         },
         select: { id: true },
       });

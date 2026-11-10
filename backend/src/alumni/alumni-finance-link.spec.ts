@@ -47,6 +47,7 @@ const readyPorts: FinanceLinkPorts = {
     timezone_calendar_version: 'tz-2026a',
   }),
   financeSettlement: async () => ({ currency: 'KES', status: 'settled' }),
+  financeReference: async () => null,
 };
 
 function makeDeps(

@@ -511,6 +511,9 @@ model alumni_contribution_families {
   state                        String                        @db.Text
   relationship_version_id      String?                       @db.Uuid
   finance_settlement_id        String?                       @db.Uuid
+  restricted_allocation_id     String?                       @db.Uuid
+  mandate_id                   String?                       @db.Uuid
+  correction_id                String?                       @db.Uuid
   in_kind_aggregate_id         String?                       @db.Uuid
   engagement_aggregate_id      String?                       @db.Uuid
   legacy_contribution_id       String?                       @unique @db.Uuid

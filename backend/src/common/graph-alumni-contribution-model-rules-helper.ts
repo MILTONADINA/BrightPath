@@ -157,6 +157,43 @@ export function reconcileFinanceClaim(
   };
 }
 
+/**
+ * A finance reference other than the settlement (FR-006): restricted-purpose
+ * allocation, recurring mandate or correction/refund. `null` means the
+ * reference does not resolve in the tenant's finance ledger.
+ */
+export interface FinanceReferenceFacts {
+  currency: string;
+}
+
+export interface FinanceReferencesVerdict {
+  proved: boolean;
+  /** `contribution_currency_incompatible` or `finance_reference_unreconciled`. */
+  code:
+    | 'contribution_currency_incompatible'
+    | 'finance_reference_unreconciled'
+    | null;
+}
+
+/**
+ * FR-006: every supplied reference must resolve to the authentic ledger and
+ * carry the claim currency. An unresolved reference leaves the claim unproved;
+ * a resolved reference of another currency is an incompatibility. Only a
+ * claim with all references proved may raise totals or create received money.
+ */
+export function reconcileFinanceReferences(
+  claimCurrency: string,
+  references: ReadonlyArray<FinanceReferenceFacts | null>,
+): FinanceReferencesVerdict {
+  if (references.some((ref) => ref === null)) {
+    return { proved: false, code: 'finance_reference_unreconciled' };
+  }
+  if (references.some((ref) => ref?.currency !== claimCurrency)) {
+    return { proved: false, code: 'contribution_currency_incompatible' };
+  }
+  return { proved: true, code: null };
+}
+
 // ----------------------------------------------------------------------- tax
 
 export type TaxTreatment = 'not_determined';

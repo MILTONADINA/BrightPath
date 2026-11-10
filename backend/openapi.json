@@ -107366,6 +107366,21 @@
             "description": "Exact finance settlement reference (the only money source)",
             "format": "uuid"
           },
+          "restricted_allocation_id": {
+            "type": "string",
+            "description": "Restricted-purpose allocation the claim cites; must reconcile to the same currency",
+            "format": "uuid"
+          },
+          "mandate_id": {
+            "type": "string",
+            "description": "Recurring mandate the claim cites; must reconcile to the same currency",
+            "format": "uuid"
+          },
+          "correction_id": {
+            "type": "string",
+            "description": "Correction or refund the claim cites; must reconcile to the same currency",
+            "format": "uuid"
+          },
           "currency": {
             "type": "string",
             "description": "Currency the claim reports; must equal the settlement currency",

@@ -105,6 +105,33 @@ export class LinkFinanceContributionDto {
   @IsUUID()
   finance_settlement_id!: string;
 
+  @ApiPropertyOptional({
+    description:
+      'Restricted-purpose allocation the claim cites; must reconcile to the same currency',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  restricted_allocation_id?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Recurring mandate the claim cites; must reconcile to the same currency',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  mandate_id?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Correction or refund the claim cites; must reconcile to the same currency',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  correction_id?: string;
+
   @ApiProperty({
     description:
       'Currency the claim reports; must equal the settlement currency',

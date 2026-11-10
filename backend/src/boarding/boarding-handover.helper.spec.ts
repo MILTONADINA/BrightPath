@@ -206,7 +206,7 @@ describe('BPA-BOARDING US-06.7 / FR-007 handover (BP-BOARDING-HANDOVER-001)', ()
     expect(db.handovers).toHaveLength(0);
   });
 
-  it('US-06.7 / FR-007 refuses handover before departure or before the departure time (BP-BOARDING-HANDOVER-001)', async () => {
+  it('US-06.7 / FR-007 needs no departed leave: an active recipient authorization is enough, the leave state is not a precondition (BP-BOARDING-HANDOVER-001)', async () => {
     const notDeparted = makeDb({ status: 'approved', signOutTime: null });
     await expect(
       recordHandover(
@@ -217,20 +217,8 @@ describe('BPA-BOARDING US-06.7 / FR-007 handover (BP-BOARDING-HANDOVER-001)', ()
         handoverInput(),
         SCOPE,
       ),
-    ).rejects.toMatchObject({ response: { code: 'TRANSITION_OUT_OF_ORDER' } });
-
-    const early = makeDb();
-    await expect(
-      recordHandover(
-        early.prisma,
-        LEAVE,
-        TENANT,
-        HOUSE,
-        handoverInput({ handed_over_at: '2026-03-25T08:00:00Z' }),
-        SCOPE,
-      ),
-    ).rejects.toMatchObject({ response: { code: 'TRANSITION_OUT_OF_ORDER' } });
-    expect(early.handovers).toHaveLength(0);
+    ).resolves.toMatchObject({ exeat_id: LEAVE });
+    expect(notDeparted.handovers).toHaveLength(1);
   });
 
   it('US-06.7 / FR-007 records handover to an active authorization, replays by intent and refuses a second handover (BP-BOARDING-HANDOVER-001)', async () => {

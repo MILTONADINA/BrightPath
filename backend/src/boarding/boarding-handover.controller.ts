@@ -98,13 +98,13 @@ export class BoardingHandoverController {
   @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({
     summary:
-      'Record custody handover of a departed learner to an active, authorized recipient (idempotent by intent_id)',
+      'Record custody handover of a learner to an active, authorized recipient (idempotent by intent_id)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Handover recorded' })
   @ApiConflictResponse({
     description:
-      'TRANSITION_OUT_OF_ORDER, ALREADY_HANDED_OVER, INTENT_CONFLICT, CUSTODY_CHANGED or DISPUTED',
+      'ALREADY_HANDED_OVER, INTENT_CONFLICT, CUSTODY_CHANGED or DISPUTED',
   })
   @ApiUnprocessableEntityResponse({
     description: 'RECIPIENT_NOT_AUTHORIZED or SEPARATION_OF_DUTIES',

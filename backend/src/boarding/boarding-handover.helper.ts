@@ -27,9 +27,10 @@ function refusal(
 }
 
 /**
- * Records custody handover of a departed learner (BP-BOARDING-HANDOVER-001,
- * US-06.7 / FR-007). Authority comes only from an active recipient
- * authorization for the same learner. The leave approval, the guardian link
+ * Records custody handover of a learner (BP-BOARDING-HANDOVER-001,
+ * US-06.7 / FR-007). Authority comes only from a currently active recipient
+ * authorization for the same learner; no leave state is required (CTO
+ * 2026-11-10: the spec does not state a departed-leave precondition). The leave approval, the guardian link
  * and the departure's free-text recipient do not authorize it. The recipient
  * must be distinct from the actor, the leave approver and the departure
  * recorder (separation of duties). A disputed recipient is refused with
@@ -53,9 +54,7 @@ export async function recordHandover(
       where: { id: exeatId, tenant_id: tenantId, students },
       select: {
         student_id: true,
-        status: true,
         approved_by: true,
-        sign_out_time: true,
         sign_out_by: true,
         custody_fingerprint: true,
       },
@@ -91,16 +90,6 @@ export async function recordHandover(
     });
     if (existing) {
       throw refusal('ALREADY_HANDED_OVER', 'Custody handover already recorded');
-    }
-    if (
-      request.status !== 'departed' ||
-      !request.sign_out_time ||
-      handedAt < request.sign_out_time
-    ) {
-      throw refusal(
-        'TRANSITION_OUT_OF_ORDER',
-        'Handover requires a departed leave and a time after departure',
-      );
     }
     const current = await computeLeaveCustodyFingerprint(
       tx,

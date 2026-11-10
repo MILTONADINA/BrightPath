@@ -107,6 +107,10 @@ export enum ErrorCode {
   RESOURCE_ALREADY_EXISTS = 'RESOURCE.ALREADY_EXISTS',
   OPERATION_NOT_PERMITTED = 'OPERATION.NOT_PERMITTED',
   INTERNAL_ERROR = 'INTERNAL.ERROR',
+
+  // UX recovery (feature 40, FR-008 / FR-010)
+  UX_RECONCILE_REQUIRED = 'UX.OUTCOME.RECONCILE_REQUIRED',
+  UX_CONFIRMATION_STALE = 'UX.CONFIRMATION.STALE',
 }
 
 /**
@@ -186,4 +190,8 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   [ErrorCode.RESOURCE_ALREADY_EXISTS]: 409,
   [ErrorCode.OPERATION_NOT_PERMITTED]: 403,
   [ErrorCode.INTERNAL_ERROR]: 500,
+  // Unknown provider outcome: 409 by default; an operation that accepted the
+  // request may answer 202 with the same code (spec API Requirements).
+  [ErrorCode.UX_RECONCILE_REQUIRED]: 409,
+  [ErrorCode.UX_CONFIRMATION_STALE]: 409,
 };

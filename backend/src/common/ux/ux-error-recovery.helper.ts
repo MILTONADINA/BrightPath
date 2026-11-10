@@ -1,0 +1,193 @@
+import { ErrorCode } from '../errors/error-codes';
+import {
+  isRegisteredErrorCode,
+  projectErrorCode,
+  UxNextAction,
+} from '../errors/error-user-keys';
+
+/**
+ * Feature 40 FR-009 / FR-010 / FR-011 (BP-UX-ERROR-RECOVERY-001,
+ * BP-UX-FORM-INPUT-001): pure error-envelope facets.
+ *
+ * - Field errors are `{path, code}` and NEVER carry the submitted value, so a
+ *   client can keep the entered input and name the field without the server
+ *   echoing (possibly sensitive) data back.
+ * - Pre-authentication routes collapse every "account exists / does not
+ *   exist" signal into one neutral envelope.
+ * - An unknown provider outcome is a reconcile state with CHECK_STATUS; a
+ *   charge-again / retry action is never offered.
+ *
+ * No I/O, no clock, no Nest: the global filter and services call these.
+ */
+
+export type UxFieldErrorCode =
+  | ErrorCode.VALIDATION_FIELD_REQUIRED
+  | ErrorCode.VALIDATION_FIELD_INVALID;
+
+export interface UxFieldError {
+  path: string;
+  code: UxFieldErrorCode;
+}
+
+/** class-validator constraint names that mean "missing", not "malformed". */
+const REQUIRED_CONSTRAINTS = new Set([
+  'isDefined',
+  'isNotEmpty',
+  'arrayNotEmpty',
+]);
+
+interface RawValidationEntry {
+  field?: unknown;
+  property?: unknown;
+  constraints?: unknown;
+  children?: unknown;
+}
+
+function asEntries(value: unknown): RawValidationEntry[] {
+  return Array.isArray(value)
+    ? value.filter(
+        (e): e is RawValidationEntry => typeof e === 'object' && e !== null,
+      )
+    : [];
+}
+
+function codeFor(constraints: unknown): UxFieldErrorCode {
+  if (constraints && typeof constraints === 'object') {
+    // `whitelistValidation` (an unexpected property) stays FIELD_INVALID.
+    if (Object.keys(constraints).some((n) => REQUIRED_CONSTRAINTS.has(n))) {
+      return ErrorCode.VALIDATION_FIELD_REQUIRED;
+    }
+  }
+  return ErrorCode.VALIDATION_FIELD_INVALID;
+}
+
+/**
+ * Convert the ValidationPipe exceptionFactory output (`{field, constraints,
+ * children?}`) or raw class-validator errors (`{property, ...}`) into
+ * `{path, code}` entries. Nested children produce dotted paths. Values are
+ * never read. Bounded to 100 entries so a hostile payload cannot inflate the
+ * envelope.
+ */
+export function toUxFieldErrors(raw: unknown, prefix = ''): UxFieldError[] {
+  const out: UxFieldError[] = [];
+  for (const entry of asEntries(raw)) {
+    const name = entry.field ?? entry.property;
+    if (typeof name !== 'string' || name === '') continue;
+    const path = prefix ? `${prefix}.${name}` : name;
+    const children = asEntries(entry.children);
+    if (entry.constraints && Object.keys(entry.constraints).length > 0) {
+      out.push({ path, code: codeFor(entry.constraints) });
+    }
+    if (children.length > 0) out.push(...toUxFieldErrors(children, path));
+    if (out.length >= 100) break;
+  }
+  return out.slice(0, 100);
+}
+
+// ------------------------------------------------------ pre-auth disclosure
+
+/**
+ * Codes whose presence or absence on a pre-authentication route would reveal
+ * whether an account (or tenant, or person) exists.
+ */
+const EXISTENCE_REVEALING = new Set<string>([
+  ErrorCode.RESOURCE_NOT_FOUND,
+  ErrorCode.RESOURCE_ALREADY_EXISTS,
+  ErrorCode.STUDENT_NOT_FOUND,
+  ErrorCode.STUDENT_ALREADY_EXISTS,
+  ErrorCode.TENANT_NOT_FOUND,
+  ErrorCode.TENANT_SUSPENDED,
+  ErrorCode.AUTH_MFA_REQUIRED,
+  ErrorCode.AUTH_ROLE_INSUFFICIENT,
+  ErrorCode.AUTH_TENANT_MISMATCH,
+  'NOT_FOUND',
+  'CONFLICT',
+  'FORBIDDEN',
+]);
+
+export interface UxNeutralPreAuthError {
+  status: 400;
+  code: 'BAD_REQUEST';
+  message: string;
+  next_action: UxNextAction;
+}
+
+/** One envelope for "unknown account", "wrong password", "already exists". */
+export const PRE_AUTH_NEUTRAL_ERROR: Readonly<UxNeutralPreAuthError> =
+  Object.freeze({
+    status: 400,
+    code: 'BAD_REQUEST',
+    message:
+      'We could not complete this request. Check the details and try again.',
+    next_action: 'CORRECT_FIELDS',
+  });
+
+/**
+ * Returns the neutral envelope when `code` could disclose account existence on
+ * a pre-auth route; otherwise null (the caller keeps its own envelope).
+ * Rate-limit and validation codes stay as they are: neither depends on whether
+ * the account exists.
+ */
+export function neutralizePreAuthError(
+  code: string,
+  status: number,
+): UxNeutralPreAuthError | null {
+  if (EXISTENCE_REVEALING.has(code)) return { ...PRE_AUTH_NEUTRAL_ERROR };
+  if (status === 401 || status === 403 || status === 404 || status === 409) {
+    return { ...PRE_AUTH_NEUTRAL_ERROR };
+  }
+  return null;
+}
+
+// --------------------------------------------------------- unknown outcome
+
+export const UX_FORBIDDEN_UNKNOWN_OUTCOME_ACTIONS = [
+  'CHARGE_AGAIN',
+  'RETRY_PAYMENT',
+  'PAY_AGAIN',
+  'RETRY',
+] as const;
+
+export interface UxUnknownOutcome {
+  code: ErrorCode.UX_RECONCILE_REQUIRED;
+  user_key: string;
+  next_action: 'CHECK_STATUS';
+  /** The original reference the user reconciles by; never regenerated. */
+  reference: string;
+  actions: readonly ['CHECK_STATUS'];
+}
+
+/**
+ * Projection for an ambiguous provider result (timeout, 5xx after send,
+ * ambiguous callback). The only offered action is CHECK_STATUS.
+ */
+export function unknownProviderOutcome(reference: string): UxUnknownOutcome {
+  if (typeof reference !== 'string' || reference.trim() === '') {
+    throw new TypeError('An unknown outcome needs its original reference');
+  }
+  return {
+    code: ErrorCode.UX_RECONCILE_REQUIRED,
+    user_key: projectErrorCode(ErrorCode.UX_RECONCILE_REQUIRED).user_key,
+    next_action: 'CHECK_STATUS',
+    reference,
+    actions: ['CHECK_STATUS'] as const,
+  };
+}
+
+/** True when an action list would let the user repeat an unknown effect. */
+export function offersChargeAgain(actions: readonly string[]): boolean {
+  return actions.some((a) =>
+    (UX_FORBIDDEN_UNKNOWN_OUTCOME_ACTIONS as readonly string[]).includes(
+      a.toUpperCase(),
+    ),
+  );
+}
+
+/** user_key / next_action for an envelope code; null for unregistered codes. */
+export function envelopeHints(
+  code: string,
+): { user_key: string; next_action: UxNextAction } | null {
+  if (!isRegisteredErrorCode(code)) return null;
+  const p = projectErrorCode(code);
+  return { user_key: p.user_key, next_action: p.next_action };
+}

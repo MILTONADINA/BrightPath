@@ -11,6 +11,11 @@ import { Request, Response } from 'express';
 import { DomainException } from '../errors/domain.exception';
 import { SentryService } from '../monitoring/sentry.service';
 import { mapPrismaError } from './prisma-error.mapper';
+import {
+  envelopeHints,
+  toUxFieldErrors,
+  UxFieldError,
+} from '../ux/ux-error-recovery.helper';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
 
 /**
@@ -38,6 +43,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
     let code: string = 'INTERNAL_SERVER_ERROR';
     let details: Record<string, unknown> | null = null;
     let validationErrors: Record<string, string[]> | null = null;
+    // Feature 40 FR-009: structured `{path, code}` field errors; never values.
+    let fieldErrors: UxFieldError[] = [];
 
     const prismaMapped = mapPrismaError(exception);
 
@@ -67,6 +74,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
           // Handle structured validation errors from our custom exceptionFactory
           message = (responseObj.message as string) || 'Validation failed';
           validationErrors = { fields: responseObj.errors as string[] };
+          fieldErrors = toUxFieldErrors(responseObj.errors);
           code = 'VALIDATION.FAILED';
         } else if (
           typeof responseObj.code === 'string' &&
@@ -163,6 +171,13 @@ export class HttpExceptionFilter implements ExceptionFilter {
       details = null;
     }
 
+    // Feature 40 FR-009/FR-010: typed user_key + safe next action. Validation
+    // failures always point at the fields; the entered input stays client-side.
+    const hints =
+      code === 'VALIDATION.FAILED'
+        ? { user_key: 'errors.validation.failed', next_action: 'CORRECT_FIELDS' }
+        : envelopeHints(code);
+
     // justified: canonical error-envelope builder — this is the ONE place
     // success:false is correct, paired with the real HTTP status set below.
     const errorResponse = {
@@ -173,6 +188,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
         message,
         ...(details && { details }),
         ...(validationErrors && { errors: validationErrors }),
+        ...(hints && hints),
+        ...(fieldErrors.length > 0 && { fields: fieldErrors }),
       },
       meta: {
         timestamp: new Date().toISOString(),

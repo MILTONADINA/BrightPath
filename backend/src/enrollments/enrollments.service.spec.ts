@@ -29,6 +29,22 @@ const READ_RELATION = {
   is: { tenant_id: 'tenant-1', deleted_at: null, ...READ_SCOPE },
 };
 
+type TxOptions = { isolationLevel?: string };
+/**
+ * US-52.1: a REPEATABLE READ list snapshot reads its as-of instant through
+ * `$queryRaw`; every other transaction keeps the plain client (the enrolment
+ * lock guard switches to its raw-SQL path whenever `$queryRaw` exists).
+ */
+const transactionClient = (client: object, options?: TxOptions) =>
+  options?.isolationLevel === 'RepeatableRead'
+    ? {
+        ...client,
+        $queryRaw: jest.fn(async () => [
+          { now: new Date('2026-11-10T08:00:00.000Z') },
+        ]),
+      }
+    : client;
+
 describe('EnrollmentsService', () => {
   let service: EnrollmentsService;
 
@@ -64,7 +80,9 @@ describe('EnrollmentsService', () => {
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
     },
-    $transaction: jest.fn((fn: any) => fn(mockPrismaService)),
+    $transaction: jest.fn((fn: any, options?: TxOptions) =>
+      fn(transactionClient(mockPrismaService, options)),
+    ),
   };
 
   // Default tenant-target validator (R7-25): echo back the requested ids so
@@ -130,8 +148,8 @@ describe('EnrollmentsService', () => {
     // bulk-enroll tests reassign it to a stripped tx inside their own body, and
     // that mutation would otherwise leak into later tests (e.g. the capacity-
     // gated single create now runs inside a $transaction).
-    mockPrismaService.$transaction = jest.fn((fn: any) =>
-      fn(mockPrismaService),
+    mockPrismaService.$transaction = jest.fn((fn: any, options?: TxOptions) =>
+      fn(transactionClient(mockPrismaService, options)),
     );
   });
 

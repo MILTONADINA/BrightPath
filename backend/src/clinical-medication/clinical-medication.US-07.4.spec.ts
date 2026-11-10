@@ -231,6 +231,52 @@ describe('US-07.4 / FR-004 medication administration', () => {
     ).not.toHaveBeenCalled();
   });
 
+  it('US-07.4 the CHECK_MISSING refusal names the configured checks still unconfirmed and flags a failed check', async () => {
+    await expect(
+      service.record(
+        TENANT,
+        NURSE,
+        SCOPE,
+        ORDER,
+        adminDto({
+          checks: [{ check_code: 'identity-check', passed: true }],
+        }),
+      ),
+    ).rejects.toMatchObject({
+      response: {
+        code: ErrorCode.CLINICAL_CHECK_MISSING,
+        details: {
+          missing_check_codes: ['allergy-confirmed'],
+          a_check_failed: false,
+        },
+      },
+    });
+    await expect(
+      service.record(
+        TENANT,
+        NURSE,
+        SCOPE,
+        ORDER,
+        adminDto({
+          checks: [
+            { check_code: 'identity-check', passed: true },
+            { check_code: 'allergy-confirmed', passed: false },
+          ],
+        }),
+      ),
+    ).rejects.toMatchObject({
+      response: {
+        details: {
+          missing_check_codes: ['allergy-confirmed'],
+          a_check_failed: true,
+        },
+      },
+    });
+    expect(
+      prisma.clinical_medication_administrations.create,
+    ).not.toHaveBeenCalled();
+  });
+
   it('US-07.4 a valid administration is a distinct event that references the exact order version', async () => {
     const result = await service.record(
       TENANT,

@@ -14,7 +14,10 @@ import {
   MEDICATION_ADMINISTRATION_POLICY_PORT,
   type MedicationAdministrationPolicyPort,
 } from './clinical-medication.ports';
-import { administrationDigest } from './medication.helper';
+import {
+  administrationDigest,
+  administrationRefusalException,
+} from './medication.helper';
 import {
   decideAdministrationPolicy,
   decideAdministrationTarget,
@@ -95,7 +98,13 @@ export class ClinicalMedicationAdministrationService {
       learnerId: order.learner_id,
     });
     const decided = decideAdministrationPolicy(policy, dto.checks);
-    if (!decided.ok) throw refusalException(decided.refusal);
+    if (!decided.ok) {
+      throw administrationRefusalException(
+        decided.refusal,
+        policy?.requiredChecks,
+        dto.checks,
+      );
+    }
     await this.assertOutsideSafeInterval(
       tenantId,
       order.order_group_id,

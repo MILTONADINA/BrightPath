@@ -1,4 +1,13 @@
-import type { SafetyCheck } from '../common/graph-clinical-policy-helper';
+import type { HttpException } from '@nestjs/common';
+import {
+  hasFailedSafetyCheck,
+  missingSafetyChecks,
+  refusalException,
+  type ClinicalRefusal,
+  type SafetyCheck,
+} from '../common/graph-clinical-policy-helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { effectDigest } from '../clinical-effects/clinical-effect.contract';
 
 export type MedicationCheck = SafetyCheck;
@@ -53,5 +62,29 @@ export function administrationDigest(
       .map((c) => `${c.check_code}=${c.passed ? 'passed' : 'failed'}`)
       .sort()
       .join(';'),
+  });
+}
+
+/**
+ * US-07.4 / FR-004: the exception for a refused administration. A refused safety
+ * check tells the nurse which configured required checks are still unconfirmed
+ * and whether a supplied check reported a failure. Only the school's configured
+ * check codes are echoed, never request text, so no clinical content leaves.
+ */
+export function administrationRefusalException(
+  refusal: ClinicalRefusal,
+  requiredChecks: readonly string[] | undefined,
+  checks: readonly MedicationCheck[],
+): HttpException {
+  if (
+    refusal.kind !== 'domain' ||
+    refusal.code !== ErrorCode.CLINICAL_CHECK_MISSING ||
+    !requiredChecks
+  ) {
+    return refusalException(refusal);
+  }
+  return new DomainException(refusal.code, refusal.message, {
+    missing_check_codes: missingSafetyChecks(requiredChecks, checks),
+    a_check_failed: hasFailedSafetyCheck(checks),
   });
 }

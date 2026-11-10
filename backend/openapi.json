@@ -66149,6 +66149,51 @@
         ]
       }
     },
+    "/api/v1/tertiary/programme-drafts/versions": {
+      "post": {
+        "operationId": "TertiaryProgrammeDraftController_createVersion",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProgrammeDraftVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Version applied or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Stale base or reused intent"
+          },
+          "422": {
+            "description": "Unknown or cross-school component, missing rule provenance or invalid interval"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create or supersede one immutable same-leaf programme draft version (FR-019)",
+        "tags": [
+          "Tertiary Catalogue"
+        ]
+      }
+    },
     "/api/v1/timetables/options/classes": {
       "get": {
         "operationId": "TimetableOptionsController_classes",
@@ -114893,6 +114938,61 @@
           "course_key",
           "base_version",
           "load_units"
+        ]
+      },
+      "CreateProgrammeDraftVersionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this draft intent"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school owning the programme"
+          },
+          "programme_key": {
+            "type": "string",
+            "maxLength": 64,
+            "example": "BSC-CS"
+          },
+          "base_version": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Latest version the author read for this programme key in this school (0 when none exists)"
+          },
+          "components": {
+            "description": "Component course keys, all in the same school",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rule_provenance": {
+            "description": "Rule provenance references, one per rule; a blank entry is refused as missing provenance",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "effective_from": {
+            "type": "string",
+            "example": "2027-01-01",
+            "description": "Effective start (YYYY-MM-DD)"
+          },
+          "effective_to": {
+            "type": "string",
+            "example": "2027-12-31",
+            "description": "Effective end (YYYY-MM-DD); must not precede effective_from"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "programme_key",
+          "base_version",
+          "effective_from"
         ]
       },
       "ReplaceTimetableEntryDto": {

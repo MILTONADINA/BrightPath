@@ -25,6 +25,8 @@ import { TertiaryAcademicPeriodController } from './tertiary-academic-period.con
 import { UniversityAcademicPeriodService } from './university-academic-period.service';
 import { TertiaryCourseDraftController } from './tertiary-course-draft.controller';
 import { UniversityCourseDraftService } from './university-course-draft.service';
+import { TertiaryProgrammeDraftController } from './tertiary-programme-draft.controller';
+import { UniversityProgrammeDraftService } from './university-programme-draft.service';
 import { UniversityAcademicPeriodReadService } from './university-academic-period-read.service';
 import { UniversityExamInvigilatorsReadService } from './university-exam-invigilators-read.service';
 import { UniversityService } from './university.service';
@@ -63,6 +65,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TertiaryAcademicPeriodController,
     TertiaryRegistrationEvaluateController,
     TertiaryCourseDraftController,
+    TertiaryProgrammeDraftController,
   ],
   providers: [
     UniversityService,
@@ -84,6 +87,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityAcademicPeriodReadService,
     UniversityRegistrationEvaluateService,
     UniversityCourseDraftService,
+    UniversityProgrammeDraftService,
   ],
   exports: [UniversityService],
 })

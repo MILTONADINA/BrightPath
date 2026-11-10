@@ -36300,6 +36300,97 @@
         ]
       }
     },
+    "/api/v1/grades/transcript-requests/{id}/retrieval-access": {
+      "get": {
+        "operationId": "TranscriptFeeController_retrievalAccess",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "protected_right",
+            "required": true,
+            "in": "query",
+            "description": "true when the requester holds a protected right (for example the learner's own record)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Decide retrieval access for a transcript request; a fee never denies a protected right",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/transcript-requests/students/{studentId}/fee-total": {
+      "get": {
+        "operationId": "TranscriptFeeController_feeTotal",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Total the current fee obligations of a student in one currency (refuses mixed currencies)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/grades/transcript-recognition/award-decisions": {
       "post": {
         "operationId": "TranscriptRecognitionController_recordAwardDecision",

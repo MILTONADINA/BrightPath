@@ -1,5 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, IsString, IsUUID, Matches, Max, Min } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  Min,
+} from 'class-validator';
 
 /**
  * FR-020: an exact-money fee obligation. amount is a decimal string (never a number
@@ -45,4 +53,15 @@ export class RecordTranscriptFeeDto {
   @IsInt()
   @Min(1)
   schedule_version!: number;
+}
+
+/** FR-020: asks whether retrieval of a transcript is a protected right (never fee-gated). */
+export class RetrievalAccessQueryDto {
+  @ApiProperty({
+    enum: ['true', 'false'],
+    description:
+      "true when the requester holds a protected right (for example the learner's own record)",
+  })
+  @IsIn(['true', 'false'])
+  protected_right!: 'true' | 'false';
 }

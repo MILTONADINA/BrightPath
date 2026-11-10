@@ -55,6 +55,7 @@ import { TranscriptIssuerSchemaService } from './transcript-issuer-schema.servic
 import { TranscriptDocumentService } from './transcript-document.service';
 import { TranscriptFeeController } from './transcript-fee.controller';
 import { TranscriptFeeService } from './transcript-fee.service';
+import { TranscriptFeeAccessService } from './transcript-fee-access.service';
 import { TranscriptRecognitionController } from './transcript-recognition.controller';
 import { TranscriptRecognitionService } from './transcript-recognition.service';
 import { TranscriptRecognitionReadService } from './transcript-recognition-read.service';
@@ -120,6 +121,7 @@ import { TranscriptRecognitionReadService } from './transcript-recognition-read.
     TranscriptIssuerSchemaService,
     TranscriptDocumentService,
     TranscriptFeeService,
+    TranscriptFeeAccessService,
     TranscriptRecognitionService,
     TranscriptRecognitionReadService,
   ],

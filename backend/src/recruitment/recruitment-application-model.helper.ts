@@ -12,6 +12,7 @@ export interface ApplicationRow {
   organization_id: string;
   requisition_id: string;
   requisition_revision: number;
+  version: number;
   fields: Prisma.JsonValue;
   contact_hash: string | null;
   duplicate_review_flag: boolean;
@@ -60,6 +61,7 @@ export function projectApplication(row: ApplicationRow) {
     id: row.id,
     requisition_id: row.requisition_id,
     requisition_revision: row.requisition_revision,
+    version: row.version,
     fields: row.fields,
     duplicate_review_flag: row.duplicate_review_flag,
     status: row.status,

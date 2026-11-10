@@ -82,6 +82,7 @@ function createStore(requisitions: Row[] = [requisition()]) {
         const row: Row = {
           id: randomUUID(),
           status: 'submitted',
+          version: 1,
           duplicate_review_flag: false,
           contact_hash: null,
           submitted_at: new Date('2026-11-10T16:00:00Z'),

@@ -8744,6 +8744,7 @@ model recruitment_applications {
   organization_id        String   @db.Uuid
   requisition_id         String   @db.Uuid
   requisition_revision   Int
+  version                Int      @default(1)
   fields                 Json     @default("{}")
   contact_hash           String?  @db.Char(64)
   duplicate_review_flag  Boolean  @default(false)
@@ -8769,5 +8770,29 @@ model recruitment_application_intents {
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id], map: "recruitment_application_intents_tenant_intent")
+  @@schema("public")
+}
+
+/// BPA-RECRUITMENT (FR-016, FR-017): at most one immutable decision per application, recorded against the exact application version, evidence digest and criteria revision.
+model recruitment_decisions {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String   @db.Uuid
+  organization_id         String   @db.Uuid
+  application_id          String   @db.Uuid
+  application_version     Int
+  requisition_id          String   @db.Uuid
+  criteria_revision       Int
+  evidence_digest         String   @db.Char(64)
+  reviewer_user_id        String   @db.Uuid
+  outcome                 String   @db.Text
+  reasons                 Json
+  intent_id               String   @db.Uuid
+  digest                  String   @db.Char(64)
+  recorded_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, application_id], map: "recruitment_decisions_one_per_application")
+  @@unique([tenant_id, intent_id], map: "recruitment_decisions_tenant_intent")
+  @@unique([tenant_id, organization_id, id], map: "recruitment_decisions_scope_identity")
+  @@index([tenant_id], map: "idx_recruitment_decisions_tenant")
   @@schema("public")
 }

@@ -45712,6 +45712,55 @@
         ]
       }
     },
+    "/api/v1/recruitment/applications/{id}/decisions": {
+      "post": {
+        "operationId": "RecruitmentDecisionsController_record",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordRecruitmentDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record one source-linked human decision on an application against the reviewed version (idempotent by intent_id; refuses stale, conflicted or concurrent decisions)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
     "/api/v1/recruitment/offers": {
       "post": {
         "operationId": "RecruitmentOffersController_issue",
@@ -109721,6 +109770,53 @@
         "required": [
           "intent_id",
           "fields"
+        ]
+      },
+      "RecordRecruitmentDecisionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same decision."
+          },
+          "application_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The application version reviewed."
+          },
+          "criteria_revision": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The published requisition revision whose criteria were used."
+          },
+          "evidence_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the application evidence the reviewer saw."
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "proceed",
+              "decline"
+            ]
+          },
+          "reasons": {
+            "description": "Source-linked reasons; at least one.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "application_version",
+          "criteria_revision",
+          "evidence_digest",
+          "outcome",
+          "reasons"
         ]
       },
       "IssueRecruitmentOfferDto": {

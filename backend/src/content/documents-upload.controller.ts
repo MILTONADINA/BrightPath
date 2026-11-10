@@ -30,6 +30,7 @@ import {
 import { CreateDocumentDto } from './dto/create-document.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ReleaseOperationDisabledGuard } from '../common/guards/release-operation-disabled.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
@@ -57,7 +58,7 @@ const WRITE_ROLES = [
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('documents')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(ReleaseOperationDisabledGuard, SupabaseGuard, RolesGuard)
 export class DocumentsUploadController {
   constructor(private readonly service: DocumentsUploadService) {}
 

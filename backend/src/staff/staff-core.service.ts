@@ -20,13 +20,13 @@ import {
   holdStaffSeatUnit,
   releaseStaffSeatHold,
 } from './staff-seat-hold.helper';
+import { inviteStaffIdentityWithHold } from './staff-invite-hold.helper';
 import { resolveStaffProvisioningContext } from './staff-provisioning-context.helper';
 import {
   BackendProvisioningPending,
   beginBackendProvisioningSaga,
   compensateBackendProvisioningSaga,
   completeBackendProvisioningSaga,
-  inviteProvisionedIdentity,
 } from '../common/provisioning-saga.helper';
 
 @Injectable()
@@ -90,7 +90,7 @@ export class StaffCoreService {
     const saga = begun.saga;
     // feature-36 FR-002: fence the seat before any external invite is sent.
     const seatHoldId = await holdStaffSeatUnit(this.prisma, tenantId, saga.id);
-    const identity = await inviteProvisionedIdentity(
+    const identity = await inviteStaffIdentityWithHold(
       this.prisma,
       this.supabase,
       saga,
@@ -99,6 +99,8 @@ export class StaffCoreService {
         tenant_id: tenantId,
         role: createStaffDto.role,
       },
+      tenantId,
+      seatHoldId,
     );
     const userId = identity.user.id;
     // Completion mutates the in-memory saga after its UPDATE succeeds inside

@@ -36,6 +36,18 @@ export type BeginBackendProvisioning =
   | { status: 'owned'; saga: BackendProvisioningSaga }
   | { status: 'completed'; accountId: string; reconciliationId: string };
 
+/**
+ * The durable `failed` saga stage was committed and the auth user is confirmed
+ * absent, so the invite did not take effect. This is the only proof that
+ * permits releasing a held seat unit after an invite failure (FR-002).
+ */
+export class ProvisioningInviteNotEffected extends BadRequestException {
+  constructor() {
+    super('Failed to create auth user');
+    this.name = 'ProvisioningInviteNotEffected';
+  }
+}
+
 export class BackendProvisioningPending extends HttpException {
   constructor(
     readonly reconciliationId: string,
@@ -321,7 +333,7 @@ export async function inviteProvisionedIdentity(
   }
   if (!threw) {
     await transition(prisma, saga, 'failed', {}, true);
-    throw new BadRequestException('Failed to create auth user');
+    throw new ProvisioningInviteNotEffected();
   }
   throw new BackendProvisioningPending(saga.id, 'auth_dispatching');
 }

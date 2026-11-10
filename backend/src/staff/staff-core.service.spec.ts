@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   InternalServerErrorException,
@@ -10,6 +11,7 @@ import { BackendProvisioningPending } from '../common/provisioning-saga.helper';
 import {
   holdStaffSeatUnit,
   releaseStaffSeatHold,
+  releaseStaffSeatHoldNotEffected,
 } from './staff-seat-hold.helper';
 
 jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
@@ -20,6 +22,7 @@ jest.mock('./staff-seat-hold.helper', () => ({
   holdStaffSeatUnit: jest.fn().mockResolvedValue('hold-1'),
   commitStaffSeatHold: jest.fn().mockResolvedValue(undefined),
   releaseStaffSeatHold: jest.fn().mockResolvedValue(undefined),
+  releaseStaffSeatHoldNotEffected: jest.fn().mockResolvedValue(undefined),
 }));
 
 describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask)', () => {
@@ -444,12 +447,15 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
   describe('feature-36 FR-002 staff seat unit hold', () => {
     const holdMock = holdStaffSeatUnit as jest.Mock;
     const releaseMock = releaseStaffSeatHold as jest.Mock;
+    const releaseNotEffectedMock = releaseStaffSeatHoldNotEffected as jest.Mock;
 
     beforeEach(() => {
       holdMock.mockClear();
       holdMock.mockResolvedValue('hold-1');
       releaseMock.mockClear();
       releaseMock.mockResolvedValue(undefined);
+      releaseNotEffectedMock.mockClear();
+      releaseNotEffectedMock.mockResolvedValue(undefined);
     });
 
     it('holds the unit for the saga before the external invitation is sent', async () => {
@@ -506,6 +512,34 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       await expect(
         svc.create(dto, 'creator-1', 'tenant-1'),
       ).rejects.toBeInstanceOf(BackendProvisioningPending);
+      expect(releaseMock).not.toHaveBeenCalled();
+    });
+
+    it('BP-QUOTA-RESERVATION-001 FR-002: releases with a NOT_EFFECTED proof when the invite provably did not take effect', async () => {
+      inviteUserByEmail.mockResolvedValueOnce({
+        data: { user: null },
+        error: { message: 'invalid invite' },
+      });
+
+      await expect(
+        svc.create(dto, 'creator-1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(releaseNotEffectedMock).toHaveBeenCalledWith(
+        prisma,
+        'tenant-1',
+        'hold-1',
+      );
+      expect(releaseMock).not.toHaveBeenCalled();
+    });
+
+    it('BP-QUOTA-RESERVATION-001 FR-002: keeps the unit HELD when the invite outcome is unproven', async () => {
+      inviteUserByEmail.mockRejectedValueOnce(new Error('socket reset'));
+      listUsers.mockRejectedValueOnce(new Error('listing unavailable'));
+
+      await expect(
+        svc.create(dto, 'creator-1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(BackendProvisioningPending);
+      expect(releaseNotEffectedMock).not.toHaveBeenCalled();
       expect(releaseMock).not.toHaveBeenCalled();
     });
   });

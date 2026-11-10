@@ -21,10 +21,10 @@ export async function holdSeatUnit(
   tenantId: string,
   key: SeatQuotaKey,
   intentId: string,
-): Promise<{ id: string; replayed: boolean }> {
+): Promise<{ id: string; replayed: boolean; state: string }> {
   const existing = await tx.quota_reservations.findFirst({
     where: { tenant_id: tenantId, intent_id: intentId },
-    select: { id: true, counter_key: true },
+    select: { id: true, counter_key: true, state: true },
   });
   if (existing) {
     if (existing.counter_key !== key) {
@@ -33,7 +33,9 @@ export async function holdSeatUnit(
         'Intent already holds a unit on another counter',
       );
     }
-    return { id: existing.id, replayed: true };
+    // A replay returns the stored outcome. A RELEASED or COMMITTED row is never
+    // reused for a new hold: a new attempt is a new intent with a new row.
+    return { id: existing.id, replayed: true, state: existing.state };
   }
   const created = await tx.quota_reservations.create({
     data: {
@@ -45,7 +47,7 @@ export async function holdSeatUnit(
     },
     select: { id: true },
   });
-  return { id: created.id, replayed: false };
+  return { id: created.id, replayed: false, state: 'HELD' };
 }
 
 /** Compare-and-set HELD to COMMITTED, naming the created row as the outcome. */

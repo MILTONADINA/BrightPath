@@ -1,4 +1,6 @@
 import { Prisma } from '@prisma/client';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { QuotaCounterKey } from '../entitlements/quota-counter-key';
 import { assertTenantSeatAvailable } from '../entitlements/tenant-seat-quota.helper';
@@ -27,6 +29,15 @@ export async function holdStaffSeatUnit(
       QuotaCounterKey.MAX_STAFF,
       intentId,
     );
+    // FR-002 BP-QUOTA-RESERVATION-001: a replayed intent returns its original
+    // outcome. A released unit is never re-held and sends no invite; a new
+    // attempt must come from a new intent (a new saga id and a new row).
+    if (hold.state !== 'HELD') {
+      throw new DomainException(
+        ErrorCode.QUOTA_RESERVATION_CONFLICT,
+        'This provisioning intent already released its seat unit',
+      );
+    }
     await assertTenantSeatAvailable(
       tx,
       tenantId,
@@ -58,5 +69,20 @@ export async function releaseStaffSeatHold(
 ): Promise<void> {
   await prisma.$transaction((tx) =>
     releaseSeatUnit(tx, tenantId, holdId, 'ROLLED_BACK'),
+  );
+}
+
+/**
+ * Release the unit after an invite failure whose durable `failed` saga stage
+ * proves the invite did not take effect (FR-002, NOT_EFFECTED). Called only by
+ * the invite path, which passes it that proof.
+ */
+export async function releaseStaffSeatHoldNotEffected(
+  prisma: PrismaService,
+  tenantId: string,
+  holdId: string,
+): Promise<void> {
+  await prisma.$transaction((tx) =>
+    releaseSeatUnit(tx, tenantId, holdId, 'NOT_EFFECTED'),
   );
 }

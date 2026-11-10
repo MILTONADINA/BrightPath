@@ -4,6 +4,7 @@ import { QuotaCounterKey } from '../entitlements/quota-counter-key';
 import {
   holdStaffSeatUnit,
   releaseStaffSeatHold,
+  releaseStaffSeatHoldNotEffected,
 } from './staff-seat-hold.helper';
 
 /**
@@ -133,5 +134,41 @@ describe('FR-002 staff seat unit hold before the invite', () => {
     await expect(holdStaffSeatUnit(prisma, 'tenant-1', SAGA_B)).resolves.toBe(
       'hold-2',
     );
+  });
+
+  it('BP-QUOTA-RESERVATION-001 FR-002: a replayed intent whose unit was released is refused and gets no new row', async () => {
+    const { prisma, rows } = fakePrisma(1, 0);
+    await holdStaffSeatUnit(prisma, 'tenant-1', SAGA_A);
+    await releaseStaffSeatHold(prisma, 'tenant-1', 'hold-1');
+
+    await expect(
+      holdStaffSeatUnit(prisma, 'tenant-1', SAGA_A),
+    ).rejects.toMatchObject({ code: ErrorCode.QUOTA_RESERVATION_CONFLICT });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ state: 'RELEASED' });
+  });
+
+  it('BP-QUOTA-RESERVATION-001 FR-002: a new attempt under a new intent gets a new hold row', async () => {
+    const { prisma, rows } = fakePrisma(1, 0);
+    await holdStaffSeatUnit(prisma, 'tenant-1', SAGA_A);
+    await releaseStaffSeatHold(prisma, 'tenant-1', 'hold-1');
+
+    await expect(holdStaffSeatUnit(prisma, 'tenant-1', SAGA_B)).resolves.toBe(
+      'hold-2',
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ id: 'hold-1', state: 'RELEASED' });
+    expect(rows[1]).toMatchObject({ id: 'hold-2', state: 'HELD' });
+  });
+
+  it('BP-QUOTA-RESERVATION-001 FR-002: a NOT_EFFECTED release frees the unit and records the proof', async () => {
+    const { prisma, rows } = fakePrisma(1, 0);
+    await holdStaffSeatUnit(prisma, 'tenant-1', SAGA_A);
+
+    await releaseStaffSeatHoldNotEffected(prisma, 'tenant-1', 'hold-1');
+    expect(rows[0]).toMatchObject({
+      state: 'RELEASED',
+      release_proof: 'NOT_EFFECTED',
+    });
   });
 });

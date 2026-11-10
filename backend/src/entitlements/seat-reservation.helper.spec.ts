@@ -279,7 +279,7 @@ describe('FR-002 quota reservation of the last seat unit', () => {
       ),
     );
 
-    expect(replay).toEqual({ id: first.id, replayed: true });
+    expect(replay).toEqual({ id: first.id, replayed: true, state: 'HELD' });
     expect(store.reservations).toHaveLength(1);
     await expect(
       runTransaction(store, (tx) =>

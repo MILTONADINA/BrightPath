@@ -191,6 +191,12 @@ import 'package:brightpath_api/src/model/comm_message_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/comm_message_person_dto.dart';
 import 'package:brightpath_api/src/model/comm_message_recipient_dto.dart';
 import 'package:brightpath_api/src/model/comm_message_stats_response_dto.dart';
+import 'package:brightpath_api/src/model/comm_outbox_controller_enqueue200_response.dart';
+import 'package:brightpath_api/src/model/comm_outbox_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/comm_outbox_enqueue_dto.dart';
+import 'package:brightpath_api/src/model/comm_outbox_enqueue_response_dto.dart';
+import 'package:brightpath_api/src/model/comm_outbox_item_dto.dart';
+import 'package:brightpath_api/src/model/comm_outbox_list_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_announcement_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_message_dto.dart';
 import 'package:brightpath_api/src/model/communication_config_controller_allowed_recipients200_response.dart';
@@ -295,6 +301,7 @@ import 'package:brightpath_api/src/model/create_equipment_dto.dart';
 import 'package:brightpath_api/src/model/create_error_log_dto.dart';
 import 'package:brightpath_api/src/model/create_event_dto.dart';
 import 'package:brightpath_api/src/model/create_event_reminder_dto.dart';
+import 'package:brightpath_api/src/model/create_evidence_hold_dto.dart';
 import 'package:brightpath_api/src/model/create_exam_period_dto.dart';
 import 'package:brightpath_api/src/model/create_exam_registration_dto.dart';
 import 'package:brightpath_api/src/model/create_exam_session_dto.dart';
@@ -482,6 +489,8 @@ import 'package:brightpath_api/src/model/event_attendee_item_dto.dart';
 import 'package:brightpath_api/src/model/event_feed_item_dto.dart';
 import 'package:brightpath_api/src/model/event_feed_response_dto.dart';
 import 'package:brightpath_api/src/model/events_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/evidence_hold_controller_place200_response.dart';
+import 'package:brightpath_api/src/model/evidence_hold_response_dto.dart';
 import 'package:brightpath_api/src/model/exit_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/fee_policy_page_meta_response_dto.dart';
 import 'package:brightpath_api/src/model/fee_policy_page_response_dto.dart';
@@ -1465,6 +1474,12 @@ part 'serializers.g.dart';
   CommMessagePersonDto,
   CommMessageRecipientDto,
   CommMessageStatsResponseDto,
+  CommOutboxControllerEnqueue200Response,
+  CommOutboxControllerList200Response,
+  CommOutboxEnqueueDto,
+  CommOutboxEnqueueResponseDto,
+  CommOutboxItemDto,
+  CommOutboxListResponseDto,
   CommUpdateAnnouncementDto,
   CommUpdateMessageDto,
   CommunicationConfigControllerAllowedRecipients200Response,
@@ -1569,6 +1584,7 @@ part 'serializers.g.dart';
   CreateErrorLogDto,
   CreateEventDto,
   CreateEventReminderDto,
+  CreateEvidenceHoldDto,
   CreateExamPeriodDto,
   CreateExamRegistrationDto,
   CreateExamSessionDto,
@@ -1756,6 +1772,8 @@ part 'serializers.g.dart';
   EventFeedItemDto,
   EventFeedResponseDto,
   EventsControllerList200Response,
+  EvidenceHoldControllerPlace200Response,
+  EvidenceHoldResponseDto,
   ExitEnrollmentDto,
   FeePolicyPageMetaResponseDto,
   FeePolicyPageResponseDto,

@@ -33,6 +33,7 @@ import { ClinicVisitsModule } from './clinic-visits/clinic-visits.module';
 import { ClinicalEncountersModule } from './clinical-encounters/clinical-encounters.module';
 import { ClinicalEmergencyModule } from './clinical-emergency/clinical-emergency.module';
 import { ClinicalScreeningModule } from './clinical-screening/clinical-screening.module';
+import { ClinicalReferralModule } from './clinical-referrals/clinical-referral.module';
 import { ImmunizationsModule } from './immunizations/immunizations.module';
 import { CounselingModule } from './counseling/counseling.module';
 import { GradesModule } from './grades/grades.module';
@@ -174,6 +175,7 @@ import { ImportModule } from './import/import.module';
     ClinicalEncountersModule,
     ClinicalEmergencyModule,
     ClinicalScreeningModule,
+    ClinicalReferralModule,
     ImmunizationsModule,
     CounselingModule,
     HealthModule,

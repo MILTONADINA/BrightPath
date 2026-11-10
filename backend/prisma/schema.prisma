@@ -7115,6 +7115,29 @@ model clinical_screening_observations {
   @@schema("public")
 }
 
+/// US-07.7 / FR-007: minimum-data clinical referral. Holds only the minimum
+/// summary and purpose; dispatch outcome and follow-up are separate states.
+model clinical_referrals {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  learner_id      String   @db.Uuid
+  issuer_actor_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  version_no      Int      @default(1)
+  recipient_ref   String   @db.VarChar(64)
+  purpose_code    String   @db.VarChar(32)
+  minimum_summary String   @db.Text
+  dispatch_state  String   @default("pending") @db.VarChar(32)
+  follow_up_state String   @default("open") @db.VarChar(32)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "clinical_referrals_tenant_intent_key")
+  @@index([tenant_id, organization_id, learner_id, created_at], map: "idx_clinical_referrals_scope")
+  @@schema("public")
+}
+
 /// Student immunization records. Scalar FK fields (DB FKs + RLS
 /// immunization_records_tenant_iso enforce integrity). Types mirror the live
 /// DB exactly (introspected via prisma db pull).

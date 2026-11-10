@@ -18,6 +18,7 @@ import {
   PayrollSandboxStore,
   refuse,
   requireEnabled,
+  requireFreshStepUp,
   runRef,
   StoredBankExport,
 } from './payroll-run-context';
@@ -68,6 +69,7 @@ export class PayrollExportService {
     runId: string,
   ): PayrollBankFileMetadata {
     requireEnabled(this.profiles.current());
+    requireFreshStepUp(actor);
     const run = findVisibleRun(this.store, actor, runId);
     if (
       !capabilitiesOf(run, actor.principalId).includes(PAYROLL_EXPORT_RETRIEVE)
@@ -115,6 +117,7 @@ export class PayrollExportService {
     purpose: string,
   ) {
     requireEnabled(this.profiles.current());
+    requireFreshStepUp(actor);
     const run = findVisibleRun(this.store, actor, runId);
     const record = run.exports.find((e) => e.exportId === exportId);
     if (!record) throw new NotFoundException({ code: 'NOT_FOUND' });

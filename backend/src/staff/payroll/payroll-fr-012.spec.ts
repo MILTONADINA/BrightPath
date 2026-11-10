@@ -43,6 +43,8 @@ describe('payroll calculation non-effects (FR-012)', () => {
     ).toThrow(ConflictException);
     expect(f.controller.paymentSummary(f.req(APPROVER), run.runId)).toEqual({
       currencies: [],
+      // FR-022: unresolved value is reported per currency; none here.
+      unresolved: [],
       instructions: [],
     });
 

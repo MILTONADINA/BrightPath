@@ -59,7 +59,9 @@ export function toCalcMember(m: PayrollRunMember): PayrollMemberInput {
   return { employeeId: m.employeeId, base: m.base, adjustments: m.adjustments };
 }
 
-export function actorFromRequest(req: RoleScopedRequest): PayrollActor {
+export function actorFromRequest(
+  req: RoleScopedRequest & { payrollStepUpAt?: string | null },
+): PayrollActor {
   const tenantId = req.user?.tenant_id;
   const principalId = req.user?.sub;
   if (!tenantId || !principalId) {
@@ -69,5 +71,6 @@ export function actorFromRequest(req: RoleScopedRequest): PayrollActor {
     tenantId,
     principalId,
     organizationScope: req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+    stepUpAt: req.payrollStepUpAt ?? null,
   };
 }

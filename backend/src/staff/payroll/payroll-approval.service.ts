@@ -12,6 +12,7 @@ import {
   PayrollSandboxStore,
   refuse,
   requireEnabled,
+  requireFreshStepUp,
   runRef,
 } from './payroll-run-context';
 
@@ -29,6 +30,7 @@ export class PayrollApprovalService {
   approve(actor: PayrollActor, runId: string) {
     const profile = this.profiles.current();
     requireEnabled(profile);
+    requireFreshStepUp(actor);
     const run = findVisibleRun(this.store, actor, runId);
     const ref = runRef(run);
     if (!ref || (run.status !== 'CALCULATED' && run.status !== 'APPROVED')) {

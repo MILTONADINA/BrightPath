@@ -8,6 +8,7 @@ import { PayrollSettlementController } from '../payroll.settlement.controller';
 import { PayrollSettlementService } from './payroll-settlement.service';
 import { PayrollAggregateController } from '../payroll.aggregate.controller';
 import { PayrollAggregateService } from './payroll-aggregate.service';
+import { PAYROLL_STEP_UP_READER, PayrollStepUpGuard } from './payroll-step-up';
 import { PayrollRecoveryService } from './payroll-recovery.service';
 import { PayrollRunCreateDto } from '../dto/payroll.dto';
 import { PayrollProfileService } from './payroll-profile';
@@ -40,6 +41,11 @@ export const PAYROLL_ENV = {
   PAYROLL_SEPARATION_OF_DUTIES: 'true',
   PAYROLL_PROVIDER_ENVIRONMENT: 'SANDBOX',
   [PAYROLL_SANDBOX_EVIDENCE_KEY]: 'sandbox-test-key',
+};
+
+/** Direct service/controller calls skip route guards; step-up is supplied on the request and actor. */
+const freshStepUpReader = {
+  latestReauthAt: () => Promise.resolve(new Date().toISOString()),
 };
 
 export interface PayrollFixture {
@@ -83,6 +89,8 @@ export async function createPayrollFixture(
       PayrollPaymentService,
       PayrollSettlementService,
       PayrollAggregateService,
+      PayrollStepUpGuard,
+      { provide: PAYROLL_STEP_UP_READER, useValue: freshStepUpReader },
       PayrollPayslipService,
     ],
   })
@@ -96,6 +104,7 @@ export async function createPayrollFixture(
     ({
       user: { sub: principalId, tenant_id: tenantId },
       organizationScope: scope,
+      payrollStepUpAt: new Date().toISOString(),
     }) as RoleScopedRequest;
   return {
     controller: module.get(PayrollController),
@@ -109,6 +118,7 @@ export async function createPayrollFixture(
       tenantId: TENANT,
       principalId,
       organizationScope: scope,
+      stepUpAt: new Date().toISOString(),
     }),
     restoreEnv: () => {
       for (const [k, v] of Object.entries(saved)) {

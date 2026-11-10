@@ -53,6 +53,8 @@ describe('bank-file export generation and retrieval are separate, re-authorized 
     });
     expect(f.controller.paymentSummary(f.req(APPROVER), runId)).toEqual({
       currencies: [],
+      // FR-022: unresolved value is reported per currency; none here.
+      unresolved: [],
       instructions: [],
     });
 

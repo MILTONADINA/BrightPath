@@ -11,6 +11,7 @@ import {
   scopeCoversOrganization,
 } from '../../common/organization-scope.helper';
 import { PayrollApproval, PayrollRunRef } from './payroll-approval';
+import { assertFreshStepUp } from './payroll-access';
 import { isApprovalCurrent } from './payroll-approval';
 import {
   PayrollCalculationResult,
@@ -63,6 +64,8 @@ export interface PayrollActor {
   tenantId: string;
   principalId: string;
   organizationScope: ActorOrganizationScope;
+  /** ISO time of the caller's latest re-authentication in this session (FR-032). */
+  stepUpAt?: string | null;
 }
 
 /**
@@ -116,6 +119,15 @@ export function refuse(
   if (status === 403) return new ForbiddenException(body);
   if (status === 409) return new ConflictException(body);
   return new UnprocessableEntityException(body);
+}
+
+/** FR-032: approval, initiation and export need a step-up within 15 minutes. */
+export function requireFreshStepUp(actor: PayrollActor): void {
+  const gate = assertFreshStepUp({
+    authenticatedAt: actor.stepUpAt ?? null,
+    now: new Date().toISOString(),
+  });
+  if (!gate.ok) throw refuse(403, gate.code);
 }
 
 export function runRef(run: StoredPayrollRun): PayrollRunRef | null {

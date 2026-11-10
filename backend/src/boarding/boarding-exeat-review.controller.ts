@@ -48,7 +48,7 @@ export class BoardingExeatReviewController {
   @ApiResponse({ status: 200, description: 'Leave decision recorded' })
   @ApiConflictResponse({
     description:
-      'CUSTODY_CHANGED, CUSTODY_REVIEW_REQUIRED or request no longer pending',
+      'CUSTODY_CHANGED, CUSTODY_REVIEW_REQUIRED, IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST or request no longer pending',
   })
   decideLeave(
     @Param('id', ParseUUIDPipe) id: string,
@@ -58,6 +58,10 @@ export class BoardingExeatReviewController {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const actorId = requireActorId(req.user?.sub);
     const scope = boardingRequestScope(req);
+    const intent = {
+      intentId: data.intent_id,
+      custodySnapshotRef: data.custody_snapshot_ref ?? null,
+    };
     if (data.decision === 'REJECT') {
       return this.exeat.rejectExeatRequest(
         id,
@@ -65,9 +69,10 @@ export class BoardingExeatReviewController {
         actorId,
         data.reason ?? '',
         scope,
+        intent,
       );
     }
-    return this.exeat.approveExeatRequest(id, tenantId, actorId, scope);
+    return this.exeat.approveExeatRequest(id, tenantId, actorId, scope, intent);
   }
 
   @Post('leave-requests/:id/custody-review')

@@ -119,6 +119,10 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
       boarding_occupancy_observations,
       students: studentTable,
       student_guardians,
+      boarding_leave_decisions: {
+        findFirst: jest.fn(async () => null),
+        create: jest.fn(async () => ({})),
+      },
       boarding_leave_policy_versions: {
         findFirst: jest.fn(async () => ({ version: 1 })),
       },
@@ -172,6 +176,7 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
       TENANT,
       'admin-1',
       SCOPE,
+      { intentId: 'intent-decide-leave-01', custodySnapshotRef: custody },
     );
     expect(db.exeats[0].status).toBe('approved');
     expect(db.exeats[0].sign_out_time).toBeNull();

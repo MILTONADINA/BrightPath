@@ -62,6 +62,10 @@ describe('FR-005 policy snapshot (BP-BOARDING-LEAVE-APPROVE-001)', () => {
     const tx = {
       exeat_requests,
       student_guardians: { findMany: jest.fn(async () => LINKS) },
+      boarding_leave_decisions: {
+        findFirst: jest.fn(async () => null),
+        create: jest.fn(async () => ({})),
+      },
       students: {
         findFirst: jest.fn(async () => ({ organization_id: 'school-1' })),
       },
@@ -104,6 +108,10 @@ describe('FR-005 policy snapshot (BP-BOARDING-LEAVE-APPROVE-001)', () => {
       TENANT,
       'admin-1',
       SCOPE,
+      {
+        intentId: 'intent-decide-leave-01',
+        custodySnapshotRef: await custodyFingerprint(),
+      },
     );
     expect(fake.row.status).toBe('approved');
   });
@@ -120,6 +128,10 @@ describe('FR-005 policy snapshot (BP-BOARDING-LEAVE-APPROVE-001)', () => {
       TENANT,
       'admin-1',
       SCOPE,
+      {
+        intentId: 'intent-decide-leave-01',
+        custodySnapshotRef: await custodyFingerprint(),
+      },
     ).catch((e: unknown) => e);
 
     expect(refusalCode(err)).toMatchObject({ code: 'POLICY_CHANGED' });
@@ -139,6 +151,10 @@ describe('FR-005 policy snapshot (BP-BOARDING-LEAVE-APPROVE-001)', () => {
       TENANT,
       'admin-1',
       SCOPE,
+      {
+        intentId: 'intent-decide-leave-01',
+        custodySnapshotRef: await custodyFingerprint(),
+      },
     ).catch((e: unknown) => e);
 
     expect(refusalCode(err)).toMatchObject({ code: 'POLICY_REVIEW_REQUIRED' });
@@ -168,6 +184,10 @@ describe('FR-005 policy snapshot (BP-BOARDING-LEAVE-APPROVE-001)', () => {
       TENANT,
       'admin-1',
       SCOPE,
+      {
+        intentId: 'intent-decide-leave-01',
+        custodySnapshotRef: await custodyFingerprint(),
+      },
     ).catch((e: unknown) => e);
     expect(refusalCode(approveErr)).toMatchObject({
       code: 'POLICY_NOT_CONFIGURED',
@@ -196,6 +216,10 @@ describe('FR-005 policy snapshot (BP-BOARDING-LEAVE-APPROVE-001)', () => {
       TENANT,
       'admin-1',
       SCOPE,
+      {
+        intentId: 'intent-decide-leave-01',
+        custodySnapshotRef: await custodyFingerprint(),
+      },
     );
     expect(fake.row.status).toBe('approved');
   });

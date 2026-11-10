@@ -12,6 +12,8 @@ describe('BoardingExeatReviewController', () => {
   let controller: BoardingExeatReviewController;
   const schoolAScope = { tenantWide: false, organizationIds: ['school-a'] };
   const emptyScope = { tenantWide: false, organizationIds: [] };
+  const DECIDE_INTENT_ID = 'intent-decide-leave-10';
+  const CUSTODY_SNAPSHOT_REF = 'a'.repeat(64);
 
   const mockExeat = {
     approveExeatRequest: jest.fn(),
@@ -44,12 +46,24 @@ describe('BoardingExeatReviewController', () => {
 
   describe('decideLeave (POST /boarding/leave-requests/:id/decision)', () => {
     it('BP-BOARDING-LEAVE-APPROVE-001: APPROVE calls the service with id, tenant_id, and approver sub', () => {
-      controller.decideLeave('e1', { decision: 'APPROVE' }, mockReq());
+      controller.decideLeave(
+        'e1',
+        {
+          decision: 'APPROVE',
+          intent_id: DECIDE_INTENT_ID,
+          custody_snapshot_ref: CUSTODY_SNAPSHOT_REF,
+        },
+        mockReq(),
+      );
       expect(mockExeat.approveExeatRequest).toHaveBeenCalledWith(
         'e1',
         'tenant-1',
         'user-1',
         schoolAScope,
+        {
+          intentId: DECIDE_INTENT_ID,
+          custodySnapshotRef: CUSTODY_SNAPSHOT_REF,
+        },
       );
     });
 
@@ -60,7 +74,15 @@ describe('BoardingExeatReviewController', () => {
       } as unknown as Request;
       await expect(
         (async () =>
-          controller.decideLeave('e1', { decision: 'APPROVE' }, req))(),
+          controller.decideLeave(
+            'e1',
+            {
+              decision: 'APPROVE',
+              intent_id: DECIDE_INTENT_ID,
+              custody_snapshot_ref: CUSTODY_SNAPSHOT_REF,
+            },
+            req,
+          ))(),
       ).rejects.toThrow(UnauthorizedException);
       expect(mockExeat.approveExeatRequest).not.toHaveBeenCalled();
     });
@@ -70,7 +92,11 @@ describe('BoardingExeatReviewController', () => {
     it('BP-BOARDING-LEAVE-APPROVE-001: REJECT calls the service with id, tenant_id, and reason', () => {
       controller.decideLeave(
         'e1',
-        { decision: 'REJECT', reason: 'Insufficient notice' },
+        {
+          decision: 'REJECT',
+          reason: 'Insufficient notice',
+          intent_id: DECIDE_INTENT_ID,
+        },
         mockReq(),
       );
       expect(mockExeat.rejectExeatRequest).toHaveBeenCalledWith(
@@ -79,6 +105,7 @@ describe('BoardingExeatReviewController', () => {
         'user-1',
         'Insufficient notice',
         schoolAScope,
+        { intentId: DECIDE_INTENT_ID, custodySnapshotRef: null },
       );
     });
 
@@ -91,7 +118,7 @@ describe('BoardingExeatReviewController', () => {
         (async () =>
           controller.decideLeave(
             'e1',
-            { decision: 'REJECT', reason: 'No' },
+            { decision: 'REJECT', reason: 'No', intent_id: DECIDE_INTENT_ID },
             req,
           ))(),
       ).rejects.toThrow(ForbiddenException);

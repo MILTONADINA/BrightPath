@@ -24,6 +24,7 @@ import {
   LeaveReviewInput,
   reopenLeaveForReview,
 } from './boarding-leave-appeal.helper';
+import type { LeaveDecisionIntent } from './boarding-leave-decision-intent.helper';
 import {
   createMessBillInScope,
   updateMessBillWithDerivedState,
@@ -73,7 +74,8 @@ export class BoardingExeatService {
     id: string,
     tenantId: string,
     approverId: string,
-    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+    scope: ActorOrganizationScope,
+    intent: LeaveDecisionIntent,
   ) {
     return approveExeatWithCustodyCheck(
       this.prisma,
@@ -81,6 +83,7 @@ export class BoardingExeatService {
       tenantId,
       approverId,
       scope,
+      intent,
     );
   }
 
@@ -115,7 +118,8 @@ export class BoardingExeatService {
     tenantId: string,
     actorId: string,
     reason: string,
-    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+    scope: ActorOrganizationScope,
+    intent: LeaveDecisionIntent,
   ) {
     return rejectExeatWithHistory(
       this.prisma,
@@ -124,6 +128,7 @@ export class BoardingExeatService {
       actorId,
       reason,
       scope,
+      intent,
     );
   }
 

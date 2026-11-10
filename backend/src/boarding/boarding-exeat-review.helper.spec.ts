@@ -188,6 +188,10 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
       TENANT,
       'admin-1',
       SCOPE,
+      {
+        intentId: 'intent-decide-leave-01',
+        custodySnapshotRef: await fingerprintOf(fake.links),
+      },
     );
 
     expect(fake.row.status).toBe('approved');
@@ -204,6 +208,10 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
       TENANT,
       'admin-1',
       SCOPE,
+      {
+        intentId: 'intent-decide-leave-01',
+        custodySnapshotRef: await fingerprintOf(fake.links),
+      },
     ).catch((e: unknown) => e);
 
     expect(err).toBeInstanceOf(ConflictException);
@@ -223,6 +231,10 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
       TENANT,
       'admin-1',
       SCOPE,
+      {
+        intentId: 'intent-decide-leave-01',
+        custodySnapshotRef: await fingerprintOf(fake.links),
+      },
     ).catch((e: unknown) => e);
 
     expect((err as ConflictException).getResponse()).toMatchObject({
@@ -247,6 +259,10 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
       TENANT,
       'admin-1',
       SCOPE,
+      {
+        intentId: 'intent-decide-leave-01',
+        custodySnapshotRef: await fingerprintOf(fake.links),
+      },
     );
 
     expect(fake.row.status).toBe('approved');
@@ -394,6 +410,10 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
       TENANT,
       'original-1',
       SCOPE,
+      {
+        intentId: 'intent-decide-leave-01',
+        custodySnapshotRef: await fingerprintOf(fake.links),
+      },
     ).catch((e: unknown) => e);
     expect(decided).toBeInstanceOf(ForbiddenException);
     expect((decided as ForbiddenException).getResponse()).toMatchObject({
@@ -407,6 +427,10 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
       TENANT,
       'reviewer-3',
       SCOPE,
+      {
+        intentId: 'intent-decide-leave-01',
+        custodySnapshotRef: await fingerprintOf(fake.links),
+      },
     );
     expect(fake.row.status).toBe('approved');
     expect(fake.history.map((h) => h.version)).toEqual([1, 2, 3]);
@@ -448,6 +472,7 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
       'reviewer-1',
       'Insufficient notice',
       SCOPE,
+      { intentId: 'intent-decide-leave-02', custodySnapshotRef: null },
     );
 
     expect(fake.row.status).toBe('rejected');
@@ -470,6 +495,10 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
         TENANT,
         'admin-1',
         SCOPE,
+        {
+          intentId: 'intent-decide-leave-01',
+          custodySnapshotRef: await fingerprintOf(fake.links),
+        },
       ),
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
@@ -498,6 +527,10 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
       TENANT,
       'admin-1',
       SCOPE,
+      {
+        intentId: 'intent-decide-leave-01',
+        custodySnapshotRef: await fingerprintOf(fake.links),
+      },
     );
 
     expect(fake.row.status).toBe('approved');
@@ -517,6 +550,10 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
       TENANT,
       'admin-1',
       SCOPE,
+      {
+        intentId: 'intent-decide-leave-01',
+        custodySnapshotRef: await fingerprintOf(fake.links),
+      },
     ).catch((e: unknown) => e);
 
     expect((err as ConflictException).getResponse()).toMatchObject({
@@ -524,5 +561,98 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
     });
     expect(fake.row.status).toBe('pending');
     expect(fake.row.approved_by).toBeNull();
+  });
+
+  it('FR-012 / BP-BOARDING-LEAVE-APPROVE-AC-001: a replayed approve with the same intent and payload returns the stored decision and writes no second version', async () => {
+    const fp = await fingerprintOf(guardianA);
+    const fake = makeFake({ custody_fingerprint: fp, links: guardianA });
+    const intent = {
+      intentId: 'intent-decide-leave-11',
+      custodySnapshotRef: fp,
+    };
+
+    await approveExeatWithCustodyCheck(
+      fake.prisma,
+      'e1',
+      TENANT,
+      'admin-1',
+      SCOPE,
+      intent,
+    );
+    const versionsAfterFirst = fake.history.length;
+    const replayed = await approveExeatWithCustodyCheck(
+      fake.prisma,
+      'e1',
+      TENANT,
+      'admin-1',
+      SCOPE,
+      intent,
+    );
+
+    expect(replayed).toMatchObject({
+      status: 'approved',
+      approved_by: 'admin-1',
+    });
+    expect(fake.history).toHaveLength(versionsAfterFirst);
+    expect(fake.history[versionsAfterFirst - 1].intent_id).toBe(
+      intent.intentId,
+    );
+  });
+
+  it('FR-012 / BP-BOARDING-LEAVE-APPROVE-AC-001: an intent reused for a different decision is refused (IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST) and changes nothing', async () => {
+    const fp = await fingerprintOf(guardianA);
+    const fake = makeFake({ custody_fingerprint: fp, links: guardianA });
+    const intentId = 'intent-decide-leave-12';
+
+    await approveExeatWithCustodyCheck(
+      fake.prisma,
+      'e1',
+      TENANT,
+      'admin-1',
+      SCOPE,
+      {
+        intentId,
+        custodySnapshotRef: fp,
+      },
+    );
+    const err = await rejectExeatWithHistory(
+      fake.prisma,
+      'e1',
+      TENANT,
+      'admin-1',
+      'Changed my mind',
+      SCOPE,
+      { intentId, custodySnapshotRef: null },
+    ).catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(ConflictException);
+    expect((err as ConflictException).getResponse()).toMatchObject({
+      code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+    });
+    expect(fake.row.status).toBe('approved');
+    expect(fake.history).toHaveLength(1);
+  });
+
+  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: an approver who names a custody snapshot other than the current custody is refused (CUSTODY_CHANGED) and the request stays pending', async () => {
+    const fp = await fingerprintOf(guardianA);
+    const fake = makeFake({ custody_fingerprint: fp, links: guardianA });
+
+    const err = await approveExeatWithCustodyCheck(
+      fake.prisma,
+      'e1',
+      TENANT,
+      'admin-1',
+      SCOPE,
+      {
+        intentId: 'intent-decide-leave-13',
+        custodySnapshotRef: 'b'.repeat(64),
+      },
+    ).catch((e: unknown) => e);
+
+    expect((err as ConflictException).getResponse()).toMatchObject({
+      code: 'CUSTODY_CHANGED',
+    });
+    expect(fake.row.status).toBe('pending');
+    expect(fake.exeat_requests.updateMany).not.toHaveBeenCalled();
   });
 });

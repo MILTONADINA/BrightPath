@@ -1,3 +1,4 @@
+import { TENANT_WIDE_BOARDING_SCOPE } from './boarding-organization-scope.helper';
 import { createHash } from 'crypto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ConflictException } from '@nestjs/common';
@@ -690,6 +691,11 @@ describe('BoardingService', () => {
         'e1',
         'tenant-1',
         'admin-1',
+        TENANT_WIDE_BOARDING_SCOPE,
+        {
+          intentId: 'intent-decide-leave-04',
+          custodySnapshotRef: EMPTY_CUSTODY_FINGERPRINT,
+        },
       );
 
       expect(result.status).toBe('approved');
@@ -722,7 +728,16 @@ describe('BoardingService', () => {
       mockPrismaService.exeat_requests.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.approveExeatRequest('bad', 'tenant-1', 'admin-1'),
+        service.approveExeatRequest(
+          'bad',
+          'tenant-1',
+          'admin-1',
+          TENANT_WIDE_BOARDING_SCOPE,
+          {
+            intentId: 'intent-decide-leave-05',
+            custodySnapshotRef: null,
+          },
+        ),
       ).rejects.toThrow('Exeat request not found');
     });
 
@@ -740,7 +755,16 @@ describe('BoardingService', () => {
       });
 
       await expect(
-        service.approveExeatRequest('e1', 'tenant-1', 'admin-1'),
+        service.approveExeatRequest(
+          'e1',
+          'tenant-1',
+          'admin-1',
+          TENANT_WIDE_BOARDING_SCOPE,
+          {
+            intentId: 'intent-decide-leave-06',
+            custodySnapshotRef: EMPTY_CUSTODY_FINGERPRINT,
+          },
+        ),
       ).rejects.toThrow('Request is no longer pending');
     });
   });
@@ -768,6 +792,8 @@ describe('BoardingService', () => {
         'tenant-1',
         'reviewer-1',
         'No reason',
+        TENANT_WIDE_BOARDING_SCOPE,
+        { intentId: 'intent-decide-leave-07', custodySnapshotRef: null },
       );
 
       expect(result.status).toBe('rejected');
@@ -798,7 +824,14 @@ describe('BoardingService', () => {
       mockPrismaService.exeat_requests.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.rejectExeatRequest('bad', 'tenant-1', 'reviewer-1', 'reason'),
+        service.rejectExeatRequest(
+          'bad',
+          'tenant-1',
+          'reviewer-1',
+          'reason',
+          TENANT_WIDE_BOARDING_SCOPE,
+          { intentId: 'intent-decide-leave-08', custodySnapshotRef: null },
+        ),
       ).rejects.toThrow('Exeat request not found');
     });
 
@@ -812,7 +845,14 @@ describe('BoardingService', () => {
       });
 
       await expect(
-        service.rejectExeatRequest('e1', 'tenant-1', 'reviewer-1', 'reason'),
+        service.rejectExeatRequest(
+          'e1',
+          'tenant-1',
+          'reviewer-1',
+          'reason',
+          TENANT_WIDE_BOARDING_SCOPE,
+          { intentId: 'intent-decide-leave-09', custodySnapshotRef: null },
+        ),
       ).rejects.toThrow('Request is no longer pending');
     });
   });

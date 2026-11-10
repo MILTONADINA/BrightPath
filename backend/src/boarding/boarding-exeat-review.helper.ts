@@ -6,8 +6,12 @@ import { currentLeavePolicyVersion } from './boarding-leave-policy.helper';
 import {
   appendLeaveDecisionVersion,
   assertNotOriginalDecider,
-  freshDecisionIntent,
 } from './boarding-leave-decision-version.helper';
+import {
+  isLeaveDecisionReplay,
+  leaveDecisionDigest,
+  type LeaveDecisionIntent,
+} from './boarding-leave-decision-intent.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   boardingStudentWhere,
@@ -34,9 +38,17 @@ export async function approveExeatWithCustodyCheck(
   id: string,
   tenantId: string,
   approverId: string,
-  scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+  scope: ActorOrganizationScope,
+  intent: LeaveDecisionIntent,
 ) {
   const students = boardingStudentWhere(tenantId, scope);
+  const digest = leaveDecisionDigest({
+    actorId: approverId,
+    leaveId: id,
+    decision: 'APPROVE',
+    reason: null,
+    custodySnapshotRef: intent.custodySnapshotRef,
+  });
   return prisma.$transaction(async (tx) => {
     const request = await tx.exeat_requests.findFirst({
       where: { id, tenant_id: tenantId, students },
@@ -48,6 +60,18 @@ export async function approveExeatWithCustodyCheck(
       },
     });
     if (!request) throw new NotFoundException('Exeat request not found');
+    const replay = await isLeaveDecisionReplay(
+      tx,
+      tenantId,
+      id,
+      intent.intentId,
+      digest,
+    );
+    if (replay) {
+      return tx.exeat_requests.findFirst({
+        where: { id, tenant_id: tenantId, students },
+      });
+    }
     if (request.status !== 'pending') {
       throw new ConflictException(PENDING_MESSAGE);
     }
@@ -73,6 +97,12 @@ export async function approveExeatWithCustodyCheck(
       throw custodyRefusal(
         'CUSTODY_CHANGED',
         'Custody changed since this request was filed; fresh review required',
+      );
+    }
+    if (intent.custodySnapshotRef !== current) {
+      throw custodyRefusal(
+        'CUSTODY_CHANGED',
+        'Custody differs from the snapshot the approver reviewed; fresh review required',
       );
     }
     if (request.policy_version === null) {
@@ -115,7 +145,8 @@ export async function approveExeatWithCustodyCheck(
       decidedBy: approverId,
       baseVersion: null,
       priorDecidedBy: null,
-      intentId: freshDecisionIntent(),
+      intentId: intent.intentId,
+      effectDigest: digest,
     });
     return tx.exeat_requests.findFirst({
       where: { id, tenant_id: tenantId, students },
@@ -186,15 +217,35 @@ export async function rejectExeatWithHistory(
   tenantId: string,
   actorId: string,
   reason: string,
-  scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+  scope: ActorOrganizationScope,
+  intent: LeaveDecisionIntent,
 ) {
   const students = boardingStudentWhere(tenantId, scope);
+  const digest = leaveDecisionDigest({
+    actorId,
+    leaveId: id,
+    decision: 'REJECT',
+    reason,
+    custodySnapshotRef: null,
+  });
   return prisma.$transaction(async (tx) => {
     const request = await tx.exeat_requests.findFirst({
       where: { id, tenant_id: tenantId, students },
       select: { id: true, status: true },
     });
     if (!request) throw new NotFoundException('Exeat request not found');
+    const replay = await isLeaveDecisionReplay(
+      tx,
+      tenantId,
+      id,
+      intent.intentId,
+      digest,
+    );
+    if (replay) {
+      return tx.exeat_requests.findFirst({
+        where: { id, tenant_id: tenantId, students },
+      });
+    }
     await assertNotOriginalDecider(tx, tenantId, id, actorId);
     const transitioned = await tx.exeat_requests.updateMany({
       where: { id, tenant_id: tenantId, status: 'pending', students },
@@ -212,7 +263,8 @@ export async function rejectExeatWithHistory(
       decidedBy: actorId,
       baseVersion: null,
       priorDecidedBy: null,
-      intentId: freshDecisionIntent(),
+      intentId: intent.intentId,
+      effectDigest: digest,
     });
     return tx.exeat_requests.findFirst({
       where: { id, tenant_id: tenantId, students },

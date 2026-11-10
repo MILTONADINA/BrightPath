@@ -45017,7 +45017,7 @@
             "description": "Forbidden"
           },
           "409": {
-            "description": "CUSTODY_CHANGED, CUSTODY_REVIEW_REQUIRED or request no longer pending"
+            "description": "CUSTODY_CHANGED, CUSTODY_REVIEW_REQUIRED, IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST or request no longer pending"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -108468,10 +108468,21 @@
             "type": "string",
             "description": "Required when decision is REJECT",
             "maxLength": 1000
+          },
+          "custody_snapshot_ref": {
+            "type": "string",
+            "description": "Custody snapshot digest (SHA-256 hex) the approver reviewed; required when decision is APPROVE",
+            "maxLength": 64
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id; a replay with the same id and payload returns the stored decision",
+            "format": "uuid"
           }
         },
         "required": [
-          "decision"
+          "decision",
+          "intent_id"
         ]
       },
       "ExeatReasonDto": {

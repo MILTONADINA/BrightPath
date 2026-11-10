@@ -196,6 +196,10 @@ describe('R123 boarding organization isolation', () => {
         findFirst: jest.fn().mockResolvedValue({ version: 1 }),
       },
       student_guardians: { findMany: jest.fn().mockResolvedValue([]) },
+      boarding_leave_decisions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
+      },
       $queryRaw: jest.fn().mockResolvedValue([{ id: 'student-a' }]),
       $transaction: jest.fn((run: (tx: unknown) => unknown) =>
         run(exeatPrisma),
@@ -206,6 +210,10 @@ describe('R123 boarding organization isolation', () => {
       TENANT,
       'approver-a',
       SCHOOL_A_SCOPE,
+      {
+        intentId: 'intent-decide-leave-03',
+        custodySnapshotRef: EMPTY_CUSTODY_FINGERPRINT,
+      },
     );
 
     const messUpdate = jest.fn().mockResolvedValue({ count: 1 });

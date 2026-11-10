@@ -93,6 +93,7 @@ export async function appendLeaveDecisionVersion(
     baseVersion: number | null;
     priorDecidedBy: string | null;
     intentId: string;
+    effectDigest?: string | null;
   },
 ): Promise<number> {
   const latest = await latestLeaveDecision(tx, input.tenantId, input.leaveId);
@@ -110,6 +111,7 @@ export async function appendLeaveDecisionVersion(
         base_version: input.baseVersion,
         prior_decided_by: input.priorDecidedBy,
         intent_id: input.intentId,
+        effect_digest: input.effectDigest ?? null,
       },
     });
   } catch (error) {

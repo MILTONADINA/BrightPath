@@ -77,20 +77,21 @@ describe('tenant-configured grade scales', () => {
       expect(letterToPoints('A1', [{ letter: 'A1', points: 9 }])).toBe(9);
     });
 
-    it('PRESERVATION: falls back to the 4.0 map when no scale is configured', () => {
-      expect(letterToPoints('A')).toBe(4.0);
-      expect(letterToPoints('B-')).toBe(2.7);
-      expect(letterToPoints('F')).toBe(0);
+    it('FR-002: has no built-in 4.0 letter table when no scale is configured', () => {
+      // The Blueprint table is a non-normative example (BP-BLUEPRINT-0579-001).
+      expect(letterToPoints('A')).toBeNull();
+      expect(letterToPoints('B-')).toBeNull();
+      expect(letterToPoints('F')).toBeNull();
     });
 
-    it('PRESERVATION: an unknown label with no scale is still null, not zero', () => {
+    it('FR-002: an unknown label with no scale is still null, not zero', () => {
       // Scoring it 0 would drag the average down; excluding it is correct.
       expect(letterToPoints('A1')).toBeNull();
       expect(letterToPoints(null)).toBeNull();
     });
 
-    it('falls back per-letter when the scale omits one band', () => {
-      expect(letterToPoints('C', [{ letter: 'A', points: 5 }])).toBe(2.0);
+    it('FR-002: a band the scale omits is unmapped, not filled from a 4.0 table', () => {
+      expect(letterToPoints('C', [{ letter: 'A', points: 5 }])).toBeNull();
     });
   });
 
@@ -107,9 +108,11 @@ describe('tenant-configured grade scales', () => {
       );
     });
 
-    it('PRESERVATION: unchanged on the default 4.0 scale', () => {
-      // (4*3 + 3*1) / 4 = 3.75
-      expect(calculateGpaSummary(rows, 't1').cumulativeGpa).toBe(3.75);
+    it('FR-002: never computes a GPA from a 4.0 default when no scale is given', () => {
+      // Every letter is unmapped without the tenant scale, so nothing counts.
+      const summary = calculateGpaSummary(rows, 't1');
+      expect(summary.totalCredits).toBe(0);
+      expect(summary.cumulativeGpa).toBe(0);
     });
   });
 
@@ -129,17 +132,18 @@ describe('tenant-configured grade scales', () => {
       expect(standingFromGpa(2.0, 9)).toBe('suspension');
     });
 
-    it('PRESERVATION: the 4.0 scale bands are unchanged', () => {
-      expect(standingFromGpa(3.9)).toBe('president_list');
-      expect(standingFromGpa(3.6)).toBe('dean_list');
-      expect(standingFromGpa(2.5)).toBe('good');
-      expect(standingFromGpa(1.5)).toBe('probation');
-      expect(standingFromGpa(0.5)).toBe('suspension');
+    it('FR-002: the band fractions apply to the configured scale maximum', () => {
+      expect(standingFromGpa(3.9, 4)).toBe('president_list');
+      expect(standingFromGpa(3.6, 4)).toBe('dean_list');
+      expect(standingFromGpa(2.5, 4)).toBe('good');
+      expect(standingFromGpa(1.5, 4)).toBe('probation');
+      expect(standingFromGpa(0.5, 4)).toBe('suspension');
     });
 
-    it('PRESERVATION: an absent or nonsensical scale max falls back to 4.0', () => {
-      expect(standingFromGpa(3.9, null)).toBe('president_list');
-      expect(standingFromGpa(3.9, 0)).toBe('president_list');
+    it('FR-002/FR-001: an absent or nonsensical scale max is not_configured, never a 4.0 default', () => {
+      expect(standingFromGpa(3.9)).toBe('not_configured');
+      expect(standingFromGpa(3.9, null)).toBe('not_configured');
+      expect(standingFromGpa(3.9, 0)).toBe('not_configured');
     });
   });
 });

@@ -6,6 +6,24 @@ import { PrismaService } from '../prisma/prisma.service';
 const U = 'user-1';
 const T = 'tenant-1';
 
+// Test fixture only (never a runtime default): the tenant scale these GPA cases assume.
+const TEST_SCALE_FIXTURE = [
+  { letter: 'A+', points: 4 },
+  { letter: 'A', points: 4 },
+  { letter: 'A-', points: 3.7 },
+  { letter: 'B+', points: 3.3 },
+  { letter: 'B', points: 3 },
+  { letter: 'B-', points: 2.7 },
+  { letter: 'C+', points: 2.3 },
+  { letter: 'C', points: 2 },
+  { letter: 'C-', points: 1.7 },
+  { letter: 'D+', points: 1.3 },
+  { letter: 'D', points: 1 },
+  { letter: 'D-', points: 0.7 },
+  { letter: 'E', points: 0 },
+  { letter: 'F', points: 0 },
+];
+
 describe('GradesAcademicStandingService', () => {
   let service: GradesAcademicStandingService;
   let prisma: {
@@ -33,7 +51,11 @@ describe('GradesAcademicStandingService', () => {
         groupBy: jest.fn().mockResolvedValue([]),
         aggregate: jest.fn().mockResolvedValue({ _avg: { percentage: 0 } }),
       },
-      grading_systems: { findFirst: jest.fn().mockResolvedValue(null) },
+      grading_systems: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ grade_ranges: TEST_SCALE_FIXTURE }),
+      },
       user_roles: {
         findMany: jest
           .fn()
@@ -65,6 +87,15 @@ describe('GradesAcademicStandingService', () => {
         where: { tenant_id: T, student_id: 'student-row-1' },
       }),
     );
+  });
+
+  it('FR-002 reports not_configured standing when the tenant has no grading scale', async () => {
+    prisma.grading_systems.findFirst.mockResolvedValue(null);
+    prisma.student_program_enrollments.findMany.mockResolvedValueOnce([
+      { id: 'spe1', cumulative_gpa: 3.9, total_credits_earned: 90 },
+    ]);
+    const res = await service.gpaRecords(U, 'stu-1');
+    expect(res[0].academic_standing).toBe('not_configured');
   });
 
   it('gpaRecords returns [] without a tenant', async () => {
@@ -325,6 +356,8 @@ describe('GradesAcademicStandingService', () => {
     };
 
   it('performance computes average, pass count, class average and rank', async () => {
+    // Percentage-letter assertions use the no-scale percentage path, not GPA points.
+    prisma.grading_systems.findFirst.mockResolvedValue(null);
     // Per-subject averages come DB-side from groupBy(_avg), not JS reduction.
     prisma.grades.groupBy.mockImplementation(
       routeGroupBy(
@@ -355,6 +388,8 @@ describe('GradesAcademicStandingService', () => {
   });
 
   it('performance handles a term filter and no peers', async () => {
+    // Percentage-letter assertions use the no-scale percentage path, not GPA points.
+    prisma.grading_systems.findFirst.mockResolvedValue(null);
     prisma.grades.groupBy.mockImplementation(
       routeGroupBy(
         [{ subject_id: 's1', _avg: { percentage: 50 } }],

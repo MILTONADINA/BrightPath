@@ -1,5 +1,12 @@
 import { Logger } from '@nestjs/common';
-import { InvitationAcceptanceGuardError } from './onboarding-invitation-acceptance.guard';
+import {
+  CLAIM_LOST,
+  InvitationAcceptanceGuardError,
+} from './onboarding-invitation-acceptance.guard';
+import {
+  genericInvitationFailure,
+  invitationFailureLogLine,
+} from './invitation-generic-failure.helper';
 
 /**
  * INV-SEC-005 — the acceptance envelope must not carry internal error text.
@@ -12,9 +19,8 @@ import { InvitationAcceptanceGuardError } from './onboarding-invitation-acceptan
  * text — failing query, argument values, and the tenant_id in the WHERE —
  * handed to an invitee who is, by definition, not yet a member of the tenant.
  *
- * Guard errors are authored by us and are safe to surface (they are the reason
- * the caller cannot accept). Everything else is logged server-side and answered
- * with one stable, actionable message.
+ * Guard errors and everything else are logged server-side (guard errors as a
+ * class) and answered with one stable generic message.
  *
  * Extracted to its own file so the service stays under the 200-line budget.
  */
@@ -31,8 +37,17 @@ export function toInvitationAcceptanceFailure(
   userSub: string,
   error: unknown,
 ): InvitationAcceptanceFailure {
+  // Feature 96 (FR-008, FR-009, SC-004): a guard refusal inside the claim
+  // transaction (claim lost to a concurrent revoke/accept, cross-tenant
+  // identity, missing organization binding) answers the same generic body as
+  // every other invalid link; its class is logged, never returned.
   if (error instanceof InvitationAcceptanceGuardError) {
-    return { success: false, error: error.message };
+    logger.log(
+      invitationFailureLogLine(
+        error.message === CLAIM_LOST ? 'claim_lost' : 'guard',
+      ),
+    );
+    return genericInvitationFailure();
   }
   // R71-12: the role-grant onboarding transaction failing was swallowed with no
   // operator observability — log it (Sentry picks up logger.error) before

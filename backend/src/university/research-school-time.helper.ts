@@ -57,10 +57,7 @@ function parseInstant(value: string): number | null {
 }
 
 /** The school-local calendar day (YYYY-MM-DD) of an instant, or null if invalid. */
-export function schoolLocalDay(
-  instantMs: number,
-  timezone: string,
-): string | null {
+function schoolLocalDay(instantMs: number, timezone: string): string | null {
   if (!Number.isFinite(instantMs) || !isValidSchoolTimeZone(timezone))
     return null;
   const parts = new Intl.DateTimeFormat('en-US', {

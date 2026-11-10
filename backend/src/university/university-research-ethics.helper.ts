@@ -104,7 +104,3 @@ export function approvalDigest(
 export function transitionDigest(action: string, approvalId: string): string {
   return intentDigest([action, approvalId]);
 }
-
-export function revokeDigest(approvalId: string): string {
-  return transitionDigest('revoke', approvalId);
-}

@@ -4,7 +4,6 @@ import {
   evaluateSchoolInterval,
   intervalNeedsRuleReview,
   isValidSchoolTimeZone,
-  schoolLocalDay,
 } from './research-school-time.helper';
 
 describe('research supervision FR-023 school-local intervals', () => {
@@ -12,8 +11,17 @@ describe('research supervision FR-023 school-local intervals', () => {
 
   it('FR-023 derives the school-local day from the school timezone, not UTC', () => {
     // 03:30Z is still 2026-11-09 in Chicago (UTC-6) but already 2026-11-10 in Lagos (UTC+1).
-    expect(schoolLocalDay(instant, 'America/Chicago')).toBe('2026-11-09');
-    expect(schoolLocalDay(instant, 'Africa/Lagos')).toBe('2026-11-10');
+    const interval = {
+      startsAt: '2026-11-10T03:30:00Z',
+      endsAt: '2026-11-10T04:30:00Z',
+      timezoneRuleVersion: 'tzdb-2026a',
+    };
+    expect(
+      evaluateSchoolInterval({ ...interval, timezone: 'America/Chicago' }),
+    ).toMatchObject({ ok: true, startDay: '2026-11-09', endDay: '2026-11-09' });
+    expect(
+      evaluateSchoolInterval({ ...interval, timezone: 'Africa/Lagos' }),
+    ).toMatchObject({ ok: true, startDay: '2026-11-10', endDay: '2026-11-10' });
   });
 
   it('FR-023 stores a defence interval as instants with timezone and rule version', () => {

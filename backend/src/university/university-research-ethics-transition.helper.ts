@@ -18,7 +18,7 @@ type Db = Prisma.TransactionClient;
  * suspended approval can be reinstated. A transition takes effect at its own
  * instant (state_changed_at) and replays by its intent (state_intent_id).
  */
-export const ETHICS_TRANSITIONS = {
+const ETHICS_TRANSITIONS = {
   suspend: { from: ['active'], to: 'suspended', change: 'suspended' },
   reinstate: { from: ['suspended'], to: 'active', change: 'reinstated' },
   revoke: { from: ['active', 'suspended'], to: 'revoked', change: 'revoked' },

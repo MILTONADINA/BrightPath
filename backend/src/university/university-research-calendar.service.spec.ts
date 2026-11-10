@@ -7,7 +7,6 @@ import { UserRole } from '../auth/roles.decorator';
 import { universityTestContext } from './university-test-context.spec-helper';
 import { UniversityResearchCalendarService } from './university-research-calendar.service';
 import { UniversityResearchTimePolicyService } from './university-research-time-policy.service';
-import { schoolLocalDay } from './research-school-time.helper';
 
 /**
  * FR-023 / US-77.7 - school-local intervals and deadlines through
@@ -226,7 +225,7 @@ describe('FR-023 school-local calendar (UniversityResearchCalendarService)', () 
     );
   });
 
-  describe('research-school-time.helper:schoolLocalDay', () => {
+  describe('FR-023 school-local day through the calendar service', () => {
     it('gives each end of an interval its own school-local day, on both sides of UTC midnight', async () => {
       // 20:00Z is 23:00 on 10 Nov in Nairobi; 22:00Z is 01:00 on 11 Nov there.
       // The UTC day is 10 Nov for both instants, so only the local day separates them.
@@ -235,12 +234,6 @@ describe('FR-023 school-local calendar (UniversityResearchCalendarService)', () 
         starts_at: '2026-11-10T20:00:00Z',
         ends_at: '2026-11-10T22:00:00Z',
       });
-      expect(
-        schoolLocalDay(Date.parse('2026-11-10T20:00:00Z'), 'Africa/Nairobi'),
-      ).toBe('2026-11-10');
-      expect(
-        schoolLocalDay(Date.parse('2026-11-10T22:00:00Z'), 'Africa/Nairobi'),
-      ).toBe('2026-11-11');
       expect(mockTx.research_calendar_intervals.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -249,12 +242,6 @@ describe('FR-023 school-local calendar (UniversityResearchCalendarService)', () 
           }),
         }),
       );
-    });
-
-    it('returns null for an invalid zone rather than a UTC day', () => {
-      expect(
-        schoolLocalDay(Date.parse('2026-11-10T22:00:00Z'), 'Not/AZone'),
-      ).toBeNull();
     });
   });
 });

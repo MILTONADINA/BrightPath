@@ -55,7 +55,11 @@ export class OnboardingInvitationAcceptanceService {
   // on the body (setup.ts acceptInvitation: `if (data.error) throw ...`),
   // not the HTTP status; switching these negative outcomes to thrown 4xx
   // would change the surfaced message contract (SG-29/BDB-12 reviewed).
-  async acceptInvitation(user: AuthenticatedUser, dto: AcceptInvitationDto) {
+  async acceptInvitation(
+    user: AuthenticatedUser,
+    dto: AcceptInvitationDto,
+    options: { beforeCommit?: () => Promise<void> } = {},
+  ) {
     try {
       const tokenHash = hashInvitationToken(dto.invitationToken);
       const invitation = await this.prisma.user_invitations_v2.findFirst({
@@ -176,6 +180,9 @@ export class OnboardingInvitationAcceptanceService {
           auditUserId,
           invitation,
         });
+        // Runs after every guard and inside the transaction: a throw here rolls
+        // the claim back so the invitation stays pending for a retry.
+        await options.beforeCommit?.();
         return { acceptedRole, organizationId, auditUserId, staffId };
       });
 

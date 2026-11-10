@@ -26,11 +26,12 @@ export interface BffCeremonyDeps {
 }
 
 /**
- * Invitation setup (BP-IDENTITY-RECOVERY-001, FR-003, ADR-005). Order is the
- * safety property: the invitation is claimed (single use, expiry, email and
- * inviter role ceiling are re-checked inside the acceptance transaction)
- * BEFORE the provider password changes, so a refused link never alters a
- * credential. It establishes no session; the user signs in afterwards.
+ * Invitation setup (BP-IDENTITY-RECOVERY-001, FR-003, ADR-005). The invitation
+ * is claimed (single use, expiry, email and inviter role ceiling are re-checked
+ * inside the acceptance transaction) and only then is the provider password
+ * written, still inside that transaction. A refused link therefore never alters
+ * a credential, and a provider failure rolls the claim back so the same link
+ * can be retried. It establishes no session; the user signs in afterwards.
  */
 export class BffSetupLifecycle {
   constructor(
@@ -58,15 +59,28 @@ export class BffSetupLifecycle {
     });
     if (userId === null) throw refused();
 
+    // The acceptance service runs the hook only after every guard has passed,
+    // inside its transaction. A thrown hook rolls the claim back; the provider
+    // error is kept so it surfaces as 503 rather than the generic refusal.
+    let providerError: unknown = null;
     const dto: AcceptInvitationDto = { invitationToken };
     const outcome = await this.deps.acceptance.acceptInvitation(
       { sub: userId, email },
       dto,
+      {
+        beforeCommit: async () => {
+          try {
+            await this.deps.admin.setPassword(userId, password);
+            // Existing BFF sessions of the account end with the credential change.
+            await this.store.revokeAll(userId);
+          } catch (error) {
+            providerError = error;
+            throw error;
+          }
+        },
+      },
     );
+    if (providerError !== null) throw providerError;
     if (outcome.success !== true) throw refused();
-
-    await this.deps.admin.setPassword(userId, password);
-    // Existing BFF sessions of the account end with the credential change.
-    await this.store.revokeAll(userId);
   }
 }

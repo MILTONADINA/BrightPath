@@ -17,7 +17,11 @@ interface MockedDeps {
   admin: { setPassword: jest.Mock };
 }
 
-/** In-memory invitation state machine: one pending row, claimed once. */
+/**
+ * In-memory invitation state machine: one pending row, claimed once. Like the
+ * real acceptance transaction, a failure inside the before-commit hook rolls
+ * the claim back, so the same link stays pending for a retry.
+ */
 function fakeDeps(overrides: Partial<MockedDeps> = {}) {
   let pending = true;
   const deps: MockedDeps = {
@@ -28,11 +32,23 @@ function fakeDeps(overrides: Partial<MockedDeps> = {}) {
     },
     users: { idFor: jest.fn(async () => userId) },
     acceptance: {
-      acceptInvitation: jest.fn(async () => {
-        if (!pending) return { success: false, error: 'already accepted' };
-        pending = false;
-        return { success: true };
-      }),
+      acceptInvitation: jest.fn(
+        async (
+          _user: unknown,
+          _dto: unknown,
+          options?: { beforeCommit?: () => Promise<void> },
+        ) => {
+          if (!pending) return { success: false, error: 'already accepted' };
+          pending = false;
+          try {
+            await options?.beforeCommit?.();
+          } catch {
+            pending = true;
+            return { success: false, error: 'rolled back' };
+          }
+          return { success: true };
+        },
+      ),
     },
     admin: { setPassword: jest.fn(async () => undefined) },
     ...overrides,
@@ -49,12 +65,13 @@ async function failureOf(promise: Promise<unknown>): Promise<Error | null> {
 }
 
 describe('BffSetupLifecycle (invitation setup, BP-IDENTITY-RECOVERY-001)', () => {
-  it('claims the invitation first, then sets the password, then revokes sessions', async () => {
+  it('claims the invitation, sets the password inside that claim, then revokes sessions', async () => {
     const { deps, store, lifecycle } = fakeDeps();
     await expect(lifecycle.complete(token, password)).resolves.toBeUndefined();
     expect(deps.acceptance.acceptInvitation).toHaveBeenCalledWith(
       { sub: userId, email },
       { invitationToken: token },
+      { beforeCommit: expect.any(Function) },
     );
     const accepted =
       deps.acceptance.acceptInvitation.mock.invocationCallOrder[0];
@@ -146,5 +163,33 @@ describe('BffSetupLifecycle (invitation setup, BP-IDENTITY-RECOVERY-001)', () =>
     const error = await failureOf(lifecycle.complete(token, password));
     expect(error).toBe(outage);
     expect(store.revokeAll).not.toHaveBeenCalled();
+  });
+
+  it('a provider failure leaves the invitation claimable: the same link completes on retry', async () => {
+    const outage = new ServiceUnavailableException(
+      'Identity provider is unavailable',
+    );
+    const { deps, store, lifecycle } = fakeDeps();
+    deps.admin.setPassword.mockRejectedValueOnce(outage);
+    const first = await failureOf(lifecycle.complete(token, password));
+    expect(first).toBe(outage);
+    expect(store.revokeAll).not.toHaveBeenCalled();
+
+    await expect(lifecycle.complete(token, password)).resolves.toBeUndefined();
+    expect(deps.admin.setPassword).toHaveBeenCalledTimes(2);
+    expect(deps.admin.setPassword).toHaveBeenLastCalledWith(userId, password);
+    expect(store.revokeAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('a session-revocation failure also leaves the link claimable for retry', async () => {
+    const { deps, store, lifecycle } = fakeDeps();
+    store.revokeAll.mockRejectedValueOnce(
+      new ServiceUnavailableException('store unavailable'),
+    );
+    await expect(lifecycle.complete(token, password)).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+    await expect(lifecycle.complete(token, password)).resolves.toBeUndefined();
+    expect(deps.acceptance.acceptInvitation).toHaveBeenCalledTimes(2);
   });
 });

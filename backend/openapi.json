@@ -5667,6 +5667,60 @@
         ]
       }
     },
+    "/api/v1/staff/{id}/employment-redundancy-proposals": {
+      "post": {
+        "operationId": "EmploymentRedundancyController_propose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordRedundancyProposalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or unknown record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Intent id reuse conflict"
+          },
+          "422": {
+            "description": "No redundancy selection policy is configured for this school and jurisdiction"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a redundancy proposal only with a published selection policy and all gates attached; never a decision, role label, cost or score",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
     "/api/v1/search": {
       "get": {
         "operationId": "SearchController_globalSearch",
@@ -88880,7 +88934,8 @@
               "resignation",
               "contract_end",
               "retirement",
-              "death_closure"
+              "death_closure",
+              "redundancy_selection"
             ]
           },
           "effective_from": {
@@ -89139,6 +89194,54 @@
           "item_kind",
           "evidence_version_ref",
           "provenance_ref"
+        ]
+      },
+      "RecordRedundancyProposalDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same proposal"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "description": "Jurisdiction of the selection policy, e.g. ZA or NG-LA",
+            "example": "ZA"
+          },
+          "consultation_ref": {
+            "type": "string",
+            "description": "Reference to the lawful consultation record",
+            "maxLength": 200
+          },
+          "evidence_version_ref": {
+            "type": "string",
+            "description": "Reference to the evidence version relied on",
+            "maxLength": 200
+          },
+          "employee_response_ref": {
+            "type": "string",
+            "description": "Reference to the employee's response",
+            "maxLength": 200
+          },
+          "reasons_ref": {
+            "type": "string",
+            "description": "Reference to the written reasons",
+            "maxLength": 200
+          },
+          "appeal_window_ref": {
+            "type": "string",
+            "description": "Reference to the appeal window",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "intent_id",
+          "jurisdiction",
+          "consultation_ref",
+          "evidence_version_ref",
+          "employee_response_ref",
+          "reasons_ref",
+          "appeal_window_ref"
         ]
       },
       "BulkNotificationItemDto": {

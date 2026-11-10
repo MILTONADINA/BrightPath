@@ -16,8 +16,16 @@ export const EMPLOYMENT_TRANSITION_TYPES = [
 export type EmploymentTransitionType =
   (typeof EMPLOYMENT_TRANSITION_TYPES)[number];
 
-export const EMPLOYMENT_POLICY_KINDS = EMPLOYMENT_TRANSITION_TYPES;
-export type EmploymentPolicyKind = EmploymentTransitionType;
+/**
+ * Policy kinds a school may publish (FR-022). `redundancy_selection` is the lawful
+ * selection and consultation policy; it is not a transition type and never ends
+ * employment by itself (FR-012).
+ */
+export const EMPLOYMENT_POLICY_KINDS = [
+  ...EMPLOYMENT_TRANSITION_TYPES,
+  'redundancy_selection',
+] as const;
+export type EmploymentPolicyKind = (typeof EMPLOYMENT_POLICY_KINDS)[number];
 
 /** Each transition needs the policy of its own kind (FR-022). */
 export function policyKindFor(

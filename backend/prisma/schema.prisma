@@ -8527,6 +8527,27 @@ model employment_evidence_items {
   @@schema("public")
 }
 
+/// Redundancy selection proposal, gated by a configured policy and recorded without any
+/// employment, payroll or custody effect (feature-16 FR-012).
+model employment_redundancy_proposals {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  staff_id              String   @db.Uuid
+  intent_id             String   @db.Uuid
+  policy_version_id     String   @db.Uuid
+  consultation_ref      String   @db.VarChar(200)
+  evidence_version_ref  String   @db.VarChar(200)
+  employee_response_ref String   @db.VarChar(200)
+  reasons_ref           String   @db.VarChar(200)
+  appeal_window_ref     String   @db.VarChar(200)
+  proposed_by           String   @db.Uuid
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
 model employment_findings {
   id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id             String   @db.Uuid

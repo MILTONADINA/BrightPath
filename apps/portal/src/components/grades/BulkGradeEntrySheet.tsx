@@ -39,6 +39,8 @@ interface GradeEntry {
   grade?: string;
   remarks?: string;
   changed: boolean;
+  /** The saved grade's updated_at as last read; sent as base_version (BP-GRADE-DRAFT-001). */
+  baseVersion?: string;
 }
 
 export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
@@ -75,6 +77,7 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
           score: existingGrade?.score ? Number(existingGrade.score) : null,
           grade: existingGrade?.grade || undefined,
           remarks: existingGrade?.remarks || undefined,
+          baseVersion: existingGrade?.updated_at ?? undefined,
           changed: false,
         };
       })
@@ -146,6 +149,7 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
         max_marks: maxMarks,
         letter_grade: entry.grade,
         remarks: entry.remarks,
+        ...(entry.baseVersion ? { base_version: entry.baseVersion } : {}),
       }));
 
     if (changedEntries.length === 0) return;

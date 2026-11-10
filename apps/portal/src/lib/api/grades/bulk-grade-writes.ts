@@ -14,6 +14,8 @@ export interface BulkGradeUpdate {
   letter_grade?: string;
   points?: number;
   remarks?: string;
+  /** Required when the grade already exists (CTO answer 1); absent on a first save. */
+  base_version?: string;
 }
 
 async function postBulkGradeChunks<T extends EnterGradeInput>(

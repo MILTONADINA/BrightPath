@@ -8,7 +8,11 @@ import {
 const IDEMPOTENCY_UUID = '6f1c2a7e-9b1d-4c6e-8a2f-3d4e5f607182';
 
 describe('CreateGradeRevisionDto action validation', () => {
-  const base = { client_key: IDEMPOTENCY_UUID, reason: 'transcription error' };
+  const base = {
+    client_key: IDEMPOTENCY_UUID,
+    reason: 'transcription error',
+    base_version: '2026-11-09T10:00:00.000Z',
+  };
 
   it('accepts CORRECT and WITHDRAW', async () => {
     for (const action of ['CORRECT', 'WITHDRAW']) {

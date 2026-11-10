@@ -626,10 +626,12 @@ describe('GradesService', () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         max_marks: 100,
       });
-      mockPrismaService.grades.findFirst.mockResolvedValue({
-        id: 'tomb-1',
-        withdrawn_at: null,
-      });
+      mockPrismaService.grades.findFirst.mockImplementation(
+        async ({ where }: { where: { deleted_at: unknown } }) =>
+          where.deleted_at === null
+            ? null
+            : { id: 'tomb-1', withdrawn_at: null, deleted_at: new Date() },
+      );
       mockPrismaService.grades.update.mockResolvedValue({
         id: 'tomb-1',
         ...createDto,
@@ -803,8 +805,11 @@ describe('GradesService', () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         max_marks: 100,
       });
-      // A tombstone already holds (student, subject, assessment, term).
-      mockPrismaService.grades.findFirst.mockResolvedValue({ id: 'tomb-1' });
+      // A tombstone holds the slot (live lookup returns nothing, tombstone lookup finds it).
+      mockPrismaService.grades.findFirst.mockImplementation(
+        async ({ where }: { where: { deleted_at: unknown } }) =>
+          where.deleted_at === null ? null : { id: 'tomb-1', deleted_at: new Date() },
+      );
       mockPrismaService.grades.update.mockResolvedValue({
         id: 'tomb-1',
         deleted_at: null,
@@ -1954,6 +1959,8 @@ describe('GradesService', () => {
   });
 
   describe('upsert', () => {
+    // The row version the editor read (CTO answer 1: a re-save names it).
+    const BASE_VERSION = new Date('2026-11-09T10:00:00.000Z');
     const dto = {
       tenant_id: 'tenant-1',
       student_id: 's1',
@@ -1972,7 +1979,9 @@ describe('GradesService', () => {
       const mockTx = {
         $queryRaw: jest.fn().mockImplementation(liveAssessmentLock()),
         grades: {
-          findFirst: jest.fn().mockResolvedValue({ id: 'existing-1' }),
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 'existing-1', updated_at: BASE_VERSION }),
           update: jest
             .fn()
             .mockResolvedValue({ id: 'existing-1', marks_obtained: 85 }),
@@ -1983,7 +1992,12 @@ describe('GradesService', () => {
         .fn()
         .mockImplementation(async (fn) => fn(mockTx));
 
-      const result = await service.upsert(dto, 'user-1');
+      const result = await service.upsert(
+        { ...dto, base_version: BASE_VERSION.toISOString() } as Parameters<
+          typeof service.upsert
+        >[0],
+        'user-1',
+      );
 
       expect(mockTx.grades.update).toHaveBeenCalled();
       expect(mockTx.grades.create).not.toHaveBeenCalled();
@@ -2195,7 +2209,9 @@ describe('GradesService', () => {
       const mockTx = {
         $queryRaw: jest.fn().mockImplementation(liveAssessmentLock()),
         grades: {
-          findFirst: jest.fn().mockResolvedValue({ id: 'existing-1' }),
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 'existing-1', updated_at: BASE_VERSION }),
           update: jest.fn().mockResolvedValue({ id: 'existing-1' }),
           create: jest.fn(),
         },
@@ -2205,7 +2221,12 @@ describe('GradesService', () => {
         .mockImplementation(async (fn: any) => fn(mockTx));
 
       await service.upsert(
-        { ...dto, marks_obtained: 50, max_marks: 9999 } as any,
+        {
+          ...dto,
+          marks_obtained: 50,
+          max_marks: 9999,
+          base_version: BASE_VERSION.toISOString(),
+        } as Parameters<typeof service.upsert>[0],
         'user-1',
       );
 

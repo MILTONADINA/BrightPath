@@ -14,7 +14,7 @@ part 'create_grade_revision_dto.g.dart';
 /// Properties:
 /// * [action] - CORRECT appends a reasoned new value; WITHDRAW removes the published grade from the current view
 /// * [clientKey] - Client idempotency key. A retry with the same key returns the same revision.
-/// * [baseVersion] - The grade updated_at the requester last read. When sent, a changed grade is refused with 409 GRADE.STALE_BASE_VERSION and no revision is recorded; when omitted, no version check is made.
+/// * [baseVersion] - The grade updated_at the requester last read. Required (CTO answer 1, FR-006). A changed grade is refused with 409 GRADE.STALE_BASE_VERSION and no revision is recorded.
 /// * [reason] - Mandatory reason for the correction or withdrawal
 /// * [marksObtained] - Corrected marks (CORRECT only)
 /// * [letterGrade] - Corrected letter grade (CORRECT only)
@@ -31,9 +31,9 @@ abstract class CreateGradeRevisionDto
   @BuiltValueField(wireName: r'client_key')
   String get clientKey;
 
-  /// The grade updated_at the requester last read. When sent, a changed grade is refused with 409 GRADE.STALE_BASE_VERSION and no revision is recorded; when omitted, no version check is made.
+  /// The grade updated_at the requester last read. Required (CTO answer 1, FR-006). A changed grade is refused with 409 GRADE.STALE_BASE_VERSION and no revision is recorded.
   @BuiltValueField(wireName: r'base_version')
-  DateTime? get baseVersion;
+  DateTime get baseVersion;
 
   /// Mandatory reason for the correction or withdrawal
   @BuiltValueField(wireName: r'reason')
@@ -91,13 +91,11 @@ class _$CreateGradeRevisionDtoSerializer
       object.clientKey,
       specifiedType: const FullType(String),
     );
-    if (object.baseVersion != null) {
-      yield r'base_version';
-      yield serializers.serialize(
-        object.baseVersion,
-        specifiedType: const FullType(DateTime),
-      );
-    }
+    yield r'base_version';
+    yield serializers.serialize(
+      object.baseVersion,
+      specifiedType: const FullType(DateTime),
+    );
     yield r'reason';
     yield serializers.serialize(
       object.reason,

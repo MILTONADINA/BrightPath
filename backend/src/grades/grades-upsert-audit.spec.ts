@@ -174,6 +174,7 @@ const auditSpy = () => {
   return { log, audit };
 };
 
+const BASE_VERSION = '2026-11-09T10:00:00.000Z';
 const dto = (over: Row = {}): CreateGradeDto =>
   ({
     tenant_id: T1,
@@ -188,6 +189,7 @@ const dto = (over: Row = {}): CreateGradeDto =>
   }) as CreateGradeDto;
 
 const grade = (over: Row = {}): Row => ({
+  updated_at: new Date(BASE_VERSION),
   id: 'g1',
   tenant_id: T1,
   student_id: 's1',
@@ -216,7 +218,7 @@ describe('grade-audit.helper.ts:66 upsert of an existing grade is audited as CRE
     const { prisma } = makeDb({ grades: [row] });
     const { log, audit } = auditSpy();
     await new GradesUpsertService(prisma, audit).upsert(
-      dto({ marks_obtained: 95 }),
+      dto({ marks_obtained: 95, base_version: BASE_VERSION }),
       'u1',
     );
     expect(log).toHaveBeenCalledWith(
@@ -242,7 +244,7 @@ describe('grades-upsert.service.ts bulkUpsert audits each row by what its write 
     const { prisma } = makeDb({ grades: [row] });
     const { log, audit } = auditSpy();
     await new GradesUpsertService(prisma, audit).bulkUpsert(
-      [dto({ marks_obtained: 95 })],
+      [dto({ marks_obtained: 95, base_version: BASE_VERSION })],
       'u1',
     );
     expect(log).toHaveBeenCalledWith(
@@ -265,7 +267,7 @@ describe('grades-upsert.service.ts bulkUpsert audits each row by what its write 
     const { log, audit } = auditSpy();
     await new GradesUpsertService(prisma, audit).bulkUpsert(
       [
-        dto({ student_id: 's1', marks_obtained: 95 }),
+        dto({ student_id: 's1', marks_obtained: 95, base_version: BASE_VERSION }),
         dto({ student_id: 's2', marks_obtained: 70 }),
       ],
       'u1',

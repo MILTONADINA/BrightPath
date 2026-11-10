@@ -9,6 +9,8 @@ export interface GradeData {
   score: number | null;
   grade: string;
   remarks: string;
+  /** The saved grade's updated_at as last read; sent as base_version (BP-GRADE-DRAFT-001). */
+  baseVersion?: string;
 }
 
 /**
@@ -32,6 +34,7 @@ export interface ExistingGradeRow {
   marks_obtained?: number | string | null;
   letter_grade?: string | null;
   remarks?: string | null;
+  updated_at?: string | null;
 }
 
 /** The blank cell used for a student with no saved grade. */
@@ -50,6 +53,7 @@ export function toGradeData(row: ExistingGradeRow | undefined | null): GradeData
     score: parsed === null || Number.isNaN(parsed) ? null : parsed,
     grade: row.letter_grade || "",
     remarks: row.remarks || "",
+    ...(row.updated_at ? { baseVersion: row.updated_at } : {}),
   };
 }
 
@@ -108,6 +112,8 @@ export interface GradeUpsertRow {
   max_marks: number;
   letter_grade?: string;
   remarks?: string;
+  /** Required when the grade already exists (CTO answer 1); absent on a first draft. */
+  base_version?: string;
 }
 
 export function buildGradesToSave(
@@ -146,6 +152,7 @@ export function buildGradesToSave(
       };
       if (gradeData.grade) row.letter_grade = gradeData.grade;
       if (gradeData.remarks) row.remarks = gradeData.remarks;
+      if (gradeData.baseVersion) row.base_version = gradeData.baseVersion;
       return row;
     });
 }

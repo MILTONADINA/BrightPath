@@ -137,6 +137,7 @@ const settle = (
     (err: unknown) => ({ err }),
   );
 
+const BASE_VERSION = '2026-11-09T10:00:00.000Z';
 const dto = (over: Row = {}): CreateGradeDto =>
   ({
     tenant_id: T1,
@@ -151,6 +152,7 @@ const dto = (over: Row = {}): CreateGradeDto =>
   }) as CreateGradeDto;
 
 const grade = (over: Row = {}): Row => ({
+  updated_at: new Date(BASE_VERSION),
   id: 'g1',
   tenant_id: T1,
   student_id: 's1',
@@ -192,7 +194,7 @@ describe('bulkUpsert writes only within the caller tenant (INV-TENANCY-001)', ()
     const { prisma, grades } = makeDb({ grades: [own] });
     const { audit } = auditSpy();
     await new GradesUpsertService(prisma, audit).bulkUpsert(
-      [dto({ marks_obtained: 95 })],
+      [dto({ marks_obtained: 95, base_version: BASE_VERSION })],
       'u1',
     );
     expect(own.marks_obtained).toBe(95);
@@ -211,7 +213,7 @@ describe('bulkUpsert recomputes derived fields on every write (INV-DATA-008)', (
     const { prisma } = makeDb({ grades: [row] });
     const { audit } = auditSpy();
     await new GradesUpsertService(prisma, audit).bulkUpsert(
-      [dto({ marks_obtained: 95 })],
+      [dto({ marks_obtained: 95, base_version: BASE_VERSION })],
       'u1',
     );
     expect(row.marks_obtained).toBe(95);
@@ -242,7 +244,7 @@ describe('bulkUpsert recomputes derived fields on every write (INV-DATA-008)', (
     });
     const { audit } = auditSpy();
     await new GradesUpsertService(prisma, audit).bulkUpsert(
-      [dto({ marks_obtained: 95 })],
+      [dto({ marks_obtained: 95, base_version: BASE_VERSION })],
       'u1',
     );
     expect(row.letter_grade).toBe('A');

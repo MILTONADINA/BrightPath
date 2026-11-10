@@ -140,12 +140,15 @@ describe('BP-GRADE-DRAFT-001 single-row draft save (US-01.4)', () => {
     expect(tx.grades.create).not.toHaveBeenCalled();
   });
 
-  it('keeps the existing contract when no base version is sent', async () => {
+  it('refuses a save with no base version once the grade exists (CTO answer 1: base required on update)', async () => {
     const tx = fakeTx([liveRow({ updated_at: T })]);
 
-    await upsertOneGrade(tx as never, dto(), 'u1', 100);
-
-    expect(tx.grades.update).toHaveBeenCalledTimes(1);
+    await expect(
+      upsertOneGrade(tx as never, dto(), 'u1', 100),
+    ).rejects.toMatchObject({
+      response: { code: 'GRADE.STALE_BASE_VERSION', current_version: T.toISOString() },
+    });
+    expect(tx.grades.update).not.toHaveBeenCalled();
   });
 });
 
@@ -173,7 +176,7 @@ describe('BP-GRADE-DRAFT-001 bulk draft save (US-01.4, whole-batch refusal)', ()
     });
   });
 
-  it('passes when every versioned row is current and bounds the read to the batch', async () => {
+  it('passes when every row is current and bounds the read to the batch', async () => {
     const tx = fakeTx([liveRow({ updated_at: T })]);
 
     await assertBulkBaseVersionsCurrent(tx as never, [
@@ -182,16 +185,16 @@ describe('BP-GRADE-DRAFT-001 bulk draft save (US-01.4, whole-batch refusal)', ()
     ]);
 
     expect(tx.grades.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ take: 1 }),
+      expect.objectContaining({ take: 2 }),
     );
   });
 
-  it('does not read anything when no row sends a base version', async () => {
+  it('reads every batch row when no row sends a base version (a first draft is checked too)', async () => {
     const tx = fakeTx([]);
 
     await assertBulkBaseVersionsCurrent(tx as never, [dto()]);
 
-    expect(tx.grades.findMany).not.toHaveBeenCalled();
+    expect(tx.grades.findMany).toHaveBeenCalledTimes(1);
   });
 });
 

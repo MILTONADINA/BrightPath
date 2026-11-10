@@ -20,17 +20,26 @@ export function isUpsertBaseStale(
   dto: Pick<CreateGradeDto, 'base_version'>,
   row: BaseVersionRow | null,
 ): boolean {
-  if (dto.base_version === undefined) return false;
+  if (dto.base_version === undefined) {
+    // First draft (CTO answer 1): stale only when a live grade holds the slot.
+    return row !== null && !row.deleted_at;
+  }
   if (!row || row.deleted_at) return true;
   return row.updated_at.getTime() !== new Date(dto.base_version).getTime();
 }
 
-export function staleBaseVersionError(staleRows: number): ConflictException {
+export function staleBaseVersionError(
+  staleRows: number,
+  currentVersion?: Date | null,
+): ConflictException {
   return new ConflictException({
     code: 'GRADE.STALE_BASE_VERSION',
     message:
-      'A grade in this save changed after it was opened. Nothing was saved; reload to see the current values.',
+      'A grade in this save changed after it was opened, or already exists. Nothing was saved; reload to see the current values.',
     stale_rows: staleRows,
+    ...(currentVersion !== undefined
+      ? { current_version: currentVersion ? currentVersion.toISOString() : null }
+      : {}),
   });
 }
 
@@ -39,7 +48,9 @@ export function assertUpsertBaseCurrent(
   dto: Pick<CreateGradeDto, 'base_version'>,
   row: BaseVersionRow | null,
 ): void {
-  if (isUpsertBaseStale(dto, row)) throw staleBaseVersionError(1);
+  if (isUpsertBaseStale(dto, row)) {
+    throw staleBaseVersionError(1, row ? row.updated_at : null);
+  }
 }
 
 /**
@@ -51,11 +62,10 @@ export async function assertBulkBaseVersionsCurrent(
   tx: Prisma.TransactionClient,
   dtos: CreateGradeDto[],
 ): Promise<void> {
-  const sent = dtos.filter((dto) => dto.base_version !== undefined);
-  if (sent.length === 0) return;
+  if (dtos.length === 0) return;
   const rows = await tx.grades.findMany({
     where: {
-      OR: sent.map((dto) => ({
+      OR: dtos.map((dto) => ({
         tenant_id: dto.tenant_id,
         student_id: dto.student_id,
         subject_id: dto.subject_id,
@@ -72,12 +82,12 @@ export async function assertBulkBaseVersionsCurrent(
       updated_at: true,
       deleted_at: true,
     },
-    take: sent.length,
+    take: dtos.length,
   });
   const byKey = new Map(
     rows.map((row) => [rowKey(row), row] as const),
   );
-  const stale = sent.filter((dto) =>
+  const stale = dtos.filter((dto) =>
     isUpsertBaseStale(dto, byKey.get(rowKey(dto)) ?? null),
   ).length;
   if (stale > 0) throw staleBaseVersionError(stale);

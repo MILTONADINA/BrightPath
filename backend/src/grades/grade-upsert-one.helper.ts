@@ -53,9 +53,10 @@ export async function upsertOneGrade(
       tenant_id: dto.tenant_id,
     },
   });
-  // Draft compare-and-set: a save that names the version it read is refused
-  // when that row changed or vanished (BP-GRADE-DRAFT-001, FR-004).
-  assertUpsertBaseCurrent(dto, existing);
+  // Lock states first: a withdrawn or verified grade keeps its GRADE_LOCKED answer
+  // whatever base the caller sent. Then the draft compare-and-set: a save that
+  // names the version it read is refused when that row changed or vanished, and a
+  // save with no base is refused when a live row already holds the slot.
   if (existing) {
     // A withdrawn grade returns only through an approved revision (the DB
     // trigger grades_withdrawal_lock enforces the same rule on every write path).
@@ -73,6 +74,9 @@ export async function upsertOneGrade(
         { gradeId: existing.id },
       );
     }
+  }
+  assertUpsertBaseCurrent(dto, existing);
+  if (existing) {
     // Derived grading is recomputed from the new marks (INV-DATA-007). A restored
     // tombstone is a new, unverified record, so its verifier stamp is cleared.
     const grade = await tx.grades.update({

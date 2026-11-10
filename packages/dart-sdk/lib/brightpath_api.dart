@@ -1066,6 +1066,7 @@ export 'package:brightpath_api/src/model/students_profile_controller_get_counsel
 export 'package:brightpath_api/src/model/students_records_controller_get_achievements200_response.dart';
 export 'package:brightpath_api/src/model/students_records_controller_get_certificates200_response.dart';
 export 'package:brightpath_api/src/model/students_transcript_controller_get_history200_response.dart';
+export 'package:brightpath_api/src/model/submit_assessment_grades_dto.dart';
 export 'package:brightpath_api/src/model/submit_assignment_dto.dart';
 export 'package:brightpath_api/src/model/submit_practice_test_result_dto.dart';
 export 'package:brightpath_api/src/model/subscribe_to_plan_dto.dart';

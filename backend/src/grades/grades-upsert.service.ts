@@ -13,7 +13,10 @@ import type { GradeWriteAction } from './grade-audit.helper';
 import { bulkWriteActions } from './grade-upsert-action.helper';
 import { assertAssessmentsAcceptGradeWrites } from './grades-assessment-write-lock.helper';
 import { upsertOneGrade } from './grade-upsert-one.helper';
-import { assertBulkBaseVersionsCurrent } from './grades-upsert-base-version.helper';
+import {
+  assertBulkBaseVersionsCurrent,
+  staleBaseVersionError,
+} from './grades-upsert-base-version.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -53,6 +56,20 @@ export class GradesUpsertService {
           ...data,
           max_marks: lockedMax.get(data.assessment_id) ?? data.max_marks,
         };
+        const live = await tx.grades.findFirst({
+          where: {
+            student_id: data.student_id,
+            subject_id: data.subject_id,
+            assessment_id: data.assessment_id,
+            term_id: data.term_id,
+            tenant_id: data.tenant_id,
+            deleted_at: null,
+          },
+          select: { updated_at: true },
+        });
+        // First draft (CTO answer 1): a live grade already holds the slot, so this
+        // create is a conflict and never overwrites the existing grade.
+        if (live) throw staleBaseVersionError(1, live.updated_at);
         const tombstone = await tx.grades.findFirst({
           where: {
             student_id: data.student_id,

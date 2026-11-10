@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -9,6 +13,7 @@ import { auditLibraryMutation } from './library-audit.helper';
 type BorrowingRow = {
   id: string;
   book_id: string;
+  copy_id?: string | null;
   returned_date: Date | string | null;
   fine_amount?: unknown;
 };
@@ -56,13 +61,25 @@ export async function returnLibraryBook(
       return replayFirstReturn(tx, borrowing, tenantId);
     }
 
-    await tx.$executeRaw`
+    if (borrowing.copy_id) {
+      // US-23.5: a copy-bound return appends the returned custody event; it
+      // releases no legacy counter unit (the loan wrote none).
+      await appendCopyReturnCustody(
+        tx,
+        borrowing.copy_id,
+        tenantId,
+        borrowing.library_books.organization_id,
+        actorUserId,
+      );
+    } else {
+      await tx.$executeRaw`
       UPDATE library_books
       SET available_copies = LEAST(available_copies + 1, total_copies),
           updated_at = now()
       WHERE id = ${borrowing.book_id}::uuid
         AND tenant_id = ${tenantId}::uuid
         AND organization_id = ${borrowing.library_books.organization_id}::uuid`;
+    }
 
     await tx.library_return_facts.create({
       data: {
@@ -83,6 +100,47 @@ export async function returnLibraryBook(
       changes: { operation: 'return', conditionDisputed },
     });
     return toReturnResult(borrowing, returnedDate, conditionDisputed);
+  });
+}
+
+/**
+ * Claims the copy's next custody version by compare-and-set and appends its
+ * `returned` event in the caller's transaction, so the return and its custody
+ * version commit together. A copy changed by a concurrent transition loses 409.
+ */
+async function appendCopyReturnCustody(
+  tx: Prisma.TransactionClient,
+  copyId: string,
+  tenantId: string,
+  organizationId: string,
+  actorUserId: string,
+) {
+  const copy = await tx.library_copies.findFirst({
+    where: { id: copyId, tenant_id: tenantId, organization_id: organizationId },
+  });
+  if (!copy) throw new NotFoundException('Copy not found');
+  const nextVersion = copy.custody_version + 1;
+  const claimed = await tx.library_copies.updateMany({
+    where: {
+      id: copyId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      custody_version: copy.custody_version,
+    },
+    data: { custody_version: nextVersion, updated_at: new Date() },
+  });
+  if (claimed.count !== 1) {
+    throw new ConflictException('Copy custody changed; reload and retry');
+  }
+  await tx.library_copy_custody.create({
+    data: {
+      tenant_id: tenantId,
+      copy_id: copyId,
+      version: nextVersion,
+      event: 'returned',
+      condition: copy.condition,
+      recorded_by: actorUserId,
+    },
   });
 }
 

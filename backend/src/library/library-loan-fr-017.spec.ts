@@ -235,8 +235,9 @@ describe('FR-017 a loan binds one copy at its custody version (BP-LIBRARY-LOAN-A
     expect(db.rows.custody).toEqual([
       expect.objectContaining({ version: 2, event: 'loaned' }),
     ]);
+    // US-23.5: a copy-bound loan writes no legacy availability counter.
     expect(db.rows.books[0]).toEqual(
-      expect.objectContaining({ available_copies: 1 }),
+      expect.objectContaining({ available_copies: 2 }),
     );
     expect(db.rows.audits).toEqual([
       expect.objectContaining({

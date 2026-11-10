@@ -6,10 +6,7 @@ import {
   assertBorrowerInBookOrganization,
   resolveLibraryActorScope,
 } from './library-organization-scope.helper';
-import {
-  allocateLibraryBookCopy,
-  lockLiveLibraryBorrower,
-} from './library.helpers';
+import { lockLiveLibraryBorrower } from './library.helpers';
 import { createAuditedLibraryLoan } from './library-audit.helper';
 import { libraryIntentDigest, runLibraryIntent } from './library-intent.helper';
 
@@ -23,8 +20,9 @@ import { libraryIntentDigest, runLibraryIntent } from './library-intent.helper';
  *  - the loan row, its custody event and its audit row commit with the claim.
  *    A partial unique index allows at most one open loan per copy, so a race that
  *    slips past the version check still ends as 409, never a second loan.
- * The title's availability counter is decremented through the same allocation
- * the prototype loan uses, so the legacy counter stays consistent until step 5.
+ * A copy-bound loan writes no legacy availability counter (US-23.5): the copy's
+ * custody version is the availability state, and its return appends a returned
+ * custody event instead of releasing a counter unit.
  */
 export async function commitLibraryCopyLoan(
   prisma: PrismaService,
@@ -121,13 +119,6 @@ export async function commitLibraryCopyLoan(
               'Copy custody changed; reload and retry',
             );
           }
-          await allocateLibraryBookCopy(
-            tx,
-            book.id,
-            borrowerId,
-            tenantId,
-            copy.organization_id,
-          );
           const loan = await createAuditedLibraryLoan(
             tx,
             {

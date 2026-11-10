@@ -117,6 +117,7 @@ export class AuditController {
     return this.auditSearch.search(
       {
         tenantId: req.user?.tenant_id ?? null,
+        actorId: req.user?.sub ?? null,
         operator,
         organizationIds: req.organizationScope?.organizationIds ?? [],
       },

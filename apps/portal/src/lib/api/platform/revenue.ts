@@ -183,6 +183,8 @@ export interface PlatformAuditLogEntry {
   metadata: Record<string, unknown> | null;
   ip_address: string | null;
   user_agent: string | null;
+  /** FR-002: operator-search payload is redacted server-side; fields are null. */
+  payload_redacted?: boolean;
   created_at: string;
 }
 

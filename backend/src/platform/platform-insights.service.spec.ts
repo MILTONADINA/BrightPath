@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PlatformStatsService } from './platform-stats.service';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
 import { BillingCurrencyRatesService } from '../billing/billing-currency-rates.service';
+import { CONTROL_PLANE_AUDIT_RESOURCE_TYPES } from '../audit/audit-search.constants';
 
 describe('PlatformInsightsService', () => {
   let service: PlatformInsightsService;
@@ -177,12 +178,13 @@ describe('PlatformInsightsService', () => {
 
       const where = prisma.audit_logs.findMany.mock.calls[0][0].where;
       expect(where.action).toBe('UPDATE');
-      expect(where.resource_type).toBe('Tenant');
+      expect(where.resource_type).toEqual({ in: ['Tenant'] });
       expect(where.tenant_id).toBe('t1');
       expect(where.user_id).toBe('u1');
       expect(where.created_at.gte).toBeInstanceOf(Date);
       expect(where.created_at.lte).toBeInstanceOf(Date);
       expect(where.OR).toHaveLength(2);
+      // FR-002: payload fields are redacted; the operator never sees them.
       expect(result.data[0]).toEqual({
         id: 'a1',
         tenant_id: 't1',
@@ -190,13 +192,46 @@ describe('PlatformInsightsService', () => {
         action: 'UPDATE',
         entity_type: 'Tenant',
         entity_id: 'r1',
-        old_values: { name: 'A' },
-        new_values: { name: 'B' },
-        metadata: { old: { name: 'A' }, new: { name: 'B' } },
-        ip_address: '1.2.3.4',
-        user_agent: 'jest',
+        old_values: null,
+        new_values: null,
+        metadata: null,
+        ip_address: null,
+        user_agent: null,
+        payload_redacted: true,
         created_at: '2026-01-01T00:00:00.000Z',
       });
+    });
+
+    it('FR-002: restricts the operator search to CONTROL_PLANE_AUDIT_RESOURCE_TYPES and selects no payload column', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([]);
+
+      await service.searchAuditLogs({});
+
+      const call = prisma.audit_logs.findMany.mock.calls[0][0];
+      expect(call.where).toEqual({
+        resource_type: { in: [...CONTROL_PLANE_AUDIT_RESOURCE_TYPES] },
+      });
+      expect(call.select).toEqual({
+        id: true,
+        tenant_id: true,
+        user_id: true,
+        action: true,
+        resource_type: true,
+        resource_id: true,
+        created_at: true,
+      });
+      expect(call.select).not.toHaveProperty('changes');
+      expect(call.select).not.toHaveProperty('ip_address');
+      expect(call.select).not.toHaveProperty('user_agent');
+    });
+
+    it('FR-002: an entity_type of school content matches nothing (empty IN list)', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([]);
+
+      await service.searchAuditLogs({ entity_type: 'Assessment' });
+
+      const where = prisma.audit_logs.findMany.mock.calls[0][0].where;
+      expect(where.resource_type).toEqual({ in: [] });
     });
 
     it('returns empty where clause and null-safe mapping with no filters', async () => {
@@ -214,7 +249,9 @@ describe('PlatformInsightsService', () => {
       const result = await service.searchAuditLogs({});
 
       const where = prisma.audit_logs.findMany.mock.calls[0][0].where;
-      expect(where).toEqual({});
+      expect(where).toEqual({
+        resource_type: { in: [...CONTROL_PLANE_AUDIT_RESOURCE_TYPES] },
+      });
       expect(result.data[0].tenant_id).toBeNull();
       expect(result.data[0].old_values).toBeNull();
       expect(result.data[0].new_values).toBeNull();

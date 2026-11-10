@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlatformStatsService } from './platform-stats.service';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
@@ -65,7 +64,11 @@ export class PlatformInsightsService {
     });
   }
 
-  /** GET /platform/audit-logs/search — filtered query over the audit_logs table. */
+  /**
+   * GET /platform/audit-logs/search: control-plane facts only (FR-002,
+   * BP-AUDIT-SEARCH-001). Payload fields are redacted: old/new values,
+   * metadata, IP and user agent are always null and payload_redacted is true.
+   */
   async searchAuditLogs(filters: SearchAuditLogsDto) {
     const page = await searchAuditLogPage(this.prisma, filters);
     return { ...page, data: page.data.map((row) => this.mapAuditRow(row)) };
@@ -78,12 +81,8 @@ export class PlatformInsightsService {
     action: string;
     resource_type: string;
     resource_id: string | null;
-    changes: Prisma.JsonValue;
-    ip_address: string | null;
-    user_agent: string | null;
     created_at: Date;
   }) {
-    const changes = (r.changes ?? null) as Record<string, unknown> | null;
     return {
       id: r.id,
       tenant_id: r.tenant_id,
@@ -91,11 +90,12 @@ export class PlatformInsightsService {
       action: r.action,
       entity_type: r.resource_type ?? null,
       entity_id: r.resource_id,
-      old_values: (changes?.old as Record<string, unknown>) ?? null,
-      new_values: (changes?.new as Record<string, unknown>) ?? null,
-      metadata: changes,
-      ip_address: r.ip_address,
-      user_agent: r.user_agent,
+      old_values: null,
+      new_values: null,
+      metadata: null,
+      ip_address: null,
+      user_agent: null,
+      payload_redacted: true as const,
       created_at:
         r.created_at instanceof Date
           ? r.created_at.toISOString()

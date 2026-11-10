@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from './audit.service';
 import {
   createdAtCursorArgs,
   decodeCreatedAtCursor,
@@ -18,6 +19,8 @@ import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
 export interface AuditSearchCaller {
   /** Caller's tenant from the JWT. Null for a global platform operator. */
   tenantId: string | null;
+  /** Acting user from the JWT; recorded on a denial fact (FR-013). */
+  actorId?: string | null;
   /** Platform operator (LB-06-F09): control-plane facts only, across tenants. */
   operator: boolean;
   /** Organization ids the caller holds a role in (user_roles.organization_id). */
@@ -118,7 +121,10 @@ export function buildAuditSearchWhere(
 
 @Injectable()
 export class AuditSearchService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   /**
    * Map the caller's organization ids to the school ids audit_logs stores.
@@ -151,7 +157,7 @@ export class AuditSearchService {
   }
 
   async search(caller: AuditSearchCaller, query: AuditSearchQueryDto) {
-    const where = buildAuditSearchWhere(await this.resolveScope(caller), query);
+    const where = await this.authorizedWhere(caller, query);
     const limit = query.limit ?? 50;
     const cursor = decodeCreatedAtCursor(query.after);
 
@@ -166,5 +172,29 @@ export class AuditSearchService {
       this.prisma.audit_logs.count({ where }),
     ]);
     return toCursorPage(rows, limit, total);
+  }
+
+  /**
+   * FR-013 / US-37.5: a scope denial is audited (reason code only, no id or
+   * row) before it is returned.
+   */
+  private async authorizedWhere(
+    caller: AuditSearchCaller,
+    query: AuditSearchQueryDto,
+  ): Promise<Prisma.audit_logsWhereInput> {
+    try {
+      return buildAuditSearchWhere(await this.resolveScope(caller), query);
+    } catch (err) {
+      if (err instanceof ForbiddenException && caller.tenantId) {
+        await this.audit.logAwait({
+          tenantId: caller.tenantId,
+          userId: caller.actorId ?? null,
+          action: 'READ',
+          resourceType: 'audit_search',
+          changes: { denied: true, reason: 'AUDIT_SEARCH_SCOPE_DENIED' },
+        });
+      }
+      throw err;
+    }
   }
 }

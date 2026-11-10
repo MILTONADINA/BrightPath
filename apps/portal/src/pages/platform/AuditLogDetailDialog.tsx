@@ -18,11 +18,13 @@ interface AuditLog {
   entity_id?: string;
   user_id?: string;
   tenant_id?: string;
-  ip_address?: string;
-  user_agent?: string;
-  old_values?: Record<string, unknown>;
-  new_values?: Record<string, unknown>;
-  metadata?: Record<string, unknown>;
+  ip_address?: string | null;
+  user_agent?: string | null;
+  old_values?: Record<string, unknown> | null;
+  new_values?: Record<string, unknown> | null;
+  metadata?: Record<string, unknown> | null;
+  /** FR-002: the operator view is redacted; payload fields are absent. */
+  payload_redacted?: boolean;
 }
 
 interface AuditLogDetailDialogProps {
@@ -30,7 +32,10 @@ interface AuditLogDetailDialogProps {
   onClose: () => void;
 }
 
+const REDACTED_LABEL = "Redacted (operator view)";
+
 export function AuditLogDetailDialog({ selectedLog, onClose }: AuditLogDetailDialogProps) {
+  const redacted = selectedLog?.payload_redacted === true;
   return (
     <Dialog open={!!selectedLog} onOpenChange={() => onClose()}>
       <DialogContent maxWidth="lg" sx={{ '& .MuiDialog-paper': { maxHeight: '80vh', overflowY: 'auto' } }}>
@@ -69,11 +74,11 @@ export function AuditLogDetailDialog({ selectedLog, onClose }: AuditLogDetailDia
               </Box>
               <Box>
                 <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>IP Address</Label>
-                <Box component="p" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{selectedLog.ip_address || "N/A"}</Box>
+                <Box component="p" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{redacted ? REDACTED_LABEL : (selectedLog.ip_address || "N/A")}</Box>
               </Box>
               <Box>
                 <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>User Agent</Label>
-                <Box component="p" sx={{ fontSize: '0.875rem' }}>{selectedLog.user_agent || "N/A"}</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>{redacted ? REDACTED_LABEL : (selectedLog.user_agent || "N/A")}</Box>
               </Box>
             </Box>
             {selectedLog.old_values && Object.keys(selectedLog.old_values).length > 0 && (

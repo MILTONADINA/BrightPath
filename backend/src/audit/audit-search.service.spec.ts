@@ -9,6 +9,7 @@ import {
 import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
 import { CONTROL_PLANE_AUDIT_RESOURCE_TYPES } from './audit-search.constants';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from './audit.service';
 
 const TENANT_A = '11111111-1111-4111-8111-111111111111';
 const TENANT_B = '22222222-2222-4222-8222-222222222222';
@@ -62,11 +63,14 @@ describe('AuditSearchService', () => {
     },
   };
 
+  const mockAudit = { logAwait: jest.fn().mockResolvedValue(undefined) };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuditSearchService,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: AuditService, useValue: mockAudit },
       ],
     }).compile();
     service = module.get(AuditSearchService);
@@ -138,6 +142,60 @@ describe('AuditSearchService', () => {
         ),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockPrisma.audit_logs.findMany).not.toHaveBeenCalled();
+    });
+
+    // FR-013 / US-37.5 (BP-SUPPORT-EXCEPTIONAL-ACCESS-001): the cross-tenant
+    // read is denied AND audited, and the audit fact carries no payload and no
+    // protected identifier. The foreign tenant and school are the probe.
+    it('FR-013 / US-37.5: a cross-tenant read is denied and audited with no payload', async () => {
+      await expect(
+        service.search(
+          schoolAdmin([SCHOOL_A1]),
+          query({ tenant_id: TENANT_B, school_id: SCHOOL_B1 }),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+
+      expect(mockPrisma.audit_logs.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.audit_logs.count).not.toHaveBeenCalled();
+      expect(mockAudit.logAwait).toHaveBeenCalledTimes(1);
+      const fact = mockAudit.logAwait.mock.calls[0][0];
+      expect(fact).toEqual({
+        tenantId: TENANT_A,
+        userId: null,
+        action: 'READ',
+        resourceType: 'audit_search',
+        changes: { denied: true, reason: 'AUDIT_SEARCH_SCOPE_DENIED' },
+      });
+      const serialized = JSON.stringify(fact);
+      expect(serialized).not.toContain(TENANT_B);
+      expect(serialized).not.toContain(SCHOOL_B1);
+    });
+
+    // FR-006 (BP-BLUEPRINT-0081-001): a forged identifier in the query is
+    // denied by NestJS; the response and the denial fact carry no protected
+    // payload or identifier.
+    it('FR-006: a forged school id in the query is denied with no protected identifier in the record', async () => {
+      await expect(
+        service.search(
+          { ...schoolAdmin([SCHOOL_A1]), actorId: 'user-a' },
+          query({ school_id: SCHOOL_B1, entity_id: SCHOOL_B1 }),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+
+      expect(mockPrisma.audit_logs.findMany).not.toHaveBeenCalled();
+      const fact = mockAudit.logAwait.mock.calls[0][0];
+      expect(fact.userId).toBe('user-a');
+      expect(JSON.stringify(fact)).not.toContain(SCHOOL_B1);
+    });
+
+    it('does not audit a denial when there is no tenant context to attribute it to', async () => {
+      await expect(
+        service.search(
+          { tenantId: null, operator: false, organizationIds: [] },
+          query(),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockAudit.logAwait).not.toHaveBeenCalled();
     });
 
     it('ignores a body/query tenant_id: tenant is always the JWT tenant (cross-tenant)', async () => {

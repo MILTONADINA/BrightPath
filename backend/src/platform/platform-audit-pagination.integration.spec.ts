@@ -18,7 +18,9 @@ const rows = Array.from({ length: 201 }, (_, index) => ({
   tenant_id: null,
   user_id: null,
   action: `TAGGED_ACTION_${index + 1}`,
-  resource_type: 'SecurityEvent',
+  // FR-002: a control-plane resource type; school content is outside the
+  // operator search and the mock must not pretend otherwise.
+  resource_type: 'Tenant',
   resource_id: null,
   changes: { tag: `beyond-page-${index + 1}` },
   ip_address: null,
@@ -90,7 +92,9 @@ describe('GET /platform/audit-logs/search pagination contract', () => {
     const collected: Array<{
       id: string;
       action: string;
-      metadata: { tag: string };
+      metadata: unknown;
+      old_values: unknown;
+      payload_redacted: boolean;
     }> = [];
     let after: string | undefined;
     let total = 0;
@@ -111,8 +115,26 @@ describe('GET /platform/audit-logs/search pagination contract', () => {
     expect([
       collected[0].action,
       collected[99].action,
-      collected[200].metadata.tag,
-    ]).toEqual(['TAGGED_ACTION_1', 'TAGGED_ACTION_100', 'beyond-page-201']);
+      collected[200].action,
+    ]).toEqual(['TAGGED_ACTION_1', 'TAGGED_ACTION_100', 'TAGGED_ACTION_201']);
     expect(total).toBe(collected.length);
+  });
+
+  it('FR-002: the operator route returns no payload for any control-plane row', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/platform/audit-logs/search')
+      .query({ limit: 100 })
+      .expect(200);
+
+    expect(response.body.data.length).toBeGreaterThan(0);
+    for (const row of response.body.data) {
+      expect(row.metadata).toBeNull();
+      expect(row.old_values).toBeNull();
+      expect(row.new_values).toBeNull();
+      expect(row.ip_address).toBeNull();
+      expect(row.user_agent).toBeNull();
+      expect(row.payload_redacted).toBe(true);
+    }
+    expect(JSON.stringify(response.body)).not.toContain('beyond-page-');
   });
 });

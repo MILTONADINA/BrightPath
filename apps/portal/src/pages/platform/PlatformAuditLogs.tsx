@@ -229,7 +229,7 @@ export default function PlatformAuditLogs() {
                         <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                           {log.tenant_id ? log.tenant_id.slice(0, 8) + "..." : "N/A"}
                         </TableCell>
-                        <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{log.ip_address || "N/A"}</TableCell>
+                        <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{log.payload_redacted ? "Redacted" : (log.ip_address || "N/A")}</TableCell>
                         <TableCell><Button variant="ghost" size="sm">View</Button></TableCell>
                       </TableRow>
                     ))

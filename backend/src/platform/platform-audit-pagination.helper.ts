@@ -5,12 +5,38 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { CONTROL_PLANE_AUDIT_RESOURCE_TYPES } from '../audit/audit-search.constants';
 import { SearchAuditLogsDto } from './dto/search-audit-logs.dto';
 
+/**
+ * Metadata-only projection. `changes` (payload), ip_address, user_agent and
+ * error_message are never selected on this operator path (FR-002,
+ * BP-AUDIT-SEARCH-001): a search reveals that a control-plane fact happened,
+ * never its content.
+ */
+export const PLATFORM_AUDIT_SELECT = {
+  id: true,
+  tenant_id: true,
+  user_id: true,
+  action: true,
+  resource_type: true,
+  resource_id: true,
+  created_at: true,
+} satisfies Prisma.audit_logsSelect;
+
+/**
+ * FR-002: the operator's audit search is closed to control-plane resource
+ * types. An entity_type outside the allowlist matches nothing (empty IN list).
+ */
 export function buildAuditLogWhere(filters: SearchAuditLogsDto) {
   const where: Prisma.audit_logsWhereInput = {};
+  const allowed: string[] = [...CONTROL_PLANE_AUDIT_RESOURCE_TYPES];
+  where.resource_type = {
+    in: filters.entity_type
+      ? allowed.filter((type) => type === filters.entity_type)
+      : allowed,
+  };
   if (filters.action) where.action = filters.action;
-  if (filters.entity_type) where.resource_type = filters.entity_type;
   if (filters.tenant_id) where.tenant_id = filters.tenant_id;
   if (filters.user_id) where.user_id = filters.user_id;
   if (filters.dateFrom || filters.dateTo) {
@@ -47,6 +73,7 @@ export async function searchAuditLogPage(
     const [data, total] = await Promise.all([
       prisma.audit_logs.findMany({
         where,
+        select: PLATFORM_AUDIT_SELECT,
         orderBy,
         skip: (page - 1) * limit,
         take: limit,
@@ -62,6 +89,7 @@ export async function searchAuditLogPage(
   const [rows, total] = await Promise.all([
     prisma.audit_logs.findMany({
       where,
+      select: PLATFORM_AUDIT_SELECT,
       orderBy,
       ...createdAtCursorArgs(cursor),
       take: limit + 1,

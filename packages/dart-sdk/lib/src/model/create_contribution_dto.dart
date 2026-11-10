@@ -13,7 +13,6 @@ part 'create_contribution_dto.g.dart';
 /// Properties:
 /// * [contributionType] - Contribution type
 /// * [description] - Description of the contribution
-/// * [amount] - Exact decimal amount
 /// * [contributionDate] - Date of contribution
 /// * [currency] - Currency code
 /// * [purpose] - Purpose of contribution
@@ -28,10 +27,6 @@ abstract class CreateContributionDto
   /// Description of the contribution
   @BuiltValueField(wireName: r'description')
   String get description;
-
-  /// Exact decimal amount
-  @BuiltValueField(wireName: r'amount')
-  String? get amount;
 
   /// Date of contribution
   @BuiltValueField(wireName: r'contribution_date')
@@ -89,13 +84,6 @@ class _$CreateContributionDtoSerializer
       object.description,
       specifiedType: const FullType(String),
     );
-    if (object.amount != null) {
-      yield r'amount';
-      yield serializers.serialize(
-        object.amount,
-        specifiedType: const FullType(String),
-      );
-    }
     if (object.contributionDate != null) {
       yield r'contribution_date';
       yield serializers.serialize(
@@ -164,13 +152,6 @@ class _$CreateContributionDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.description = valueDes;
-          break;
-        case r'amount':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.amount = valueDes;
           break;
         case r'contribution_date':
           final valueDes = serializers.deserialize(

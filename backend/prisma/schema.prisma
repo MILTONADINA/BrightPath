@@ -906,9 +906,14 @@ model attachment_logbooks {
   uploaded_at              DateTime?            @db.Timestamptz(6)
   created_at               DateTime             @default(now()) @db.Timestamptz(6)
   updated_at               DateTime             @default(now()) @db.Timestamptz(6)
+  supersedes_id            String?              @db.Uuid
+  correction_intent_id     String?              @db.VarChar(128)
   industry_attachments     industry_attachments @relation(fields: [attachment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                  tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   placement_log_attestations placement_log_attestations[]
+  placement_log_evidence     placement_log_evidence[]
+  superseded_entry           attachment_logbooks?  @relation("attachment_logbooks_supersedes", fields: [supersedes_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  superseding_entries        attachment_logbooks[] @relation("attachment_logbooks_supersedes")
 
   @@index([attachment_id, entry_date(sort: Desc)], map: "idx_attachment_logbooks_attachment")
   @@index([created_at(sort: Desc)], map: "idx_attachment_logbooks_created_at")
@@ -3715,6 +3720,7 @@ model organizations {
   valuation_policy_versions    valuation_policy_versions[]
   placement_conflict_declarations placement_conflict_declarations[]
   placement_log_attestations placement_log_attestations[]
+  placement_log_evidence     placement_log_evidence[]
   id                          String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                   String                        @db.Uuid
   name                        String                        @db.VarChar(255)
@@ -5475,6 +5481,7 @@ model tenants {
   placement_approvals placement_approvals[]
   placement_conflict_declarations placement_conflict_declarations[]
   placement_log_attestations placement_log_attestations[]
+  placement_log_evidence     placement_log_evidence[]
   placement_requirements placement_requirements[]
   placement_evidence_records placement_evidence_records[]
   placement_plan_obligations placement_plan_obligations[]
@@ -5547,6 +5554,29 @@ model placement_log_attestations {
 
   @@unique([tenant_id, logbook_id, entry_version, signer_id, kind], map: "placement_log_attestations_signer_key")
   @@unique([tenant_id, logbook_id, intent_id], map: "placement_log_attestations_intent_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-008: quarantined, purpose-bound evidence on one exact log entry version.
+/// Only scan_state 'released' may satisfy minimum evidence; nothing is released in this round.
+model placement_log_evidence {
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String               @db.Uuid
+  organization_id     String               @db.Uuid
+  logbook_id          String               @db.Uuid
+  entry_version       Int
+  purpose             String               @db.VarChar(32)
+  storage_path        String
+  scan_state          String               @default("quarantined") @db.VarChar(16)
+  attached_by         String               @db.Uuid
+  intent_id           String               @db.VarChar(128)
+  created_at          DateTime             @default(now()) @db.Timestamptz(6)
+  tenants             tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations       organizations        @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  attachment_logbooks attachment_logbooks  @relation(fields: [logbook_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, logbook_id, intent_id], map: "placement_log_evidence_intent_key")
+  @@index([tenant_id, logbook_id], map: "idx_placement_log_evidence_logbook")
   @@schema("public")
 }
 

@@ -21,6 +21,7 @@ part 'create_attachment_dto.g.dart';
 /// * [startDate] - Start date (ISO)
 /// * [endDate] - End date (ISO)
 /// * [status] - Status
+/// * [sitePartnerId] - Industry site (industry partner) hosting the placement
 @BuiltValue()
 abstract class CreateAttachmentDto
     implements Built<CreateAttachmentDto, CreateAttachmentDtoBuilder> {
@@ -63,6 +64,10 @@ abstract class CreateAttachmentDto
   /// Status
   @BuiltValueField(wireName: r'status')
   String? get status;
+
+  /// Industry site (industry partner) hosting the placement
+  @BuiltValueField(wireName: r'site_partner_id')
+  String? get sitePartnerId;
 
   CreateAttachmentDto._();
 
@@ -152,6 +157,13 @@ class _$CreateAttachmentDtoSerializer
       yield r'status';
       yield serializers.serialize(
         object.status,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.sitePartnerId != null) {
+      yield r'site_partner_id';
+      yield serializers.serialize(
+        object.sitePartnerId,
         specifiedType: const FullType(String),
       );
     }
@@ -251,6 +263,13 @@ class _$CreateAttachmentDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.status = valueDes;
+          break;
+        case r'site_partner_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.sitePartnerId = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -49467,6 +49467,104 @@
         ]
       }
     },
+    "/api/v1/tvet/logbook/{id}/evidence": {
+      "post": {
+        "operationId": "TvetLogbookEvidenceController_attachEvidence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachLogbookEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Attach a quarantined, purpose-bound photo or document to one exact log entry version (idempotent by intent_id; claims only)",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
+    "/api/v1/tvet/logbook/{id}/correct": {
+      "post": {
+        "operationId": "TvetLogbookEvidenceController_correctEntry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectLogbookEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Correct a log entry by appending a superseding entry; the prior entry and its attestations are kept (idempotent by intent_id)",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
     "/api/v1/tvet/attachments/{attachmentId}/logbook": {
       "post": {
         "operationId": "TvetLogbookController_addLogbookEntry",
@@ -110753,6 +110851,86 @@
           "entry_version",
           "intent_id",
           "signature"
+        ]
+      },
+      "AttachLogbookEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "entry_version": {
+            "type": "number",
+            "description": "The entry version the learner read; a stale value is refused with PLACEMENT.ENTRY_VERSION.STALE",
+            "minimum": 1,
+            "example": 1
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent identity; a retry with the same value returns the stored evidence item",
+            "maxLength": 128,
+            "example": "intent-logbook-evidence-01"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "timestamped_photo",
+              "document"
+            ],
+            "description": "Purpose the file was uploaded for; the item is quarantined and counts toward nothing until released"
+          },
+          "storage_path": {
+            "type": "string",
+            "description": "Storage path issued to this learner by an unexpired upload intent",
+            "maxLength": 512,
+            "example": "tenant-a/placement-logs/entry-1/photo-01.jpg"
+          }
+        },
+        "required": [
+          "entry_version",
+          "intent_id",
+          "purpose",
+          "storage_path"
+        ]
+      },
+      "CorrectLogbookEntryDto": {
+        "type": "object",
+        "properties": {
+          "entry_version": {
+            "type": "number",
+            "description": "The entry version the learner read; a stale value is refused with PLACEMENT.ENTRY_VERSION.STALE",
+            "minimum": 1,
+            "example": 1
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent identity; a retry with the same value returns the superseding entry",
+            "maxLength": 128,
+            "example": "intent-logbook-correct-01"
+          },
+          "entry_date": {
+            "type": "string",
+            "description": "Corrected entry date (ISO 8601)"
+          },
+          "activities_description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "skills_learned": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "hours_worked": {
+            "type": "number",
+            "minimum": 0
+          },
+          "week_number": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "entry_version",
+          "intent_id",
+          "entry_date",
+          "activities_description"
         ]
       },
       "CreateLogbookEntryDto": {

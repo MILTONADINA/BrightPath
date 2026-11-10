@@ -18,3 +18,10 @@
 
 - Canonical backend verification (scripts/canonical-backend-verification.mjs) was not run, per the brief's code-first rule.
 - The Dart SDK legacy surface has no TVET APIs, so regenerate_contract_apis.sh --write produced no change for these routes.
+
+## FR-008 (quarantined evidence, superseding entries)
+
+- Evidence rows start `quarantined`. No release/scan-verdict writer exists yet, so no evidence item can satisfy minimum evidence. Open: who releases an item, and the release route.
+- Minimum-evidence rule for attestation is not in the spec or any published policy; attestation is unchanged. Open question: the approved minimum evidence per programme version.
+- Storage path binding checks an unexpired upload intent issued to the caller; the intent's `category` is not yet matched to the evidence purpose. Open question.
+- `dart-sdk` regeneration (`regenerate_contract_apis.sh --write`) also rewrote pre-existing drift for unrelated academic/alumni models; that drift is included in this commit as generator output.

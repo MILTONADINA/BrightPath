@@ -28,6 +28,10 @@ import type { AuthenticatedRequest } from '../auth/authenticated-request.interfa
 import { UpdateIntegrationDto } from './dto/update-integration.dto';
 import { SyncClassroomDto } from './dto/sync-classroom.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import {
+  ProviderCustodyAdmissionGuard,
+  ProviderCustodyOperationTag,
+} from './provider-custody-admission.guard';
 
 /**
  * Read/manage a tenant's connected integrations (integration_settings rows).
@@ -87,17 +91,19 @@ export class IntegrationsManagementController {
 
   @Post('google-classroom/sync')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Record a Google Classroom course sync' })
-  @ApiResponse({ status: 200, description: 'Sync recorded' })
+  @UseGuards(ProviderCustodyAdmissionGuard)
+  @ProviderCustodyOperationTag('integrations.classroom_sync')
+  @ApiOperation({ summary: 'Server-side Google Classroom sync (disabled)' })
+  @ApiResponse({ status: 403, description: 'PROVIDER.OPERATION.NOT_ADMITTED' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   async syncGoogleClassroom(
-    @Body() dto: SyncClassroomDto,
+    @Body() _dto: SyncClassroomDto,
     @Req() req: AuthenticatedRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
+  ): Promise<never> {
+    // US-73.2: no browser-fetched provider payload is read or trusted.
     return this.management.syncGoogleClassroom(
-      tenantId,
-      dto.courses?.length ?? 0,
+      requireTenantId(req.user?.tenant_id),
     );
   }
 }

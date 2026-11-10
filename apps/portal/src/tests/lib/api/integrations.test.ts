@@ -28,9 +28,7 @@ import {
   saveBankAccountSettings,
   fetchCountryIntegrationConfig,
   fetchGoogleClassroomIntegration,
-  syncClassroomCourses,
-  fetchGoogleCourses,
-  fetchGoogleGrades,
+  requestClassroomSync,
 } from '@/lib/api/integrations';
 import {
   EMAIL_INTEGRATION_AVAILABLE,
@@ -452,70 +450,10 @@ describe('Integrations API', () => {
       expect(result).toEqual(integration);
     });
 
-    it('syncClassroomCourses posts courses', async () => {
+    it('requestClassroomSync asks the backend for a server-side sync with no payload (US-73.2)', async () => {
       mockPost.mockResolvedValue({ data: {} });
-      const courses = [
-        { id: 'c1', name: 'Math 101', section: 'A', courseState: 'ACTIVE', enrollmentCode: 'XYZ' },
-      ];
-
-      await syncClassroomCourses(courses, 'tenant-1');
-      expect(mockPost).toHaveBeenCalledWith('/integrations/google-classroom/sync', { courses });
-    });
-
-    it('fetchGoogleCourses fetches from Google API', async () => {
-      mockFetch.mockResolvedValue({
-        ok: true,
-        json: () => Promise.resolve({ courses: [{ id: 'c1', name: 'Math' }] }),
-      });
-
-      const result = await fetchGoogleCourses('access-token');
-      expect(result).toEqual([{ id: 'c1', name: 'Math' }]);
-      expect(mockFetch).toHaveBeenCalledWith(
-        'https://classroom.googleapis.com/v1/courses',
-        expect.objectContaining({
-          headers: { Authorization: 'Bearer access-token' },
-        })
-      );
-    });
-
-    it('fetchGoogleCourses returns empty array when no courses', async () => {
-      mockFetch.mockResolvedValue({
-        ok: true,
-        json: () => Promise.resolve({}),
-      });
-
-      const result = await fetchGoogleCourses('token');
-      expect(result).toEqual([]);
-    });
-
-    it('fetchGoogleCourses throws on API error', async () => {
-      mockFetch.mockResolvedValue({ ok: false, status: 401 });
-      await expect(fetchGoogleCourses('bad-token')).rejects.toThrow('Failed to fetch courses');
-    });
-
-    it('fetchGoogleGrades fetches assignments from Google API', async () => {
-      mockFetch.mockResolvedValue({
-        ok: true,
-        json: () => Promise.resolve({ courseWork: [{ id: 'cw1', title: 'HW1' }] }),
-      });
-
-      const result = await fetchGoogleGrades('token');
-      expect(result).toEqual([{ id: 'cw1', title: 'HW1' }]);
-    });
-
-    it('fetchGoogleGrades returns empty array when no courseWork', async () => {
-      mockFetch.mockResolvedValue({
-        ok: true,
-        json: () => Promise.resolve({}),
-      });
-
-      const result = await fetchGoogleGrades('token');
-      expect(result).toEqual([]);
-    });
-
-    it('fetchGoogleGrades throws on API error', async () => {
-      mockFetch.mockResolvedValue({ ok: false, status: 403 });
-      await expect(fetchGoogleGrades('bad-token')).rejects.toThrow('Failed to fetch assignments');
+      await requestClassroomSync();
+      expect(mockPost).toHaveBeenCalledWith('/integrations/google-classroom/sync', {});
     });
   });
 

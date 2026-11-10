@@ -90,3 +90,37 @@ Spec: features/feature-77-research-supervision.md (API Requirements table, lines
   evaluateCorrectionResubmission, DEFENCE_ATTENDANCE), and the spec API table has no
   capstone route (spec gap: capstone progression and award contribution have no
   operation; FR-020/021/US-77.12 remain open).
+
+## Round 2026-11-10 (CTO 09:27 list) — wiring status and spec gaps
+
+Wired this round (each with a spec test named after the row):
+- storedReasons: module-private (reached through resultView on the result route).
+- evaluateThesisSubmission: POST /university/research/:id/submissions (FR-011, US-77.6).
+- evaluateCorrectionResubmission: POST /university/research/:id/corrections (FR-015, US-77.8).
+- evaluateDefenceRecord, DEFENCE_ATTENDANCE: POST /university/research/:id/defences (FR-014, US-77.7).
+- evaluateDefenceDecision: POST /university/research/:id/decisions (FR-014, US-77.7).
+
+Still unwired (no non-test caller): research-authority.helper (6), research-capstone.helper
+(5), evaluateReviewState (1). Capstone has no spec API route; FR-020/021/US-77.12 open.
+
+Spec gaps and open questions (not decided here):
+1. Defence capability: the spec API table names "Registrar" for POST .../defences but no
+   capability. The record is gated on research.examiner.appoint (the registrar's examiner
+   control). Owner decision needed for a dedicated capability.
+2. Decision vocabulary writer: decision_vocabularies has no write route; the spec names no
+   operation that configures it. Until configured, defences and decisions refuse with
+   RESEARCH.RULE.NOT_CONFIGURED (fail-closed, no default).
+3. Examined version: the spec names no "examination started" operation. The examined version
+   for corrections is the latest thesis submission version.
+4. Submission/correction base_version: the spec says submissions carry base_version; the pure
+   helper evaluateThesisSubmission has no base. Submissions carry only intent_id and
+   content_digest; base_version is carried on corrections only.
+5. Rate limits: the spec names medium-tier limits for submissions and reviews; no
+   research controller in this repo applies @Throttle today, so none is added here (LB-34).
+6. Legacy table: thesis_submissions (DVC pending/dashboard) predates the content-addressed
+   research_thesis_submissions. The two are not reconciled; DVC views still read the legacy table.
+7. evaluateReviewState: the spec defines review and receipt states (FR-013) but names no
+   receipt or review-state operation. Not wired.
+8. Migration order: scripts/check-migration-order.mjs reports six earlier research
+   migrations on this branch (20261110102048 .. 20261110123631) as sorting before dev's
+   20261110124002. Renaming existing migrations is forbidden; CTO decision needed.

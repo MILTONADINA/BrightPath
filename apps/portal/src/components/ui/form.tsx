@@ -2,6 +2,7 @@ import MuiFormControl from "@mui/material/FormControl";
 import MuiFormLabel from "@mui/material/FormLabel";
 import MuiFormHelperText from "@mui/material/FormHelperText";
 import Box from "@mui/material/Box";
+import type { SxProps, Theme } from "@mui/material/styles";
 import * as React from "react";
 import {
   Controller,
@@ -163,12 +164,13 @@ FormControl.displayName = "FormControl";
 export interface FormDescriptionProps {
   children: React.ReactNode;
   className?: string;
+  sx?: SxProps<Theme>;
 }
 
 export const FormDescription = React.forwardRef<
   HTMLParagraphElement,
   FormDescriptionProps
->(({ children, className, ...props }, ref) => {
+>(({ children, className, sx, ...props }, ref) => {
   const { formDescriptionId } = useFormField();
 
   return (
@@ -176,6 +178,7 @@ export const FormDescription = React.forwardRef<
       ref={ref}
       id={formDescriptionId}
       className={className}
+      sx={sx}
       {...props}
     >
       {children}

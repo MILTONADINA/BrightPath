@@ -7,6 +7,7 @@ import MuiAccordion from "@mui/material/Accordion";
 import MuiAccordionSummary from "@mui/material/AccordionSummary";
 import MuiAccordionDetails from "@mui/material/AccordionDetails";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import type { SxProps, Theme } from "@mui/material/styles";
 import * as React from "react";
 
 export interface AccordionProps {
@@ -24,6 +25,7 @@ export interface AccordionItemProps {
   children?: React.ReactNode;
   className?: string;
   disabled?: boolean;
+  sx?: SxProps<Theme>;
 }
 
 interface AccordionContextType {
@@ -87,7 +89,7 @@ export function Accordion({
   );
 }
 
-export function AccordionItem({ value, children, className, disabled, ...props }: AccordionItemProps) {
+export function AccordionItem({ value, children, className, disabled, sx, ...props }: AccordionItemProps) {
   const { expanded, toggle } = React.useContext(AccordionContext);
   const isExpanded = expanded.includes(value);
 
@@ -97,6 +99,7 @@ export function AccordionItem({ value, children, className, disabled, ...props }
       onChange={() => toggle(value)}
       className={className}
       disabled={disabled}
+      sx={sx}
       {...props}
     >
       {children}

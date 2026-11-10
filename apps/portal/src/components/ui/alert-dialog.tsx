@@ -4,6 +4,7 @@ import MuiDialogContent from "@mui/material/DialogContent";
 import MuiDialogActions from "@mui/material/DialogActions";
 import MuiDialogContentText from "@mui/material/DialogContentText";
 import Button from "@mui/material/Button";
+import type { SxProps, Theme } from "@mui/material/styles";
 import * as React from "react";
 
 // ── Context ──────────────────────────────────────────────────────────────────
@@ -206,12 +207,13 @@ export interface AlertDialogActionProps
   className?: string;
   /** MUI palette role for the confirm button. Defaults to `primary`. */
   color?: AlertDialogActionColor;
+  sx?: SxProps<Theme>;
 }
 
 export const AlertDialogAction = React.forwardRef<
   HTMLButtonElement,
   AlertDialogActionProps
->(({ children, onClick, className, color = "primary", ...props }, ref) => {
+>(({ children, onClick, className, color = "primary", sx, ...props }, ref) => {
   const { onOpenChange } = React.useContext(AlertDialogContext);
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -226,6 +228,7 @@ export const AlertDialogAction = React.forwardRef<
       variant="contained"
       color={color}
       className={className}
+      sx={sx}
       {...props}
     >
       {children}

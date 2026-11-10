@@ -45,12 +45,14 @@ export class RecognitionAudiencePrismaStore implements RecognitionAudienceStore 
       },
     });
     if (awards.length === 0) return [];
+    const definitionIds = [...new Set(awards.map((a) => a.definition_id))];
     const definitions = await this.prisma.recognition_definitions.findMany({
       where: {
         tenant_id: scope.tenantId,
         organization_id: scope.organizationId,
-        id: { in: [...new Set(awards.map((a) => a.definition_id))] },
+        id: { in: definitionIds },
       },
+      take: definitionIds.length,
       select: { id: true, alt_text: true },
     });
     const altText = new Map(definitions.map((d) => [d.id, d.alt_text]));

@@ -6,7 +6,7 @@ import { INDICATOR_PAGE_MAX } from './participation-indicator.helper';
 import type { AnalyticsFieldDenialCounter } from './lms-analytics-policy-guard.helper';
 import { INDICATOR_VALUE_ALLOWLIST } from './lms-analytics-recognition.helper';
 
-export const INDICATOR_REQUEST_SURFACE = 'participation.indicators.request';
+const INDICATOR_REQUEST_SURFACE = 'participation.indicators.request';
 
 interface IndicatorQueryShape {
   from: Date;

@@ -166,3 +166,12 @@ Open questions (round 4):
    under migration step 4/5? Not a named FR-007 output, so it was left.
 4. "Approved cue policy" (US-63.2 given) has no model other than the collection policy; cue
    generation runs from a stored value, which exists only under an ACTIVE collection policy.
+
+Round 5 (CTO review of unwired exports):
+- participation-indicator-query.helper:INDICATOR_REQUEST_SURFACE: it was exported but only used
+  inside its own file; the real caller path is assertIndicatorQuery <- ParticipationIndicatorsService
+  .readClassIndicators <- ParticipationIndicatorsController (`fields` query param), proven by
+  us-63-1-quality-field-request.spec.ts, which asserts the surface by value. The export is removed
+  (the spec does not import it).
+- recognition-audience-prisma.store.ts: the definitions findMany had no `take`, so the
+  unbounded-queries gate failed; it now takes at most the number of award ids on the page.

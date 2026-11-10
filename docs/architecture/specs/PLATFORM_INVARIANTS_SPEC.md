@@ -1224,7 +1224,7 @@ on a platform serving 54 countries. A default rate does not merely compute the
 wrong total; it stamps an invoice line asserting a tax the payer never
 configured and may not owe.
 
-**Enforced by:** `UNENFORCED` — detection only.
+**Enforced by:** gate `[8]` runs the `brightpath-no-hardcoded-statutory-rate` rule in `.claude/semgrep/brightpath-invariants.yml` over `backend/src` and `supabase/functions`. It fails any non-zero literal tax, VAT, levy or withholding rate that is bound to a tax-named identifier or used as a `??` or `||` fallback on the same statement, which is the Falsified-by shape. A zero literal (the no-tax state) passes. The rule checks the literal shape only; it does not read the payer's stored configuration.
 
 ### INV-MONEY-006 — Currency identifiers MUST be canonical at ingress
 

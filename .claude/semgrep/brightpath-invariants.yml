@@ -845,3 +845,22 @@ rules:
     # destructured or rawHeaders lookup still needs the quoted name. A regex
     # (not an AST pattern) is used so destructured object keys are covered too.
     pattern-regex: (?i)['"`](forwarded|x-forwarded-for|x-original-forwarded-for|x-real-ip|x-client-ip|true-client-ip|cf-connecting-ip|cf-connecting-ipv6|x-vercel-forwarded-for|x-cluster-client-ip|fastly-client-ip)['"`]
+
+  # INV-MONEY-005: a statutory rate may only come from the payer's stored tax
+  # configuration. A non-zero numeric literal bound to a tax/VAT/levy/
+  # withholding identifier, or used as its fallback (`??` / `||`), is the R121
+  # shape (a hardcoded 16% applied to a tenant with no tax row). A zero literal
+  # is the documented "no tax" state and is allowed. Keyword matching requires a
+  # word segment boundary so `RESERVATION` (contains `VAT`) is not a tax word.
+  - id: brightpath-no-hardcoded-statutory-rate
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-MONEY-005: a tax, VAT, levy or withholding rate MUST be resolved from
+      the payer's stored configuration. An absent configuration resolves to no
+      tax (rate 0). A non-zero literal here, including a fallback such as
+      `taxRate ?? 16`, stamps a tax the payer never configured.
+    paths:
+      include: ["backend/src", "supabase/functions"]
+      exclude: ["**/*.spec.ts", "**/*.test.ts", "**/__tests__/**"]
+    pattern-regex: '(?:\b|(?<=[_a-z]))(?:[Tt]ax|TAX|VAT|Vat|vat(?=[A-Z_])|[Ll]evy|[Ss]tatutory|[Ww]ithholding)(?![a-z])(?:\w*\s*[!?]?\s*[:=]\s*|[^\n;]*?(?:\?\?|\|\|)\s*)(?:[1-9]\d*(?:\.\d+)?|0\.\d*[1-9]\d*)\b'

@@ -57,7 +57,7 @@ const actor = (req: RoleScopedRequest) => requireActorId(req.user?.sub);
 @ApiNotFoundResponse({ description: 'Disabled operation or incident not visible' })
 @ApiConflictResponse({ description: 'Stale baseVersion or reused Idempotency-Key' })
 @Controller('platform/incidents')
-@UseGuards(SupabaseGuard, RolesGuard, PrivacyIncidentProfileGuard)
+@UseGuards(SupabaseGuard, PrivacyIncidentProfileGuard, RolesGuard)
 @Roles(UserRole.PLATFORM_ADMIN)
 export class SecurityOperationsIncidentsController {
   constructor(private readonly incidents: SecurityOperationsIncidentsHelper) {}

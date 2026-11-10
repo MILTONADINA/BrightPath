@@ -44,3 +44,19 @@ export function subjectSupersedeDigest(
     category: dto.category ?? null,
   });
 }
+
+/**
+ * Archive intent digest (FR-003). The archive binds the acting principal and the
+ * exact subject; a replay of the same intent for another subject is a conflict.
+ */
+export function subjectArchiveDigest(
+  actorUserId: string,
+  subjectId: string,
+): string {
+  return academicRequestDigest({
+    kind: 'academic.subject',
+    actor_user_id: actorUserId,
+    operation: 'archive',
+    subject_id: subjectId,
+  });
+}

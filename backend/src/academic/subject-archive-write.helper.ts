@@ -12,6 +12,7 @@ export async function archiveSubjectRow(
   prisma: PrismaService,
   actor: SubjectActor,
   current: SubjectRow,
+  intent: { intentId: string; digest: string },
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const flipped = await tx.subjects.updateMany({
@@ -20,7 +21,12 @@ export async function archiveSubjectRow(
         tenant_id: actor.tenantId,
         status: { not: 'archived' },
       },
-      data: { status: 'archived', is_active: false },
+      data: {
+        status: 'archived',
+        is_active: false,
+        archive_intent_id: intent.intentId,
+        archive_request_digest: intent.digest,
+      },
     });
     if (flipped.count !== 1)
       throw new ConflictException('Subject is already archived');

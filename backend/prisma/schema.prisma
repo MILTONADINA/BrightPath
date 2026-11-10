@@ -5051,6 +5051,8 @@ model subjects {
   prior_version_id        String?                     @db.Uuid
   intent_id               String?                     @db.Uuid
   request_digest          String?
+  archive_intent_id       String?                     @db.Uuid
+  archive_request_digest  String?
   department_id           String?                     @db.Uuid
   is_active               Boolean                     @default(true)
   created_at              DateTime                    @default(now()) @db.Timestamptz(6)
@@ -5072,6 +5074,7 @@ model subjects {
   @@index([created_at(sort: Desc)], map: "idx_subjects_created_at")
   @@index([tenant_id], map: "idx_subjects_tenant")
   @@index([tenant_id, department_id], map: "idx_subjects_tenant_department")
+  @@unique([tenant_id, archive_intent_id], map: "subjects_tenant_archive_intent_key")
   @@schema("public")
 }
 

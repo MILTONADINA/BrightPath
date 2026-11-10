@@ -11,6 +11,7 @@ import {
 } from './academic-version-intent.helper';
 import { archiveSubjectRow } from './subject-archive-write.helper';
 import {
+  subjectArchiveDigest,
   subjectCreateDigest,
   subjectSupersedeDigest,
 } from './subject-definition-digest.helper';
@@ -23,6 +24,7 @@ import {
   assertSubjectCodeFree,
   assertSubjectSchoolVisible,
   findScopedSubject,
+  findSubjectByArchiveIntent,
   findSubjectByIntent,
   SubjectActor,
 } from './subject-definition-scope.helper';
@@ -174,11 +176,25 @@ export class SubjectDefinitionsService {
   async archive(
     actor: SubjectActor,
     id: string,
-    _dto: ArchiveSubjectDefinitionDto,
+    dto: ArchiveSubjectDefinitionDto,
   ) {
     const current = await findScopedSubject(this.prisma, actor, id);
+    const digest = subjectArchiveDigest(actor.actorUserId, id);
+    // FR-003: a retry with the same intent, actor and subject returns the first
+    // effect; the same intent for another request is a conflict.
+    const replay = decideIntentReplay(
+      await findSubjectByArchiveIntent(this.prisma, actor, dto.intent_id),
+      digest,
+    );
+    if (replay) return subjectView(replay);
     planSubjectArchive(toSubjectRef(current));
-    await archiveSubjectRow(this.prisma, actor, current);
+    await mapUniqueViolation(
+      archiveSubjectRow(this.prisma, actor, current, {
+        intentId: dto.intent_id,
+        digest,
+      }),
+      'This intent was already used for another request',
+    );
     return subjectView({ ...current, status: 'archived', is_active: false });
   }
 }

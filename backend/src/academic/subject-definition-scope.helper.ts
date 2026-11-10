@@ -52,6 +52,19 @@ export function findSubjectByIntent(
   });
 }
 
+/** Archive intent lookup (FR-003), tenant-scoped; the stored digest is the replay key. */
+export async function findSubjectByArchiveIntent(
+  prisma: PrismaService,
+  actor: SubjectActor,
+  intentId: string,
+) {
+  const row = await prisma.subjects.findFirst({
+    where: { tenant_id: actor.tenantId, archive_intent_id: intentId },
+    select: { ...SUBJECT_SELECT, archive_request_digest: true },
+  });
+  return row && { ...row, request_digest: row.archive_request_digest };
+}
+
 /** A school is visible only when the scope covers it and it belongs to the tenant. */
 export async function assertSubjectSchoolVisible(
   prisma: PrismaService,

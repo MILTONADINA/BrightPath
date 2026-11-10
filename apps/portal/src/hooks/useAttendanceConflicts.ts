@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
 import {
   type AttendanceDraft,
@@ -10,6 +10,29 @@ const ATTENDANCE_NOT_SAVED_OFFLINE =
   'Attendance not saved: you are offline. Reconnect and save again.';
 const ATTENDANCE_NOT_SAVED_CONNECTION_LOST =
   'Attendance not saved: the connection was lost. Reconnect and save again.';
+// The server proved the register save rolled back; the same draft may be saved again.
+const ATTENDANCE_NOT_SAVED_RETRYABLE =
+  'Attendance not saved: the register was busy and nothing was recorded. Save again to retry.';
+
+/** Idempotency key for one register save, shared by its record and entries POSTs. */
+export type AttendanceSaveOptions = { idempotencyKey: string };
+
+/**
+ * One logical register save. A retry of the same draft reuses the key, so a
+ * retry after a dropped response replays the first outcome instead of writing
+ * again; a changed draft, or a successful save, starts a new key.
+ */
+type AttendanceSaveAttempt = { fingerprint: string; key: string };
+
+function saveAttemptKey(
+  attempt: { current: AttendanceSaveAttempt | null },
+  fingerprint: string,
+): string {
+  if (attempt.current?.fingerprint !== fingerprint) {
+    attempt.current = { fingerprint, key: crypto.randomUUID() };
+  }
+  return attempt.current.key;
+}
 
 export type AttendanceEntry = {
   student_id: string;
@@ -53,12 +76,18 @@ interface UseAttendanceConflictsOptions {
         }>;
       }>
     | undefined;
-  createAttendanceSession: (data: {
-    class_id: string;
-    date: string;
-    entries: unknown[];
-  }) => Promise<{ id: string; updated_at?: string }>;
-  bulkUpsertAttendance: (records: unknown[]) => Promise<void>;
+  createAttendanceSession: (
+    data: {
+      class_id: string;
+      date: string;
+      entries: unknown[];
+    },
+    options?: AttendanceSaveOptions,
+  ) => Promise<{ id: string; updated_at?: string }>;
+  bulkUpsertAttendance: (
+    records: unknown[],
+    options?: AttendanceSaveOptions,
+  ) => Promise<void>;
   isOnline: boolean;
 }
 
@@ -82,6 +111,7 @@ export function useAttendanceConflicts({
   const [sessionId, setSessionId] = useState<string | undefined>(
     initialSessionId,
   );
+  const saveAttemptRef = useRef<AttendanceSaveAttempt | null>(null);
 
   if (initialSessionId !== undefined && initialSessionId !== sessionId) {
     setSessionId(initialSessionId);
@@ -119,13 +149,21 @@ export function useAttendanceConflicts({
       return;
     }
 
+    const attemptKey = saveAttemptKey(
+      saveAttemptRef,
+      JSON.stringify([classId, date, markedEntries]),
+    );
+
     try {
       if (!currentSessionId) {
-        const session = await createAttendanceSession({
-          class_id: classId,
-          date,
-          entries: [],
-        });
+        const session = await createAttendanceSession(
+          {
+            class_id: classId,
+            date,
+            entries: [],
+          },
+          { idempotencyKey: `${attemptKey}:session` },
+        );
         currentSessionId = session.id;
         setSessionId(session.id);
       }
@@ -143,7 +181,10 @@ export function useAttendanceConflicts({
         }),
       );
 
-      await bulkUpsertAttendance(recordsWithSession);
+      await bulkUpsertAttendance(recordsWithSession, {
+        idempotencyKey: `${attemptKey}:entries`,
+      });
+      saveAttemptRef.current = null;
 
       toast.success('Attendance saved successfully', {
         action: {
@@ -161,7 +202,12 @@ export function useAttendanceConflicts({
         error && typeof error === 'object' && 'code' in error
           ? String(error.code)
           : undefined;
-      if (errorMessage?.includes('conflict') || errorCode === '23505') {
+      const envelopeCode = (
+        error as { response?: { data?: { error?: { code?: unknown } } } } | null
+      )?.response?.data?.error?.code;
+      if (envelopeCode === 'ATTENDANCE.REGISTER.NOT_SAVED_RETRYABLE') {
+        toast.error(ATTENDANCE_NOT_SAVED_RETRYABLE);
+      } else if (errorMessage?.includes('conflict') || errorCode === '23505') {
         setConflictData({
           local: records,
           server:

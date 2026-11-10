@@ -9,6 +9,7 @@ import { IdempotencyInterceptor } from './idempotency.interceptor';
 import { SkipIdempotency } from '../skip-idempotency.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
+import { ProvenNoEffectConflict } from '../errors/proven-no-effect-conflict.exception';
 
 describe('IdempotencyInterceptor', () => {
   let interceptor: IdempotencyInterceptor;
@@ -1092,6 +1093,111 @@ describe('IdempotencyInterceptor', () => {
         }),
       });
       expect(retryHandler).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('proven no-effect release', () => {
+    const KEY = '__none__:POST:/api/v1/things:rolled-back';
+    const rolledBack = () =>
+      new ProvenNoEffectConflict(
+        'ATTENDANCE.REGISTER.NOT_SAVED_RETRYABLE',
+        'Attendance register changed concurrently; retry the request',
+      );
+
+    // Mirrors the reserve / complete / release compare-and-set of the real table.
+    const installReleasableStore = () => {
+      const store = new Map<string, { response: unknown; expires_at: Date }>();
+      const matchesPending = (
+        row: { response: unknown } | undefined,
+        expected: unknown,
+      ) => !!row && JSON.stringify(row.response) === JSON.stringify(expected);
+      create.mockImplementation(({ data }) => {
+        if (store.has(data.key)) return Promise.reject(P2002);
+        store.set(data.key, {
+          response: data.response,
+          expires_at: data.expires_at,
+        });
+        return Promise.resolve({});
+      });
+      findFirst.mockImplementation(({ where }) =>
+        Promise.resolve(store.get(where.key) ?? null),
+      );
+      updateMany.mockImplementation(({ where, data }) => {
+        const row = store.get(where.key);
+        if (!matchesPending(row, where.response.equals)) {
+          return Promise.resolve({ count: 0 });
+        }
+        store.set(where.key, { ...row!, ...data });
+        return Promise.resolve({ count: 1 });
+      });
+      deleteMany.mockImplementation(({ where }) => {
+        const row = store.get(where.key);
+        if (!matchesPending(row, where.response.equals)) {
+          return Promise.resolve({ count: 0 });
+        }
+        store.delete(where.key);
+        return Promise.resolve({ count: 1 });
+      });
+      update.mockImplementation(({ where, data }) => {
+        const row = store.get(where.key) ?? {
+          response: null,
+          expires_at: new Date(),
+        };
+        store.set(where.key, { ...row, ...data });
+        return Promise.resolve({});
+      });
+      return store;
+    };
+
+    const keyedContext = () =>
+      mockExecutionContext('POST', { 'x-idempotency-key': 'rolled-back' });
+
+    it('releases the reservation so the same key executes again', async () => {
+      const store = installReleasableStore();
+      const failing = jest.fn().mockReturnValue(throwError(() => rolledBack()));
+      await expect(
+        lastValueFrom(
+          interceptor.intercept(keyedContext(), { handle: failing }),
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      await flush();
+
+      expect(deleteMany).toHaveBeenCalledWith({
+        where: { key: KEY, response: { equals: pending() } },
+      });
+      expect(store.has(KEY)).toBe(false);
+      expect(updateMany).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ response: indeterminate() }),
+        }),
+      );
+
+      const retry = jest.fn().mockReturnValue(of({ ok: true }));
+      await expect(
+        lastValueFrom(interceptor.intercept(keyedContext(), { handle: retry })),
+      ).resolves.toEqual({ ok: true });
+      expect(retry).toHaveBeenCalledTimes(1);
+      expect(store.get(KEY)?.response).toEqual(completed({ ok: true }));
+    });
+
+    it('falls back to INDETERMINATE when the release write fails', async () => {
+      installReleasableStore();
+      deleteMany.mockRejectedValueOnce(new Error('db down'));
+      const failing = jest.fn().mockReturnValue(throwError(() => rolledBack()));
+      await expect(
+        lastValueFrom(
+          interceptor.intercept(keyedContext(), { handle: failing }),
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      await flush();
+
+      expect(updateMany).toHaveBeenCalledWith({
+        where: { key: KEY, response: { equals: pending() } },
+        data: expect.objectContaining({
+          response: indeterminate(),
+          status_code: 409,
+        }),
+      });
     });
   });
 

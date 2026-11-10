@@ -1,7 +1,9 @@
-import { ConflictException } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { ProvenNoEffectConflict } from '../common/errors/proven-no-effect-conflict.exception';
 
 const SERIALIZABLE_ATTEMPTS = 3;
+export const ATTENDANCE_REGISTER_NOT_SAVED_RETRYABLE =
+  'ATTENDANCE.REGISTER.NOT_SAVED_RETRYABLE';
 
 /**
  * Runs an attendance write unit under Serializable isolation and replays the
@@ -27,7 +29,11 @@ export async function runAttendanceSerializableTransaction<T>(
         error.code === 'P2034';
       if (!retryable) throw error;
       if (attempts >= SERIALIZABLE_ATTEMPTS) {
-        throw new ConflictException(
+        // Every attempt aborted with P2034 and rolled back before any write
+        // became durable, so no effect committed: the idempotency key may be
+        // released and the same unchanged draft may safely retry.
+        throw new ProvenNoEffectConflict(
+          ATTENDANCE_REGISTER_NOT_SAVED_RETRYABLE,
           'Attendance register changed concurrently; retry the request',
         );
       }

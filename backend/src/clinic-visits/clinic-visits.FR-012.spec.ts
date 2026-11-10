@@ -82,7 +82,7 @@ describe('FR-012 clinic visit errors, audit facts and unknown state', () => {
       },
       profiles: { findFirst: jest.fn().mockResolvedValue({ id: 'user-1' }) },
     };
-    service = new ClinicVisitsService(prisma as unknown as PrismaService);
+    service = new ClinicVisitsService(prisma as PrismaService);
   });
 
   const serialised = (value: unknown) => {
@@ -146,9 +146,9 @@ describe('FR-012 clinic visit errors, audit facts and unknown state', () => {
     const auditService = { logAwait: jest.fn().mockResolvedValue(undefined) };
     const req = {
       user: { tenant_id: TENANT, sub: 'user-1' },
-    } as unknown as Request;
+    } as Request;
     await auditClinicRead(
-      auditService as unknown as AuditService,
+      auditService as AuditService,
       req,
       'student-history',
       STUDENT,

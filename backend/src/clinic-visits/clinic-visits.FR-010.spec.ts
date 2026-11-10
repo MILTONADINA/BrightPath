@@ -75,22 +75,18 @@ describe('FR-010 clinic visit organization scope', () => {
       },
       profiles: { findFirst: jest.fn().mockResolvedValue({ id: 'user-1' }) },
     };
-    service = new ClinicVisitsService(prisma as unknown as PrismaService);
+    service = new ClinicVisitsService(prisma as PrismaService);
   });
 
   it('FR-010 create stamps the learner school, not a client-supplied one', async () => {
-    await service.create(
-      TENANT,
-      {
-        student_id: STUDENT_A,
-        complaint: 'Headache',
-        visit_date: '2026-06-04',
-        // A client-supplied school is not part of the DTO and is ignored.
-        organization_id: SCHOOL_B,
-      } as unknown as Parameters<ClinicVisitsService['create']>[1],
-      'user-1',
-      SCOPE_A,
-    );
+    // A client-supplied school is not part of the DTO and is ignored.
+    const spoofed = {
+      student_id: STUDENT_A,
+      complaint: 'Headache',
+      visit_date: '2026-06-04',
+      organization_id: SCHOOL_B,
+    };
+    await service.create(TENANT, spoofed, 'user-1', SCOPE_A);
     const data = prisma.clinic_visits.create.mock.calls[0][0].data;
     expect(data.organization_id).toBe(SCHOOL_A);
     expect(data.tenant_id).toBe(TENANT);

@@ -11,6 +11,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { RegistrationTransitionDto } from './dto/tertiary-registration-transition.dto';
 import { TertiaryRegistrationTransitionController } from './tertiary-registration-transition.controller';
+import { TertiaryRegistrationSeatController } from './tertiary-registration-seat.controller';
 import { UniversityRegistrationTransitionService } from './university-registration-transition.service';
 import { universityTestRequest } from './university-test-context.spec-helper';
 
@@ -668,6 +669,325 @@ describe('FR-014 withdraw transition (BP-BLUEPRINT-0508-WITHDRAW-001)', () => {
 
     await expect(
       withdraw(
+        {},
+        universityTestRequest(TENANT, 'user-1', 'registrar', 'school-other'),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+});
+
+describe('FR-010 add transition (BP-BLUEPRINT-0508-ADD-001)', () => {
+  let controller: TertiaryRegistrationSeatController;
+  let state: State;
+
+  beforeEach(async () => {
+    state = freshState();
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [TertiaryRegistrationSeatController],
+      providers: [
+        UniversityRegistrationTransitionService,
+        { provide: PrismaService, useValue: buildPrisma(state) },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(TertiaryRegistrationSeatController);
+  });
+
+  // Adds a seat in off-b, which is empty in the fixture (live enrolled count 0).
+  const add = (
+    overrides: Record<string, unknown> = {},
+    request = universityTestRequest(TENANT, 'user-1', 'registrar'),
+  ) =>
+    controller.addRegistration(
+      plainToInstance(
+        RegistrationTransitionDto,
+        body({
+          intent_id: 'add-1',
+          offering_id: 'off-b',
+          target_offering_id: undefined,
+          capacity_version: 0,
+          ...overrides,
+        }),
+      ),
+      request,
+    );
+
+  it('FR-010 adds a seat as a versioned transition and keeps the prior membership', async () => {
+    const result = await add();
+
+    expect(result).toEqual({
+      status: 'applied',
+      transition_id: `rtx:${STUDENT}:add:add-1`,
+      kind: 'add',
+      offering_id: 'off-b',
+      target_offering_id: null,
+      membership_version: 2,
+    });
+    expect(state.reservations.find((r) => r.id === 'res-held')).toMatchObject({
+      outcome: 'reserved',
+    });
+    expect(state.reservations).toHaveLength(2);
+    expect(state.reservations[1]).toMatchObject({
+      offering_id: 'off-b',
+      student_id: STUDENT,
+      outcome: 'reserved',
+      transition_id: 'tr-1',
+    });
+    expect(state.offerings.find((o) => o.id === 'off-b')).toMatchObject({
+      current_enrollment: 1,
+    });
+    expect(state.transitions).toEqual([
+      expect.objectContaining({ kind: 'add', from_version: 1, to_version: 2 }),
+    ]);
+    expect(state.audit).toEqual([
+      expect.objectContaining({
+        action: 'tertiary.registration.add',
+        school_id: SCHOOL,
+      }),
+    ]);
+  });
+
+  it('FR-010 retry with the same intent returns the same transition identity and writes nothing', async () => {
+    const first = await add();
+    const snapshot = JSON.stringify(state);
+
+    const retry = await add();
+
+    expect(retry).toEqual({ ...first, status: 'replayed' });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-010 refuses a reused intent_id that names a different offering with no write', async () => {
+    await add();
+    const snapshot = JSON.stringify(state);
+
+    await expect(add({ offering_id: 'off-a' })).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-010 refuses a seat the learner already holds with no write', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(
+      add({ offering_id: 'off-a', capacity_version: 1 }),
+    ).rejects.toMatchObject({
+      response: { code: 'REGISTRATION_ALREADY_RESERVED' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-010 refuses a full offering without partial capacity or enrolment effects', async () => {
+    state.offerings.find((o) => o.id === 'off-b')!.max_enrollment = 0;
+    const snapshot = JSON.stringify(state);
+
+    await expect(add()).rejects.toMatchObject({
+      response: { code: 'REGISTRATION_CAPACITY_FULL' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-010 refuses a stale base version and writes nothing', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(add({ base_version: 0 })).rejects.toMatchObject({
+      response: { code: 'STALE_REGISTRATION_BASE' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-010 refuses a closed window and writes nothing', async () => {
+    state.semesters[0].add_drop_deadline = new Date(Date.now() - 3 * DAY);
+    const snapshot = JSON.stringify(state);
+
+    await expect(add()).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-010 refuses a concurrent capacity change on the target offering', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(add({ capacity_version: 3 })).rejects.toMatchObject({
+      response: { code: 'REGISTRATION_CAPACITY_CHANGED' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-010 refuses a caller whose role row is scoped to another school', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(
+      add(
+        {},
+        universityTestRequest(TENANT, 'user-1', 'registrar', 'school-other'),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+});
+
+describe('FR-013 swap transition (BP-BLUEPRINT-0508-SWAP-001)', () => {
+  let controller: TertiaryRegistrationSeatController;
+  let state: State;
+
+  beforeEach(async () => {
+    state = freshState();
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [TertiaryRegistrationSeatController],
+      providers: [
+        UniversityRegistrationTransitionService,
+        { provide: PrismaService, useValue: buildPrisma(state) },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(TertiaryRegistrationSeatController);
+  });
+
+  // Gives up the held seat in off-a for off-b (live enrolled count 0).
+  const swap = (
+    overrides: Record<string, unknown> = {},
+    request = universityTestRequest(TENANT, 'user-1', 'registrar'),
+  ) =>
+    controller.swapRegistration(
+      plainToInstance(
+        RegistrationTransitionDto,
+        body({
+          intent_id: 'swap-1',
+          offering_id: 'off-a',
+          target_offering_id: 'off-b',
+          capacity_version: 0,
+          ...overrides,
+        }),
+      ),
+      request,
+    );
+
+  const heldSeats = () =>
+    state.reservations.filter(
+      (r) => r.outcome === 'reserved' && r.student_id === STUDENT,
+    );
+
+  it('FR-013 swaps the seat atomically: exactly one seat is held afterwards and the prior seat stays as history', async () => {
+    const result = await swap();
+
+    expect(result).toEqual({
+      status: 'applied',
+      transition_id: `rtx:${STUDENT}:swap:swap-1`,
+      kind: 'swap',
+      offering_id: 'off-a',
+      target_offering_id: 'off-b',
+      membership_version: 2,
+    });
+    expect(heldSeats().map((r) => r.offering_id)).toEqual(['off-b']);
+    expect(state.reservations.find((r) => r.id === 'res-held')).toMatchObject({
+      outcome: 'dropped',
+    });
+    expect(state.offerings.find((o) => o.id === 'off-a')).toMatchObject({
+      current_enrollment: 0,
+    });
+    expect(state.offerings.find((o) => o.id === 'off-b')).toMatchObject({
+      current_enrollment: 1,
+    });
+    expect(state.audit).toEqual([
+      expect.objectContaining({
+        action: 'tertiary.registration.swap',
+        school_id: SCHOOL,
+      }),
+    ]);
+  });
+
+  it('FR-013 retry with the same intent returns the same transition identity and writes nothing', async () => {
+    const first = await swap();
+    const snapshot = JSON.stringify(state);
+
+    const retry = await swap();
+
+    expect(retry).toEqual({ ...first, status: 'replayed' });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-013 refuses a full target with no partial effect: the learner keeps the held seat', async () => {
+    state.offerings.find((o) => o.id === 'off-b')!.max_enrollment = 0;
+    const snapshot = JSON.stringify(state);
+
+    await expect(swap()).rejects.toMatchObject({
+      response: { code: 'REGISTRATION_CAPACITY_FULL' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+    expect(heldSeats().map((r) => r.offering_id)).toEqual(['off-a']);
+  });
+
+  it('FR-013 refuses a missing target offering with no write', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(swap({ target_offering_id: undefined })).rejects.toMatchObject(
+      {
+        response: { code: 'REGISTRATION_INVALID_TARGET' },
+      },
+    );
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-013 refuses a target equal to the offering given up', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(swap({ target_offering_id: 'off-a' })).rejects.toMatchObject({
+      response: { code: 'REGISTRATION_INVALID_TARGET' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-013 refuses a stale base version and writes nothing', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(swap({ base_version: 0 })).rejects.toMatchObject({
+      response: { code: 'STALE_REGISTRATION_BASE' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-013 refuses a closed window and writes nothing', async () => {
+    state.semesters[0].add_drop_deadline = new Date(Date.now() - 3 * DAY);
+    const snapshot = JSON.stringify(state);
+
+    await expect(swap()).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-013 refuses a concurrent capacity change on the target offering', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(swap({ capacity_version: 2 })).rejects.toMatchObject({
+      response: { code: 'REGISTRATION_CAPACITY_CHANGED' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-013 refuses a swap of a seat the learner does not hold', async () => {
+    state.reservations[0].outcome = 'dropped';
+    const snapshot = JSON.stringify(state);
+
+    await expect(swap()).rejects.toMatchObject({
+      response: { code: 'REGISTRATION_SEAT_NOT_HELD' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-013 refuses a caller whose role row is scoped to another school', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(
+      swap(
         {},
         universityTestRequest(TENANT, 'user-1', 'registrar', 'school-other'),
       ),

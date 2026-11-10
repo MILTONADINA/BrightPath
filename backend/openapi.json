@@ -65798,6 +65798,102 @@
         ]
       }
     },
+    "/api/v1/tertiary/registrations/add": {
+      "post": {
+        "operationId": "TertiaryRegistrationSeatController_addRegistration",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Add applied or replayed"
+          },
+          "400": {
+            "description": "Invalid transition"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Stale base, changed capacity, full offering, already enrolled or reused intent"
+          },
+          "422": {
+            "description": "Closed window"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Add a seat in an offering as one idempotent, versioned transition with prior membership kept (FR-010)",
+        "tags": [
+          "Tertiary Registration"
+        ]
+      }
+    },
+    "/api/v1/tertiary/registrations/swap": {
+      "post": {
+        "operationId": "TertiaryRegistrationSeatController_swapRegistration",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Swap applied or replayed"
+          },
+          "400": {
+            "description": "Invalid transition"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Stale base, changed capacity, full target or reused intent"
+          },
+          "422": {
+            "description": "Closed window, seat not held or invalid target"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Swap a held seat for a target seat as one atomic, idempotent, versioned transition (FR-013)",
+        "tags": [
+          "Tertiary Registration"
+        ]
+      }
+    },
     "/api/v1/tertiary/academic-periods/versions": {
       "post": {
         "operationId": "TertiaryAcademicPeriodController_createVersion",

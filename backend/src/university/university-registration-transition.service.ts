@@ -72,8 +72,14 @@ export class UniversityRegistrationTransitionService {
     dto: RegistrationTransitionDto,
   ): Promise<RegistrationTransitionResult> {
     const tenantId = context.tenantId;
-    const targetId = kind === 'correct' ? dto.target_offering_id : undefined;
-    if (kind === 'correct' && !targetId) {
+    const targetId =
+      kind === 'correct' || kind === 'swap'
+        ? dto.target_offering_id
+        : undefined;
+    if (
+      (kind === 'correct' || kind === 'swap') &&
+      (!targetId || targetId === dto.offering_id)
+    ) {
       throw transitionRefusalError('invalid_target');
     }
     const offeringIds = [

@@ -1,11 +1,8 @@
 import { Prisma } from '@prisma/client';
 import type { RegistrationTransitionKind } from '../academic/tertiary-registration.helper';
 
-/** The transition kinds wired to routes in this slice (FR-011, FR-012, FR-014). */
-export type WiredTransitionKind = Extract<
-  RegistrationTransitionKind,
-  'correct' | 'drop' | 'withdraw'
->;
+/** Every transition kind the write path can apply. */
+export type WiredTransitionKind = RegistrationTransitionKind;
 
 /**
  * FR-009 write phase: the transition row, the seat changes, the checked
@@ -47,16 +44,30 @@ export async function writeTransitionEffects(
       actor_id: input.actorId,
     },
   });
-  // A withdrawn seat is kept as withdrawn; any other released seat is dropped.
-  await tx.tertiary_course_reservations.updateMany({
-    where: {
-      tenant_id: tenantId,
-      student_id: input.studentId,
-      offering_id: offeringId,
-      outcome: 'reserved',
-    },
-    data: { outcome: kind === 'withdraw' ? 'withdrawn' : 'dropped' },
-  });
+  if (kind === 'add') {
+    // Add holds no earlier seat: it only reserves the offering it names.
+    await tx.tertiary_course_reservations.create({
+      data: {
+        tenant_id: tenantId,
+        organization_id: input.organizationId,
+        transition_id: transition.id,
+        offering_id: offeringId,
+        student_id: input.studentId,
+        outcome: 'reserved',
+      },
+    });
+  } else {
+    // A withdrawn seat is kept as withdrawn; any other released seat is dropped.
+    await tx.tertiary_course_reservations.updateMany({
+      where: {
+        tenant_id: tenantId,
+        student_id: input.studentId,
+        offering_id: offeringId,
+        outcome: 'reserved',
+      },
+      data: { outcome: kind === 'withdraw' ? 'withdrawn' : 'dropped' },
+    });
+  }
   if (targetOfferingId) {
     await tx.tertiary_course_reservations.create({
       data: {

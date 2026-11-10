@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { auditLibraryMutation } from './library-audit.helper';
 
 /**
  * Minimal Prisma surface needed to resolve a borrower against a tenant. Both the
@@ -210,6 +211,7 @@ export async function findOrCreateActiveReservation(
     studentId: string;
     tenantId: string;
     organizationId: string;
+    actorUserId: string;
   },
 ) {
   const find = () =>
@@ -272,7 +274,7 @@ export async function findOrCreateActiveReservation(
         },
       });
       if (existing) return existing;
-      return tx.library_reservations.create({
+      const created = await tx.library_reservations.create({
         data: {
           book_id: args.bookId,
           student_id: args.studentId,
@@ -281,6 +283,16 @@ export async function findOrCreateActiveReservation(
           tenant_id: args.tenantId,
         },
       });
+      await auditLibraryMutation(tx, {
+        tenantId: args.tenantId,
+        actorUserId: args.actorUserId,
+        schoolId: args.organizationId,
+        action: 'CREATE',
+        resourceType: 'LibraryReservation',
+        resourceId: created.id,
+        changes: { operation: 'reserve', status: 'active' },
+      });
+      return created;
     });
   } catch (err) {
     if (

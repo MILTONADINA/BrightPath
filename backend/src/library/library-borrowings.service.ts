@@ -2,22 +2,16 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import {
-  allocateLibraryBookCopy,
-  assertBookBorrowable,
-  lockLiveLibraryBorrower,
-} from './library.helpers';
-import {
   resolveTenantCalendarDateInput,
   resolveTenantLocalDate,
   startOfTenantLocalDay,
 } from '../common/tenant-timezone.util';
 import { readAllLibraryBorrowings } from './library-complete-reads.helper';
 import {
-  assertBorrowerInBookOrganization,
-  libraryBookOrganizationWhere,
   libraryBorrowingOrganizationWhere,
   resolveLibraryActorScope,
 } from './library-organization-scope.helper';
+import { commitLibraryLoan } from './library-loan-commit.helper';
 import { returnLibraryBook } from './library-return.helper';
 import { attachLibraryBorrowerIdentities } from './library-borrower-identity.helper';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
@@ -57,58 +51,19 @@ export class LibraryBorrowingsService {
             data.dueDate,
           )
         : data.dueDate;
-    return this.prisma.$transaction(async (tx) => {
-      const book = await tx.library_books.findFirst({
-        where: {
-          id: data.bookId,
-          tenant_id: data.tenantId,
-          ...libraryBookOrganizationWhere(scope),
-        },
-      });
-
-      assertBookBorrowable(book);
-
-      // R9-05: validate the client-supplied borrowerId belongs to the caller's
-      // tenant before stamping a borrowing row against it (see library.helpers).
-      await assertBorrowerInBookOrganization(
-        tx,
-        data.borrowerId,
-        data.tenantId,
-        data.borrowerType,
-        book.organization_id,
-      );
-
-      // The plain tenant guard can race a student soft-delete/staff offboarding.
-      // Lock and re-check the live borrower before the title-row allocation lock;
-      // otherwise the polymorphic borrower_id (no FK) accepts a ghost loan.
-      await lockLiveLibraryBorrower(
-        tx,
-        data.borrowerId,
-        data.tenantId,
-        data.borrowerType,
-        book.organization_id,
-      );
-
-      await allocateLibraryBookCopy(
-        tx,
-        data.bookId,
-        data.borrowerId,
-        data.tenantId,
-        book.organization_id,
-      );
-
-      return tx.library_borrowings.create({
-        data: {
-          book_id: data.bookId,
-          borrower_id: data.borrowerId,
-          borrower_type: data.borrowerType,
-          borrowed_date: borrowedDate,
-          due_date: dueDate,
-          tenant_id: data.tenantId,
-          issued_by: data.issuedBy,
-        },
-      });
-    });
+    return commitLibraryLoan(
+      this.prisma,
+      {
+        bookId: data.bookId,
+        borrowerId: data.borrowerId,
+        borrowerType: data.borrowerType,
+        tenantId: data.tenantId,
+        issuedBy: data.issuedBy,
+        borrowedDate,
+        dueDate,
+      },
+      scope,
+    );
   }
 
   async returnBook(

@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { libraryBorrowingOrganizationWhere } from './library-organization-scope.helper';
+import { auditLibraryMutation } from './library-audit.helper';
 
 type BorrowingRow = {
   id: string;
@@ -71,6 +72,15 @@ export async function returnLibraryBook(
         condition_disputed: conditionDisputed,
         recorded_by: actorUserId,
       },
+    });
+    await auditLibraryMutation(tx, {
+      tenantId,
+      actorUserId,
+      schoolId: borrowing.library_books.organization_id,
+      action: 'UPDATE',
+      resourceType: 'LibraryBorrowing',
+      resourceId: borrowingId,
+      changes: { operation: 'return', conditionDisputed },
     });
     return toReturnResult(borrowing, returnedDate, conditionDisputed);
   });

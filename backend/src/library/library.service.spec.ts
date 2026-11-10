@@ -42,6 +42,7 @@ describe('LibraryService', () => {
       count: jest.fn(),
       groupBy: jest.fn(),
     },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     library_reservations: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -168,6 +169,7 @@ describe('LibraryService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           ...mockPrismaService,
           library_books: {
             ...mockPrismaService.library_books,
@@ -529,6 +531,7 @@ describe('LibraryService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           ...mockPrismaService,
           library_books: {
             ...mockPrismaService.library_books,
@@ -574,6 +577,7 @@ describe('LibraryService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           ...mockPrismaService,
           library_books: {
             ...mockPrismaService.library_books,
@@ -633,6 +637,7 @@ describe('LibraryService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_borrowings: {
             findFirst: txBorrowingFindFirst,
             updateMany: txBorrowingUpdateMany,
@@ -663,6 +668,7 @@ describe('LibraryService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_borrowings: {
             findFirst: jest.fn().mockResolvedValue(null),
             updateMany: jest.fn(),
@@ -686,6 +692,7 @@ describe('LibraryService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_borrowings: {
             findFirst: jest.fn().mockResolvedValue({
               id: 'bor-1',
@@ -733,6 +740,7 @@ describe('LibraryService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_borrowings: {
             findFirst: jest.fn().mockResolvedValue(borrowing),
             updateMany: txBorrowingUpdateMany,
@@ -995,6 +1003,7 @@ describe('LibraryService', () => {
           id: 'f-1',
           status: 'pending',
           borrowing_id: 'bor-1',
+          library_borrowings: { library_books: { organization_id: 'org-1' } },
         })
         .mockResolvedValueOnce({
           id: 'f-1',
@@ -1068,7 +1077,10 @@ describe('LibraryService', () => {
     it('should waive a pending fine with reason via the atomic guarded write', async () => {
       mockPrismaService.library_fines.findFirst
         .mockReset()
-        .mockResolvedValueOnce({ id: 'f-1' })
+        .mockResolvedValueOnce({
+          id: 'f-1',
+          library_borrowings: { library_books: { organization_id: 'org-1' } },
+        })
         .mockResolvedValueOnce({
           id: 'f-1',
           status: 'waived',
@@ -1230,6 +1242,7 @@ describe('LibraryService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           ...mockPrismaService,
           library_books: {
             ...mockPrismaService.library_books,
@@ -1260,6 +1273,7 @@ describe('LibraryService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_books: {
             findFirst: jest.fn().mockResolvedValue({
               id: 'b-1',
@@ -1305,6 +1319,7 @@ describe('LibraryService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_books: {
             findFirst: jest.fn().mockResolvedValue({
               id: 'b-1',
@@ -1358,6 +1373,7 @@ describe('LibraryService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_books: {
             findFirst: jest.fn().mockResolvedValue({
               id: 'b-1',

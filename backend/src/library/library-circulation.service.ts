@@ -78,6 +78,7 @@ export class LibraryCirculationService {
       studentId,
       tenantId: data.tenantId,
       organizationId: book.organization_id,
+      actorUserId: data.userId,
     });
   }
 
@@ -151,7 +152,13 @@ export class LibraryCirculationService {
       actorUserId,
       ['admin', 'librarian'],
     );
-    return markLibraryFinePaid(this.prisma, fineId, tenantId, scope);
+    return markLibraryFinePaid(
+      this.prisma,
+      fineId,
+      tenantId,
+      scope,
+      actorUserId,
+    );
   }
 
   async waiveFine(

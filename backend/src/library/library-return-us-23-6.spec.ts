@@ -54,6 +54,7 @@ describe('US-23.6 library return independent of fines (BP-LIBRARY-RETURN-AC-001)
     };
     tx = {
       $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
       library_borrowings: {
         findFirst: jest.fn(async () => ({ ...state.borrowing })),
         updateMany: jest.fn(

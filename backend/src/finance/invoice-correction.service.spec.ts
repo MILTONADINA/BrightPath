@@ -189,6 +189,23 @@ describe('invoice correction approval (BP-FIN-CORRECTION-001)', () => {
     expect(money(db.tables.invoices.find((i) => i.id === INV_A)?.balance)).toBe('850.10');
   });
 
+  it.each(['cancelled', 'refunded'])(
+    'refuses approval once the invoice became %s after the request, even for the full balance',
+    async (closedStatus) => {
+      const db = seed();
+      const row = await requested(db, '1000.10', 'corr-key-000021');
+      // The void and refund writers change status and leave balance as it was.
+      db.tables.invoices.find((i) => i.id === INV_A)!.status = closedStatus;
+
+      await expect(serviceFor(db).approve(BURSAR, row.id, {}, schoolA, TENANT)).rejects.toThrow(ConflictException);
+
+      const invoice = db.tables.invoices.find((i) => i.id === INV_A);
+      expect(invoice?.status).toBe(closedStatus);
+      expect(money(invoice?.balance)).toBe('1000.10');
+      expect(db.tables.invoice_corrections.find((c) => c.id === row.id)?.status).toBe('requested');
+    },
+  );
+
   it('lets two corrections compete for the same remaining value: the second fails on the stale base', async () => {
     const db = seed();
     const first = await requested(db, '600.00', 'corr-key-000015');

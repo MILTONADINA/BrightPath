@@ -14,6 +14,7 @@ import {
   outstandingOf,
 } from './invoice-correction.helper';
 import { invoiceOrganizationWhere } from './invoice-manual-settlement.helper';
+import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 
 export interface ApproveInvoiceCorrectionArgs {
   approverId: string;
@@ -72,6 +73,11 @@ async function approveInTransaction(
     },
   });
   if (!invoice) throw new NotFoundException('Invoice not found');
+  // The request checked the status too; a void or refund since then closes the
+  // invoice, and an approval must not reopen or mark it paid.
+  if (!OUTSTANDING_INVOICE_STATUSES.some((s) => s === invoice.status)) {
+    throw new ConflictException('Invoice is not open for correction');
+  }
 
   const org = invoice.organization_id
     ? await tx.organizations.findFirst({

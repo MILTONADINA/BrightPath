@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { defer, from, lastValueFrom } from 'rxjs';
+import { Prisma } from '@prisma/client';
 import { AttendanceMarkService } from './attendance-mark.service';
 import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
 import { attendanceMarkAuthorizationFromRequest } from './attendance-mark-authorization.helper';
@@ -70,7 +71,7 @@ function applyData(row: Row, data: Row) {
   }
 }
 
-function createFakeDb() {
+function createFakeDb(serializationAborts = 0) {
   const idempotency = new Map<string, Row>();
   const records: Row[] = [];
   const entries: Row[] = [];
@@ -175,8 +176,10 @@ function createFakeDb() {
     attendance_entries,
   };
 
-  // Serial execution stands in for Serializable isolation on this unit.
+  // Serial execution stands in for Serializable isolation on this unit. Each
+  // configured abort rolls back before any write, like a PostgreSQL 40001.
   let queue: Promise<unknown> = Promise.resolve();
+  let abortsLeft = serializationAborts;
   const prisma = {
     ...tx,
     idempotency_keys: {
@@ -211,8 +214,29 @@ function createFakeDb() {
         applyData(row, data);
         return { count: 1 };
       },
+      // Release only the exact PENDING claim, like the real conditional delete.
+      deleteMany: async ({ where }: { where: Row }) => {
+        const row = idempotency.get(where.key);
+        if (
+          !row ||
+          JSON.stringify(row.response) !== JSON.stringify(where.response.equals)
+        ) {
+          return { count: 0 };
+        }
+        idempotency.delete(where.key);
+        return { count: 1 };
+      },
     },
     $transaction: <T>(fn: (client: typeof tx) => Promise<T>) => {
+      if (abortsLeft > 0) {
+        abortsLeft -= 1;
+        return Promise.reject(
+          new Prisma.PrismaClientKnownRequestError('could not serialize', {
+            code: 'P2034',
+            clientVersion: 'test',
+          }),
+        );
+      }
       const run = queue.then(() => fn(tx));
       queue = run.catch(() => undefined);
       return run;
@@ -324,6 +348,37 @@ describe('attendance register commit idempotency (behaviour)', () => {
     expect(rejected).toHaveLength(1);
     expect(rejected[0].reason).toBeInstanceOf(ConflictException);
     expect(executions).toBe(1);
+    expect(db.records).toHaveLength(1);
+    expect(db.entries).toHaveLength(2);
+  });
+
+  it('a serialization-exhausted first commit is refused retryably, and the same-key retry commits once', async () => {
+    // Three aborts exhaust the bounded Serializable replay: nothing committed.
+    db = createFakeDb(3);
+    service = new AttendanceMarkService(
+      db.prisma as unknown as PrismaService,
+      { notifyAbsence: jest.fn() } as unknown as NotificationService,
+      { log: jest.fn() } as unknown as AuditService,
+    );
+    interceptor = new IdempotencyInterceptor(
+      db.prisma as unknown as PrismaService,
+    );
+
+    const first = await commit('register-a7', body).catch((e: unknown) => e);
+
+    expect(first).toBeInstanceOf(ConflictException);
+    expect((first as ConflictException).getResponse()).toEqual(
+      expect.objectContaining({
+        code: 'ATTENDANCE.REGISTER.NOT_SAVED_RETRYABLE',
+      }),
+    );
+    expect(db.records).toHaveLength(0);
+    expect(db.entries).toHaveLength(0);
+
+    // Contention has cleared; the unchanged draft retries under the SAME key.
+    await commit('register-a7', body);
+
+    expect(executions).toBe(2);
     expect(db.records).toHaveLength(1);
     expect(db.entries).toHaveLength(2);
   });

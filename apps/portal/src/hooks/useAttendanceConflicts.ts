@@ -10,6 +10,9 @@ const ATTENDANCE_NOT_SAVED_OFFLINE =
   'Attendance not saved: you are offline. Reconnect and save again.';
 const ATTENDANCE_NOT_SAVED_CONNECTION_LOST =
   'Attendance not saved: the connection was lost. Reconnect and save again.';
+// The server proved the register save rolled back; the same draft may be saved again.
+const ATTENDANCE_NOT_SAVED_RETRYABLE =
+  'Attendance not saved: the register was busy and nothing was recorded. Save again to retry.';
 
 /** Idempotency key for one register save, shared by its record and entries POSTs. */
 export type AttendanceSaveOptions = { idempotencyKey: string };
@@ -199,7 +202,12 @@ export function useAttendanceConflicts({
         error && typeof error === 'object' && 'code' in error
           ? String(error.code)
           : undefined;
-      if (errorMessage?.includes('conflict') || errorCode === '23505') {
+      const envelopeCode = (
+        error as { response?: { data?: { error?: { code?: unknown } } } } | null
+      )?.response?.data?.error?.code;
+      if (envelopeCode === 'ATTENDANCE.REGISTER.NOT_SAVED_RETRYABLE') {
+        toast.error(ATTENDANCE_NOT_SAVED_RETRYABLE);
+      } else if (errorMessage?.includes('conflict') || errorCode === '23505') {
         setConflictData({
           local: records,
           server:

@@ -161,6 +161,33 @@ describe('useAttendanceConflicts', () => {
     expect(entriesKeys[2]).not.toBe(entriesKeys[1]);
   });
 
+  it('tells the staff member the save did not happen when the server proves no effect', async () => {
+    vi.mocked(toast.error).mockClear();
+    const serverError = Object.assign(
+      new Error('Attendance register changed concurrently; retry the request'),
+      {
+        response: {
+          status: 409,
+          data: {
+            error: { code: 'ATTENDANCE.REGISTER.NOT_SAVED_RETRYABLE' },
+          },
+        },
+      },
+    );
+    const bulkUpsertAttendance = vi.fn().mockRejectedValueOnce(serverError);
+    const opts = buildOptions({ bulkUpsertAttendance });
+    const { result } = renderHook(() => useAttendanceConflicts(opts));
+
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringMatching(/not saved: .*save again/i),
+    );
+    expect(result.current.conflictDialogOpen).toBe(false);
+  });
+
   it('sends only whitelisted bulk-entry DTO keys and maps remarks to notes', async () => {
     const bulkUpsertAttendance = vi.fn().mockResolvedValue(undefined);
     const opts = buildOptions({ bulkUpsertAttendance });

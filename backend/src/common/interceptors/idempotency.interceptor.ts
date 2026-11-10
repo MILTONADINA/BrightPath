@@ -14,6 +14,7 @@ import { Observable, from, of, throwError } from 'rxjs';
 import { catchError, concatMap, map, switchMap } from 'rxjs/operators';
 import { PrismaService } from '../../prisma/prisma.service';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
+import { ProvenNoEffectConflict } from '../errors/proven-no-effect-conflict.exception';
 import { SKIP_IDEMPOTENCY_KEY } from '../skip-idempotency.decorator';
 
 type IdempotencyEnvelope = {
@@ -213,16 +214,11 @@ export class IdempotencyInterceptor implements NestInterceptor {
           // the PENDING claim intact.
           catchError((err: unknown) =>
             from(
-              this.markIndeterminate(
+              this.settleHandlerError(
                 storageKey,
-                IdempotencyInterceptor.pending(
-                  requestFingerprint,
-                  principalFingerprint,
-                ),
-                IdempotencyInterceptor.indeterminate(
-                  requestFingerprint,
-                  principalFingerprint,
-                ),
+                requestFingerprint,
+                principalFingerprint,
+                err,
               ),
             ).pipe(switchMap(() => throwError(() => err))),
           ),
@@ -243,6 +239,59 @@ export class IdempotencyInterceptor implements NestInterceptor {
         );
       }),
     );
+  }
+
+  /**
+   * Settle our own reservation after the handler threw. Only a ProvenNoEffect
+   * marker, which the endpoint throws when its transaction is proven rolled
+   * back, releases the key. If that release cannot be written, the claim is
+   * promoted to INDETERMINATE instead (fail closed). Every other error is
+   * ambiguous and is promoted to INDETERMINATE.
+   */
+  private async settleHandlerError(
+    storageKey: string,
+    requestFingerprint: string,
+    principalFingerprint: string,
+    err: unknown,
+  ): Promise<void> {
+    const pending = IdempotencyInterceptor.pending(
+      requestFingerprint,
+      principalFingerprint,
+    );
+    if (
+      err instanceof ProvenNoEffectConflict &&
+      (await this.releaseReservation(storageKey, pending))
+    ) {
+      return;
+    }
+    await this.markIndeterminate(
+      storageKey,
+      pending,
+      IdempotencyInterceptor.indeterminate(
+        requestFingerprint,
+        principalFingerprint,
+      ),
+    );
+  }
+
+  /**
+   * Delete the reservation this request still holds (conditional on it being
+   * the exact PENDING claim) so the same key can execute again. Returns false
+   * when the release did not happen.
+   */
+  private async releaseReservation(
+    key: string,
+    pending: Prisma.InputJsonValue,
+  ): Promise<boolean> {
+    try {
+      const result = await this.prisma.idempotency_keys.deleteMany({
+        where: { key, response: { equals: pending } },
+      });
+      return result.count === 1;
+    } catch {
+      this.logger.warn('Idempotency reservation release failed');
+      return false;
+    }
   }
 
   /**

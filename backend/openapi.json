@@ -27312,6 +27312,140 @@
         ]
       }
     },
+    "/api/v1/communication/preferences": {
+      "post": {
+        "operationId": "CommPreferenceController_set",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommPreferenceSetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommPreferenceResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "COMM_PREFERENCE_NOT_OWN"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Set a channel and purpose preference, withdraw consent or re-subscribe",
+        "tags": [
+          "Communication"
+        ]
+      },
+      "get": {
+        "operationId": "CommPreferenceController_current",
+        "parameters": [
+          {
+            "name": "person_ref",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommPreferenceListResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "COMM_PREFERENCE_NOT_OWN"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Current preference per purpose and channel",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/principal/recipient-counts": {
       "get": {
         "operationId": "PrincipalController_recipientCounts",
@@ -100568,6 +100702,118 @@
           "limit",
           "offset",
           "has_more"
+        ]
+      },
+      "CommPreferenceSetDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this preference change",
+            "format": "uuid"
+          },
+          "person_ref": {
+            "type": "string",
+            "description": "The person (guardian id) whose preference this is",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "guardian_messaging",
+              "payer_notices",
+              "pickup_coordination",
+              "emergency_contact"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "opted_in",
+              "opted_out"
+            ],
+            "description": "opted_out withdraws consent; opted_in re-subscribes"
+          },
+          "effective_at": {
+            "type": "string",
+            "description": "When the preference takes effect (ISO 8601); defaults to now and may not be in the past"
+          }
+        },
+        "required": [
+          "intent_id",
+          "person_ref",
+          "purpose",
+          "channel",
+          "state"
+        ]
+      },
+      "CommPreferenceResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "person_ref": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "guardian_messaging",
+              "payer_notices",
+              "pickup_coordination",
+              "emergency_contact"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "opted_in",
+              "opted_out"
+            ]
+          },
+          "effective_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "person_ref",
+          "purpose",
+          "channel",
+          "state",
+          "effective_at",
+          "version"
+        ]
+      },
+      "CommPreferenceListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommPreferenceResponseDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "PrincipalAssignHodDto": {

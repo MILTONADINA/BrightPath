@@ -310,6 +310,60 @@ describe('FR-012 opt-out suppresses a queued send at the provider effect', () =>
   });
 });
 
+describe('FR-012 a purpose-and-channel preference suppresses a queued send at the provider effect', () => {
+  const pref = (over: Record<string, unknown>) => ({
+    tenant_id: TENANT,
+    person_ref: GUARDIAN_A,
+    purpose: 'guardian_messaging',
+    channel: 'sms',
+    state: 'opted_out',
+    effective_at: new Date(Date.now() - 1000),
+    version: 1,
+    ...over,
+  });
+
+  it('suppresses the opted-out person for that purpose and still delivers to the others', async () => {
+    const fake = await queued();
+    fake.preferences.push(pref({}));
+    const adapter = sandbox({ accepted: true, providerReference: 'r' });
+    const result = await worker(fake, adapter).drain();
+
+    expect(result).toMatchObject({ suppressed: 1, accepted: 1 });
+    expect(byLink(fake, LINK_A)).toMatchObject({
+      state: 'suppressed',
+      suppression_reason: 'PREFERENCE_OPTED_OUT',
+    });
+    expect(byLink(fake, LINK_A)?.released_at).toBeInstanceOf(Date);
+  });
+
+  it('does not suppress for an opt-out on another purpose or a not-yet-effective opt-out', async () => {
+    const fake = await queued();
+    fake.preferences.push(pref({ purpose: 'payer_notices' }));
+    fake.preferences.push(pref({ version: 1, person_ref: 'p-other' }));
+    fake.preferences.push(
+      pref({ effective_at: new Date(Date.now() + 3_600_000), version: 2 }),
+    );
+    const result = await worker(
+      fake,
+      sandbox({ accepted: true, providerReference: 'r' }),
+    ).drain();
+    expect(result.accepted).toBe(2);
+  });
+
+  it('delivers again after an explicit re-subscription, and keeps the earlier opt-out as evidence', async () => {
+    const fake = await queued();
+    fake.preferences.push(pref({ version: 1 }));
+    fake.preferences.push(pref({ version: 2, state: 'opted_in' }));
+    const result = await worker(
+      fake,
+      sandbox({ accepted: true, providerReference: 'r' }),
+    ).drain();
+
+    expect(result.accepted).toBe(2);
+    expect(fake.preferences).toHaveLength(2);
+  });
+});
+
 describe('US-09.1 a block suppresses delivery per recipient only', () => {
   it('suppresses the blocking recipient and still delivers to every other recipient', async () => {
     const fake = await queued();

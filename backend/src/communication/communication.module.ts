@@ -53,6 +53,8 @@ import { CommunicationsPagesController } from './communications-pages.controller
 import { CommunicationsPagesService } from './communications-pages.service';
 import { SmsModule } from './sms/sms.module';
 import { SmsSenderService } from './sms/sms-sender.service';
+import { CommPreferenceService } from './comm-preference.service';
+import { CommPreferenceController } from './comm-preference.controller';
 import { CommOutboxService } from './outbox/comm-outbox.service';
 import { CommOutboxController } from './outbox/comm-outbox.controller';
 import { CommOutboxDrainController } from './outbox/comm-outbox-drain.controller';
@@ -103,6 +105,7 @@ import {
     CommSendPermissionGuard,
     CommOutboxService,
     CommOutboxWorkerService,
+    CommPreferenceService,
     // OWNER-GRANT-001: no grant source exists yet, so every capability is denied.
     { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
     {
@@ -136,6 +139,7 @@ import {
     CommunicationTemplatesReadController,
     CommOutboxController,
     CommOutboxDrainController,
+    CommPreferenceController,
   ],
   exports: [CommunicationService, EmailModule],
 })

@@ -124,3 +124,15 @@
   block in either direction suppresses). Nobody gains a moderation right.
 - Open: message search and edit/retract history views were not touched by the read
   filter; only the list, previews and unread counts are.
+
+### FR-012 preferences (migration 20261110174317_comm_preferences.sql)
+
+- comm_preferences: append-only versions per (person, purpose, channel) with an
+  effective time; opt-out, withdrawal and re-subscription each add a version and erase
+  nothing. POST/GET /communication/preferences; only the guardian's own linked user may
+  write or read. The outbox worker rechecks the current preference at the provider effect
+  and suppresses a queued job for an opted-out person (PREFERENCE_OPTED_OUT).
+- Not built (open): a mandatory-notice or emergency basis that overrides an opt-out for
+  one exact purpose. Which purposes admit it is a policy value nobody has decided, so no
+  basis is admitted and every opt-out suppresses (fail closed). Channels other than sms
+  are not accepted because nothing honours them at dispatch yet.

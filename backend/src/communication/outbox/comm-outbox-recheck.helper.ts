@@ -1,6 +1,7 @@
 import type { PrismaService } from '../../prisma/prisma.service';
 import { ACTIVE_STATES } from '../recipient-link-rules.helper';
 import { findBlockedRecipientIds } from '../user-block-rules.helper';
+import { findCurrentPreference } from '../comm-preference-rules.helper';
 import { dropExplicitSmsOptOuts } from '../sms/sms-consent.helper';
 import {
   evaluateSmsBudget,
@@ -16,6 +17,7 @@ import {
   SUPPRESS_ENTITLEMENT,
   SUPPRESS_LEARNER_SCOPE,
   SUPPRESS_OPTED_OUT,
+  SUPPRESS_PREFERENCE,
   SUPPRESS_RECIPIENT,
   SUPPRESS_RELATIONSHIP,
 } from './comm-outbox-rules.helper';
@@ -47,6 +49,7 @@ type RecheckClient = Pick<
   | 'tenants'
   | '$queryRaw'
   | 'message_opt_ins'
+  | 'comm_preferences'
 >;
 
 /**
@@ -103,6 +106,21 @@ export async function recheckOutboxRow(
     'routine',
   );
   if (kept.length === 0) return { ok: false, reason: SUPPRESS_OPTED_OUT };
+
+  // FR-012: the person's current purpose-and-channel preference. A withdrawal or
+  // opt-out takes effect at the provider effect even for an already queued job. No
+  // mandatory-notice basis is admitted yet, so an opt-out always suppresses.
+  const preference = await findCurrentPreference(
+    prisma,
+    tenantId,
+    link.person_ref,
+    row.purpose,
+    'sms',
+    now,
+  );
+  if (preference?.state === 'opted_out') {
+    return { ok: false, reason: SUPPRESS_PREFERENCE };
+  }
 
   if (guardian.user_id) {
     const blocked = await findBlockedRecipientIds(

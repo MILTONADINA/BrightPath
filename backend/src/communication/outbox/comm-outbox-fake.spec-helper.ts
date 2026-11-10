@@ -55,6 +55,7 @@ export interface Fake {
   guardians: Row[];
   students: Row[];
   consents: Row[];
+  preferences: Row[];
   budgets: Row[];
   entitlement: { allowed: boolean };
   failNext: { audit: boolean };
@@ -96,6 +97,7 @@ export function buildFake(options: FakeOptions = {}): Fake {
   const acceptances: Row[] = [];
   const blocks: Row[] = [];
   const consents: Row[] = [];
+  const preferences: Row[] = [];
   const links = options.links ?? [
     activeLink(LINK_A, LEARNER_A, GUARDIAN_A),
     activeLink(LINK_B, LEARNER_B, GUARDIAN_B),
@@ -268,6 +270,17 @@ export function buildFake(options: FakeOptions = {}): Fake {
       }),
     },
     message_opt_ins: table([]),
+    comm_preferences: table(preferences, {
+      findFirst: jest.fn(async (args: { where: Row }) => {
+        await tick();
+        return (
+          preferences
+            .filter((row) => matches(row, args.where))
+            .sort((a, b) => (b.version as number) - (a.version as number))[0] ??
+          null
+        );
+      }),
+    }),
     communication_provider_acceptances: {
       create: jest.fn(async (args: { data: Row }) => {
         await tick();
@@ -344,6 +357,7 @@ export function buildFake(options: FakeOptions = {}): Fake {
     guardians,
     students,
     consents,
+    preferences,
     budgets,
     entitlement,
     failNext,

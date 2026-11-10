@@ -1648,6 +1648,29 @@ model comm_message_suppressions {
   @@schema("public")
 }
 
+/// Versioned channel-and-purpose preference of one person (FR-012). Append-only: an
+/// opt-out, withdrawal or re-subscription adds a version and erases nothing.
+model comm_preferences {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  person_ref     String   @db.Uuid
+  purpose        String   @db.Text
+  channel        String   @db.Text
+  state          String   @db.Text
+  basis          String   @db.Text
+  effective_at   DateTime @db.Timestamptz(6)
+  version        Int
+  intent_id      String   @db.Uuid
+  request_digest String   @db.Text
+  actor_id       String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, person_ref, purpose, channel, version], map: "comm_preferences_version_key")
+  @@unique([tenant_id, intent_id], map: "comm_preferences_intent_key")
+  @@index([tenant_id, person_ref, purpose, channel, version(sort: Desc)], map: "comm_preferences_current_idx")
+  @@schema("public")
+}
+
 /// Content of a message as it stood when its evidence hold was placed. Append-only.
 model comm_evidence_snapshots {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

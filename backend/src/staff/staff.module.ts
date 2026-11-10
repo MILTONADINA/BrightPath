@@ -11,6 +11,12 @@ import { StaffAssignmentsController } from './staff-assignments.controller';
 import { StaffHodController } from './staff-hod.controller';
 import { StaffByUserController } from './staff-by-user.controller';
 import { StaffHomeroomController } from './staff-homeroom.controller';
+import { EmploymentRelationshipsController } from './employment-relationships.controller';
+import { EmploymentRelationshipsBoundaryController } from './employment-relationships-boundary.controller';
+import { EmploymentRelationshipsTermsService } from './employment-relationships-terms.service';
+import { EmploymentRelationshipsReadService } from './employment-relationships-read.service';
+import { EmploymentRelationshipsExitService } from './employment-relationships-exit.service';
+import { EmploymentRelationshipsLinkageService } from './employment-relationships-linkage.service';
 
 @Module({
   providers: [
@@ -21,6 +27,10 @@ import { StaffHomeroomController } from './staff-homeroom.controller';
     StaffHodService,
     StaffByUserService,
     StaffHomeroomService,
+    EmploymentRelationshipsTermsService,
+    EmploymentRelationshipsReadService,
+    EmploymentRelationshipsExitService,
+    EmploymentRelationshipsLinkageService,
   ],
   controllers: [
     // StaffHodController and StaffByUserController are registered first so
@@ -32,6 +42,8 @@ import { StaffHomeroomController } from './staff-homeroom.controller';
     StaffController,
     StaffAssignmentsController,
     StaffHomeroomController,
+    EmploymentRelationshipsController,
+    EmploymentRelationshipsBoundaryController,
   ],
   exports: [StaffService],
 })

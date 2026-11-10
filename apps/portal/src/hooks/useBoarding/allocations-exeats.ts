@@ -3,6 +3,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
 import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
@@ -180,6 +181,8 @@ export function useApproveExeat() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { profile } = useAuth();
+  // One intent per user attempt: a retry reuses it; success clears it (FR-012).
+  const intentRef = useRef<string | null>(null);
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -187,7 +190,11 @@ export function useApproveExeat() {
 
       await requirePermission(profile.id, "update", "exeat_requests", id);
 
-      const { data } = await backendApi.post(`/boarding/leave-requests/${id}/decision`, { decision: "APPROVE" });
+      intentRef.current ??= crypto.randomUUID();
+      const { data } = await backendApi.post(`/boarding/leave-requests/${id}/decision`, {
+        decision: "APPROVE",
+        intent_id: intentRef.current,
+      });
 
       await logAuditEvent({
         userId: profile.id,
@@ -201,6 +208,7 @@ export function useApproveExeat() {
       return data?.data ?? data;
     },
     onSuccess: () => {
+      intentRef.current = null;
       void queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
       toast({ title: "Exeat approved" });
     },
@@ -214,6 +222,8 @@ export function useRejectExeat() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { profile } = useAuth();
+  // One intent per user attempt: a retry reuses it; success clears it (FR-012).
+  const intentRef = useRef<string | null>(null);
 
   return useMutation({
     mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
@@ -221,7 +231,12 @@ export function useRejectExeat() {
 
       await requirePermission(profile.id, "update", "exeat_requests", id);
 
-      const { data } = await backendApi.post(`/boarding/leave-requests/${id}/decision`, { decision: "REJECT", reason });
+      intentRef.current ??= crypto.randomUUID();
+      const { data } = await backendApi.post(`/boarding/leave-requests/${id}/decision`, {
+        decision: "REJECT",
+        reason,
+        intent_id: intentRef.current,
+      });
 
       await logAuditEvent({
         userId: profile.id,
@@ -235,6 +250,7 @@ export function useRejectExeat() {
       return data?.data ?? data;
     },
     onSuccess: () => {
+      intentRef.current = null;
       void queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
       toast({ title: "Exeat rejected" });
     },

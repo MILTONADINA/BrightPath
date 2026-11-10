@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
+import { backendApi } from '@/lib/backend-api';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -355,5 +356,29 @@ describe('useBoarding — read-side mappers (real backend shape)', () => {
     // The page renders new Date(departure_date) — confirm it is a valid date,
     // i.e. NOT new Date(undefined) which would crash format().
     expect(Number.isNaN(new Date(row.departure_date).getTime())).toBe(false);
+  });
+});
+
+describe('FR-012 / BP-BOARDING-LEAVE-APPROVE-AC-001: decision intent per user attempt', () => {
+  it('a retried reject reuses its intent_id, and a new attempt after success gets a fresh one', async () => {
+    const post = vi.mocked(backendApi.post);
+    post.mockClear();
+    post
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValue({ data: { id: 'ex1' } } as never);
+    const { result } = renderHook(() => useRejectExeat(), { wrapper });
+
+    await expect(
+      result.current.mutateAsync({ id: 'ex1', reason: 'Late return' }),
+    ).rejects.toThrow('network');
+    await result.current.mutateAsync({ id: 'ex1', reason: 'Late return' });
+    await result.current.mutateAsync({ id: 'ex1', reason: 'Late return' });
+
+    const intents = post.mock.calls.map(
+      (call) => (call[1] as { intent_id: string }).intent_id,
+    );
+    expect(intents).toHaveLength(3);
+    expect(intents[1]).toBe(intents[0]);
+    expect(intents[2]).not.toBe(intents[1]);
   });
 });

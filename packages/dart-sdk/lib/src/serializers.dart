@@ -921,6 +921,7 @@ import 'package:brightpath_api/src/model/resolve_alert_dto.dart';
 import 'package:brightpath_api/src/model/resolve_handover_dto.dart';
 import 'package:brightpath_api/src/model/respond_to_consent_dto.dart';
 import 'package:brightpath_api/src/model/restore_backup_dto.dart';
+import 'package:brightpath_api/src/model/resubmit_correction_dto.dart';
 import 'package:brightpath_api/src/model/result_reason_dto.dart';
 import 'package:brightpath_api/src/model/return_submission_dto.dart';
 import 'package:brightpath_api/src/model/review_approval_dto.dart';
@@ -2231,6 +2232,7 @@ part 'serializers.g.dart';
   ResolveHandoverDto,
   RespondToConsentDto,
   RestoreBackupDto,
+  ResubmitCorrectionDto,
   ResultReasonDto,
   ReturnSubmissionDto,
   ReviewApprovalDto,

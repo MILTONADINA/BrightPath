@@ -68748,6 +68748,64 @@
         ]
       }
     },
+    "/api/v1/university/research/{id}/corrections": {
+      "post": {
+        "operationId": "UniversityResearchCorrectionController_resubmit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResubmitCorrectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Correction cycle created or replayed"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING (not the enrolled student)"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "409": {
+            "description": "RESEARCH.VERSION.CONFLICT or RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resubmit corrections against the examined version (enrolled student)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/registrar/stats": {
       "get": {
         "operationId": "UniversityRegistrarController_getRegistrarStats",
@@ -119484,6 +119542,31 @@
         },
         "required": [
           "intent_id",
+          "content_digest"
+        ]
+      },
+      "ResubmitCorrectionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "base_version": {
+            "type": "number",
+            "description": "The examined version this correction is made against",
+            "minimum": 1
+          },
+          "content_digest": {
+            "type": "string",
+            "description": "SHA-256 hex digest of the corrected bytes",
+            "example": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "required": [
+          "intent_id",
+          "base_version",
           "content_digest"
         ]
       },

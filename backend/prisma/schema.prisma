@@ -4724,6 +4724,24 @@ model research_thesis_submissions {
   @@schema("public")
 }
 
+model research_correction_cycles {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  project_id          String   @db.Uuid
+  base_version        Int
+  resubmitted_version Int
+  content_digest      String   @db.VarChar(64)
+  submitted_by        String   @db.Uuid
+  intent_id           String   @db.Uuid
+  intent_digest       String   @db.VarChar(64)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, project_id, resubmitted_version], map: "research_correction_cycles_version_key")
+  @@unique([tenant_id, intent_id], map: "research_correction_cycles_intent_key")
+  @@schema("public")
+}
+
 model examiner_rules {
   id                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                  String    @db.Uuid

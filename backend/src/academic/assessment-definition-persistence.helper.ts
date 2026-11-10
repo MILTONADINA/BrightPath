@@ -128,6 +128,27 @@ export async function assertPeriodInTenant(
   if (!term) throw academicNotFound();
 }
 
+/**
+ * FR-004: the cohort (a class) must belong to the school leaf the definition is written
+ * under. A cohort of a sibling school in the same tenant answers the identical not-found.
+ */
+export async function assertCohortInLeaf(
+  tx: Tx,
+  tenantId: string,
+  organizationId: string,
+  cohortId: string,
+): Promise<void> {
+  const cohort = await tx.classes.findFirst({
+    where: {
+      id: cohortId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
+    select: { id: true },
+  });
+  if (!cohort) throw academicNotFound();
+}
+
 export async function assertSchoolInTenant(
   reader: Reader,
   tenantId: string,

@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { supersedeAssessment } from './assessment-definition-binding.helper';
 import {
+  assertCohortInLeaf,
   currentPolicyOrRefuse,
   draftOf,
   findDefinitionIdentity,
@@ -50,6 +51,12 @@ export async function changeDefinition(
       digest: effectDigest('ASSESSMENT_CHANGE', id, dto),
     },
     async () => {
+      await assertCohortInLeaf(
+        tx,
+        tenantId,
+        identity.organization_id,
+        dto.cohort_id,
+      );
       const current = await latestDefinitionVersion(tx, id);
       const policy = await currentPolicyOrRefuse(
         tx,

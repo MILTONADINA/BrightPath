@@ -1,0 +1,291 @@
+import { NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { defineDefinition } from './assessment-definition-define.helper';
+import { changeDefinition } from './assessment-definition-change.helper';
+import type {
+  ChangeAssessmentDto,
+  DefineAssessmentDto,
+} from './dto/academic-structure.dto';
+
+/**
+ * BPA-ACADEMIC-STRUCTURE (feature 02) wired behaviour specs. These run the real service
+ * helpers (define, change, CAS, intents, audit) against an in-memory transaction stub
+ * whose `where` clauses are matched on scalar columns, so a missing tenant or school
+ * predicate in the code changes the outcome. Each describe is named by the spec row id.
+ */
+
+const TENANT = '10000000-0000-4000-8000-000000000001';
+const ORG = '70000000-0000-4000-8000-000000000001';
+const SIBLING_ORG = '70000000-0000-4000-8000-000000000002';
+const USER = '40000000-0000-4000-8000-000000000001';
+const PERIOD = '80000000-0000-4000-8000-000000000001';
+const SUBJECT = '90000000-0000-4000-8000-000000000001';
+const COHORT = 'a0000000-0000-4000-8000-000000000001';
+const SIBLING_COHORT = 'a0000000-0000-4000-8000-000000000002';
+const POLICY = '50000000-0000-4000-8000-000000000001';
+const IDEM = 'idem-key-wired-01';
+
+type Row = Record<string, unknown>;
+type Where = Record<string, unknown>;
+
+/** Scalar-column match: relation objects in `where` are not evaluated by this stub. */
+function matches(row: Row, where: Where | undefined): boolean {
+  if (!where) return true;
+  return Object.entries(where).every(([key, value]) => {
+    if (value === undefined) return true;
+    if (value !== null && typeof value === 'object') {
+      // A relation filter matches the nested row; a compound unique key matches its columns.
+      const nested = row[key];
+      if (nested !== null && typeof nested === 'object') {
+        return matches(nested as Row, value as Where);
+      }
+      return matches(row, value as Where);
+    }
+    return row[key] === value;
+  });
+}
+
+interface Seed {
+  classes: Row[];
+  terms: Row[];
+  class_subjects: Row[];
+  policies: Row[];
+  definitions: Row[];
+  versions: Row[];
+}
+
+function seedWorld(): Seed {
+  return {
+    classes: [
+      { id: COHORT, tenant_id: TENANT, organization_id: ORG },
+      { id: SIBLING_COHORT, tenant_id: TENANT, organization_id: SIBLING_ORG },
+    ],
+    terms: [{ id: PERIOD, tenant_id: TENANT }],
+    class_subjects: [
+      {
+        id: 'cs-1',
+        tenant_id: TENANT,
+        subject_id: SUBJECT,
+        teacher_id: USER,
+        class_sections: { class_id: COHORT, tenant_id: TENANT },
+      },
+    ],
+    policies: [
+      {
+        id: POLICY,
+        tenant_id: TENANT,
+        organization_id: ORG,
+        version: 1,
+        effective_from: new Date('2026-01-01T00:00:00.000Z'),
+        effective_to: null,
+        rounding_policy: 'HALF_UP_2DP',
+        required_total: new Prisma.Decimal('100'),
+        weights: [
+          { component_key: 'test', weight: '30' },
+          { component_key: 'exam', weight: '70' },
+        ],
+        status_semantics: {},
+        descriptor_profile_key: null,
+      },
+    ],
+    definitions: [],
+    versions: [],
+  };
+}
+
+/** A transaction stub over the seed. Writes land in the seed arrays and are returned. */
+function makeTx(seed: Seed) {
+  const created = {
+    intents: [] as Row[],
+    audits: [] as Row[],
+  };
+  const table = (rows: Row[]) => ({
+    findFirst: jest.fn(
+      async ({ where }: { where?: Where }) =>
+        rows.find((r) => matches(r, where)) ?? null,
+    ),
+    findMany: jest.fn(async ({ where }: { where?: Where }) =>
+      rows.filter((r) => matches(r, where)),
+    ),
+  });
+  const versionTable = {
+    findFirst: jest.fn(
+      async ({ where }: { where?: Where; orderBy?: unknown }) => {
+        const matching = seed.versions
+          .filter((v) => matches(v, where))
+          .sort((a, b) => Number(b.version) - Number(a.version));
+        return matching[0] ?? null;
+      },
+    ),
+    create: jest.fn(async ({ data }: { data: Row }) => {
+      const row = {
+        ...data,
+        max_score: new Prisma.Decimal(String(data.max_score)),
+        weight: new Prisma.Decimal(String(data.weight)),
+      };
+      seed.versions.push(row);
+      return {
+        version: row.version,
+        supersedes_version: row.supersedes_version,
+        policy_version_id: row.policy_version_id,
+        max_score: row.max_score,
+        unit: row.unit,
+        weight: row.weight,
+        assessment_date: row.assessment_date,
+      };
+    }),
+  };
+  const definitionTable = {
+    ...table(seed.definitions),
+    create: jest.fn(async ({ data }: { data: Row }) => {
+      const row = { ...data };
+      seed.definitions.push(row);
+      return {
+        id: row.id,
+        organization_id: row.organization_id,
+        period_id: row.period_id,
+        subject_id: row.subject_id,
+        cohort_id: row.cohort_id,
+        component_key: row.component_key,
+      };
+    }),
+  };
+  return {
+    created,
+    $queryRaw: jest.fn(async () => [{ id: ORG }]),
+    terms: table(seed.terms),
+    classes: table(seed.classes),
+    class_subjects: table(seed.class_subjects),
+    assessment_policy_versions: table(seed.policies),
+    assessment_definitions: definitionTable,
+    assessment_definition_versions: versionTable,
+    academic_effect_intents: {
+      findUnique: jest.fn(async () => null),
+      create: jest.fn(async ({ data }: { data: Row }) => {
+        created.intents.push(data);
+        return data;
+      }),
+    },
+    audit_logs: {
+      create: jest.fn(async ({ data }: { data: Row }) => {
+        created.audits.push(data);
+        return data;
+      }),
+    },
+  };
+}
+
+type Tx = ReturnType<typeof makeTx>;
+
+const scope = { tenantWide: false, organizationIds: [ORG] };
+
+function defineDto(overrides: Partial<DefineAssessmentDto> = {}) {
+  return {
+    organization_id: ORG,
+    period_id: PERIOD,
+    subject_id: SUBJECT,
+    cohort_id: COHORT,
+    component_key: 'test',
+    policy_version_id: POLICY,
+    max_score: '20',
+    unit: 'marks',
+    weight: '30',
+    assessment_date: '2026-03-01',
+    intent_id: '60000000-0000-4000-8000-000000000001',
+    ...overrides,
+  } as DefineAssessmentDto;
+}
+
+function defineWith(tx: Tx, dto: DefineAssessmentDto) {
+  return defineDefinition(
+    tx as unknown as Prisma.TransactionClient,
+    USER,
+    dto,
+    scope,
+    TENANT,
+    IDEM,
+  );
+}
+
+function changeWith(tx: Tx, id: string, dto: ChangeAssessmentDto, key = IDEM) {
+  return changeDefinition(
+    tx as unknown as Prisma.TransactionClient,
+    USER,
+    id,
+    dto,
+    scope,
+    TENANT,
+    key,
+  );
+}
+
+async function notFoundBody(promise: Promise<unknown>): Promise<unknown> {
+  try {
+    await promise;
+  } catch (error) {
+    expect(error).toBeInstanceOf(NotFoundException);
+    return (error as NotFoundException).getResponse();
+  }
+  throw new Error('expected a not-found refusal');
+}
+
+describe('FR-004', () => {
+  it('FR-004: a cohort of a sibling school in the same tenant is refused as not found and nothing is written', async () => {
+    const seed = seedWorld();
+    const tx = makeTx(seed);
+    const siblingBody = await notFoundBody(
+      defineWith(tx, defineDto({ cohort_id: SIBLING_COHORT })),
+    );
+    const unknownBody = await notFoundBody(
+      defineWith(
+        makeTx(seedWorld()),
+        defineDto({ cohort_id: 'a0000000-0000-4000-8000-0000000000ff' }),
+      ),
+    );
+    // The identical body for a sibling-leaf cohort and an unknown cohort (INV-AUTHZ-025).
+    expect(siblingBody).toEqual(unknownBody);
+    expect(tx.assessment_definitions.create).not.toHaveBeenCalled();
+    expect(tx.assessment_definition_versions.create).not.toHaveBeenCalled();
+    expect(tx.audit_logs.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-004: a cohort of the school itself is accepted and the definition is bound to that leaf', async () => {
+    const seed = seedWorld();
+    const tx = makeTx(seed);
+    const result = await defineWith(tx, defineDto());
+    expect(result).toMatchObject({ version: 1, max_score: '20.0000' });
+    expect(tx.assessment_definitions.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          organization_id: ORG,
+          cohort_id: COHORT,
+        }),
+      }),
+    );
+  });
+
+  it('FR-004: a change to a definition cannot move its cohort into a sibling school', async () => {
+    const seed = seedWorld();
+    const tx = makeTx(seed);
+    const defined = await defineWith(tx, defineDto());
+    const definitionId = (seed.definitions[0] as Row).id as string;
+    expect(defined.version).toBe(1);
+    const body = await notFoundBody(
+      changeWith(tx, definitionId, {
+        ...defineDto({ cohort_id: SIBLING_COHORT }),
+        base_version: 1,
+      } as ChangeAssessmentDto),
+    );
+    expect(body).toEqual(
+      await notFoundBody(
+        changeWith(tx, definitionId, {
+          ...defineDto({
+            cohort_id: 'a0000000-0000-4000-8000-0000000000ff',
+          }),
+          base_version: 1,
+        } as ChangeAssessmentDto),
+      ),
+    );
+    expect(seed.versions).toHaveLength(1);
+  });
+});

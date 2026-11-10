@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { defineAssessment } from './assessment-definition-binding.helper';
 import {
+  assertCohortInLeaf,
   assertPeriodInTenant,
   createDefinitionIdentity,
   currentPolicyOrRefuse,
@@ -50,6 +51,12 @@ export async function defineDefinition(
     },
     async () => {
       await assertPeriodInTenant(tx, tenantId, dto.period_id);
+      await assertCohortInLeaf(
+        tx,
+        tenantId,
+        dto.organization_id,
+        dto.cohort_id,
+      );
       const policy = await currentPolicyOrRefuse(
         tx,
         tenantId,

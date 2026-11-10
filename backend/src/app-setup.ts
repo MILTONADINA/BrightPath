@@ -7,6 +7,7 @@ import {
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as express from 'express';
 import helmet from 'helmet';
+import { createBodyCapMiddleware } from './common/security-content/body-cap.middleware';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { createBrightPathOpenApiDocument } from './openapi-response-envelope';
 import { isReleaseRestrictedRuntime } from './common/guards/release-admission.guard';
@@ -53,7 +54,9 @@ export function configureApp(
       hidePoweredBy: true,
       dnsPrefetchControl: { allow: false },
       ieNoOpen: true,
-      hsts: { maxAge: 31536000, includeSubDomains: true, preload: true },
+      // O-79-1 (feature 79): no HSTS preload until the LB-29 domain and
+      // subdomain lifecycle is approved; the shorter interim max-age is open.
+      hsts: { maxAge: 31536000, includeSubDomains: true, preload: false },
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
       contentSecurityPolicy: false, // JSON API — CSP unnecessary.
       crossOriginEmbedderPolicy: false, // Required for mobile clients
@@ -156,7 +159,11 @@ export function configureApp(
   // API versioning — all endpoints prefixed with /api/v1
   app.setGlobalPrefix('api/v1');
 
-  // Body parsing
+  // Body parsing. The per-route cap (feature 79 FR-015, O-79-6: 1 MB default,
+  // larger caps justified per route) parses JSON/urlencoded bodies first and
+  // answers 413 before any guard, pipe or handler; the 10mb parsers below stay
+  // as the transport ceiling and skip an already-consumed body.
+  app.use(createBodyCapMiddleware());
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 

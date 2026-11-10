@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { LmsCapabilityGuard } from './lms-capability.guard';
 import { ForbiddenException } from '@nestjs/common';
 
 const TENANT = '11111111-1111-1111-1111-111111111111';
@@ -29,13 +30,22 @@ describe('LmsMaterialsController', () => {
       providers: [
         {
           provide: PrismaService,
-          useValue: {
-            course_materials: {
-              findFirst: jest.fn(),
-              deleteMany: jest.fn(),
-              updateMany: jest.fn(),
-            },
-          },
+          useValue: (() => {
+            const client: any = {
+              course_materials: {
+                findFirst: jest.fn(),
+                deleteMany: jest.fn(),
+                updateMany: jest.fn(),
+              },
+              // FR-009: ever-published history is looked up before any delete.
+              lms_material_publication_versions: {
+                findFirst: jest.fn().mockResolvedValue(null),
+              },
+              audit_logs: { create: jest.fn().mockResolvedValue({}) },
+            };
+            client.$transaction = jest.fn((fn: any) => fn(client));
+            return client;
+          })(),
         },
         {
           provide: SupabaseService,
@@ -46,6 +56,8 @@ describe('LmsMaterialsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(LmsCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -78,6 +90,7 @@ describe('LmsMaterialsController', () => {
         id: 'm1',
         tenant_id: 't1',
         organization_id: 'o1',
+        publication_state: 'draft',
       });
       prisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
 
@@ -87,9 +100,53 @@ describe('LmsMaterialsController', () => {
         where: { id: 'm1', tenant_id: 't1' },
       });
       expect(prisma.course_materials.deleteMany).toHaveBeenCalledWith({
-        where: { id: 'm1', tenant_id: 't1', organization_id: 'o1' },
+        where: {
+          id: 'm1',
+          tenant_id: 't1',
+          organization_id: 'o1',
+          publication_state: 'draft',
+        },
       });
       expect(result).toEqual({ id: 'm1', deleted: true });
+    });
+
+    it('FR-009: a published material is never hard-deleted (history retained, 409)', async () => {
+      prisma.course_materials.findFirst.mockResolvedValue({
+        uploaded_by: 'u1',
+        id: 'm1',
+        tenant_id: 't1',
+        organization_id: 'o1',
+        publication_state: 'withdrawn',
+        file_url: null,
+      });
+      prisma.lms_material_publication_versions.findFirst.mockResolvedValue({
+        id: 'v1',
+      });
+      await expect(controller.deleteMaterial('m1', req)).rejects.toMatchObject({
+        response: { code: 'LMS.MATERIAL.HISTORY_RETAINED' },
+      });
+      expect(prisma.course_materials.deleteMany).not.toHaveBeenCalled();
+      expect(storageRemove).not.toHaveBeenCalled();
+    });
+
+    it('FR-009: discarding a never-published draft writes its audit fact in the same transaction', async () => {
+      prisma.course_materials.findFirst.mockResolvedValue({
+        uploaded_by: 'u1',
+        id: 'm1',
+        tenant_id: 't1',
+        organization_id: 'o1',
+        publication_state: 'draft',
+      });
+      prisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
+      await controller.deleteMaterial('m1', req);
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: 'LMS_MATERIAL_DISCARDED',
+          tenant_id: 't1',
+          school_id: 'o1',
+        }),
+      });
     });
 
     it('throws 404 when the material is not in the caller tenant', async () => {
@@ -123,6 +180,7 @@ describe('LmsMaterialsController', () => {
           id: 'm1',
           tenant_id: TENANT,
           organization_id: 'organization-1',
+          publication_state: 'draft',
           file_url,
         };
       }
@@ -188,6 +246,7 @@ describe('LmsMaterialsController', () => {
             id: 'm1',
             tenant_id: TENANT,
             organization_id: 'organization-1',
+            publication_state: 'draft',
           },
         });
         expect(result).toEqual({ id: 'm1', deleted: true });

@@ -2,75 +2,29 @@ import { requireActorId } from '../common/require-actor-id';
 import type { Prisma } from '@prisma/client';
 import { APP_ROLES, type AppRole } from '../auth/app-roles';
 import { PrismaService } from '../prisma/prisma.service';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import {
+  enrolledAudience,
+  type MaterialAudience,
+} from './lms-material-audience.helper';
+import { guardianGrantedMaterialIds } from './lms-guardian-grant.helper';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 
-export const STUDENT_MATERIAL_VISIBILITY = ['students_only', 'public'] as const;
+/**
+ * FR-009: learners (and granted guardians) read only material whose current
+ * publication version is `published`. The coarse visibility switch is no longer
+ * read on this path.
+ */
+export const PUBLISHED_MATERIAL_WHERE = {
+  publication_state: 'published',
+} as const;
+
+export type { MaterialAudience };
 
 const MATERIAL_STAFF_ROLES = new Set<AppRole>(LMS_MATERIAL_AUTHOR_ROLES);
 
 export function hasTenantMaterialAccess(roles: AppRole[]): boolean {
   return roles.some((role) => MATERIAL_STAFF_ROLES.has(role));
-}
-
-async function enrolledClassIds(
-  prisma: PrismaService,
-  tenantId: string,
-  studentIds: string[],
-): Promise<string[]> {
-  if (studentIds.length === 0) return [];
-  const enrollments = await prisma.student_enrollments.findMany({
-    // prisma-scan-allow-unbounded: INV-TRUTH-004 requires every active
-    // enrolment before class-id filtering/de-duplication; the caller's
-    // complete learner-id in-list bounds the authorization read.
-    where: {
-      tenant_id: tenantId,
-      student_id: { in: studentIds },
-      status: { in: ENROLLED_STATUSES },
-      deleted_at: null,
-    },
-    select: { class_sections: { select: { class_id: true } } },
-  });
-  return [
-    ...new Set(
-      enrollments.flatMap((row) =>
-        row.class_sections?.class_id ? [row.class_sections.class_id] : [],
-      ),
-    ),
-  ];
-}
-
-export interface MaterialAudience {
-  classIds: string[];
-  courseIds: string[];
-}
-
-async function enrolledAudience(
-  prisma: PrismaService,
-  tenantId: string,
-  studentIds: string[],
-): Promise<MaterialAudience> {
-  if (studentIds.length === 0) return { classIds: [], courseIds: [] };
-  const [classIds, courseEnrollments] = await Promise.all([
-    enrolledClassIds(prisma, tenantId, studentIds),
-    prisma.student_course_enrollments.findMany({
-      // prisma-scan-allow-unbounded: INV-TRUTH-004 requires the complete
-      // learner-scoped course audience before course-id de-duplication.
-      where: {
-        tenant_id: tenantId,
-        student_id: { in: studentIds },
-        status: { in: ENROLLED_STATUSES },
-      },
-      select: { course_id: true },
-    }),
-  ]);
-  return {
-    classIds,
-    courseIds: [
-      ...new Set((courseEnrollments ?? []).map((row) => row.course_id)),
-    ],
-  };
 }
 
 async function learnerStudentIds(
@@ -86,18 +40,10 @@ async function learnerStudentIds(
     });
     return student ? [student.id] : [];
   }
-  if (!roles.includes(APP_ROLES.PARENT)) return [];
-  const links = await prisma.student_guardians.findMany({
-    // prisma-scan-allow-unbounded: INV-TRUTH-004 requires every child link
-    // before student-id de-duplication; one guardian identity bounds the set.
-    where: {
-      tenant_id: tenantId,
-      guardians: { user_id: userId, tenant_id: tenantId },
-      students: { tenant_id: tenantId, deleted_at: null },
-    },
-    select: { student_id: true },
-  });
-  return [...new Set(links.map((link) => link.student_id))];
+  // FR-003: a guardian is never a learner here. Guardian access is a separate,
+  // grant-based path (lms-guardian-grant.helper.ts), denied unless the profile
+  // enables it and an exact publication grant exists.
+  return [];
 }
 
 /** Null means tenant-wide staff access; an array is the learner class allowlist. */
@@ -166,15 +112,18 @@ export async function materialAccessWhereForCaller(
       branches.push({ organization_id: { in: scope.organizationIds } });
     }
   }
-  if (
-    userId &&
-    (roles.includes(APP_ROLES.STUDENT) || roles.includes(APP_ROLES.PARENT))
-  ) {
+  if (userId && roles.includes(APP_ROLES.STUDENT)) {
     const studentIds = await learnerStudentIds(prisma, userId, tenantId, roles);
     const audience = await enrolledAudience(prisma, tenantId, studentIds);
     for (const target of materialAudienceWhere(audience)) {
+      branches.push({ AND: [target, PUBLISHED_MATERIAL_WHERE] });
+    }
+  }
+  if (userId && roles.includes(APP_ROLES.PARENT)) {
+    const granted = await guardianGrantedMaterialIds(prisma, tenantId, userId);
+    if (granted.length > 0) {
       branches.push({
-        AND: [target, { visibility: { in: [...STUDENT_MATERIAL_VISIBILITY] } }],
+        AND: [{ id: { in: granted } }, PUBLISHED_MATERIAL_WHERE],
       });
     }
   }
@@ -195,6 +144,6 @@ export async function studentAccessibleMaterialWhere(
     id: materialId,
     tenant_id: tenantId,
     OR: allowed,
-    visibility: { in: [...STUDENT_MATERIAL_VISIBILITY] },
+    ...PUBLISHED_MATERIAL_WHERE,
   };
 }

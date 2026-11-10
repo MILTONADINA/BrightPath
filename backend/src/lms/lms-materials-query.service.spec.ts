@@ -140,7 +140,7 @@ describe('LmsMaterialsQueryService', () => {
         {
           AND: [
             { class_id: { in: ['class-school-b'] } },
-            { visibility: { in: ['students_only', 'public'] } },
+            { publication_state: 'published' },
           ],
         },
       ]);
@@ -181,7 +181,7 @@ describe('LmsMaterialsQueryService', () => {
       expect(accessBranches).toContainEqual({
         AND: [
           { class_id: { in: ['class-a', 'class-b'] } },
-          { visibility: { in: ['students_only', 'public'] } },
+          { publication_state: 'published' },
         ],
       });
       // crucial: 'private' is NOT in the allowed visibility set
@@ -257,7 +257,7 @@ describe('LmsMaterialsQueryService', () => {
       expect(where.AND[0].OR).toContainEqual({
         AND: [
           { class_id: { in: ['class-a', 'class-b'] } },
-          { visibility: { in: ['students_only', 'public'] } },
+          { publication_state: 'published' },
         ],
       });
     });
@@ -291,7 +291,7 @@ describe('LmsMaterialsQueryService', () => {
                     AND: [
                       { class_id: { in: ['class-a'] } },
                       {
-                        visibility: { in: ['students_only', 'public'] },
+                        publication_state: 'published',
                       },
                     ],
                   },
@@ -323,7 +323,7 @@ describe('LmsMaterialsQueryService', () => {
         {
           AND: [
             { class_id: { in: ['class-a'] } },
-            { visibility: { in: ['students_only', 'public'] } },
+            { publication_state: 'published' },
           ],
         },
       ]);
@@ -359,7 +359,7 @@ describe('LmsMaterialsQueryService', () => {
             class_id: null,
             course_id: { in: ['course-enrolled-tag'] },
           },
-          { visibility: { in: ['students_only', 'public'] } },
+          { publication_state: 'published' },
         ],
       });
       expect(prisma.student_course_enrollments.findMany).toHaveBeenCalledWith({
@@ -409,7 +409,7 @@ describe('LmsMaterialsQueryService', () => {
         {
           AND: [
             { class_id: { in: ['class-a'] } },
-            { visibility: { in: ['students_only', 'public'] } },
+            { publication_state: 'published' },
           ],
         },
       ]);
@@ -475,7 +475,7 @@ describe('LmsMaterialsQueryService', () => {
         {
           AND: [
             { class_id: { in: ['class-a'] } },
-            { visibility: { in: ['students_only', 'public'] } },
+            { publication_state: 'published' },
           ],
         },
       ]);

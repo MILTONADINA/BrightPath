@@ -24,6 +24,10 @@ import {
 } from './lms-materials-create.service';
 import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -39,7 +43,8 @@ import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
+@RequireLmsCapability('materials')
 export class LmsMaterialsCreateController {
   constructor(private readonly service: LmsMaterialsCreateService) {}
 

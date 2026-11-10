@@ -14,6 +14,12 @@ import {
   type MaterialUploadFile,
 } from '../lms/lms-material-upload.helper';
 import { AcademicCreateCourseMaterialDto } from './dto/course-material.dto';
+import { assertAcademicMaterialShape } from './course-material-create-validate.helper';
+import { resolveAcademicMaterialAnchors } from './course-material-anchors.helper';
+import {
+  assertMaterialNeverPublished,
+  discardDraftMaterial,
+} from '../lms/lms-material-discard.helper';
 import { assertCourseMaterialOwner } from './course-material-ownership.helper';
 import {
   assertScopeCoversOrganization,
@@ -22,7 +28,6 @@ import {
   scopeFromRoleRows,
   resolveActorRoleRows,
 } from '../common/organization-scope.helper';
-import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { ACADEMIC_COURSE_MATERIAL_WRITE_ROLES } from './academic-course-material-policy.roles';
 
 /**
@@ -58,57 +63,24 @@ export class CourseMaterialsService {
     }
     if (file) assertMaterialUploadFile(file);
 
-    let organizationId: string | undefined;
+    const anchors = await resolveAcademicMaterialAnchors(
+      this.prisma,
+      tenantId,
+      uploadedBy,
+      dto,
+    );
+    const materialOrganizationId = anchors.materialOrganizationId;
 
-    if (dto.course_id) {
-      const course = await this.prisma.courses.findFirst({
-        where: { id: dto.course_id, tenant_id: tenantId },
-        select: { id: true },
-      });
-      if (!course) {
-        throw new NotFoundException('Course not found');
-      }
-    }
-    if (dto.subject_id) {
-      const subject = await this.prisma.subjects.findFirst({
-        where: { id: dto.subject_id, tenant_id: tenantId },
-        select: { id: true },
-      });
-      if (!subject) {
-        throw new NotFoundException('Subject not found');
-      }
-    }
-    if (dto.class_id) {
-      const klass = await this.prisma.classes.findFirst({
-        where: { id: dto.class_id, tenant_id: tenantId },
-        select: { id: true, organization_id: true },
-      });
-      if (!klass) {
-        throw new NotFoundException('Class not found');
-      }
-      const rows = roleRowsAuthorizingCapabilities(
-        await resolveActorRoleRows(this.prisma, tenantId, uploadedBy),
-        ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
-      );
-      if (rows.length === 0) {
-        throw new ForbiddenException('No role row authorizes course materials');
-      }
-      assertScopeCoversOrganization(
-        scopeFromRoleRows(rows),
-        klass.organization_id,
-        'the material school',
-      );
-      organizationId = klass.organization_id;
-    }
-    const materialOrganizationId =
-      organizationId ??
-      (await resolveActorCapabilityOrganizationId(
-        this.prisma,
-        tenantId,
-        uploadedBy,
-        ACADEMIC_COURSE_MATERIAL_WRITE_ROLES,
-      ));
-
+    // FR-005/FR-007/FR-008/FR-009: the same anchor, source and publication
+    // refusals as POST /lms/materials, before any upload or row exists.
+    const shape = await assertAcademicMaterialShape(this.prisma, {
+      tenantId,
+      organizationId: materialOrganizationId,
+      shape: dto,
+      hasStoredFile: Boolean(file),
+      classOrganizationId: anchors.classOrganizationId,
+      subjectOrganizationId: anchors.subjectOrganizationId,
+    });
     // A stored file's size is measured by the server; the client's file_size
     // is only used for link rows (no file).
     const fileSize = file ? file.size : dto.file_size;
@@ -131,9 +103,11 @@ export class CourseMaterialsService {
             material_type: dto.category ?? 'document',
             // Only a server-minted key is ever persisted (INV-STORAGE-003).
             file_url: storedKey,
-            external_url: dto.external_url ?? null,
+            external_url: shape.externalUrl,
+            source_kind: shape.sourceKind,
             file_size_bytes: fileSize != null ? BigInt(fileSize) : null,
-            visibility: dto.is_published ? 'students_only' : 'private',
+            // Never published on create: publication_state defaults to 'draft'.
+            visibility: 'private',
             updated_at: new Date(),
           },
         }),
@@ -153,6 +127,7 @@ export class CourseMaterialsService {
         organization_id: true,
         uploaded_by: true,
         file_url: true,
+        publication_state: true,
       },
     });
     if (!existing) {
@@ -179,6 +154,9 @@ export class CourseMaterialsService {
       userId,
       rolesEffectiveInOrganization(roleRows, existing.organization_id),
     );
+    // FR-009: ever-published history is retained (409); only a draft is discarded.
+    const target = { ...existing, tenant_id: tenantId };
+    await assertMaterialNeverPublished(this.prisma, target);
     // Bytes FIRST, row second — the same order the LMS route uses on this very
     // table (lms-materials.controller.ts). Dropping the row first orphans the
     // object with nothing left pointing at it, so a "deleted" material stayed
@@ -192,9 +170,7 @@ export class CourseMaterialsService {
       tenantId,
       materialId: id,
     });
-    await this.prisma.course_materials.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+    await discardDraftMaterial(this.prisma, target, userId);
     return { success: true };
   }
 }

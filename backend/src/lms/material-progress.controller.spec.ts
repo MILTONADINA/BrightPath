@@ -5,6 +5,7 @@ import { MaterialProgressController } from './material-progress.controller';
 import { MaterialProgressService } from './material-progress.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { LmsCapabilityGuard } from './lms-capability.guard';
 import { UnauthorizedException } from '@nestjs/common';
 
 describe('MaterialProgressController', () => {
@@ -19,6 +20,8 @@ describe('MaterialProgressController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(LmsCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(MaterialProgressController);

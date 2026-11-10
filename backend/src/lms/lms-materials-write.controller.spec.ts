@@ -10,12 +10,15 @@ import { PrismaService } from '../prisma/prisma.service';
 import { FilesStorageService } from '../files/files-storage.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { LmsCapabilityGuard } from './lms-capability.guard';
+import { LmsMaterialDraftService } from './lms-material-draft.service';
 import { ForbiddenException } from '@nestjs/common';
 
 describe('LmsMaterialsWriteController', () => {
   let controller: LmsMaterialsWriteController;
   let prisma: any;
   let storage: any;
+  let drafts: { editDraft: jest.Mock };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -34,13 +37,20 @@ describe('LmsMaterialsWriteController', () => {
           provide: FilesStorageService,
           useValue: { getSignedDownloadUrl: jest.fn() },
         },
+        {
+          provide: LmsMaterialDraftService,
+          useValue: { editDraft: jest.fn() },
+        },
       ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(LmsCapabilityGuard)
+      .useValue({ canActivate: () => true })
       .compile();
+    drafts = module.get(LmsMaterialDraftService);
 
     controller = module.get(LmsMaterialsWriteController);
     prisma = module.get(PrismaService);
@@ -54,67 +64,50 @@ describe('LmsMaterialsWriteController', () => {
   });
 
   // ========== PATCH /lms/materials/:id ==========
-  describe('setPublishStatus', () => {
+  describe('editDraft (FR-009: the publish toggle is replaced by versioned publication)', () => {
     const req: any = {
       user: { sub: 'u1', tenant_id: 't1' },
       authorizedRoleRows: [{ role: 'teacher', organization_id: 'o1' }],
     };
 
-    it('maps isPublished=true → visibility students_only', async () => {
-      prisma.course_materials.findFirst
-        .mockResolvedValueOnce({
-          uploaded_by: 'u1',
-          id: 'm1',
-          tenant_id: 't1',
-          organization_id: 'o1',
-        })
-        .mockResolvedValueOnce({ id: 'm1', visibility: 'students_only' });
-      prisma.course_materials.updateMany.mockResolvedValue({ count: 1 });
+    it('FR-009: delegates a draft edit with the caller actor, never a visibility toggle', async () => {
+      drafts.editDraft.mockResolvedValue({
+        id: 'm1',
+        state: 'draft',
+        version_no: 1,
+      });
 
-      const result = await controller.setPublishStatus(
+      const result = await controller.editDraft(
         'm1',
-        { isPublished: true },
+        { base_version: 1, title: 'Updated' },
         req,
       );
 
-      expect(prisma.course_materials.updateMany).toHaveBeenCalledWith({
-        where: { id: 'm1', tenant_id: 't1', organization_id: 'o1' },
-        data: expect.objectContaining({ visibility: 'students_only' }),
-      });
-      expect(result).toEqual({ id: 'm1', visibility: 'students_only' });
+      expect(drafts.editDraft).toHaveBeenCalledWith(
+        {
+          tenantId: 't1',
+          userId: 'u1',
+          roleRows: [{ role: 'teacher', organization_id: 'o1' }],
+        },
+        'm1',
+        { base_version: 1, title: 'Updated' },
+      );
+      expect(result).toEqual({ id: 'm1', state: 'draft', version_no: 1 });
+      expect(prisma.course_materials.updateMany).not.toHaveBeenCalled();
     });
 
-    it('maps isPublished=false → visibility draft', async () => {
-      prisma.course_materials.findFirst.mockResolvedValue({
-        uploaded_by: 'u1',
-        id: 'm1',
-        tenant_id: 't1',
-        organization_id: 'o1',
-      });
-      prisma.course_materials.updateMany.mockResolvedValue({ count: 1 });
-
-      await controller.setPublishStatus('m1', { isPublished: false }, req);
-
-      expect(prisma.course_materials.updateMany).toHaveBeenCalledWith({
-        where: { id: 'm1', tenant_id: 't1', organization_id: 'o1' },
-        data: expect.objectContaining({ visibility: 'draft' }),
-      });
+    it('FR-009: rejects with 403 and touches nothing when the tenant is absent', () => {
+      expect(() =>
+        controller.editDraft('m1', { base_version: 0 }, {} as any),
+      ).toThrow(ForbiddenException);
+      expect(drafts.editDraft).not.toHaveBeenCalled();
     });
 
-    it('throws 404 for a material outside the caller tenant', async () => {
-      prisma.course_materials.findFirst.mockResolvedValue(null);
+    it('FR-009: surfaces a service refusal (published versions are immutable)', async () => {
+      drafts.editDraft.mockRejectedValue(new NotFoundException());
       await expect(
-        controller.setPublishStatus('m1', { isPublished: true }, req),
+        controller.editDraft('m1', { base_version: 1 }, req),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(prisma.course_materials.updateMany).not.toHaveBeenCalled();
-    });
-
-    it('rejects with 403 and touches nothing when the user is absent', async () => {
-      await expect(async () =>
-        controller.setPublishStatus('m1', { isPublished: true }, {} as any),
-      ).rejects.toThrow(ForbiddenException);
-      expect(prisma.course_materials.findFirst).not.toHaveBeenCalled();
-      expect(prisma.course_materials.updateMany).not.toHaveBeenCalled();
     });
   });
 

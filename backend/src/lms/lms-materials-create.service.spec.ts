@@ -9,6 +9,30 @@ import { SupabaseService } from '../supabase/supabase.service';
 
 const D = new Date('2026-01-01T00:00:00.000Z');
 
+const POLICY = {
+  id: 'policy-1',
+  categories: ['notes', 'worksheet'],
+  locales: ['en', 'fr'],
+  description_min_chars: 0,
+  description_max_chars: 50,
+  review_separation_required: true,
+};
+const APPROVED_HOST = {
+  host: 'learn.example.org',
+  allow_subdomains: false,
+  path_prefix: '/',
+  redirect_policy: 'none',
+  tracking_params_allowed: false,
+  age_safety_status: 'approved',
+  accessibility_status: 'approved',
+  link_status: 'available',
+  alternative_url: null,
+};
+const COURSE = '11111111-1111-4111-8111-111111111111';
+const CLASS = '22222222-2222-4222-8222-222222222222';
+const SUBJECT = '33333333-3333-4333-8333-333333333333';
+const LINK = 'https://learn.example.org/lesson-1';
+
 function materialRow(over: Record<string, unknown> = {}) {
   return {
     id: 'm1',
@@ -45,14 +69,40 @@ describe('LmsMaterialsCreateService', () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
       organizations: { findMany: jest.fn().mockResolvedValue([{ id: 'o1' }]) },
-      course_materials: { create: jest.fn() },
+      course_materials: { create: jest.fn(), findFirst: jest.fn() },
+      // BPB-LMS-CONTENT: school-signed policy and approved-destination registry.
+      lms_content_policies: { findFirst: jest.fn().mockResolvedValue(POLICY) },
+      lms_external_resource_registry: {
+        findMany: jest.fn().mockResolvedValue([APPROVED_HOST]),
+      },
+      lms_material_publication_versions: {
+        create: jest.fn().mockResolvedValue({}),
+        findFirst: jest.fn(),
+      },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
+      },
       // R67: assertLmsRefsInTenant findFirst-validates course/subject/class in
       // the caller's tenant. Default: each resolves (guard passes); the
       // foreign-ref test overrides with null.
       courses: { findFirst: jest.fn().mockResolvedValue({ id: 'c1' }) },
-      subjects: { findFirst: jest.fn().mockResolvedValue({ id: 's1' }) },
-      classes: { findFirst: jest.fn().mockResolvedValue({ id: 'cl1' }) },
+      subjects: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 's1',
+          departments: { organization_id: 'o1' },
+        }),
+      },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'cl1',
+          organization_id: 'o1',
+        }),
+      },
     };
+    prisma.$transaction = jest.fn((fn: any) => fn(prisma));
     storage = {
       upload: jest.fn(),
       getPublicUrl: jest.fn(),
@@ -80,33 +130,57 @@ describe('LmsMaterialsCreateService', () => {
     size: 4,
   };
 
+  const valid = (over: Record<string, unknown> = {}) => ({
+    title: 'Notes',
+    material_type: 'link',
+    category: 'notes',
+    description: 'short and inert',
+    description_locale: 'en',
+    external_url: LINK,
+    course_id: COURSE,
+    ...over,
+  });
+  const createdDraft = (over: Record<string, unknown> = {}) =>
+    materialRow({
+      id: 'draft-1',
+      file_url: null,
+      external_url: LINK,
+      visibility: 'draft',
+      category: 'notes',
+      description_locale: 'en',
+      source_kind: 'external',
+      publication_state: 'draft',
+      publication_version_no: 1,
+      ...over,
+    });
+
   describe('create', () => {
+    beforeEach(() => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.course_materials.create.mockResolvedValue(createdDraft());
+    });
+
     it('returns null when the caller has no tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue(null);
       expect(
         await service.create('u1', {
           title: 't',
           material_type: 'document',
+          category: 'notes',
         }),
       ).toBeNull();
       expect(prisma.course_materials.create).not.toHaveBeenCalled();
     });
 
     it('throws 400 when the tenant has no organization', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.organizations.findMany.mockResolvedValue([]);
       await expect(
-        service.create(
-          'u1',
-          { title: 't', material_type: 'document', visibility: 'draft' },
-          AUTHOR_ROWS,
-        ),
+        service.create('u1', valid(), AUTHOR_ROWS),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(prisma.course_materials.create).not.toHaveBeenCalled();
     });
 
     it('refuses a client-chosen Storage key as file_url (INV-STORAGE-003)', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       for (const fileUrl of [
         't1/lms-materials/victim-uuid-syllabus.pdf',
         'https://proj.supabase.co/storage/v1/object/public/uploads/t1/lms-materials/3f2b8c1e-9d4a-4b7e-8c2f-1a2b3c4d5e6f-notes.pdf',
@@ -114,12 +188,11 @@ describe('LmsMaterialsCreateService', () => {
         await expect(
           service.create(
             'u1',
-            {
-              title: 'Notes',
+            valid({
               material_type: 'document',
               file_url: fileUrl,
-              course_id: 'c1',
-            },
+              external_url: undefined,
+            }),
             AUTHOR_ROWS,
           ),
         ).rejects.toThrow('Storage keys are server-minted');
@@ -129,123 +202,210 @@ describe('LmsMaterialsCreateService', () => {
 
     it("R67: rejects a create referencing another tenant's subject (FK-tenant guard)", async () => {
       const { ForbiddenException } = require('@nestjs/common');
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.subjects.findFirst.mockResolvedValueOnce(null); // foreign subject
       await expect(
-        service.create('u1', {
-          title: 't',
-          material_type: 'document',
-          subject_id: 'foreign',
-          visibility: 'draft',
-        }),
+        service.create(
+          'u1',
+          valid({
+            course_id: undefined,
+            class_id: CLASS,
+            subject_id: 'foreign',
+          }),
+          AUTHOR_ROWS,
+        ),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.course_materials.create).not.toHaveBeenCalled();
     });
 
-    it('persists with tenant/org/uploaded_by from server and maps the row', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.course_materials.create.mockResolvedValue(materialRow());
-      const out = await service.create(
-        'u1',
-        {
-          title: 'Notes',
-          description: 'desc',
-          material_type: 'document',
-          file_url: 'https://x/f',
-          course_id: 'c1',
-          visibility: 'students_only',
-          file_size_bytes: 2048,
-          duration_seconds: 60,
-          display_order: 3,
-        },
-        AUTHOR_ROWS,
-      );
+    it('persists a DRAFT with tenant/org/uploader from the server, its first version and audit in one transaction', async () => {
+      const out = await service.create('u1', valid(), AUTHOR_ROWS);
       const data = prisma.course_materials.create.mock.calls[0][0].data;
-      expect(data.tenant_id).toBe('t1');
-      expect(data.organization_id).toBe('o1');
-      expect(data.uploaded_by).toBe('u1');
-      expect(typeof data.file_size_bytes).toBe('bigint');
-      expect(out).toMatchObject({
-        id: 'm1',
-        file_size_bytes: 2048,
-        created_at: D.toISOString(),
-        visibility: 'students_only',
-      });
-    });
-
-    it('defaults optional fields and null file size when omitted', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.course_materials.create.mockResolvedValue(
-        materialRow({
-          file_size_bytes: null,
-          duration_seconds: null,
-          display_order: null,
-          visibility: 'draft',
-          description: null,
-          file_url: null,
-        }),
-      );
-      const out = await service.create(
-        'u1',
-        {
-          title: 'Notes',
-          material_type: 'link',
-          visibility: 'draft',
-        },
-        AUTHOR_ROWS,
-      );
-      const data = prisma.course_materials.create.mock.calls[0][0].data;
-      expect(data.file_size_bytes).toBeNull();
-      expect(data.visibility).toBe('draft');
-      expect(data.description).toBeNull();
-      expect(out).toMatchObject({
-        file_size_bytes: null,
+      expect(data).toMatchObject({
+        tenant_id: 't1',
+        organization_id: 'o1',
+        uploaded_by: 'u1',
+        source_kind: 'external',
+        category: 'notes',
         visibility: 'draft',
+        publication_state: 'draft',
+        publication_version_no: 1,
+        file_url: null,
+        external_url: LINK,
+      });
+      expect(data.uploader_assignment_version).toMatch(/^sa1:[0-9a-f]{16}$/);
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(
+        prisma.lms_material_publication_versions.create.mock.calls[0][0].data,
+      ).toMatchObject({
+        tenant_id: 't1',
+        organization_id: 'o1',
+        material_id: 'draft-1',
+        version_no: 1,
+        state: 'draft',
+        actor_id: 'u1',
+        audience_rule_version: 1,
+      });
+      expect(prisma.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: 'LMS_MATERIAL_DRAFT',
+          resource_type: 'LmsMaterial',
+          school_id: 'o1',
+        }),
+      });
+      expect(out).toMatchObject({
+        id: 'draft-1',
+        publication_state: 'draft',
+        category: 'notes',
       });
     });
 
-    it('rejects ambiguous student-visible material with no class or course audience', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-
-      await expect(
-        service.create('u1', {
-          title: 'Unscoped visible material tag',
-          material_type: 'document',
-          visibility: 'students_only',
-        }),
-      ).rejects.toBeInstanceOf(BadRequestException);
-      expect(prisma.course_materials.create).not.toHaveBeenCalled();
+    it('stores a null file size, and a bounded size as a bigint, never client visibility', async () => {
+      await service.create('u1', valid(), AUTHOR_ROWS);
+      expect(
+        prisma.course_materials.create.mock.calls[0][0].data.file_size_bytes,
+      ).toBeNull();
+      await service.create('u1', valid({ file_size_bytes: 2048 }), AUTHOR_ROWS);
+      const data = prisma.course_materials.create.mock.calls[1][0].data;
+      expect(typeof data.file_size_bytes).toBe('bigint');
+      expect(data.visibility).toBe('draft');
     });
 
-    it('preserves course-only published material creation', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.course_materials.create.mockResolvedValue(
-        materialRow({
-          id: 'course-create-tag',
-          course_id: 'course-tag',
-          class_id: null,
+    it('US-66.3: replays a retried intent_id as the original material, and refuses a different request on it', async () => {
+      const { Prisma } = require('@prisma/client');
+      const intent = '44444444-4444-4444-8444-444444444444';
+      prisma.$transaction.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('dup', {
+          code: 'P2002',
+          clientVersion: 'x',
         }),
       );
+      prisma.lms_material_publication_versions.findFirst.mockResolvedValue({
+        actor_id: 'u1',
+        state: 'draft',
+        version_no: 1,
+        material_id: 'draft-1',
+        organization_id: 'o1',
+      });
+      prisma.course_materials.findFirst.mockResolvedValue(createdDraft());
+      await expect(
+        service.create('u1', valid({ intent_id: intent }), AUTHOR_ROWS),
+      ).resolves.toMatchObject({ id: 'draft-1' });
 
-      const result = await service.create(
+      prisma.lms_material_publication_versions.findFirst.mockResolvedValue({
+        actor_id: 'someone-else',
+        state: 'draft',
+        version_no: 1,
+        material_id: 'draft-1',
+        organization_id: 'o1',
+      });
+      await expect(
+        service.create('u1', valid({ intent_id: intent }), AUTHOR_ROWS),
+      ).rejects.toMatchObject({
+        response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
+      });
+    });
+  });
+
+  describe('BPB-LMS-CONTENT D3 server primitives', () => {
+    const reject = async (dto: Record<string, unknown>, code: string) => {
+      await expect(
+        service.create('u1', dto as never, AUTHOR_ROWS),
+      ).rejects.toMatchObject({ response: { code } });
+      expect(prisma.course_materials.create).not.toHaveBeenCalled();
+    };
+    let fetchSpy: jest.SpyInstance;
+
+    beforeEach(() => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.course_materials.create.mockResolvedValue(createdDraft());
+      // SC-005: the server must never make an outbound request for a user URL.
+      fetchSpy = jest.spyOn(globalThis, 'fetch');
+    });
+    afterEach(() => fetchSpy.mockRestore());
+
+    it('BP-BLUEPRINT-0629-AC-001: Submit no anchor, both anchors or a cross-school class and subject', async () => {
+      const A = 'LMS.MATERIAL.ANCHOR_INVALID';
+      await reject(valid({ course_id: undefined }), A); // no anchor
+      await reject(
+        valid({ class_id: CLASS, subject_id: SUBJECT }), // course + class + subject
+        A,
+      );
+      prisma.classes.findFirst.mockResolvedValue({
+        id: 'cl1',
+        organization_id: 'schoolX',
+      });
+      prisma.subjects.findFirst.mockResolvedValue({
+        id: 's1',
+        departments: { organization_id: 'schoolY' },
+      });
+      await reject(
+        valid({ course_id: undefined, class_id: CLASS, subject_id: SUBJECT }),
+        A,
+      );
+      // a single valid anchor creates a non-published draft
+      prisma.classes.findFirst.mockResolvedValue({
+        id: 'cl1',
+        organization_id: 'o1',
+      });
+      prisma.subjects.findFirst.mockResolvedValue({
+        id: 's1',
+        departments: { organization_id: 'o1' },
+      });
+      const out = await service.create(
         'u1',
-        {
-          title: 'Course-only visible tag',
-          material_type: 'document',
-          course_id: 'course-tag',
-          visibility: 'students_only',
-        },
+        valid({ course_id: undefined, class_id: CLASS, subject_id: SUBJECT }),
         AUTHOR_ROWS,
       );
+      expect(out?.publication_state).toBe('draft');
+    });
 
-      expect(result?.id).toBe('course-create-tag');
-      expect(
-        prisma.course_materials.create.mock.calls[0][0].data,
-      ).toMatchObject({
-        course_id: 'course-tag',
-        class_id: null,
-        visibility: 'students_only',
+    it('BP-BLUEPRINT-0630-AC-001: Create material with an invalid category or an oversized unsafe description', async () => {
+      const M = 'LMS.MATERIAL.METADATA_INVALID';
+      await reject(valid({ category: 'misc-anything' }), M);
+      await reject(
+        valid({ description: `<script>alert(1)</script>${'x'.repeat(200)}` }),
+        M,
+      );
+      await expect(
+        service.create('u1', valid({ category: 'misc-anything' }), AUTHOR_ROWS),
+      ).rejects.toMatchObject({
+        response: { details: { field: 'category' } },
       });
+      const out = await service.create(
+        'u1',
+        valid({ description: 'a < b is inert text' }),
+        AUTHOR_ROWS,
+      );
+      expect(out).not.toBeNull();
+      expect(
+        Object.keys(prisma.course_materials.create.mock.calls[0][0].data),
+      ).not.toContain('answer_key');
+    });
+
+    it('BP-BLUEPRINT-0631-AC-001: Supply an external resource that redirects to an unsafe tracking target', async () => {
+      const X = 'LMS.EXTERNAL_RESOURCE.REFUSED';
+      await reject(
+        valid({ external_url: `${LINK}?next=https://tracker.invalid/x` }),
+        X,
+      );
+      await reject(valid({ external_url: `${LINK}?utm_source=mail` }), X);
+      await reject(valid({ external_url: 'https://evil.invalid/lesson' }), X);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('BP-BLUEPRINT-0632-AC-001: Set material type video with both an object and an external resource, or neither', async () => {
+      const S = 'LMS.MATERIAL.SOURCE_CONFLICT';
+      const obj = '55555555-5555-4555-8555-555555555555';
+      await reject(valid({ material_type: 'video', file_url: obj }), S); // both
+      await reject(
+        valid({ material_type: 'video', external_url: undefined }),
+        S,
+      ); // neither
+      await reject(valid({ material_type: 'image' }), S); // external for an image
+      // an accepted single source for video is the approved external resource
+      await expect(
+        service.create('u1', valid({ material_type: 'video' }), AUTHOR_ROWS),
+      ).resolves.not.toBeNull();
     });
   });
 

@@ -20,6 +20,10 @@ import { LmsForumsService } from './lms-forums.service';
 import { CreateDiscussionForumDto } from './dto/create-discussion-forum.dto';
 import { CreateForumPostDto } from './dto/create-forum-post.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -36,7 +40,8 @@ const POST_ROLES = [...LMS_FORUM_AUTHOR_ROLES, UserRole.STUDENT] as const;
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
+@RequireLmsCapability('discussion')
 export class LmsForumsController {
   constructor(private readonly service: LmsForumsService) {}
 

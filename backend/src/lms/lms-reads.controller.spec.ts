@@ -3,6 +3,7 @@ import { LmsReadsController } from './lms-reads.controller';
 import { LmsReadsService } from './lms-reads.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { LmsCapabilityGuard } from './lms-capability.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('LmsReadsController', () => {
@@ -17,6 +18,8 @@ describe('LmsReadsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(LmsCapabilityGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: () => true })

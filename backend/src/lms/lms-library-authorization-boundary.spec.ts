@@ -9,6 +9,7 @@ import { LmsAssignmentsController } from './lms-assignments.controller';
 import { LmsAssignmentsService } from './lms-assignments.service';
 import { LmsForumsService } from './lms-forums.service';
 import { authorizeLmsMaterialTarget } from './lms-material-authorization.helper';
+import { LmsMaterialDraftService } from './lms-material-draft.service';
 import { LmsMaterialsCreateService } from './lms-materials-create.service';
 import { LmsMaterialsController } from './lms-materials.controller';
 import { LmsMaterialsWriteController } from './lms-materials-write.controller';
@@ -59,6 +60,12 @@ function materialRow(over: Record<string, unknown> = {}) {
     duration_seconds: null,
     uploaded_by: 'author-1',
     visibility: 'draft',
+    category: 'notes',
+    description_locale: null,
+    source_kind: 'external',
+    uploader_assignment_version: 'sa1:test',
+    publication_state: 'draft',
+    publication_version_no: 0,
     display_order: null,
     created_at: NOW,
     updated_at: NOW,
@@ -197,7 +204,12 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
       },
       courses: { findFirst: jest.fn() },
       course_offerings: { findFirst: jest.fn() },
-      subjects: { findFirst: jest.fn() },
+      subjects: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'subject-b',
+          departments: { organization_id: 'school-b' },
+        }),
+      },
       classes: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'class-b',
@@ -248,7 +260,8 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
           title: 'Notes',
           material_type: 'document',
           class_id: 'class-b',
-          visibility: 'draft',
+          subject_id: 'subject-b',
+          category: 'notes',
         },
         TEACHER_A,
       ),
@@ -366,10 +379,29 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
         update: jest.fn().mockResolvedValue(materialRow()),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      lms_content_policies: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'policy-1',
+          categories: ['notes'],
+          locales: ['en'],
+          description_min_chars: 0,
+          description_max_chars: 500,
+          review_separation_required: false,
+        }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: 'school-b' }]),
+      },
     };
-    const controller = new LmsMaterialsWriteController(prisma, {} as never);
+    const controller = new LmsMaterialsWriteController(
+      prisma,
+      {} as never,
+      new LmsMaterialDraftService(prisma),
+    );
     await expect(
-      controller.setPublishStatus('material-1', { isPublished: true }, {
+      controller.editDraft('material-1', { base_version: 0, title: 'New' }, {
         user: { sub: 'actor-1', tenant_id: 'tenant-1' },
         userRoles: ['admin', 'parent'],
         authorizedRoleRows: [{ role: 'admin', organization_id: 'school-a' }],
@@ -379,20 +411,23 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
 
     prisma.course_materials.findFirst
       .mockReset()
-      .mockResolvedValueOnce(materialRow({ uploaded_by: 'admin-b' }))
-      .mockResolvedValueOnce(
-        materialRow({ uploaded_by: 'admin-b', visibility: 'students_only' }),
-      );
-    await controller.setPublishStatus('material-1', { isPublished: true }, {
-      user: { sub: 'admin-b', tenant_id: 'tenant-1' },
-      authorizedRoleRows: [{ role: 'admin', organization_id: 'school-b' }],
-    } as never);
+      .mockResolvedValue(materialRow({ uploaded_by: 'admin-b' }));
+    await controller.editDraft(
+      'material-1',
+      { base_version: 0, title: 'New' },
+      {
+        user: { sub: 'admin-b', tenant_id: 'tenant-1' },
+        authorizedRoleRows: [{ role: 'admin', organization_id: 'school-b' }],
+      } as never,
+    );
     expect(prisma.course_materials.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           id: 'material-1',
           tenant_id: 'tenant-1',
           organization_id: 'school-b',
+          publication_state: 'draft',
+          publication_version_no: 0,
         },
       }),
     );
@@ -508,7 +543,7 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
 
   it('r123-000431 exposes material lifecycle routes to tertiary authors while retaining ownership', async () => {
     for (const method of [
-      LmsMaterialsWriteController.prototype.setPublishStatus,
+      LmsMaterialsWriteController.prototype.editDraft,
       LmsMaterialsWriteController.prototype.getDownloadUrl,
       LmsMaterialsController.prototype.deleteMaterial,
       LmsMaterialsController.prototype.deleteMaterialFile,

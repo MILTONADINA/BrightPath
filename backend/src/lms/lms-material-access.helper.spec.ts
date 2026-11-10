@@ -6,7 +6,7 @@ import {
   materialAudienceWhere,
   resolveMaterialAudienceForCaller,
   resolveMaterialClassIdsForCaller,
-  STUDENT_MATERIAL_VISIBILITY,
+  PUBLISHED_MATERIAL_WHERE,
   studentAccessibleMaterialWhere,
 } from './lms-material-access.helper';
 
@@ -16,7 +16,7 @@ import {
  * explicit `tenant_id` in each where clause below is the whole isolation story.
  * The assertions therefore lock three separate things — the tenant scoping, the
  * fail-closed empty audience (a caller with no enrolment must resolve to an
- * allowlist that matches NOTHING, never to "unrestricted"), and the visibility
+ * allowlist that matches NOTHING, never to "unrestricted"), and the publication-state
  * filter that keeps staff-only drafts out of a learner's list.
  */
 describe('lms-material-access.helper', () => {
@@ -155,11 +155,9 @@ describe('lms-material-access.helper', () => {
       ).resolves.toEqual(['cls-real']);
     });
 
-    it('resolves a parent to the de-duplicated classes of their linked children', async () => {
+    it('FR-003: a parent is never resolved to a learner audience through guardian links', async () => {
       prisma.student_guardians.findMany.mockResolvedValue([
         { student_id: 'stud-1' },
-        { student_id: 'stud-1' },
-        { student_id: 'stud-2' },
       ]);
       prisma.student_enrollments.findMany.mockResolvedValue([
         { class_sections: { class_id: 'cls-a' } },
@@ -168,32 +166,11 @@ describe('lms-material-access.helper', () => {
         resolveMaterialClassIdsForCaller(p(), 'guardian-user', TENANT, [
           APP_ROLES.PARENT,
         ]),
-      ).resolves.toEqual(['cls-a']);
-      expect(prisma.student_enrollments.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            student_id: { in: ['stud-1', 'stud-2'] },
-          }),
-        }),
-      );
+      ).resolves.toEqual([]);
+      // Guardian access is the separate grant path; no link or enrolment is read here.
+      expect(prisma.student_guardians.findMany).not.toHaveBeenCalled();
+      expect(prisma.student_enrollments.findMany).not.toHaveBeenCalled();
       expect(prisma.students.findFirst).not.toHaveBeenCalled();
-    });
-
-    // Tenant must be pinned on the link row, the guardian AND the student, or a
-    // guardian id from another tenant could pull a foreign child's classes.
-    it('pins tenant_id on the link, the guardian and the student', async () => {
-      await resolveMaterialClassIdsForCaller(p(), 'guardian-user', TENANT, [
-        APP_ROLES.PARENT,
-      ]);
-      expect(prisma.student_guardians.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            tenant_id: TENANT,
-            guardians: { user_id: 'guardian-user', tenant_id: TENANT },
-            students: { tenant_id: TENANT, deleted_at: null },
-          },
-        }),
-      );
     });
 
     it('returns an empty allowlist for a parent with no linked children', async () => {
@@ -272,11 +249,9 @@ describe('lms-material-access.helper', () => {
       );
     });
 
-    it('resolves a parent to the audience of their linked children', async () => {
+    it('FR-003: a parent resolves to an empty audience (guardian access is grant-based)', async () => {
       prisma.student_guardians.findMany.mockResolvedValue([
         { student_id: 'stud-1' },
-        { student_id: 'stud-2' },
-        { student_id: 'stud-2' },
       ]);
       prisma.student_course_enrollments.findMany.mockResolvedValue([
         { course_id: 'crs-9' },
@@ -285,14 +260,8 @@ describe('lms-material-access.helper', () => {
         resolveMaterialAudienceForCaller(p(), 'guardian-user', TENANT, [
           APP_ROLES.PARENT,
         ]),
-      ).resolves.toEqual({ classIds: [], courseIds: ['crs-9'] });
-      expect(prisma.student_course_enrollments.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            student_id: { in: ['stud-1', 'stud-2'] },
-          }),
-        }),
-      );
+      ).resolves.toEqual({ classIds: [], courseIds: [] });
+      expect(prisma.student_course_enrollments.findMany).not.toHaveBeenCalled();
     });
 
     it('returns an empty audience when the student row is absent', async () => {
@@ -361,8 +330,10 @@ describe('lms-material-access.helper', () => {
   });
 
   describe('studentAccessibleMaterialWhere', () => {
-    it('exposes exactly the two learner-visible states', () => {
-      expect(STUDENT_MATERIAL_VISIBILITY).toEqual(['students_only', 'public']);
+    it('FR-009: exposes exactly one learner-visible publication state', () => {
+      expect(PUBLISHED_MATERIAL_WHERE).toEqual({
+        publication_state: 'published',
+      });
     });
 
     // The whole point of this predicate: a bare tenant UUID plus a guessed
@@ -383,7 +354,7 @@ describe('lms-material-access.helper', () => {
         id: 'mat-1',
         tenant_id: TENANT,
         OR: [{ class_id: { in: ['cls-a'] } }],
-        visibility: { in: ['students_only', 'public'] },
+        publication_state: 'published',
       });
     });
 
@@ -397,11 +368,11 @@ describe('lms-material-access.helper', () => {
         id: 'mat-1',
         tenant_id: TENANT,
         OR: [{ class_id: null, course_id: { in: ['crs-1'] } }],
-        visibility: { in: ['students_only', 'public'] },
+        publication_state: 'published',
       });
     });
 
-    it('never admits a draft/teacher-only visibility', async () => {
+    it('FR-009: never admits a draft, reviewed or withdrawn version', async () => {
       prisma.student_enrollments.findMany.mockResolvedValue([
         { class_sections: { class_id: 'cls-a' } },
       ]);
@@ -411,9 +382,8 @@ describe('lms-material-access.helper', () => {
         'stud-1',
         'mat-1',
       );
-      const visibility = (where as { visibility: { in: string[] } }).visibility;
-      expect(visibility.in).not.toContain('draft');
-      expect(visibility.in).not.toContain('teachers_only');
+      expect(where).toMatchObject({ publication_state: 'published' });
+      expect(JSON.stringify(where)).not.toContain('visibility');
     });
 
     it('resolves the audience for the given student only, inside the tenant', async () => {

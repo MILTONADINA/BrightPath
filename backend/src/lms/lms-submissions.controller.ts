@@ -19,6 +19,10 @@ import {
 import { LmsSubmissionsService } from './lms-submissions.service';
 import { SubmitAssignmentDto } from './dto/submit-assignment.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -30,7 +34,8 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
+@RequireLmsCapability('assessment')
 export class LmsSubmissionsController {
   constructor(private readonly service: LmsSubmissionsService) {}
 

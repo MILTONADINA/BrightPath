@@ -4,6 +4,7 @@ import { CourseMaterialsWriteController } from './course-materials-write.control
 import { CourseMaterialsService } from './course-materials.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { LmsCapabilityGuard } from '../lms/lms-capability.guard';
 import { createBrightPathOpenApiDocument } from '../openapi-response-envelope';
 
 /**
@@ -21,6 +22,8 @@ describe('POST /course-materials request body (OpenAPI)', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(LmsCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
     const app = moduleRef.createNestApplication();

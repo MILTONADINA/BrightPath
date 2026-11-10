@@ -11,6 +11,7 @@ import { LmsMaterialsQueryService } from '../lms/lms-materials-query.service';
 import { UserRole } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { LmsCapabilityGuard } from '../lms/lms-capability.guard';
 
 describe('CourseMaterialsController', () => {
   let controller: CourseMaterialsController;
@@ -34,6 +35,8 @@ describe('CourseMaterialsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(LmsCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(CourseMaterialsController);

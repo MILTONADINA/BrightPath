@@ -3,6 +3,7 @@ import { LmsSubmissionsController } from './lms-submissions.controller';
 import { LmsSubmissionsService } from './lms-submissions.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { LmsCapabilityGuard } from './lms-capability.guard';
 
 describe('LmsSubmissionsController', () => {
   let controller: LmsSubmissionsController;
@@ -16,6 +17,8 @@ describe('LmsSubmissionsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(LmsCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(LmsSubmissionsController);

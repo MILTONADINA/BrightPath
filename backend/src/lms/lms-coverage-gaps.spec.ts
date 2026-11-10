@@ -9,6 +9,7 @@ import {
 import { materialStorageKey } from './lms-material-object-delete.helper';
 import { LmsMaterialsController } from './lms-materials.controller';
 import { LmsMaterialsQueryService } from './lms-materials-query.service';
+import { LmsMaterialDraftService } from './lms-material-draft.service';
 import { LmsMaterialsWriteController } from './lms-materials-write.controller';
 import { loadCompleteStudentProgress } from './lms-progress-complete-read.helper';
 import { assertLmsRefsInTenant, authorizeLmsRefs } from './lms-refs-guard';
@@ -402,14 +403,42 @@ describe('LMS old coverage gap contracts', () => {
         organization_id: 'school-a',
         uploaded_by: 'admin-a',
         file_url: null,
+        title: 'Notes',
+        category: 'notes',
+        description: null,
+        description_locale: null,
+        uploader_assignment_version: 'sa1:test',
+        publication_state: 'draft',
+        publication_version_no: 1,
       };
-      const prisma = {
+      const prismaBase: any = {
         course_materials: {
           findFirst: jest.fn().mockResolvedValue(material),
           deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
           updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         },
-      } as unknown as PrismaService;
+        lms_material_publication_versions: {
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+        lms_content_policies: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'policy-1',
+            categories: ['notes'],
+            locales: ['en'],
+            description_min_chars: 0,
+            description_max_chars: 500,
+            review_separation_required: false,
+          }),
+        },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+        },
+        audit_logs: { create: jest.fn() },
+      };
+      prismaBase.$transaction = jest.fn((fn: any) => fn(prismaBase));
+      const prisma = prismaBase as unknown as PrismaService;
       const request = {
         user: { sub: 'admin-a', tenant_id: 'tenant-a' },
         authorizedRoleRows: ADMIN_ROWS,
@@ -417,7 +446,11 @@ describe('LMS old coverage gap contracts', () => {
       const materials = new LmsMaterialsController(prisma, {
         getClient: jest.fn().mockReturnValue({}),
       } as never);
-      const writes = new LmsMaterialsWriteController(prisma, {} as never);
+      const writes = new LmsMaterialsWriteController(
+        prisma,
+        {} as never,
+        new LmsMaterialDraftService(prisma),
+      );
 
       await expect(
         materials.deleteMaterial('material-a', request),
@@ -425,9 +458,14 @@ describe('LMS old coverage gap contracts', () => {
       await expect(
         materials.deleteMaterialFile('material-a', request),
       ).rejects.toBeInstanceOf(ConflictException);
+      // FR-009: the draft edit is a compare-and-set on the version; losing it is a 409.
       await expect(
-        writes.setPublishStatus('material-a', { isPublished: true }, request),
-      ).rejects.toBeInstanceOf(ConflictException);
+        writes.editDraft(
+          'material-a',
+          { base_version: 1, title: 'New' },
+          request,
+        ),
+      ).rejects.toMatchObject({ status: 409 });
     });
   });
 });

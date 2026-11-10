@@ -2,11 +2,16 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AppRole } from '../auth/app-roles';
-import { materialAccessWhereForCaller } from './lms-material-access.helper';
+import {
+  hasTenantMaterialAccess,
+  materialAccessWhereForCaller,
+} from './lms-material-access.helper';
+import { externalLabelsFor } from './lms-material-external-label.helper';
 import { toCursorPage } from '../common/keyset-pagination.helper';
 import {
   emptyMaterialsPage,
   materialPagingArgs,
+  toDetailedMaterialRow,
   toMaterialRow,
 } from './lms-materials-page.helper';
 import { type CourseMaterialWithDetails } from './lms-materials-types';
@@ -18,11 +23,9 @@ export type { CourseMaterialWithDetails };
 export class LmsMaterialsQueryService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Staff authority is limited to the schools carried by its authorizing role
-  // rows; students/parents only get published enrolled material. A dual-role
-  // caller receives the union without either branch widening the other.
-  // Keyset page (created_at desc, id desc): `total` is counted under the same
-  // where and the caller follows meta.nextCursor until hasMore is false.
+  // Staff: their schools' rows; learners/granted guardians: published, audience-
+  // derived rows only. Keyset page (created_at desc, id desc), `total` under the
+  // same where; follow meta.nextCursor until hasMore is false.
   async listDetailed(params: {
     tenantId: string;
     userId: string | undefined;
@@ -63,34 +66,14 @@ export class LmsMaterialsQueryService {
       this.prisma.course_materials.count({ where }),
     ]);
     const page = toCursorPage(rows, limit, total);
+    const labels = await externalLabelsFor(this.prisma, tenantId, page.data);
+    const staff = hasTenantMaterialAccess(userRoles);
 
     return {
       ...page,
-      data: page.data.map((m): CourseMaterialWithDetails => ({
-        id: m.id,
-        tenant_id: m.tenant_id,
-        organization_id: m.organization_id,
-        course_id: m.course_id,
-        subject_id: m.subject_id,
-        class_id: m.class_id,
-        material_type: m.material_type,
-        title: m.title,
-        description: m.description,
-        file_url: m.file_url,
-        external_url: m.external_url,
-        // BigInt → number (JSON can't serialize BigInt).
-        file_size_bytes:
-          m.file_size_bytes == null ? null : Number(m.file_size_bytes),
-        duration_seconds: m.duration_seconds,
-        uploaded_by: m.uploaded_by,
-        visibility: m.visibility || 'students_only',
-        display_order: m.display_order,
-        created_at: m.created_at,
-        updated_at: m.updated_at,
-        courses: m.courses
-          ? { name: m.courses.course_name, code: m.courses.course_code }
-          : null,
-      })),
+      data: page.data.map((m) =>
+        toDetailedMaterialRow(m, labels.get(m.id), staff),
+      ),
     };
   }
 

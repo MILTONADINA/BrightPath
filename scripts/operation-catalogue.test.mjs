@@ -22,9 +22,11 @@ import {
   enumerateOperations,
   serializeCatalogue,
 } from './generate-operation-catalogue.mjs';
+import { parseClauses } from './spec-clause-grammar.mjs';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'generate-operation-catalogue.mjs');
 const CATALOGUE = join(DEFAULT_ROOT, CATALOGUE_RELATIVE_PATH);
+const SPEC = join(DEFAULT_ROOT, 'docs', 'architecture', 'specs', 'PLATFORM_INVARIANTS_SPEC.md');
 
 function fixtureRoot(files) {
   const root = mkdtempSync(join(tmpdir(), 'bp-opcat-'));
@@ -94,6 +96,21 @@ test('fixture: an Edge Function is catalogued and counted as unclassified', () =
 test('committed file is byte-identical to a fresh generation', () => {
   const fresh = serializeCatalogue(buildCatalogue(enumerateOperations(DEFAULT_ROOT)));
   assert.equal(readFileSync(CATALOGUE, 'utf8'), fresh);
+});
+
+test('INV-VERIFY-090 Known gap list is exactly the unclassified operations', () => {
+  const clause = parseClauses(readFileSync(SPEC, 'utf8')).find((c) => c.id === 'INV-VERIFY-090');
+  assert.ok(clause, 'INV-VERIFY-090 is missing from the spec');
+  const line = clause.body.split('\n').find((l) => l.startsWith('**Known gap'));
+  assert.ok(line, 'INV-VERIFY-090 has no Known gap line');
+  const listed = [...line.matchAll(/`(edge:[a-z0-9-]+)`/g)].map((m) => m[1]).sort();
+  const committed = JSON.parse(readFileSync(CATALOGUE, 'utf8'));
+  const unclassified = committed.operations
+    .filter((op) => op.auth_class === 'unclassified')
+    .map((op) => op.id)
+    .sort();
+  assert.ok(unclassified.length > 0, 'expected the unclassified Edge Functions to be catalogued');
+  assert.deepEqual(listed, unclassified);
 });
 
 test('generator output is byte-identical across two runs', () => {

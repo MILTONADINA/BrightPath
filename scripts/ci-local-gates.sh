@@ -351,7 +351,7 @@ echo "     index exist as a new, ordered migration (assessment-soft-delete-migra
 node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 2
 [ $? -ne 0 ] && fail=1
 echo "     ADR-007: every backend route, Edge entrypoint and scheduled job is in backend/operation-catalogue.json."
-node_test_floor 'operation catalogue completeness' scripts/operation-catalogue.test.mjs 10
+node_test_floor 'operation catalogue completeness' scripts/operation-catalogue.test.mjs 13
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"

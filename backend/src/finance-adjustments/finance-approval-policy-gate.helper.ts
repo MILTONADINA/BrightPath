@@ -1,0 +1,65 @@
+import { Prisma } from '@prisma/client';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import type { FinanceAdjustmentsPrincipal } from './finance-adjustments-admission.guard';
+import { leafWhere } from './finance-adjustments-scope.helper';
+
+type Db = Prisma.TransactionClient;
+const DAY_MS = 86_400_000;
+
+/**
+ * BP-FINANCE-APPROVAL-POLICY-001 (FR-024, US-18.5).
+ *
+ * - Nothing is ever auto-approved: every correction needs a recorded decision
+ *   by an actor other than its preparer, policy or not.
+ * - A threshold exists only as an APPROVED, versioned, currency-specific
+ *   policy whose approver differs from its preparer.
+ * - The limit applies to the AGGREGATE of approved corrections for the same
+ *   payer and currency inside the policy window plus this one, so splitting a
+ *   refund into pieces below the limit cannot evade it.
+ */
+export async function currentApprovalPolicy(
+  db: Db,
+  p: FinanceAdjustmentsPrincipal,
+  currency: string,
+  now: Date = new Date(),
+) {
+  return db.finance_approval_policies.findFirst({
+    where: {
+      ...leafWhere(p),
+      currency,
+      effective_from: { lte: now },
+      approval: { isNot: null },
+    },
+    orderBy: { version: 'desc' },
+  });
+}
+
+export async function assertWithinApprovalPolicy(
+  db: Db,
+  p: FinanceAdjustmentsPrincipal,
+  correction: { id: string; payer_ref: string; currency: string; amount_minor: bigint },
+  now: Date = new Date(),
+): Promise<void> {
+  const policy = await currentApprovalPolicy(db, p, correction.currency, now);
+  if (!policy) return;
+  const since = new Date(now.getTime() - policy.aggregation_window_days * DAY_MS);
+  const prior = await db.ledger_corrections.findMany({
+    where: {
+      ...leafWhere(p),
+      payer_ref: correction.payer_ref,
+      currency: correction.currency,
+      id: { not: correction.id },
+      decision: { is: { decision: 'approved', created_at: { gte: since } } },
+    },
+    select: { amount_minor: true },
+    take: 1000,
+  });
+  const aggregate = prior.reduce((acc, r) => acc + r.amount_minor, correction.amount_minor);
+  if (aggregate > policy.single_approver_limit_minor) {
+    throw new DomainException(
+      ErrorCode.FINANCE_APPROVAL_LIMIT_EXCEEDED,
+      'Aggregate corrections exceed the approved single-approver limit',
+    );
+  }
+}

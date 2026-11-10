@@ -108,19 +108,29 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     expect(
       borrowingsCount.mock.calls.every(
         ([arg]) =>
-          JSON.stringify(arg.where.library_books) === JSON.stringify(bookScope),
+          JSON.stringify(
+            arg.where.library_books ?? arg.where.OR?.[0]?.library_books,
+          ) === JSON.stringify(bookScope),
       ),
     ).toBe(true);
     expect(finesAggregate).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          library_borrowings: { library_books: bookScope },
+          library_borrowings: {
+            OR: expect.arrayContaining([
+              expect.objectContaining({ library_books: bookScope }),
+            ]),
+          },
         }),
       }),
     );
     expect(groupBy).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ library_books: bookScope }),
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([
+            expect.objectContaining({ library_books: bookScope }),
+          ]),
+        }),
       }),
     );
   });
@@ -184,7 +194,12 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     await service.findBorrowings(TENANT, ACTOR);
     expect(rootFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: TENANT, library_books: bookScope },
+        where: {
+          tenant_id: TENANT,
+          OR: expect.arrayContaining([
+            expect.objectContaining({ library_books: bookScope }),
+          ]),
+        },
       }),
     );
     await expect(
@@ -192,7 +207,11 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(txFindFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ library_books: bookScope }),
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([
+            expect.objectContaining({ library_books: bookScope }),
+          ]),
+        }),
       }),
     );
   });
@@ -211,14 +230,23 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     await service.findFines(TENANT, ACTOR);
     expect(reservationFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: TENANT, library_books: bookScope },
+        where: {
+          tenant_id: TENANT,
+          OR: expect.arrayContaining([
+            expect.objectContaining({ library_books: bookScope }),
+          ]),
+        },
       }),
     );
     expect(fineFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           tenant_id: TENANT,
-          library_borrowings: { library_books: bookScope },
+          library_borrowings: {
+            OR: expect.arrayContaining([
+              expect.objectContaining({ library_books: bookScope }),
+            ]),
+          },
         },
       }),
     );
@@ -278,12 +306,20 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     await service.cancelReservation('reservation-1', TENANT, ACTOR);
     expect(reservationFindFirst).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ library_books: bookScope }),
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([
+            expect.objectContaining({ library_books: bookScope }),
+          ]),
+        }),
       }),
     );
     expect(reservationUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ library_books: bookScope }),
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([
+            expect.objectContaining({ library_books: bookScope }),
+          ]),
+        }),
       }),
     );
   });
@@ -315,13 +351,21 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     expect(fineUpdateMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          library_borrowings: { library_books: bookScope },
+          library_borrowings: {
+            OR: expect.arrayContaining([
+              expect.objectContaining({ library_books: bookScope }),
+            ]),
+          },
         }),
       }),
     );
     expect(borrowingUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ library_books: bookScope }),
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([
+            expect.objectContaining({ library_books: bookScope }),
+          ]),
+        }),
       }),
     );
 
@@ -331,7 +375,11 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     expect(fineUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          library_borrowings: { library_books: bookScope },
+          library_borrowings: {
+            OR: expect.arrayContaining([
+              expect.objectContaining({ library_books: bookScope }),
+            ]),
+          },
         }),
       }),
     );

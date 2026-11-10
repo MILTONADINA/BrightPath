@@ -20,10 +20,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { ErrorState } from "@/components/shared/ErrorState";
-import Box from "@mui/material/Box";
+import { Box, TableCell } from "@mui/material";
 import { AddPartnerDialog } from "./AddPartnerDialog";
 import { formatDbDate } from "@/lib/db-calendar-date";
-import { TableCell } from "@mui/material";
 
 export default function LiaisonDashboard() {
   const tenantId = useAuth().getCurrentTenantId() ?? undefined;

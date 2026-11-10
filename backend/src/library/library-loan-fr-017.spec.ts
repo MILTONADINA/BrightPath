@@ -1,4 +1,8 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  GoneException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
@@ -30,6 +34,7 @@ function fakeDb() {
     books: [] as Row[],
     loans: [] as Row[],
     custody: [] as Row[],
+    reservations: [] as Row[],
     intents: [] as Row[],
     audits: [] as Row[],
     students: [] as Row[],
@@ -110,6 +115,7 @@ function fakeDb() {
         return { id: nextId('loan'), returned_date: null, ...d };
       }),
     },
+    library_reservations: delegate(rows.reservations),
     library_copy_custody: delegate(rows.custody, (d) => ({
       id: nextId('custody'),
       ...d,
@@ -374,5 +380,62 @@ describe('FR-017 a loan binds one copy at its custody version (BP-LIBRARY-LOAN-A
     );
     expect(db.rows.custody.map((c) => c.event)).toEqual(['loaned', 'retired']);
     expect(db.rows.loans).toHaveLength(1);
+  });
+
+  const FUTURE = () => new Date(Date.now() + 86_400_000 * 7);
+  const seatReservation = (overrides: Record<string, unknown>) =>
+    db.rows.reservations.push({
+      id: 'res-fr017',
+      tenant_id: TENANT,
+      book_id: 'book-fr017',
+      student_id: '11111111-1111-4111-8111-111111111111',
+      staff_id: null,
+      status: 'active',
+      expiry_date: FUTURE(),
+      fulfilled_date: null,
+      ...overrides,
+    });
+
+  it('FR-017 a loan naming a live reservation held by the same borrower is committed and closes the reservation as fulfilled', async () => {
+    seatReservation({});
+
+    const loan = await commit(loanBody({ reservation_id: 'res-fr017' }));
+
+    expect(loan).toEqual(expect.objectContaining({ copy_id: 'copy-fr017' }));
+    expect(db.rows.reservations[0]).toEqual(
+      expect.objectContaining({ status: 'fulfilled' }),
+    );
+    expect(db.rows.copies[0]).toEqual(
+      expect.objectContaining({ custody_version: 2 }),
+    );
+  });
+
+  it('FR-017 a loan naming an expired reservation is refused as stale (410) before any copy is claimed', async () => {
+    seatReservation({ expiry_date: new Date(Date.now() - 1000) });
+
+    await expect(
+      commit(loanBody({ reservation_id: 'res-fr017' })),
+    ).rejects.toThrow(GoneException);
+    expect(db.rows.copies[0]).toEqual(
+      expect.objectContaining({ custody_version: 1 }),
+    );
+    expect(db.rows.loans).toHaveLength(0);
+    expect(db.rows.reservations[0]).toEqual(
+      expect.objectContaining({ status: 'active' }),
+    );
+  });
+
+  it('FR-017 a loan naming a reservation held by another borrower is refused with 409 and no claim', async () => {
+    seatReservation({
+      student_id: '33333333-3333-4333-8333-333333333333',
+    });
+
+    await expect(
+      commit(loanBody({ reservation_id: 'res-fr017' })),
+    ).rejects.toThrow(ConflictException);
+    expect(db.rows.copies[0]).toEqual(
+      expect.objectContaining({ custody_version: 1 }),
+    );
+    expect(db.rows.loans).toHaveLength(0);
   });
 });

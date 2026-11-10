@@ -35,6 +35,7 @@ export class LibraryCopyLoansService {
       borrowedDate,
       expectedVersion: data.expected_version,
       intentId: data.intent_id,
+      reservationId: data.reservation_id,
       tenantId,
       actorUserId,
     });

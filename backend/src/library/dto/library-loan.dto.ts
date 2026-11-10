@@ -1,5 +1,13 @@
-import { IsIn, IsInt, IsUUID, Matches, Max, Min } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsUUID,
+  Matches,
+  Max,
+  Min,
+} from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
  * FR-017 (BP-LIBRARY-LOAN-001): a loan names the one physical copy it lends, the
@@ -44,4 +52,13 @@ export class CommitCopyLoanDto {
   })
   @IsUUID()
   intent_id!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Live reservation of this title this borrower is collecting; a stale one is refused with 410',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  reservation_id?: string;
 }

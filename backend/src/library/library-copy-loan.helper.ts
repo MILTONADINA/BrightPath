@@ -9,6 +9,7 @@ import {
 import { lockLiveLibraryBorrower } from './library.helpers';
 import { createAuditedLibraryLoan } from './library-audit.helper';
 import { libraryIntentDigest, runLibraryIntent } from './library-intent.helper';
+import { claimLoanReservation } from './library-loan-reservation.helper';
 
 /**
  * FR-017 / BP-LIBRARY-LOAN-001. A loan binds one copy and one borrower at the
@@ -34,6 +35,7 @@ export async function commitLibraryCopyLoan(
     borrowedDate: Date | string;
     expectedVersion: number;
     intentId: string;
+    reservationId?: string;
     tenantId: string;
     actorUserId: string;
   },
@@ -67,6 +69,9 @@ export async function commitLibraryCopyLoan(
           borrower_type: borrowerType,
           due_date: args.dueDate.toISOString(),
           expected_version: args.expectedVersion,
+          // Present only when a reservation is named, so a loan without one keeps
+          // the digest of an intent recorded before the field existed.
+          ...(args.reservationId ? { reservation_id: args.reservationId } : {}),
         }),
         async () => {
           if (copy.status !== 'available') {
@@ -103,6 +108,16 @@ export async function commitLibraryCopyLoan(
             borrowerType,
             copy.organization_id,
           );
+          if (args.reservationId) {
+            await claimLoanReservation(tx, {
+              reservationId: args.reservationId,
+              bookId: book.id,
+              tenantId,
+              borrowerId,
+              borrowerType,
+              now: new Date(),
+            });
+          }
           const nextVersion = args.expectedVersion + 1;
           const claimed = await tx.library_copies.updateMany({
             where: {

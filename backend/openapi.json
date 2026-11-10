@@ -103650,6 +103650,11 @@
             "type": "string",
             "description": "Client intent ID (FR-003); a retry reuses this value",
             "format": "uuid"
+          },
+          "reservation_id": {
+            "type": "string",
+            "description": "Live reservation of this title this borrower is collecting; a stale one is refused with 410",
+            "format": "uuid"
           }
         },
         "required": [

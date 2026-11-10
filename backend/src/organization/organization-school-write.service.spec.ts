@@ -2,6 +2,15 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { OrganizationSchoolWriteService } from './organization-school-write.service';
 import { OrganizationMetricsService } from './organization-metrics.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { renameSchoolVersioned } from './organization-school-name.helper';
+
+jest.mock('./organization-school-name.helper', () => ({
+  renameSchoolVersioned: jest.fn().mockResolvedValue({
+    schoolId: 'sch1',
+    version: 4,
+    replayed: false,
+  }),
+}));
 
 describe('OrganizationSchoolWriteService', () => {
   let service: OrganizationSchoolWriteService;
@@ -17,6 +26,7 @@ describe('OrganizationSchoolWriteService', () => {
   const tenantWideScope = { tenantWide: true, organizationIds: [] };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
     prisma = {
       organizations: {
         findFirst: jest.fn().mockResolvedValue({ id: 's1' }),
@@ -99,13 +109,14 @@ describe('OrganizationSchoolWriteService', () => {
     await service.updateSchoolBasic(
       't1',
       's1',
-      { name: 'New', motto: 'M' },
+      { type: 'Primary', motto: 'M' },
       schoolScope,
     );
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     expect(prisma.organizations.update).toHaveBeenCalledTimes(1);
     const data = prisma.organizations.update.mock.calls[0][0].data;
-    expect(data.name).toBe('New');
+    expect(data.type).toBe('Primary');
+    expect(data.name).toBeUndefined();
     expect(data.settings).toBeUndefined();
   });
 
@@ -151,7 +162,12 @@ describe('OrganizationSchoolWriteService', () => {
   });
 
   it('reads the saved school back through the same route-authorizing scope', async () => {
-    await service.updateSchoolBasic('t1', 's1', { name: 'N' }, schoolScope);
+    await service.updateSchoolBasic(
+      't1',
+      's1',
+      { name: 'N', base_version: 1, intent_id: 'rename-intent-0001' },
+      schoolScope,
+    );
     expect(metrics.getSchoolBasic).toHaveBeenCalledWith(
       't1',
       's1',
@@ -163,5 +179,75 @@ describe('OrganizationSchoolWriteService', () => {
       's1',
       tenantWideScope,
     );
+  });
+
+  describe('FR-016 school rename appends a version (BP-SCHOOL-RENAME-001)', () => {
+    const renameBody = {
+      name: 'Renamed School',
+      base_version: 3,
+      intent_id: 'rename-intent-0001',
+    };
+
+    it('FR-016 refuses a rename without base_version and writes nothing', async () => {
+      await expect(
+        service.updateSchoolBasic(
+          't1',
+          's1',
+          { name: 'No Version', intent_id: 'rename-intent-0001' },
+          schoolScope,
+        ),
+      ).rejects.toMatchObject({ code: 'SCHOOL.NAME.BASE_VERSION_REQUIRED' });
+      expect(renameSchoolVersioned).not.toHaveBeenCalled();
+      expect(prisma.organizations.update).not.toHaveBeenCalled();
+    });
+
+    it('FR-016 refuses a rename without intent_id and writes nothing', async () => {
+      await expect(
+        service.updateSchoolBasic(
+          't1',
+          's1',
+          { name: 'No Intent', base_version: 3 },
+          schoolScope,
+        ),
+      ).rejects.toMatchObject({ code: 'SCHOOL.NAME.BASE_VERSION_REQUIRED' });
+      expect(renameSchoolVersioned).not.toHaveBeenCalled();
+    });
+
+    it('FR-016 appends through the versioned helper and never renames in place', async () => {
+      await service.updateSchoolBasic('t1', 's1', renameBody, schoolScope);
+      expect(renameSchoolVersioned).toHaveBeenCalledWith(prisma, {
+        tenantId: 't1',
+        organizationId: 's1',
+        baseVersion: 3,
+        displayName: 'Renamed School',
+        intentId: 'rename-intent-0001',
+        actorId: null,
+      });
+      expect(prisma.organizations.update).not.toHaveBeenCalled();
+    });
+
+    it('FR-016 returns null (404) for a leaf with no school profile in the tenant', async () => {
+      (renameSchoolVersioned as jest.Mock).mockResolvedValueOnce(null);
+      const res = await service.updateSchoolBasic(
+        't1',
+        's1',
+        renameBody,
+        schoolScope,
+      );
+      expect(res).toBeNull();
+      expect(metrics.getSchoolBasic).not.toHaveBeenCalled();
+    });
+
+    it('FR-016 a stale base_version surfaces the helper conflict without a write', async () => {
+      (renameSchoolVersioned as jest.Mock).mockRejectedValueOnce(
+        Object.assign(new Error('conflict'), {
+          code: 'SCHOOL.NAME.VERSION_CONFLICT',
+        }),
+      );
+      await expect(
+        service.updateSchoolBasic('t1', 's1', renameBody, schoolScope),
+      ).rejects.toThrow('conflict');
+      expect(prisma.organizations.update).not.toHaveBeenCalled();
+    });
   });
 });

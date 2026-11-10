@@ -110860,6 +110860,15 @@
             "type": "string",
             "maxLength": 255
           },
+          "base_version": {
+            "type": "number",
+            "minimum": 0
+          },
+          "intent_id": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 200
+          },
           "type": {
             "type": "string",
             "maxLength": 50

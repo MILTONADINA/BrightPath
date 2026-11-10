@@ -7,6 +7,7 @@ import {
   IsEmail,
   IsInt,
   MaxLength,
+  MinLength,
   Min,
   Max,
   ValidateIf,
@@ -87,6 +88,24 @@ export class UpdateOrgSchoolDto {
   @IsString()
   @MaxLength(255)
   name?: string;
+
+  /**
+   * FR-016: required with `name`. The rename appends a version only when this
+   * equals the current latest version (compare-and-set); a stale value is 409.
+   */
+  @ApiPropertyOptional({ minimum: 0 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  base_version?: number;
+
+  /** FR-016: stable per rename; a replay with the same intent returns the same version. */
+  @ApiPropertyOptional({ minLength: 16, maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @MinLength(16)
+  @MaxLength(200)
+  intent_id?: string;
 
   @ApiPropertyOptional({ maxLength: 50 })
   @IsOptional()

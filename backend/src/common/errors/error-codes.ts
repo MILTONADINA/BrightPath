@@ -47,6 +47,8 @@ export enum ErrorCode {
   // No approved commercial offer exists for the tenant: absence reads as
   // "unavailable", never as an invented free plan or trial (FR-009).
   SUBSCRIPTION_OFFER_UNAVAILABLE = 'SUBSCRIPTION.OFFER.UNAVAILABLE',
+  SCHOOL_NAME_VERSION_CONFLICT = 'SCHOOL.NAME.VERSION_CONFLICT',
+  SCHOOL_NAME_BASE_VERSION_REQUIRED = 'SCHOOL.NAME.BASE_VERSION_REQUIRED',
   // An offer reference was supplied but no conclusive collection outcome can
   // evidence it; activation is refused, never inferred (FR-006).
   SUBSCRIPTION_ACTIVATION_EVIDENCE_REQUIRED = 'SUBSCRIPTION.ACTIVATION.EVIDENCE_REQUIRED',
@@ -126,6 +128,8 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   [ErrorCode.PAYMENT_INVALID_AMOUNT]: 400,
   [ErrorCode.SUBSCRIPTION_INACTIVE]: 402,
   [ErrorCode.SUBSCRIPTION_OFFER_UNAVAILABLE]: 409,
+  [ErrorCode.SCHOOL_NAME_VERSION_CONFLICT]: 409,
+  [ErrorCode.SCHOOL_NAME_BASE_VERSION_REQUIRED]: 400,
   [ErrorCode.SUBSCRIPTION_ACTIVATION_EVIDENCE_REQUIRED]: 409,
   [ErrorCode.QUOTA_EXCEEDED]: 403,
   [ErrorCode.QUOTA_STUDENTS_LIMIT]: 403,

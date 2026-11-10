@@ -9,9 +9,11 @@ import {
   OrganizationMetricsService,
   SchoolBasic,
 } from './organization-metrics.service';
+import { renameSchoolVersioned } from './organization-school-name.helper';
+import { DomainException, ErrorCode } from '../common/errors';
 
+// `name` is not an in-place column: a rename appends a versioned row (FR-016).
 const ALLOWED_COLUMNS = [
-  'name',
   'type',
   'code',
   'address',
@@ -58,10 +60,39 @@ export class OrganizationSchoolWriteService {
     }
     assertScopeCoversOrganization(actorScope, schoolId, 'that school');
 
-    const { logo_url, motto, preferences, ...columns } = patch;
+    const {
+      logo_url,
+      motto,
+      preferences,
+      base_version,
+      intent_id,
+      ...columns
+    } = patch;
     const data: Record<string, unknown> = {};
     for (const key of ALLOWED_COLUMNS) {
       if (columns[key] !== undefined) data[key] = columns[key];
+    }
+
+    if (columns.name !== undefined) {
+      if (
+        typeof base_version !== 'number' ||
+        !Number.isInteger(base_version) ||
+        typeof intent_id !== 'string'
+      ) {
+        throw new DomainException(
+          ErrorCode.SCHOOL_NAME_BASE_VERSION_REQUIRED,
+          'Renaming a school requires base_version and intent_id',
+        );
+      }
+      const renamed = await renameSchoolVersioned(this.prisma, {
+        tenantId,
+        organizationId: schoolId,
+        baseVersion: base_version,
+        displayName: String(columns.name),
+        intentId: intent_id,
+        actorId: null,
+      });
+      if (!renamed) return null;
     }
 
     // Branding lives in the `settings` jsonb. Merge ONLY the changed sub-keys

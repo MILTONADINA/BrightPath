@@ -4177,6 +4177,25 @@ model route_stops {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// Append-only school display-name versions (feature-36 FR-016). Scalar-only:
+/// scope is enforced by explicit tenant_id and organization_id predicates.
+model school_name_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  school_id       String   @db.Uuid
+  version         Int
+  display_name    String   @db.VarChar(255)
+  intent_id       String
+  actor_id        String?  @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([school_id, version], map: "school_name_versions_version_key")
+  @@unique([school_id, intent_id], map: "school_name_versions_intent_key")
+  @@index([tenant_id, organization_id], map: "idx_school_name_versions_tenant_org")
+  @@schema("public")
+}
+
 model schools {
   id                      String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id               String        @db.Uuid

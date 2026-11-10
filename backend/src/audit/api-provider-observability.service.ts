@@ -67,20 +67,23 @@ export class ApiProviderObservabilityService {
     const binding = this.currentBinding();
     const data = page.map((operationId) => {
       const own = rows.filter((r) => r.operation_id === operationId);
-      const links: EvidenceLink[] = own.slice(0, MAX_LINKS_PER_OPERATION).map((r) => ({
-        operationId: r.operation_id,
-        linkKind: r.link_kind as ChainLinkKind,
-        evidenceKind: (r.evidence_kind as EvidenceKind | null) ?? null,
-        declaredEvidenceKinds: r.declared_evidence_kinds,
-        reference: r.reference,
-        artifactDigest: r.artifact_digest,
-      }));
+      const links: EvidenceLink[] = own
+        .slice(0, MAX_LINKS_PER_OPERATION)
+        .map((r) => ({
+          operationId: r.operation_id,
+          linkKind: r.link_kind as ChainLinkKind,
+          evidenceKind: (r.evidence_kind as EvidenceKind | null) ?? null,
+          declaredEvidenceKinds: r.declared_evidence_kinds,
+          reference: r.reference,
+          artifactDigest: r.artifact_digest,
+        }));
       const verdict = evaluateCompletionChain(operationId, links, binding);
       if (own.length > MAX_LINKS_PER_OPERATION) {
         verdict.completion = 'incomplete';
         verdict.reasons = [...verdict.reasons, 'link_bound_exceeded'].sort();
       }
-      if (verdict.completion === 'incomplete') this.signals.record('evidence_incomplete_total');
+      if (verdict.completion === 'incomplete')
+        this.signals.record('evidence_incomplete_total');
       return {
         operation_id: verdict.operationId,
         acceptance: verdict.acceptance,

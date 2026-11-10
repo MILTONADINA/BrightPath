@@ -74,10 +74,13 @@ const HEX = /^[0-9a-f]{40,64}$/;
 
 export function artifactDigest(binding: ArtifactBinding | null): string | null {
   if (!binding) return null;
-  if (!HEX.test(binding.treeHash) || !HEX.test(binding.catalogueDigest)) return null;
+  if (!HEX.test(binding.treeHash) || !HEX.test(binding.catalogueDigest))
+    return null;
   if (!/^[a-z0-9-]{1,32}$/.test(binding.environment)) return null;
   return createHash('sha256')
-    .update(`bp-artifact-v1|${binding.treeHash}|${binding.catalogueDigest}|${binding.environment}`)
+    .update(
+      `bp-artifact-v1|${binding.treeHash}|${binding.catalogueDigest}|${binding.environment}`,
+    )
     .digest('hex');
 }
 
@@ -89,18 +92,26 @@ function sortLinks(links: readonly EvidenceLink[]): EvidenceLink[] {
   );
 }
 
-function statusOf(matching: readonly EvidenceLink[], current: string | null): LinkStatus {
+function statusOf(
+  matching: readonly EvidenceLink[],
+  current: string | null,
+): LinkStatus {
   if (matching.length === 0) return 'missing';
   if (current === null) return 'stale';
-  return matching.some((l) => l.artifactDigest === current) ? 'present' : 'stale';
+  return matching.some((l) => l.artifactDigest === current)
+    ? 'present'
+    : 'stale';
 }
 
-export function requiredEvidenceKinds(links: readonly EvidenceLink[]): EvidenceKind[] {
+export function requiredEvidenceKinds(
+  links: readonly EvidenceLink[],
+): EvidenceKind[] {
   const declared = new Set<EvidenceKind>(MANDATORY_EVIDENCE_KINDS);
   for (const link of links) {
     if (link.linkKind !== 'requirement') continue;
     for (const kind of link.declaredEvidenceKinds ?? []) {
-      if ((EVIDENCE_KINDS as readonly string[]).includes(kind)) declared.add(kind as EvidenceKind);
+      if ((EVIDENCE_KINDS as readonly string[]).includes(kind))
+        declared.add(kind as EvidenceKind);
     }
   }
   return EVIDENCE_KINDS.filter((k) => declared.has(k));
@@ -116,7 +127,9 @@ export function evaluateOperationEvidence(
   rawLinks: readonly EvidenceLink[],
   current: ArtifactBinding | null,
 ): Pick<OperationVerdict, 'acceptance' | 'evidence' | 'reasons'> {
-  const links = sortLinks(rawLinks.filter((l) => l.operationId === operationId));
+  const links = sortLinks(
+    rawLinks.filter((l) => l.operationId === operationId),
+  );
   const digest = artifactDigest(current);
   const reasons: string[] = [];
   if (digest === null) reasons.push('artifact_binding_missing');
@@ -129,7 +142,11 @@ export function evaluateOperationEvidence(
     evidence[kind] = status;
     if (status !== 'present') reasons.push(`evidence_${status}:${kind}`);
   }
-  return { acceptance: reasons.length === 0 ? 'accepted' : 'incomplete', evidence, reasons };
+  return {
+    acceptance: reasons.length === 0 ? 'accepted' : 'incomplete',
+    evidence,
+    reasons,
+  };
 }
 
 /**
@@ -142,13 +159,18 @@ export function evaluateCompletionChain(
   rawLinks: readonly EvidenceLink[],
   current: ArtifactBinding | null,
 ): OperationVerdict {
-  const links = sortLinks(rawLinks.filter((l) => l.operationId === operationId));
+  const links = sortLinks(
+    rawLinks.filter((l) => l.operationId === operationId),
+  );
   const digest = artifactDigest(current);
   const accepted = evaluateOperationEvidence(operationId, links, current);
   const reasons = [...accepted.reasons];
   const chain = {} as Record<ChainLinkKind, LinkStatus>;
   for (const kind of CHAIN_LINK_KINDS) {
-    const status = statusOf(links.filter((l) => l.linkKind === kind), digest);
+    const status = statusOf(
+      links.filter((l) => l.linkKind === kind),
+      digest,
+    );
     chain[kind] = status;
     if (status !== 'present') reasons.push(`chain_${status}:${kind}`);
   }

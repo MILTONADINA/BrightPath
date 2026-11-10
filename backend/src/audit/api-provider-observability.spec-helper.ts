@@ -16,9 +16,13 @@ export const CURRENT: ArtifactBinding = {
 };
 
 /** A passing trace: every chain link and mandatory evidence kind, current. */
-export function passingTrace(binding: ArtifactBinding = CURRENT): EvidenceLink[] {
+export function passingTrace(
+  binding: ArtifactBinding = CURRENT,
+): EvidenceLink[] {
   const digest = artifactDigest(binding);
-  const chain: EvidenceLink[] = CHAIN_LINK_KINDS.filter((k) => k !== 'evidence').map((kind) => ({
+  const chain: EvidenceLink[] = CHAIN_LINK_KINDS.filter(
+    (k) => k !== 'evidence',
+  ).map((kind) => ({
     operationId: OP,
     linkKind: kind,
     reference: `${kind}-ref`,

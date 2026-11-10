@@ -26,7 +26,9 @@ import {
   ApiProviderObservabilitySignalSnapshotDto,
 } from './dto/api-provider-observability.dto';
 
-type IdentityRequest = { user?: { sub?: string | null; tenant_id?: string | null } };
+type IdentityRequest = {
+  user?: { sub?: string | null; tenant_id?: string | null };
+};
 
 /**
  * Feature 55 FR-009..FR-013 control-plane reads.
@@ -54,7 +56,8 @@ export class ApiProviderObservabilityController {
   @RequireApiProviderObservabilityCapability('ops.evidence.read')
   @ApiOperation({
     summary: 'Paginated operation evidence and completion state',
-    description: 'Verdicts come only from the deterministic evaluator; nothing is approved or enabled.',
+    description:
+      'Verdicts come only from the deterministic evaluator; nothing is approved or enabled.',
   })
   @ApiOkResponse({ type: ApiProviderObservabilityEvidencePageDto })
   async evidence(
@@ -67,7 +70,9 @@ export class ApiProviderObservabilityController {
 
   @Get('ops/signals')
   @RequireApiProviderObservabilityCapability('ops.signals.read')
-  @ApiOperation({ summary: 'Redacted production signal snapshot (aggregates only)' })
+  @ApiOperation({
+    summary: 'Redacted production signal snapshot (aggregates only)',
+  })
   @ApiOkResponse({ type: ApiProviderObservabilitySignalSnapshotDto })
   async signals(@Req() req: IdentityRequest) {
     await this.meter('ops.signals.read', req);
@@ -81,7 +86,10 @@ export class ApiProviderObservabilityController {
       principalId: requestActorId(req),
     });
     if (!verdict.allowed) {
-      throw new DomainException(ErrorCode.ABUSE_BUDGET_EXCEEDED, 'Too many requests');
+      throw new DomainException(
+        ErrorCode.ABUSE_BUDGET_EXCEEDED,
+        'Too many requests',
+      );
     }
   }
 }

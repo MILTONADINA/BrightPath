@@ -16,6 +16,16 @@ describe('StaffCoreCrudService — applied-schema projection', () => {
   const count = jest.fn().mockResolvedValue(0);
   const findFirst = jest.fn().mockResolvedValue(null);
   let service: StaffCoreCrudService;
+  const asOfQueryRaw = jest.fn(async () => [
+    { now: new Date('2026-11-10T08:00:00.000Z') },
+  ]);
+  const prismaMock = {
+    staff: { findMany, count, findFirst },
+    $queryRaw: asOfQueryRaw,
+  };
+  const transactionMock = jest.fn((fn: (tx: unknown) => unknown) =>
+    fn(prismaMock),
+  );
 
   beforeEach(async () => {
     findMany.mockClear();
@@ -25,7 +35,7 @@ describe('StaffCoreCrudService — applied-schema projection', () => {
         StaffCoreCrudService,
         {
           provide: PrismaService,
-          useValue: { staff: { findMany, count, findFirst } },
+          useValue: { ...prismaMock, $transaction: transactionMock },
         },
         { provide: 'SUPABASE_CLIENT', useValue: {} },
       ],

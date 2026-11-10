@@ -10,6 +10,11 @@ jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
   assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
 }));
 
+/** US-52.1: the list snapshot's as-of read (`SELECT now()`), at a fixed instant. */
+const isAsOfQuery = (query: unknown) =>
+  Array.isArray(query) && query.join('').includes('now()');
+const AS_OF_ROW = [{ now: new Date('2026-11-10T08:00:00.000Z') }];
+
 describe('StaffService', () => {
   let service: StaffService;
   const tenantWideScope = { tenantWide: true, organizationIds: [] };
@@ -65,7 +70,9 @@ describe('StaffService', () => {
       }
       return Promise.all(operation as Promise<unknown>[]);
     }),
-    $queryRaw: jest.fn(),
+    $queryRaw: jest.fn(async (query: unknown) =>
+      isAsOfQuery(query) ? AS_OF_ROW : [],
+    ),
     // Effect-only advisory locks use $executeRaw (INV-CONC-037).
     $executeRaw: jest.fn(),
   };
@@ -135,7 +142,9 @@ describe('StaffService', () => {
       }
       return Promise.all(operation as Promise<unknown>[]);
     });
-    mockPrismaService.$queryRaw.mockResolvedValue([]);
+    mockPrismaService.$queryRaw.mockImplementation(async (query: unknown) =>
+      isAsOfQuery(query) ? AS_OF_ROW : [],
+    );
     mockPrismaService.$executeRaw.mockResolvedValue(1);
   });
 

@@ -12,7 +12,7 @@ import {
  * the pull (FR-028 open). The school binding still exists so a cursor from a
  * school-scoped pull is denied once that scope lands.
  */
-export const SYNC_PULL_TENANT_SCHOOL_SCOPE = 'tenant-wide';
+const SYNC_PULL_TENANT_SCHOOL_SCOPE = 'tenant-wide';
 
 export interface SyncPullRequest {
   binding: SyncPullBinding;

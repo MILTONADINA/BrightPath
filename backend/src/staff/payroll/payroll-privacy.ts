@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PayrollLine } from './payroll-calculation';
+import { formatMinorUnits } from './payroll-money';
 
 /**
  * Privacy controls (FR-027, FR-028). Aggregates are scoped to one tenant,
@@ -57,7 +58,7 @@ export function payrollAggregate(input: {
     totals: Object.fromEntries(
       Object.entries(totals).map(([currency, sum]) => [
         currency,
-        sum.toFixed(2),
+        formatMinorUnits(sum, currency),
       ]),
     ),
   };

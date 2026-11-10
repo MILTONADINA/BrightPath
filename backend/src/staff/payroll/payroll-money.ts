@@ -97,3 +97,26 @@ export function sumSingleCurrency(
 export function formatExact(amount: Prisma.Decimal): string {
   return amount.toFixed();
 }
+
+/**
+ * ISO 4217 minor units of a currency (UGX 0, KES 2, TND 3). Derived from the
+ * currency of the money value itself; never a fixed two-digit assumption.
+ */
+export function currencyMinorUnits(currency: string): number {
+  const digits = new Intl.NumberFormat('en', {
+    style: 'currency',
+    currency: normalizeCurrencyCode(currency),
+  }).resolvedOptions().maximumFractionDigits;
+  if (digits === undefined) {
+    throw new RangeError(`no minor-unit exponent for currency ${currency}`);
+  }
+  return digits;
+}
+
+/** Formats an exact amount at its own currency's minor units (FR-011). */
+export function formatMinorUnits(
+  amount: Prisma.Decimal,
+  currency: string,
+): string {
+  return amount.toFixed(currencyMinorUnits(currency));
+}

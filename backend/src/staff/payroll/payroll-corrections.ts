@@ -5,7 +5,11 @@ import {
   PaymentLedger,
   PaymentState,
 } from './payroll-payment';
-import { PAYROLL_AMOUNT_PATTERN } from './payroll-money';
+import {
+  currencyMinorUnits,
+  formatMinorUnits,
+  PAYROLL_AMOUNT_PATTERN,
+} from './payroll-money';
 
 /**
  * Remaining payable headroom and linked correction versions (FR-007, FR-008,
@@ -53,12 +57,14 @@ export function computeHeadroom(input: {
     }
   }
   const approved = new Prisma.Decimal(input.approvedNet);
+  const minor = (value: Prisma.Decimal) =>
+    formatMinorUnits(value, input.currency);
   return {
     currency: input.currency,
-    approvedNet: approved.toFixed(2),
-    committed: committed.toFixed(2),
-    remaining: approved.minus(committed).toFixed(2),
-    returnedReleased: released.toFixed(2),
+    approvedNet: minor(approved),
+    committed: minor(committed),
+    remaining: minor(approved.minus(committed)),
+    returnedReleased: minor(released),
   };
 }
 
@@ -112,7 +118,11 @@ export function appendCorrection(input: {
   if (existing) {
     return { ok: true, version: existing, replay: true };
   }
-  if (!/^-?(0|[1-9]\d*)(\.\d{1,2})?$/.test(input.deltaNet)) {
+  if (
+    !PAYROLL_AMOUNT_PATTERN.test(input.deltaNet) ||
+    new Prisma.Decimal(input.deltaNet).decimalPlaces() >
+      currencyMinorUnits(input.parent.currency)
+  ) {
     return { ok: false, code: 'payroll.input_invalid' };
   }
   const next = new Prisma.Decimal(input.parent.approvedNet).plus(
@@ -128,7 +138,7 @@ export function appendCorrection(input: {
       runId: `${input.parent.runId}.v${input.parent.version + 1}`,
       version: input.parent.version + 1,
       parentRunId: input.parent.runId,
-      approvedNet: next.toFixed(2),
+      approvedNet: formatMinorUnits(next, input.parent.currency),
       currency: input.parent.currency,
       correctionId: input.correctionId,
     }),

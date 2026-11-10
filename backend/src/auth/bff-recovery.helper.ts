@@ -9,6 +9,7 @@ import {
   RECOVERY_REQUEST_BUDGET,
   type BffAttemptBudget,
 } from './bff-attempt-budget.helper';
+import { Audited, recordCeremony } from './bff-ceremony-audit.helper';
 
 /** bcrypt, which the provider uses, reads at most 72 bytes of a password. */
 const MAX_PASSWORD_BYTES = 72;
@@ -46,10 +47,15 @@ export class BffRecoveryLifecycle {
         RECOVERY_REQUEST_BUDGET,
       )
       .catch(() => false);
-    if (!within) return;
+    if (!within) {
+      recordCeremony('recovery.request', 'limited');
+      return;
+    }
     await this.provider.requestRecovery(email).catch(() => undefined);
+    recordCeremony('recovery.request', 'accepted');
   }
 
+  @Audited('recovery.complete')
   async complete(tokenHash: string, password: string): Promise<void> {
     if (Buffer.byteLength(password, 'utf8') > MAX_PASSWORD_BYTES)
       throw new BadRequestException('Recovery could not be completed');

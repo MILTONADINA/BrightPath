@@ -14,6 +14,7 @@ import {
   CODE_ATTEMPT_BUDGET,
   type BffAttemptBudget,
 } from './bff-attempt-budget.helper';
+import { Audited } from './bff-ceremony-audit.helper';
 
 export interface BffMfaPolicy {
   idleMs: number;
@@ -85,6 +86,7 @@ export class BffMfaLifecycle {
    * (its secret was shown once and cannot be recovered), so a lost enrolment
    * never blocks the account.
    */
+  @Audited('mfa.enroll')
   async enroll(handle: string): Promise<EnrolledTotp> {
     const { accessToken } = await this.current(handle);
     const factors = await this.provider.listFactors(accessToken);
@@ -100,6 +102,7 @@ export class BffMfaLifecycle {
    * A pending (unverified) factor is activated by its first correct code; a
    * verified factor is preferred when one exists.
    */
+  @Audited('mfa.challenge')
   async challenge(handle: string, code: string): Promise<BffRotatedSession> {
     const { principal, accessToken } = await this.current(handle);
     await this.spendCodeAttempt(principal.userId);
@@ -113,6 +116,7 @@ export class BffMfaLifecycle {
    * TOTP code. The aal2 tokens of that grant become the BFF custody; the old
    * provider session is ended locally.
    */
+  @Audited('session.elevate')
   async elevate(
     handle: string,
     password: string,
@@ -146,6 +150,7 @@ export class BffMfaLifecycle {
   }
 
   /** Removes a factor only under a fresh elevation; ends every session of the user. */
+  @Audited('mfa.remove')
   async remove(handle: string, factorId: string): Promise<void> {
     const { principal, accessToken } = await this.current(handle);
     if (!hasFreshElevation(principal.amr, this.now())) throw stepUp();

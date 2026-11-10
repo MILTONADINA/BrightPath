@@ -6,6 +6,7 @@ import type { AcceptInvitationDto } from '../onboarding/dto/accept-invitation.dt
 import type { OnboardingInvitationAcceptanceService } from '../onboarding/onboarding-invitation-acceptance.service';
 import type { BffSessionStore } from './bff-session.store';
 import { boundedString } from './bff-provider-exchange.helper';
+import { Audited } from './bff-ceremony-audit.helper';
 
 /** bcrypt, which the provider uses, reads at most 72 bytes of a password. */
 const MAX_PASSWORD_BYTES = 72;
@@ -39,6 +40,7 @@ export class BffSetupLifecycle {
     private readonly store: Pick<BffSessionStore, 'revokeAll'>,
   ) {}
 
+  @Audited('setup.complete')
   async complete(invitationToken: string, password: string): Promise<void> {
     if (
       !boundedString(invitationToken, MAX_TOKEN) ||

@@ -57,7 +57,10 @@ fi
 applied=0
 while IFS= read -r path; do
   [ -n "$path" ] || continue
-  if ! db_exec psql -X -q -v ON_ERROR_STOP=1 -U "$BP_DB_ADMIN" -d postgres < "$path"; then
+  # Pin search_path to the hosted Supabase default. The image's supabase_admin path also contains auth, and then
+  # Postgres deparses auth.uid() as uid() in stored policies. Migration 20260822132000 asserts the policy text.
+  if ! { printf '%s\n' "SET search_path TO \"\$user\", public, extensions;"; cat "$path"; } \
+    | db_exec psql -X -q -v ON_ERROR_STOP=1 -U "$BP_DB_ADMIN" -d postgres; then
     log "failed: $(basename "$path") (applied $applied before it)"
     exit 1
   fi

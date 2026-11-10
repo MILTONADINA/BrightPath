@@ -119,7 +119,7 @@ describe('learner grade visibility', () => {
     const findMany = jest.fn().mockResolvedValue([]);
     const count = jest.fn().mockResolvedValue(0);
     const service = new GradesReadsService(
-      snapshotClient({ grades: { findMany, count } }) as any,
+      snapshotClient({ grades: { findMany, count } }) as never,
     );
 
     await service.findAll('tenant-1', {
@@ -137,7 +137,7 @@ describe('learner grade visibility', () => {
     const findMany = jest.fn().mockResolvedValue([]);
     const count = jest.fn().mockResolvedValue(0);
     const service = new GradesReadsService(
-      snapshotClient({ grades: { findMany, count } }) as any,
+      snapshotClient({ grades: { findMany, count } }) as never,
     );
 
     await service.findByStudent('student-1', 'tenant-1');

@@ -646,6 +646,7 @@ describe('BoardingService', () => {
         status: 'pending',
         student_id: 's1',
         custody_fingerprint: EMPTY_CUSTODY_FINGERPRINT,
+        policy_version: 1,
       };
       const approved = {
         ...request,
@@ -682,6 +683,7 @@ describe('BoardingService', () => {
             tenant_id: 'tenant-1',
             status: 'pending',
             custody_fingerprint: EMPTY_CUSTODY_FINGERPRINT,
+            policy_version: 1,
             students: { tenant_id: 'tenant-1', deleted_at: null },
           },
           data: expect.objectContaining({
@@ -706,6 +708,7 @@ describe('BoardingService', () => {
         status: 'pending',
         student_id: 's1',
         custody_fingerprint: EMPTY_CUSTODY_FINGERPRINT,
+        policy_version: 1,
       });
       // Concurrent approver already flipped it -> guarded write matches 0 rows.
       mockPrismaService.exeat_requests.updateMany.mockResolvedValue({

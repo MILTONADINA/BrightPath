@@ -182,8 +182,15 @@ describe('R123 boarding organization isolation', () => {
           student_id: 'student-a',
           status: 'pending',
           custody_fingerprint: EMPTY_CUSTODY_FINGERPRINT,
+          policy_version: 1,
         }),
         updateMany: exeatUpdate,
+      },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-a' }),
+      },
+      boarding_placement_policy_versions: {
+        findFirst: jest.fn().mockResolvedValue({ version: 1 }),
       },
       student_guardians: { findMany: jest.fn().mockResolvedValue([]) },
       $queryRaw: jest.fn().mockResolvedValue([{ id: 'student-a' }]),

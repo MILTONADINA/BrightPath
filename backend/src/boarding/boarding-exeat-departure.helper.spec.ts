@@ -89,6 +89,7 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
         student_id: STUDENT,
         status: opts.status ?? 'pending',
         custody_fingerprint: opts.custody,
+        policy_version: 1,
         approved_at: null,
         approved_by: null,
         leave_end: new Date('2026-03-27T18:00:00Z'),
@@ -118,6 +119,9 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
       boarding_occupancy_observations,
       students: studentTable,
       student_guardians,
+      boarding_placement_policy_versions: {
+        findFirst: jest.fn(async () => ({ version: 1 })),
+      },
       $queryRaw: jest.fn(async () => [{ id: STUDENT }]),
     };
     const prisma = {

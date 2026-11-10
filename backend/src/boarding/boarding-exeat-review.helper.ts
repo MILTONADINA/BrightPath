@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockLiveBoardingStudent } from './boarding-student-lock.helper';
 import { computeLeaveCustodyFingerprint } from './boarding-custody-fingerprint.helper';
+import { currentLeavePolicyVersion } from './boarding-leave-policy.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   boardingStudentWhere,
@@ -34,7 +35,12 @@ export async function approveExeatWithCustodyCheck(
   return prisma.$transaction(async (tx) => {
     const request = await tx.exeat_requests.findFirst({
       where: { id, tenant_id: tenantId, students },
-      select: { student_id: true, status: true, custody_fingerprint: true },
+      select: {
+        student_id: true,
+        status: true,
+        custody_fingerprint: true,
+        policy_version: true,
+      },
     });
     if (!request) throw new NotFoundException('Exeat request not found');
     if (request.status !== 'pending') {
@@ -46,6 +52,11 @@ export async function approveExeatWithCustodyCheck(
       tenantId,
       request.student_id,
       scope,
+    );
+    const policy = await currentLeavePolicyVersion(
+      tx,
+      tenantId,
+      request.student_id,
     );
     if (!request.custody_fingerprint) {
       throw custodyRefusal(
@@ -59,12 +70,25 @@ export async function approveExeatWithCustodyCheck(
         'Custody changed since this request was filed; fresh review required',
       );
     }
+    if (request.policy_version === null) {
+      throw custodyRefusal(
+        'POLICY_REVIEW_REQUIRED',
+        'Policy has not been reviewed for this request',
+      );
+    }
+    if (request.policy_version !== policy) {
+      throw custodyRefusal(
+        'POLICY_CHANGED',
+        'School policy changed since this request was reviewed; fresh review required',
+      );
+    }
     const transitioned = await tx.exeat_requests.updateMany({
       where: {
         id,
         tenant_id: tenantId,
         status: 'pending',
         custody_fingerprint: current,
+        policy_version: policy,
         students,
       },
       data: {
@@ -111,12 +135,18 @@ export async function recordCustodyReview(
       request.student_id,
       scope,
     );
+    const policy = await currentLeavePolicyVersion(
+      tx,
+      tenantId,
+      request.student_id,
+    );
     const transitioned = await tx.exeat_requests.updateMany({
       where: { id, tenant_id: tenantId, status: 'pending', students },
       data: {
         custody_fingerprint: current,
         custody_reviewed_at: new Date(),
         custody_review_reason: reason,
+        policy_version: policy,
       },
     });
     if (transitioned.count === 0) {

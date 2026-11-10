@@ -27,6 +27,8 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
   function makeFake(initial: {
     status?: string;
     custody_fingerprint?: string | null;
+    policy_version?: number | null;
+    policy_in_force?: number | null;
     links: Links;
   }) {
     const row: Record<string, unknown> = {
@@ -35,6 +37,8 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
       student_id: STUDENT,
       status: initial.status ?? 'pending',
       custody_fingerprint: initial.custody_fingerprint ?? null,
+      policy_version:
+        initial.policy_version === undefined ? 1 : initial.policy_version,
       approved_by: null,
       rejection_reason: null,
       appeal_reason: null,
@@ -72,6 +76,16 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
     const tx = {
       exeat_requests,
       student_guardians,
+      students: {
+        findFirst: jest.fn(async () => ({ organization_id: 'school-1' })),
+      },
+      boarding_placement_policy_versions: {
+        findFirst: jest.fn(async () =>
+          initial.policy_in_force === null
+            ? null
+            : { version: initial.policy_in_force ?? 1 },
+        ),
+      },
       $queryRaw: jest.fn(async () => [{ id: STUDENT }]),
     };
     const prisma = {

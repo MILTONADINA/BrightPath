@@ -2179,6 +2179,7 @@ model exeat_requests {
   custody_fingerprint                      String?       @db.VarChar(64)
   custody_reviewed_at                      DateTime?     @db.Timestamptz(6)
   custody_review_reason                    String?       @db.VarChar(1000)
+  policy_version                           Int?
   appeal_reason                            String?       @db.VarChar(1000)
   appealed_at                              DateTime?     @db.Timestamptz(6)
   return_intent_id                         String?       @db.Uuid

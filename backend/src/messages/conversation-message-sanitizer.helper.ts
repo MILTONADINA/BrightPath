@@ -23,7 +23,7 @@ const BIDI_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/g;
 
 /**
  * Removes active markup and returns plain, displayable text. Repeats until
- * stable so nested fragments such as "<scr<script>x</script>ipt>" cannot
+ * stable so nested fragments (a tag split around an inner tag) cannot
  * reassemble into a live tag.
  */
 export function sanitizeMessageForHistory(content: string): string {

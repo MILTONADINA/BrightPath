@@ -192,7 +192,7 @@ describe('FR-017 BP-COMMS-SMS-DISCLOSURE-AC-001 SMS preview minimisation', () =>
 
 describe('FR-018 BP-COMMS-TELEMETRY-BOUNDARY-AC-001 telemetry boundary', () => {
   const forbidden =
-    /<img\b|<iframe\b|<script\b|sendBeacon|tracking pixel|1x1|risk_alerts|risk_score|riskScore|analytics\/(engagement|analytics-risk|risk)/i;
+    /<img\b|<iframe\b|<script\b|sendBeacon|tracking pixel|1x1|risk_alerts|risk_score|riskScore|engagement_level|sentiment|non_?response|link_?(open|click)|opened_at|open_pixel|navigator\.userAgent|analytics\/(engagement|analytics-risk|risk)/i;
 
   function sourceFiles(dir: string): string[] {
     return readdirSync(dir).flatMap((name) => {
@@ -218,8 +218,12 @@ describe('FR-018 BP-COMMS-TELEMETRY-BOUNDARY-AC-001 telemetry boundary', () => {
     expect(html).not.toMatch(/<link\b[^>]*rel=["']?preload/i);
   });
 
-  it('has no tracking collector or risk-label dependency in communication and notification code', () => {
-    const roots = [join(__dirname), join(__dirname, '..', 'notifications')];
+  it('has no tracking collector or risk-label dependency in communication, notification and messages code', () => {
+    const roots = [
+      join(__dirname),
+      join(__dirname, '..', 'notifications'),
+      join(__dirname, '..', 'messages'),
+    ];
     const offenders = roots
       .flatMap((root) => sourceFiles(root))
       .filter((file) => forbidden.test(readFileSync(file, 'utf8')))

@@ -189,4 +189,27 @@ describe('SyncOperationService (FR-008 closed-catalogue dispatch)', () => {
       undefined,
     );
   });
+
+  it('sync-operation-digest.helper:canonicalJson: key order does not change the digest accepted on the write path', async () => {
+    mockUpsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
+    const reordered = {
+      status: 'submitted',
+      date: '2026-08-15',
+      class_id: CLASS_ID,
+      id: RECORD_ID,
+    };
+    // The digest is computed over the canonical form of ATTENDANCE_PAYLOAD; the
+    // reordered body must canonicalise to the same bytes and be accepted.
+    const op = operation('attendance_records.upsert', reordered, {
+      semantic_digest: semanticDigest(
+        'attendance_records.upsert',
+        RECORD_ID,
+        ATTENDANCE_PAYLOAD,
+      ),
+    });
+
+    await service.submit(op, 'user-1', 'tenant-1');
+
+    expect(mockUpsert.upsert).toHaveBeenCalledTimes(1);
+  });
 });

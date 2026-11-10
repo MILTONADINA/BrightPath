@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
  * Deterministic JSON: object keys sorted, undefined members dropped. The client
  * and server must canonicalise identically for the semantic digest to match.
  */
-export function canonicalJson(value: unknown): string {
+function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== 'object') {
     return JSON.stringify(value) ?? 'null';
   }

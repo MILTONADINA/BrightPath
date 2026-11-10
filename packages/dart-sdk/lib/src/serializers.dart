@@ -29,6 +29,7 @@ import 'package:brightpath_api/src/model/academic_year_term_dto.dart';
 import 'package:brightpath_api/src/model/accept_contribution_dto.dart';
 import 'package:brightpath_api/src/model/accept_invitation_dto.dart';
 import 'package:brightpath_api/src/model/accept_invitation_response_dto.dart';
+import 'package:brightpath_api/src/model/accept_recruitment_offer_dto.dart';
 import 'package:brightpath_api/src/model/active_enrollment_count_response_dto.dart';
 import 'package:brightpath_api/src/model/add_event_attendees_dto.dart';
 import 'package:brightpath_api/src/model/add_participants_dto.dart';
@@ -622,6 +623,7 @@ import 'package:brightpath_api/src/model/invoice_list_page_item_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_page_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_student_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_pdf_dto.dart';
+import 'package:brightpath_api/src/model/issue_recruitment_offer_dto.dart';
 import 'package:brightpath_api/src/model/join_club_dto.dart';
 import 'package:brightpath_api/src/model/lab_inventory_controller_complete_maintenance201_response.dart';
 import 'package:brightpath_api/src/model/lab_inventory_controller_create_maintenance201_response.dart';
@@ -689,6 +691,7 @@ import 'package:brightpath_api/src/model/notification_broadcast_controller_notif
 import 'package:brightpath_api/src/model/notification_controller_get_unread_count200_response.dart';
 import 'package:brightpath_api/src/model/notification_controller_get_unread_count200_response_data.dart';
 import 'package:brightpath_api/src/model/notify_grade_release_dto.dart';
+import 'package:brightpath_api/src/model/offer_intent_dto.dart';
 import 'package:brightpath_api/src/model/offline_pack_request_dto.dart';
 import 'package:brightpath_api/src/model/onboarding_controller_get_onboarding_state200_response.dart';
 import 'package:brightpath_api/src/model/onboarding_invitations_controller_get_invitation_by_token200_response.dart';
@@ -1298,6 +1301,7 @@ part 'serializers.g.dart';
   AcceptContributionDto,
   AcceptInvitationDto,
   AcceptInvitationResponseDto,
+  AcceptRecruitmentOfferDto,
   ActiveEnrollmentCountResponseDto,
   AddEventAttendeesDto,
   AddParticipantsDto,
@@ -1891,6 +1895,7 @@ part 'serializers.g.dart';
   InvoiceListPageResponseDto,
   InvoiceListStudentResponseDto,
   InvoicePdfDto,
+  IssueRecruitmentOfferDto,
   JoinClubDto,
   LabInventoryControllerCompleteMaintenance201Response,
   LabInventoryControllerCreateMaintenance201Response,
@@ -1958,6 +1963,7 @@ part 'serializers.g.dart';
   NotificationControllerGetUnreadCount200Response,
   NotificationControllerGetUnreadCount200ResponseData,
   NotifyGradeReleaseDto,
+  OfferIntentDto,
   OfflinePackRequestDto,
   OnboardingControllerGetOnboardingState200Response,
   OnboardingInvitationsControllerGetInvitationByToken200Response,

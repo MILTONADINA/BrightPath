@@ -45663,6 +45663,290 @@
         ]
       }
     },
+    "/api/v1/recruitment/offers": {
+      "post": {
+        "operationId": "RecruitmentOffersController_issue",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueRecruitmentOfferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Issue an immutable offer under a published requisition (idempotent by intent_id, FR-003)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/offers/{id}/accept": {
+      "post": {
+        "operationId": "RecruitmentOffersController_accept",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptRecruitmentOfferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record candidate acceptance of the exact terms version with an evidence reference (FR-003)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/offers/{id}/reject": {
+      "post": {
+        "operationId": "RecruitmentOffersController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferIntentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record rejection of an issued offer (FR-003)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/offers/{id}/withdraw": {
+      "post": {
+        "operationId": "RecruitmentOffersController_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferIntentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Withdraw an issued offer (FR-003)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/offers/{id}/conversion": {
+      "post": {
+        "operationId": "RecruitmentConversionController_complete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferIntentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Convert an accepted offer into exactly one employment relationship; no role or access is granted (FR-002)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/offers/{id}/conversion/abandon": {
+      "post": {
+        "operationId": "RecruitmentConversionController_abandon",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferIntentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mark an accepted offer conversion abandoned; explicit and recoverable by a later complete (FR-002)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
     "/api/v1/boarding/dormitories": {
       "post": {
         "operationId": "BoardingController_createDormitory",
@@ -109365,6 +109649,98 @@
           "intent_id": {
             "type": "string",
             "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "IssueRecruitmentOfferDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same offer."
+          },
+          "requisition_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The published requisition this offer is made under."
+          },
+          "candidate_ref": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Opaque staff reference to the candidate; never a contact detail."
+          },
+          "compensation_min": {
+            "type": "string",
+            "example": "1200.00",
+            "description": "Exact decimal string, never a JSON number."
+          },
+          "compensation_max": {
+            "type": "string",
+            "example": "1500.00",
+            "description": "Exact decimal string, never a JSON number."
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES",
+            "description": "ISO 4217 currency code."
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-15"
+          },
+          "terms_ref": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Reference to the employment terms document."
+          }
+        },
+        "required": [
+          "intent_id",
+          "requisition_id",
+          "candidate_ref",
+          "compensation_min",
+          "compensation_max",
+          "currency",
+          "start_date",
+          "terms_ref"
+        ]
+      },
+      "AcceptRecruitmentOfferDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same outcome."
+          },
+          "terms_digest": {
+            "type": "string",
+            "description": "The terms_digest of the exact offer version being accepted."
+          },
+          "acceptance_evidence_ref": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Reference to the recorded acceptance evidence."
+          }
+        },
+        "required": [
+          "intent_id",
+          "terms_digest",
+          "acceptance_evidence_ref"
+        ]
+      },
+      "OfferIntentDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same outcome."
           }
         },
         "required": [

@@ -8664,3 +8664,75 @@ model recruitment_operation_intents {
   @@unique([tenant_id, intent_id], map: "recruitment_operation_intents_tenant_intent")
   @@schema("public")
 }
+
+/// BPA-RECRUITMENT (FR-003): immutable offer terms; only state and decision columns move, from issued.
+model recruitment_offers {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  requisition_id        String    @db.Uuid
+  candidate_ref         String    @db.Text
+  compensation_min      Decimal   @db.Decimal(20, 4)
+  compensation_max      Decimal   @db.Decimal(20, 4)
+  currency              String    @db.Char(3)
+  start_date            DateTime  @db.Date
+  terms_ref             String    @db.Text
+  terms_digest          String    @db.Char(64)
+  state                 String    @default("issued") @db.Text
+  decision_evidence_ref String?   @db.Text
+  decided_at            DateTime? @db.Timestamptz(6)
+  decided_by_user_id    String?   @db.Uuid
+  issued_by_user_id     String    @db.Uuid
+  issued_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "recruitment_offers_scope_identity")
+  @@index([tenant_id], map: "idx_recruitment_offers_tenant")
+  @@schema("public")
+}
+
+/// BPA-RECRUITMENT (FR-002): the one employment relationship a completed conversion creates. No user, role or grant column.
+model recruitment_employment_relationships {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  offer_id        String   @db.Uuid
+  candidate_ref   String   @db.Text
+  start_date      DateTime @db.Date
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, offer_id], map: "recruitment_employment_one_per_offer")
+  @@unique([tenant_id, organization_id, id], map: "recruitment_employment_scope_identity")
+  @@index([tenant_id], map: "idx_recruitment_employment_tenant")
+  @@schema("public")
+}
+
+/// BPA-RECRUITMENT (FR-002): one conversion per offer; abandoned is explicit and recoverable.
+model recruitment_employment_conversions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  offer_id        String   @db.Uuid
+  state           String   @db.Text
+  employment_id   String?  @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, offer_id], map: "recruitment_conversions_one_per_offer")
+  @@schema("public")
+}
+
+/// BPA-RECRUITMENT: durable idempotency for offer and conversion mutations (intent_id + semantic digest).
+model recruitment_offer_operation_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  operation       String   @db.Text
+  digest          String   @db.Char(64)
+  offer_id        String   @db.Uuid
+  actor_user_id   String?  @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "recruitment_offer_intents_tenant_intent")
+  @@schema("public")
+}

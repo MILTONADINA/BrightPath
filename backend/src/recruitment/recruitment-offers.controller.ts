@@ -1,0 +1,98 @@
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { recruitmentActorOf } from './recruitment-actor.helper';
+import {
+  AcceptRecruitmentOfferDto,
+  IssueRecruitmentOfferDto,
+  OfferIntentDto,
+} from './recruitment-offer.dto';
+import { RecruitmentOffersService } from './recruitment-offers.service';
+
+/**
+ * BPA-RECRUITMENT offers (staff, ADR-005 BFF session). Routes are relative to
+ * /api/v1. Each offer is issued once with immutable terms; accept, reject and
+ * withdraw are idempotent state moves from `issued` (FR-003, FR-004).
+ */
+@ApiTags('Recruitment')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@Controller('recruitment/offers')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class RecruitmentOffersController {
+  constructor(private readonly service: RecruitmentOffersService) {}
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary:
+      'Issue an immutable offer under a published requisition (idempotent by intent_id, FR-003)',
+  })
+  issue(@Body() body: IssueRecruitmentOfferDto, @Req() req: RoleScopedRequest) {
+    return this.service.issue(recruitmentActorOf(req), body);
+  }
+
+  @Post(':id/accept')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary:
+      'Record candidate acceptance of the exact terms version with an evidence reference (FR-003)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  accept(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: AcceptRecruitmentOfferDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.accept(recruitmentActorOf(req), id, body);
+  }
+
+  @Post(':id/reject')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Record rejection of an issued offer (FR-003)' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  reject(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: OfferIntentDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.reject(recruitmentActorOf(req), id, body);
+  }
+
+  @Post(':id/withdraw')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Withdraw an issued offer (FR-003)' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  withdraw(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: OfferIntentDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.withdraw(recruitmentActorOf(req), id, body);
+  }
+}

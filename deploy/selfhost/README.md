@@ -167,6 +167,29 @@ Bring-up notes found while running this seed on a clean first boot (all in the r
 - migrate.sh pins search_path to "$user", public, extensions (the hosted default). With the image's default path,
   migration 20260822132000 fails its own RLS assertion, because Postgres writes auth.uid() as uid() in stored policies.
 
+## Local staging BFF proof [V]
+
+Local only, on this Mac. Own compose project (COMPOSE_PROJECT_NAME=bp-par-v1synth); never the bp-m3-staging stack.
+docker-compose.staging.yml overlays the base file. It adds a private-CA TLS terminator (staging/Caddyfile.staging on
+127.0.0.1:18443, origin https://bp-staging.localhost:18443), runs the backend in NODE_ENV=development (the only mode the
+release guard lets serve product routes; P2 / ADR-007 lifts it), adds Meilisearch, and enables the BFF from a generated config.
+
+  cd deploy/selfhost
+  bash staging/gen-staging-certs.sh     # private CA + leaf (refuses to overwrite)
+  bash staging/gen-staging-bff-env.sh   # BFF keys, mode 600 (refuses to overwrite)
+  export COMPOSE_PROJECT_NAME=bp-par-v1synth
+  F="-f docker-compose.yml -f docker-compose.staging.yml"
+  docker compose $F up -d db auth rest storage api-gw && ./migrate.sh && ./seed.sh
+  docker compose $F up -d --build backend meilisearch caddy
+  node --test --test-concurrency=1 tests/bff-login.test.mjs
+  docker compose $F down                # tear down; keeps volumes/db/data (git-ignored)
+
+The test signs in each seeded account through the BFF, reads /api/v1/auth/roles with the session cookie only, checks the
+cookie principal, logs out, and confirms the revoked cookie gets 401. Credentials stay in memory and are never printed.
+
+Not in this proof: the portal SPA is not built or served (portal-dist needs the publishable key from .env, and the
+portal has no BFF client wiring yet). The BFF principal.role is the JWT claim, not the business role.
+
 ## Verified locally [V]
 
 - Clean stack (compose project bp-par-v1synth, scratch data): db, auth, rest, storage and api-gw healthy;
@@ -214,7 +237,7 @@ supabase/postgres:17.6.1.136 containers, removed afterwards.
   business routes until a release profile is approved. The sign-in proof ran the same image with NODE_ENV=development,
   through a local-only override that is not committed. Development mode also needs a MEILISEARCH_HOST.
 - Backend BFF login (/api/v1/auth/web-session/login) needs an https SUPABASE_URL (backend/src/auth/bff-provider-exchange.helper.ts).
-  The local stack has none, so the seed proof did not exercise the BFF. It used GoTrue's token endpoint and the backend's Bearer check.
+  The production stack has no https origin set up here yet. The local staging stack has one (see "Local staging BFF proof"). [U]
 - Role labels for the finance preparer (finance) and approver (bursar) come from the backend's current gates. They are not
   yet confirmed against the V1 role contract (OWNER-GRANT-001).
 - Fee policy discount_precedence needs one entry to publish. The seed uses the placeholder 'none'. V1 discounts are disabled,

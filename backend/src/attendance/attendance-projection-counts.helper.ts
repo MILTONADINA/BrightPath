@@ -25,7 +25,7 @@ export interface AttendanceProjection extends AttendanceProjectionCounts {
 export function countAttendanceEntries(
   entries: { status: string | null; _count: { status: number } }[],
 ): AttendanceProjectionCounts {
-  const counts: Record<string, number> = {
+  const counts: AttendanceProjectionCounts = {
     present: 0,
     absent: 0,
     late: 0,
@@ -33,12 +33,18 @@ export function countAttendanceEntries(
     total: 0,
   };
   entries.forEach((entry) => {
-    if (entry.status) {
-      counts[entry.status] = (counts[entry.status] ?? 0) + entry._count.status;
-      counts.total += entry._count.status;
-    }
+    if (!entry.status) return;
+    const n = entry._count.status;
+    counts.total += n;
+    if (isCountedStatus(entry.status)) counts[entry.status] += n;
   });
-  return counts as unknown as AttendanceProjectionCounts;
+  return counts;
+}
+
+const COUNTED_STATUSES = ['present', 'absent', 'late', 'excused'] as const;
+type CountedStatus = (typeof COUNTED_STATUSES)[number];
+function isCountedStatus(status: string): status is CountedStatus {
+  return (COUNTED_STATUSES as readonly string[]).includes(status);
 }
 
 export function projectAttendanceRate(

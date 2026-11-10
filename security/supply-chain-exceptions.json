@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "description": "Feature 80 FR-011: time-bound supply-chain exceptions. Each entry needs finding_id, owner, compensation and expires_at (ISO-8601). An expired or incomplete entry fails scripts/check-supply-chain-exceptions.mjs.",
+  "exceptions": []
+}

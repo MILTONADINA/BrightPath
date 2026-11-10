@@ -25,7 +25,7 @@ import {
   type DecisionFacts,
   type PublicationFacts,
   type RequisitionDraft,
-} from './graph-recruitment-policy-helper';
+} from './recruitment-policy.helper';
 
 const COMPLETE_DRAFT: RequisitionDraft = {
   purpose: 'Form teacher for grade 4',

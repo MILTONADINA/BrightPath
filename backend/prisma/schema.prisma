@@ -829,6 +829,7 @@ model assets {
   model             String?          @db.VarChar(255)
   purchase_date     DateTime?        @db.Date
   purchase_price    Decimal?         @db.Decimal(12, 2)
+  purchase_currency String?          @db.Char(3)
   supplier          String?          @db.VarChar(255)
   warranty_expiry   DateTime?        @db.Date
   current_value     Decimal?         @db.Decimal(12, 2)

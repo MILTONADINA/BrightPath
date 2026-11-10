@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AssetCategoriesService } from './asset-categories.service';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 import { ASSET_ADMIN_ROLES, ASSET_READ_ROLES } from './assets-policy.roles';
+import { purchaseValueByCurrency } from './asset-money-totals.helper';
 
 interface FindAllOptions {
   userId: string;
@@ -192,6 +193,10 @@ export class AssetsReadsService {
       disposed,
       missing,
       byCategory: categoriesWithCounts,
+      purchaseValueByCurrency: await purchaseValueByCurrency(
+        this.prisma,
+        assetWhere,
+      ),
     };
   }
 }

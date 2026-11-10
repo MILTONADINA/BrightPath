@@ -111151,6 +111151,12 @@
             "description": "Exact decimal purchase price",
             "example": "25000.00"
           },
+          "purchase_currency": {
+            "type": "string",
+            "description": "ISO-4217 currency code of purchase_price",
+            "example": "USD",
+            "maxLength": 3
+          },
           "supplier": {
             "type": "string",
             "description": "Supplier",
@@ -111227,6 +111233,11 @@
           "purchase_price": {
             "type": "string",
             "description": "Exact decimal purchase price"
+          },
+          "purchase_currency": {
+            "type": "string",
+            "description": "ISO-4217 currency code of purchase_price",
+            "maxLength": 3
           },
           "supplier": {
             "type": "string",

@@ -12,10 +12,20 @@ import {
   IsDateString,
   IsNotEmpty,
   MaxLength,
+  Matches,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { IsExactMoney } from '../../common/exact-money.decorator';
+
+/** FR-015: money carries a canonical ISO-4217 code on the same row. */
+export const ISO_4217_CODE = /^[A-Z]{3}$/;
+/** Validate the currency whenever either side of the money pair is sent. */
+const moneyOrCurrencySent = (o: {
+  purchase_price?: unknown;
+  purchase_currency?: unknown;
+}) => o.purchase_price !== undefined || o.purchase_currency !== undefined;
 
 // ============ ASSET CATEGORIES ============
 
@@ -103,6 +113,17 @@ export class CreateAssetDto {
   @IsOptional()
   @IsExactMoney({ min: '0', max: '10000000' })
   purchase_price?: string;
+
+  // FR-015 (BP-BLUEPRINT-0751-001): a price without its canonical currency is
+  // refused at the ValidationPipe; the currency is never defaulted.
+  @ApiPropertyOptional({
+    description: 'ISO-4217 currency code of purchase_price',
+    example: 'USD',
+    maxLength: 3,
+  })
+  @ValidateIf(moneyOrCurrencySent)
+  @Matches(ISO_4217_CODE, { message: 'purchase_currency must be ISO-4217' })
+  purchase_currency?: string;
 
   // The assets table has a supplier VarChar(255) column (schema.prisma); the
   // edit form round-trips an existing asset's supplier value, so the DTO must
@@ -203,6 +224,15 @@ export class UpdateAssetDto {
   @IsOptional()
   @IsExactMoney({ min: '0', max: '10000000' })
   purchase_price?: string;
+
+  // FR-015: the currency travels with the price; see CreateAssetDto.
+  @ApiPropertyOptional({
+    description: 'ISO-4217 currency code of purchase_price',
+    maxLength: 3,
+  })
+  @ValidateIf(moneyOrCurrencySent)
+  @Matches(ISO_4217_CODE, { message: 'purchase_currency must be ISO-4217' })
+  purchase_currency?: string;
 
   // Mirror CreateAssetDto: the edit form re-submits an asset's supplier value.
   @ApiPropertyOptional({ description: 'Supplier', maxLength: 255 })

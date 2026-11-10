@@ -56,6 +56,8 @@ export async function createScopedAsset(
       model: data.model,
       purchase_date: data.purchase_date,
       purchase_price: purchasePrice,
+      purchase_currency:
+        (assetData.purchase_currency as string | undefined) ?? null,
       supplier: (assetData.supplier as string | undefined) ?? undefined,
       location: data.location,
       status: data.status || 'available',

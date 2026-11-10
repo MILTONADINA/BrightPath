@@ -1340,6 +1340,17 @@ describe('AssetsService', () => {
   // ====================================================================
 
   describe('getStats', () => {
+    // FR-015 (BP-BLUEPRINT-0751-001): getStats also aggregates purchase value per
+    // currency with a second groupBy. Route the mock by its `by` field so the
+    // category rows answer only the category aggregation.
+    const routeGroupBy = (categoryRows: unknown[]) =>
+      mockPrismaService.assets.groupBy.mockImplementation(
+        (args: { by: string[] }) =>
+          Promise.resolve(
+            args.by[0] === 'purchase_currency' ? [] : categoryRows,
+          ),
+      );
+
     it('should return asset statistics with category breakdown', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
@@ -1353,7 +1364,7 @@ describe('AssetsService', () => {
         .mockResolvedValueOnce(3) // under_repair
         .mockResolvedValueOnce(1) // disposed
         .mockResolvedValueOnce(1); // missing
-      mockPrismaService.assets.groupBy.mockResolvedValue([
+      routeGroupBy([
         { asset_category_id: 'cat-1', _count: 60 },
         { asset_category_id: 'cat-2', _count: 40 },
       ]);
@@ -1377,6 +1388,7 @@ describe('AssetsService', () => {
           { categoryId: 'cat-1', categoryName: 'Furniture', count: 60 },
           { categoryId: 'cat-2', categoryName: 'Electronics', count: 40 },
         ]),
+        purchaseValueByCurrency: [],
       });
     });
 
@@ -1406,9 +1418,7 @@ describe('AssetsService', () => {
         profileWithTenant,
       );
       mockPrismaService.assets.count.mockResolvedValue(5);
-      mockPrismaService.assets.groupBy.mockResolvedValue([
-        { asset_category_id: 'cat-unknown', _count: 5 },
-      ]);
+      routeGroupBy([{ asset_category_id: 'cat-unknown', _count: 5 }]);
       mockPrismaService.asset_categories.findMany.mockResolvedValue([]);
 
       const result = await service.getStats(userId);
@@ -1425,7 +1435,7 @@ describe('AssetsService', () => {
         profileWithTenant,
       );
       mockPrismaService.assets.count.mockResolvedValue(201);
-      mockPrismaService.assets.groupBy.mockResolvedValue(
+      routeGroupBy(
         categories.map((category) => ({
           asset_category_id: category.id,
           _count: 1,

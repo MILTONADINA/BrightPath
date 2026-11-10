@@ -190,6 +190,7 @@ describe('CreateAssetDto money bounds (R14-07 sweep)', () => {
     const dto = plainToInstance(CreateAssetDto, {
       asset_name: 'Projector',
       purchase_price: '12.34',
+      purchase_currency: 'USD',
     });
     expect(await validate(dto)).toHaveLength(0);
   });
@@ -237,6 +238,52 @@ describe('FR-005 BP-BLUEPRINT-0751-001: client cannot write current_value or pho
   it('UpdateAssetDto still accepts a valid update without derived fields', async () => {
     const dto = plainToInstance(UpdateAssetDto, { location: 'Room 201' });
     expect(await validate(dto, strict)).toHaveLength(0);
+  });
+});
+
+// FR-015 (BP-BLUEPRINT-0751-001): a purchase price carries its own ISO-4217
+// currency on the same request; a price without one is refused, never defaulted.
+describe('FR-015 BP-BLUEPRINT-0751-001: purchase price carries its currency', () => {
+  it('refuses a purchase_price with no purchase_currency', async () => {
+    const dto = plainToInstance(CreateAssetDto, {
+      asset_name: 'Projector',
+      purchase_price: '12.34',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'purchase_currency')).toBe(true);
+  });
+
+  it.each(['usd', 'US', 'USDX', 'U5D'])(
+    'refuses a non-canonical purchase_currency %s',
+    async (code) => {
+      const dto = plainToInstance(CreateAssetDto, {
+        asset_name: 'Projector',
+        purchase_price: '12.34',
+        purchase_currency: code,
+      });
+      const errors = await validate(dto);
+      expect(errors.some((e) => e.property === 'purchase_currency')).toBe(true);
+    },
+  );
+
+  it('accepts a canonical ISO-4217 code with a price', async () => {
+    const dto = plainToInstance(CreateAssetDto, {
+      asset_name: 'Projector',
+      purchase_price: '12.34',
+      purchase_currency: 'ZAR',
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('accepts a register entry with no money at all', async () => {
+    const dto = plainToInstance(CreateAssetDto, { asset_name: 'Projector' });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('UpdateAssetDto refuses a price update without a currency', async () => {
+    const dto = plainToInstance(UpdateAssetDto, { purchase_price: '5.00' });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'purchase_currency')).toBe(true);
   });
 });
 

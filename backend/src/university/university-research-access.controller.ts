@@ -19,7 +19,10 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { ResearchAccessQueryDto } from './dto/university-research-access.dto';
+import {
+  ResearchAccessQueryDto,
+  ResearchAccessResultDto,
+} from './dto/university-research-access.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 
 /**
@@ -48,7 +51,11 @@ export class UniversityResearchAccessController {
       'Read a research project for one purpose, if the caller holds that relationship',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Project summary for the purpose' })
+  @ApiResponse({
+    status: 200,
+    description: 'Project summary for the purpose',
+    type: ResearchAccessResultDto,
+  })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 403, description: 'RESEARCH.AUTHORITY.MISSING' })
   @ApiResponse({ status: 404, description: 'Research project not found' })

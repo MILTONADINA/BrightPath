@@ -66133,7 +66133,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Project summary for the purpose"
+            "description": "Project summary for the purpose",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchAccessResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Validation failed"
@@ -115783,6 +115812,50 @@
           "intent_id",
           "due_work",
           "recipient_user_id"
+        ]
+      },
+      "ResearchAccessResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "proposal_version": {
+            "type": "number"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "proposal_review",
+              "supervision",
+              "draft_access",
+              "participant_data",
+              "examination",
+              "result",
+              "publication"
+            ]
+          },
+          "relationship": {
+            "type": "string",
+            "description": "The live relationship that granted the read",
+            "enum": [
+              "student_self",
+              "supervisor_assigned",
+              "examiner_appointed",
+              "panel_under_review",
+              "registrar_scope",
+              "board_scope",
+              "appointment_faculty",
+              "appointment_department"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "proposal_version",
+          "purpose",
+          "relationship"
         ]
       },
       "RecordSchoolTimePolicyDto": {

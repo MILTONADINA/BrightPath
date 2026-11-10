@@ -247,7 +247,7 @@ describe('R123 boarding organization isolation', () => {
       allocationService.allocateBed({
         studentId: 'student-b',
         roomId: 'room-b',
-        bedNumber: 'B1',
+        bedNumber: '1',
         startDate: new Date('2026-09-02'),
         tenantId: TENANT,
         organizationScope: SCHOOL_A_SCOPE,

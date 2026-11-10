@@ -5,7 +5,7 @@ import { BoardingAllocationsService } from './boarding-allocations.service';
 const input = {
   studentId: '10000000-0000-4000-8000-000000000011',
   roomId: '20000000-0000-4000-8000-000000000011',
-  bedNumber: 'W011-BED',
+  bedNumber: '1',
   startDate: new Date('2026-01-10T00:00:00.000Z'),
   tenantId: '30000000-0000-4000-8000-000000000011',
 };
@@ -88,7 +88,7 @@ describe('W011 boarding allocation invariants', () => {
     ).resolves.toEqual({ id: 'created-W011' });
     expect(tx.bed_allocations.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
-        bed_number: 'W011-BED',
+        bed_number: '1',
         dormitory_id: 'dorm-W011',
         status: 'occupied',
       }),

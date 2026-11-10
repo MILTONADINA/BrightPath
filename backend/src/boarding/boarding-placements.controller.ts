@@ -20,6 +20,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { EndPlacementDto, PlaceLearnerDto } from './dto/boarding-placement.dto';
+import { withBoardingRefusalLog } from './boarding-refusal-log.helper';
 import {
   type BoardingRequest,
   boardingRequestScope,
@@ -51,7 +52,7 @@ export class BoardingPlacementsController {
     description:
       'BED_TAKEN, CAPACITY_EXCEEDED or PLACEMENT_POLICY_NOT_CONFIGURED',
   })
-  @ApiResponse({ status: 400, description: 'NOT_ELIGIBLE' })
+  @ApiResponse({ status: 400, description: 'NOT_ELIGIBLE or BED_INVALID' })
   @ApiResponse({
     status: 403,
     description: 'BOARDING_CAPABILITY_REQUIRED: no BOARDING_PLACE grant',
@@ -59,18 +60,20 @@ export class BoardingPlacementsController {
   placeLearner(@Body() data: PlaceLearnerDto, @Req() req: BoardingRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const actorId = requireActorId(req.user?.sub);
-    return this.boardingService.allocateBed({
-      studentId: data.learner_id,
-      roomId: data.room_id,
-      bedNumber: data.bed_number,
-      startDate: new Date(data.start_date),
-      placementReason: data.reason,
-      safeguardingReviewNote: data.review_note,
-      intentId: data.intent_id,
-      tenantId,
-      actorId,
-      organizationScope: boardingRequestScope(req),
-    });
+    return withBoardingRefusalLog('POST /boarding/placements', () =>
+      this.boardingService.allocateBed({
+        studentId: data.learner_id,
+        roomId: data.room_id,
+        bedNumber: data.bed_number,
+        startDate: new Date(data.start_date),
+        placementReason: data.reason,
+        safeguardingReviewNote: data.review_note,
+        intentId: data.intent_id,
+        tenantId,
+        actorId,
+        organizationScope: boardingRequestScope(req),
+      }),
+    );
   }
 
   @Post('placements/:id/end')

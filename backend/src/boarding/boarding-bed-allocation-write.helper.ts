@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertBedInRoom } from './boarding-bed-bounds.helper';
 import { lockCurrentBoardingAcademicYear } from './boarding-academic-year-lock.helper';
 import { lockLiveBoardingStudent } from './boarding-student-lock.helper';
 import {
@@ -149,6 +150,8 @@ export async function allocateBedAtomic(
           if (room.is_active === false) {
             throw new BadRequestException('Room is not active');
           }
+          // US-06.2: the bed must exist in this room (1..capacity).
+          assertBedInRoom(data.bedNumber, room.capacity);
           const student = await tx.students.findFirst({
             where: {
               id: data.studentId,

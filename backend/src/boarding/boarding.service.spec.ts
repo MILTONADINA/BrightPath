@@ -421,7 +421,7 @@ describe('BoardingService', () => {
     const bedData = {
       studentId: 's1',
       roomId: 'r1',
-      bedNumber: 'B1',
+      bedNumber: '1',
       startDate: new Date(),
       tenantId: 'tenant-1',
       intentId: 'intent-allocate-bed-01',
@@ -464,7 +464,7 @@ describe('BoardingService', () => {
       mockPrismaService.academic_years.findFirst.mockResolvedValue({
         id: 'ay1',
       });
-      const created = { id: 'ba1', student_id: 's1', bed_number: 'B1' };
+      const created = { id: 'ba1', student_id: 's1', bed_number: '1' };
       mockPrismaService.bed_allocations.create.mockResolvedValue(created);
 
       const result = await service.allocateBed(bedData);
@@ -481,7 +481,7 @@ describe('BoardingService', () => {
         expect.objectContaining({
           data: expect.objectContaining({
             student_id: 's1',
-            bed_number: 'B1',
+            bed_number: '1',
             academic_year_id: 'ay1',
             status: 'occupied',
           }),
@@ -1581,7 +1581,7 @@ describe('BoardingService', () => {
           tenantId: 'tn1',
           roomId: 'r1',
           studentId: 's1',
-          bedNumber: 'B1',
+          bedNumber: '1',
           startDate: new Date('2026-01-15'),
           placementReason: 'House placement',
           intentId: 'intent-null-capacity-01',
@@ -1622,7 +1622,7 @@ describe('BoardingService', () => {
         await service.allocateBed({
           studentId: 's1',
           roomId: 'r1',
-          bedNumber: 'B1',
+          bedNumber: '1',
           startDate: new Date(),
           tenantId: 't1',
         });

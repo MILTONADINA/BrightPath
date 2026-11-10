@@ -46122,7 +46122,7 @@
             "description": "Placement recorded"
           },
           "400": {
-            "description": "NOT_ELIGIBLE"
+            "description": "NOT_ELIGIBLE or BED_INVALID"
           },
           "401": {
             "description": "Unauthorized"

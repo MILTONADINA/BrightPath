@@ -27,7 +27,7 @@ describe('US-06.2 / FR-002 BOARDING_PLACE capability (BP-BOARDING-PLACE-001)', (
   const input = (scope = { tenantWide: false, organizationIds: [SCHOOL] }) => ({
     studentId: 's1',
     roomId: 'r1',
-    bedNumber: 'B1',
+    bedNumber: '1',
     startDate: new Date('2026-01-15'),
     tenantId: TENANT,
     organizationScope: scope,

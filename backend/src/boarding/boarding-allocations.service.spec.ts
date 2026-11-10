@@ -55,7 +55,7 @@ describe('BoardingAllocationsService', () => {
   const allocInput = {
     studentId: 's1',
     roomId: 'r1',
-    bedNumber: 'B1',
+    bedNumber: '1',
     startDate: new Date('2024-01-15'),
     tenantId: 'tenant-1',
     placementReason: 'House placement',

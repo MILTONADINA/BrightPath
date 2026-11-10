@@ -4,6 +4,7 @@ import { Request } from 'express';
 import { ClinicVisitsController } from './clinic-visits.controller';
 import { ClinicVisitsService } from './clinic-visits.service';
 import { AuditService } from '../audit/audit.service';
+import { learnerAuditRef } from './clinic-visits-controller.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { VisitStatus } from './dto/create-clinic-visit.dto';
@@ -180,7 +181,7 @@ describe('ClinicVisitsController', () => {
       });
       expect(audit.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({
-          resourceId: 'stu-1',
+          resourceId: learnerAuditRef('stu-1'),
           changes: { scope: 'student-history' },
         }),
       );

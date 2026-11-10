@@ -9,9 +9,7 @@ export type OperationPrismaMock = Record<string, MockModel> & {
 export const STORED_CONFLICT_ID = '99999999-9999-4999-8999-999999999999';
 
 /** A tenant-wide admin role row: authorizes every operation in every school. */
-export const TENANT_WIDE_ADMIN_ROWS = [
-  { role: 'admin', organization_id: null },
-];
+const TENANT_WIDE_ADMIN_ROWS = [{ role: 'admin', organization_id: null }];
 
 /** The spec's own model mocks, when it supplied any for this name. */
 function modelOverrides(value: unknown): MockModel {

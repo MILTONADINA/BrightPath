@@ -12,7 +12,7 @@ import {
  * ONE school, the leaf the session acts for. A cursor minted for school A used
  * for school B is a partition denial; a pack is never bound to a school set.
  */
-export function pullSchoolBinding(schoolId: string): string {
+function pullSchoolBinding(schoolId: string): string {
   return `school:${schoolId}`;
 }
 

@@ -2,10 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { OfflinePackRequestDto } from './dto/offline-pack-request.dto';
-import {
-  pullSchoolBinding,
-  resolvePullRequest,
-} from './sync-pull-cursor.helper';
+import { resolvePullRequest } from './sync-pull-cursor.helper';
 import {
   SYNC_PULL_SCHEMA_VERSION,
   SyncPullBinding,
@@ -18,6 +15,11 @@ const CHECKPOINT = '2026-11-10T11:59:00.000Z';
 const TABLES = ['classes', 'students'];
 const SCHOOL_A = '11111111-1111-4111-8111-111111111111';
 const SCHOOL_B = '22222222-2222-4222-8222-222222222222';
+
+/** The school leaf a cursor is minted for, as the pull route binds it. */
+function pullSchoolBinding(schoolId: string): string {
+  return `school:${schoolId}`;
+}
 
 function cursors(): SyncPullCursorService {
   const config = {
@@ -129,10 +131,36 @@ describe('resolvePullRequest (FR-016, FR-017, FR-019 CTO-pull-binding)', () => {
     );
   });
 
-  it('FR-028: the pull binding names exactly one school, never a sorted set', () => {
-    expect(pullSchoolBinding(SCHOOL_A)).toBe(`school:${SCHOOL_A}`);
-    expect(pullSchoolBinding(SCHOOL_A)).not.toContain(',');
-    expect(pullSchoolBinding(SCHOOL_A)).not.toBe(pullSchoolBinding(SCHOOL_B));
+  it('FR-028: the pull route binds exactly one school, never a sorted set', () => {
+    const svc = cursors();
+    const sameSchool = svc.issue(
+      routeBinding('user-1', 'tenant-1', `school:${SCHOOL_A}`),
+      CHECKPOINT,
+      NOW,
+    );
+    expect(
+      resolvePullRequest(
+        svc,
+        request(sameSchool, undefined, SCHOOL_A),
+        'user-1',
+        'tenant-1',
+      ).binding.school,
+    ).toBe(`school:${SCHOOL_A}`);
+    const setBound = svc.issue(
+      routeBinding('user-1', 'tenant-1', `school:${SCHOOL_A},${SCHOOL_B}`),
+      CHECKPOINT,
+      NOW,
+    );
+    expect(() =>
+      resolvePullRequest(
+        svc,
+        request(setBound, undefined, SCHOOL_A),
+        'user-1',
+        'tenant-1',
+      ),
+    ).toThrow(
+      expect.objectContaining({ code: ErrorCode.SYNC_CURSOR_PARTITION }),
+    );
   });
 
   it("FR-016: another principal's cursor demands a full resync", () => {

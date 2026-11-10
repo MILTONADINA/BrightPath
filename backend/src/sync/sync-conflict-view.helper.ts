@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { StoredConflict } from './sync-conflict-store.helper';
 
-export const SYNC_CONFLICT_VIEW_VERSION = 'FR-021.v1' as const;
+const SYNC_CONFLICT_VIEW_VERSION = 'FR-021.v1' as const;
 
 export interface ConflictResolutionRow {
   conflict_version: number;

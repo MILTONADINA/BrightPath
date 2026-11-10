@@ -39,7 +39,7 @@ export function resolveOperationScope(
 }
 
 /** Leaf school of an existing record; null when the table has no school column. */
-export async function readRecordSchool(
+async function readRecordSchool(
   db: JoinableDbClient,
   table: SyncableTable,
   id: string,
@@ -110,7 +110,7 @@ export async function readRecordSchool(
  * Leaf school a NEW record would belong to, read from the parent the payload
  * references inside the caller's tenant (never trusted from the client).
  */
-export async function readNewRecordSchool(
+async function readNewRecordSchool(
   db: JoinableDbClient,
   table: SyncableTable,
   payload: Record<string, unknown>,

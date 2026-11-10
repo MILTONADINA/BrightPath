@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import Box from '@mui/material/Box';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
 import {
   Dialog,
   DialogContent,
@@ -67,7 +66,6 @@ const studentDefaults = (admissionDate = ''): AddStudentFormValues => ({
 
 export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) {
   const { toast } = useToast();
-  const _queryClient = useQueryClient();
   const { profile } = useAuth();
   const classSectionsQuery = useClassSections();
   const academicYearsQuery = useAcademicYears();

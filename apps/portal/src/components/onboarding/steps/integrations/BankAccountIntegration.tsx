@@ -22,7 +22,6 @@ interface BankAccountIntegrationProps {
 
 export function BankAccountIntegration({
   onComplete,
-  _correlationId,
 }: BankAccountIntegrationProps) {
   const { profile } = useAuth();
   const {

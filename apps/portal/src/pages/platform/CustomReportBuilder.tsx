@@ -14,7 +14,6 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import { IconButton, Tooltip } from "@mui/material";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
-import { useQueryClient } from "@tanstack/react-query";
 import { runCustomReport } from "@/lib/api/platform";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -40,7 +39,6 @@ const DATA_SOURCES = [
 export default function CustomReportBuilder() {
 
   const { toast, } = useToast();
-  const _queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ReportDefinition | null>(null);
   const [previewData, setPreviewData] = useState<Record<string, unknown>[] | null>(null);

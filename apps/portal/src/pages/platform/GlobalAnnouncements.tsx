@@ -40,7 +40,6 @@ export default function GlobalAnnouncements() {
     deleteAnnouncement,
     isCreating,
     isUpdating,
-    _isDeleting,
   } = useAnnouncements();
 
   const resetForm = () => {

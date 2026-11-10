@@ -5,7 +5,7 @@
 import { useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLibraryBooks } from "@/hooks/useLibrary";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { studentPortalService } from "@/lib/api/student-portal";
 import { toast } from "sonner";
 import { formatDbDate } from "@/lib/db-calendar-date";
@@ -34,7 +34,6 @@ export function useStudentLibrary() {
   const { profile, user } = useAuth();
   const { locale } = useTenantConfig();
   const today = tenantToday(locale.timezone);
-  const _queryClient = useQueryClient();
 
   // UI state
   const [searchQuery, setSearchQuery] = useState("");

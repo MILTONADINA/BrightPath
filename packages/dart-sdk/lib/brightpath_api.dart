@@ -946,6 +946,8 @@ export 'package:brightpath_api/src/model/record_offer_delivery_dto.dart';
 export 'package:brightpath_api/src/model/record_payment_dto.dart';
 export 'package:brightpath_api/src/model/record_practical_score_dto.dart';
 export 'package:brightpath_api/src/model/record_reading_assessment_dto.dart';
+export 'package:brightpath_api/src/model/record_recruitment_accommodation_dto.dart';
+export 'package:brightpath_api/src/model/record_recruitment_assessment_dto.dart';
 export 'package:brightpath_api/src/model/record_recruitment_decision_dto.dart';
 export 'package:brightpath_api/src/model/record_session_attendance_dto.dart';
 export 'package:brightpath_api/src/model/record_subscription_payment_dto.dart';

@@ -45761,6 +45761,104 @@
         ]
       }
     },
+    "/api/v1/recruitment/applications/{id}/assessments": {
+      "post": {
+        "operationId": "RecruitmentAssessmentsController_recordAssessment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordRecruitmentAssessmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record one interviewer scorecard against the approved criterion revision (idempotent by intent_id, FR-005)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/applications/{id}/accommodations": {
+      "post": {
+        "operationId": "RecruitmentAssessmentsController_recordAccommodation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordRecruitmentAccommodationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a reasonable interview accommodation in its own table, separate from scoring (idempotent by intent_id, FR-005)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
     "/api/v1/recruitment/offers": {
       "post": {
         "operationId": "RecruitmentOffersController_issue",
@@ -109866,6 +109964,57 @@
           "evidence_digest",
           "outcome",
           "reasons"
+        ]
+      },
+      "RecordRecruitmentAssessmentDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same scorecard."
+          },
+          "criterion_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The approved requisition revision whose criteria are scored."
+          },
+          "scores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "One numeric score per essential criterion."
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Minimised interview notes (no accommodation details)."
+          }
+        },
+        "required": [
+          "intent_id",
+          "criterion_version",
+          "scores"
+        ]
+      },
+      "RecordRecruitmentAccommodationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same accommodation record."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "The accommodation requested or agreed."
+          }
+        },
+        "required": [
+          "intent_id",
+          "note"
         ]
       },
       "IssueRecruitmentOfferDto": {

@@ -8815,3 +8815,39 @@ model recruitment_offer_deliveries {
   @@schema("public")
 }
 
+/// BPA-RECRUITMENT (FR-005): one structured scorecard per interviewer per application, against the approved criterion revision.
+model recruitment_assessments {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  application_id      String   @db.Uuid
+  interviewer_user_id String   @db.Uuid
+  criterion_version   Int
+  scores              Json
+  notes_minimised     String?  @db.Text
+  intent_id           String   @db.Uuid
+  digest              String   @db.Char(64)
+  recorded_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, application_id, interviewer_user_id], map: "recruitment_assessments_one_per_interviewer")
+  @@unique([tenant_id, intent_id], map: "recruitment_assessments_tenant_intent")
+  @@index([tenant_id], map: "idx_recruitment_assessments_tenant")
+  @@schema("public")
+}
+
+/// BPA-RECRUITMENT (FR-005): reasonable accommodations, kept apart from scoring; no assessment read joins to this table.
+model recruitment_accommodations {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  application_id      String   @db.Uuid
+  note                String   @db.Text
+  recorded_by_user_id String   @db.Uuid
+  intent_id           String   @db.Uuid
+  digest              String   @db.Char(64)
+  recorded_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "recruitment_accommodations_tenant_intent")
+  @@index([tenant_id], map: "idx_recruitment_accommodations_tenant")
+  @@schema("public")
+}

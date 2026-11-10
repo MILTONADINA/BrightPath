@@ -4,6 +4,9 @@ import { RecruitmentApplicationsController } from './recruitment-applications.co
 import { RecruitmentApplicationsService } from './recruitment-applications.service';
 import { RecruitmentDeliveriesController } from './recruitment-deliveries.controller';
 import { RecruitmentDeliveriesService } from './recruitment-deliveries.service';
+import { RecruitmentAccommodationsService } from './recruitment-accommodations.service';
+import { RecruitmentAssessmentsController } from './recruitment-assessments.controller';
+import { RecruitmentAssessmentsService } from './recruitment-assessments.service';
 import { RecruitmentDecisionsController } from './recruitment-decisions.controller';
 import { RecruitmentDecisionsService } from './recruitment-decisions.service';
 import { RecruitmentConversionController } from './recruitment-conversion.controller';
@@ -20,6 +23,7 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentRequisitionsController,
     RecruitmentApplicationsController,
     RecruitmentDecisionsController,
+    RecruitmentAssessmentsController,
     RecruitmentOffersController,
     RecruitmentDeliveriesController,
     RecruitmentConversionController,
@@ -28,6 +32,8 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentRequisitionsService,
     RecruitmentApplicationsService,
     RecruitmentDecisionsService,
+    RecruitmentAssessmentsService,
+    RecruitmentAccommodationsService,
     RecruitmentOffersService,
     RecruitmentDeliveriesService,
     RecruitmentConversionService,

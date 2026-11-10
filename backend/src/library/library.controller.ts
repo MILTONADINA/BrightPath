@@ -19,6 +19,7 @@ import {
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiExtension,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
@@ -26,6 +27,7 @@ import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateBookDto, UpdateBookDto } from './dto/library.dto';
 import { LibraryBookListQueryDto } from './dto/library-list-query.dto';
+import { LIBRARY_CAPABILITIES } from './library-capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { LibraryStatsResponse } from './library-money.swagger';
@@ -37,6 +39,7 @@ import { requireActorId } from '../common/require-actor-id';
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('library')
 @UseGuards(...LIBRARY_ROUTE_GUARDS)
+@ApiExtension('x-library-capabilities', [...LIBRARY_CAPABILITIES])
 export class LibraryController {
   constructor(
     private readonly libraryService: LibraryService,

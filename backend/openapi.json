@@ -36484,6 +36484,18 @@
         "summary": "Add a new book to the library",
         "tags": [
           "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
         ]
       },
       "get": {
@@ -36545,6 +36557,18 @@
         "summary": "List books with optional filters",
         "tags": [
           "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
         ]
       }
     },
@@ -36584,6 +36608,18 @@
         "summary": "Get book details by ID",
         "tags": [
           "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
         ]
       },
       "patch": {
@@ -36631,6 +36667,18 @@
         "summary": "Update a book",
         "tags": [
           "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
         ]
       },
       "delete": {
@@ -36668,6 +36716,18 @@
         "summary": "Delete a book from the library",
         "tags": [
           "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
         ]
       }
     },
@@ -36726,6 +36786,18 @@
         "summary": "Get library statistics",
         "tags": [
           "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
         ]
       }
     },

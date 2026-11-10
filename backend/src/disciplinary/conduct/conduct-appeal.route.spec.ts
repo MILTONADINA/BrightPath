@@ -635,4 +635,37 @@ describe('FR-015 versioned conduct policy (route level)', () => {
 
     expect(result.appeal_window_days).toBeNull();
   });
+
+  it('FR-007 / FR-015 a policy records its permitted outcome types, and with none named they stay unset (empty), never defaulted', async () => {
+    const prisma = prismaWith({});
+    const controller = await build(prisma);
+
+    const named = await controller.createPolicy(
+      {
+        organization_id: ORG_ID,
+        jurisdiction: 'NG-LAG',
+        effective_from: '2026-01-01T00:00:00Z',
+        allowed_outcome_types: ['detention', 'suspension'],
+      } as never,
+      requestFor('tenant-1', REVIEWER),
+    );
+    expect(named.allowed_outcome_types).toEqual(['detention', 'suspension']);
+    expect(prisma.conduct_policy_versions.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          allowed_outcome_types: ['detention', 'suspension'],
+        }),
+      }),
+    );
+
+    const unset = await controller.createPolicy(
+      {
+        organization_id: ORG_ID,
+        jurisdiction: 'NG-LAG',
+        effective_from: '2026-01-01T00:00:00Z',
+      } as never,
+      requestFor('tenant-1', REVIEWER),
+    );
+    expect(unset.allowed_outcome_types).toEqual([]);
+  });
 });

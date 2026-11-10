@@ -1,4 +1,7 @@
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
   IsDateString,
   IsIn,
@@ -78,6 +81,21 @@ export class CreateConductPolicyVersionDto {
   @Min(1)
   @Max(1000)
   aggregate_min_cell_size?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Sanction types the school policy permits; no default, sanctions refuse until configured',
+    type: [String],
+    maxItems: 20,
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MinLength(1, { each: true })
+  @MaxLength(50, { each: true })
+  allowed_outcome_types?: string[];
 }
 
 /** FR-013: one appeal of a substantiated, final hearing finding. */

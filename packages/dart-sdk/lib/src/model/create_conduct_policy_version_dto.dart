@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -18,6 +19,7 @@ part 'create_conduct_policy_version_dto.g.dart';
 /// * [proofStandard] - Approved proof standard for allegation decisions
 /// * [appealWindowDays] - Appeal window in days
 /// * [aggregateMinCellSize] - Minimum aggregate cell size; no default, aggregates refuse until configured
+/// * [allowedOutcomeTypes] - Sanction types the school policy permits; no default, sanctions refuse until configured
 @BuiltValue()
 abstract class CreateConductPolicyVersionDto
     implements
@@ -52,6 +54,10 @@ abstract class CreateConductPolicyVersionDto
   /// Minimum aggregate cell size; no default, aggregates refuse until configured
   @BuiltValueField(wireName: r'aggregate_min_cell_size')
   num? get aggregateMinCellSize;
+
+  /// Sanction types the school policy permits; no default, sanctions refuse until configured
+  @BuiltValueField(wireName: r'allowed_outcome_types')
+  BuiltList<String>? get allowedOutcomeTypes;
 
   CreateConductPolicyVersionDto._();
 
@@ -124,6 +130,13 @@ class _$CreateConductPolicyVersionDtoSerializer
       yield serializers.serialize(
         object.aggregateMinCellSize,
         specifiedType: const FullType(num),
+      );
+    }
+    if (object.allowedOutcomeTypes != null) {
+      yield r'allowed_outcome_types';
+      yield serializers.serialize(
+        object.allowedOutcomeTypes,
+        specifiedType: const FullType(BuiltList, [FullType(String)]),
       );
     }
   }
@@ -201,6 +214,13 @@ class _$CreateConductPolicyVersionDtoSerializer
             specifiedType: const FullType(num),
           ) as num;
           result.aggregateMinCellSize = valueDes;
+          break;
+        case r'allowed_outcome_types':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.allowedOutcomeTypes.replace(valueDes);
           break;
         default:
           unhandled.add(key);

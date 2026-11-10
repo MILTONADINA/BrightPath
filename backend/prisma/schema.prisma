@@ -2138,6 +2138,7 @@ model conduct_policy_versions {
   appeal_window_days Int?
   proof_standard     String?
   aggregate_min_cell_size Int?
+  allowed_outcome_types String[]
   created_by         String?   @db.Uuid
   created_at         DateTime  @default(now()) @db.Timestamptz(6)
 

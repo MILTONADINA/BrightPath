@@ -11,6 +11,7 @@ import {
   assertApproverActive,
   assertExecutorNotDecisionMaker,
 } from './conduct/conduct-sanction-gate';
+import { assertOutcomePermittedByPolicy } from './conduct/conduct-outcome-policy.gate';
 import { assertConflictCleared } from './conduct/conduct-conflict-gate';
 
 /**
@@ -30,6 +31,13 @@ export async function assertSanctionCreatable(
   await assertHearingInTenant(prisma, data.tenant_id, data.hearing_id);
   // US-60.5 / FR-012: a sanction applies only to a valid, unstayed finding.
   await assertSanctionFindingValid(prisma, data.tenant_id, data.hearing_id);
+  // FR-007 / FR-015: the sanction type is permitted by the school's conduct policy.
+  await assertOutcomePermittedByPolicy(
+    prisma,
+    data.tenant_id,
+    data.student_id,
+    data.sanction_type,
+  );
   // US-60.5 / FR-012: the approver is a current, active user of this school.
   await assertApproverActive(
     prisma,

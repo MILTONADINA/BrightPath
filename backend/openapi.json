@@ -109741,6 +109741,14 @@
             "description": "Minimum aggregate cell size; no default, aggregates refuse until configured",
             "minimum": 1,
             "maximum": 1000
+          },
+          "allowed_outcome_types": {
+            "description": "Sanction types the school policy permits; no default, sanctions refuse until configured",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [

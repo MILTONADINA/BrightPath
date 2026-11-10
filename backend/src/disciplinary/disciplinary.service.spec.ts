@@ -44,6 +44,12 @@ describe('DisciplinaryService', () => {
     conduct_appeal_decisions: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    // FR-007 / FR-015: the school's policy permits the suspension sanction type.
+    conduct_policy_versions: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ allowed_outcome_types: ['suspension'] }),
+    },
     conduct_conflict_checks: {
       findFirst: jest.fn(),
     },

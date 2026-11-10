@@ -25,6 +25,12 @@ describe('DisciplinaryHearingsService', () => {
     conduct_appeal_decisions: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    // FR-007 / FR-015: the school's policy permits the suspension sanction type.
+    conduct_policy_versions: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ allowed_outcome_types: ['suspension'] }),
+    },
     disciplinary_hearings: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -296,6 +302,7 @@ describe('DisciplinaryHearingsService', () => {
         incident_id: 'incident-1',
         student_id: 'student-1',
         hearing_id: 'hearing-1',
+        sanction_type: 'suspension',
         approved_by: 'approver-1',
         imposed_by: 'executor-1',
       } as never);

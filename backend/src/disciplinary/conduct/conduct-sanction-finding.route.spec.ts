@@ -40,8 +40,20 @@ function prismaWith(opts: {
   conflictCheck?: object | null;
   /** A decision of this hearing decided by the executor; null when none. */
   decision?: object | null;
+  /** Policy in force for the school; null means none is configured. */
+  policy?: object | null;
 }) {
   return {
+    // FR-007 / FR-015: the policy in force names the permitted sanction types.
+    conduct_policy_versions: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(
+          opts.policy === undefined
+            ? { allowed_outcome_types: ['suspension'] }
+            : opts.policy,
+        ),
+    },
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     conduct_conflict_checks: {
       findFirst: jest
@@ -301,5 +313,61 @@ describe('FR-009 / FR-012 executor must hold a current conflict check', () => {
       }),
     );
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('FR-007 / FR-015 / US-60.7 a sanction type must be permitted by the school conduct policy', () => {
+  it('FR-007 a school with no conduct policy in force refuses the sanction (POLICY_MISSING) naming the missing element, with no write', async () => {
+    const prisma = prismaWith({ policy: null });
+    const service = await build(prisma);
+
+    await expect(service.createSanction(sanctionData())).rejects.toMatchObject({
+      response: {
+        code: 'POLICY_MISSING',
+        message: 'Conduct policy does not decide: allowedOutcomeTypes',
+      },
+    });
+    expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-007 a policy that names no permitted outcome types refuses the sanction (POLICY_MISSING)', async () => {
+    const prisma = prismaWith({ policy: { allowed_outcome_types: [] } });
+    const service = await build(prisma);
+
+    await expect(service.createSanction(sanctionData())).rejects.toMatchObject({
+      response: { code: 'POLICY_MISSING' },
+    });
+    expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-007 a sanction type the policy does not list is refused (OUTCOME_NOT_PERMITTED), and a listed one is accepted', async () => {
+    const prisma = prismaWith({
+      policy: { allowed_outcome_types: ['detention'] },
+    });
+    const service = await build(prisma);
+
+    await expect(service.createSanction(sanctionData())).rejects.toMatchObject({
+      response: { code: 'OUTCOME_NOT_PERMITTED' },
+    });
+    expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
+
+    await service.createSanction(sanctionData({ sanction_type: 'detention' }));
+    expect(prisma.disciplinary_sanctions.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('FR-007 the policy is read for the tenant and the student school, in force now', async () => {
+    const prisma = prismaWith({});
+    const service = await build(prisma);
+
+    await service.createSanction(sanctionData());
+
+    expect(prisma.conduct_policy_versions.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          organization_id: ORG,
+        }),
+      }),
+    );
   });
 });

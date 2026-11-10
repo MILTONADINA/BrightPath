@@ -38647,6 +38647,118 @@
         ]
       }
     },
+    "/api/v1/admissions/decisions/{id}/appeals": {
+      "post": {
+        "operationId": "AdmissionsAppealController_fileAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Decision id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Appeal filed as PENDING"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED (profile) or RESOURCE.NOT_FOUND (unknown or out-of-scope decision)"
+          },
+          "409": {
+            "description": "ADMISSIONS.APPEAL.DUPLICATE or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "File an appeal against one admission decision (no state change)",
+        "tags": [
+          "Admissions"
+        ]
+      }
+    },
+    "/api/v1/admissions/appeals/{id}/resolution": {
+      "post": {
+        "operationId": "AdmissionsAppealController_resolveAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Appeal id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Appeal resolved"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "ADMISSIONS.APPEAL.REVIEWER_CONFLICTED"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED (profile) or RESOURCE.NOT_FOUND (unknown or out-of-scope appeal)"
+          },
+          "409": {
+            "description": "ADMISSIONS.APPEAL.STATE_CONFLICT or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resolve a pending appeal by an independent reviewer (original decision unchanged)",
+        "tags": [
+          "Admissions"
+        ]
+      }
+    },
     "/api/v1/transport/vehicles": {
       "post": {
         "operationId": "TransportCreationController_createVehicle",
@@ -105331,6 +105443,65 @@
           "organization_id",
           "base_version",
           "correction_kind",
+          "reason"
+        ]
+      },
+      "FileAppealDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Client-generated stable intent identifier for replay"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School leaf organization id"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Stated ground for the appeal"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "reason"
+        ]
+      },
+      "ResolveAppealDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Client-generated stable intent identifier for replay"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School leaf organization id"
+          },
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "REFERRED"
+            ],
+            "description": "Closed resolution of the appeal"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Versioned reason for the resolution"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "resolution",
           "reason"
         ]
       },

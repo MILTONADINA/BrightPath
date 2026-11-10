@@ -6,3 +6,4 @@
 - Verbatim jest line for the seat-intent and licence specs, run this round with `npx jest src/library/library-seat-intent-fr-003.spec.ts src/library/library-licences-us-23-3.spec.ts --maxWorkers=3`: `Tests:       13 passed, 13 total`
 - US-23.4 spec, run this round with `npx jest src/library/library-reservations-us-23-4.spec.ts --maxWorkers=3`: `Tests:       12 passed, 12 total`
 - US-23.7 spec, run this round with `npx jest src/library/library-losses-us-23-7.spec.ts --maxWorkers=3`: `Tests:       12 passed, 12 total`
+- Verbatim jest lines for the dual-read (US-23.5, FR-017) and US-23.7 correction specs, run this round: `npx jest src/library/library-loan-fr-017.spec.ts src/library/library-loan-dual-read-us-23-5.spec.ts --maxWorkers=3` gives `Tests:       17 passed, 17 total`; `npx jest src/library/library-losses-us-23-7.spec.ts --maxWorkers=3` gives `Tests:       16 passed, 16 total`.

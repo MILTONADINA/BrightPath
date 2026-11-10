@@ -241,6 +241,27 @@ describe('FR-005 BP-BLUEPRINT-0751-001: client cannot write current_value or pho
   });
 });
 
+// FR-001 (BP-BLUEPRINT-0749-001): a category's class is drawn from the closed
+// vocabulary; anything else is refused before the service runs.
+describe('FR-001 BP-BLUEPRINT-0749-001: category asset_class_code is a closed vocabulary', () => {
+  it('accepts a class from the closed vocabulary', async () => {
+    const dto = plainToInstance(CreateAssetCategoryDto, {
+      category_name: 'Chairs',
+      asset_class_code: 'ORDINARY_FURNITURE',
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('refuses a class outside the closed vocabulary', async () => {
+    const dto = plainToInstance(CreateAssetCategoryDto, {
+      category_name: 'Mystery',
+      asset_class_code: 'ANYTHING',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'asset_class_code')).toBe(true);
+  });
+});
+
 // FR-004 (BP-BLUEPRINT-0751-001): barcode is a bounded school-scoped identity
 // string accepted on create and update.
 describe('FR-004 BP-BLUEPRINT-0751-001: barcode is a bounded identity string', () => {

@@ -110922,6 +110922,17 @@
           "description": {
             "type": "string",
             "description": "Category description"
+          },
+          "asset_class_code": {
+            "type": "string",
+            "description": "Asset class (closed vocabulary)",
+            "enum": [
+              "ORDINARY_FURNITURE",
+              "MEDICAL",
+              "LABORATORY",
+              "FOOD",
+              "HAZARDOUS"
+            ]
           }
         },
         "required": [
@@ -110938,6 +110949,17 @@
           "description": {
             "type": "string",
             "description": "Category description"
+          },
+          "asset_class_code": {
+            "type": "string",
+            "description": "Asset class (closed vocabulary)",
+            "enum": [
+              "ORDINARY_FURNITURE",
+              "MEDICAL",
+              "LABORATORY",
+              "FOOD",
+              "HAZARDOUS"
+            ]
           }
         }
       },

@@ -12,12 +12,14 @@ import {
   IsDateString,
   IsNotEmpty,
   MaxLength,
+  IsIn,
   Matches,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { IsExactMoney } from '../../common/exact-money.decorator';
+import { ASSET_CLASS_CODES } from '../asset-class-enablement.helper';
 
 /** FR-015: money carries a canonical ISO-4217 code on the same row. */
 export const ISO_4217_CODE = /^[A-Z]{3}$/;
@@ -40,6 +42,16 @@ export class CreateAssetCategoryDto {
   @IsOptional()
   @IsString()
   description?: string;
+
+  // FR-001 (BP-BLUEPRINT-0749-001): the closed class this category belongs to.
+  // A specialist class is refused at the service with ASSET.CLASS.NOT_ENABLED.
+  @ApiPropertyOptional({
+    description: 'Asset class (closed vocabulary)',
+    enum: ASSET_CLASS_CODES,
+  })
+  @IsOptional()
+  @IsIn(ASSET_CLASS_CODES)
+  asset_class_code?: string;
 }
 
 export class UpdateAssetCategoryDto {
@@ -53,6 +65,15 @@ export class UpdateAssetCategoryDto {
   @IsOptional()
   @IsString()
   description?: string;
+
+  // FR-001: changing a category's class is subject to the same enablement check.
+  @ApiPropertyOptional({
+    description: 'Asset class (closed vocabulary)',
+    enum: ASSET_CLASS_CODES,
+  })
+  @IsOptional()
+  @IsIn(ASSET_CLASS_CODES)
+  asset_class_code?: string;
 }
 
 // ============ ASSETS ============

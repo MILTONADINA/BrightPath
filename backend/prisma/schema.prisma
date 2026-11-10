@@ -799,6 +799,7 @@ model asset_categories {
   category_name           String         @db.VarChar(255)
   description             String?
   depreciation_rate       Decimal?       @db.Decimal(5, 2)
+  asset_class_code        String?        @db.VarChar(40)
   expected_lifespan_years Int?
   is_active               Boolean        @default(true)
   created_at              DateTime       @default(now()) @db.Timestamptz(6)

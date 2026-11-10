@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertAssetClassEnabled } from './asset-class-enablement.helper';
 import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 
 @Injectable()
@@ -40,6 +41,9 @@ export class AssetCategoriesService {
     userId: string,
   ) {
     const tenantId = await this.getUserTenant(userId);
+    // FR-001 (BP-BLUEPRINT-0749-001): a specialist class is denied at creation.
+    if (typeof data.asset_class_code === 'string')
+      assertAssetClassEnabled(data.asset_class_code);
 
     // @@unique([tenant_id, category_name]): a duplicate name (re-submit/
     // double-click) would otherwise raise a raw Prisma P2002 → opaque 500.
@@ -57,6 +61,7 @@ export class AssetCategoriesService {
       data: {
         category_name: data.category_name,
         description: data.description,
+        asset_class_code: data.asset_class_code,
         tenant_id: tenantId,
       },
     });
@@ -76,6 +81,10 @@ export class AssetCategoriesService {
     if (!category) {
       throw new NotFoundException('Asset category not found');
     }
+
+    // FR-001: moving a category into a specialist class is denied the same way.
+    if (typeof data.asset_class_code === 'string')
+      assertAssetClassEnabled(data.asset_class_code);
 
     return this.prisma.asset_categories.update({
       where: { id, tenant_id: tenantId },

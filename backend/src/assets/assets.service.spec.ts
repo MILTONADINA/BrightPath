@@ -193,6 +193,66 @@ describe('AssetsService', () => {
     });
   });
 
+  // FR-001 (BP-BLUEPRINT-0749-001): specialist classes are denied at category
+  // creation and at asset registration; ordinary furniture is allowed.
+  describe('FR-001 BP-BLUEPRINT-0749-001: category classes are enabled one at a time', () => {
+    it('refuses a specialist-class category at creation and writes nothing', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.create.mockClear();
+      await expect(
+        service.createCategory(
+          { category_name: 'Lab kit', asset_class_code: 'LABORATORY' },
+          userId,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.asset_categories.create).not.toHaveBeenCalled();
+    });
+
+    it('creates an ordinary-furniture category carrying its enabled class', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValueOnce(null);
+      mockPrismaService.asset_categories.create.mockResolvedValue({
+        id: 'cat-chairs',
+      });
+      await service.createCategory(
+        { category_name: 'Chairs', asset_class_code: 'ORDINARY_FURNITURE' },
+        userId,
+      );
+      expect(mockPrismaService.asset_categories.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          asset_class_code: 'ORDINARY_FURNITURE',
+          tenant_id: tenantId,
+        }),
+      });
+    });
+
+    it('refuses to register an asset under a specialist-class category', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        id: 'cat-med',
+        asset_class_code: 'MEDICAL',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.assets.create.mockClear();
+      const input: Record<string, unknown> = {
+        asset_name: 'Autoclave',
+        asset_category_id: 'cat-med',
+      };
+      await expect(
+        service.create(input as Prisma.assetsCreateInput, userId),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.assets.create).not.toHaveBeenCalled();
+    });
+  });
+
   describe('updateCategory', () => {
     it('should update a category when it belongs to tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(

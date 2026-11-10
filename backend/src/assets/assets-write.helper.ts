@@ -17,6 +17,7 @@ import { ASSET_ADMIN_ROLES } from './assets-policy.roles';
 import { AssetsReadsService } from './assets-reads.service';
 import { executeAssetTransfers } from './assets-transfer-execution.helper';
 import { withAssetIdentityGuard } from './assets-identity.helper';
+import { assertCategoryClassEnabled } from './asset-class-enablement.helper';
 
 export async function createScopedAsset(
   prisma: PrismaService,
@@ -45,6 +46,8 @@ export async function createScopedAsset(
     ASSET_ADMIN_ROLES,
     'that asset school',
   );
+  // FR-001 (BP-BLUEPRINT-0749-001): an asset is registered only under an enabled class.
+  await assertCategoryClassEnabled(prisma, tenantId, fks.asset_category_id);
   return withAssetIdentityGuard(
     prisma,
     tenantId,

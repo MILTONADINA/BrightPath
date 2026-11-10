@@ -12,6 +12,7 @@ export interface ConductPolicyVersionView {
   effective_until: string | null;
   appeal_window_days: number | null;
   proof_standard: string | null;
+  aggregate_min_cell_size: number | null;
 }
 
 /**
@@ -44,6 +45,7 @@ export class ConductPolicyVersionService {
           : null,
         appeal_window_days: dto.appeal_window_days ?? null,
         proof_standard: dto.proof_standard ?? null,
+        aggregate_min_cell_size: dto.aggregate_min_cell_size ?? null,
         created_by: actorId,
       },
     });
@@ -77,6 +79,7 @@ function toView(row: {
   effective_until: Date | null;
   appeal_window_days: number | null;
   proof_standard: string | null;
+  aggregate_min_cell_size: number | null;
 }): ConductPolicyVersionView {
   return {
     id: row.id,
@@ -88,5 +91,6 @@ function toView(row: {
       : null,
     appeal_window_days: row.appeal_window_days,
     proof_standard: row.proof_standard,
+    aggregate_min_cell_size: row.aggregate_min_cell_size,
   };
 }

@@ -17,6 +17,7 @@ part 'create_conduct_policy_version_dto.g.dart';
 /// * [effectiveUntil] - Instant this version expires
 /// * [proofStandard] - Approved proof standard for allegation decisions
 /// * [appealWindowDays] - Appeal window in days
+/// * [aggregateMinCellSize] - Minimum aggregate cell size; no default, aggregates refuse until configured
 @BuiltValue()
 abstract class CreateConductPolicyVersionDto
     implements
@@ -47,6 +48,10 @@ abstract class CreateConductPolicyVersionDto
   /// Appeal window in days
   @BuiltValueField(wireName: r'appeal_window_days')
   num? get appealWindowDays;
+
+  /// Minimum aggregate cell size; no default, aggregates refuse until configured
+  @BuiltValueField(wireName: r'aggregate_min_cell_size')
+  num? get aggregateMinCellSize;
 
   CreateConductPolicyVersionDto._();
 
@@ -111,6 +116,13 @@ class _$CreateConductPolicyVersionDtoSerializer
       yield r'appeal_window_days';
       yield serializers.serialize(
         object.appealWindowDays,
+        specifiedType: const FullType(num),
+      );
+    }
+    if (object.aggregateMinCellSize != null) {
+      yield r'aggregate_min_cell_size';
+      yield serializers.serialize(
+        object.aggregateMinCellSize,
         specifiedType: const FullType(num),
       );
     }
@@ -182,6 +194,13 @@ class _$CreateConductPolicyVersionDtoSerializer
             specifiedType: const FullType(num),
           ) as num;
           result.appealWindowDays = valueDes;
+          break;
+        case r'aggregate_min_cell_size':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.aggregateMinCellSize = valueDes;
           break;
         default:
           unhandled.add(key);

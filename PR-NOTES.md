@@ -4,8 +4,13 @@
 A legal hold wins over a retention plan. A purge step that hits a held item is
 not executed: that copy is reported as `retained_held` (an explicit exception,
 spec line 157), the run is reported as partial, and nothing is destroyed. The
-hold is a record of its own; releasing it is a separate, audited act. No legal
-retention period is invented: a plan cites its own legal basis.
+hold is an append-only record of its own. Releasing a hold is not built (open
+question: who may release). The run is executed by a holder of the
+`conduct_retention_operator` assignment for the school, reviewed by a different
+active user, and records one state per copy; the physical purge/seal of each
+copy by a storage adapter is out of scope here. No legal retention period is
+invented: a plan cites its own legal basis. Aggregates refuse until the school
+policy configures `aggregate_min_cell_size` (no default).
 
 ## Conflict register
 feature-60 names a conflict-of-interest check (conduct_conflict_checks) for the

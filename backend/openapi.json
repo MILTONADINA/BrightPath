@@ -48296,6 +48296,155 @@
         ]
       }
     },
+    "/api/v1/disciplinary/evidence/{id}/legal-holds": {
+      "post": {
+        "operationId": "ConductRetentionController_placeHold",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceLegalHoldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Hold placed or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Evidence not found"
+          },
+          "409": {
+            "description": "intent reused for another request"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Place an append-only legal hold on an evidence item",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/conduct/retention-runs": {
+      "post": {
+        "operationId": "ConductRetentionController_executeRun",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecuteRetentionPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Run recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Retention operator capability required"
+          },
+          "404": {
+            "description": "School or evidence not found"
+          },
+          "409": {
+            "description": "intent reused for another request"
+          },
+          "422": {
+            "description": "POLICY_MISSING, SEPARATION_VIOLATION or RETENTION_HELD"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Execute one reviewed retention plan with a state per copy",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/conduct/aggregates/learner-status": {
+      "get": {
+        "operationId": "ConductRetentionController_learnerStatus",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "School (organization) id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Suppressed cells"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "School not found"
+          },
+          "422": {
+            "description": "POLICY_MISSING: no aggregate threshold configured"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Learner-status aggregate with small-cell suppression",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
     "/api/v1/tvet/competency-units": {
       "post": {
         "operationId": "TvetController_createCompetencyUnit",
@@ -109586,6 +109735,12 @@
             "description": "Appeal window in days",
             "minimum": 1,
             "maximum": 365
+          },
+          "aggregate_min_cell_size": {
+            "type": "number",
+            "description": "Minimum aggregate cell size; no default, aggregates refuse until configured",
+            "minimum": 1,
+            "maximum": 1000
           }
         },
         "required": [
@@ -109829,6 +109984,100 @@
           "intent_id",
           "kind",
           "object_digest"
+        ]
+      },
+      "PlaceLegalHoldDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the hold is placed",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "intent_id",
+          "reason"
+        ]
+      },
+      "RetentionStepDto": {
+        "type": "object",
+        "properties": {
+          "copy": {
+            "type": "string",
+            "enum": [
+              "evidence",
+              "projection",
+              "export",
+              "backup"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "purge",
+              "retain",
+              "seal"
+            ]
+          },
+          "item_id": {
+            "type": "string",
+            "description": "Evidence item the copy belongs to",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "copy",
+          "action",
+          "item_id"
+        ]
+      },
+      "ExecuteRetentionPlanDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the plan runs for",
+            "format": "uuid"
+          },
+          "reviewed_by": {
+            "type": "string",
+            "description": "User who reviewed the plan",
+            "format": "uuid"
+          },
+          "legal_basis_ref": {
+            "type": "string",
+            "description": "Cited legal basis of the plan",
+            "maxLength": 200
+          },
+          "refuse_if_held": {
+            "type": "boolean",
+            "description": "Refuse the whole run when a purge hits a legal hold (default: report the held copy as an exception)"
+          },
+          "steps": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RetentionStepDto"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "reviewed_by",
+          "legal_basis_ref",
+          "steps"
         ]
       },
       "CreateCompetencyUnitDto": {

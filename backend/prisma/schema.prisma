@@ -2137,6 +2137,7 @@ model conduct_policy_versions {
   effective_until    DateTime? @db.Timestamptz(6)
   appeal_window_days Int?
   proof_standard     String?
+  aggregate_min_cell_size Int?
   created_by         String?   @db.Uuid
   created_at         DateTime  @default(now()) @db.Timestamptz(6)
 
@@ -2198,6 +2199,40 @@ model conduct_appeal_decisions {
   decided_at       DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, appeal_id], map: "conduct_appeal_decisions_one_per_appeal")
+  @@schema("public")
+}
+
+model conduct_legal_holds {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  item_id         String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String
+  reason          String
+  placed_by       String   @db.Uuid
+  placed_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "conduct_legal_holds_intent_key")
+  @@index([tenant_id, organization_id, item_id], map: "idx_conduct_legal_holds_item")
+  @@schema("public")
+}
+
+model conduct_retention_runs {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String
+  legal_basis_ref String
+  reviewed_by     String   @db.Uuid
+  executed_by     String   @db.Uuid
+  outcomes        Json
+  partial         Boolean
+  executed_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "conduct_retention_runs_intent_key")
+  @@index([tenant_id, organization_id, executed_at(sort: Desc)], map: "idx_conduct_retention_runs_school")
   @@schema("public")
 }
 

@@ -479,6 +479,7 @@ import 'package:brightpath_api/src/model/event_attendee_item_dto.dart';
 import 'package:brightpath_api/src/model/event_feed_item_dto.dart';
 import 'package:brightpath_api/src/model/event_feed_response_dto.dart';
 import 'package:brightpath_api/src/model/events_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/execute_retention_plan_dto.dart';
 import 'package:brightpath_api/src/model/exit_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/fee_policy_page_meta_response_dto.dart';
 import 'package:brightpath_api/src/model/fee_policy_page_response_dto.dart';
@@ -754,6 +755,7 @@ import 'package:brightpath_api/src/model/payment_plan_student_response_dto.dart'
 import 'package:brightpath_api/src/model/payment_plan_summary_response_dto.dart';
 import 'package:brightpath_api/src/model/payment_reversal_response_dto.dart';
 import 'package:brightpath_api/src/model/payments_gateway_controller_by_reference200_response.dart';
+import 'package:brightpath_api/src/model/place_legal_hold_dto.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_payment_issues200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_platform_metrics200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_platform_revenue200_response.dart';
@@ -876,6 +878,7 @@ import 'package:brightpath_api/src/model/resolve_alert_dto.dart';
 import 'package:brightpath_api/src/model/resolve_handover_dto.dart';
 import 'package:brightpath_api/src/model/respond_to_consent_dto.dart';
 import 'package:brightpath_api/src/model/restore_backup_dto.dart';
+import 'package:brightpath_api/src/model/retention_step_dto.dart';
 import 'package:brightpath_api/src/model/return_submission_dto.dart';
 import 'package:brightpath_api/src/model/review_approval_dto.dart';
 import 'package:brightpath_api/src/model/review_transfer_request_dto.dart';
@@ -1739,6 +1742,7 @@ part 'serializers.g.dart';
   EventFeedItemDto,
   EventFeedResponseDto,
   EventsControllerList200Response,
+  ExecuteRetentionPlanDto,
   ExitEnrollmentDto,
   FeePolicyPageMetaResponseDto,
   FeePolicyPageResponseDto,
@@ -2014,6 +2018,7 @@ part 'serializers.g.dart';
   PaymentPlanSummaryResponseDto,
   PaymentReversalResponseDto,
   PaymentsGatewayControllerByReference200Response,
+  PlaceLegalHoldDto,
   PlatformControllerGetPaymentIssues200Response,
   PlatformControllerGetPlatformMetrics200Response,
   PlatformControllerGetPlatformRevenue200Response,
@@ -2136,6 +2141,7 @@ part 'serializers.g.dart';
   ResolveHandoverDto,
   RespondToConsentDto,
   RestoreBackupDto,
+  RetentionStepDto,
   ReturnSubmissionDto,
   ReviewApprovalDto,
   ReviewTransferRequestDto,

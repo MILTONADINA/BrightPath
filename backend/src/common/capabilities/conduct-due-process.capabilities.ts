@@ -8,6 +8,7 @@
  */
 export const CONDUCT_DUE_PROCESS_CAPABILITIES = [
   'conduct_safety_authority',
+  'conduct_retention_operator',
   'conduct_purpose_allegation',
   'conduct_purpose_witness',
   'conduct_purpose_protected_evidence',
@@ -22,6 +23,10 @@ export type ConductDueProcessCapability =
 /** The capability that may record an emergency protective measure. */
 export const CONDUCT_SAFETY_AUTHORITY_CAPABILITY: ConductDueProcessCapability =
   'conduct_safety_authority';
+
+/** The capability that may execute a reviewed conduct retention plan. */
+export const CONDUCT_RETENTION_OPERATOR_CAPABILITY: ConductDueProcessCapability =
+  'conduct_retention_operator';
 
 /** The capability a purpose grant on `partition` confers. */
 export function conductPurposeCapability(

@@ -32,6 +32,10 @@ import { ConductEvidenceCustodyController } from './conduct/conduct-evidence-cus
 import { ConductEvidenceCustodyService } from './conduct/conduct-evidence-custody.service';
 import { ConductEvidenceChainService } from './conduct/conduct-evidence-chain.service';
 import { ConductEvidenceDisclosureService } from './conduct/conduct-evidence-disclosure.service';
+import { ConductRetentionController } from './conduct/conduct-retention.controller';
+import { ConductLegalHoldService } from './conduct/conduct-legal-hold.service';
+import { ConductRetentionRunService } from './conduct/conduct-retention-run.service';
+import { ConductAggregateService } from './conduct/conduct-aggregate.service';
 import { DisciplinaryService } from './disciplinary.service';
 import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
 import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
@@ -59,6 +63,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     ConductConflictCheckController,
     ConductInvestigationController,
     ConductEvidenceCustodyController,
+    ConductRetentionController,
   ],
   providers: [
     DisciplinaryService,
@@ -82,6 +87,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     ConductEvidenceCustodyService,
     ConductEvidenceChainService,
     ConductEvidenceDisclosureService,
+    ConductLegalHoldService,
+    ConductRetentionRunService,
+    ConductAggregateService,
   ],
   exports: [DisciplinaryService],
 })

@@ -37,7 +37,7 @@ export interface CopyOutcome {
   ordinaryReadAllowed: boolean;
 }
 
-export function assertPlanReviewed(plan: RetentionPlan): void {
+function assertPlanReviewed(plan: RetentionPlan): void {
   if (plan.approvedBy.trim() === '' || plan.legalBasisRef.trim() === '') {
     throw new ConductGateError(
       'POLICY_MISSING',

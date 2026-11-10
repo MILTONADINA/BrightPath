@@ -66,6 +66,18 @@ export class CreateConductPolicyVersionDto {
   @Min(1)
   @Max(365)
   appeal_window_days?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Minimum aggregate cell size; no default, aggregates refuse until configured',
+    minimum: 1,
+    maximum: 1000,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  aggregate_min_cell_size?: number;
 }
 
 /** FR-013: one appeal of a substantiated, final hearing finding. */

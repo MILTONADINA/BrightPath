@@ -234,13 +234,19 @@ describe('library school isolation (INV-TENANCY-002)', () => {
       library_books: { organization_id: SCHOOL_A },
     });
     const reservationUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const libraryReservations = {
+      findFirst: reservationFindFirst,
+      updateMany: reservationUpdateMany,
+    };
+    const tx = {
+      library_reservations: libraryReservations,
+      audit_logs: { create: jest.fn() },
+    };
     const prisma = {
       user_roles: roleRows(),
       students: { findFirst: studentFindFirst },
-      library_reservations: {
-        findFirst: reservationFindFirst,
-        updateMany: reservationUpdateMany,
-      },
+      library_reservations: libraryReservations,
+      $transaction: jest.fn(async (callback) => callback(tx)),
     } as unknown as PrismaService;
     const books = {
       findBookById: jest.fn().mockResolvedValue({
@@ -283,9 +289,13 @@ describe('library school isolation (INV-TENANCY-002)', () => {
   });
 
   it('keeps school scope on fine pay and waiver compare-and-set writes', async () => {
-    const fineFindFirst = jest
-      .fn()
-      .mockResolvedValue({ id: 'fine-1', borrowing_id: 'loan-1' });
+    const fineFindFirst = jest.fn().mockResolvedValue({
+      id: 'fine-1',
+      borrowing_id: 'loan-1',
+      library_borrowings: {
+        library_books: { organization_id: SCHOOL_A },
+      },
+    });
     const fineUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
     const borrowingUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
     const prisma: any = {
@@ -296,6 +306,7 @@ describe('library school isolation (INV-TENANCY-002)', () => {
         updateMany: fineUpdateMany,
       },
       library_borrowings: { updateMany: borrowingUpdateMany },
+      audit_logs: { create: jest.fn() },
     };
     prisma.$transaction = jest.fn(async (callback) => callback(prisma));
     const service = new LibraryCirculationService(prisma, {} as never);

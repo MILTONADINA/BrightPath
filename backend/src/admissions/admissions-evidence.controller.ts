@@ -24,6 +24,7 @@ import {
   AdmissionsOperation,
   AdmissionsReleaseGuard,
 } from './admissions-release.guard';
+import { AdmissionsIdempotencyKeyGuard } from './admissions-idempotency-key.guard';
 import { AdmissionsEvidenceRequestService } from './admissions-evidence-request.service';
 import { RequestEvidenceDto } from './dto/request-evidence.dto';
 
@@ -37,7 +38,12 @@ import { RequestEvidenceDto } from './dto/request-evidence.dto';
 @ApiTags('Admissions')
 @ApiBearerAuth('supabase-jwt')
 @Controller()
-@UseGuards(AdmissionsReleaseGuard, SupabaseGuard, RolesGuard)
+@UseGuards(
+  AdmissionsReleaseGuard,
+  SupabaseGuard,
+  RolesGuard,
+  AdmissionsIdempotencyKeyGuard,
+)
 export class AdmissionsEvidenceController {
   constructor(private readonly evidence: AdmissionsEvidenceRequestService) {}
 
@@ -58,7 +64,7 @@ export class AdmissionsEvidenceController {
   @ApiResponse({
     status: 409,
     description:
-      'ADMISSIONS.POLICY.NOT_CONFIGURED, ADMISSIONS.APPLICATION.STATE_CONFLICT or ADMISSIONS.INTENT.CONFLICT',
+      'ADMISSIONS.POLICY.NOT_CONFIGURED, ADMISSIONS.APPLICATION.STATE_CONFLICT or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
   })
   @ApiResponse({
     status: 422,

@@ -345,7 +345,9 @@ describe('BP-ADMISSION-DECIDE-001 (FR-004)', () => {
         APPLICATION,
         dto({ outcome: 'REJECT' }),
       ),
-    ).rejects.toMatchObject({ code: ErrorCode.ADMISSIONS_INTENT_CONFLICT });
+    ).rejects.toMatchObject({
+      code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+    });
     expect(double.tables.admission_decisions).toHaveLength(1);
   });
 

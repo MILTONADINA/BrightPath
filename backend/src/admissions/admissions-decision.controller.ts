@@ -24,6 +24,7 @@ import {
   AdmissionsOperation,
   AdmissionsReleaseGuard,
 } from './admissions-release.guard';
+import { AdmissionsIdempotencyKeyGuard } from './admissions-idempotency-key.guard';
 import { AdmissionsDecisionService } from './admissions-decision.service';
 import { RecordDecisionDto } from './dto/record-decision.dto';
 
@@ -35,7 +36,12 @@ import { RecordDecisionDto } from './dto/record-decision.dto';
 @ApiTags('Admissions')
 @ApiBearerAuth('supabase-jwt')
 @Controller()
-@UseGuards(AdmissionsReleaseGuard, SupabaseGuard, RolesGuard)
+@UseGuards(
+  AdmissionsReleaseGuard,
+  SupabaseGuard,
+  RolesGuard,
+  AdmissionsIdempotencyKeyGuard,
+)
 export class AdmissionsDecisionController {
   constructor(private readonly decisions: AdmissionsDecisionService) {}
 
@@ -56,7 +62,7 @@ export class AdmissionsDecisionController {
   @ApiResponse({
     status: 409,
     description:
-      'ADMISSIONS.DECISION.STALE_EVIDENCE, ADMISSIONS.DECISION.DUPLICATE, ADMISSIONS.DECISION.REVIEW_REQUIRED, ADMISSIONS.APPLICATION.STATE_CONFLICT or ADMISSIONS.INTENT.CONFLICT',
+      'ADMISSIONS.DECISION.STALE_EVIDENCE, ADMISSIONS.DECISION.DUPLICATE, ADMISSIONS.DECISION.REVIEW_REQUIRED, ADMISSIONS.APPLICATION.STATE_CONFLICT or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
   })
   recordDecision(
     @Req() req: Request,

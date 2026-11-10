@@ -419,7 +419,7 @@ describe('BP-APPLICATION-CORRECT-001 (FR-008)', () => {
     expect(double.tables.admission_applications[0].version).toBe(2);
   });
 
-  it('refuses a reused intent with a changed body as ADMISSIONS.INTENT.CONFLICT', async () => {
+  it('refuses a reused intent with a changed body as IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST', async () => {
     const { controller, double } = await buildHandler(baseSeed());
     await controller.correctApplication(requestAs(TENANT), APPLICATION, dto());
 
@@ -431,7 +431,9 @@ describe('BP-APPLICATION-CORRECT-001 (FR-008)', () => {
       )
       .catch((caught: unknown) => caught);
 
-    expect(domainCode(error)).toBe(ErrorCode.ADMISSIONS_INTENT_CONFLICT);
+    expect(domainCode(error)).toBe(
+      ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+    );
     expect(double.tables.admission_corrections).toHaveLength(1);
   });
 

@@ -146,7 +146,7 @@ export class AdmissionsReviewService {
       row.review_state === dto.state;
     if (!same) {
       throw new DomainException(
-        ErrorCode.ADMISSIONS_INTENT_CONFLICT,
+        ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
         'This intent was already used for a different review.',
       );
     }

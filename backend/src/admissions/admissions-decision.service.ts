@@ -166,7 +166,7 @@ export class AdmissionsDecisionService {
       row.outcome === dto.outcome;
     if (!same) {
       throw new DomainException(
-        ErrorCode.ADMISSIONS_INTENT_CONFLICT,
+        ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
         'This intent was already used for a different decision.',
       );
     }

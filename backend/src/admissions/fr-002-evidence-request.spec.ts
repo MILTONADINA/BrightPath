@@ -327,7 +327,9 @@ describe('BP-APPLICATION-EVIDENCE-REQUEST-001 (FR-002)', () => {
         APPLICATION,
         dto({ purpose: 'OTHER_EVIDENCE' }),
       ),
-    ).rejects.toMatchObject({ code: ErrorCode.ADMISSIONS_INTENT_CONFLICT });
+    ).rejects.toMatchObject({
+      code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+    });
     expect(double.tables.admission_evidence_requests).toHaveLength(1);
   });
 

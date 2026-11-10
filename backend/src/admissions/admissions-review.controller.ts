@@ -24,6 +24,7 @@ import {
   AdmissionsOperation,
   AdmissionsReleaseGuard,
 } from './admissions-release.guard';
+import { AdmissionsIdempotencyKeyGuard } from './admissions-idempotency-key.guard';
 import { AdmissionsReviewService } from './admissions-review.service';
 import { RecordReviewDto } from './dto/record-review.dto';
 
@@ -35,7 +36,12 @@ import { RecordReviewDto } from './dto/record-review.dto';
 @ApiTags('Admissions')
 @ApiBearerAuth('supabase-jwt')
 @Controller()
-@UseGuards(AdmissionsReleaseGuard, SupabaseGuard, RolesGuard)
+@UseGuards(
+  AdmissionsReleaseGuard,
+  SupabaseGuard,
+  RolesGuard,
+  AdmissionsIdempotencyKeyGuard,
+)
 export class AdmissionsReviewController {
   constructor(private readonly reviews: AdmissionsReviewService) {}
 
@@ -60,7 +66,7 @@ export class AdmissionsReviewController {
   @ApiResponse({
     status: 409,
     description:
-      'ADMISSIONS.APPLICATION.STATE_CONFLICT or ADMISSIONS.INTENT.CONFLICT',
+      'ADMISSIONS.APPLICATION.STATE_CONFLICT or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
   })
   recordReview(
     @Req() req: Request,

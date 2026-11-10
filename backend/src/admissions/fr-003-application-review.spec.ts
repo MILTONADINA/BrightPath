@@ -302,7 +302,9 @@ describe('BP-APPLICATION-REVIEW-001 (FR-003)', () => {
         APPLICATION,
         dto({ state: 'READY_FOR_DECISION' }),
       ),
-    ).rejects.toMatchObject({ code: ErrorCode.ADMISSIONS_INTENT_CONFLICT });
+    ).rejects.toMatchObject({
+      code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+    });
     expect(double.tables.admission_reviews).toHaveLength(1);
   });
 

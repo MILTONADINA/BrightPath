@@ -428,7 +428,9 @@ describe('BP-ADMISSION-OFFER-ISSUE-001 (FR-006)', () => {
     ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
     await expect(
       controller.issueOffer(requestAs(TENANT), REJECTED_DECISION, dto()),
-    ).rejects.toMatchObject({ code: ErrorCode.ADMISSIONS_INTENT_CONFLICT });
+    ).rejects.toMatchObject({
+      code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+    });
   });
 
   it('rolls the new version back when the current version was superseded under it', async () => {

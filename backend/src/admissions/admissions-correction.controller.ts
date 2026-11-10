@@ -25,6 +25,7 @@ import {
   AdmissionsOperation,
   AdmissionsReleaseGuard,
 } from './admissions-release.guard';
+import { AdmissionsIdempotencyKeyGuard } from './admissions-idempotency-key.guard';
 import { AdmissionsCorrectionService } from './admissions-correction.service';
 import { CorrectApplicationDto } from './dto/correct-application.dto';
 
@@ -37,7 +38,12 @@ import { CorrectApplicationDto } from './dto/correct-application.dto';
 @ApiTags('Admissions')
 @ApiBearerAuth('supabase-jwt')
 @Controller()
-@UseGuards(AdmissionsReleaseGuard, SupabaseGuard, RolesGuard)
+@UseGuards(
+  AdmissionsReleaseGuard,
+  SupabaseGuard,
+  RolesGuard,
+  AdmissionsIdempotencyKeyGuard,
+)
 export class AdmissionsCorrectionController {
   constructor(private readonly corrections: AdmissionsCorrectionService) {}
 
@@ -59,7 +65,7 @@ export class AdmissionsCorrectionController {
   @ApiResponse({
     status: 409,
     description:
-      'ADMISSIONS.CORRECTION.STALE_BASE, ADMISSIONS.CORRECTION.DEPENDENT_OFFER_ACTIVE, ADMISSIONS.APPLICATION.STATE_CONFLICT or ADMISSIONS.INTENT.CONFLICT',
+      'ADMISSIONS.CORRECTION.STALE_BASE, ADMISSIONS.CORRECTION.DEPENDENT_OFFER_ACTIVE, ADMISSIONS.APPLICATION.STATE_CONFLICT or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
   })
   correctApplication(
     @Req() req: Request,

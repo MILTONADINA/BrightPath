@@ -38400,7 +38400,7 @@
             "description": "RELEASE.OPERATION.DISABLED (profile) or RESOURCE.NOT_FOUND (unknown or out-of-scope application)"
           },
           "409": {
-            "description": "ADMISSIONS.POLICY.NOT_CONFIGURED, ADMISSIONS.APPLICATION.STATE_CONFLICT or ADMISSIONS.INTENT.CONFLICT"
+            "description": "ADMISSIONS.POLICY.NOT_CONFIGURED, ADMISSIONS.APPLICATION.STATE_CONFLICT or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
           },
           "422": {
             "description": "ADMISSIONS.EVIDENCE.OUTSIDE_APPROVED_CRITERIA"
@@ -38459,7 +38459,7 @@
             "description": "RESOURCE.NOT_FOUND (unknown or out-of-scope application)"
           },
           "409": {
-            "description": "ADMISSIONS.APPLICATION.STATE_CONFLICT or ADMISSIONS.INTENT.CONFLICT"
+            "description": "ADMISSIONS.APPLICATION.STATE_CONFLICT or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -38515,7 +38515,7 @@
             "description": "RELEASE.OPERATION.DISABLED (profile) or RESOURCE.NOT_FOUND (unknown or out-of-scope application)"
           },
           "409": {
-            "description": "ADMISSIONS.DECISION.STALE_EVIDENCE, ADMISSIONS.DECISION.DUPLICATE, ADMISSIONS.DECISION.REVIEW_REQUIRED, ADMISSIONS.APPLICATION.STATE_CONFLICT or ADMISSIONS.INTENT.CONFLICT"
+            "description": "ADMISSIONS.DECISION.STALE_EVIDENCE, ADMISSIONS.DECISION.DUPLICATE, ADMISSIONS.DECISION.REVIEW_REQUIRED, ADMISSIONS.APPLICATION.STATE_CONFLICT or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -38571,7 +38571,7 @@
             "description": "RELEASE.OPERATION.DISABLED (profile) or RESOURCE.NOT_FOUND (unknown or out-of-scope decision)"
           },
           "409": {
-            "description": "ADMISSIONS.OFFER.DECISION_NOT_ADMIT, ADMISSIONS.OFFER.STALE_BASE, ADMISSIONS.POLICY.NOT_CONFIGURED, ADMISSIONS.APPLICATION.STATE_CONFLICT or ADMISSIONS.INTENT.CONFLICT"
+            "description": "ADMISSIONS.OFFER.DECISION_NOT_ADMIT, ADMISSIONS.OFFER.STALE_BASE, ADMISSIONS.POLICY.NOT_CONFIGURED, ADMISSIONS.APPLICATION.STATE_CONFLICT or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
           },
           "422": {
             "description": "ADMISSIONS.OFFER.EXPIRY_INVALID"
@@ -38630,7 +38630,7 @@
             "description": "RELEASE.OPERATION.DISABLED (profile) or RESOURCE.NOT_FOUND (unknown or out-of-scope application)"
           },
           "409": {
-            "description": "ADMISSIONS.CORRECTION.STALE_BASE, ADMISSIONS.CORRECTION.DEPENDENT_OFFER_ACTIVE, ADMISSIONS.APPLICATION.STATE_CONFLICT or ADMISSIONS.INTENT.CONFLICT"
+            "description": "ADMISSIONS.CORRECTION.STALE_BASE, ADMISSIONS.CORRECTION.DEPENDENT_OFFER_ACTIVE, ADMISSIONS.APPLICATION.STATE_CONFLICT or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

@@ -1639,9 +1639,12 @@ model counseling_cases {
   organization_id String   @db.Uuid
   referral_id     String   @db.Uuid
   lifecycle_state String   @default("open") @db.VarChar(20)
+  intent_id       String?  @db.Uuid
+  request_digest  String?  @db.VarChar(64)
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, referral_id], map: "counseling_cases_referral_key")
+  @@unique([tenant_id, intent_id], map: "counseling_cases_intent_key")
   @@unique([tenant_id, organization_id, id], map: "counseling_cases_scope_key")
   @@schema("public")
 }
@@ -1656,7 +1659,10 @@ model counseling_case_assignments {
   effective_from            DateTime  @default(now()) @db.Timestamptz(6)
   effective_to              DateTime? @db.Timestamptz(6)
   assigned_by               String    @db.Uuid
+  intent_id                 String?   @db.Uuid
+  request_digest            String?   @db.VarChar(64)
 
+  @@unique([tenant_id, intent_id], map: "counseling_case_assignments_intent_key")
   @@schema("public")
 }
 

@@ -13,6 +13,8 @@ export const COUNSELING_CAPABILITY = {
   NOTE_WRITE: 'counseling.note.write',
   POLICY_DRAFT: 'counseling.policy.draft',
   POLICY_PUBLISH: 'counseling.policy.publish',
+  CASE_OPEN: 'counseling.case.open',
+  CASE_REASSIGN: 'counseling.case.reassign',
 } as const;
 
 /**

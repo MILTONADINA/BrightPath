@@ -18,6 +18,9 @@ import { CounselingSafeguardingService } from './counseling-safeguarding.service
 import { CounselingReferralsService } from './counseling-referrals.service';
 import { CounselingPolicyController } from './counseling-policy.controller';
 import { CounselingPolicyService } from './counseling-policy.service';
+import { CounselingCasesController } from './counseling-cases.controller';
+import { CounselingCaseOpenService } from './counseling-case-open.service';
+import { CounselingCaseReassignService } from './counseling-case-reassign.service';
 
 @Module({
   imports: [PrismaModule],
@@ -31,6 +34,7 @@ import { CounselingPolicyService } from './counseling-policy.service';
     CounselingDisclosuresController,
     CounselingSafeguardingController,
     CounselingPolicyController,
+    CounselingCasesController,
   ],
   providers: [
     CounselingSessionsService,
@@ -41,6 +45,8 @@ import { CounselingPolicyService } from './counseling-policy.service';
     CounselingDisclosureService,
     CounselingSafeguardingService,
     CounselingPolicyService,
+    CounselingCaseOpenService,
+    CounselingCaseReassignService,
     CounselingCapabilityService,
   ],
   exports: [

@@ -33635,6 +33635,104 @@
         ]
       }
     },
+    "/api/v1/counseling/referrals/{referralId}/case": {
+      "post": {
+        "operationId": "CounselingCasesController_openCase",
+        "parameters": [
+          {
+            "name": "referralId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenCaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Open the one case for a referral",
+        "tags": [
+          "Counseling"
+        ]
+      }
+    },
+    "/api/v1/counseling/cases/{caseId}/assignments": {
+      "post": {
+        "operationId": "CounselingCasesController_reassign",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReassignCaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Reassign a case: closes the prior interval, opens the new one",
+        "tags": [
+          "Counseling"
+        ]
+      }
+    },
     "/api/v1/health/students/{studentId}/profile": {
       "get": {
         "description": "Clinic visits, immunization records, and medical record for one student.",
@@ -102928,6 +103026,56 @@
         },
         "required": [
           "approved_by_ref",
+          "intent_id"
+        ]
+      },
+      "OpenCaseDto": {
+        "type": "object",
+        "properties": {
+          "assignee_principal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Staff principal assigned to the case"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Request intent"
+          }
+        },
+        "required": [
+          "assignee_principal_id",
+          "intent_id"
+        ]
+      },
+      "ReassignCaseDto": {
+        "type": "object",
+        "properties": {
+          "from_principal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Current assignee (stale base otherwise)"
+          },
+          "to_principal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "New assignee, a school staff member"
+          },
+          "reason_code": {
+            "type": "string",
+            "example": "PROFESSIONAL_LEFT",
+            "description": "Closed reason code"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Request intent"
+          }
+        },
+        "required": [
+          "from_principal_id",
+          "to_principal_id",
+          "reason_code",
           "intent_id"
         ]
       },

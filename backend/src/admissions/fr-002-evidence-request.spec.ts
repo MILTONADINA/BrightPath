@@ -7,6 +7,8 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { UserRole } from '../auth/roles.decorator';
+import { userRolesDouble } from './admissions-scope-test-double';
 import { AdmissionsEvidenceController } from './admissions-evidence.controller';
 import { AdmissionsEvidenceRequestService } from './admissions-evidence-request.service';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
@@ -94,6 +96,9 @@ function createPrismaDouble(seed: Seed = {}) {
   });
 
   const prisma = {
+    user_roles: userRolesDouble(TENANT, [
+      { role: UserRole.REGISTRAR, organization_id: SCHOOL },
+    ]),
     admission_applications: delegate('admission_applications'),
     admission_policy_versions: delegate('admission_policy_versions'),
     admission_evidence_requests: delegate('admission_evidence_requests'),
@@ -315,7 +320,7 @@ describe('BP-APPLICATION-EVIDENCE-REQUEST-001 (FR-002)', () => {
         APPLICATION,
         dto({ organization_id: OTHER_SCHOOL }),
       ),
-    ).rejects.toMatchObject({ code: ErrorCode.ADMISSIONS_INTENT_CONFLICT });
+    ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
     await expect(
       controller.requestEvidence(
         requestAs(TENANT),

@@ -1,24 +1,21 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  admissionsNotFound,
+  assertAdmissionsSchoolScope,
+} from './admissions-school-scope.helper';
+import { isUniqueViolation } from './admissions-write-error.helper';
+import {
+  EvidenceRequestView,
+  toEvidenceRequestView,
+} from './admissions-evidence-request-view.helper';
 import { RequestEvidenceDto } from './dto/request-evidence.dto';
 
 /** Application states from which a new evidence request may be issued. */
 const REQUESTABLE_STATES: readonly string[] = ['SUBMITTED', 'UNDER_REVIEW'];
-
-export interface EvidenceRequestView {
-  id: string;
-  application_id: string;
-  policy_version_id: string;
-  purpose: string;
-  deadline_policy_ref: string;
-  delivery_state: string;
-  intent_id: string;
-  created_at: Date;
-}
 
 interface StoredEvidenceRequest {
   id: string;
@@ -51,6 +48,13 @@ export class AdmissionsEvidenceRequestService {
     dto: RequestEvidenceDto,
     actorId: string,
   ): Promise<EvidenceRequestView> {
+    await assertAdmissionsSchoolScope(
+      this.prisma,
+      tenantId,
+      actorId,
+      dto.organization_id,
+      'Application not found.',
+    );
     const replay = await this.findReplay(tenantId, dto.intent_id);
     if (replay) return this.replayOrConflict(replay, applicationId, dto);
 
@@ -62,7 +66,7 @@ export class AdmissionsEvidenceRequestService {
       },
       select: { id: true, state: true },
     });
-    if (!application) throw this.notFound();
+    if (!application) throw admissionsNotFound('Application not found.');
     if (!REQUESTABLE_STATES.includes(application.state)) {
       throw new DomainException(
         ErrorCode.ADMISSIONS_APPLICATION_STATE_CONFLICT,
@@ -120,7 +124,7 @@ export class AdmissionsEvidenceRequestService {
           },
           { tx },
         );
-        return toView(row);
+        return toEvidenceRequestView(row);
       });
     } catch (error) {
       // A concurrent replay of the same intent lost the unique race: return
@@ -154,42 +158,6 @@ export class AdmissionsEvidenceRequestService {
         'This intent was already used for a different evidence request.',
       );
     }
-    return toView(row);
+    return toEvidenceRequestView(row);
   }
-
-  private notFound(): DomainException {
-    return new DomainException(
-      ErrorCode.RESOURCE_NOT_FOUND,
-      'Application not found.',
-    );
-  }
-}
-
-function toView(row: {
-  id: string;
-  application_id: string;
-  policy_version_id: string;
-  purpose: string;
-  deadline_policy_ref: string;
-  delivery_state: string;
-  intent_id: string;
-  created_at: Date;
-}): EvidenceRequestView {
-  return {
-    id: row.id,
-    application_id: row.application_id,
-    policy_version_id: row.policy_version_id,
-    purpose: row.purpose,
-    deadline_policy_ref: row.deadline_policy_ref,
-    delivery_state: row.delivery_state,
-    intent_id: row.intent_id,
-    created_at: row.created_at,
-  };
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === 'P2002'
-  );
 }

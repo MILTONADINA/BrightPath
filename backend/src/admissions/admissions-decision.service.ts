@@ -4,6 +4,11 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  admissionsNotFound,
+  assertAdmissionsSchoolScope,
+} from './admissions-school-scope.helper';
+import { isUniqueViolation } from './admissions-write-error.helper';
 import { RecordDecisionDto } from './dto/record-decision.dto';
 
 export interface DecisionView {
@@ -40,6 +45,13 @@ export class AdmissionsDecisionService {
     dto: RecordDecisionDto,
     deciderId: string,
   ): Promise<DecisionView> {
+    await assertAdmissionsSchoolScope(
+      this.prisma,
+      tenantId,
+      deciderId,
+      dto.organization_id,
+      'Application not found.',
+    );
     const replay = await this.findReplay(tenantId, dto.intent_id);
     if (replay) return this.replayOrConflict(replay, applicationId, dto);
 
@@ -51,15 +63,8 @@ export class AdmissionsDecisionService {
       },
       select: { id: true, state: true, version: true },
     });
-    if (!application) {
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        'Application not found.',
-      );
-    }
-    if (application.state === 'DECIDED') {
-      throw this.duplicate();
-    }
+    if (!application) throw admissionsNotFound('Application not found.');
+    if (application.state === 'DECIDED') throw this.duplicate();
     if (application.state !== 'UNDER_REVIEW') {
       throw new DomainException(
         ErrorCode.ADMISSIONS_APPLICATION_STATE_CONFLICT,
@@ -187,11 +192,4 @@ function toView(row: StoredDecision): DecisionView {
     intent_id: row.intent_id,
     created_at: row.created_at,
   };
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === 'P2002'
-  );
 }

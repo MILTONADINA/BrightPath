@@ -7,6 +7,8 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { UserRole } from '../auth/roles.decorator';
+import { userRolesDouble } from './admissions-scope-test-double';
 import { AdmissionsCorrectionController } from './admissions-correction.controller';
 import { AdmissionsCorrectionService } from './admissions-correction.service';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
@@ -69,6 +71,9 @@ function createPrismaDouble(seed: Seed = {}) {
   const reads = { anyRead: 0 };
 
   const prisma = {
+    user_roles: userRolesDouble(TENANT, [
+      { role: UserRole.REGISTRAR, organization_id: SCHOOL },
+    ]),
     admission_decisions: {
       findFirst: async (args: { where?: Row }) => {
         reads.anyRead += 1;

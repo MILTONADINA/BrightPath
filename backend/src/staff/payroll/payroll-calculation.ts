@@ -9,6 +9,7 @@ import {
   sumSingleCurrency,
 } from './payroll-money';
 import { PayrollRule, PayrollRuleSet } from './payroll-policy';
+import { verifyLinesWithOracle } from './payroll-oracle-check';
 
 /**
  * Exact pay calculation (FR-010, FR-012). Pure: it reads frozen inputs and an
@@ -93,6 +94,25 @@ export function calculatePayroll(
   }
 
   const sorted = lines.sort(compareLines);
+  // FR-011: the independent BigInt oracle must agree with every line. A
+  // disagreement fails closed as an input refusal; no unverified result leaves.
+  const mismatches = verifyLinesWithOracle({
+    lines: sorted,
+    rules: ruleSet.rules,
+    minorUnits: minor,
+    mode: mode === Prisma.Decimal.ROUND_HALF_UP ? 'HALF_UP' : 'HALF_EVEN',
+  });
+  if (mismatches.length > 0) {
+    return {
+      ok: false,
+      code: PAYROLL_INPUT_INVALID,
+      issues: mismatches.map((m) => ({
+        code: PAYROLL_INPUT_INVALID,
+        path: `${m.employeeId}.${m.kind}`,
+        reason: 'ORACLE_MISMATCH' as const,
+      })),
+    };
+  }
   const result = {
     cohortDigest: input.cohortDigest,
     ruleSetId: ruleSet.id,

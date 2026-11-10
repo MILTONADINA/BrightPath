@@ -62,7 +62,7 @@ export function oracleRateLine(
   return formatMinor(minor, minorUnits);
 }
 
-function formatMinor(minor: bigint, minorUnits: number): string {
+export function formatMinor(minor: bigint, minorUnits: number): string {
   const negative = minor < 0n;
   const digits = (negative ? -minor : minor)
     .toString()

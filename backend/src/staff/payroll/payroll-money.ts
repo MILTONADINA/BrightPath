@@ -21,7 +21,8 @@ export type PayrollInputReason =
   | 'NEGATIVE_PROHIBITED'
   | 'UNSUPPORTED_CURRENCY'
   | 'CURRENCY_MISMATCH'
-  | 'CONFLICTING';
+  | 'CONFLICTING'
+  | 'ORACLE_MISMATCH';
 
 export interface PayrollInputIssue {
   code: typeof PAYROLL_INPUT_INVALID;

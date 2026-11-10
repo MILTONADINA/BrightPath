@@ -1,0 +1,19 @@
+{
+  "registerHeader": "schema_version,profile_id,record_kind,requirement_id,acceptance_ids,parent_id,source_class,source_refs,disposition,BP_GLOBAL_AC_001,BP_GLOBAL_AC_002,BP_GLOBAL_AC_003,BP_GLOBAL_AC_004,BP_GLOBAL_AC_005,BP_GLOBAL_AC_006,BP_GLOBAL_AC_007,BP_GLOBAL_AC_008,BP_GLOBAL_AC_009,BP_GLOBAL_AC_010,BP_GLOBAL_AC_011,BP_GLOBAL_AC_012,BP_GLOBAL_AC_013",
+  "registerRow": "1,PILOT_TEMPLATE_UNAPPROVED,CONTROL_PREREQUISITE,BP-PILOT-OUTCOME-001,BP-PILOT-OUTCOME-AC-001,NONE,INDEPENDENT_PRODUCT_HYPOTHESIS_PENDING_EVIDENCE,PRODUCT_SPEC.md\u00a71.1,ROADMAP_CANDIDATE,PENDING,PENDING,PENDING,PENDING,PENDING,PENDING,APPLIES,PENDING,PENDING,APPLIES,APPLIES,APPLIES,APPLIES",
+  "profileMentions": [
+    "The pilot outcome hypothesis `BP-PILOT-OUTCOME-001` (`ROADMAP_CANDIDATE`) is not referenced, because this release claims no outcome."
+  ],
+  "productSpecFieldLabels": [
+    "Eligible unit and denominator",
+    "Cohort and baseline",
+    "Primary outcome",
+    "Reconciliation outcome",
+    "Human burden",
+    "Record-quality guardrail",
+    "Rights/safety guardrail",
+    "Reliability guardrail",
+    "Decision rule"
+  ],
+  "featureSpecApplicability": "| `BP-PILOT-OUTCOME-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |"
+}

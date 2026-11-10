@@ -70,10 +70,13 @@ describe('BffRecoveryLifecycle (BP-IDENTITY-RECOVERY-001)', () => {
   it('complete revokes every BFF session of the verified subject before the password changes, then signs out', async () => {
     const { lifecycle, provider, store, calls } = fixtures();
     await expect(
-      lifecycle.complete('hash-1', 'new-pass-1'),
+      lifecycle.complete('hash-1', 'New-Pass-Phrase-1'),
     ).resolves.toBeUndefined();
     expect(provider.verifyRecovery).toHaveBeenCalledWith('hash-1');
-    expect(provider.updatePassword).toHaveBeenCalledWith('acc-1', 'new-pass-1');
+    expect(provider.updatePassword).toHaveBeenCalledWith(
+      'acc-1',
+      'New-Pass-Phrase-1',
+    );
     expect(store.revokeAll).toHaveBeenCalledWith(userId);
     expect(calls).toEqual([
       'verify',
@@ -89,7 +92,7 @@ describe('BffRecoveryLifecycle (BP-IDENTITY-RECOVERY-001)', () => {
       verifyRecovery: jest.fn().mockRejectedValue(new BadRequestException('x')),
     });
     await expect(
-      lifecycle.complete('bad', 'new-pass-1'),
+      lifecycle.complete('bad', 'New-Pass-Phrase-1'),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(provider.updatePassword).not.toHaveBeenCalled();
     expect(store.revokeAll).not.toHaveBeenCalled();
@@ -100,7 +103,7 @@ describe('BffRecoveryLifecycle (BP-IDENTITY-RECOVERY-001)', () => {
       validate: jest.fn().mockRejectedValue(new Error('bad token')),
     });
     await expect(
-      lifecycle.complete('hash-1', 'new-pass-1'),
+      lifecycle.complete('hash-1', 'New-Pass-Phrase-1'),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(provider.updatePassword).not.toHaveBeenCalled();
     expect(store.revokeAll).not.toHaveBeenCalled();
@@ -110,9 +113,9 @@ describe('BffRecoveryLifecycle (BP-IDENTITY-RECOVERY-001)', () => {
     const { lifecycle, store, provider, calls } = fixtures({
       updatePassword: jest.fn().mockRejectedValue(new BadRequestException('x')),
     });
-    await expect(lifecycle.complete('hash-1', 'weak')).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    await expect(
+      lifecycle.complete('hash-1', 'New-Pass-Phrase-1'),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(store.revokeAll).toHaveBeenCalledWith(userId);
     expect(provider.updatePassword).toHaveBeenCalledTimes(1);
     expect(calls).toEqual(['verify', 'validate', 'revokeAll']);
@@ -124,7 +127,7 @@ describe('BffRecoveryLifecycle (BP-IDENTITY-RECOVERY-001)', () => {
       revokeAll: jest.fn().mockRejectedValue(new ServiceUnavailableException()),
     });
     await expect(
-      lifecycle.complete('hash-1', 'new-pass-1'),
+      lifecycle.complete('hash-1', 'New-Pass-Phrase-1'),
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
     expect(provider.updatePassword).not.toHaveBeenCalled();
     expect(provider.signOutGlobal).not.toHaveBeenCalled();
@@ -140,13 +143,13 @@ describe('BffRecoveryLifecycle (BP-IDENTITY-RECOVERY-001)', () => {
         .mockRejectedValue(new ServiceUnavailableException()),
     });
     await expect(
-      lifecycle.complete('hash-1', 'new-pass-1'),
+      lifecycle.complete('hash-1', 'New-Pass-Phrase-1'),
     ).resolves.toBeUndefined();
     expect(store.revokeAll).toHaveBeenCalledWith(userId);
     expect(provider.signOutGlobal).toHaveBeenCalledTimes(2);
     expect(logged).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(logged.mock.calls)).not.toMatch(
-      /acc-1|hash-1|new-pass-1/,
+      /acc-1|hash-1|New-Pass-Phrase-1/,
     );
     logged.mockRestore();
   });
@@ -162,7 +165,7 @@ describe('BffRecoveryLifecycle (BP-IDENTITY-RECOVERY-001)', () => {
         .mockResolvedValueOnce(undefined),
     });
     await expect(
-      lifecycle.complete('hash-1', 'new-pass-1'),
+      lifecycle.complete('hash-1', 'New-Pass-Phrase-1'),
     ).resolves.toBeUndefined();
     expect(provider.signOutGlobal).toHaveBeenCalledTimes(2);
     expect(logged).not.toHaveBeenCalled();

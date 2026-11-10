@@ -242,24 +242,31 @@ describe('FinanceStudentsService', () => {
     });
   });
 
-  it('getStatement sums invoiced/paid/outstanding from the unbounded aggregates', async () => {
+  it('getStatement sums invoiced/paid/outstanding per currency from the owing-status groups', async () => {
     // Rows and totals are both unbounded within the same repeatable-read snapshot.
     prisma.invoices.findMany.mockResolvedValueOnce([
       { total_amount: 10000 },
       { total_amount: 5000 },
     ]);
-    // totalInvoiced AND totalPaid both come from the invoice ledger aggregate.
-    prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: 15000, amount_paid: 4000 },
-    });
+    // Totals come only from the per-currency owing-status groups (FR-033).
+    prisma.invoices.groupBy.mockResolvedValueOnce([
+      { currency: 'KES', _sum: { total_amount: 15000, amount_paid: 4000 } },
+    ]);
     prisma.payments.findMany.mockResolvedValueOnce([
       statementPayment({ amount: 4000, status: 'completed' }),
       statementPayment({ id: 'pay-2', amount: 9999, status: 'pending' }),
     ]);
     const res = await service.getStatement(U, 's-1');
     expect(res.data.summary).toEqual({
-      byCurrency: [],
-      currencies: [],
+      byCurrency: [
+        {
+          currency: 'KES',
+          totalInvoiced: '15000.00',
+          totalPaid: '4000.00',
+          totalOutstanding: '11000.00',
+        },
+      ],
+      currencies: ['KES'],
       totalInvoiced: '15000.00',
       totalPaid: '4000.00',
       totalOutstanding: '11000.00',
@@ -276,7 +283,6 @@ describe('FinanceStudentsService', () => {
     for (const call of [
       prisma.invoices.findMany.mock.calls.at(-1),
       prisma.payments.findMany.mock.calls.at(-1),
-      prisma.invoices.aggregate.mock.calls.at(-1),
       prisma.invoices.groupBy.mock.calls.at(-1),
     ]) {
       expect(call?.[0].where).toEqual(
@@ -296,9 +302,6 @@ describe('FinanceStudentsService', () => {
   it('getStatement reports the distinct currencies behind the summed totals', async () => {
     prisma.invoices.findMany.mockResolvedValueOnce([]);
     prisma.payments.findMany.mockResolvedValueOnce([]);
-    prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: 310000, amount_paid: 0 },
-    });
     prisma.invoices.groupBy.mockResolvedValueOnce([
       { currency: 'USD', _sum: { total_amount: 10000, amount_paid: 0 } },
       { currency: 'KES', _sum: { total_amount: 300000, amount_paid: 1000 } },
@@ -324,6 +327,13 @@ describe('FinanceStudentsService', () => {
         totalOutstanding: '10000.00',
       },
     ]);
+    // FR-033: KES 300,000 + USD 10,000 is never summed into a scalar.
+    expect(res.data.summary).toMatchObject({
+      totalInvoiced: null,
+      totalPaid: null,
+      totalOutstanding: null,
+    });
+    expect(res.meta.currencies).toEqual(['KES', 'USD']);
   });
 
   // A stored NULL is a legacy KES row (the column has DEFAULT 'KES' and
@@ -332,9 +342,6 @@ describe('FinanceStudentsService', () => {
   it('getStatement folds a null currency into legacy KES', async () => {
     prisma.invoices.findMany.mockResolvedValueOnce([]);
     prisma.payments.findMany.mockResolvedValueOnce([]);
-    prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: 500, amount_paid: 0 },
-    });
     prisma.invoices.groupBy.mockResolvedValueOnce([
       { currency: null, _sum: { total_amount: 200, amount_paid: 0 } },
       { currency: 'kes', _sum: { total_amount: 300, amount_paid: 50 } },
@@ -360,14 +367,14 @@ describe('FinanceStudentsService', () => {
       { total_amount: 6000 },
       { total_amount: 3000 },
     ]);
-    prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: 250000, amount_paid: 100000 },
-    });
+    prisma.invoices.groupBy.mockResolvedValueOnce([
+      { currency: 'KES', _sum: { total_amount: 250000, amount_paid: 100000 } },
+    ]);
     prisma.payments.findMany.mockResolvedValueOnce([]);
     const res = await service.getStatement(U, 's-1');
-    // totalInvoiced aggregate excludes voided/draft invoices so a written-off
+    // totalInvoiced excludes voided/draft invoices so a written-off
     // one can't inflate the student's outstanding balance.
-    expect(prisma.invoices.aggregate).toHaveBeenCalledWith(
+    expect(prisma.invoices.groupBy).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           tenant_id: T,
@@ -388,8 +395,15 @@ describe('FinanceStudentsService', () => {
       }),
     );
     expect(res.data.summary).toEqual({
-      byCurrency: [],
-      currencies: [],
+      byCurrency: [
+        {
+          currency: 'KES',
+          totalInvoiced: '250000.00',
+          totalPaid: '100000.00',
+          totalOutstanding: '150000.00',
+        },
+      ],
+      currencies: ['KES'],
       totalInvoiced: '250000.00',
       totalPaid: '100000.00',
       totalOutstanding: '150000.00',
@@ -400,20 +414,18 @@ describe('FinanceStudentsService', () => {
     // A payment of 10000 was refunded via the manual workflow: it decremented
     // invoice.amount_paid to 6000 but left the payment row status 'completed'.
     // The OLD code summed 'completed' payments (10000) and reported 0 owed; the
-    // ledger aggregate (amount_paid 6000) correctly reports 4000 still owed.
+    // ledger groups (amount_paid 6000) correctly report 4000 still owed.
     prisma.invoices.findMany.mockResolvedValueOnce([{ total_amount: 10000 }]);
-    prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: 10000, amount_paid: 6000 },
-    });
+    prisma.invoices.groupBy.mockResolvedValueOnce([
+      { currency: 'KES', _sum: { total_amount: 10000, amount_paid: 6000 } },
+    ]);
     prisma.payments.findMany.mockResolvedValueOnce([
       statementPayment({ amount: 10000, status: 'completed' }), // still 'completed' post-refund
     ]);
     const res = await service.getStatement(U, 's-1');
     // totalPaid must NOT sum the payment rows (that would show 0 owed).
     expect(prisma.payments.aggregate).not.toHaveBeenCalled();
-    expect(res.data.summary).toEqual({
-      byCurrency: [],
-      currencies: [],
+    expect(res.data.summary).toMatchObject({
       totalInvoiced: '10000.00',
       totalPaid: '6000.00',
       totalOutstanding: '4000.00',
@@ -422,9 +434,9 @@ describe('FinanceStudentsService', () => {
 
   it('getStatement treats null aggregates as zero invoiced/paid', async () => {
     prisma.invoices.findMany.mockResolvedValueOnce([{ total_amount: 8000 }]);
-    prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: 8000, amount_paid: null },
-    });
+    prisma.invoices.groupBy.mockResolvedValueOnce([
+      { currency: 'KES', _sum: { total_amount: 8000, amount_paid: null } },
+    ]);
     prisma.payments.findMany.mockResolvedValueOnce([]);
     const res = await service.getStatement(U, 's-1');
     expect(res.data.summary.totalPaid).toBe('0.00');
@@ -433,9 +445,9 @@ describe('FinanceStudentsService', () => {
 
   it('getStatement treats a null invoiced aggregate as zero invoiced', async () => {
     prisma.invoices.findMany.mockResolvedValueOnce([]);
-    prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: null, amount_paid: 0 },
-    });
+    prisma.invoices.groupBy.mockResolvedValueOnce([
+      { currency: 'KES', _sum: { total_amount: null, amount_paid: 0 } },
+    ]);
     prisma.payments.findMany.mockResolvedValueOnce([]);
     const res = await service.getStatement(U, 's-1');
     expect(res.data.summary.totalInvoiced).toBe('0.00');
@@ -443,9 +455,6 @@ describe('FinanceStudentsService', () => {
   });
 
   it('serializes exact decimal strings without IEEE subtraction artifacts', async () => {
-    prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: '0.30', amount_paid: '0.20' },
-    });
     prisma.invoices.groupBy.mockResolvedValueOnce([
       {
         currency: 'USD',
@@ -482,9 +491,6 @@ describe('FinanceStudentsService', () => {
     prisma.payments.findMany.mockResolvedValueOnce([
       statementPayment({ amount: new Prisma.Decimal('0.2') }),
     ]);
-    prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: '10', amount_paid: '0.3' },
-    });
 
     const res = await service.getStatement(U, 's-1');
 
@@ -525,9 +531,9 @@ describe('FinanceStudentsService', () => {
         },
       }),
     ]);
-    prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: 0, amount_paid: 0 },
-    });
+    prisma.invoices.groupBy.mockResolvedValueOnce([
+      { currency: 'KES', _sum: { total_amount: 0, amount_paid: 0 } },
+    ]);
 
     const res = await service.getStatement(U, 's-1');
 
@@ -584,13 +590,20 @@ describe('FinanceStudentsService', () => {
     },
   );
 
-  it('fails closed when the authoritative aggregate is overpaid', async () => {
-    prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: '100.00', amount_paid: '100.01' },
-    });
+  it('fails closed when a currency is overpaid beside a valid currency', async () => {
+    prisma.invoices.groupBy.mockResolvedValueOnce([
+      {
+        currency: 'KES',
+        _sum: { total_amount: '100.00', amount_paid: '90.00' },
+      },
+      {
+        currency: 'USD',
+        _sum: { total_amount: '10.00', amount_paid: '10.01' },
+      },
+    ]);
 
     await expect(service.getStatement(U, 's-1')).rejects.toThrow(
-      'Statement aggregate paid amount exceeds invoiced amount',
+      'Statement USD aggregate paid amount exceeds invoiced amount',
     );
   });
 
@@ -633,9 +646,9 @@ describe('FinanceStudentsService', () => {
     prisma.payments.findMany.mockImplementation((args) =>
       Promise.resolve(pageFrom(paymentRows, args)),
     );
-    prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: 1500, amount_paid: 350 },
-    });
+    prisma.invoices.groupBy.mockResolvedValueOnce([
+      { currency: 'KES', _sum: { total_amount: 1500, amount_paid: 350 } },
+    ]);
 
     const res = await service.getStatement(U, 's-1');
 
@@ -650,8 +663,15 @@ describe('FinanceStudentsService', () => {
       'tagged-payment-b',
     ]);
     expect(res.data.summary).toEqual({
-      byCurrency: [],
-      currencies: [],
+      byCurrency: [
+        {
+          currency: 'KES',
+          totalInvoiced: '1500.00',
+          totalPaid: '350.00',
+          totalOutstanding: '1150.00',
+        },
+      ],
+      currencies: ['KES'],
       totalInvoiced: '1500.00',
       totalPaid: '350.00',
       totalOutstanding: '1150.00',
@@ -663,6 +683,11 @@ describe('FinanceStudentsService', () => {
       invoiceCount: 501,
       paymentCount: 2,
       complete: true,
+      generatedAt: expect.any(String),
+      sourceVersion: expect.stringMatching(/^[0-9a-f]{64}$/),
+      currencies: ['KES'],
+      coverage: { capped: false, estimated: false },
+      authorization: { scope: 'tenant' },
     });
     expect(prisma.invoices.findMany).toHaveBeenCalledTimes(2);
     expect(prisma.payments.findMany).toHaveBeenCalledTimes(1);
@@ -692,6 +717,11 @@ describe('FinanceStudentsService', () => {
       invoiceCount: 0,
       paymentCount: 0,
       complete: true,
+      generatedAt: expect.any(String),
+      sourceVersion: expect.stringMatching(/^[0-9a-f]{64}$/),
+      currencies: [],
+      coverage: { capped: false, estimated: false },
+      authorization: { scope: 'tenant' },
     });
     expect(prisma.invoices.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ take: 500 }),
@@ -707,6 +737,276 @@ describe('FinanceStudentsService', () => {
     expect(await service.getInvoiceStudentProfile(U, 'i')).toBeNull();
     expect(
       (await service.getStatement(U, 's')).data.summary.totalInvoiced,
-    ).toBe('0.00');
+    ).toBeNull();
+  });
+
+  // BP-STATEMENT-VIEW-001 (feature-31 FR-033/FR-034, BP-STATEMENT-VIEW-AC-001,
+  // BP-BLUEPRINT-0249-R01-AC-001, BP-BLUEPRINT-0274-R03-AC-001).
+  describe('statement disclosure and completeness (BP-STATEMENT-VIEW-001)', () => {
+    const invoiceRow = (over = {}) => ({
+      id: 'inv-1',
+      status: 'pending',
+      currency: 'KES',
+      total_amount: 1000,
+      amount_paid: 0,
+      ...over,
+    });
+
+    it('discloses cohort coverage, authorization scope and a content-addressed source version', async () => {
+      prisma.invoices.findMany.mockResolvedValueOnce([
+        invoiceRow(),
+        invoiceRow({ id: 'inv-2', currency: 'USD', total_amount: 50 }),
+      ]);
+      prisma.invoices.groupBy.mockResolvedValueOnce([
+        { currency: 'KES', _sum: { total_amount: 1000, amount_paid: 0 } },
+        { currency: 'USD', _sum: { total_amount: 50, amount_paid: 0 } },
+      ]);
+      prisma.payments.findMany.mockResolvedValueOnce([
+        statementPayment({ amount: 100, currency: 'KES', status: 'completed' }),
+      ]);
+
+      const tenantWide = await service.getStatement(U, 's-1');
+      expect(tenantWide.meta).toMatchObject({
+        invoiceCount: 2,
+        paymentCount: 1,
+        complete: true,
+        currencies: ['KES', 'USD'],
+        coverage: { capped: false, estimated: false },
+        authorization: { scope: 'tenant' },
+      });
+      expect(tenantWide.meta.sourceVersion).toMatch(/^[0-9a-f]{64}$/);
+      expect(new Date(tenantWide.meta.generatedAt).toISOString()).toBe(
+        tenantWide.meta.generatedAt,
+      );
+      // Row currency stays on each row; the disclosure never converts it.
+      expect(tenantWide.data.invoices).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: 'inv-1', currency: 'KES' }),
+          expect.objectContaining({ id: 'inv-2', currency: 'USD' }),
+        ]),
+      );
+
+      prisma.invoices.findMany.mockResolvedValueOnce([invoiceRow()]);
+      prisma.payments.findMany.mockResolvedValueOnce([]);
+      const schoolScoped = await service.getStatement(U, 's-1', {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      });
+      expect(schoolScoped.meta.authorization).toEqual({ scope: 'school' });
+    });
+
+    it('keeps the source version stable for the same cohort and changes it when a row changes', async () => {
+      const rows = [invoiceRow(), invoiceRow({ id: 'inv-2' })];
+      const payment = statementPayment({ amount: 100, status: 'completed' });
+      prisma.invoices.findMany.mockResolvedValue(rows);
+      prisma.payments.findMany.mockResolvedValue([payment]);
+
+      const first = await service.getStatement(U, 's-1');
+      const again = await service.getStatement(U, 's-1');
+      expect(again.meta.sourceVersion).toBe(first.meta.sourceVersion);
+
+      prisma.payments.findMany.mockResolvedValue([
+        statementPayment({ amount: 100, status: 'pending' }),
+      ]);
+      const changed = await service.getStatement(U, 's-1');
+      expect(changed.meta.sourceVersion).not.toBe(first.meta.sourceVersion);
+      prisma.invoices.findMany.mockResolvedValue([]);
+      prisma.payments.findMany.mockResolvedValue([]);
+    });
+
+    it('changes the source version when any displayed field changes, not only the amounts', async () => {
+      const baseInvoice = () =>
+        invoiceRow({
+          invoice_number: 'INV-1',
+          due_date: new Date('2026-01-10T00:00:00.000Z'),
+          terms: { id: 'term-1', name: 'Term 1' },
+        });
+      const basePayment = () =>
+        statementPayment({
+          amount: 100,
+          currency: 'KES',
+          status: 'completed',
+          payment_method: 'mpesa',
+          payment_reference: 'REF-1',
+          payment_date: new Date('2026-01-05T00:00:00.000Z'),
+        });
+      const readVersion = async (
+        invoice: Record<string, unknown>,
+        payment: Record<string, unknown>,
+      ) => {
+        prisma.invoices.findMany.mockResolvedValueOnce([invoice]);
+        prisma.payments.findMany.mockResolvedValueOnce([payment]);
+        return (await service.getStatement(U, 's-1')).meta.sourceVersion;
+      };
+
+      const first = await readVersion(baseInvoice(), basePayment());
+      // Identical input must reproduce the identical digest.
+      expect(await readVersion(baseInvoice(), basePayment())).toBe(first);
+
+      expect(
+        await readVersion(
+          { ...baseInvoice(), due_date: new Date('2026-02-10T00:00:00.000Z') },
+          basePayment(),
+        ),
+      ).not.toBe(first);
+      expect(
+        await readVersion(baseInvoice(), {
+          ...basePayment(),
+          payment_reference: 'REF-2',
+        }),
+      ).not.toBe(first);
+      expect(
+        await readVersion(
+          { ...baseInvoice(), terms: { id: 'term-1', name: 'Term 2' } },
+          basePayment(),
+        ),
+      ).not.toBe(first);
+      expect(
+        await readVersion(baseInvoice(), {
+          ...basePayment(),
+          payment_method: 'bank_transfer',
+        }),
+      ).not.toBe(first);
+      expect(
+        await readVersion(
+          { ...baseInvoice(), invoice_number: 'INV-2' },
+          basePayment(),
+        ),
+      ).not.toBe(first);
+    });
+
+    it('keeps every obligation past the internal page boundary in the rows and the count', async () => {
+      const page = (start: number, size: number) =>
+        Array.from({ length: size }, (_, i) =>
+          invoiceRow({ id: `inv-${String(start + i).padStart(4, '0')}` }),
+        );
+      // STATEMENT_INTERNAL_BATCH_SIZE is 500: a full first page must trigger a
+      // second read, and the last obligation must not be dropped by paging.
+      prisma.invoices.findMany
+        .mockResolvedValueOnce(page(0, 500))
+        .mockResolvedValueOnce(page(500, 1));
+      prisma.payments.findMany.mockResolvedValueOnce([]);
+
+      const res = await service.getStatement(U, 's-1');
+      expect(res.meta.invoiceCount).toBe(501);
+      expect(res.data.invoices).toHaveLength(501);
+      expect(res.data.invoices.at(-1)).toMatchObject({ id: 'inv-0500' });
+      expect(prisma.invoices.findMany).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps rows and per-currency totals identical across internal page sizes 1, 7 and 100 (FR-034)', async () => {
+      const rows = Array.from({ length: 23 }, (_, i) =>
+        invoiceRow({
+          id: `inv-${String(i + 1).padStart(4, '0')}`,
+          currency: i % 3 === 0 ? 'USD' : 'KES',
+          total_amount: 100 + i,
+          amount_paid: i % 2,
+        }),
+      );
+      const pageFrom = (args: {
+        cursor?: { id: string };
+        skip?: number;
+        take: number;
+      }) => {
+        const start = args.cursor
+          ? rows.findIndex((row) => row.id === args.cursor?.id) +
+            (args.skip ?? 0)
+          : 0;
+        return rows.slice(start, start + args.take);
+      };
+      // Totals are read from the owing-status groups, which must agree with
+      // the complete row cohort whatever the internal page size.
+      const groups = ['KES', 'USD'].map((currency) => {
+        const own = rows.filter((row) => row.currency === currency);
+        return {
+          currency,
+          _sum: {
+            total_amount: own.reduce((sum, row) => sum + row.total_amount, 0),
+            amount_paid: own.reduce((sum, row) => sum + row.amount_paid, 0),
+          },
+        };
+      });
+      prisma.invoices.groupBy.mockResolvedValue(groups);
+      prisma.invoices.findMany.mockImplementation((args) =>
+        Promise.resolve(pageFrom(args)),
+      );
+      prisma.payments.findMany.mockResolvedValue([]);
+
+      const results: Awaited<ReturnType<typeof service.getStatement>>[] = [];
+      for (const size of [1, 7, 100]) {
+        results.push(
+          await service.getStatement(U, 's-1', undefined, {
+            internalBatchSize: size,
+          }),
+        );
+      }
+
+      const expectedByCurrency = groups.map(({ currency, _sum }) => {
+        const invoiced = _sum.total_amount;
+        const paid = _sum.amount_paid;
+        return {
+          currency,
+          totalInvoiced: invoiced.toFixed(2),
+          totalPaid: paid.toFixed(2),
+          totalOutstanding: (invoiced - paid).toFixed(2),
+        };
+      });
+      for (const res of results) {
+        expect(res.data.invoices.map((row) => row.id)).toEqual(
+          rows.map((row) => row.id),
+        );
+        expect(res.meta.invoiceCount).toBe(23);
+        expect(res.data.summary.byCurrency).toEqual(expectedByCurrency);
+        expect(res.data.summary).toMatchObject({
+          totalInvoiced: null,
+          totalPaid: null,
+          totalOutstanding: null,
+        });
+        expect(res.meta.sourceVersion).toBe(results[0].meta.sourceVersion);
+      }
+    });
+
+    it('reads only the caller tenant: a second tenant gets no reads against the first tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-2' });
+
+      await service.getStatement(U, 's-1');
+
+      for (const call of [
+        prisma.invoices.findMany.mock.calls.at(-1),
+        prisma.payments.findMany.mock.calls.at(-1),
+        prisma.invoices.groupBy.mock.calls.at(-1),
+      ]) {
+        expect(call?.[0].where).toEqual(
+          expect.objectContaining({
+            tenant_id: 'tenant-2',
+            student_id: 's-1',
+          }),
+        );
+        expect(call?.[0].where.tenant_id).not.toBe(T);
+      }
+    });
+
+    it('applies the sibling-school predicate to every statement read and never to tenant-wide actors', async () => {
+      await service.getStatement(U, 's-1', {
+        tenantWide: false,
+        organizationIds: ['school-b'],
+      });
+      const schoolReads = [
+        prisma.invoices.findMany.mock.calls.at(-1)?.[0].where,
+        prisma.payments.findMany.mock.calls.at(-1)?.[0].where,
+        prisma.invoices.groupBy.mock.calls.at(-1)?.[0].where,
+      ];
+      for (const where of schoolReads) {
+        expect(JSON.stringify(where)).toContain('school-b');
+      }
+
+      await service.getStatement(U, 's-1', {
+        tenantWide: true,
+        organizationIds: [],
+      });
+      expect(
+        JSON.stringify(prisma.invoices.findMany.mock.calls.at(-1)?.[0].where),
+      ).not.toContain('school-b');
+    });
   });
 });

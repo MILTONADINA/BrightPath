@@ -51,6 +51,17 @@ export interface AttendancePagination {
     hasMore: boolean;
 }
 
+export interface AttendanceSendOptions {
+    idempotencyKey?: string;
+}
+
+/** Posts an attendance write, sending the register idempotency key when given. */
+function postAttendance<T>(url: string, body: unknown, idempotencyKey?: string) {
+    return idempotencyKey
+        ? backendApi.post<T>(url, body, { headers: { 'idempotency-key': idempotencyKey } })
+        : backendApi.post<T>(url, body);
+}
+
 export function useAttendance(
     filters?: { classId?: string; date?: string; startDate?: string; endDate?: string; page?: number; limit?: number },
     options?: { enabled?: boolean },
@@ -85,7 +96,7 @@ export function useAttendance(
     });
 
     const createMutation = useMutation({
-        mutationFn: async (data: CreateAttendanceInput) => {
+        mutationFn: async ({ data, idempotencyKey }: { data: CreateAttendanceInput; idempotencyKey?: string }) => {
             if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
             await requirePermission(profile.id, "create", "attendance_records");
@@ -95,7 +106,7 @@ export function useAttendance(
             // with forbidNonWhitelisted, so forwarding `entries` would 400 the whole save.
             // Entries are persisted separately via bulkUpsertAttendance → /attendance/entries/bulk.
             const { entries: _entries, ...recordBody } = data;
-            const response = await backendApi.post<AttendanceRecord>('/attendance/records', recordBody);
+            const response = await postAttendance<AttendanceRecord>('/attendance/records', recordBody, idempotencyKey);
 
             await logAuditEvent({
                 userId: profile.id,
@@ -118,12 +129,12 @@ export function useAttendance(
     });
 
     const bulkUpsertMutation = useMutation({
-        mutationFn: async (data: AttendanceEntryInput[]) => {
+        mutationFn: async ({ data, idempotencyKey }: { data: AttendanceEntryInput[]; idempotencyKey?: string }) => {
             if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
             await requirePermission(profile.id, "create", "attendance_entries");
 
-            const response = await backendApi.post<AttendanceEntry[]>('/attendance/entries/bulk', data);
+            const response = await postAttendance<AttendanceEntry[]>('/attendance/entries/bulk', data, idempotencyKey);
 
             await logAuditEvent({
                 userId: profile.id,
@@ -135,12 +146,12 @@ export function useAttendance(
 
             return response.data;
         },
-        onSuccess: (_result, variables) => {
+        onSuccess: (_result, { data }) => {
             void queryClient.invalidateQueries({ queryKey: ['attendance'] });
             // SG-8 product funnel: attendance was marked (bulk entry path).
             trackEvent('attendance_marked', {
-                class_id: variables[0]?.attendance_record_id ?? null,
-                student_count: variables.length,
+                class_id: data[0]?.attendance_record_id ?? null,
+                student_count: data.length,
                 status: 'bulk',
             });
         },
@@ -203,17 +214,23 @@ export function useAttendance(
         },
     });
 
+    // Public signatures stay flat; the optional idempotency key rides alongside.
+    const createAttendance = (data: CreateAttendanceInput, options?: AttendanceSendOptions) =>
+        createMutation.mutateAsync({ data, idempotencyKey: options?.idempotencyKey });
+    const bulkUpsertEntries = (data: AttendanceEntryInput[], options?: AttendanceSendOptions) =>
+        bulkUpsertMutation.mutateAsync({ data, idempotencyKey: options?.idempotencyKey });
+
     return {
         attendanceRecords: query.data?.records ?? [],
         pagination: query.data?.pagination ?? { total: 0, page: filters?.page ?? 1, limit: filters?.limit ?? 25, hasMore: false },
         isLoading: query.isLoading,
         error: query.error,
         refetch: query.refetch,
-        markAttendance: createMutation.mutateAsync,
-        createAttendanceSession: createMutation.mutateAsync,
+        markAttendance: createAttendance,
+        createAttendanceSession: createAttendance,
         updateAttendance: updateMutation.mutate,
         deleteAttendance: deleteMutation.mutateAsync,
-        bulkUpsertAttendance: bulkUpsertMutation.mutateAsync,
+        bulkUpsertAttendance: bulkUpsertEntries,
         isMarking: createMutation.isPending,
         isUpdating: updateMutation.isPending,
         isDeleting: deleteMutation.isPending,

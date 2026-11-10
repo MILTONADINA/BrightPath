@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { getStudentStatementSnapshot } from './finance-student-statement.helper';
+import {
+  getStudentStatementSnapshot,
+  type StatementSnapshotOptions,
+} from './finance-student-statement.helper';
 import { listStatementStudentsScoped } from './finance-statement-students-scope.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
@@ -159,17 +162,19 @@ export class FinanceStudentsService {
     );
   }
 
-  /** Per-student statement: invoices + payments + collected/outstanding summary. */
+  /** Per-student statement: invoices + payments + per-currency summary. */
   async getStatement(
     userId: string,
     studentId: string,
     actorScope?: ActorOrganizationScope,
+    options?: StatementSnapshotOptions,
   ) {
     return getStudentStatementSnapshot(
       this.prisma,
       await this.tenant(userId),
       studentId,
       actorScope,
+      options,
     );
   }
 }

@@ -85118,6 +85118,198 @@
         ]
       }
     },
+    "/api/v1/university/exams/timetable/{id}/seat-plans": {
+      "post": {
+        "operationId": "UniversityExamSeatPlansController_proposePlan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeExamSeatPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Plan proposed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Capacity, pool or state conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Propose a deterministic seat and invigilator plan (not yet authoritative)",
+        "tags": [
+          "University"
+        ]
+      },
+      "get": {
+        "operationId": "UniversityExamSeatPlansController_listPlans",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plans returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List seat plan versions for a slot (max 100)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/timetable/{id}/seat-plans/{planId}": {
+      "get": {
+        "operationId": "UniversityExamSeatPlansController_getPlan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "planId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plan returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read one seat plan with its items (max 100)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/timetable/{id}/seat-plans/{planId}/publish": {
+      "post": {
+        "operationId": "UniversityExamSeatPlansController_publishPlan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "planId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishExamSeatPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plan published"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Inputs changed or conflicting seats"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a proposed plan atomically; supersedes the prior published plan",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/exams/invigilators/policy": {
       "post": {
         "operationId": "UniversityExamInvigilatorLifecycleController_setPolicy",
@@ -124888,6 +125080,40 @@
         "required": [
           "registration_id",
           "seat_number",
+          "intent_id"
+        ]
+      },
+      "ProposeExamSeatPlanDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          },
+          "invigilators_required": {
+            "type": "number",
+            "description": "Invigilators the proposal names from the slot pool (proposal only; confers no authority)",
+            "example": 2,
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "intent_id",
+          "invigilators_required"
+        ]
+      },
+      "PublishExamSeatPlanDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
           "intent_id"
         ]
       },

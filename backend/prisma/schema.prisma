@@ -8092,6 +8092,40 @@ model university_exam_seat_reservations {
   @@schema("public")
 }
 
+model university_exam_seat_plans {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  timetable_id          String    @db.Uuid
+  plan_version          Int
+  status                String    @default("proposed")
+  input_digest          String
+  capacity              Int
+  invigilators_required Int
+  intent_id             String    @db.Uuid
+  proposed_by           String
+  publish_intent_id     String?   @db.Uuid
+  published_by          String?
+  published_at          DateTime? @db.Timestamptz(6)
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, timetable_id, plan_version])
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}
+
+model university_exam_seat_plan_items {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  plan_id         String   @db.Uuid
+  kind            String
+  registration_id String?  @db.Uuid
+  seat_number     Int?
+  staff_id        String?  @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  @@schema("public")
+}
+
 model university_exam_invigilators {
   id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                  String   @db.Uuid

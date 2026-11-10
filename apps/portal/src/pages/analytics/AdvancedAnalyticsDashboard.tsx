@@ -15,16 +15,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useStudentsAtRisk, useStudentEngagement, useClassComparison } from "@/hooks/useAdvancedAnalytics";
+import { cueReasonLabel } from "@/lib/api/analytics";
+import { useReviewCues, useStudentEngagement, useClassComparison } from "@/hooks/useAdvancedAnalytics";
 
 import Box from "@mui/material/Box";
 
-interface StudentAtRisk { id: string; name: string; className: string; riskScore: number; reasons: string[]; }
 interface Engagement { id: string; name: string; engagementScore: number; attendanceRate: number; }
 interface ClassPerf { id: string; name: string; averageScore: number; studentCount: number; }
 
 export default function AdvancedAnalyticsDashboard() {
-  const { data: atRisk, isLoading: riskLoading, error: riskError, refetch: refetchRisk } = useStudentsAtRisk();
+  const { data: cueRows, isLoading: riskLoading, error: riskError, refetch: refetchRisk } = useReviewCues();
   const { data: engagement, isLoading: engagementLoading, error: engagementError, refetch: refetchEngagement } = useStudentEngagement();
   const { data: classComparison, isLoading: classLoading, error: classError, refetch: refetchClasses } = useClassComparison();
 
@@ -47,7 +47,7 @@ export default function AdvancedAnalyticsDashboard() {
       />
     );
   }
-  const typedAtRisk = (atRisk || []) as StudentAtRisk[];
+  const reviewCues = cueRows ?? [];
   const typedEngagement = (engagement || []) as Engagement[];
   const typedClasses = (classComparison || []) as ClassPerf[];
 
@@ -61,10 +61,10 @@ export default function AdvancedAnalyticsDashboard() {
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>At-Risk Students</CardTitle>
-            <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Review Cues</CardTitle>
+            <WarningIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{typedAtRisk.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{reviewCues.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -90,27 +90,27 @@ export default function AdvancedAnalyticsDashboard() {
       </Box>
 
       <Tabs defaultValue="risk" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <TabsList><TabsTrigger value="risk">At-Risk</TabsTrigger><TabsTrigger value="engagement">Engagement</TabsTrigger><TabsTrigger value="classes">Classes</TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="risk">Review Cues</TabsTrigger><TabsTrigger value="engagement">Engagement</TabsTrigger><TabsTrigger value="classes">Classes</TabsTrigger></TabsList>
 
         <TabsContent value="risk">
           <Card>
-            <CardHeader><CardTitle>Students At Risk</CardTitle><CardDescription>{typedAtRisk.length} students need attention</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Review Cues</CardTitle><CardDescription>{reviewCues.length} suggested for teacher review; they are not findings</CardDescription></CardHeader>
             <CardContent>
-              {typedAtRisk.length > 0 ? (
+              {reviewCues.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Class</TableHead><TableHead>Risk Score</TableHead><TableHead>Reasons</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Class</TableHead><TableHead>Status</TableHead><TableHead>Why suggested</TableHead></TableRow></TableHeader>
                   <TableBody>
-                    {typedAtRisk.slice(0, 15).map((s) => (
-                      <TableRow key={s.id}>
+                    {reviewCues.slice(0, 15).map((s) => (
+                      <TableRow key={s.studentId}>
                         <TableCell sx={{ fontWeight: 500 }}>{s.name}</TableCell>
-                        <TableCell>{s.className}</TableCell>
-                        <TableCell><Badge className={s.riskScore > 70 ? "bg-red-100 text-red-800" : "bg-yellow-100 text-yellow-800"}>{s.riskScore}%</Badge></TableCell>
-                        <TableCell>{s.reasons?.join(", ") || "-"}</TableCell>
+                        <TableCell>{s.class}</TableCell>
+                        <TableCell><Badge variant="outline">Suggested - needs review</Badge></TableCell>
+                        <TableCell>{s.cue.reasonCodes.map(cueReasonLabel).join(", ")}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'green.600' }}>✓ No students at risk</Box>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'green.600' }}>No review cues right now</Box>)}
             </CardContent>
           </Card>
         </TabsContent>

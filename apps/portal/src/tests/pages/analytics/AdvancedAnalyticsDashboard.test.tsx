@@ -1,3 +1,4 @@
+import type { ReviewCueRow } from '@/lib/api/analytics';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -18,12 +19,12 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const refetchRisk = vi.fn();
 const refetchEngagement = vi.fn();
 const refetchClasses = vi.fn();
-const mockUseStudentsAtRisk = vi.fn(() => ({ data: [], isLoading: false, error: null, refetch: refetchRisk }));
+const mockUseReviewCues = vi.fn((): { data: ReviewCueRow[]; isLoading: boolean; error: Error | null; refetch: () => void } => ({ data: [], isLoading: false, error: null, refetch: refetchRisk }));
 const mockUseStudentEngagement = vi.fn(() => ({ data: [], isLoading: false, error: null, refetch: refetchEngagement }));
 const mockUseClassComparison = vi.fn(() => ({ data: [], isLoading: false, error: null, refetch: refetchClasses }));
 
 vi.mock('@/hooks/useAdvancedAnalytics', () => ({
-  useStudentsAtRisk: () => mockUseStudentsAtRisk(),
+  useReviewCues: () => mockUseReviewCues(),
   useStudentEngagement: () => mockUseStudentEngagement(),
   useClassComparison: () => mockUseClassComparison(),
 }));
@@ -93,7 +94,7 @@ function Wrapper({ children }: { children: React.ReactNode }) {
 describe('AdvancedAnalyticsDashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUseStudentsAtRisk.mockReturnValue({ data: [], isLoading: false, error: null, refetch: refetchRisk });
+    mockUseReviewCues.mockReturnValue({ data: [], isLoading: false, error: null, refetch: refetchRisk });
     mockUseStudentEngagement.mockReturnValue({ data: [], isLoading: false, error: null, refetch: refetchEngagement });
     mockUseClassComparison.mockReturnValue({ data: [], isLoading: false, error: null, refetch: refetchClasses });
   });
@@ -105,7 +106,7 @@ describe('AdvancedAnalyticsDashboard', () => {
 
   it('renders stat cards', () => {
     render(<AdvancedAnalyticsDashboard />, { wrapper: Wrapper });
-    expect(screen.getByText('At-Risk Students')).toBeTruthy();
+    expect(screen.getAllByText('Review Cues')[0]).toBeTruthy();
     expect(screen.getByText('Avg Engagement')).toBeTruthy();
     expect(screen.getByText('Class Avg Score')).toBeTruthy();
     expect(screen.getByText('Classes Tracked')).toBeTruthy();
@@ -113,14 +114,45 @@ describe('AdvancedAnalyticsDashboard', () => {
 
   it('renders tab triggers', () => {
     render(<AdvancedAnalyticsDashboard />, { wrapper: Wrapper });
-    expect(screen.getByText('At-Risk')).toBeTruthy();
+    expect(screen.getAllByText('Review Cues').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('Engagement')).toBeTruthy();
     expect(screen.getByText('Classes')).toBeTruthy();
   });
 
-  it('shows no students at risk message when empty', () => {
+  it('shows no review cues message when empty', () => {
     render(<AdvancedAnalyticsDashboard />, { wrapper: Wrapper });
-    expect(screen.getByText('✓ No students at risk')).toBeTruthy();
+    expect(screen.getByText('No review cues right now')).toBeTruthy();
+  });
+
+  it('FR-007 renders a suggested cue with reasons and no risk score or at-risk label', () => {
+    mockUseReviewCues.mockReturnValue({
+      data: [
+        {
+          studentId: 's1',
+          name: 'Amina Hassan',
+          admissionNumber: 'ADM-001',
+          class: 'Form 3 East',
+          cue: {
+            reasonCodes: ['LOW_ATTENDANCE_SIGNAL', 'LOW_ACADEMIC_SIGNAL'],
+            sources: ['attendance', 'grades'],
+            missingSources: [],
+            limits: 'A prompt for human review, not a finding.',
+            state: 'SUGGESTED',
+          },
+        },
+      ],
+      isLoading: false,
+      error: null,
+      refetch: refetchRisk,
+    });
+    const { container } = render(<AdvancedAnalyticsDashboard />, { wrapper: Wrapper });
+    expect(screen.getByText('Amina Hassan')).toBeTruthy();
+    expect(screen.getByText('Suggested - needs review')).toBeTruthy();
+    expect(
+      screen.getByText('Recorded attendance is below the usual range, Recorded grades are below the usual range'),
+    ).toBeTruthy();
+    expect(container.textContent).not.toMatch(/at.risk/i);
+    expect(container.textContent).not.toMatch(/risk score/i);
   });
 
   it('shows error state when error exists', () => {
@@ -135,11 +167,11 @@ describe('AdvancedAnalyticsDashboard', () => {
   });
 
   it.each(['risk', 'classes'] as const)('keeps a failed %s read distinct and retries every dashboard slice', (failedRead) => {
-    if (failedRead === 'risk') mockUseStudentsAtRisk.mockReturnValue({ data: [], isLoading: false, error: new Error('risk unavailable'), refetch: refetchRisk });
+    if (failedRead === 'risk') mockUseReviewCues.mockReturnValue({ data: [], isLoading: false, error: new Error('risk unavailable'), refetch: refetchRisk });
     else mockUseClassComparison.mockReturnValue({ data: [], isLoading: false, error: new Error('classes unavailable'), refetch: refetchClasses });
     render(<AdvancedAnalyticsDashboard />, { wrapper: Wrapper });
     expect(screen.getByTestId('error-state')).toBeTruthy();
-    expect(screen.queryByText('At-Risk Students')).toBeNull();
+    expect(screen.queryByText('Review Cues')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(refetchRisk).toHaveBeenCalledOnce();
     expect(refetchEngagement).toHaveBeenCalledOnce();

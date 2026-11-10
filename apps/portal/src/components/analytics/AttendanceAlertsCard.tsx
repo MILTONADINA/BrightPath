@@ -12,34 +12,29 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { CreateCommunicationDialog } from "@/components/communication/CommunicationDialog";
-import { fetchStudentsAtRisk, type StudentAtRisk } from "@/lib/api/analytics";
+import { cueReasonLabel, fetchReviewCues, type ReviewCueRow } from "@/lib/api/analytics";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
-// Display row derived from the real, tenant-scoped at-risk query.
+// Display row derived from the real, tenant-scoped review-cue query. A cue is a
+// SUGGESTED prompt for a person to look at; it carries no score or severity.
 interface AttendanceAlert {
   id: string;
   studentId: string;
   student: string;
   class: string;
   issue: string;
-  severity: "high" | "medium" | "low";
-  attendanceRate: number;
+  limits: string;
 }
 
-function toAlert(s: StudentAtRisk): AttendanceAlert {
-  const issue =
-    s.reasons && s.reasons.length > 0
-      ? s.reasons.join("; ")
-      : `Attendance ${s.attendanceRate}% / grade avg ${s.averageGrade}%`;
+function toAlert(row: ReviewCueRow): AttendanceAlert {
   return {
-    id: s.id,
-    studentId: s.id,
-    student: s.name,
-    class: s.class,
-    issue,
-    severity: s.riskLevel,
-    attendanceRate: s.attendanceRate,
+    id: row.studentId,
+    studentId: row.studentId,
+    student: row.name,
+    class: row.class,
+    issue: row.cue.reasonCodes.map(cueReasonLabel).join("; "),
+    limits: row.cue.limits,
   };
 }
 
@@ -49,8 +44,8 @@ export function AttendanceAlertsCard() {
   const [showCommunicationDialog, setShowCommunicationDialog] = useState(false);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["analytics", "students-at-risk"],
-    queryFn: fetchStudentsAtRisk,
+    queryKey: ["analytics", "review-cues"],
+    queryFn: fetchReviewCues,
     staleTime: 60_000,
   });
 
@@ -70,15 +65,6 @@ export function AttendanceAlertsCard() {
     toast.info(`Opening communication to ${route.route}`, { description: route.description });
   };
 
-  const getSeverityColor = (severity: string) => {
-    switch (severity) {
-      case "high": return "destructive";
-      case "medium": return "secondary";
-      case "low": return "outline";
-      default: return "default";
-    }
-  };
-
   return (
     <>
       <Card>
@@ -86,9 +72,9 @@ export function AttendanceAlertsCard() {
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { md: 1 }, fontSize: { md: '1.125rem' } }}>
               <WarningIcon sx={{ height: { md: 20 }, width: { md: 20 } }} />
-              Attendance Alerts
+              Attendance Review Cues
             </CardTitle>
-            <Badge variant="destructive" sx={{ fontSize: { sm: '0.875rem' } }}>{alerts.length}</Badge>
+            <Badge variant="secondary" sx={{ fontSize: { sm: '0.875rem' } }}>{alerts.length}</Badge>
           </Box>
         </CardHeader>
         <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, p: { md: 2 } }}>
@@ -109,18 +95,18 @@ export function AttendanceAlertsCard() {
             alerts.map((alert) => {
               const route = getNotificationRoute(alert);
               return (
-                <Alert key={alert.id} variant={alert.severity === "high" ? "destructive" : "default"} sx={{ p: { sm: 2 } }}>
+                <Alert key={alert.id} variant="default" sx={{ p: { sm: 2 } }}>
                   <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: 'flex-start', justifyContent: 'space-between', gap: { xs: 2.5, sm: 2 } }}>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 0.75, md: 0.5 }, flex: 1 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, flexWrap: 'wrap' }}>
                         <Box component="p" sx={{ fontWeight: 600, fontSize: { xs: '1.125rem', sm: '1rem' } }}>{alert.student}</Box>
-                        <Badge variant={getSeverityColor(alert.severity)} sx={{ fontSize: { sm: '0.75rem' } }}>
-                          {alert.severity}
+                        <Badge variant="outline" sx={{ fontSize: { sm: '0.75rem' } }}>
+                          Suggested - needs review
                         </Badge>
                       </Box>
                       <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary' }}>{alert.class}</Box>
                       <AlertDescription sx={{ fontSize: { sm: '0.875rem' } }}>{alert.issue}</AlertDescription>
-                      <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary' }}>Attendance {alert.attendanceRate}%</Box>
+                      <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary' }}>{alert.limits}</Box>
                     </Box>
                     <TooltipProvider>
                       <Tooltip>
@@ -175,8 +161,8 @@ function AttendanceNotificationDialog({ open, onOpenChange, alert }: AttendanceN
 
   const getPrefilledMessage = () => {
     if (!alert) return { subject: "", body: "", recipientType: "staff" as const };
-    const subject = `Attendance Alert: ${alert.student}`;
-    let body = `Dear Recipient,\n\nThis is to notify you about an attendance concern for ${alert.student} from ${alert.class}.\n\nIssue: ${alert.issue}\nSeverity: ${alert.severity.toUpperCase()}\n\n`;
+    const subject = `Attendance review: ${alert.student}`;
+    let body = `Dear Recipient,\n\nThis is to share a suggestion to review attendance for ${alert.student} from ${alert.class}.\n\nReason suggested: ${alert.issue}\nThis is a prompt for a person to check, not a finding.\n\n`;
     let recipientType: "students" | "parents" | "staff" = "staff";
     if (hasRole('teacher')) {
       body += `As the subject teacher, I'm bringing this to your attention for appropriate follow-up with the parents/guardians.\n\n`;

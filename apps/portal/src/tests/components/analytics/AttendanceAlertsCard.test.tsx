@@ -13,8 +13,11 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const fetchStudentsAtRisk = vi.fn();
-vi.mock('@/lib/api/analytics', () => ({ fetchStudentsAtRisk: () => fetchStudentsAtRisk() }));
+const fetchReviewCues = vi.fn();
+vi.mock('@/lib/api/analytics', () => ({
+  fetchReviewCues: () => fetchReviewCues(),
+  cueReasonLabel: (code: string) => ({ LOW_ATTENDANCE_SIGNAL: 'Recorded attendance is below the usual range', LOW_ACADEMIC_SIGNAL: 'Recorded grades are below the usual range' }[code] ?? code),
+}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -58,45 +61,52 @@ const wrap = (ui: React.ReactElement) => {
 
 describe('AttendanceAlertsCard', () => {
   beforeEach(() => {
-    fetchStudentsAtRisk.mockReset();
+    fetchReviewCues.mockReset();
   });
 
   it('renders without crashing', () => {
-    fetchStudentsAtRisk.mockResolvedValue([]);
+    fetchReviewCues.mockResolvedValue([]);
     const { container } = wrap(<AttendanceAlertsCard />);
     expect(container).toBeTruthy();
   });
 
-  it('renders the queried at-risk students with real ids and reasons', async () => {
-    fetchStudentsAtRisk.mockResolvedValue([
+  it('renders the queried review cues with real ids, reasons and limits, and no severity or score', async () => {
+    fetchReviewCues.mockResolvedValue([
       {
-        id: 'real-student-uuid',
+        studentId: 'real-student-uuid',
         name: 'Amina Hassan',
         admissionNumber: 'ADM-001',
         class: 'Form 3 East',
-        riskScore: 80,
-        riskLevel: 'high',
-        reasons: ['Poor attendance', 'Low academic performance'],
-        averageGrade: 42,
-        attendanceRate: 60,
+        cue: {
+          reasonCodes: ['LOW_ATTENDANCE_SIGNAL', 'LOW_ACADEMIC_SIGNAL'],
+          sources: ['attendance', 'grades'],
+          missingSources: [],
+          limits: 'A prompt for human review, not a finding.',
+          state: 'SUGGESTED',
+        },
       },
     ]);
-    wrap(<AttendanceAlertsCard />);
+    const { container } = wrap(<AttendanceAlertsCard />);
     await waitFor(() => expect(screen.getByText('Amina Hassan')).toBeTruthy());
-    expect(screen.getByText('Poor attendance; Low academic performance')).toBeTruthy();
+    expect(
+      screen.getByText('Recorded attendance is below the usual range; Recorded grades are below the usual range'),
+    ).toBeTruthy();
+    expect(screen.getByText('Suggested - needs review')).toBeTruthy();
+    expect(screen.getByText('A prompt for human review, not a finding.')).toBeTruthy();
+    expect(container.textContent).not.toMatch(/high|medium|severity|at.risk|%/i);
     // No fabricated seed students should ever appear.
     expect(screen.queryByText('John Kamau')).toBeNull();
     expect(screen.queryByText('Mary Wanjiku')).toBeNull();
   });
 
   it('renders an empty state when there are no alerts', async () => {
-    fetchStudentsAtRisk.mockResolvedValue([]);
+    fetchReviewCues.mockResolvedValue([]);
     wrap(<AttendanceAlertsCard />);
     await waitFor(() => expect(screen.getByText('No attendance alerts right now.')).toBeTruthy());
   });
 
   it('renders an error state when the query fails', async () => {
-    fetchStudentsAtRisk.mockRejectedValue(new Error('boom'));
+    fetchReviewCues.mockRejectedValue(new Error('boom'));
     wrap(<AttendanceAlertsCard />);
     await waitFor(() => expect(screen.getByText('Unable to load attendance alerts. Please try again.')).toBeTruthy());
   });

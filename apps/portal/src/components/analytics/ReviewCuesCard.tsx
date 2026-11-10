@@ -7,54 +7,48 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import WarningIcon from "@mui/icons-material/Warning";
+import FlagIcon from "@mui/icons-material/Flag";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { useStudentsAtRisk } from "@/hooks/useAdvancedAnalytics";
+import { useReviewCues } from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import type { StudentAtRisk } from "@/types/analytics";
+import { cueReasonLabel } from "@/lib/api/analytics";
 import { useNavigate } from "react-router-dom";
 import { ErrorState } from "@/components/shared/ErrorState";
 
-export function StudentAtRiskCard() {
+/**
+ * Review cues (feature 63, FR-007): SUGGESTED prompts for a person to look at.
+ * A cue is not a finding, a score or a prediction about the learner.
+ */
+export function ReviewCuesCard() {
   const navigate = useNavigate();
-  const { data, isLoading, error, refetch } = useStudentsAtRisk();
-  const atRiskStudents = (data ?? []) as StudentAtRisk[];
+  const { data, isLoading, error, refetch } = useReviewCues();
+  const cues = data ?? [];
 
   if (isLoading) return <LoadingSpinner />;
   if (error) {
     return (
       <ErrorState
         error={error}
-        title="At-risk students unavailable"
+        title="Review cues unavailable"
         retry={() => void refetch()}
       />
     );
   }
-  if (atRiskStudents.length === 0) {
+  if (cues.length === 0) {
     return (
       <Card>
         <CardHeader>
           <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <WarningIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
-            Students at Risk
+            <FlagIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
+            Review Cues
           </CardTitle>
-          <CardDescription>No students currently at risk</CardDescription>
+          <CardDescription>No review cues right now</CardDescription>
         </CardHeader>
       </Card>
     );
   }
 
-  const topAtRisk = atRiskStudents.slice(0, 5);
-
-  const getRiskColor = (level: string) => {
-    switch (level) {
-      case "high": return "destructive";
-      case "medium": return "secondary";
-      case "low": return "outline";
-      default: return "default";
-    }
-  };
+  const topCues = cues.slice(0, 5);
 
   return (
     <Card>
@@ -62,62 +56,55 @@ export function StudentAtRiskCard() {
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { xs: 2, sm: 1.5 } }}>
           <Box sx={{ minWidth: 0, flex: 1 }}>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontSize: { md: '1.125rem' } }}>
-              <WarningIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'error.main', flexShrink: 0 }} />
-              <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Students At Risk</Box>
+              <FlagIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'text.secondary', flexShrink: 0 }} />
+              <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Review Cues</Box>
             </CardTitle>
             <CardDescription sx={{ fontSize: { sm: '0.875rem' } }}>
-              Students requiring immediate intervention
+              Suggestions for a teacher to review. They are not findings.
             </CardDescription>
           </Box>
           <Badge
-            variant="destructive"
+            variant="secondary"
             sx={{ fontSize: { md: '1.125rem' }, px: { sm: 1.5 }, py: { sm: 0.75 }, flexShrink: 0 }}
           >
-            {atRiskStudents.length}
+            {cues.length}
           </Badge>
         </Box>
       </CardHeader>
       <CardContent sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 } }}>
-        {topAtRisk.map((student) => (
+        {topCues.map((row) => (
           <Box
-            key={student.id}
+            key={row.studentId}
             sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: { xs: 3, sm: 2.5, md: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 1.5 } }}
           >
             <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: { xs: 2, sm: 1.5 } }}>
               <Box sx={{ minWidth: 0, flex: 1 }}>
                 <Box component="h4" sx={{ fontWeight: 600, fontSize: { xs: '1.25rem', sm: '1.125rem', md: '1rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {student.name}
+                  {row.name}
                 </Box>
                 <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary' }}>
-                  {student.admissionNumber} - {student.class}
+                  {row.admissionNumber} - {row.class}
                 </Box>
               </Box>
-              <Badge variant={getRiskColor(student.riskLevel)} sx={{ fontSize: { sm: '0.75rem' }, flexShrink: 0 }}>
-                {student.riskLevel} risk
+              <Badge variant="outline" sx={{ fontSize: { sm: '0.75rem' }, flexShrink: 0 }}>
+                Suggested - needs review
               </Badge>
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: { xs: '1rem', sm: '0.875rem' } }}>
-                <Box component="span">Risk Score</Box>
-                <Box component="span" sx={{ fontWeight: 700, color: 'error.main', fontSize: { xs: '1.125rem', sm: '1rem' } }}>
-                  {student.riskScore}%
-                </Box>
-              </Box>
-              <Progress value={student.riskScore} sx={{ height: { md: 8 } }} />
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, fontWeight: 500 }}>Risk Factors:</Box>
+              <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, fontWeight: 500 }}>Why this was suggested:</Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                {student.reasons.map((reason, index) => (
+                {row.cue.reasonCodes.map((code) => (
                   <Box
-                    key={`${student.id}-reason-${index}-${reason.slice(0, 20)}`}
+                    key={`${row.studentId}-${code}`}
                     sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary' }}
                   >
-                    - {reason}
+                    - {cueReasonLabel(code)}
                   </Box>
                 ))}
+              </Box>
+              <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary' }}>
+                Based on: {row.cue.sources.join(", ")}. {row.cue.limits}
               </Box>
             </Box>
 
@@ -125,7 +112,7 @@ export function StudentAtRiskCard() {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => { void navigate(`/students/${student.id}/details`); /* void: router navigation does not reject unhandled */ }}
+                onClick={() => { void navigate(`/students/${row.studentId}/details`); /* void: router navigation does not reject unhandled */ }}
                 sx={{ minHeight: { sm: '40px' }, fontSize: { sm: '0.875rem' } }}
               >
                 View Details
@@ -134,14 +121,16 @@ export function StudentAtRiskCard() {
           </Box>
         ))}
 
-        <Button
-          variant="outline"
-          onClick={() => { void navigate("/analytics/predictive"); /* void: router navigation does not reject unhandled */ }}
-          sx={{ width: '100%', minHeight: { sm: '44px' }, fontSize: { sm: '0.875rem' } }}
-        >
-          View All At-Risk Students
-        </Button>
+        {cues.length > topCues.length && (
+          <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
+            Showing {topCues.length} of {cueTotal(cues)} cues.
+          </Box>
+        )}
       </CardContent>
     </Card>
   );
+}
+
+function cueTotal(cues: { totalCues?: number }[]): number {
+  return cues[0]?.totalCues ?? cues.length;
 }

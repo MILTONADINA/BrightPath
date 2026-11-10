@@ -33,8 +33,8 @@ vi.mock('@/components/ui/alert', () => ({
   AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/analytics/StudentAtRiskCard', () => ({
-  StudentAtRiskCard: (props: any) => <div data-testid="StudentAtRiskCard">{props.children || 'StudentAtRiskCard'}</div>
+vi.mock('@/components/analytics/ReviewCuesCard', () => ({
+  ReviewCuesCard: (props: any) => <div data-testid="ReviewCuesCard">{props.children || 'ReviewCuesCard'}</div>
 }));
 
 vi.mock('@/components/analytics/StudentEngagementCard', () => ({

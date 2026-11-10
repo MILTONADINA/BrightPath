@@ -17,7 +17,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useAdvancedAnalytics', () => ({
-  useStudentsAtRisk: () => ({ data: riskState.data, isLoading: riskState.isLoading, error: riskState.error, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useReviewCues: () => ({ data: riskState.data, isLoading: riskState.isLoading, error: riskState.error, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -36,45 +36,56 @@ vi.mock('@/components/shared/LoadingSpinner', () => ({
   LoadingSpinner: ({ children, ...props }: any) => <div data-testid="loadingspinner" {...props}>{children}</div>
 }));
 
-import { StudentAtRiskCard } from '@/components/analytics/StudentAtRiskCard';
+import { ReviewCuesCard } from '@/components/analytics/ReviewCuesCard';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-describe('StudentAtRiskCard', () => {
-  it('renders StudentAtRiskCard without crashing', () => {
-    const { container } = wrap(<StudentAtRiskCard />);
+describe('ReviewCuesCard', () => {
+  it('renders ReviewCuesCard without crashing', () => {
+    const { container } = wrap(<ReviewCuesCard />);
     expect(container).toBeTruthy();
   });
 
-  it('opens one student and the complete risk dashboard', () => {
+  it('shows a suggested cue with reasons, sources and limits, and no score or risk label', () => {
     navigate.mockClear();
     riskState.isLoading = false;
+    riskState.error = null;
     riskState.data = Array.from({ length: 6 }, (_, index) => ({
-      id: `student-${index}`,
+      studentId: `student-${index}`,
       name: `Student ${index}`,
       admissionNumber: `A${index}`,
       class: 'Class 1',
-      riskLevel: 'high',
-      riskScore: 90,
-      reasons: ['Attendance'],
+      cue: {
+        reasonCodes: ['LOW_ATTENDANCE_SIGNAL'],
+        sources: ['attendance'],
+        missingSources: [],
+        limits: 'A prompt for human review, not a finding.',
+        state: 'SUGGESTED',
+      },
+      totalCues: 6,
     }));
-    wrap(<StudentAtRiskCard />);
+    wrap(<ReviewCuesCard />);
+
+    expect(screen.getAllByText('Suggested - needs review')).toHaveLength(5);
+    expect(screen.getAllByText(/Recorded attendance is below the usual range/)).toHaveLength(5);
+    expect(screen.getAllByText(/A prompt for human review, not a finding\./).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/risk/i)).toBeNull();
+    expect(screen.queryByText(/%/)).toBeNull();
+    expect(screen.getByText('Showing 5 of 6 cues.')).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByText('View Details')[0]);
     expect(navigate).toHaveBeenCalledWith('/students/student-0/details');
-    fireEvent.click(screen.getByText('View All At-Risk Students'));
-    expect(navigate).toHaveBeenCalledWith('/analytics/predictive');
   });
 
-  it('does not render a zero/empty risk result when the read failed', () => {
+  it('does not render a zero/empty cue result when the read failed', () => {
     riskState.isLoading = false;
     riskState.data = undefined;
-    riskState.error = new Error('risk read failed');
-    wrap(<StudentAtRiskCard />);
-    expect(screen.getByText('At-risk students unavailable')).toBeInTheDocument();
-    expect(screen.queryByText('No students at risk')).toBeNull();
+    riskState.error = new Error('cue read failed');
+    wrap(<ReviewCuesCard />);
+    expect(screen.getByText('Review cues unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No review cues right now')).toBeNull();
   });
 });

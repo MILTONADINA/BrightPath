@@ -38092,6 +38092,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -38165,6 +38166,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -38216,6 +38218,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -38275,6 +38278,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -38324,6 +38328,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -38394,6 +38399,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -38445,6 +38451,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -38507,6 +38514,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -38558,6 +38566,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -38617,6 +38626,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -38691,6 +38701,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -38743,6 +38754,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -38804,6 +38816,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -38858,6 +38871,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -38893,6 +38907,9 @@
           "410": {
             "description": "Licence has expired"
           },
+          "422": {
+            "description": "No reservation policy is published for the school"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -38915,6 +38932,62 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/allocation-reservations/policies": {
+      "post": {
+        "operationId": "LibraryAllocationReservationsController_publishPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryReservationPolicyPublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version published"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Concurrent publish or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish the next reservation hold policy version of a school",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -38979,6 +39052,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -39033,6 +39107,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -39097,6 +39172,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -39161,6 +39237,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -39215,6 +39292,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -39269,6 +39347,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -39417,6 +39496,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -39481,6 +39561,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -39545,6 +39626,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -39597,6 +39679,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -39658,6 +39741,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -39719,6 +39803,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -39780,6 +39865,7 @@
           "library.return.record",
           "library.loss.record",
           "library.loss.review",
+          "library.loss.correct",
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
@@ -107181,11 +107267,6 @@
               "staff"
             ]
           },
-          "expires_at": {
-            "type": "string",
-            "description": "Instant after which the reservation expires (ISO 8601, UTC)",
-            "example": "2026-11-17T23:59:59Z"
-          },
           "intent_id": {
             "type": "string",
             "description": "Client intent ID (FR-003); a retry reuses this value",
@@ -107197,7 +107278,32 @@
           "resource_id",
           "borrower_id",
           "borrower_type",
-          "expires_at",
+          "intent_id"
+        ]
+      },
+      "LibraryReservationPolicyPublishDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School the policy governs",
+            "format": "uuid"
+          },
+          "hold_hours": {
+            "type": "number",
+            "description": "Hours a reservation is held before it expires",
+            "minimum": 1,
+            "maximum": 8760
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "organization_id",
+          "hold_hours",
           "intent_id"
         ]
       },

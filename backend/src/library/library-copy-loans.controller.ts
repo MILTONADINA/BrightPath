@@ -11,9 +11,10 @@ import {
 import { Request } from 'express';
 import { LibraryCopyLoansService } from './library-copy-loans.service';
 import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
+import { RequireLibraryCapability } from './library-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CommitCopyLoanDto } from './dto/library-loan.dto';
-import { LIBRARY_CAPABILITIES } from './library-capabilities';
+import { LIBRARY_CAPABILITIES } from '../common/capabilities/library.capabilities';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 
@@ -34,6 +35,7 @@ export class LibraryCopyLoansController {
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.loan.commit')
   @ApiOperation({
     summary: 'Commit a loan that binds one physical copy and one borrower',
   })

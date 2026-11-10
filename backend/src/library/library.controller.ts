@@ -24,10 +24,11 @@ import {
 import { Request } from 'express';
 import { LibraryService } from './library.service';
 import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
+import { RequireLibraryCapability } from './library-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateBookDto, UpdateBookDto } from './dto/library.dto';
 import { LibraryBookListQueryDto } from './dto/library-list-query.dto';
-import { LIBRARY_CAPABILITIES } from './library-capabilities';
+import { LIBRARY_CAPABILITIES } from '../common/capabilities/library.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { LibraryStatsResponse } from './library-money.swagger';
@@ -48,6 +49,7 @@ export class LibraryController {
   // ========== BOOKS ==========
   @Post('books')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.catalogue.write')
   @ApiOperation({ summary: 'Add a new book to the library' })
   @ApiResponse({ status: 201, description: 'Book created' })
   async createBook(@Body() data: CreateBookDto, @Req() req: Request) {
@@ -104,6 +106,7 @@ export class LibraryController {
 
   @Patch('books/:id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.catalogue.write')
   @ApiOperation({ summary: 'Update a book' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateBook(
@@ -121,6 +124,7 @@ export class LibraryController {
 
   @Delete('books/:id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.catalogue.write')
   @ApiOperation({ summary: 'Delete a book from the library' })
   @ApiParam({ name: 'id', format: 'uuid' })
   deleteBook(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {

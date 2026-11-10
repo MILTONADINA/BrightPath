@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { LIBRARY_CAPABILITIES } from './library-capabilities';
+import { LIBRARY_CAPABILITIES } from './library.capabilities';
 
 /**
  * FR-007 (BP-GLOBAL-AC-013): the library.* capability vocabulary is one
@@ -24,6 +24,7 @@ describe('FR-007 BP-GLOBAL-AC-013 library capability vocabulary', () => {
       'library.return.record',
       'library.loss.record',
       'library.loss.review',
+      'library.loss.correct',
       'library.fine.assess',
       'library.fine.decide-appeal',
     ]);
@@ -37,7 +38,7 @@ describe('FR-007 BP-GLOBAL-AC-013 library capability vocabulary', () => {
 
   it('publishes the same vocabulary on the LibraryController operations in the committed OpenAPI document', () => {
     const doc = JSON.parse(
-      readFileSync(join(__dirname, '..', '..', 'openapi.json'), 'utf8'),
+      readFileSync(join(__dirname, '..', '..', '..', 'openapi.json'), 'utf8'),
     ) as OpenApiDocument;
     const published = Object.entries(doc.paths)
       .filter(([path]) => path.startsWith('/api/v1/library/books'))

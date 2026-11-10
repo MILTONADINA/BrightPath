@@ -20,8 +20,9 @@ import {
 import { Request } from 'express';
 import { LibraryFineAppealsService } from './library-fine-appeals.service';
 import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
+import { RequireLibraryCapability } from './library-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { LIBRARY_CAPABILITIES } from './library-capabilities';
+import { LIBRARY_CAPABILITIES } from '../common/capabilities/library.capabilities';
 import {
   AssessFineDto,
   DecideFineAppealDto,
@@ -47,6 +48,7 @@ export class LibraryFineAppealsController {
 
   @Post('fine-policies')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.fine.assess')
   @ApiOperation({ summary: 'Publish the next fine policy version of a school' })
   @ApiResponse({ status: 201, description: 'Policy version published' })
   @ApiResponse({
@@ -63,6 +65,7 @@ export class LibraryFineAppealsController {
 
   @Post('fines')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.fine.assess')
   @ApiOperation({
     summary: 'Assess a fine against a loan or loss under policy',
   })
@@ -82,6 +85,7 @@ export class LibraryFineAppealsController {
 
   @Post('fines/:id/appeals')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.fine.assess')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOperation({ summary: 'File an appeal against a pending fine' })
   @ApiResponse({ status: 201, description: 'Appeal filed; fine is disputed' })
@@ -104,6 +108,7 @@ export class LibraryFineAppealsController {
 
   @Post('fine-appeals/:id/decision')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.fine.decide-appeal')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOperation({ summary: 'Decide an open appeal by a distinct reviewer' })
   @ApiResponse({ status: 201, description: 'Decision recorded' })

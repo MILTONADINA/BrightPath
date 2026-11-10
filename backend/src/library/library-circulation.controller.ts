@@ -21,6 +21,7 @@ import { Request } from 'express';
 import { LibraryService } from './library.service';
 import { LibraryCirculationService } from './library-circulation.service';
 import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
+import { RequireLibraryCapability } from './library-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { BorrowBookDto, CreateReservationDto } from './dto/library.dto';
 import {
@@ -39,6 +40,7 @@ export class LibraryCirculationController {
   ) {}
   @Post('borrow')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.loan.commit')
   @ApiOperation({ summary: 'Issue a book to a borrower' })
   @ApiResponse({ status: 201, description: 'Book issued' })
   borrowBook(@Body() data: BorrowBookDto, @Req() req: Request) {
@@ -65,6 +67,7 @@ export class LibraryCirculationController {
   }
   @Post('reservations')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
+  @RequireLibraryCapability('library.reserve')
   @ApiOperation({ summary: 'Create a book reservation' })
   @ApiResponse({ status: 201, description: 'Reservation created' })
   createReservation(@Body() data: CreateReservationDto, @Req() req: Request) {
@@ -77,6 +80,7 @@ export class LibraryCirculationController {
   }
   @Delete('reservations/:id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
+  @RequireLibraryCapability('library.reserve')
   @ApiOperation({ summary: 'Cancel a book reservation' })
   @ApiParam({ name: 'id', format: 'uuid' })
   cancelReservation(

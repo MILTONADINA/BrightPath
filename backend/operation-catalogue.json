@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5155d973d89ff239fbfcd22df07a8e61371d0427328035e00e8b43add39e61b1",
-  "count": 1889,
+  "digest": "sha256:0d145be937915fa6f5a33dc7dd07b3bf0f01ec2a7b69f7b8a9de6a12d46decf1",
+  "count": 1890,
   "unclassified_count": 67,
   "operations": [
     {
@@ -21978,6 +21978,17 @@
       "surface": "backend-http",
       "method": "POST",
       "path": "/api/v1/library/allocation-reservations/:id/cancel",
+      "owning_module": "library",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/library/library-allocation-reservations.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/library/allocation-reservations/policies",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/library/allocation-reservations/policies",
       "owning_module": "library",
       "auth_class": "none-declared",
       "guards": [],

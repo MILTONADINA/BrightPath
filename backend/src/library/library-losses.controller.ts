@@ -20,13 +20,14 @@ import {
 import { Request } from 'express';
 import { LibraryLossesService } from './library-losses.service';
 import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
+import { RequireLibraryCapability } from './library-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   CorrectLossDto,
   RecordLossDto,
   ReviewLossDto,
 } from './dto/library-loss.dto';
-import { LIBRARY_CAPABILITIES } from './library-capabilities';
+import { LIBRARY_CAPABILITIES } from '../common/capabilities/library.capabilities';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 
@@ -47,6 +48,7 @@ export class LibraryLossesController {
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.loss.record')
   @ApiOperation({
     summary: 'Record a lost or damaged copy as a versioned custody fact',
   })
@@ -65,6 +67,7 @@ export class LibraryLossesController {
 
   @Post(':id/review')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.loss.review')
   @ApiOperation({
     summary: 'Review a recorded loss by a distinct reviewer',
   })
@@ -93,6 +96,7 @@ export class LibraryLossesController {
 
   @Post(':id/corrections')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.loss.correct')
   @ApiOperation({
     summary: 'Correct a loss by appending a superseding version with a reason',
   })

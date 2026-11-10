@@ -23,12 +23,13 @@ import {
 import { Request } from 'express';
 import { LibraryTitlesService } from './library-titles.service';
 import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
+import { RequireLibraryCapability } from './library-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   CreateLibraryTitleDto,
   UpdateLibraryTitleDto,
 } from './dto/library-title.dto';
-import { LIBRARY_CAPABILITIES } from './library-capabilities';
+import { LIBRARY_CAPABILITIES } from '../common/capabilities/library.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -55,6 +56,7 @@ export class LibraryTitlesController {
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.catalogue.write')
   @ApiOperation({ summary: 'Create a bibliographic title (no copies created)' })
   @ApiResponse({ status: 201, description: 'Title created' })
   async createTitle(@Body() data: CreateLibraryTitleDto, @Req() req: Request) {
@@ -101,6 +103,7 @@ export class LibraryTitlesController {
 
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.catalogue.write')
   @ApiOperation({
     summary:
       'Revise bibliographic fields of a title (no copy or licence change)',

@@ -1,16 +1,18 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CancelAllocationDto,
+  LibraryReservationPolicyPublishDto,
   ReserveAllocationDto,
 } from './dto/library-allocation-reservation.dto';
 import { reserveLibraryAllocation } from './library-allocation-reservation.helper';
 import { cancelLibraryAllocation } from './library-allocation-cancel.helper';
+import { publishLibraryReservationPolicy } from './library-reservation-policy.helper';
 
 /**
  * US-23.4 / BP-LIBRARY-RESERVE-001 (FR-019). Reserve and cancel one copy or
  * licence allocation. The transaction and its capacity rules live in the helper;
- * this service only checks the caller-supplied expiry against the clock.
+ * the expiry comes from the school's published reservation policy (LB-07).
  */
 @Injectable()
 export class LibraryAllocationReservationsService {
@@ -21,10 +23,6 @@ export class LibraryAllocationReservationsService {
     tenantId: string,
     actorUserId: string,
   ) {
-    const expiresAt = new Date(data.expires_at);
-    if (expiresAt.getTime() <= Date.now()) {
-      throw new BadRequestException('Reservation expiry must be in the future');
-    }
     return reserveLibraryAllocation(this.prisma, {
       tenantId,
       actorUserId,
@@ -32,7 +30,20 @@ export class LibraryAllocationReservationsService {
       resourceId: data.resource_id,
       borrowerId: data.borrower_id,
       borrowerType: data.borrower_type,
-      expiresAt,
+      intentId: data.intent_id,
+    });
+  }
+
+  publishPolicy(
+    data: LibraryReservationPolicyPublishDto,
+    tenantId: string,
+    actorUserId: string,
+  ) {
+    return publishLibraryReservationPolicy(this.prisma, {
+      tenantId,
+      actorUserId,
+      organizationId: data.organization_id,
+      holdHours: data.hold_hours,
       intentId: data.intent_id,
     });
   }

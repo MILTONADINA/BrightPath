@@ -23,13 +23,14 @@ import {
 import { Request } from 'express';
 import { LibraryLicencesService } from './library-licences.service';
 import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
+import { RequireLibraryCapability } from './library-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   ChangeLibraryLicenceDto,
   RegisterLibraryLicenceDto,
 } from './dto/library-licence.dto';
 import { LibraryCursorListQueryDto } from './dto/library-cursor-list.dto';
-import { LIBRARY_CAPABILITIES } from './library-capabilities';
+import { LIBRARY_CAPABILITIES } from '../common/capabilities/library.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -69,6 +70,7 @@ export class LibraryLicencesController {
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.licence.write')
   @ApiOperation({
     summary: 'Register a digital licence under its exact entitlement',
   })
@@ -97,6 +99,7 @@ export class LibraryLicencesController {
 
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.licence.write')
   @ApiOperation({
     summary: 'Change a licence concurrency limit or expiry at the version read',
   })

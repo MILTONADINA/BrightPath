@@ -129,6 +129,12 @@ describe('FR-005 library routes absent without a released profile row', () => {
         // US-23.4 / BP-LIBRARY-RESERVE-001: allocation reservation routes, gated like every library route.
         'POST /library/allocation-reservations',
         'POST /library/allocation-reservations/:id/cancel',
+        'POST /library/allocation-reservations/policies',
+        // FR-014 / FR-015 / US-23.8: fine policy, assessment, appeal and decision routes, gated like every library route.
+        'POST /library/fine-policies',
+        'POST /library/fines',
+        'POST /library/fines/:id/appeals',
+        'POST /library/fine-appeals/:id/decision',
       ].sort(),
     );
   });

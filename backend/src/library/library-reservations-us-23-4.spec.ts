@@ -1,9 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
-  BadRequestException,
   ConflictException,
+  ForbiddenException,
   GoneException,
   NotFoundException,
+  ValidationPipe,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
@@ -13,8 +14,11 @@ import { LibraryAllocationReservationsService } from './library-allocation-reser
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CancelAllocationDto,
+  LibraryReservationPolicyPublishDto,
   ReserveAllocationDto,
 } from './dto/library-allocation-reservation.dto';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 const TENANT = 'tenant-us234';
 const SCHOOL = 'org-us234-s1';
@@ -29,6 +33,9 @@ const RESERVE_B_INTENT = '4b000000-0000-4000-8000-000000000002';
 const RESERVE_C_INTENT = '4b000000-0000-4000-8000-000000000003';
 const CANCEL_A_INTENT = '4b000000-0000-4000-8000-000000000004';
 const CANCEL_B_INTENT = '4b000000-0000-4000-8000-000000000005';
+const POLICY_A_INTENT = '4b000000-0000-4000-8000-000000000006';
+const POLICY_B_INTENT = '4b000000-0000-4000-8000-000000000007';
+const HOLD_HOURS = 72;
 
 type Row = Record<string, unknown>;
 
@@ -86,7 +93,7 @@ function table(rows: Row[], onCreate: (row: Row) => void = () => undefined) {
  * on active copy reservations is modelled: a second active row for one copy
  * raises P2002, exactly as the migration does.
  */
-function buildDb() {
+function buildDb(withPolicy = true) {
   const copies: Row[] = [
     {
       id: COPY,
@@ -125,6 +132,27 @@ function buildDb() {
       deleted_at: null,
     },
   ];
+  const policies: Row[] = withPolicy
+    ? [
+        {
+          id: 'policy-us234-v1',
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          version: 1,
+          hold_hours: HOLD_HOURS,
+        },
+      ]
+    : [];
+  const policyTable = table(policies);
+  // The policy read orders by version descending; the generic fake does not.
+  policyTable.findFirst.mockImplementation(
+    async ({ where }: { where?: Row }) => {
+      const hit = policies
+        .filter((r) => matches(r, where))
+        .sort((a, b) => Number(b.version) - Number(a.version))[0];
+      return hit ? { ...hit } : null;
+    },
+  );
   const borrowings: Row[] = [];
   const seats: Row[] = [];
   const custody: Row[] = [];
@@ -161,6 +189,7 @@ function buildDb() {
     library_licence_seats: table(seats),
     library_borrowings: borrowingTable,
     library_reservations: reservations,
+    library_reservation_policy_versions: policyTable,
     library_copy_custody: table(custody),
     library_intents: table([]),
     students: borrowerTable(students),
@@ -169,7 +198,17 @@ function buildDb() {
     $queryRaw: jest.fn(async () => [{ id: 'locked' }]),
     $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
   };
-  return { db, copies, licences, borrowings, seats, custody, reservations };
+  return {
+    db,
+    copies,
+    licences,
+    borrowings,
+    seats,
+    custody,
+    reservations,
+    policies,
+    audits,
+  };
 }
 
 function reserveDto(overrides: Partial<Record<string, unknown>> = {}) {
@@ -178,7 +217,6 @@ function reserveDto(overrides: Partial<Record<string, unknown>> = {}) {
     resource_id: COPY,
     borrower_id: STUDENT_A,
     borrower_type: 'student',
-    expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
     intent_id: RESERVE_A_INTENT,
     ...overrides,
   } as ReserveAllocationDto;
@@ -188,8 +226,8 @@ describe('US-23.4 reserve a copy or licence allocation without a handover (BP-LI
   let service: LibraryAllocationReservationsService;
   let fake: ReturnType<typeof buildDb>;
 
-  beforeEach(async () => {
-    fake = buildDb();
+  async function build(withPolicy = true) {
+    fake = buildDb(withPolicy);
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         LibraryAllocationReservationsService,
@@ -197,7 +235,9 @@ describe('US-23.4 reserve a copy or licence allocation without a handover (BP-LI
       ],
     }).compile();
     service = moduleRef.get(LibraryAllocationReservationsService);
-  });
+  }
+
+  beforeEach(() => build());
 
   it('US-23.4 the last copy takes one active reservation; the second claim is refused with 409', async () => {
     const first = await service.reserve(reserveDto(), TENANT, ACTOR);
@@ -366,7 +406,7 @@ describe('US-23.4 reserve a copy or licence allocation without a handover (BP-LI
   });
 
   it('US-23.4 a replayed reserve intent returns the same reservation; the same intent with another body is refused', async () => {
-    // A retry resends the same body, so the expiry instant is fixed once.
+    // The expiry is derived from the policy, so a retry resends the same body.
     const body = reserveDto();
     const first = await service.reserve(body, TENANT, ACTOR);
     const replay = await service.reserve(body, TENANT, ACTOR);
@@ -389,26 +429,118 @@ describe('US-23.4 reserve a copy or licence allocation without a handover (BP-LI
     expect(fake.reservations.rows).toHaveLength(0);
   });
 
-  it('US-23.4 an expiry that is not in the future is refused before any write', async () => {
-    await expect(
-      service.reserve(
-        reserveDto({ expires_at: new Date(Date.now() - 1000).toISOString() }),
-        TENANT,
-        ACTOR,
-      ),
-    ).rejects.toBeInstanceOf(BadRequestException);
+  it('US-23.4 LB-07 the expiry is the published policy hold from now and the policy version is recorded', async () => {
+    const before = Date.now();
+    const held = await service.reserve(reserveDto(), TENANT, ACTOR);
+    const after = Date.now();
+
+    const expiry = (held.expiry_date as Date).getTime();
+    expect(expiry).toBeGreaterThanOrEqual(before + HOLD_HOURS * 3_600_000);
+    expect(expiry).toBeLessThanOrEqual(after + HOLD_HOURS * 3_600_000);
+    expect(held).toMatchObject({ policy_version_id: 'policy-us234-v1' });
+  });
+
+  it('US-23.4 LB-07 with no published reservation policy the reservation refuses with a typed code and writes nothing', async () => {
+    await build(false);
+
+    const failure = await service
+      .reserve(reserveDto(), TENANT, ACTOR)
+      .catch((err: unknown) => err);
+    expect(failure).toBeInstanceOf(DomainException);
+    expect(failure).toMatchObject({
+      code: ErrorCode.LIBRARY_RESERVATION_POLICY_NOT_PUBLISHED,
+    });
+    expect((failure as DomainException).getStatus()).toBe(422);
     expect(fake.reservations.rows).toHaveLength(0);
   });
 
-  it('US-23.4 the request DTO admits only a copy or licence kind and a bounded expiry', () => {
+  it('US-23.4 LB-07 the newest published version governs the next reservation', async () => {
+    await service.publishPolicy(
+      {
+        organization_id: SCHOOL,
+        hold_hours: 24,
+        intent_id: POLICY_A_INTENT,
+      } as LibraryReservationPolicyPublishDto,
+      TENANT,
+      ACTOR,
+    );
+    expect(fake.policies.map((p) => p.version)).toEqual([1, 2]);
+
+    const held = await service.reserve(reserveDto(), TENANT, ACTOR);
+    const expiry = (held.expiry_date as Date).getTime();
+    expect(expiry).toBeLessThan(Date.now() + 25 * 3_600_000);
+    expect(held.policy_version_id).toBe(fake.policies[1].id);
+  });
+
+  it('US-23.4 LB-07 publishing a reservation policy writes its audit fact and replays by intent; another body on the same intent is refused', async () => {
+    const body = {
+      organization_id: SCHOOL,
+      hold_hours: 48,
+      intent_id: POLICY_B_INTENT,
+    } as LibraryReservationPolicyPublishDto;
+    const first = await service.publishPolicy(body, TENANT, ACTOR);
+    const replay = await service.publishPolicy(body, TENANT, ACTOR);
+
+    expect(replay.id).toBe(first.id);
+    expect(fake.policies).toHaveLength(2);
+    expect(fake.audits).toHaveLength(1);
+    expect(fake.audits[0]).toMatchObject({
+      tenant_id: TENANT,
+      resource_type: 'LibraryReservationPolicy',
+    });
+    await expect(
+      service.publishPolicy({ ...body, hold_hours: 49 }, TENANT, ACTOR),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('US-23.4 LB-07 a policy for a school outside the actor scope is refused and writes nothing', async () => {
+    fake.db.user_roles.findMany.mockResolvedValue([
+      { role: 'librarian', organization_id: OTHER_SCHOOL },
+    ]);
+
+    await expect(
+      service.publishPolicy(
+        {
+          organization_id: SCHOOL,
+          hold_hours: 24,
+          intent_id: POLICY_A_INTENT,
+        } as LibraryReservationPolicyPublishDto,
+        TENANT,
+        ACTOR,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(fake.policies).toHaveLength(1);
+  });
+
+  it('US-23.4 LB-07 a caller-supplied expiry is refused by the request whitelist', async () => {
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
+    await expect(
+      pipe.transform(
+        { ...reserveDto(), expires_at: '2030-01-01T00:00:00Z' },
+        { type: 'body', metatype: ReserveAllocationDto },
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('US-23.4 the request DTOs admit only a copy or licence kind and a bounded hold', () => {
     const bad = plainToInstance(ReserveAllocationDto, {
       ...reserveDto(),
       resource_kind: 'book',
-      expires_at: 'tomorrow',
     });
-    const messages = validateSync(bad).map((e) => e.property);
-    expect(messages).toEqual(
-      expect.arrayContaining(['resource_kind', 'expires_at']),
+    expect(validateSync(bad).map((e) => e.property)).toEqual(
+      expect.arrayContaining(['resource_kind']),
+    );
+    const policy = plainToInstance(LibraryReservationPolicyPublishDto, {
+      organization_id: SCHOOL,
+      hold_hours: 0,
+      intent_id: POLICY_A_INTENT,
+    });
+    expect(validateSync(policy).map((e) => e.property)).toEqual(
+      expect.arrayContaining(['organization_id', 'hold_hours']),
     );
   });
 });

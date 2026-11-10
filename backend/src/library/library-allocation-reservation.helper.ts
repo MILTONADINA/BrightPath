@@ -8,6 +8,7 @@ import {
 } from './library-organization-scope.helper';
 import { libraryIntentDigest, runLibraryIntent } from './library-intent.helper';
 import { lockLiveLibraryBorrower } from './library.helpers';
+import { resolveReservationHold } from './library-reservation-policy.helper';
 import {
   ALLOCATION_ROLES,
   type AllocationActor,
@@ -28,6 +29,8 @@ import {
  *    free seat (seats held plus active reservations stay within the limit);
  *  - an active reservation whose expiry has passed is released by a
  *    compare-and-set from `active` to `expired`, so capacity is released once.
+ * LB-07: the expiry is now + the hold of the school's published reservation
+ * policy; no caller supplies it and none exists by default.
  * FR-003: the claim takes an intent_id; a replay returns the first reservation.
  */
 export async function reserveLibraryAllocation(
@@ -37,7 +40,6 @@ export async function reserveLibraryAllocation(
     resourceId: string;
     borrowerId: string;
     borrowerType: 'student' | 'staff';
-    expiresAt: Date;
     intentId: string;
   },
 ) {
@@ -67,10 +69,17 @@ export async function reserveLibraryAllocation(
           resource_id: resourceId,
           borrower_id: args.borrowerId,
           borrower_type: args.borrowerType,
-          expires_at: args.expiresAt.toISOString(),
         }),
         async () => {
           const now = new Date();
+          const hold = await resolveReservationHold(
+            tx,
+            tenantId,
+            target.organizationId,
+          );
+          const expiresAt = new Date(
+            now.getTime() + hold.holdHours * 3_600_000,
+          );
           await releaseExpiredAllocations(tx, kind, resourceId, tenantId, now);
           await assertBorrowerInBookOrganization(
             tx,
@@ -105,7 +114,8 @@ export async function reserveLibraryAllocation(
               student_id:
                 args.borrowerType === 'student' ? args.borrowerId : null,
               staff_id: args.borrowerType === 'staff' ? args.borrowerId : null,
-              expiry_date: args.expiresAt,
+              expiry_date: expiresAt,
+              policy_version_id: hold.policyVersionId,
               status: 'active',
             },
           });

@@ -3376,6 +3376,8 @@ model library_reservations {
   library_copies   library_copies? @relation(fields: [copy_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   library_licences library_licences? @relation(fields: [licence_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   organizations    organizations? @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  policy_version_id String? @db.Uuid
+  library_reservation_policy_versions library_reservation_policy_versions? @relation(fields: [policy_version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   @@index([licence_id], map: "idx_library_reservations_licence")
   @@index([book_id], map: "idx_library_reservations_book")
   @@index([staff_id], map: "idx_library_reservations_staff")
@@ -3721,6 +3723,7 @@ model org_users {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model organizations {
   library_fine_policy_versions   library_fine_policy_versions[]
+  library_reservation_policy_versions library_reservation_policy_versions[]
   library_fine_appeals          library_fine_appeals[]
   valuation_policy_versions   valuation_policy_versions[]
   id                          String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -5283,6 +5286,7 @@ model tenant_subscription {
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model tenants {
   library_fine_policy_versions   library_fine_policy_versions[]
+  library_reservation_policy_versions library_reservation_policy_versions[]
   library_fine_appeals          library_fine_appeals[]
   id                                     String                                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name                                   String                                   @db.VarChar(255)
@@ -9060,6 +9064,22 @@ model library_fine_policy_versions {
   library_fines         library_fines[]
 
   @@unique([tenant_id, organization_id, version], map: "library_fine_policy_versions_key")
+  @@schema("public")
+}
+
+model library_reservation_policy_versions {
+  id                   String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String                  @db.Uuid
+  organization_id      String                  @db.Uuid
+  version              Int
+  hold_hours           Int
+  published_by         String                  @db.Uuid
+  published_at         DateTime                @default(now()) @db.Timestamptz(6)
+  tenants              tenants                 @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations        organizations           @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  library_reservations library_reservations[]
+
+  @@unique([tenant_id, organization_id, version], map: "library_reservation_policy_versions_key")
   @@schema("public")
 }
 

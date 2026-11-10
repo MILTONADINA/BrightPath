@@ -16,6 +16,7 @@ export type LibraryAuditResource =
   | 'LibraryCopy'
   | 'LibraryLicence'
   | 'LibraryFinePolicy'
+  | 'LibraryReservationPolicy'
   | 'LibraryFineAppeal';
 
 export async function auditLibraryMutation(

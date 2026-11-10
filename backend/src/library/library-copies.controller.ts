@@ -22,13 +22,14 @@ import {
 import { Request } from 'express';
 import { LibraryCopiesService } from './library-copies.service';
 import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
+import { RequireLibraryCapability } from './library-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   RegisterLibraryCopyDto,
   RetireLibraryCopyDto,
 } from './dto/library-copy.dto';
 import { LibraryCopyListQueryDto } from './dto/library-cursor-list.dto';
-import { LIBRARY_CAPABILITIES } from './library-capabilities';
+import { LIBRARY_CAPABILITIES } from '../common/capabilities/library.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -66,6 +67,7 @@ export class LibraryCopiesController {
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.copy.write')
   @ApiOperation({
     summary: 'Register one physical copy of a title in a school',
   })
@@ -97,6 +99,7 @@ export class LibraryCopiesController {
 
   @Post(':id/retire')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.copy.write')
   @ApiOperation({
     summary: 'Retire a copy at the custody version the caller read',
   })

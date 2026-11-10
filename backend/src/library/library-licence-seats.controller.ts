@@ -20,12 +20,13 @@ import {
 import { Request } from 'express';
 import { LibraryLicenceSeatsService } from './library-licence-seats.service';
 import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
+import { RequireLibraryCapability } from './library-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   GrantLicenceSeatDto,
   ReleaseLicenceSeatDto,
 } from './dto/library-licence.dto';
-import { LIBRARY_CAPABILITIES } from './library-capabilities';
+import { LIBRARY_CAPABILITIES } from '../common/capabilities/library.capabilities';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 
@@ -46,6 +47,7 @@ export class LibraryLicenceSeatsController {
 
   @Post(':id/seats')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.licence.write')
   @ApiOperation({ summary: 'Grant one concurrent seat on an active licence' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Seat granted' })
@@ -69,6 +71,7 @@ export class LibraryLicenceSeatsController {
 
   @Post('seats/:seatId/release')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.licence.write')
   @ApiOperation({
     summary: 'Release a seat; allowed on expired or exhausted licences',
   })

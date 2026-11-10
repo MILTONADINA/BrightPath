@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { cohortListMeta, readListSnapshot } from '../common/list-snapshot.helper';
+import {
+  cohortListMeta,
+  readListSnapshot,
+} from '../common/list-snapshot.helper';
 import { enrollmentStatusWhere } from '../students/enrollment-status';
 import type { EnrollmentFilters } from './enrollment-filters';
 import {

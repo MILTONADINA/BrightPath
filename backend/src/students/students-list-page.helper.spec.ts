@@ -23,7 +23,9 @@ function requiredColumnNullFilters(where: unknown, found: string[] = []) {
 
 function makePrisma() {
   const tx = {
-    $queryRaw: jest.fn().mockResolvedValue([{ now: new Date('2026-11-10T07:00:00.000Z') }]),
+    $queryRaw: jest
+      .fn()
+      .mockResolvedValue([{ now: new Date('2026-11-10T07:00:00.000Z') }]),
     students: {
       findMany: jest.fn().mockResolvedValue([]),
       count: jest.fn().mockResolvedValue(0),
@@ -43,7 +45,12 @@ describe('listStudentsPage FR-001/FR-002 labels', () => {
     tx.students.count.mockResolvedValue(7);
     tx.students.findMany.mockResolvedValue([{ id: 's1' }, { id: 's2' }]);
 
-    const result = await listStudentsPage(prisma, 'tenant-1', { page: 1, limit: 2 }, { organization_id: { in: ['school-1'] } });
+    const result = await listStudentsPage(
+      prisma,
+      'tenant-1',
+      { page: 1, limit: 2 },
+      { organization_id: { in: ['school-1'] } },
+    );
 
     expect(result.meta).toMatchObject({
       total: 7,
@@ -53,7 +60,10 @@ describe('listStudentsPage FR-001/FR-002 labels', () => {
       completeness: 'SNAPSHOT',
       as_of: '2026-11-10T07:00:00.000Z',
     });
-    expect(result.meta).toHaveProperty('scope_digest', expect.stringMatching(/^[a-f0-9]{64}$/));
+    expect(result.meta).toHaveProperty(
+      'scope_digest',
+      expect.stringMatching(/^[a-f0-9]{64}$/),
+    );
     expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
       isolationLevel: 'RepeatableRead',
     });

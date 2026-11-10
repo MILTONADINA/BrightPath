@@ -69,7 +69,9 @@ export async function listStudentsPage(
   // transaction (O-52-3: SNAPSHOT is the only completeness this total claims).
   const snapshot = await prisma.$transaction(
     async (tx) => {
-      const [{ now }] = await tx.$queryRaw<Array<{ now: Date }>>`SELECT now() AS now`;
+      const [{ now }] = await tx.$queryRaw<
+        Array<{ now: Date }>
+      >`SELECT now() AS now`;
       const [students, total, newestMutation] = await Promise.all([
         tx.students.findMany({
           where,

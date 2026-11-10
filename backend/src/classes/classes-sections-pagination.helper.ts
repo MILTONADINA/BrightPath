@@ -7,7 +7,10 @@ import {
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
-import { cohortListMeta, readListSnapshot } from '../common/list-snapshot.helper';
+import {
+  cohortListMeta,
+  readListSnapshot,
+} from '../common/list-snapshot.helper';
 import { CLASSES_READ_ROLES } from './classes-policy.roles';
 
 export interface ClassSectionsPageQuery {
@@ -88,7 +91,9 @@ export async function listClassSectionsPage(
         asOf: as_of,
         scope: {
           tenant_id: profile.tenant_id,
-          scope: scope.tenantWide ? 'TENANT' : [...scope.organizationIds].sort(),
+          scope: scope.tenantWide
+            ? 'TENANT'
+            : [...scope.organizationIds].sort(),
         },
       }),
     };

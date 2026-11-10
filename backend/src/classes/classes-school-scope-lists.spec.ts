@@ -77,8 +77,12 @@ describe('class lists are school-scoped (INV-TENANCY-013)', () => {
 
   beforeEach(async () => {
     const fake: any = {
-      $queryRaw: jest.fn(async () => [{ now: new Date('2026-11-10T07:00:00.000Z') }]),
-      $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(fake)),
+      $queryRaw: jest.fn(async () => [
+        { now: new Date('2026-11-10T07:00:00.000Z') },
+      ]),
+      $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
+        fn(fake),
+      ),
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: A }) },
       user_roles: {
         findMany: jest.fn(async ({ where }: { where: Row }) =>
@@ -98,7 +102,15 @@ describe('class lists are school-scoped (INV-TENANCY-013)', () => {
       },
       class_sections: {
         findMany: jest.fn(
-          async ({ where, skip = 0, take }: { where: Row; skip?: number; take?: number }) =>
+          async ({
+            where,
+            skip = 0,
+            take,
+          }: {
+            where: Row;
+            skip?: number;
+            take?: number;
+          }) =>
             sections
               .filter((row) => matches(row, where))
               .slice(skip, take === undefined ? undefined : skip + take),

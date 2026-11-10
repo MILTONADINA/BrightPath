@@ -21,7 +21,9 @@ export async function readListSnapshot<T>(
 ): Promise<SnapshotListResult<T>> {
   return prisma.$transaction(
     async (tx) => {
-      const [{ now }] = await tx.$queryRaw<Array<{ now: Date }>>`SELECT now() AS now`;
+      const [{ now }] = await tx.$queryRaw<
+        Array<{ now: Date }>
+      >`SELECT now() AS now`;
       const value = await read(tx);
       return { value, as_of: new Date(now).toISOString() };
     },

@@ -41,7 +41,6 @@ export default function SystemNotificationsDashboard() {
   }
   const typedNotifs = (notifications || []) as Array<{ id: string; title: string; message: string; notification_type?: string; priority?: string; is_read?: boolean; created_at: string }>;
   const urgentCount = typedNotifs.filter(n => n.priority === "urgent" || n.priority === "high").length;
-  const _warningCount = typedNotifs.filter(n => n.notification_type === "warning").length;
   const errorCount = typedNotifs.filter(n => n.notification_type === "error").length;
 
   const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { info: "secondary", warning: "warning", error: "destructive", maintenance: "secondary" };

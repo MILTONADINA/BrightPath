@@ -10,9 +10,10 @@ export interface StudentFinancialSummarySnapshot {
   invoices: StudentStatementInvoice[];
   payments: StudentStatementPayment[];
   summary: {
-    totalInvoiced: string;
-    totalPaid: string;
-    balance: string;
+    // Scalars are present only for exactly one currency (FR-033); see byCurrency.
+    totalInvoiced: string | null;
+    totalPaid: string | null;
+    balance: string | null;
     currencies: string[];
     byCurrency: Array<{
       currency: string;

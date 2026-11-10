@@ -26,13 +26,13 @@ abstract class StudentFinancialSummaryTotalsResponseDto
           StudentFinancialSummaryTotalsResponseDtoBuilder
         > {
   @BuiltValueField(wireName: r'totalInvoiced')
-  String get totalInvoiced;
+  String? get totalInvoiced;
 
   @BuiltValueField(wireName: r'totalPaid')
-  String get totalPaid;
+  String? get totalPaid;
 
   @BuiltValueField(wireName: r'balance')
-  String get balance;
+  String? get balance;
 
   @BuiltValueField(wireName: r'currencies')
   BuiltList<String> get currencies;
@@ -71,20 +71,26 @@ class _$StudentFinancialSummaryTotalsResponseDtoSerializer
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'totalInvoiced';
-    yield serializers.serialize(
-      object.totalInvoiced,
-      specifiedType: const FullType(String),
-    );
+    yield object.totalInvoiced == null
+        ? null
+        : serializers.serialize(
+            object.totalInvoiced,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'totalPaid';
-    yield serializers.serialize(
-      object.totalPaid,
-      specifiedType: const FullType(String),
-    );
+    yield object.totalPaid == null
+        ? null
+        : serializers.serialize(
+            object.totalPaid,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'balance';
-    yield serializers.serialize(
-      object.balance,
-      specifiedType: const FullType(String),
-    );
+    yield object.balance == null
+        ? null
+        : serializers.serialize(
+            object.balance,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'currencies';
     yield serializers.serialize(
       object.currencies,
@@ -127,22 +133,25 @@ class _$StudentFinancialSummaryTotalsResponseDtoSerializer
         case r'totalInvoiced':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.totalInvoiced = valueDes;
           break;
         case r'totalPaid':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.totalPaid = valueDes;
           break;
         case r'balance':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.balance = valueDes;
           break;
         case r'currencies':

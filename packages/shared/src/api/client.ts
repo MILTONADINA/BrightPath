@@ -35,6 +35,12 @@ export interface AuthenticatedApiClientOptions {
     config: InternalAxiosRequestConfig,
   ) => Promise<string | null | undefined>;
   refreshAccessToken: () => Promise<string | null | undefined>;
+  /**
+   * Cookie-session transports (ADR-005 BFF): on a 401, rotate the server-side
+   * session and retry once without a bearer header. Resolves true when the
+   * request may be retried. When set, refreshAccessToken is not consulted.
+   */
+  refreshSession?: () => Promise<boolean>;
   events?: AuthenticatedApiClientEvents;
   createRequestId?: () => string;
   coldStartRetryDelayMs?: number;
@@ -135,6 +141,10 @@ export function createAuthenticatedApiClient(
         error.config._retry = true;
 
         try {
+          if (options.refreshSession) {
+            if (!(await options.refreshSession())) return Promise.reject(error);
+            return client(error.config);
+          }
           const accessToken = await options.refreshAccessToken();
           if (accessToken) {
             error.config.headers.Authorization = `Bearer ${accessToken}`;

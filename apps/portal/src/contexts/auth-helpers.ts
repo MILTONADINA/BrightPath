@@ -14,8 +14,26 @@ import {
 import { backendApi } from "@/lib/api/backendApi";
 import { purgeLegacyOfflineQueueData } from "@/lib/offline/offline-purge";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
+import {
+  bffLogin,
+  bffLogout,
+  isBffWebSessionEnabled,
+} from "@/lib/auth/bff-web-session";
 import type { TenantSetupData } from "./auth-types";
 import { recordSuccessfulLogin } from "./auth-login-recording";
+
+/** Password sign-in through the BFF (ADR-005) or, when the switch is off, Supabase. */
+async function passwordSignIn(
+  email: string,
+  password: string,
+): Promise<{ error: unknown }> {
+  if (isBffWebSessionEnabled()) {
+    await bffLogin(email, password);
+    return { error: null };
+  }
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  return { error };
+}
 
 export async function signUpUser(
   email: string,
@@ -136,22 +154,16 @@ export async function signInUser(
     return { error: new Error(GENERIC_LOGIN_FAILURE) };
   };
 
-  let providerResult: Awaited<
-    ReturnType<typeof supabase.auth.signInWithPassword>
-  >;
+  // INV-SEC-020: provider detail is diagnostic data, not public copy.
+  let providerError: unknown = null;
   try {
-    providerResult = await supabase.auth.signInWithPassword({
-      email: identifier,
-      password,
-    });
+    providerError = (await passwordSignIn(identifier, password)).error;
   } catch {
     // Thrown SDK/transport failures can carry the same identity-sensitive
     // detail as resolved AuthApiError values, so they follow the same path.
     return opaqueFailure();
   }
-
-  // INV-SEC-020: provider detail is diagnostic data, not public copy.
-  if (providerResult.error) return opaqueFailure();
+  if (providerError) return opaqueFailure();
 
   await recordSuccessfulLogin();
   try {
@@ -245,6 +257,13 @@ export async function signOutUser(userId: string | null | undefined): Promise<vo
   // Log logout before signing out
   if (userId) {
     await logLogout(userId, "User initiated logout");
+  }
+
+  // ADR-005: revoke the server-side portal session; the browser holds no provider session.
+  if (isBffWebSessionEnabled()) {
+    await bffLogout();
+    await flushClientSessionData();
+    return;
   }
 
   // supabase-js resolves auth failures in `{ error }`; it does not throw them.

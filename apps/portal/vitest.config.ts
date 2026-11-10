@@ -18,6 +18,10 @@ export default defineConfig({
     // stays so re-creating it cannot silently swallow a suite again.
     exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**', 'playwright-report/**', 'src/tests/e2e/**'],
     testTimeout: 30000, // 30 seconds default timeout (increased for complex async tests)
+    // ADR-005: the portal defaults to the BFF cookie session. The existing suites
+    // exercise the legacy Supabase path, so the test environment opts out; BFF
+    // tests opt back in with vi.stubEnv('VITE_BFF_WEB_SESSION', 'true').
+    env: { VITE_BFF_WEB_SESSION: 'false' },
     hookTimeout: 10000, // 10 seconds for hooks (increased to handle async cleanup)
     teardownTimeout: 10000, // 10 seconds for teardown (increased to handle async cleanup)
     // Force exit after tests complete to prevent hanging

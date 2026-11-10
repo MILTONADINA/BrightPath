@@ -1,23 +1,37 @@
 /**
  * Backend API Client
  *
- * Uses Supabase JWT tokens for authentication with the NestJS backend.
- * All requests automatically include the current user's session token.
+ * Production (ADR-005 BFF): same-origin /api with the opaque HttpOnly session
+ * cookie and the in-memory CSRF header; no provider bearer is ever attached.
+ * Legacy (VITE_BFF_WEB_SESSION=false): Supabase JWT bearer tokens.
  */
 import { createAuthenticatedApiClient } from '@brightpath/shared/api';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/auth/supabase-client';
+import {
+  BFF_API_BASE,
+  BFF_CSRF_HEADER,
+  bffRefresh,
+  getBffCsrfToken,
+  isBffWebSessionEnabled,
+  redirectToBffSignIn,
+} from '@/lib/auth/bff-web-session';
 import { getConfig } from '../config';
 import { prodConsole } from '@/lib/production-logger';
 
 const config = getConfig();
+const bffSession = isBffWebSessionEnabled();
 
 // Backend API URL - use Vite proxy path to avoid CORS issues during development
 // In production, this should be configured via VITE_API_URL
 const isProd = import.meta.env.PROD;
-const baseURL = isProd
-  ? (import.meta.env.VITE_API_URL || '/api/v1')
-  : '/api/v1'; // Versioned API via Vite proxy (Batch 6.4)
+// The BFF session cookie is first-party only, so the cookie transport always
+// goes through the same-origin /api rewrite, never a cross-origin VITE_API_URL.
+const baseURL = bffSession
+  ? BFF_API_BASE
+  : isProd
+    ? (import.meta.env.VITE_API_URL || '/api/v1')
+    : '/api/v1'; // Versioned API via Vite proxy (Batch 6.4)
 
 if (!baseURL && isProd) {
   prodConsole.warn('VITE_API_URL not set, defaulting to relative path /api');
@@ -25,6 +39,16 @@ if (!baseURL && isProd) {
 
 // Fallback to relative path to allow proxying or same-origin in production if var is missing
 const finalBaseURL = baseURL;
+
+async function noBrowserBearer(): Promise<null> {
+  return null;
+}
+
+async function refreshBffOrSignIn(): Promise<boolean> {
+  const refreshed = await bffRefresh();
+  if (!refreshed) redirectToBffSignIn();
+  return refreshed;
+}
 
 async function getSupabaseAccessToken(requestConfig: { url?: string }) {
     const {
@@ -105,8 +129,9 @@ function isSubscriptionInactive(error: unknown): boolean {
 export const backendApi = createAuthenticatedApiClient({
     baseURL: finalBaseURL,
     timeout: config.api.timeout,
-    getAccessToken: getSupabaseAccessToken,
-    refreshAccessToken: refreshSupabaseAccessToken,
+    getAccessToken: bffSession ? noBrowserBearer : getSupabaseAccessToken,
+    refreshAccessToken: bffSession ? noBrowserBearer : refreshSupabaseAccessToken,
+    refreshSession: bffSession ? refreshBffOrSignIn : undefined,
     events: {
         accessTokenError: (error) => {
             prodConsole.warn('[BackendAPI] Failed to get session:', error);
@@ -159,6 +184,20 @@ backendApi.interceptors.request.use((requestConfig) => {
     }
     return requestConfig;
 });
+
+// Cookie transport: send the session-bound CSRF value (memory only) on every
+// unsafe request, and let the browser attach the first-party session cookie.
+if (bffSession) {
+    backendApi.defaults.withCredentials = true;
+    backendApi.interceptors.request.use((requestConfig) => {
+        const method = (requestConfig.method ?? 'get').toLowerCase();
+        const csrfToken = getBffCsrfToken();
+        if (csrfToken && !NETWORK_RETRYABLE_READ_METHODS.has(method)) {
+            requestConfig.headers.set(BFF_CSRF_HEADER, csrfToken);
+        }
+        return requestConfig;
+    });
+}
 
 // The shared transport also accepts older error shapes. The NestJS exception
 // filter's canonical envelope is { error: { code } }, so keep this portal-side

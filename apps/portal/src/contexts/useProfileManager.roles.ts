@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/auth/supabase-client";
+import { isBffWebSessionEnabled } from "@/lib/auth/bff-web-session";
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
 import { normalizeRoles } from "./auth-utils";
@@ -106,9 +107,10 @@ export async function fetchRolesWithRetry(
   // and accept it ONLY if its user matches userId. If we cannot get a matching
   // token we refuse to fetch (return no roles, do NOT cache) so the next auth
   // event re-fetches with the correct token rather than poisoning the cache.
+  const bffSession = isBffWebSessionEnabled();
   let resolvedToken: string | undefined = accessToken;
   let sessionLookupError: Error | null = null;
-  if (!resolvedToken) {
+  if (!resolvedToken && !bffSession) {
     try {
       const { data: sess, error } = await supabase.auth.getSession();
       if (error) throw error;
@@ -119,7 +121,7 @@ export async function fetchRolesWithRetry(
       sessionLookupError = error instanceof Error ? error : new Error(String(error));
     }
   }
-  if (!resolvedToken) {
+  if (!resolvedToken && !bffSession) {
     prodConsole.warn(
       '[AuthContext] No session token matching user; skipping role fetch to avoid cross-user cache poisoning:',
       userId,
@@ -144,7 +146,9 @@ export async function fetchRolesWithRetry(
       // index.html rewrite instead of the API (audit F-013).
       const apiBase = (backendApi.defaults.baseURL ?? '/api/v1').replace(/\/$/, '');
       const rolePromise = fetch(`${apiBase}/auth/roles`, {
-        headers: { Authorization: `Bearer ${resolvedToken}` },
+        // Cookie transport (ADR-005): the session cookie identifies the user.
+        headers: resolvedToken ? { Authorization: `Bearer ${resolvedToken}` } : {},
+        credentials: bffSession ? "include" : "same-origin",
       }).then(async (r) => {
         if (!r.ok) throw new Error(`/auth/roles ${r.status}`);
         const body = (await r.json()) as { data?: { roles: string[] } };

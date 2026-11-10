@@ -1,8 +1,10 @@
 import { useEffect, useCallback } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/auth/supabase-client";
+import { isBffWebSessionEnabled } from "@/lib/auth/bff-web-session";
 import { prodConsole } from "@/lib/production-logger";
 import { flushClientSessionData } from "./auth-helpers";
+import { restoreBffSession } from "./bff-session-restore";
 import type { Profile, UserRole } from "./auth-types";
 import type {
   UserDataLoadOptions,
@@ -46,6 +48,18 @@ export function useSessionManager({
 }: SessionManagerCallbacks) {
   // Auth state listener + initial session check
   useEffect(() => {
+    if (isBffWebSessionEnabled()) {
+      // ADR-005: no provider session exists in the browser to subscribe to.
+      let current = true;
+      void restoreBffSession(
+        { setUser, setSession, setIsLoading, fetchUserData },
+        () => current,
+      );
+      return () => {
+        current = false;
+      };
+    }
+
     let isMounted = true;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     let activeUserId: string | null = null;

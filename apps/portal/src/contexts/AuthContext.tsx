@@ -36,6 +36,8 @@ import { useProfileManager } from "./useProfileManager";
 import { clearRolesCache } from "./useProfileManager.roles";
 import { useSessionManager } from "./useSessionManager";
 import { signUpUser, signInUser, signOutUser } from "./auth-helpers";
+import { bffRefresh, isBffWebSessionEnabled } from "@/lib/auth/bff-web-session";
+import { restoreBffSession } from "./bff-session-restore";
 import { trackEvent } from "@/lib/posthog";
 import {
   clearFinanceAuthorityQueries,
@@ -176,6 +178,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const result = await signInUser(identifier, password, loginRateLimiter);
     // SG-8 product funnel: a user authenticated successfully.
     if (!result.error) trackEvent("user_login", { method: "password" });
+    if (!result.error && isBffWebSessionEnabled()) {
+      await restoreBffSession({ setUser, setSession, setIsLoading, fetchUserData });
+    }
     return result;
   };
 
@@ -197,6 +202,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshToken = async () => {
     try {
+      if (isBffWebSessionEnabled()) {
+        if (!(await bffRefresh())) throw new Error("Portal session expired");
+        return;
+      }
       const { error } = await supabase.auth.refreshSession();
       if (error) throw error;
     } catch (error) {
@@ -209,7 +218,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshUserData = async () => {
     let userId = user?.id;
 
-    if (!userId) {
+    if (!userId && !isBffWebSessionEnabled()) {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
       userId = sessionData?.session?.user?.id;

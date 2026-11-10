@@ -4188,6 +4188,45 @@ model research_proposal_reviews {
   @@schema("public")
 }
 
+model research_progress_rules {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  programme_id     String   @db.Uuid
+  version          Int
+  frequency_days   Int
+  minimum_audience String[]
+  intent_id        String   @db.Uuid
+  created_by       String   @db.Uuid
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, programme_id, version], map: "research_progress_rules_version_key")
+  @@unique([tenant_id, intent_id], map: "research_progress_rules_intent_key")
+  @@index([tenant_id, programme_id, version(sort: Desc)], map: "research_progress_rules_programme_idx")
+  @@schema("public")
+}
+
+model research_progress_records {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  project_id      String   @db.Uuid
+  rule_id         String   @db.Uuid
+  rule_version    Int
+  frequency_days  Int
+  audience        String[]
+  summary         String
+  next_due_at     DateTime @db.Timestamptz(6)
+  recorded_by     String   @db.Uuid
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  intent_digest   String   @db.VarChar(64)
+
+  @@unique([tenant_id, intent_id], map: "research_progress_records_intent_key")
+  @@index([tenant_id, project_id, recorded_at(sort: Desc)], map: "research_progress_records_project_idx")
+  @@schema("public")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model route_stops {

@@ -65363,6 +65363,112 @@
         ]
       }
     },
+    "/api/v1/university/research/progress-rules": {
+      "post": {
+        "operationId": "UniversityResearchProgressController_createRule",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProgressRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Progress rule version recorded"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Programme not found"
+          },
+          "409": {
+            "description": "RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve a programme progress rule (frequency and minimum audience)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/progress": {
+      "post": {
+        "operationId": "UniversityResearchProgressController_createCheckIn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProgressCheckInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Check-in recorded with next due date"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "409": {
+            "description": "RESEARCH.RULE.NOT_CONFIGURED or RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a supervision check-in at the programme frequency (assigned supervisor only)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/registrar/stats": {
       "get": {
         "operationId": "UniversityRegistrarController_getRegistrarStats",
@@ -114153,6 +114259,66 @@
           "intent_id",
           "examined_version",
           "decision"
+        ]
+      },
+      "CreateProgressRuleDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "programme_id": {
+            "type": "string",
+            "description": "Programme the rule governs",
+            "format": "uuid"
+          },
+          "frequency_days": {
+            "type": "number",
+            "description": "Check-in interval in days, set by the programme",
+            "minimum": 1,
+            "maximum": 366
+          },
+          "minimum_audience": {
+            "type": "array",
+            "description": "Minimum audience the progress record may be disclosed to",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "enum": [
+                "student_self",
+                "supervisor_assigned"
+              ]
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "programme_id",
+          "frequency_days",
+          "minimum_audience"
+        ]
+      },
+      "CreateProgressCheckInDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "summary": {
+            "type": "string",
+            "description": "Minimal progress summary (no participant data)",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "intent_id",
+          "summary"
         ]
       },
       "ReplaceTimetableEntryDto": {

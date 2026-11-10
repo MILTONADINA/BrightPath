@@ -18,6 +18,7 @@ export interface ResearchProjectInScope {
   readonly studentId: string;
   readonly supervisorId: string;
   readonly proposalVersion: number;
+  readonly programId: string;
 }
 
 export async function loadResearchProjectInScope(
@@ -47,6 +48,7 @@ export async function loadResearchProjectInScope(
       student_program_enrollments: {
         select: {
           student_id: true,
+          program_id: true,
           programs: { select: { organization_id: true } },
         },
       },
@@ -63,5 +65,6 @@ export async function loadResearchProjectInScope(
     studentId: enrolment.student_id,
     supervisorId: project.supervisor_id,
     proposalVersion: project.proposal_version,
+    programId: enrolment.program_id,
   };
 }

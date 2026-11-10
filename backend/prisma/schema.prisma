@@ -7068,6 +7068,26 @@ model clinic_visit_versions {
   @@schema("public")
 }
 
+/// US-07.5: append-only record of a human-authorized emergency or break-glass
+/// care/support action. An application alert is never a row here.
+model clinical_emergency_actions {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  learner_id       String   @db.Uuid
+  actor_id         String   @db.Uuid
+  window_id        String   @db.Uuid
+  intent_id        String   @db.Uuid
+  reason           String   @db.Text
+  disclosure_scope String   @db.VarChar(64)
+  review_state     String   @default("review_required") @db.VarChar(32)
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "clinical_emergency_actions_tenant_intent_key")
+  @@index([tenant_id, organization_id, learner_id, created_at], map: "idx_clinical_emergency_actions_scope")
+  @@schema("public")
+}
+
 /// Student immunization records. Scalar FK fields (DB FKs + RLS
 /// immunization_records_tenant_iso enforce integrity). Types mirror the live
 /// DB exactly (introspected via prisma db pull).

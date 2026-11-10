@@ -122,6 +122,13 @@ describe('FR-005 library routes absent without a released profile row', () => {
         'PATCH /library/licences/:id',
         'POST /library/licences/:id/seats',
         'POST /library/licences/seats/:seatId/release',
+        // US-23.7 / BP-LIBRARY-LOSS-001 and BP-LIBRARY-LOSS-CORRECTION-001: loss routes, gated like every library route.
+        'POST /library/losses',
+        'POST /library/losses/:id/review',
+        'POST /library/losses/:id/corrections',
+        // US-23.4 / BP-LIBRARY-RESERVE-001: allocation reservation routes, gated like every library route.
+        'POST /library/allocation-reservations',
+        'POST /library/allocation-reservations/:id/cancel',
       ].sort(),
     );
   });

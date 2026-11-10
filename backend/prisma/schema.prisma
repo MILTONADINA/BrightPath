@@ -3325,6 +3325,8 @@ model library_loss_facts {
   copy_id         String   @db.Uuid
   borrowing_id    String?  @db.Uuid
   note            String?  @db.VarChar(500)
+  supersedes_version Int?
+  reason          String?  @db.VarChar(500)
   recorded_by     String   @db.Uuid
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 

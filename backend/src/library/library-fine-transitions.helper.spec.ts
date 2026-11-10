@@ -39,7 +39,11 @@ describe('library fine transitions', () => {
       where: {
         id: 'loan-1',
         tenant_id: 'tenant-1',
-        library_books: {},
+        // Scope is the book school or, for a copy-bound loan with no book, the copy school.
+        OR: [
+          { library_books: {} },
+          { book_id: null, library_copies: { is: {} } },
+        ],
       },
       data: { fine_paid: true, updated_at: expect.any(Date) },
     });
@@ -105,7 +109,12 @@ describe('library fine transitions', () => {
         id: 'fine-1',
         tenant_id: 'tenant-1',
         status: 'pending',
-        library_borrowings: { library_books: {} },
+        library_borrowings: {
+          OR: [
+            { library_books: {} },
+            { book_id: null, library_copies: { is: {} } },
+          ],
+        },
       },
       data: {
         status: 'waived',

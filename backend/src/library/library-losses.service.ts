@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { recordLibraryLoss } from './library-loss.helper';
 import { reviewLibraryLoss } from './library-loss-review.helper';
-import { ReviewLossDto, RecordLossDto } from './dto/library-loss.dto';
+import { correctLibraryLoss } from './library-loss-correction.helper';
+import {
+  CorrectLossDto,
+  ReviewLossDto,
+  RecordLossDto,
+} from './dto/library-loss.dto';
 
 /**
  * US-23.7 / BP-LIBRARY-LOSS-001 (FR-018). Records and reviews lost or damaged
@@ -36,6 +41,23 @@ export class LibraryLossesService {
       actorUserId,
       lossId,
       decision: data.decision,
+      intentId: data.intent_id,
+    });
+  }
+
+  async correct(
+    lossId: string,
+    data: CorrectLossDto,
+    tenantId: string,
+    actorUserId: string,
+  ) {
+    return correctLibraryLoss(this.prisma, {
+      tenantId,
+      actorUserId,
+      lossId,
+      baseVersion: data.base_version,
+      kind: data.kind,
+      reason: data.reason,
       intentId: data.intent_id,
     });
   }

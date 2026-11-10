@@ -10,7 +10,11 @@ import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { LibraryLossesService } from './library-losses.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { RecordLossDto, ReviewLossDto } from './dto/library-loss.dto';
+import {
+  CorrectLossDto,
+  RecordLossDto,
+  ReviewLossDto,
+} from './dto/library-loss.dto';
 
 const TENANT = 'tenant-us237';
 const SCHOOL = 'org-us237-s1';
@@ -23,6 +27,8 @@ const RECORD_A_INTENT = '7c000000-0000-4000-8000-000000000011';
 const RECORD_B_INTENT = '7c000000-0000-4000-8000-000000000012';
 const REVIEW_A_INTENT = '7c000000-0000-4000-8000-000000000021';
 const REVIEW_B_INTENT = '7c000000-0000-4000-8000-000000000022';
+const CORRECT_A_INTENT = '7c000000-0000-4000-8000-000000000031';
+const CORRECT_B_INTENT = '7c000000-0000-4000-8000-000000000032';
 
 type Row = Record<string, unknown>;
 
@@ -40,10 +46,20 @@ function matches(row: Row, where: Record<string, unknown> = {}): boolean {
 function table(rows: Row[], onCreate: (row: Row) => void = () => undefined) {
   return {
     rows,
-    findFirst: jest.fn(async ({ where }: { where?: Row }) => {
-      const hit = rows.find((r) => matches(r, where));
-      return hit ? { ...hit } : null;
-    }),
+    findFirst: jest.fn(
+      async ({ where, orderBy }: { where?: Row; orderBy?: Row }) => {
+        let hits = rows.filter((r) => matches(r, where));
+        if (orderBy) {
+          const [[key, dir]] = Object.entries(orderBy);
+          const sign = dir === 'desc' ? -1 : 1;
+          hits = [...hits].sort(
+            (a, b) => sign * ((a[key] as number) - (b[key] as number)),
+          );
+        }
+        const hit = hits[0];
+        return hit ? { ...hit } : null;
+      },
+    ),
     create: jest.fn(async ({ data }: { data: Row }) => {
       const row: Row = { id: randomUUID(), created_at: new Date(), ...data };
       onCreate(row);
@@ -326,5 +342,106 @@ describe('US-23.7 lost or damaged resources are versioned custody facts (BP-LIBR
       service.record(recordDto(), TENANT, LIBRARIAN),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(fake.facts.rows).toHaveLength(0);
+  });
+
+  it('US-23.7 correcting a recorded loss appends a superseding version with reason and actor; the recording and custody evidence stay', async () => {
+    const fact = await service.record(recordDto(), TENANT, LIBRARIAN);
+    const recordedBefore = { ...fake.facts.rows[0] };
+
+    const correction = await service.correct(
+      fact.loss_id as string,
+      {
+        base_version: 1,
+        kind: 'damaged',
+        reason: 'Spine cracked, pages intact',
+        intent_id: CORRECT_A_INTENT,
+      } as CorrectLossDto,
+      TENANT,
+      REVIEWER,
+    );
+
+    expect(correction).toMatchObject({
+      version: 2,
+      event: 'corrected',
+      kind: 'damaged',
+      supersedes_version: 1,
+      reason: 'Spine cracked, pages intact',
+      recorded_by: REVIEWER,
+    });
+    expect(fake.facts.rows).toHaveLength(2);
+    expect(fake.facts.rows[0]).toEqual(recordedBefore);
+    expect(fake.copies[0]).toMatchObject({
+      status: 'damaged',
+      custody_version: 5,
+    });
+    expect(fake.custody.map((c) => c.event)).toEqual(['lost', 'damaged']);
+  });
+
+  it('US-23.7 a correction with a stale base_version is refused STALE_VERSION and appends nothing', async () => {
+    const fact = await service.record(recordDto(), TENANT, LIBRARIAN);
+    await service.correct(
+      fact.loss_id as string,
+      {
+        base_version: 1,
+        kind: 'lost',
+        reason: 'Confirmed on shelf check',
+        intent_id: CORRECT_A_INTENT,
+      } as CorrectLossDto,
+      TENANT,
+      REVIEWER,
+    );
+
+    const stale = service.correct(
+      fact.loss_id as string,
+      {
+        base_version: 1,
+        kind: 'damaged',
+        reason: 'Second opinion',
+        intent_id: CORRECT_B_INTENT,
+      } as CorrectLossDto,
+      TENANT,
+      REVIEWER,
+    );
+    await expect(stale).rejects.toBeInstanceOf(ConflictException);
+    await expect(stale).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'STALE_VERSION' }),
+    });
+    expect(fake.facts.rows.map((r) => r.version)).toEqual([1, 2]);
+  });
+
+  it('US-23.7 a correction of a dismissed loss is refused and the copy stays in circulation', async () => {
+    const fact = await service.record(recordDto(), TENANT, LIBRARIAN);
+    await service.review(
+      fact.loss_id as string,
+      { decision: 'dismissed', intent_id: REVIEW_A_INTENT } as ReviewLossDto,
+      TENANT,
+      REVIEWER,
+    );
+
+    await expect(
+      service.correct(
+        fact.loss_id as string,
+        {
+          base_version: 2,
+          kind: 'damaged',
+          reason: 'Reopen',
+          intent_id: CORRECT_A_INTENT,
+        } as CorrectLossDto,
+        TENANT,
+        REVIEWER,
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(fake.copies[0]).toMatchObject({ status: 'available' });
+    expect(fake.facts.rows).toHaveLength(2);
+  });
+
+  it('US-23.7 a correction DTO requires a base version, a kind, a reason and an intent', () => {
+    const errors = validateSync(
+      plainToInstance(CorrectLossDto, { kind: 'stolen', reason: '' }),
+      { whitelist: true, forbidNonWhitelisted: true },
+    );
+    expect(errors.map((e) => e.property).sort()).toEqual(
+      ['base_version', 'intent_id', 'kind', 'reason'].sort(),
+    );
   });
 });

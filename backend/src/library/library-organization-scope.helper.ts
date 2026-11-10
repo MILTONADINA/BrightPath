@@ -44,6 +44,21 @@ export function libraryBorrowingOrganizationWhere(
   };
 }
 
+/**
+ * The school of a borrowing row: its legacy book's school, or for a copy-bound
+ * loan with no book (dual-read) the copy's school. Scope already selected the row.
+ */
+export function libraryBorrowingSchoolId(borrowing: {
+  library_books?: { organization_id: string } | null;
+  library_copies?: { organization_id: string } | null;
+}): string {
+  const school =
+    borrowing.library_books?.organization_id ??
+    borrowing.library_copies?.organization_id;
+  if (!school) throw new NotFoundException('Borrowing record not found');
+  return school;
+}
+
 export function libraryReservationOrganizationWhere(
   scope: ActorOrganizationScope,
 ): Prisma.library_reservationsWhereInput {

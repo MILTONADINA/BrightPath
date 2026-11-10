@@ -4,6 +4,7 @@ import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   libraryBorrowingOrganizationWhere,
+  libraryBorrowingSchoolId,
   libraryFineOrganizationWhere,
 } from './library-organization-scope.helper';
 import { auditLibraryMutation } from './library-audit.helper';
@@ -36,7 +37,10 @@ export async function markLibraryFinePaid(
         id: true,
         borrowing_id: true,
         library_borrowings: {
-          select: { library_books: { select: { organization_id: true } } },
+          select: {
+            library_books: { select: { organization_id: true } },
+            library_copies: { select: { organization_id: true } },
+          },
         },
       },
     });
@@ -74,7 +78,7 @@ export async function markLibraryFinePaid(
     await auditLibraryMutation(tx, {
       tenantId,
       actorUserId,
-      schoolId: fine.library_borrowings.library_books.organization_id,
+      schoolId: libraryBorrowingSchoolId(fine.library_borrowings),
       action: 'UPDATE',
       resourceType: 'LibraryFine',
       resourceId: fineId,
@@ -113,7 +117,10 @@ export async function markLibraryFineWaived(
     select: {
       id: true,
       library_borrowings: {
-        select: { library_books: { select: { organization_id: true } } },
+        select: {
+          library_books: { select: { organization_id: true } },
+          library_copies: { select: { organization_id: true } },
+        },
       },
     },
   });
@@ -138,7 +145,7 @@ export async function markLibraryFineWaived(
     await auditLibraryMutation(tx, {
       tenantId,
       actorUserId: waivedBy,
-      schoolId: fine.library_borrowings.library_books.organization_id,
+      schoolId: libraryBorrowingSchoolId(fine.library_borrowings),
       action: 'UPDATE',
       resourceType: 'LibraryFine',
       resourceId: fineId,

@@ -111,14 +111,26 @@ export class LibraryBorrowingsService {
     });
   }
 
-  async returnBook(borrowingId: string, tenantId: string, actorUserId: string) {
+  async returnBook(
+    borrowingId: string,
+    tenantId: string,
+    actorUserId: string,
+    conditionDisputed = false,
+  ) {
     const scope = await resolveLibraryActorScope(
       this.prisma,
       tenantId,
       actorUserId,
       ['admin', 'librarian'],
     );
-    return returnLibraryBook(this.prisma, borrowingId, tenantId, scope);
+    return returnLibraryBook(
+      this.prisma,
+      borrowingId,
+      tenantId,
+      scope,
+      actorUserId,
+      conditionDisputed,
+    );
   }
 
   async findBorrowings(

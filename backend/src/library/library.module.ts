@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { LibraryController } from './library.controller';
 import { LibraryCirculationController } from './library-circulation.controller';
+import { LibraryReturnController } from './library-return.controller';
 import { LibraryStudentController } from './library-student.controller';
 import { LibraryFinesController } from './library-fines.controller';
 import { LibraryResourcesController } from './library-resources.controller';
@@ -16,6 +17,7 @@ import { PrismaModule } from '../prisma/prisma.module';
   controllers: [
     LibraryController,
     LibraryCirculationController,
+    LibraryReturnController,
     LibraryStudentController,
     LibraryFinesController,
     LibraryResourcesController,

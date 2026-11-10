@@ -36763,74 +36763,6 @@
         ]
       }
     },
-    "/api/v1/library/return/{borrowingId}": {
-      "post": {
-        "operationId": "LibraryCirculationController_returnBook",
-        "parameters": [
-          {
-            "name": "borrowingId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/LibraryReturnResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Return a borrowed book",
-        "tags": [
-          "Library"
-        ]
-      }
-    },
     "/api/v1/library/borrowings": {
       "get": {
         "operationId": "LibraryCirculationController_findBorrowings",
@@ -37011,6 +36943,84 @@
           }
         ],
         "summary": "Cancel a book reservation",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/return/{borrowingId}": {
+      "post": {
+        "operationId": "LibraryCirculationController_returnBook",
+        "parameters": [
+          {
+            "name": "borrowingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnBookDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryReturnResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "",
         "tags": [
           "Library"
         ]
@@ -102608,6 +102618,34 @@
           "dueDate"
         ]
       },
+      "CreateReservationDto": {
+        "type": "object",
+        "properties": {
+          "bookId": {
+            "type": "string",
+            "description": "Book ID to reserve",
+            "format": "uuid"
+          },
+          "studentId": {
+            "type": "string",
+            "description": "Student ID making the reservation",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "bookId",
+          "studentId"
+        ]
+      },
+      "ReturnBookDto": {
+        "type": "object",
+        "properties": {
+          "conditionDisputed": {
+            "type": "boolean",
+            "description": "The physical condition of the returned copy is disputed. Recorded as a separate return fact; never creates a fine or blocks the return."
+          }
+        }
+      },
       "LibraryBookResponseDto": {
         "type": "object",
         "properties": {
@@ -102799,10 +102837,9 @@
           "library_books": {
             "$ref": "#/components/schemas/LibraryBookResponseDto"
           },
-          "fineAmount": {
-            "type": "string",
-            "pattern": "^\\d+\\.\\d{2}$",
-            "description": "Exact fine assessed by this return operation"
+          "conditionDisputed": {
+            "type": "boolean",
+            "description": "Physical condition disputed at return, recorded as a separate fact. Never a fine or money amount (BP-LIBRARY-RETURN-001)."
           }
         },
         "required": [
@@ -102822,26 +102859,7 @@
           "returned_to",
           "created_at",
           "updated_at",
-          "fineAmount"
-        ]
-      },
-      "CreateReservationDto": {
-        "type": "object",
-        "properties": {
-          "bookId": {
-            "type": "string",
-            "description": "Book ID to reserve",
-            "format": "uuid"
-          },
-          "studentId": {
-            "type": "string",
-            "description": "Student ID making the reservation",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "bookId",
-          "studentId"
+          "conditionDisputed"
         ]
       },
       "LibraryBorrowingResponseDto": {

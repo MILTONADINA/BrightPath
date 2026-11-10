@@ -143,17 +143,19 @@ describe('api/library', () => {
   describe('returnBook', () => {
     it('calls POST /library/return/:borrowingId', async () => {
       mockPost.mockResolvedValue({
-        data: { id: 'b1', fineAmount: '0.00', fine_amount: null },
+        data: { id: 'b1', conditionDisputed: false },
       });
       const result = await returnBook('b1');
       expect(mockPost).toHaveBeenCalledWith('/library/return/b1');
-      expect(result.fineAmount).toBe('0.00');
+      expect(result.conditionDisputed).toBe(false);
     });
 
-    it('rejects a numeric fine response instead of rounding it', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'b1', fineAmount: 50 } });
+    // BP-LIBRARY-RETURN-001: a return carries no money; a non-boolean condition
+    // flag is rejected at the boundary rather than coerced.
+    it('rejects a response without a boolean condition flag', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'b1', conditionDisputed: 'no' } });
       await expect(returnBook('b1')).rejects.toThrow(
-        /Invalid library return fine amount/,
+        /Invalid library return condition flag/,
       );
     });
   });

@@ -4,8 +4,7 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
-import { compareExactMoney } from "@/lib/exact-money";
-import { decodeLibraryReturnMoney } from "@/lib/api/library/return-money";
+import { decodeLibraryReturn } from "@/lib/api/library/return-money";
 
 interface LibraryBook {
   id: string;
@@ -248,9 +247,9 @@ export function useReturnBook() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "library_borrowings", borrowingId);
       const { data } = await backendApi.post(`/library/return/${borrowingId}`);
-      const returned = decodeLibraryReturnMoney<{
+      const returned = decodeLibraryReturn<{
         id: string;
-        fineAmount: string;
+        conditionDisputed: boolean;
       }>(data?.data ?? data);
       await logAuditEvent({
         userId: profile.id,
@@ -258,17 +257,17 @@ export function useReturnBook() {
         action: "book.returned",
         entityType: "library_borrowing",
         entityId: borrowingId,
-        details: { fineAmount: returned.fineAmount },
+        details: { conditionDisputed: returned.conditionDisputed },
       });
       return returned;
     },
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: ["library-books"] });
       void queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
-      if (compareExactMoney(data?.fineAmount, "0.00") === 1) {
+      if (data?.conditionDisputed) {
         toast({
-          title: "Book returned with fine",
-          description: `Fine amount: ${data.fineAmount}`
+          title: "Book returned; condition disputed",
+          description: "The disputed condition is recorded separately. The return creates no fine.",
         });
       } else {
         toast({ title: "Book returned successfully" });

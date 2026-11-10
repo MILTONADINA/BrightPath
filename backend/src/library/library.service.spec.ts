@@ -9,7 +9,6 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 
 describe('LibraryService', () => {
   let service: LibraryService;
@@ -628,6 +627,7 @@ describe('LibraryService', () => {
       const txBorrowingUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
       const txExecuteRaw = jest.fn().mockResolvedValue(1); // R74: capped stock bump
       const txFinesCreate = jest.fn().mockResolvedValue({});
+      const txReturnFactCreate = jest.fn().mockResolvedValue({});
       mockPrismaService.$transaction.mockImplementation(async (cb) => {
         const txMock = {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
@@ -638,6 +638,7 @@ describe('LibraryService', () => {
             updateMany: txBorrowingUpdateMany,
           },
           $executeRaw: txExecuteRaw,
+          library_return_facts: { create: txReturnFactCreate },
           library_fines: { create: txFinesCreate },
         };
         return cb(txMock);
@@ -646,11 +647,12 @@ describe('LibraryService', () => {
       const result = await service.returnBook('bor-1', 'tenant-1', ACTOR_ID);
 
       expect(result.returned_date).toBeDefined();
-      expect(result.fineAmount).toBe('0.00');
+      expect(result).not.toHaveProperty('fineAmount');
       expect(result).not.toHaveProperty('fine_amount');
       // not overdue → no fine row created; stock bumped once via the capped
       // LEAST(available+1, total) UPDATE (R74 — never above total_copies).
       expect(txExecuteRaw).toHaveBeenCalled();
+      expect(txReturnFactCreate).toHaveBeenCalled();
       expect(txFinesCreate).not.toHaveBeenCalled();
     });
 
@@ -694,6 +696,11 @@ describe('LibraryService', () => {
           },
           library_books: { update: txBooksUpdate },
           library_fines: { create: jest.fn() },
+          // No stored first return: a legacy return has nothing to replay, so
+          // the duplicate is refused (BP-LIBRARY-RETURN-001).
+          library_return_facts: {
+            findFirst: jest.fn().mockResolvedValue(null),
+          },
         };
         return cb(txMock);
       });
@@ -705,7 +712,7 @@ describe('LibraryService', () => {
       expect(txBooksUpdate).not.toHaveBeenCalled();
     });
 
-    it('should calculate fine for overdue return', async () => {
+    it('should not create a fine for an overdue return (BP-LIBRARY-RETURN-001)', async () => {
       const pastDue = new Date('2026-01-01');
       const borrowing = {
         id: 'bor-1',
@@ -716,10 +723,11 @@ describe('LibraryService', () => {
         due_date: pastDue,
         library_books: { id: 'b-1' },
       };
-      // Overdue + student borrower → fine computed and persisted in the same tx.
+      // Overdue + student borrower: the return is recorded, no fine is created.
       const txBorrowingUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
       const txExecuteRaw = jest.fn().mockResolvedValue(1); // R74: capped stock bump
       const txFinesCreate = jest.fn().mockResolvedValue({});
+      const txReturnFactCreate = jest.fn().mockResolvedValue({});
       mockPrismaService.$transaction.mockImplementation(async (cb) => {
         const txMock = {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
@@ -730,6 +738,7 @@ describe('LibraryService', () => {
             updateMany: txBorrowingUpdateMany,
           },
           $executeRaw: txExecuteRaw,
+          library_return_facts: { create: txReturnFactCreate },
           library_fines: { create: txFinesCreate },
         };
         return cb(txMock);
@@ -737,30 +746,15 @@ describe('LibraryService', () => {
 
       const result = await service.returnBook('bor-1', 'tenant-1', ACTOR_ID);
 
-      expect(new Prisma.Decimal(result.fineAmount).isPositive()).toBe(true);
-      // overdue fine row written on the same tx handle (R4-20)
-      expect(txFinesCreate).toHaveBeenCalledWith(
+      expect(result).not.toHaveProperty('fineAmount');
+      expect(txFinesCreate).not.toHaveBeenCalled();
+      expect(mockPrismaService.library_fines.create).not.toHaveBeenCalled();
+      expect(txReturnFactCreate).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
             borrowing_id: 'bor-1',
-            student_id: 'student-1',
-            fine_type: 'overdue',
-            status: 'pending',
             tenant_id: 'tenant-1',
-            amount: expect.any(Prisma.Decimal),
-            days_overdue: expect.any(Number),
-          }),
-        }),
-      );
-      const fineData = txFinesCreate.mock.calls[0][0].data;
-      expect(fineData.amount.toFixed(2)).toBe(result.fineAmount);
-      // the transition write also stamps the fine on the borrowing row
-      expect(txBorrowingUpdateMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            id: 'bor-1',
-            tenant_id: 'tenant-1',
-            returned_date: null,
+            condition_disputed: false,
           }),
         }),
       );

@@ -56,11 +56,17 @@ export class LibraryService {
   }) {
     return this.borrowingsService.borrowBook(data);
   }
-  returnBook(borrowingId: string, tenantId: string, actorUserId: string) {
+  returnBook(
+    borrowingId: string,
+    tenantId: string,
+    actorUserId: string,
+    conditionDisputed?: boolean,
+  ) {
     return this.borrowingsService.returnBook(
       borrowingId,
       tenantId,
       actorUserId,
+      conditionDisputed,
     );
   }
   findBorrowings(

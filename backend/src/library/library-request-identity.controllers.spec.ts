@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common/constants';
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import { LibraryCirculationController } from './library-circulation.controller';
+import { LibraryReturnController } from './library-return.controller';
 import { LibraryFinesController } from './library-fines.controller';
 import { LibraryResourcesController } from './library-resources.controller';
 import { LibraryStudentController } from './library-student.controller';
@@ -64,7 +65,7 @@ const label = ([ctrl, handler]: Case) => `${ctrl.name}.${handler}`;
 /** Handlers that read the tenant: refuse with 403 when absent. */
 const TENANT_CASES: Case[] = [
   [LibraryCirculationController, 'borrowBook'],
-  [LibraryCirculationController, 'returnBook'],
+  [LibraryReturnController, 'returnBook'],
   [LibraryCirculationController, 'findBorrowings'],
   [LibraryCirculationController, 'createReservation'],
   [LibraryCirculationController, 'cancelReservation'],
@@ -84,7 +85,7 @@ const TENANT_CASES: Case[] = [
 /** Handlers that read the actor: refuse with 401 when absent. */
 const ACTOR_CASES: Case[] = [
   [LibraryCirculationController, 'borrowBook'],
-  [LibraryCirculationController, 'returnBook'],
+  [LibraryReturnController, 'returnBook'],
   [LibraryCirculationController, 'findBorrowings'],
   [LibraryCirculationController, 'createReservation'],
   [LibraryCirculationController, 'cancelReservation'],

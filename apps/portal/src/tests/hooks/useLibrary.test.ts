@@ -146,23 +146,22 @@ describe('useReturnBook', () => {
 
   // Proves the onSuccess path does NOT crash on the real (post-interceptor)
   // shape. The backend POST /library/return/:id resolves to `{ data: <row> }`,
-  // so the hook returns the bare row and onSuccess reads `data.fineAmount`
-  // directly. Under the old `data.data` double-unwrap the mutation returned
-  // undefined and `data.fineAmount > 0` threw a TypeError.
-  it('succeeds (no onSuccess crash) when backend returns a fine amount', async () => {
+  // so the hook returns the bare row and onSuccess reads `data.conditionDisputed`
+  // directly. BP-LIBRARY-RETURN-001: a return never carries a fine.
+  it('succeeds (no onSuccess crash) when the backend records a disputed condition', async () => {
     (backendApi.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: { id: 'borrow1', fineAmount: '250.00' },
+      data: { id: 'borrow1', conditionDisputed: true },
     });
     const { result } = renderHook(() => useReturnBook(), { wrapper });
     await result.current.mutateAsync('borrow1');
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.isError).toBe(false);
-    expect(result.current.data).toEqual({ id: 'borrow1', fineAmount: '250.00' });
+    expect(result.current.data).toEqual({ id: 'borrow1', conditionDisputed: true });
   });
 
-  it('succeeds when backend returns no fine (fineAmount falsy)', async () => {
+  it('succeeds when the backend records no disputed condition', async () => {
     (backendApi.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: { id: 'borrow2', fineAmount: '0.00' },
+      data: { id: 'borrow2', conditionDisputed: false },
     });
     const { result } = renderHook(() => useReturnBook(), { wrapper });
     await result.current.mutateAsync('borrow2');
@@ -170,13 +169,13 @@ describe('useReturnBook', () => {
     expect(result.current.isError).toBe(false);
   });
 
-  it('fails closed when the backend returns a numeric fine', async () => {
+  it('fails closed when the backend returns no boolean condition flag', async () => {
     (backendApi.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: { id: 'borrow3', fineAmount: 50 },
+      data: { id: 'borrow3', fineAmount: '50.00' },
     });
     const { result } = renderHook(() => useReturnBook(), { wrapper });
     await expect(result.current.mutateAsync('borrow3')).rejects.toThrow(
-      /Invalid library return fine amount/,
+      /Invalid library return condition flag/,
     );
   });
 });

@@ -3162,6 +3162,7 @@ model library_borrowings {
   users_library_borrowings_returned_toTousers public_users?   @relation("library_borrowings_returned_toTousers", fields: [returned_to], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants                                     tenants         @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   library_fines                               library_fines[]
+  library_return_facts                        library_return_facts[]
 
   @@index([book_id, status], map: "idx_library_borrowings_book")
   @@index([borrower_type, borrower_id, status], map: "idx_library_borrowings_borrower")
@@ -3200,6 +3201,21 @@ model library_fines {
   @@index([student_id], map: "idx_library_fines_student")
   @@index([tenant_id], map: "idx_library_fines_tenant")
   @@index([waived_by], map: "idx_library_fines_waived_by_fk")
+  @@schema("public")
+}
+
+model library_return_facts {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String             @db.Uuid
+  borrowing_id       String             @db.Uuid
+  returned_date      DateTime           @db.Date
+  condition_disputed Boolean            @default(false)
+  recorded_by        String             @db.Uuid
+  created_at         DateTime           @default(now()) @db.Timestamptz(6)
+  library_borrowings library_borrowings @relation(fields: [borrowing_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants            tenants            @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenant_id, borrowing_id], map: "library_return_facts_borrowing_key")
   @@schema("public")
 }
 
@@ -5222,6 +5238,7 @@ model tenants {
   library_books                      library_books[]
   library_borrowings                 library_borrowings[]
   library_fines                      library_fines[]
+  library_return_facts               library_return_facts[]
   library_reservations               library_reservations[]
   lms_assignments                    lms_assignments[]
   medical_records                    medical_records[]

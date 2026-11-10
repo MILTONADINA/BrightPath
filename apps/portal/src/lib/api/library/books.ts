@@ -4,7 +4,7 @@
 
 import { backendApi } from '../backendApi';
 import type { LibraryStats } from './resources';
-import { decodeLibraryReturnMoney } from './return-money';
+import { decodeLibraryReturn } from './return-money';
 
 export interface LibraryBook {
     id: string; tenant_id: string; organization_id: string; title: string;
@@ -35,7 +35,7 @@ export interface LibraryBorrowing {
 }
 
 export interface LibraryReturnResult extends LibraryBorrowing {
-    fineAmount: string;
+    conditionDisputed: boolean;
 }
 
 export async function addBook(input: Omit<LibraryBook, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>): Promise<LibraryBook> {
@@ -74,7 +74,7 @@ export async function borrowBook(input: { book_id: string; borrower_type: 'stude
 
 export async function returnBook(borrowingId: string, _condition?: string, _returnedTo?: string): Promise<LibraryReturnResult> {
     const { data } = await backendApi.post<unknown>(`/library/return/${borrowingId}`);
-    return decodeLibraryReturnMoney<LibraryReturnResult>(data);
+    return decodeLibraryReturn<LibraryReturnResult>(data);
 }
 
 // No PATCH /library/borrowings/:id/renew route exists on any library

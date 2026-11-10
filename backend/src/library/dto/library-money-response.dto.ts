@@ -144,11 +144,11 @@ export class LibraryReturnResponseDto extends OmitType(
   ['fine_amount'] as const,
 ) {
   @ApiProperty({
-    type: String,
-    pattern: EXACT_MONEY_PATTERN,
-    description: 'Exact fine assessed by this return operation',
+    type: Boolean,
+    description:
+      'Physical condition disputed at return, recorded as a separate fact. Never a fine or money amount (BP-LIBRARY-RETURN-001).',
   })
-  fineAmount!: string;
+  conditionDisputed!: boolean;
 }
 
 export class LibraryFineResponseDto {

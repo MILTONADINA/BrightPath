@@ -30,7 +30,6 @@ import {
   LibraryBorrowerType,
   LibraryBorrowingStatus,
 } from './library-query.enums';
-import { LibraryReturnResponse } from './library-money.swagger';
 import { actorIdOf, tenantIdOf } from './library-request-identity.helper';
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
@@ -52,20 +51,6 @@ export class LibraryCirculationController {
       tenantId: tenantIdOf(req),
       issuedBy: actorIdOf(req),
     });
-  }
-  @Post('return/:borrowingId')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @LibraryReturnResponse()
-  @ApiParam({ name: 'borrowingId', format: 'uuid' })
-  returnBook(
-    @Param('borrowingId', ParseUUIDPipe) borrowingId: string,
-    @Req() req: Request,
-  ) {
-    return this.libraryService.returnBook(
-      borrowingId,
-      tenantIdOf(req),
-      actorIdOf(req),
-    );
   }
   @Get('borrowings')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER)

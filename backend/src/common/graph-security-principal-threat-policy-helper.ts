@@ -252,22 +252,37 @@ export function evaluateJourneyAdmission(
   };
 }
 
-/** An absent inventory is refused, fail closed, with every class named. */
+/**
+ * An absent inventory is refused, fail closed, with every class named: with
+ * no asset list the review cannot rule out sensitive data on a shared device,
+ * so every threat class (including custody and disclosure) is reported absent.
+ */
 export function evaluateMissingInventory(
   journeyId: string,
 ): JourneyAdmissionVerdict {
-  return evaluateJourneyAdmission({
+  const base = evaluateJourneyAdmission({
     journeyId,
     version: 0,
     assets: [],
     actors: [],
     subjects: [],
-    deviceContexts: ['SHARED_DEVICE'],
+    deviceContexts: [],
     threats: [],
     boundariesCrossed: [],
     capabilityOwner: null,
     reviewReceipt: null,
   });
+  const missingThreats: ThreatClass[] = [...THREAT_CLASSES];
+  return {
+    ...base,
+    missingThreats,
+    missing: [
+      ...base.missing.filter(
+        (m) => !(THREAT_CLASSES as readonly string[]).includes(m),
+      ),
+      ...missingThreats,
+    ],
+  };
 }
 
 // ------------------------------------------------ FR-004 trust boundaries

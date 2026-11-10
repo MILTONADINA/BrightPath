@@ -82,6 +82,21 @@ organization_id are visible to tenant-wide grants only; assign them the same way
   each capability to school-scoped role rows as a transitional grant source; a
   capability with no mapping is refused.
 
+## Policy versions and approval declarations (round 3): FR-002, FR-013
+
+- Migration 20261110174304_asset_policy_versions.sql: asset_class_policy_versions
+  (immutable, no overlapping window per category and school, class copied from
+  the category) and asset_class_approval_declarations (immutable, recipe_digest).
+- Routes: POST/GET /assets/categories/:id/policy-versions and POST/GET
+  /assets/classes/:classCode/approval-declarations.
+- Not built (owner items): accounting-policy fields (spec open question 1). A
+  version carries accounting_policy_ref as an opaque reference only, so
+  GET /assets/:id/valuation is not built; no code values an asset from
+  asset_categories.depreciation_rate (grep finds no use in backend/src).
+- Not wired yet: assertCategoryOperable still reads the legacy category columns;
+  it does not yet prefer the in-force policy version. Declarations are recorded
+  and listed but custody and ownership approvals do not yet read them.
+
 ## Not done in this round (honest list)
 
 - Duplicate barcode/serial pre-check migration. Not done. The unique index

@@ -52787,6 +52787,234 @@
         ]
       }
     },
+    "/api/v1/assets/categories/{id}/policy-versions": {
+      "post": {
+        "operationId": "AssetPolicyVersionsController_publishVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetPolicyVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "ASSET.CLASS.NOT_ENABLED"
+          },
+          "409": {
+            "description": "ASSET.POLICY.OVERLAP or intent conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish an immutable category policy version",
+        "tags": [
+          "Assets"
+        ]
+      },
+      "get": {
+        "operationId": "AssetPolicyVersionsController_listVersions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "afterVersion",
+            "required": false,
+            "in": "query",
+            "description": "Return versions after this number",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List a category policy versions (keyset, max 100)",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
+    "/api/v1/assets/classes/{classCode}/approval-declarations": {
+      "post": {
+        "operationId": "AssetPolicyVersionsController_declareApproval",
+        "parameters": [
+          {
+            "name": "classCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetApprovalDeclarationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "ASSET.APPROVAL.GENERIC_REUSE"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Declare the approval workflow of one asset class (immutable version)",
+        "tags": [
+          "Assets"
+        ]
+      },
+      "get": {
+        "operationId": "AssetPolicyVersionsController_listApprovals",
+        "parameters": [
+          {
+            "name": "classCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "afterVersion",
+            "required": false,
+            "in": "query",
+            "description": "Return versions after this number",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List declared approval workflows of one class",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
     "/api/v1/assets/custody-handovers": {
       "post": {
         "operationId": "AssetCustodyController_handover",
@@ -112085,6 +112313,124 @@
         "required": [
           "intent_id",
           "reason"
+        ]
+      },
+      "AssetPolicyVersionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable operation id"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School leaf the policy is for"
+          },
+          "measureUnit": {
+            "type": "string",
+            "example": "each",
+            "maxLength": 20
+          },
+          "valuationCurrency": {
+            "type": "string",
+            "example": "ZAR",
+            "description": "ISO-4217 valuation currency"
+          },
+          "maintenanceRule": {
+            "type": "string",
+            "example": "annual-inspection",
+            "maxLength": 40
+          },
+          "dataClass": {
+            "type": "string",
+            "example": "business-record",
+            "maxLength": 40
+          },
+          "accountingPolicyRef": {
+            "type": "string",
+            "description": "Reference to the school-supplied accounting-policy version",
+            "maxLength": 120
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "example": "2026-01-01"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "example": "2027-01-01",
+            "description": "Exclusive end"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organizationId",
+          "measureUnit",
+          "valuationCurrency",
+          "maintenanceRule",
+          "dataClass",
+          "accountingPolicyRef",
+          "effectiveFrom"
+        ]
+      },
+      "AssetApprovalDeclarationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable operation id"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approverActors": {
+            "example": [
+              "admin"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "statuses": {
+            "example": [
+              "requested",
+              "approved"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "separationOfDuties": {
+            "type": "boolean",
+            "description": "Whether requester and approver must differ"
+          },
+          "offlineSemantics": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "safetySemantics": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "accountingSemantics": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "intent_id",
+          "organizationId",
+          "approverActors",
+          "statuses",
+          "separationOfDuties",
+          "offlineSemantics",
+          "safetySemantics",
+          "accountingSemantics"
         ]
       },
       "CustodyHandoverDto": {

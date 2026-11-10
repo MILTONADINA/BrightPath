@@ -8502,8 +8502,8 @@ model academic_cohort_versions {
   level_code          String
   capacity            Int
   status              String
-  published_by        String   @db.Uuid
-  published_at        DateTime @default(now()) @db.Timestamptz(6)
+  published_by        String?  @db.Uuid
+  published_at        DateTime? @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, id], map: "academic_cohort_versions_scope_key")
   @@unique([tenant_id, organization_id, cohort_key, version_no], map: "academic_cohort_version_no_key")

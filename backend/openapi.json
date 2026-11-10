@@ -85998,6 +85998,68 @@
         ]
       }
     },
+    "/api/v1/academic-versions/cohorts/{cohort_key}/versions/{version_id}/publish": {
+      "post": {
+        "operationId": "AcademicCohortVersionController_publish",
+        "parameters": [
+          {
+            "name": "cohort_key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishCohortDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Published cohort version"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Cohort version not found in this school"
+          },
+          "409": {
+            "description": "Version is not a draft, or its period is not published"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a draft cohort version, superseding the current one",
+        "tags": [
+          "Academic Versions"
+        ]
+      }
+    },
     "/api/v1/academic-versions/cohorts/{cohort_key}/history": {
       "get": {
         "operationId": "AcademicCohortVersionController_history",
@@ -124773,6 +124835,19 @@
           "name",
           "level_code",
           "capacity"
+        ]
+      },
+      "PublishCohortDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the cohort belongs to",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "organization_id"
         ]
       },
       "AssignmentVersionBodyDto": {

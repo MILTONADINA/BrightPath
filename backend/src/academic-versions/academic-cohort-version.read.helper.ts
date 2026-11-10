@@ -72,7 +72,7 @@ function shapeCohort(row: {
   level_code: string;
   capacity: number;
   status: string;
-  published_at: Date;
+  published_at: Date | null;
 }) {
   return {
     id: row.id,
@@ -83,6 +83,6 @@ function shapeCohort(row: {
     level_code: row.level_code,
     capacity: row.capacity,
     status: row.status,
-    published_at: row.published_at.toISOString(),
+    published_at: row.published_at?.toISOString() ?? null,
   };
 }

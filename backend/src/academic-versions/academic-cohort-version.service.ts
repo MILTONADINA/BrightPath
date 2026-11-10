@@ -5,6 +5,7 @@ import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import {
   CohortVersionBodyDto,
   ListCohortHistoryQueryDto,
+  PublishCohortDto,
 } from './dto/cohort-version.dto';
 import {
   findVersionIntentResult,
@@ -21,6 +22,7 @@ import {
 import {
   assertPeriodPublished,
   COHORT_LOCK,
+  publishCohortVersion,
   supersedeCohortVersion,
 } from './academic-cohort-version.write.helper';
 
@@ -79,8 +81,7 @@ export class AcademicCohortVersionService {
             name: dto.name,
             level_code: dto.level_code,
             capacity: dto.capacity,
-            status: 'published',
-            published_by: userId,
+            status: 'draft',
           },
           select: { id: true },
         });
@@ -104,6 +105,15 @@ export class AcademicCohortVersionService {
     dto: CohortVersionBodyDto,
   ) {
     return supersedeCohortVersion(this.prisma, userId, cohortKey, dto);
+  }
+
+  async publishCohort(
+    userId: string,
+    cohortKey: string,
+    versionId: string,
+    dto: PublishCohortDto,
+  ) {
+    return publishCohortVersion(this.prisma, userId, cohortKey, versionId, dto);
   }
 
   async history(

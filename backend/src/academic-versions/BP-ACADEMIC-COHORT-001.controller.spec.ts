@@ -91,9 +91,12 @@ describe('BP-ACADEMIC-COHORT-001', () => {
       expect.objectContaining({
         tenant_id: 't-1',
         organization_id: 'org-1',
-        status: 'published',
+        status: 'draft',
       }),
     );
+    expect(
+      db.academic_cohort_versions.create.mock.calls[0][0].data,
+    ).not.toHaveProperty('published_by');
   });
 
   it('refuses a period that belongs to another school', async () => {
@@ -152,27 +155,31 @@ describe('BP-ACADEMIC-COHORT-001', () => {
     expect(db.academic_cohort_versions.create).not.toHaveBeenCalled();
   });
 
-  it('supersedes the current version, keeps it, and creates the next version number', async () => {
+  it('supersedes as a draft: the current version stays published and the next number is a draft', async () => {
     db.academic_cohort_versions.findFirst
       .mockResolvedValueOnce({ id: 'coh-0', version_no: 1 })
-      .mockResolvedValue(persisted);
+      .mockResolvedValueOnce(null)
+      .mockResolvedValue({ ...persisted, status: 'draft' });
     await controller.supersede(COHORT_KEY, body, req);
-    expect(db.academic_cohort_versions.updateMany.mock.calls[0][0]).toEqual({
-      where: {
-        id: 'coh-0',
-        tenant_id: 't-1',
-        organization_id: 'org-1',
-        status: 'published',
-      },
-      data: { status: 'superseded' },
-    });
+    expect(db.academic_cohort_versions.updateMany).not.toHaveBeenCalled();
     expect(db.academic_cohort_versions.create.mock.calls[0][0].data).toEqual(
       expect.objectContaining({
         cohort_key: COHORT_KEY,
         version_no: 2,
-        status: 'published',
+        status: 'draft',
       }),
     );
+  });
+
+  it('refuses a second supersession while a draft is pending', async () => {
+    db.academic_cohort_versions.findFirst
+      .mockResolvedValueOnce({ id: 'coh-0', version_no: 1 })
+      .mockResolvedValueOnce({ id: 'coh-draft' });
+    await expect(controller.supersede(COHORT_KEY, body, req)).rejects.toThrow(
+      ConflictException,
+    );
+    expect(db.academic_cohort_versions.create).not.toHaveBeenCalled();
+    expect(db.academic_version_intents.create).not.toHaveBeenCalled();
   });
 
   it('refuses to supersede a cohort that has no current published version', async () => {
@@ -183,17 +190,83 @@ describe('BP-ACADEMIC-COHORT-001', () => {
     expect(db.academic_cohort_versions.create).not.toHaveBeenCalled();
   });
 
-  it('a lost supersession race matches zero rows and creates no second current version', async () => {
-    db.academic_cohort_versions.findFirst.mockResolvedValueOnce({
-      id: 'coh-0',
-      version_no: 1,
-    });
-    db.academic_cohort_versions.updateMany.mockResolvedValueOnce({ count: 0 });
-    await expect(controller.supersede(COHORT_KEY, body, req)).rejects.toThrow(
-      ConflictException,
+  it('publishes a draft through the guarded function, scoped to tenant, school and cohort', async () => {
+    db.academic_cohort_versions.findFirst
+      .mockResolvedValueOnce({ id: 'coh-2' })
+      .mockResolvedValue({ ...persisted, id: 'coh-2' });
+    const result = await controller.publish(
+      COHORT_KEY,
+      'coh-2',
+      { organization_id: 'org-1' },
+      req,
     );
-    expect(db.academic_cohort_versions.create).not.toHaveBeenCalled();
-    expect(db.academic_version_intents.create).not.toHaveBeenCalled();
+    expect(
+      db.academic_cohort_versions.findFirst.mock.calls[0][0].where,
+    ).toEqual({
+      id: 'coh-2',
+      tenant_id: 't-1',
+      organization_id: 'org-1',
+      cohort_key: COHORT_KEY,
+    });
+    const publishCall = db.$executeRaw.mock.calls.find((call) =>
+      call[0].sql.includes('academic_cohort_publish'),
+    );
+    expect(publishCall).toBeDefined();
+    expect(publishCall[0].values).toEqual(['t-1', 'org-1', 'coh-2', 'user-1']);
+    expect(result.status).toBe('published');
+  });
+
+  it('refuses to publish a version that another school or tenant owns', async () => {
+    db.academic_cohort_versions.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      controller.publish(
+        COHORT_KEY,
+        'coh-9',
+        { organization_id: 'org-1' },
+        req,
+      ),
+    ).rejects.toThrow(NotFoundException);
+    expect(db.$executeRaw).not.toHaveBeenCalled();
+  });
+
+  it('maps a database refusal to publish a superseded or stale version to a conflict', async () => {
+    db.academic_cohort_versions.findFirst.mockResolvedValueOnce({
+      id: 'coh-1',
+    });
+    db.$executeRaw.mockImplementation(async (sql: { sql: string }) => {
+      if (sql.sql.includes('academic_cohort_publish')) {
+        throw new Error('academic.cohort_not_draft');
+      }
+      return 1;
+    });
+    await expect(
+      controller.publish(
+        COHORT_KEY,
+        'coh-1',
+        { organization_id: 'org-1' },
+        req,
+      ),
+    ).rejects.toThrow(ConflictException);
+  });
+
+  it('refuses to publish into a period that is no longer published', async () => {
+    db.academic_cohort_versions.findFirst.mockResolvedValueOnce({
+      id: 'coh-2',
+    });
+    db.$executeRaw.mockImplementation(async (sql: { sql: string }) => {
+      if (sql.sql.includes('academic_cohort_publish')) {
+        throw new Error('academic.cohort_period_not_published');
+      }
+      return 1;
+    });
+    await expect(
+      controller.publish(
+        COHORT_KEY,
+        'coh-2',
+        { organization_id: 'org-1' },
+        req,
+      ),
+    ).rejects.toThrow('academic.cohort_period_not_published');
   });
 
   it('lists the cohort history scoped to tenant, school and cohort, capped at 100', async () => {

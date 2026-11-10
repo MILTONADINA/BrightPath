@@ -2,7 +2,10 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
-import { CohortVersionBodyDto } from './dto/cohort-version.dto';
+import {
+  CohortVersionBodyDto,
+  PublishCohortDto,
+} from './dto/cohort-version.dto';
 import {
   findVersionIntentResult,
   mapAcademicVersionError,
@@ -13,7 +16,7 @@ import {
 import { assertAcademicVersionScope } from './academic-version-scope.helper';
 import { loadCohortVersion } from './academic-cohort-version.read.helper';
 
-/** Serializes cohort writes per intent (create) or per cohort (supersede). */
+/** Serializes cohort writes per intent (create) or per cohort (supersede, publish). */
 export const COHORT_LOCK = 'academic-cohort';
 
 type Db = Prisma.TransactionClient;
@@ -40,9 +43,10 @@ export async function assertPeriodPublished(
 }
 
 /**
- * Supersede the current published cohort version. The prior version is marked
- * superseded (never deleted) before the next published version is inserted, so
- * the partial unique index allows it. A lost race matches zero rows.
+ * Supersession creates the next version as a draft. The current published
+ * version is untouched until that draft is published (publishCohortVersion), so
+ * a drafted change never takes effect by itself. At most one draft may be
+ * pending per cohort.
  */
 export async function supersedeCohortVersion(
   prisma: PrismaService,
@@ -89,24 +93,22 @@ export async function supersedeCohortVersion(
         select: { id: true, version_no: true },
       });
       if (!current) throw new NotFoundException('academic.cohort_not_found');
+      const pending = await tx.academic_cohort_versions.findFirst({
+        where: {
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          cohort_key: cohortKey,
+          status: 'draft',
+        },
+        select: { id: true },
+      });
+      if (pending) throw new ConflictException('academic.cohort_draft_pending');
       await assertPeriodPublished(
         tx,
         tenantId,
         organizationId,
         dto.calendar_version_id,
       );
-      const superseded = await tx.academic_cohort_versions.updateMany({
-        where: {
-          id: current.id,
-          tenant_id: tenantId,
-          organization_id: organizationId,
-          status: 'published',
-        },
-        data: { status: 'superseded' },
-      });
-      if (superseded.count !== 1) {
-        throw new ConflictException('academic.cohort_superseded_concurrently');
-      }
       const latest = await tx.academic_cohort_versions.aggregate({
         where: {
           tenant_id: tenantId,
@@ -125,8 +127,7 @@ export async function supersedeCohortVersion(
           name: dto.name,
           level_code: dto.level_code,
           capacity: dto.capacity,
-          status: 'published',
-          published_by: userId,
+          status: 'draft',
         },
         select: { id: true },
       });
@@ -140,6 +141,51 @@ export async function supersedeCohortVersion(
         actorId: userId,
       });
       return loadCohortVersion(tx, tenantId, organizationId, created.id);
+    },
+  ).catch(mapAcademicVersionError);
+}
+
+/**
+ * Publish a draft cohort version. The database function re-checks, under row
+ * locks, that the version is a draft of this tenant and school, that its period
+ * is still published, and supersedes the prior published version in the same
+ * transaction. Publishing an already published version is a no-op. The
+ * publication is state-idempotent: no intent ledger row is written for it.
+ */
+export async function publishCohortVersion(
+  prisma: PrismaService,
+  userId: string,
+  cohortKey: string,
+  versionId: string,
+  dto: PublishCohortDto,
+) {
+  const tenantId = await resolveAcademicVersionTenant(prisma, userId);
+  await assertAcademicVersionScope(
+    prisma,
+    tenantId,
+    userId,
+    dto.organization_id,
+  );
+  const organizationId = dto.organization_id;
+  const version = await prisma.academic_cohort_versions.findFirst({
+    where: {
+      id: versionId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      cohort_key: cohortKey,
+    },
+    select: { id: true },
+  });
+  if (!version) throw new NotFoundException('academic.cohort_not_found');
+  return withNaturalKeyLock(
+    prisma,
+    COHORT_LOCK,
+    [tenantId, organizationId, cohortKey],
+    async (tx) => {
+      await tx.$executeRaw(
+        Prisma.sql`SELECT public.academic_cohort_publish(${tenantId}::uuid, ${organizationId}::uuid, ${versionId}::uuid, ${userId}::uuid)`,
+      );
+      return loadCohortVersion(tx, tenantId, organizationId, versionId);
     },
   ).catch(mapAcademicVersionError);
 }

@@ -26,6 +26,7 @@ import { AcademicCohortVersionService } from './academic-cohort-version.service'
 import {
   CohortVersionBodyDto,
   ListCohortHistoryQueryDto,
+  PublishCohortDto,
 } from './dto/cohort-version.dto';
 import { ACADEMIC_VERSION_WRITE_ROLES } from './academic-version-intent.helper';
 
@@ -65,6 +66,27 @@ export class AcademicCohortVersionController {
     @Req() req: AuthenticatedRequest,
   ) {
     return this.service.supersedeCohort(req.user.sub, cohortKey, dto);
+  }
+
+  @Post(':cohort_key/versions/:version_id/publish')
+  @Roles(...ACADEMIC_VERSION_WRITE_ROLES)
+  @ApiOperation({
+    summary: 'Publish a draft cohort version, superseding the current one',
+  })
+  @ApiOkResponse({ description: 'Published cohort version' })
+  @ApiNotFoundResponse({
+    description: 'Cohort version not found in this school',
+  })
+  @ApiConflictResponse({
+    description: 'Version is not a draft, or its period is not published',
+  })
+  publish(
+    @Param('cohort_key', ParseUUIDPipe) cohortKey: string,
+    @Param('version_id', ParseUUIDPipe) versionId: string,
+    @Body() dto: PublishCohortDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.publishCohort(req.user.sub, cohortKey, versionId, dto);
   }
 
   @Get(':cohort_key/history')

@@ -59,6 +59,19 @@ export class CohortVersionBodyDto {
   capacity!: number;
 }
 
+/**
+ * Publish body. Publication is state-idempotent (re-publishing a published
+ * version is a no-op), so it carries no intent id: the version id is the identity.
+ */
+export class PublishCohortDto {
+  @ApiProperty({
+    description: 'School (organization) the cohort belongs to',
+    format: 'uuid',
+  })
+  @IsUUID()
+  organization_id!: string;
+}
+
 /** Paginated cohort version history (max 100 per page). */
 export class ListCohortHistoryQueryDto {
   @ApiProperty({ format: 'uuid' })

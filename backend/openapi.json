@@ -30861,6 +30861,54 @@
         ]
       }
     },
+    "/api/v1/recognition/awards": {
+      "post": {
+        "operationId": "RecognitionController_publishAward",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishRecognitionAwardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Award published or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller not scoped to the school"
+          },
+          "404": {
+            "description": "Learner not found in scope"
+          },
+          "409": {
+            "description": "Consent stale or intent reused"
+          },
+          "422": {
+            "description": "Definition not approved"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Award a learner under an approved recognition definition",
+        "tags": [
+          "Recognition"
+        ]
+      }
+    },
     "/api/v1/recognition/awards/{awardId}/corrections": {
       "post": {
         "operationId": "RecognitionController_correctAward",
@@ -100063,6 +100111,28 @@
           "grades",
           "students",
           "profileMap"
+        ]
+      },
+      "PublishRecognitionAwardDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "definitionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentRef": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id",
+          "definitionId",
+          "studentRef"
         ]
       },
       "CorrectRecognitionAwardDto": {

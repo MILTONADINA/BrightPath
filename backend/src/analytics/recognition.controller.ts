@@ -22,8 +22,14 @@ import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { analyticsAccessContext } from './analytics-access-scope.helper';
-import { CorrectRecognitionAwardDto } from './dto/recognition.dto';
+import {
+  analyticsAccessContext,
+  assertAnalyticsStudentAccess,
+} from './analytics-access-scope.helper';
+import {
+  CorrectRecognitionAwardDto,
+  PublishRecognitionAwardDto,
+} from './dto/recognition.dto';
 import { RecognitionAwardsService } from './recognition-awards.service';
 
 /** Awarding capability. Approval is a separate capability (FR-008 separation of duties). */
@@ -47,6 +53,40 @@ export class RecognitionController {
     private readonly awards: RecognitionAwardsService,
     private readonly prisma: PrismaService,
   ) {}
+
+  @Post('awards')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(...AWARD_ROLES)
+  @ApiOperation({
+    summary: 'Award a learner under an approved recognition definition',
+  })
+  @ApiResponse({ status: 201, description: 'Award published or replayed' })
+  @ApiResponse({ status: 403, description: 'Caller not scoped to the school' })
+  @ApiResponse({ status: 404, description: 'Learner not found in scope' })
+  @ApiResponse({ status: 409, description: 'Consent stale or intent reused' })
+  @ApiResponse({ status: 422, description: 'Definition not approved' })
+  async publishAward(
+    @Body() dto: PublishRecognitionAwardDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    const context = analyticsAccessContext(req);
+    // The learner's school is the award school; the caller must cover it.
+    const student = await assertAnalyticsStudentAccess(
+      this.prisma,
+      context,
+      dto.studentRef,
+    );
+    return this.awards.publishAward(
+      { tenantId: context.tenantId, organizationId: student.organization_id },
+      req.user.sub,
+      {
+        intentId: dto.intent_id,
+        definitionId: dto.definitionId,
+        studentId: dto.studentRef,
+      },
+      new Date(),
+    );
+  }
 
   @Post('awards/:awardId/corrections')
   @HttpCode(HttpStatus.CREATED)

@@ -108645,6 +108645,11 @@
           },
           "location": {
             "type": "string"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School (organization) the work order belongs to. Required unless the caller or tenant has exactly one school."
           }
         },
         "required": [
@@ -111389,6 +111394,11 @@
       "CreateInventoryItemDto": {
         "type": "object",
         "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School (organization) the item belongs to. Required unless the caller or tenant has exactly one school."
+          },
           "item_name": {
             "type": "string",
             "description": "Item name",

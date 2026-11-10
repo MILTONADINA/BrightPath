@@ -7,6 +7,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CompleteWorkOrderDto } from './dto/maintenance-completion.dto';
+import {
+  type MaintenanceActorContext,
+  maintenanceScopeWhere,
+} from './maintenance-scope.helper';
 import { completionDigest } from './maintenance-completion-digest.helper';
 import { UpdateMaintenanceRequestDto } from './dto/maintenance.dto';
 
@@ -38,11 +42,13 @@ export function assertPatchDoesNotComplete(dto: UpdateMaintenanceRequestDto) {
  */
 export async function completeWorkOrderAtomic(
   prisma: PrismaService,
-  tenantId: string,
+  ctx: MaintenanceActorContext,
   requestId: string,
   actorId: string,
   dto: CompleteWorkOrderDto,
 ) {
+  const tenantId = ctx.tenantId;
+  const scopeWhere = maintenanceScopeWhere(ctx);
   if (!dto.inspectionAccepted) {
     throw new UnprocessableEntityException({
       code: 'MAINTENANCE.ACCEPTANCE.MISSING',
@@ -77,7 +83,7 @@ export async function completeWorkOrderAtomic(
       return prior;
     }
     const request = await tx.maintenance_requests.findFirst({
-      where: { id: requestId, tenant_id: tenantId },
+      where: { id: requestId, ...scopeWhere },
       select: { status: true, work_order_version: true },
     });
     if (!request) throw new NotFoundException('Maintenance request not found');
@@ -113,7 +119,7 @@ export async function completeWorkOrderAtomic(
     const { count } = await tx.maintenance_requests.updateMany({
       where: {
         id: requestId,
-        tenant_id: tenantId,
+        ...scopeWhere,
         status: request.status,
         work_order_version: dto.workOrderVersion,
       },

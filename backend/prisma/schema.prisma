@@ -2903,7 +2903,7 @@ model integration_settings {
 model inventory_items {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
-  organization_id String?  @db.Uuid
+  organization_id String   @db.Uuid
   item_name       String   @db.VarChar
   item_code       String?  @db.VarChar
   description     String?
@@ -5802,7 +5802,11 @@ model maintenance_requests {
   updated_at   DateTime  @default(now()) @db.Timestamptz(6)
   // FR-006 (BP-BLUEPRINT-0752-001): bumped on every write; a completion binds it.
   work_order_version Int @default(1)
+  // FR-014: the school leaf the work order belongs to. NULL only for legacy
+  // rows with no derivable school; a school-scoped actor never sees those.
+  organization_id String? @db.Uuid
 
+  @@index([tenant_id, organization_id], map: "idx_maintenance_requests_tenant_org")
   @@index([tenant_id], map: "idx_maintenance_requests_tenant")
   @@index([tenant_id, status], map: "idx_maintenance_requests_status")
   @@schema("public")

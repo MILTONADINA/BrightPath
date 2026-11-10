@@ -1,7 +1,6 @@
 import {
   Injectable,
   NotFoundException,
-  BadRequestException,
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -11,6 +10,13 @@ import {
 } from './dto/assets.dto';
 import { Prisma } from '@prisma/client';
 import { InventoryListQueryDto } from './dto/inventory-list-query.dto';
+import {
+  INVENTORY_READ_ROLES,
+  INVENTORY_WRITE_ROLES,
+  inventoryScopeWhere,
+  resolveInventoryActor,
+  resolveInventoryOrganizationId,
+} from './asset-inventory-scope.helper';
 
 /**
  * Inventory items service. Backs the portal "/admin/inventory" board via the
@@ -21,29 +27,20 @@ import { InventoryListQueryDto } from './dto/inventory-list-query.dto';
 export class AssetInventoryService {
   constructor(private prisma: PrismaService) {}
 
-  async getUserTenant(userId: string): Promise<string> {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-
-    if (!user?.tenant_id) {
-      throw new BadRequestException('User tenant not found');
-    }
-
-    return user.tenant_id;
+  private actor(userId: string, roles: readonly string[]) {
+    return resolveInventoryActor(this.prisma, userId, roles);
   }
 
   async list(
     userId: string,
     query: InventoryListQueryDto = new InventoryListQueryDto(),
   ) {
-    const tenantId = await this.getUserTenant(userId);
+    const ctx = await this.actor(userId, INVENTORY_READ_ROLES);
     const page = query.page ?? 1;
     const limit = query.limit ?? 50;
     const search = query.search?.trim();
     const where: Prisma.inventory_itemsWhereInput = {
-      tenant_id: tenantId,
+      ...inventoryScopeWhere(ctx),
       ...(search
         ? {
             OR: [
@@ -72,7 +69,13 @@ export class AssetInventoryService {
   }
 
   async create(data: CreateInventoryItemDto, userId: string) {
-    const tenantId = await this.getUserTenant(userId);
+    const ctx = await this.actor(userId, INVENTORY_WRITE_ROLES);
+    const tenantId = ctx.tenantId;
+    const organizationId = await resolveInventoryOrganizationId(
+      this.prisma,
+      ctx,
+      data.organization_id,
+    );
 
     // Idempotency: item_code is the human-facing SKU. When one is supplied,
     // reject a duplicate within the tenant so a double-submit cannot create two
@@ -80,7 +83,11 @@ export class AssetInventoryService {
     const itemCode = data.item_code?.trim();
     if (itemCode) {
       const existing = await this.prisma.inventory_items.findFirst({
-        where: { tenant_id: tenantId, item_code: itemCode },
+        where: {
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          item_code: itemCode,
+        },
         select: { id: true },
       });
       if (existing) {
@@ -93,6 +100,7 @@ export class AssetInventoryService {
     return this.prisma.inventory_items.create({
       data: {
         tenant_id: tenantId,
+        organization_id: organizationId,
         item_name: data.item_name,
         // Persist the same canonical code used by the duplicate lookup. Storing
         // surrounding spaces creates a second logical SKU that the guard misses.
@@ -109,10 +117,11 @@ export class AssetInventoryService {
   }
 
   async update(id: string, data: UpdateInventoryItemDto, userId: string) {
-    const tenantId = await this.getUserTenant(userId);
+    const ctx = await this.actor(userId, INVENTORY_WRITE_ROLES);
+    const tenantId = ctx.tenantId;
 
     const existing = await this.prisma.inventory_items.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, ...inventoryScopeWhere(ctx) },
     });
 
     if (!existing) {
@@ -126,7 +135,12 @@ export class AssetInventoryService {
     const newCode = data.item_code?.trim();
     if (newCode && newCode !== existing.item_code) {
       const collision = await this.prisma.inventory_items.findFirst({
-        where: { tenant_id: tenantId, item_code: newCode, id: { not: id } },
+        where: {
+          tenant_id: tenantId,
+          organization_id: existing.organization_id,
+          item_code: newCode,
+          id: { not: id },
+        },
         select: { id: true },
       });
       if (collision) {
@@ -137,10 +151,14 @@ export class AssetInventoryService {
     }
 
     return this.prisma.inventory_items.update({
-      // FR-014 (BP-BLUEPRINT-0755-001): the write itself is tenant-scoped, not
-      // only the ownership check above it, so a row moved between the check and
-      // the write cannot be updated across tenants.
-      where: { id, tenant_id: tenantId },
+      // FR-014 (BP-BLUEPRINT-0755-001): the write itself carries the tenant and
+      // the school the in-scope read found, not only the check above it, so a
+      // row moved between the check and the write cannot be updated elsewhere.
+      where: {
+        id,
+        tenant_id: tenantId,
+        organization_id: existing.organization_id,
+      },
       data: {
         item_name: data.item_name,
         // A trimmed lookup followed by a raw write lets " INV-1 " and "INV-1"
@@ -159,10 +177,10 @@ export class AssetInventoryService {
   }
 
   async remove(id: string, userId: string): Promise<void> {
-    const tenantId = await this.getUserTenant(userId);
+    const ctx = await this.actor(userId, INVENTORY_WRITE_ROLES);
 
     const existing = await this.prisma.inventory_items.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, ...inventoryScopeWhere(ctx) },
     });
 
     if (!existing) {
@@ -170,7 +188,7 @@ export class AssetInventoryService {
     }
 
     await this.prisma.inventory_items.deleteMany({
-      where: { id, tenant_id: tenantId },
+      where: { id, ...inventoryScopeWhere(ctx) },
     });
   }
 }

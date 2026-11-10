@@ -36,6 +36,11 @@ describe('FR-006 BP-BLUEPRINT-0752-001: maintenance completion needs an inspecte
       findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
       findFirst: jest.fn().mockResolvedValue({ id: PERFORMER }),
     },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     maintenance_requests: {
       findFirst: jest.fn(),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),

@@ -32,12 +32,35 @@ features/feature-59-asset-stock-model.md.
 - Prettier plugin gap: `npx prettier --write` was run on every file this round;
   the CTO should confirm the plugin set at PR time.
 
+## FR-014 school scope (round 3)
+
+- Migration 20261110170744_inventory_maintenance_school_scope.sql adds
+  maintenance_requests.organization_id and makes inventory_items.organization_id
+  NOT NULL. Backfill only where the school is unambiguous (reporter's school,
+  else the tenant's single leaf school). Nothing is guessed.
+- Inventory and maintenance services now predicate tenant AND school on every
+  read and write; creates file the row under a named, in-scope school, or the
+  only school; otherwise 422 ASSET.INVENTORY.SCHOOL_REQUIRED or
+  MAINTENANCE.REQUEST.SCHOOL_REQUIRED.
+- Portal gap: the inventory and maintenance create forms do not send
+  organization_id yet; a group-root admin in a multi-school tenant gets the 422
+  until the portal adds a school picker. Single-school tenants are unaffected.
+
+### Runbook: inventory_items with no school block the FR-014 migration
+
+The migration stops with `ASSET.INVENTORY.SCHOOL_UNKNOWN: N inventory_items rows`.
+Detect (read-only):
+
+    SELECT tenant_id, id, item_name FROM public.inventory_items
+     WHERE organization_id IS NULL ORDER BY tenant_id;
+
+Remediate: the school's store keeper names the owning school for each row
+(`UPDATE public.inventory_items SET organization_id = <school id> WHERE id = <item id>`),
+then re-run the migration. Legacy maintenance_requests rows left with a NULL
+organization_id are visible to tenant-wide grants only; assign them the same way.
+
 ## Not done in this round (honest list)
 
-- FR-014 migration (organization_id on maintenance_requests; inventory_items
-  organization_id NOT NULL). Not started: rows with NULL organization_id have no
-  school link to backfill from, so the NOT NULL needs a data decision first.
-  Open question for the CTO.
 - Duplicate barcode/serial pre-check migration. Not done. The unique index
   migration 20261110145735_asset_school_identity.sql is already committed on this
   branch and must not be edited; a new migration cannot sort before it and
@@ -73,4 +96,4 @@ surfaces. The custody, ownership and completion routes are staff-facing.
 2. Custody handover is single-step. Is a receipt step (with reject, cancel and
    indeterminate outcomes) required for release 1, or is the single-step
    handover accepted for the first class?
-3. FR-014 backfill source for inventory_items with NULL organization_id.
+3. (answered by the CTO 09:20 list; built as above.) FR-014 backfill source.

@@ -14,6 +14,7 @@ export async function updateMaintenanceRequestGuarded(
   prisma: PrismaService,
   id: string,
   tenantId: string,
+  organizationId: string | null,
   existingStatus: string,
   dto: UpdateMaintenanceRequestDto,
 ) {
@@ -27,6 +28,9 @@ export async function updateMaintenanceRequestGuarded(
     where: {
       id,
       tenant_id: tenantId,
+      // FR-014: the school the in-scope read found, so the write cannot land
+      // on a row that moved to another school after the check.
+      organization_id: organizationId,
       ...(dto.status !== undefined && { status: existingStatus }),
     },
     data: {
@@ -47,7 +51,7 @@ export async function updateMaintenanceRequestGuarded(
   });
   if (count === 0) {
     const current = await prisma.maintenance_requests.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, organization_id: organizationId },
       select: { id: true },
     });
     if (!current) throw new NotFoundException('Maintenance request not found');
@@ -57,7 +61,7 @@ export async function updateMaintenanceRequestGuarded(
   }
 
   const updated = await prisma.maintenance_requests.findFirst({
-    where: { id, tenant_id: tenantId },
+    where: { id, tenant_id: tenantId, organization_id: organizationId },
   });
   if (!updated) throw new NotFoundException('Maintenance request not found');
   return updated;

@@ -436,6 +436,15 @@ export class TransferAssetsDto {
 // ============ INVENTORY ITEMS ============
 
 export class CreateInventoryItemDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'School (organization) the item belongs to. Required unless the caller or tenant has exactly one school.',
+  })
+  @IsOptional()
+  @IsUUID()
+  organization_id?: string;
+
   @ApiProperty({ description: 'Item name', example: 'A4 Printer Paper' })
   @IsString()
   @IsNotEmpty()

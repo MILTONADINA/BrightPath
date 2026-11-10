@@ -183,6 +183,7 @@ export class AssetsReadsService {
       };
     });
 
+    const totals = await purchaseValueByCurrency(this.prisma, assetWhere);
     return {
       total,
       available,
@@ -193,10 +194,7 @@ export class AssetsReadsService {
       disposed,
       missing,
       byCategory: categoriesWithCounts,
-      purchaseValueByCurrency: await purchaseValueByCurrency(
-        this.prisma,
-        assetWhere,
-      ),
+      purchaseValueByCurrency: totals,
     };
   }
 }

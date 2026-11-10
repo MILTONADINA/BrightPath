@@ -11,6 +11,8 @@ describe('MaintenanceRequestsService', () => {
       findUnique: jest.fn(),
       findFirst: jest.fn().mockResolvedValue({ id: 'assignee' }), // in-tenant
     },
+    user_roles: { findMany: jest.fn() },
+    organizations: { findFirst: jest.fn(), findMany: jest.fn() },
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     maintenance_requests: {
       count: jest.fn(),
@@ -34,8 +36,16 @@ describe('MaintenanceRequestsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const withTenant = () =>
+  // A tenant-wide admin in a one-school tenant.
+  const withTenant = () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
+    prisma.organizations.findMany.mockResolvedValue([
+      { id: 'school-1', parent_organization_id: null },
+    ]);
+  };
   const noTenant = () => prisma.profiles.findUnique.mockResolvedValue(null);
 
   it('is defined', () => expect(service).toBeDefined());
@@ -159,6 +169,7 @@ describe('MaintenanceRequestsService', () => {
       expect(prisma.maintenance_requests.create).toHaveBeenCalledWith({
         data: {
           tenant_id: 'tenant-1',
+          organization_id: 'school-1',
           title: 'Broken door',
           description: 'd',
           category: 'carpentry',

@@ -78,17 +78,63 @@ Rounds after this file was first written:
   backend/src/grades/transcript-official-record-fr015.spec.ts, 6 tests.
   Not closed by it: an approved verification-mechanism catalogue beyond ed25519;
   revocation status at issue time (see spec gap 1).
-- The projection still reads the legacy grading_systems.grade_ranges for letter
-  points (loadGradeRanges in gpa-projection.service.ts). The CTO 08:34 instruction
-  to read the versioned scale instead, with a spec that changing grade_ranges does
-  not change a projection, is NOT done.
+- The projection read the legacy grading_systems.grade_ranges for letter points.
+  DONE in d6f01abaf (CTO 08:34): the projection reads the versioned scale in force
+  (gpa-scale-points.helper.ts). A band label is the letter it grades; a label that
+  two bands share is unmapped and refused. Proof: gpa-projection-fr009.spec.ts,
+  "FR-010 changing legacy grade_ranges does not change a projection" and
+  "FR-010 a letter that two scale bands both label is unmapped and refused".
+  Points are still carried as JS numbers in the calculation path (pre-existing);
+  they are exact decimal only in the frozen rows.
 
-Open (no commit delivers the row; the spec test named after the row id does not exist):
+- FR-021 (aacb3f712): versioned award rules (transcript_award_rules) with every
+  element from a closed vocabulary, and append-only award projections
+  (transcript_award_projections) derived from the learner's latest award decision.
+  No GPA input. Recognised only when approved and consent granted; audience exact.
+  Proof: award-projection-fr021.spec.ts (15), fr021_transcript_award_rules.test.mjs (4).
 
-- FR-021 (versioned award projection)
-- FR-026 (pre-activation evidence set)
-- FR-028 (issuer authority validation, revocation-mismatch stop, appeal model)
-- US-90.10, US-90.11, US-90.12, US-90.14
+- FR-026 (58fa794a7): GET grades/transcript-activation-evidence runs one case per
+  FR-026 family in-process against the real helper. Not proven in-process, so
+  reported not_evidenced and blocking: snapshot repeat/correction races, and appeal
+  identity/conflict/publication races (both need concurrent database state).
+  Activation is blocked by this report. Issuance does NOT yet consult it. Proof:
+  transcript-activation-evidence-fr026.spec.ts (5).
+
+- FR-028 (cf0e79d9e): appeal filing and reasoned, immutable outcome
+  (academic_standing_appeals). Late filing needs a recorded exception the decider
+  cannot approve; a reviewer who filed or decided is refused. Proof:
+  academic-standing-appeal-fr028.spec.ts (15), fr028_academic_standing_appeals.test.mjs (5).
+  The FR-028 issuer-authority clause is covered by the existing specs
+  transcript-verify-fr012.spec.ts and transcript-issuance-fr018.spec.ts. They were
+  not re-run in that commit.
+
+Still open (no commit delivers the row; the spec test named after the row id does
+not exist, or the row is only partly closed):
+
+- US-90.10 (issue, sign and retrieve; old bytes after key rotation and correction)
+- US-90.11: FR-021 covers the recognition projection and its gating. The
+  correction-and-withdrawal scenario is not tested by a US-90.11 test. US-90.11 is
+  NOT closed.
+- US-90.12 (standing from a changed GPA cache; support access separate)
+- US-90.14: FR-026 covers the activation evidence set. Its race and appeal
+  scenarios are not_evidenced, so US-90.14 is NOT closed.
+- FR-028 learner and guardian filing: no learner-to-user link in the schema; P3 (LB-08).
+- Helper wiring list (CTO review): GPA_RULE_VALUES is wired (c0cebcc9f).
+  transcript-issuer-key-fake.spec-helper:makeTable and :fakePrisma are test-only
+  helpers used by the FR-012/013/018/019 specs; they have no production caller and
+  are not wired.
+
+Open questions for the CTO:
+
+1. Letter-to-band mapping (d6f01abaf): a band label is taken as the letter the scale
+   grades. The spec does not say how a letter maps to a band. Confirm, or name the field.
+2. FR-026 gate (58fa794a7): should official issuance refuse until the race families
+   are proven with database-backed evidence? Today the report is advisory.
+3. FR-021 (aacb3f712): when no rule or no decision exists, the publish request is
+   refused with 422 and no row is written. The spec does not say whether a withheld
+   row should be recorded in that case.
+4. FR-028 (cf0e79d9e): the appeal filer is staff only. Who may file for a learner
+   until P3?
 
 Rows marked done above were not all re-run in this round. The CI gates and the
 canonical verification are the authority for them, not this file.

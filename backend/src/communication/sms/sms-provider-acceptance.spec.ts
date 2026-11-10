@@ -38,11 +38,15 @@ function harness(options: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
     },
     communication_sms_budget_policies: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({ version: 1, max_segments_per_send: 1000 }),
+      findFirst: jest.fn().mockResolvedValue({
+        version: 1,
+        max_bytes_per_message: 1120,
+        max_segments_per_message: 10,
+        period_segment_allowance: 1000,
+      }),
     },
     communication_provider_acceptances: {
+      aggregate: jest.fn().mockResolvedValue({ _sum: { segments: 0 } }),
       create: options.acceptanceWriteFails
         ? jest.fn().mockRejectedValue(new Error('write refused'))
         : jest.fn().mockResolvedValue({}),

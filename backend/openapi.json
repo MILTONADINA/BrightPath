@@ -545,6 +545,133 @@
         ]
       }
     },
+    "/api/v1/sms/budget": {
+      "get": {
+        "operationId": "SmsBudgetController_active",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SmsBudgetResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "SMS_BUDGET_NOT_CONFIGURED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the active SMS budget version",
+        "tags": [
+          "SMS"
+        ]
+      },
+      "post": {
+        "operationId": "SmsBudgetController_set",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSmsBudgetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SmsBudgetResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append a new SMS budget version (operator only)",
+        "tags": [
+          "SMS"
+        ]
+      }
+    },
     "/api/v1/entitlements": {
       "get": {
         "operationId": "EntitlementsController_getTenantEntitlements",
@@ -85650,6 +85777,63 @@
         "required": [
           "recipientType",
           "message"
+        ]
+      },
+      "SmsBudgetResponseDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "max_bytes_per_message": {
+            "type": "number"
+          },
+          "max_segments_per_message": {
+            "type": "number"
+          },
+          "period_segment_allowance": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "version",
+          "max_bytes_per_message",
+          "max_segments_per_message",
+          "period_segment_allowance"
+        ]
+      },
+      "SetSmsBudgetDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this budget version",
+            "format": "uuid"
+          },
+          "max_bytes_per_message": {
+            "type": "number",
+            "description": "Maximum UTF-8 bytes in one SMS message body",
+            "minimum": 1,
+            "maximum": 1120
+          },
+          "max_segments_per_message": {
+            "type": "number",
+            "description": "Maximum encoded segments in one SMS message",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "period_segment_allowance": {
+            "type": "number",
+            "description": "Segments admitted for the tenant in one rolling 24-hour period",
+            "minimum": 1,
+            "maximum": 10000000
+          }
+        },
+        "required": [
+          "intent_id",
+          "max_bytes_per_message",
+          "max_segments_per_message",
+          "period_segment_allowance"
         ]
       },
       "EntitlementsIncrementUsageDto": {

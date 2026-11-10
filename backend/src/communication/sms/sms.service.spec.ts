@@ -18,10 +18,16 @@ describe('SmsService', () => {
     },
     // FR-017: tenant sends are refused without an approved budget; this fixture
     // is the approved budget every tenant-scoped case in this suite runs under.
+    communication_provider_acceptances: {
+      aggregate: jest.fn().mockResolvedValue({ _sum: { segments: 0 } }),
+    },
     communication_sms_budget_policies: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({ version: 1, max_segments_per_send: 1000 }),
+      findFirst: jest.fn().mockResolvedValue({
+        version: 1,
+        max_bytes_per_message: 1120,
+        max_segments_per_message: 10,
+        period_segment_allowance: 1000,
+      }),
     },
   };
   const mockEntitlements = { incrementUsage: jest.fn() };

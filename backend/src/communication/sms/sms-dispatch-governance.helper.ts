@@ -11,7 +11,10 @@ export const SMS_USAGE_COUNTER = 'sms_sent';
 export const SMS_SYSTEM_DAILY_LIMIT = 1000;
 type SmsDispatchGovernanceClient = Pick<
   PrismaService,
-  '$queryRaw' | 'tenants' | 'communication_sms_budget_policies'
+  | '$queryRaw'
+  | 'tenants'
+  | 'communication_sms_budget_policies'
+  | 'communication_provider_acceptances'
 >;
 
 /**

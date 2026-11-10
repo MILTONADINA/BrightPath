@@ -5,18 +5,21 @@ import { SmsRecipientsService } from './sms-recipients.service';
 import { SmsMessagesService } from './sms-messages.service';
 import { SmsController } from './sms.controller';
 import { SmsMessagesController } from './sms-messages.controller';
+import { SmsBudgetService } from './sms-budget.service';
+import { SmsBudgetController } from './sms-budget.controller';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { EntitlementsModule } from '../../entitlements/entitlements.module';
 import { CommSendPermissionGuard } from '../comm-send-permission.guard';
 
 @Module({
   imports: [PrismaModule, EntitlementsModule],
-  controllers: [SmsController, SmsMessagesController],
+  controllers: [SmsController, SmsMessagesController, SmsBudgetController],
   providers: [
     SmsService,
     SmsSenderService,
     SmsRecipientsService,
     SmsMessagesService,
+    SmsBudgetService,
     CommSendPermissionGuard,
   ],
   exports: [SmsService],

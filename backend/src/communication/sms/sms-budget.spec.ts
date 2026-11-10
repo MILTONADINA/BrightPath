@@ -33,22 +33,32 @@ const TWO_SEGMENT_BODY = 'a'.repeat(161);
 
 interface BudgetFixture {
   version: number;
-  max_segments_per_send: number;
+  period_segment_allowance: number;
+  max_bytes_per_message?: number;
+  max_segments_per_message?: number;
 }
 
 /**
  * A budget table stub. `findFirst` honours `orderBy: { version: 'desc' }` over the
  * fixture versions, so the latest approved version is the one that applies.
+ * `segmentsUsed` is the segment sum already accepted inside the period.
  */
 function harness(options: {
   budgets: BudgetFixture[];
   budgetLookupFails?: boolean;
   withSdk?: boolean;
+  segmentsUsed?: number;
 }) {
   const findFirst = jest.fn(async () => {
     if (options.budgetLookupFails) throw new Error('db unavailable');
     const sorted = [...options.budgets].sort((a, b) => b.version - a.version);
-    return sorted[0] ?? null;
+    const latest = sorted[0];
+    if (!latest) return null;
+    return {
+      max_bytes_per_message: 1120,
+      max_segments_per_message: 10,
+      ...latest,
+    };
   });
   const prisma = {
     $queryRaw: jest
@@ -60,6 +70,11 @@ function harness(options: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
     },
     communication_sms_budget_policies: { findFirst },
+    communication_provider_acceptances: {
+      aggregate: jest.fn(async () => ({
+        _sum: { segments: options.segmentsUsed ?? 0 },
+      })),
+    },
     broadcast_logs: { create: jest.fn() },
   };
   const sender = new SmsSenderService(prisma as never, {} as never);
@@ -108,7 +123,7 @@ describe('FR-017 BP-COMMS-SMS-BUDGET-001: SMS send is refused without an approve
 
   it('fails closed when the budget cannot be read', async () => {
     const { prisma, sender, send } = harness({
-      budgets: [{ version: 1, max_segments_per_send: 10 }],
+      budgets: [{ version: 1, period_segment_allowance: 10 }],
       budgetLookupFails: true,
     });
 
@@ -138,7 +153,7 @@ describe('FR-017 BP-COMMS-SMS-BUDGET-001: a set budget bounds each send', () => 
   it('accepts a send within budget through the sandbox adapter', async () => {
     // One segment to two recipients is two segments against a budget of three.
     const { prisma, sender, send } = harness({
-      budgets: [{ version: 1, max_segments_per_send: 3 }],
+      budgets: [{ version: 1, period_segment_allowance: 3 }],
     });
 
     const results = await sender.sendSms(
@@ -161,7 +176,7 @@ describe('FR-017 BP-COMMS-SMS-BUDGET-001: a set budget bounds each send', () => 
   it('refuses a send whose total segments exceed the budget, before any provider call', async () => {
     // Two segments to two recipients is four segments against a budget of three.
     const { prisma, sender, send } = harness({
-      budgets: [{ version: 1, max_segments_per_send: 3 }],
+      budgets: [{ version: 1, period_segment_allowance: 3 }],
     });
 
     const results = await sender.sendSms(
@@ -190,8 +205,8 @@ describe('FR-017 BP-COMMS-SMS-BUDGET-001: a set budget bounds each send', () => 
     // recipients must then be refused even though version 1 would admit it.
     const { sender, send } = harness({
       budgets: [
-        { version: 1, max_segments_per_send: 10 },
-        { version: 2, max_segments_per_send: 1 },
+        { version: 1, period_segment_allowance: 10 },
+        { version: 2, period_segment_allowance: 1 },
       ],
     });
 

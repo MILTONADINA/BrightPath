@@ -23,10 +23,16 @@ function prismaWith(row: unknown) {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
     },
     // FR-017: the tenant has an approved segment budget that admits one send.
+    communication_provider_acceptances: {
+      aggregate: jest.fn().mockResolvedValue({ _sum: { segments: 0 } }),
+    },
     communication_sms_budget_policies: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({ version: 1, max_segments_per_send: 1000 }),
+      findFirst: jest.fn().mockResolvedValue({
+        version: 1,
+        max_bytes_per_message: 1120,
+        max_segments_per_message: 10,
+        period_segment_allowance: 1000,
+      }),
     },
     $queryRaw: queryRaw,
   } as unknown as PrismaService;

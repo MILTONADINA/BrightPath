@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../offline/sync_service.dart';
 import '../offline/connectivity_monitor.dart';
 import '../offline/sync_status_derivation.dart';
+import '../offline/sync_reset_disclosure.dart';
 
 part 'sync_debug_overlay_panels.dart';
 
@@ -46,12 +47,18 @@ class _SyncDebugOverlayState extends ConsumerState<SyncDebugOverlay> {
                     onForceSync: () =>
                         ref.read(syncServiceProvider).processQueue(force: true),
                     onClearQueue: () async {
+                      final disclosure = resetDisclosure(
+                        ref.read(syncQueueProvider).all,
+                        clearsAll: true,
+                      );
                       final confirmed = await showDialog<bool>(
                         context: context,
                         builder: (ctx) => AlertDialog(
                           title: const Text('Clear sync queue?'),
-                          content: const Text(
-                              'This will delete all pending operations.'),
+                          content: Semantics(
+                            liveRegion: true,
+                            child: Text(disclosure.warningText),
+                          ),
                           actions: [
                             TextButton(
                                 onPressed: () => Navigator.pop(ctx, false),

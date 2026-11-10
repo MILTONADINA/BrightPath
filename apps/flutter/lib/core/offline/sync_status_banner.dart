@@ -6,6 +6,7 @@ import '../auth/sync_session_fence.dart';
 import 'sync_failed_operations_copy.dart';
 import 'sync_failure_banner_view.dart';
 import 'sync_queue.dart';
+import 'sync_reset_disclosure.dart';
 import 'sync_service.dart';
 
 // ---------------------------------------------------------------------------
@@ -155,13 +156,23 @@ class SyncStatusBanner extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
   ) async {
+    final auth = ref.read(authProvider);
+    final userId = auth.user?.id;
+    final tenantId = auth.tenantId;
+    if (userId == null || tenantId == null) return;
+    final disclosure = resetDisclosure(
+      ref.read(syncQueueProvider).all.where(
+            (op) => op.tenantId == tenantId && op.userId == userId,
+          ),
+      clearsAll: false,
+    );
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Discard failed changes?'),
-            content: const Text(
-              'Copy the details first if you may need them. Discarding cannot '
-              'be undone.',
+            content: Semantics(
+              liveRegion: true,
+              child: Text(disclosure.warningText),
             ),
             actions: [
               TextButton(
@@ -177,10 +188,6 @@ class SyncStatusBanner extends ConsumerWidget {
         ) ??
         false;
     if (!confirmed) return;
-    final auth = ref.read(authProvider);
-    final userId = auth.user?.id;
-    final tenantId = auth.tenantId;
-    if (userId == null || tenantId == null) return;
     await ref
         .read(syncQueueProvider)
         .discardFailed(userId: userId, tenantId: tenantId);

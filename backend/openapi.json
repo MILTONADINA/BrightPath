@@ -37231,6 +37231,139 @@
         ]
       }
     },
+    "/api/v1/grades/transcript-issuer-keys": {
+      "post": {
+        "operationId": "TranscriptIssuerKeyController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterIssuerKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Register the next issuer key version (public key and custody reference only); a prior active version is superseded in the same transaction",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/transcript-issuer-keys/{issuerId}/versions/{keyVersion}/revoke": {
+      "post": {
+        "operationId": "TranscriptIssuerKeyController_revoke",
+        "parameters": [
+          {
+            "name": "issuerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "keyVersion",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeIssuerKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revoke one issuer key version (append-only event); a revoked latest version stops issuance",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/transcript-issuer-keys/{issuerId}": {
+      "get": {
+        "operationId": "TranscriptIssuerKeyController_list",
+        "parameters": [
+          {
+            "name": "issuerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the issuer key versions with the state in force (active, superseded, revoked); at most 100",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",
@@ -104060,6 +104193,55 @@
         },
         "required": [
           "intent_id"
+        ]
+      },
+      "RegisterIssuerKeyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          },
+          "issuer_id": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Transcript issuer identifier"
+          },
+          "public_key_pem": {
+            "type": "string",
+            "description": "Ed25519 public key in PEM (SubjectPublicKeyInfo). Private keys are refused."
+          },
+          "custody_ref": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Opaque reference resolved only by the signing operation (for example transcript.issuer.v1). Never key material."
+          }
+        },
+        "required": [
+          "intent_id",
+          "issuer_id",
+          "public_key_pem",
+          "custody_ref"
+        ]
+      },
+      "RevokeIssuerKeyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Reason for revocation"
+          }
+        },
+        "required": [
+          "intent_id",
+          "reason"
         ]
       },
       "CreateLeaveRequestDto": {

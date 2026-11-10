@@ -5646,6 +5646,48 @@ model gpa_projections {
   @@schema("public")
 }
 
+/// FR-013 (BP-BLUEPRINT-0585-001): append-only issuer signing key versions. Holds public
+/// key material and an opaque custody reference only; no private key is stored here.
+/// Migration: 20261110143506_transcript_issuer_keys.sql. Backend-only; RLS deny-all.
+model transcript_issuer_keys {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  issuer_id      String
+  key_version    Int
+  algorithm      String
+  public_key_pem String
+  custody_ref    String
+  intent_id      String   @db.Uuid
+  registered_by  String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, issuer_id, key_version], map: "transcript_issuer_keys_version_unique")
+  @@unique([tenant_id, intent_id], map: "transcript_issuer_keys_intent_unique")
+  @@index([registered_by], map: "transcript_issuer_keys_registered_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-013 (BP-BLUEPRINT-0585-001): append-only key lifecycle events (superseded by a later
+/// version, or revoked). The latest event per key version is the state in force.
+/// Migration: 20261110143506_transcript_issuer_keys.sql. Backend-only; RLS deny-all.
+model transcript_issuer_key_events {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  issuer_id              String
+  key_version            Int
+  event_kind             String
+  superseded_by_version  Int?
+  reason                 String
+  intent_id              String   @db.Uuid
+  actor_id               String   @db.Uuid
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_issuer_key_events_intent_unique")
+  @@index([actor_id], map: "transcript_issuer_key_events_actor_fk_idx")
+  @@index([tenant_id, issuer_id, key_version], map: "transcript_issuer_key_events_key_idx")
+  @@schema("public")
+}
+
 /// FR-003 (BP-BLUEPRINT-0580-001): append-only grading scale versions. Written only
 /// after assertScaleActivatable accepts the scale (no gap, no overlap). Migration:
 /// 20261110122208_grading_scale_versions.sql. Backend-only; RLS deny-all.

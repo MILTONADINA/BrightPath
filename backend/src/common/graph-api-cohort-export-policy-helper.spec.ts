@@ -11,7 +11,6 @@ import {
   decideRetrieval,
   EXPORT_PURPOSES,
   EXPORT_STATES,
-  finishGeneration,
   generationAgeSignal,
   IRREVERSIBILITY_NOTICE_KEY,
   intentConflict,
@@ -100,16 +99,6 @@ describe('BPB-API-COHORT-EXPORT policy input', () => {
     );
     expect(canTransition('PARTIAL', 'READY')).toBe(false);
     expect(canTransition('FAILED', 'READY')).toBe(false);
-    expect(
-      finishGeneration({
-        complete: true,
-        rowCount: 3,
-        rowCap: 10,
-        cancelled: true,
-        timedOut: false,
-        sourceChanged: false,
-      }),
-    ).toMatchObject({ state: 'FAILED', reason: 'CANCELLED' });
   });
 
   it('BP-EXPORT-RETRIEVE-AC-001 requires current requester, purpose, recipient and artifact checks on every retrieval and a disclosure receipt first', async () => {
@@ -205,16 +194,6 @@ describe('BPB-API-COHORT-EXPORT policy input', () => {
   it('BP-BLUEPRINT-0396-R01-AC-001 freezes the cohort at snapshot bind and fixes retrieval expiry', () => {
     expect(checkSourceChange('snap-1', 'snap-1')).toBe('UNCHANGED');
     expect(checkSourceChange('snap-1', 'snap-2')).toBe('CONFLICT');
-    expect(
-      finishGeneration({
-        complete: true,
-        rowCount: 3,
-        rowCap: 10,
-        cancelled: false,
-        timedOut: false,
-        sourceChanged: true,
-      }),
-    ).toMatchObject({ state: 'FAILED', reason: 'SOURCE_CONFLICT' });
   });
 
   it('BP-BLUEPRINT-0482-R01-AC-001 refuses issuance until the complete frozen source artifact is verified and exposes generation age', () => {
@@ -416,52 +395,11 @@ describe('BPB-API-COHORT-EXPORT functional requirement rows', () => {
     expect(new Set(ids).size).toBe(EXPORT_PURPOSES.length);
   });
 
-  it('FR-005 cancellation, timeout and partial sources never become READY', () => {
-    const base = {
-      complete: true,
-      rowCount: 3,
-      rowCap: 10,
-      sourceChanged: false,
-    };
-    expect(
-      finishGeneration({ ...base, cancelled: false, timedOut: true }).state,
-    ).toBe('FAILED');
-    expect(
-      finishGeneration({
-        ...base,
-        complete: false,
-        cancelled: false,
-        timedOut: false,
-      }).state,
-    ).toBe('PARTIAL');
-    expect(
-      finishGeneration({ ...base, cancelled: true, timedOut: false })
-        .purgePartialBytes,
-    ).toBe(true);
-  });
-
   it('FR-006 formula and content injection is neutralised in cells', () => {
     for (const bad of ['=SUM(A1)', '+1', '-2', '@cmd', '\tx', '\rx', '\nx']) {
       expect(neutraliseCell(bad).startsWith("'")).toBe(true);
     }
     expect(neutraliseCell('Ada')).toBe('Ada');
-  });
-
-  it('FR-007 a capped result is labelled partial with truncation evidence and never READY', () => {
-    expect(
-      finishGeneration({
-        complete: true,
-        rowCount: 11,
-        rowCap: 10,
-        cancelled: false,
-        timedOut: false,
-        sourceChanged: false,
-      }),
-    ).toEqual({
-      state: 'PARTIAL',
-      reason: 'CAP_REACHED',
-      purgePartialBytes: false,
-    });
   });
 
   it('FR-008 a server issue supersedes the prior artifact with a linked record', () => {

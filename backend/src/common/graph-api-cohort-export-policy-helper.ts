@@ -46,54 +46,6 @@ export function canTransition(from: ExportState, to: ExportState): boolean {
   return TRANSITIONS[from].includes(to);
 }
 
-/**
- * Cancel and timeout end in FAILED with a reason; they never become READY and
- * never keep partial bytes (FR-005/FR-006).
- */
-export type TerminalReason =
-  | 'CANCELLED'
-  | 'TIMED_OUT'
-  | 'SOURCE_CONFLICT'
-  | 'CAP_REACHED'
-  | 'RENDER_FAILED';
-
-export function finishGeneration(input: {
-  complete: boolean;
-  rowCount: number;
-  rowCap: number;
-  cancelled: boolean;
-  timedOut: boolean;
-  sourceChanged: boolean;
-}): {
-  state: 'READY' | 'PARTIAL' | 'FAILED';
-  reason?: TerminalReason;
-  purgePartialBytes: boolean;
-} {
-  if (input.cancelled)
-    return { state: 'FAILED', reason: 'CANCELLED', purgePartialBytes: true };
-  if (input.timedOut)
-    return { state: 'FAILED', reason: 'TIMED_OUT', purgePartialBytes: true };
-  if (input.sourceChanged)
-    return {
-      state: 'FAILED',
-      reason: 'SOURCE_CONFLICT',
-      purgePartialBytes: true,
-    };
-  if (input.rowCount > input.rowCap)
-    return {
-      state: 'PARTIAL',
-      reason: 'CAP_REACHED',
-      purgePartialBytes: false,
-    };
-  if (!input.complete)
-    return {
-      state: 'PARTIAL',
-      reason: 'RENDER_FAILED',
-      purgePartialBytes: false,
-    };
-  return { state: 'READY', purgePartialBytes: false };
-}
-
 /** FR-002: a page sum is a PAGE total; only a snapshot cohort total claims completeness. */
 export type TotalLabel =
   | { kind: 'PAGE_TOTAL'; value: number; label: 'Page total' }

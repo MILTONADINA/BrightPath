@@ -105,6 +105,10 @@ describe('FR-005 library routes absent without a released profile row', () => {
         'POST /library/resources/permissions',
         'POST /library/resources/:resourceId/publish',
         'POST /library/resources/:resourceId/usage',
+        // US-23.1 / BP-LIBRARY-CATALOGUE-001: title routes, gated like every library route.
+        'POST /library/titles',
+        'GET /library/titles/:id',
+        'PATCH /library/titles/:id',
       ].sort(),
     );
   });

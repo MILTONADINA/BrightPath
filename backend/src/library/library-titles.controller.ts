@@ -1,0 +1,107 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiExtension,
+  ApiForbiddenResponse,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { LibraryTitlesService } from './library-titles.service';
+import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  CreateLibraryTitleDto,
+  UpdateLibraryTitleDto,
+} from './dto/library-title.dto';
+import { LIBRARY_CAPABILITIES } from './library-capabilities';
+import { PrismaService } from '../prisma/prisma.service';
+import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
+
+/**
+ * US-23.1 / BP-LIBRARY-CATALOGUE-001. Title routes sit behind the same release
+ * gate as every library route (FR-005): no library row is released, so these
+ * routes answer 404 until an approved profile enables the row.
+ */
+@ApiTags('Library')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@Controller('library/titles')
+@UseGuards(...LIBRARY_ROUTE_GUARDS)
+@ApiExtension('x-library-capabilities', [...LIBRARY_CAPABILITIES])
+export class LibraryTitlesController {
+  constructor(
+    private readonly titles: LibraryTitlesService,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  @Post()
+  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @ApiOperation({ summary: 'Create a bibliographic title (no copies created)' })
+  @ApiResponse({ status: 201, description: 'Title created' })
+  async createTitle(@Body() data: CreateLibraryTitleDto, @Req() req: Request) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const actorId = requireActorId(req.user?.sub);
+    const organizationId =
+      data.organization_id ??
+      (await resolveActorCapabilityOrganizationId(
+        this.prisma,
+        tenantId,
+        actorId,
+        ['admin', 'librarian'],
+      ));
+    return this.titles.createTitle(
+      { ...data, organization_id: organizationId },
+      tenantId,
+      actorId,
+    );
+  }
+
+  @Get(':id')
+  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @ApiOperation({ summary: 'Get a bibliographic title by ID' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  getTitle(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.titles.getTitle(
+      id,
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+    );
+  }
+
+  @Patch(':id')
+  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @ApiOperation({
+    summary:
+      'Revise bibliographic fields of a title (no copy or licence change)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  updateTitle(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateLibraryTitleDto,
+    @Req() req: Request,
+  ) {
+    return this.titles.updateTitle(
+      id,
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+      data,
+    );
+  }
+}

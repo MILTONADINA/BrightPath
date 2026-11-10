@@ -3124,15 +3124,44 @@ model library_books {
   notes                String?
   created_at           DateTime               @default(now()) @db.Timestamptz(6)
   updated_at           DateTime               @default(now()) @db.Timestamptz(6)
+  title_id             String?                @db.Uuid
   organizations        organizations          @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants              tenants                @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   library_borrowings   library_borrowings[]
+  library_titles       library_titles?        @relation(fields: [title_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   library_reservations library_reservations[]
 
   @@index([tenant_id, category, is_active], map: "idx_library_books_category")
+  @@index([title_id], map: "idx_library_books_title")
   @@index([created_at(sort: Desc)], map: "idx_library_books_created_at")
   @@index([organization_id], map: "idx_library_books_org")
   @@index([tenant_id], map: "idx_library_books_tenant")
+  @@schema("public")
+}
+
+/// BP-LIBRARY-CATALOGUE-001 (US-23.1): bibliographic title record, independent of copies and licences.
+/// Editing a title writes only this row; it creates no copy, licence, loan or reservation.
+model library_titles {
+  id               String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String          @db.Uuid
+  organization_id  String          @db.Uuid
+  title            String          @db.VarChar(500)
+  author           String?         @db.VarChar(255)
+  isbn             String?         @db.VarChar(20)
+  publisher        String?         @db.VarChar(255)
+  publication_year Int?
+  edition          String?         @db.VarChar(100)
+  category         String          @db.VarChar(50)
+  subject          String?         @db.VarChar(255)
+  language         String          @default("en") @db.VarChar(10)
+  is_active        Boolean         @default(true)
+  created_at       DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime        @default(now()) @db.Timestamptz(6)
+  organizations    organizations   @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants          tenants         @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  library_books    library_books[]
+
+  @@index([tenant_id, organization_id, category], map: "idx_library_titles_tenant_org")
   @@schema("public")
 }
 
@@ -3620,6 +3649,7 @@ model organizations {
   lab_chemicals               lab_chemicals[]
   lab_equipment               lab_equipment[]
   library_books               library_books[]
+  library_titles         library_titles[]
   organizations               organizations?                @relation("organizationsToorganizations", fields: [parent_organization_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   other_organizations         organizations[]               @relation("organizationsToorganizations")
   tenants                     tenants                       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -5236,6 +5266,7 @@ model tenants {
   lab_equipment                      lab_equipment[]
   lab_maintenance                    lab_maintenance[]
   library_books                      library_books[]
+  library_titles         library_titles[]
   library_borrowings                 library_borrowings[]
   library_fines                      library_fines[]
   library_return_facts               library_return_facts[]

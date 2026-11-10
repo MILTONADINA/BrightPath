@@ -36801,6 +36801,167 @@
         ]
       }
     },
+    "/api/v1/library/titles": {
+      "post": {
+        "operationId": "LibraryTitlesController_createTitle",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLibraryTitleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Title created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a bibliographic title (no copies created)",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/titles/{id}": {
+      "get": {
+        "operationId": "LibraryTitlesController_getTitle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a bibliographic title by ID",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      },
+      "patch": {
+        "operationId": "LibraryTitlesController_updateTitle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLibraryTitleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revise bibliographic fields of a title (no copy or licence change)",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
     "/api/v1/library/borrow": {
       "post": {
         "operationId": "LibraryCirculationController_borrowBook",
@@ -102663,6 +102824,120 @@
           "uniqueBorrowers",
           "circulationRate"
         ]
+      },
+      "CreateLibraryTitleDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) ID",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title",
+            "maxLength": 500
+          },
+          "author": {
+            "type": "string",
+            "description": "Author",
+            "maxLength": 255
+          },
+          "isbn": {
+            "type": "string",
+            "description": "ISBN",
+            "maxLength": 20
+          },
+          "publisher": {
+            "type": "string",
+            "description": "Publisher",
+            "maxLength": 255
+          },
+          "publication_year": {
+            "type": "number",
+            "description": "Year of publication",
+            "example": 2022
+          },
+          "edition": {
+            "type": "string",
+            "description": "Edition",
+            "maxLength": 100
+          },
+          "category": {
+            "type": "string",
+            "description": "Catalogue category",
+            "maxLength": 50
+          },
+          "subject": {
+            "type": "string",
+            "description": "Subject",
+            "maxLength": 255
+          },
+          "language": {
+            "type": "string",
+            "description": "BCP 47-style language tag",
+            "maxLength": 10,
+            "example": "en"
+          }
+        },
+        "required": [
+          "title",
+          "category"
+        ]
+      },
+      "UpdateLibraryTitleDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Title",
+            "maxLength": 500
+          },
+          "author": {
+            "type": "string",
+            "description": "Author",
+            "maxLength": 255
+          },
+          "isbn": {
+            "type": "string",
+            "description": "ISBN",
+            "maxLength": 20
+          },
+          "publisher": {
+            "type": "string",
+            "description": "Publisher",
+            "maxLength": 255
+          },
+          "publication_year": {
+            "type": "number",
+            "description": "Year of publication",
+            "example": 2022
+          },
+          "edition": {
+            "type": "string",
+            "description": "Edition",
+            "maxLength": 100
+          },
+          "category": {
+            "type": "string",
+            "description": "Catalogue category",
+            "maxLength": 50
+          },
+          "subject": {
+            "type": "string",
+            "description": "Subject",
+            "maxLength": 255
+          },
+          "language": {
+            "type": "string",
+            "description": "Language tag",
+            "maxLength": 10
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the title is listed"
+          }
+        }
       },
       "BorrowBookDto": {
         "type": "object",

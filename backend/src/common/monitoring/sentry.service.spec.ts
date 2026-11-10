@@ -1,5 +1,26 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SentryService } from './sentry.service';
+import { diagnosticsProfileStore } from './diagnostics-profile.store';
+import {
+  DIAGNOSTICS_ADMISSION_ITEMS,
+  DiagnosticsProfile,
+} from '../graph-provider-data-exchange-diagnostics-helper';
+
+/** An approved, enabled profile for the jest environment (sampling 1). */
+const approvedProfile = (): DiagnosticsProfile => ({
+  environment: process.env.NODE_ENV ?? 'development',
+  provider: 'sentry',
+  enabled: true,
+  killSwitch: false,
+  fieldAllowlist: [],
+  sampling: 1,
+  region: 'eu',
+  retentionDays: 30,
+  approvedBy: 'privacy-owner',
+  admission: Object.fromEntries(
+    DIAGNOSTICS_ADMISSION_ITEMS.map((k) => [k, `evidence:${k}`]),
+  ),
+});
 
 describe('SentryService', () => {
   let service: SentryService;
@@ -313,21 +334,19 @@ describe('SentryService', () => {
       delete process.env.NODE_ENV;
     });
 
-    it('full init body: passes DSN/env/tracesSampleRate and registers beforeSend (production)', async () => {
+    it('full init body: DSN is not authority — beforeSend drops every event without an approved profile (production)', async () => {
       const initSpy = jest.fn();
-      const httpIntegrationSpy = jest.fn().mockReturnValue({});
 
       const SentryNode = require('@sentry/node');
       const realInit = SentryNode.init;
-      const realHttp = SentryNode.httpIntegration;
       SentryNode.init = initSpy;
-      SentryNode.httpIntegration = httpIntegrationSpy;
 
       const origDsn = process.env.SENTRY_DSN;
       const origEnv = process.env.NODE_ENV;
       try {
         process.env.SENTRY_DSN = 'https://examplekey@o123.ingest.sentry.io/456';
         process.env.NODE_ENV = 'production';
+        diagnosticsProfileStore.set(null);
 
         const svc = new SentryService();
         await svc.init();
@@ -336,56 +355,24 @@ describe('SentryService', () => {
         const opts = initSpy.mock.calls[0][0];
         expect(opts.dsn).toBe(process.env.SENTRY_DSN);
         expect(opts.environment).toBe('production');
-        expect(opts.tracesSampleRate).toBe(0.1);
-        expect(opts.integrations).toEqual([{}]);
-        expect(typeof opts.beforeSend).toBe('function');
+        expect(opts.tracesSampleRate).toBe(0);
+        expect(opts.sendDefaultPii).toBe(false);
+        expect(opts.maxBreadcrumbs).toBe(0);
+        expect(opts.defaultIntegrations).toBe(false);
+        expect(opts.integrations).toEqual([]);
+        expect(opts.beforeBreadcrumb()).toBeNull();
+        expect(opts.beforeSendTransaction()).toBeNull();
 
-        // Exercise the beforeSend body: PII strip path
         const eventWithUser = {
           user: { ip_address: '8.8.8.8', email: 'leak@test.com', id: 'u1' },
         };
-        const stripped = opts.beforeSend(eventWithUser);
-        expect(stripped.user.ip_address).toBeUndefined();
-        expect(stripped.user.email).toBeUndefined();
-        expect(stripped.user.id).toBe('u1');
-
-        // Exercise beforeSend with no user — should pass through.
-        const eventNoUser = { message: 'no-user' };
-        expect(opts.beforeSend(eventNoUser)).toEqual({ message: 'no-user' });
+        expect(opts.beforeSend(eventWithUser)).toBeNull();
+        expect(opts.beforeSend({ message: 'no-user' })).toBeNull();
 
         expect(svc.isInitialised).toBe(true);
       } finally {
         SentryNode.init = realInit;
-        SentryNode.httpIntegration = realHttp;
-        if (origDsn === undefined) delete process.env.SENTRY_DSN;
-        else process.env.SENTRY_DSN = origDsn;
-        if (origEnv === undefined) delete process.env.NODE_ENV;
-        else process.env.NODE_ENV = origEnv;
-      }
-    });
-
-    it('uses 1.0 tracesSampleRate when NODE_ENV is not production', async () => {
-      const initSpy = jest.fn();
-
-      const SentryNode = require('@sentry/node');
-      const realInit = SentryNode.init;
-      const realHttp = SentryNode.httpIntegration;
-      SentryNode.init = initSpy;
-      SentryNode.httpIntegration = jest.fn().mockReturnValue({});
-
-      const origDsn = process.env.SENTRY_DSN;
-      const origEnv = process.env.NODE_ENV;
-      try {
-        process.env.SENTRY_DSN = 'https://examplekey@o123.ingest.sentry.io/456';
-        process.env.NODE_ENV = 'staging';
-
-        const svc = new SentryService();
-        await svc.init();
-
-        expect(initSpy.mock.calls[0][0].tracesSampleRate).toBe(1.0);
-      } finally {
-        SentryNode.init = realInit;
-        SentryNode.httpIntegration = realHttp;
+        diagnosticsProfileStore.set(null);
         if (origDsn === undefined) delete process.env.SENTRY_DSN;
         else process.env.SENTRY_DSN = origDsn;
         if (origEnv === undefined) delete process.env.NODE_ENV;
@@ -398,9 +385,7 @@ describe('SentryService', () => {
 
       const SentryNode = require('@sentry/node');
       const realInit = SentryNode.init;
-      const realHttp = SentryNode.httpIntegration;
       SentryNode.init = initSpy;
-      SentryNode.httpIntegration = jest.fn().mockReturnValue({});
 
       const origDsn = process.env.SENTRY_DSN;
       const origEnv = process.env.NODE_ENV;
@@ -414,7 +399,6 @@ describe('SentryService', () => {
         expect(initSpy.mock.calls[0][0].environment).toBe('development');
       } finally {
         SentryNode.init = realInit;
-        SentryNode.httpIntegration = realHttp;
         if (origDsn === undefined) delete process.env.SENTRY_DSN;
         else process.env.SENTRY_DSN = origDsn;
         if (origEnv === undefined) delete process.env.NODE_ENV;
@@ -543,14 +527,17 @@ describe('SentryService', () => {
       try {
         await new SentryService().init();
         const beforeSend = initSpy.mock.calls[0][0].beforeSend;
+        diagnosticsProfileStore.set(approvedProfile());
         const result = beforeSend({
+          message: 'boom',
           user: { id: 'u1', email: 'a@b.com' },
         });
-        expect(result.user.email).toBeUndefined();
-        expect(result.user.id).toBe('u1');
+        // Rebuilt from an allowlist: the user block never reaches the provider.
+        expect(result.user).toBeUndefined();
+        expect(result.message).toBe('boom');
       } finally {
+        diagnosticsProfileStore.set(null);
         SentryNode.init = realInit;
-        SentryNode.httpIntegration = realHttp;
         if (origDsn === undefined) delete process.env.SENTRY_DSN;
         else process.env.SENTRY_DSN = origDsn;
       }
@@ -710,15 +697,17 @@ describe('SentryService', () => {
       try {
         await new SentryService().init();
         const beforeSend = initSpy.mock.calls[0][0].beforeSend;
+        diagnosticsProfileStore.set(approvedProfile());
         const result = beforeSend({
+          message: 'boom',
           user: { ip_address: '127.0.0.1', email: 'test@test.com', id: 'u1' },
         });
-        expect(result.user.ip_address).toBeUndefined();
-        expect(result.user.email).toBeUndefined();
-        expect(result.user.id).toBe('u1');
+        expect(result.user).toBeUndefined();
+        expect(JSON.stringify(result)).not.toContain('127.0.0.1');
+        expect(JSON.stringify(result)).not.toContain('test@test.com');
       } finally {
+        diagnosticsProfileStore.set(null);
         SentryNode.init = realInit;
-        SentryNode.httpIntegration = realHttp;
         if (origDsn === undefined) delete process.env.SENTRY_DSN;
         else process.env.SENTRY_DSN = origDsn;
       }

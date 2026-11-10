@@ -44,10 +44,14 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
 import { ReportDatasetsController } from './report-datasets.controller';
 import { ReportDatasetsService } from './report-datasets.service';
+import { ProviderDataExchangeDiagnosticsController } from './provider-data-exchange-diagnostics.controller';
+import { ProviderDataExchangeDiagnosticsService } from './provider-data-exchange-diagnostics.service';
+import { DiagnosticsProfileRefresherService } from '../common/monitoring/diagnostics-profile-refresher.service';
 
 @Module({
   imports: [PrismaModule, EntitlementsModule],
   controllers: [
+    ProviderDataExchangeDiagnosticsController,
     AnalyticsController,
     AnalyticsOnboardingController,
     AnalyticsMetricsController,
@@ -65,6 +69,8 @@ import { ReportDatasetsService } from './report-datasets.service';
     ReportDatasetsController,
   ],
   providers: [
+    ProviderDataExchangeDiagnosticsService,
+    DiagnosticsProfileRefresherService,
     ActivityFeedService,
     StatsService,
     AnalyticsOnboardingStateService,

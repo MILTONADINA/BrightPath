@@ -6,6 +6,7 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { readListSnapshot, scopeDigest } from '../common/list-snapshot.helper';
 import {
   assertOrganizationAccessibleToActor,
   resolveActorCapabilityOrganizationId,
@@ -99,26 +100,30 @@ export async function listStatementStudentsScoped(
     organization_id: scope.organizationId,
   };
   const cursor = decodeCreatedAtCursor(query.after);
-  const [rows, total] = await Promise.all([
-    prisma.students.findMany({
-      where: baseWhere,
-      ...createdAtCursorArgs(cursor),
-      select: {
-        id: true,
-        admission_number: true,
-        first_name: true,
-        last_name: true,
-        created_at: true,
-        profiles: {
-          select: { full_name: true, email: true },
+  // US-52.1 / FR-001 / FR-002: rows and cohort count share one snapshot.
+  const { value, as_of } = await readListSnapshot(prisma, async (tx) => {
+    const [rows, count] = await Promise.all([
+      tx.students.findMany({
+        where: baseWhere,
+        ...createdAtCursorArgs(cursor),
+        select: {
+          id: true,
+          admission_number: true,
+          first_name: true,
+          last_name: true,
+          created_at: true,
+          profiles: {
+            select: { full_name: true, email: true },
+          },
         },
-      },
-      orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
-      take: safeLimit + 1,
-    }),
-    prisma.students.count({ where: baseWhere }),
-  ]);
-  const page = toCursorPage(rows, safeLimit, total);
+        orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+        take: safeLimit + 1,
+      }),
+      tx.students.count({ where: baseWhere }),
+    ]);
+    return { rows, count };
+  });
+  const page = toCursorPage(value.rows, safeLimit, value.count);
   return {
     data: page.data.map((row) => ({
       id: row.id,
@@ -133,6 +138,13 @@ export async function listStatementStudentsScoped(
         school_id: row.profiles ? scope.organizationId : null,
       },
     })),
-    meta: page.meta,
+    meta: {
+      ...page.meta,
+      cohort_total: value.count,
+      page_count: page.data.length,
+      completeness: 'SNAPSHOT' as const,
+      as_of,
+      scope_digest: scopeDigest({ where: baseWhere }),
+    },
   };
 }

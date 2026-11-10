@@ -9,13 +9,15 @@ import {
  * must be a per-school figure. `school_id` reached the DTO and stopped there.
  */
 describe('statement students — school scope', () => {
-  const makePrisma = (
+  const basePrisma = (
     profile: Record<string, unknown> | null,
     options: {
       organizations?: { id: string }[];
       roleRows?: { role: string; organization_id?: string | null }[];
     } = {},
   ) => ({
+    // US-52.1 / FR-002: the list reads rows and count in one snapshot.
+    $queryRaw: jest.fn().mockResolvedValue([{ now: new Date(0) }]),
     profiles: { findUnique: jest.fn().mockResolvedValue(profile) },
     organizations: {
       findFirst: jest.fn(
@@ -39,6 +41,59 @@ describe('statement students — school scope', () => {
       findMany: jest.fn().mockResolvedValue([]),
       count: jest.fn().mockResolvedValue(0),
     },
+  });
+
+  const makePrisma = (...args: Parameters<typeof basePrisma>) => {
+    const fake = basePrisma(...args);
+    return Object.assign(fake, {
+      $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(fake)),
+    });
+  };
+
+  it('US-52.1 FR-002 the statement student page labels page_count and cohort_total from one snapshot', async () => {
+    const prisma = makePrisma({
+      tenant_id: 't1',
+      organization_id: 'school-a',
+      school_id: 'school-a',
+    });
+    prisma.students.findMany.mockResolvedValueOnce([
+      {
+        id: 's1',
+        admission_number: 'A1',
+        first_name: 'A',
+        last_name: 'B',
+        created_at: new Date('2026-01-01T00:00:00Z'),
+        profiles: { full_name: 'A B', email: null },
+      },
+      {
+        id: 's2',
+        admission_number: 'A2',
+        first_name: 'C',
+        last_name: 'D',
+        created_at: new Date('2026-01-02T00:00:00Z'),
+        profiles: { full_name: 'C D', email: null },
+      },
+    ]);
+    prisma.students.count.mockResolvedValueOnce(4);
+
+    const result = await listStatementStudentsScoped(
+      prisma as never,
+      'bursar-1',
+      { limit: 1 },
+    );
+
+    expect(result.meta).toMatchObject({
+      total: 4,
+      cohort_total: 4,
+      page_count: 1,
+      limit: 1,
+      hasMore: true,
+      completeness: 'SNAPSHOT',
+    });
+    expect(result.meta).toHaveProperty(
+      'scope_digest',
+      expect.stringMatching(/^[a-f0-9]{64}$/),
+    );
   });
 
   it("filters students by the bursar's own school", async () => {

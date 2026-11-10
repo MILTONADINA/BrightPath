@@ -14,6 +14,8 @@ import { StaffHomeroomController } from './staff-homeroom.controller';
 import { EmploymentTransitionService } from './employment-transition.service';
 import { EmploymentPolicyService } from './employment-policy.service';
 import { EmploymentTransitionController } from './employment-transition.controller';
+import { EmploymentAppealService } from './employment-appeal.service';
+import { EmploymentAppealController } from './employment-appeal.controller';
 
 @Module({
   providers: [
@@ -26,6 +28,7 @@ import { EmploymentTransitionController } from './employment-transition.controll
     StaffHomeroomService,
     EmploymentTransitionService,
     EmploymentPolicyService,
+    EmploymentAppealService,
   ],
   controllers: [
     // StaffHodController and StaffByUserController are registered first so
@@ -38,6 +41,7 @@ import { EmploymentTransitionController } from './employment-transition.controll
     StaffAssignmentsController,
     StaffHomeroomController,
     EmploymentTransitionController,
+    EmploymentAppealController,
   ],
   exports: [StaffService],
 })

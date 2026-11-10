@@ -5042,6 +5042,159 @@
         ]
       }
     },
+    "/api/v1/staff/{id}/employment-appeals": {
+      "post": {
+        "operationId": "EmploymentAppealController_openAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmploymentAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or unknown record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Deciding actor may not appeal"
+          },
+          "409": {
+            "description": "Intent id reuse conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Open an appeal against an employment transition; the deciding actor is refused",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/employment-appeals/{appealId}/resolution": {
+      "post": {
+        "operationId": "EmploymentAppealController_resolveAppeal",
+        "parameters": [
+          {
+            "name": "appealId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveEmploymentAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Unknown appeal"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Reviewer is not independent"
+          },
+          "409": {
+            "description": "Conflicting outcome"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the independent reviewer outcome of an employment appeal (once)",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/employment-appeals/{appealId}/restoration": {
+      "post": {
+        "operationId": "EmploymentAppealController_recordRestoration",
+        "parameters": [
+          {
+            "name": "appealId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmploymentRestorationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Deciding actor may not restore"
+          },
+          "409": {
+            "description": "Restoration already recorded"
+          },
+          "422": {
+            "description": "Appeal is not upheld"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a restoration linked to an upheld appeal; does not recreate revoked grants",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
     "/api/v1/search": {
       "get": {
         "operationId": "SearchController_globalSearch",
@@ -88297,6 +88450,50 @@
           "effective_date",
           "jurisdiction",
           "evidence_ref"
+        ]
+      },
+      "CreateEmploymentAppealDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same appeal"
+          },
+          "appealed_transition_id": {
+            "type": "string",
+            "description": "Employment transition being appealed (must belong to this staff member)"
+          }
+        },
+        "required": [
+          "intent_id",
+          "appealed_transition_id"
+        ]
+      },
+      "ResolveEmploymentAppealDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "upheld",
+              "dismissed"
+            ]
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "CreateEmploymentRestorationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same restoration"
+          }
+        },
+        "required": [
+          "intent_id"
         ]
       },
       "BulkNotificationItemDto": {

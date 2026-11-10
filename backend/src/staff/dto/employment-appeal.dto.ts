@@ -1,0 +1,37 @@
+import { IsIn, IsUUID } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+import { EMPLOYMENT_APPEAL_OUTCOMES } from '../employment-appeal.rules';
+import type { EmploymentAppealOutcome } from '../employment-appeal.rules';
+
+/** Open an appeal against one attributable exit transition (feature-16 US-16.4). */
+export class CreateEmploymentAppealDto {
+  @ApiProperty({
+    description: 'Client-generated intent id; a replay returns the same appeal',
+  })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
+    description:
+      'Employment transition being appealed (must belong to this staff member)',
+  })
+  @IsUUID()
+  appealed_transition_id!: string;
+}
+
+/** Record the independent reviewer's outcome (feature-16 FR-002). */
+export class ResolveEmploymentAppealDto {
+  @ApiProperty({ enum: EMPLOYMENT_APPEAL_OUTCOMES })
+  @IsIn(EMPLOYMENT_APPEAL_OUTCOMES)
+  outcome!: EmploymentAppealOutcome;
+}
+
+/** Record the restoration remedy for an upheld appeal (feature-16 FR-014). */
+export class CreateEmploymentRestorationDto {
+  @ApiProperty({
+    description:
+      'Client-generated intent id; a replay returns the same restoration',
+  })
+  @IsUUID()
+  intent_id!: string;
+}

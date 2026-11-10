@@ -8376,5 +8376,43 @@ model employment_transitions {
   created_at        DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}
+
+/// Employment appeal against one exit transition (feature-16 US-16.4, FR-002). The
+/// reviewer may not be the deciding or opening actor (CHECK in the migration).
+model employment_appeals {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String    @db.Uuid
+  organization_id        String    @db.Uuid
+  staff_id               String    @db.Uuid
+  appealed_transition_id String    @db.Uuid
+  intent_id              String    @db.Uuid
+  decided_by             String    @db.Uuid
+  opened_by              String    @db.Uuid
+  reviewer_user_id       String?   @db.Uuid
+  outcome                String?   @db.VarChar(20)
+  resolved_at            DateTime? @db.Timestamptz(6)
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}
+
+/// Restoration remedy linked to one upheld appeal (feature-16 US-16.4, FR-014). Append-only.
+model employment_restorations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  staff_id        String   @db.Uuid
+  appeal_id       String   @db.Uuid
+  intent_id       String   @db.Uuid
+  restored_by     String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([appeal_id])
   @@schema("public")
 }

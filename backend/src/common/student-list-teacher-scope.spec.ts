@@ -366,6 +366,10 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
           students.filter((row) => matches(row, resolveSearch(where))).length,
       ),
     };
+    // US-52.1: the list snapshot reads its as-of instant from the same tx.
+    const asOfQueryRaw = jest.fn(async () => [
+      { now: new Date('2026-11-10T08:00:00.000Z') },
+    ]);
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: A }) },
       tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
@@ -375,9 +379,9 @@ describe('teacher lists and aggregates cover only taught students (INV-TENANCY-0
         ),
       },
       students: studentFake,
-      $transaction: jest.fn(async (fn: (tx: unknown) => unknown) =>
-        fn({ students: studentFake }),
-      ),
+      $queryRaw: asOfQueryRaw,
+      // The snapshot tx is the same client (every delegate, plus the as-of query).
+      $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
       student_enrollments: {
         findMany: jest.fn(async ({ where }: { where: Row }) =>
           enrollments.filter((row) => matches(row, where)),

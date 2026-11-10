@@ -62,13 +62,22 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
   describe('projection: no query names a desired-only column', () => {
     it('SubjectsController.findAll omits subjects.department_id', async () => {
       const findMany = jest.fn().mockResolvedValue([]);
+      const prismaMock = {
+        subjects: {
+          findMany,
+          count: jest.fn().mockResolvedValue(0),
+          groupBy: jest.fn().mockResolvedValue([]),
+        },
+        $queryRaw: jest.fn(async () => [
+          { now: new Date('2026-11-10T08:00:00.000Z') },
+        ]),
+      };
       const controller = new SubjectsController(
         {
-          subjects: {
-            findMany,
-            count: jest.fn().mockResolvedValue(0),
-            groupBy: jest.fn().mockResolvedValue([]),
-          },
+          ...prismaMock,
+          $transaction: jest.fn((fn: (tx: unknown) => unknown) =>
+            fn(prismaMock),
+          ),
         } as Any,
         {} as Any,
       );

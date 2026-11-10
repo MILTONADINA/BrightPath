@@ -2,12 +2,26 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SUBJECTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import { toIdCursorPage } from '../common/id-cursor-page.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { ListSubjectsQueryDto } from './dto/list-subjects-query.dto';
+
+/**
+ * FR-001 / US-24.2: a school-scoped caller reads only subjects of the schools
+ * its own role rows cover. A tenant-wide caller reads the tenant. A missing or
+ * empty scope matches no school (`in: []`), never every school in the tenant.
+ */
+export function subjectSchoolScopeWhere(
+  scope: ActorOrganizationScope | undefined,
+): Prisma.subjectsWhereInput {
+  if (scope?.tenantWide) return {};
+  return { organization_id: { in: scope?.organizationIds ?? [] } };
+}
 
 export async function listSubjectsPage(
   prisma: PrismaService,
   tenantId: string | undefined,
   query: ListSubjectsQueryDto,
+  scope?: ActorOrganizationScope,
 ) {
   const limit = Math.min(Math.max(query.limit ?? 25, 1), 100);
   if (!tenantId) {
@@ -19,8 +33,10 @@ export async function listSubjectsPage(
   }
 
   const term = query.search?.trim();
+  const schoolScope = subjectSchoolScopeWhere(scope);
   const where: Prisma.subjectsWhereInput = {
     tenant_id: tenantId,
+    ...schoolScope,
     // FR-013: quarantined subjects (no school) are excluded from school reads.
     needs_school_assignment: false,
     ...(query.isActive === undefined ? {} : { is_active: query.isActive }),
@@ -49,6 +65,8 @@ export async function listSubjectsPage(
       by: ['category'],
       where: {
         tenant_id: tenantId,
+        ...schoolScope,
+        needs_school_assignment: false,
         ...(query.isActive === undefined ? {} : { is_active: query.isActive }),
       },
       _count: { _all: true },

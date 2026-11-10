@@ -47,7 +47,12 @@ describe('subject by-id read: missing or out-of-tenant is 404 (INV-TENANCY-013)'
     const row = { id: SUBJECT_ID, tenant_id: TENANT, name: 'Maths' };
     prisma.subjects.findFirst.mockResolvedValue(row);
     const controller = await build();
-    const req = { user: { sub: 'u1', tenant_id: TENANT } } as never;
+    const req = {
+      user: { sub: 'u1', tenant_id: TENANT },
+      // FR-001: the guard resolves the caller's school scope; tenant-wide keeps
+      // the tenant-only predicate this control asserts.
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    } as never;
     await expect(controller.findOne(SUBJECT_ID, req)).resolves.toEqual(row);
     expect(prisma.subjects.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({

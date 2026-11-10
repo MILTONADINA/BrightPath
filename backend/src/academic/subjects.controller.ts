@@ -26,7 +26,10 @@ import { CreateOptionGroupDto } from './dto/subject-option-group.dto';
 import { SUBJECTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { ListSubjectsQueryDto } from './dto/list-subjects-query.dto';
-import { listSubjectsPage } from './subjects-read.helper';
+import {
+  listSubjectsPage,
+  subjectSchoolScopeWhere,
+} from './subjects-read.helper';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -64,10 +67,15 @@ export class SubjectsController {
   @ApiResponse({ status: 200, description: 'List of subjects' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async findAll(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query() query: ListSubjectsQueryDto = {},
   ) {
-    return listSubjectsPage(this.prisma, req.user.tenant_id, query);
+    return listSubjectsPage(
+      this.prisma,
+      req.user.tenant_id,
+      query,
+      req.organizationScope ?? { tenantWide: false, organizationIds: [] },
+    );
   }
 
   /**
@@ -122,16 +130,23 @@ export class SubjectsController {
   @ApiResponse({ status: 404, description: 'Subject not found' })
   async findOne(
     @Param('id', ParseUUIDPipe) id: string,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
     const tenantId = req.user.tenant_id;
     // Fail closed: a tenant-less caller matches nothing (INV-TENANCY-013), and
-    // a subject outside the caller's tenant is indistinguishable from a
-    // missing one: 404, never 200 with a null body.
+    // a subject outside the caller's tenant or school scope is indistinguishable
+    // from a missing one: 404, never 200 with a null body (FR-001).
     if (!tenantId) throw new NotFoundException('Subject not found');
     const subject = await this.prisma.subjects.findFirst({
       // FR-013: a quarantined subject (no school) is not a school read.
-      where: { id, tenant_id: tenantId, needs_school_assignment: false },
+      where: {
+        id,
+        tenant_id: tenantId,
+        needs_school_assignment: false,
+        ...subjectSchoolScopeWhere(
+          req.organizationScope ?? { tenantWide: false, organizationIds: [] },
+        ),
+      },
       omit: SUBJECTS_UNAPPLIED_OMIT,
     });
     if (!subject) throw new NotFoundException('Subject not found');

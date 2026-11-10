@@ -105,7 +105,7 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
     return computeLeaveCustodyFingerprint(tx, TENANT, STUDENT, SCOPE);
   }
 
-  it('BP-BOARDING-LEAVE-APPROVE-AC-001: a request approved against unchanged custody is approved by a human approver', async () => {
+  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: a request approved against unchanged custody is approved by a human approver', async () => {
     const fp = await fingerprintOf(guardianA);
     const fake = makeFake({ custody_fingerprint: fp, links: guardianA });
 
@@ -121,7 +121,7 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
     expect(fake.row.approved_by).toBe('admin-1');
   });
 
-  it('BP-BOARDING-LEAVE-APPROVE-AC-001: changed custody before the decision forces a fresh review (CUSTODY_CHANGED), leaving the request pending', async () => {
+  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: changed custody before the decision forces a fresh review (CUSTODY_CHANGED), leaving the request pending', async () => {
     const fp = await fingerprintOf(guardianA);
     const fake = makeFake({ custody_fingerprint: fp, links: guardianB });
 
@@ -141,7 +141,7 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
     expect(fake.exeat_requests.updateMany).not.toHaveBeenCalled();
   });
 
-  it('BP-BOARDING-LEAVE-APPROVE-AC-001: a request never reviewed on custody (no digest) cannot be approved (CUSTODY_REVIEW_REQUIRED)', async () => {
+  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: a request never reviewed on custody (no digest) cannot be approved (CUSTODY_REVIEW_REQUIRED)', async () => {
     const fake = makeFake({ custody_fingerprint: null, links: guardianA });
 
     const err = await approveExeatWithCustodyCheck(
@@ -158,7 +158,7 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
     expect(fake.row.status).toBe('pending');
   });
 
-  it('BP-BOARDING-LEAVE-APPROVE-AC-001: a fresh custody review re-anchors the request, after which approval succeeds with reasons retained', async () => {
+  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: a fresh custody review re-anchors the request, after which approval succeeds with reasons retained', async () => {
     const fake = makeFake({ custody_fingerprint: null, links: guardianA });
 
     await recordCustodyReview(
@@ -180,7 +180,7 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
     expect(fake.row.custody_fingerprint).toBe(await fingerprintOf(guardianA));
   });
 
-  it('BP-BOARDING-LEAVE-APPROVE-AC-001: a rejected request is reopened by appeal with its rejection reason kept, and cannot be approved until reviewed', async () => {
+  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: a rejected request is reopened by appeal with its rejection reason kept, and cannot be approved until reviewed', async () => {
     const fp = await fingerprintOf(guardianA);
     const fake = makeFake({
       status: 'rejected',
@@ -202,7 +202,7 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
     expect(fake.row.rejection_reason).toBe('Insufficient notice');
   });
 
-  it('BP-BOARDING-LEAVE-APPROVE-AC-001: an appeal of a request that is not rejected is refused with a conflict', async () => {
+  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: an appeal of a request that is not rejected is refused with a conflict', async () => {
     const fp = await fingerprintOf(guardianA);
     const fake = makeFake({
       status: 'approved',
@@ -216,7 +216,7 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
     expect(fake.row.status).toBe('approved');
   });
 
-  it('BP-BOARDING-LEAVE-APPROVE-AC-001: a request outside the actor scope is answered as not found without confirming it exists', async () => {
+  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: a request outside the actor scope is answered as not found without confirming it exists', async () => {
     const fake = makeFake({ custody_fingerprint: null, links: guardianA });
 
     await expect(
@@ -233,12 +233,52 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('BP-BOARDING-LEAVE-APPROVE-AC-001: the custody digest changes when a guardian link or custody right changes, and is identical otherwise', async () => {
+  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: the custody digest changes when a guardian link or custody right changes, and is identical otherwise', async () => {
     const a = await fingerprintOf(guardianA);
     expect(await fingerprintOf(guardianA)).toBe(a);
     expect(await fingerprintOf(guardianB)).not.toBe(a);
     const withRights = [{ ...guardianA[0], custody_rights: 'shared' }];
     expect(await fingerprintOf(withRights)).not.toBe(a);
     expect(a).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('FR-005 a parent message or requested departure time on the request does not grant leave; only the approver decision does', async () => {
+    const fp = await fingerprintOf(guardianA);
+    const fake = makeFake({ custody_fingerprint: fp, links: guardianA });
+    fake.row.parent_message = 'Please approve, I will collect him at 15:00';
+    fake.row.requested_departure_at = new Date('2026-03-27T15:00:00Z');
+
+    await approveExeatWithCustodyCheck(
+      fake.prisma,
+      'e1',
+      TENANT,
+      'admin-1',
+      SCOPE,
+    );
+
+    expect(fake.row.status).toBe('approved');
+    expect(fake.row.approved_by).toBe('admin-1');
+    expect(fake.row.requested_departure_at).toEqual(
+      new Date('2026-03-27T15:00:00Z'),
+    );
+  });
+
+  it('FR-005 a parent message alone cannot approve a request whose custody was never reviewed', async () => {
+    const fake = makeFake({ custody_fingerprint: null, links: guardianA });
+    fake.row.parent_message = 'Approved by me, please release him';
+
+    const err = await approveExeatWithCustodyCheck(
+      fake.prisma,
+      'e1',
+      TENANT,
+      'admin-1',
+      SCOPE,
+    ).catch((e: unknown) => e);
+
+    expect((err as ConflictException).getResponse()).toMatchObject({
+      code: 'CUSTODY_REVIEW_REQUIRED',
+    });
+    expect(fake.row.status).toBe('pending');
+    expect(fake.row.approved_by).toBeNull();
   });
 });

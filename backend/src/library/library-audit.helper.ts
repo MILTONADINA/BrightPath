@@ -10,6 +10,7 @@ import type { Prisma } from '@prisma/client';
 export type LibraryAuditResource =
   | 'LibraryBorrowing'
   | 'LibraryFine'
+  | 'LibraryLoss'
   | 'LibraryReservation'
   | 'LibraryTitle'
   | 'LibraryCopy'

@@ -22,6 +22,8 @@ import { LibraryCopyLoansController } from './library-copy-loans.controller';
 import { LibraryCopyLoansService } from './library-copy-loans.service';
 import { LibraryAllocationReservationsController } from './library-allocation-reservations.controller';
 import { LibraryAllocationReservationsService } from './library-allocation-reservations.service';
+import { LibraryLossesController } from './library-losses.controller';
+import { LibraryLossesService } from './library-losses.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -32,6 +34,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     LibraryCopiesController,
     LibraryCopyLoansController,
     LibraryAllocationReservationsController,
+    LibraryLossesController,
     LibraryLicencesController,
     LibraryLicenceSeatsController,
     LibraryCirculationController,
@@ -47,6 +50,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     LibraryCopiesService,
     LibraryCopyLoansService,
     LibraryAllocationReservationsService,
+    LibraryLossesService,
     LibraryLicencesService,
     LibraryLicenceSeatsService,
     LibraryCirculationService,

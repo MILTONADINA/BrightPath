@@ -3311,6 +3311,28 @@ model library_fines {
   @@schema("public")
 }
 
+/// BP-LIBRARY-LOSS-001 (US-23.7 / FR-018): append-only loss facts. Version 1 is the
+/// recording, version 2 is the distinct reviewer's decision. Rows are never updated.
+model library_loss_facts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  loss_id         String   @db.Uuid
+  version         Int
+  event           String   @db.VarChar(20)
+  kind            String   @db.VarChar(20)
+  decision        String?  @db.VarChar(20)
+  copy_id         String   @db.Uuid
+  borrowing_id    String?  @db.Uuid
+  note            String?  @db.VarChar(500)
+  recorded_by     String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([loss_id, version], map: "library_loss_facts_version_key")
+  @@index([tenant_id, copy_id], map: "idx_library_loss_facts_copy")
+  @@schema("public")
+}
+
 model library_return_facts {
   id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String             @db.Uuid

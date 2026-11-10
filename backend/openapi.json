@@ -37386,6 +37386,124 @@
         ]
       }
     },
+    "/api/v1/library/losses": {
+      "post": {
+        "operationId": "LibraryLossesController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordLossDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Loss recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Copy not available, custody changed, or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a lost or damaged copy as a versioned custody fact",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/losses/{id}/review": {
+      "post": {
+        "operationId": "LibraryLossesController_review",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewLossDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Review recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Reviewer is the recorder of this loss"
+          },
+          "409": {
+            "description": "Loss already reviewed, or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Review a recorded loss by a distinct reviewer",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
     "/api/v1/library/licences": {
       "get": {
         "operationId": "LibraryLicencesController_listLicences",
@@ -103846,6 +103964,72 @@
           }
         },
         "required": [
+          "intent_id"
+        ]
+      },
+      "RecordLossDto": {
+        "type": "object",
+        "properties": {
+          "copy_id": {
+            "type": "string",
+            "description": "Physical copy that is lost or damaged",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Finding",
+            "enum": [
+              "lost",
+              "damaged"
+            ]
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Copy custody version the caller last read",
+            "minimum": 1
+          },
+          "loan_id": {
+            "type": "string",
+            "description": "Loan the copy was on, if any",
+            "format": "uuid"
+          },
+          "note": {
+            "type": "string",
+            "description": "Short reason for the record",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "copy_id",
+          "kind",
+          "expected_version",
+          "intent_id"
+        ]
+      },
+      "ReviewLossDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "description": "Review decision",
+            "enum": [
+              "confirmed",
+              "dismissed"
+            ]
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "decision",
           "intent_id"
         ]
       },

@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { HttpException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { defineDefinition } from './assessment-definition-define.helper';
 import { changeDefinition } from './assessment-definition-change.helper';
@@ -160,7 +160,10 @@ function makeTx(seed: Seed) {
     assessment_definitions: definitionTable,
     assessment_definition_versions: versionTable,
     academic_effect_intents: {
-      findUnique: jest.fn(async () => null),
+      findUnique: jest.fn(
+        async ({ where }: { where: Where }) =>
+          created.intents.find((r) => matches(r, where)) ?? null,
+      ),
       create: jest.fn(async ({ data }: { data: Row }) => {
         created.intents.push(data);
         return data;
@@ -229,6 +232,17 @@ async function notFoundBody(promise: Promise<unknown>): Promise<unknown> {
   throw new Error('expected a not-found refusal');
 }
 
+/** The response body of a typed refusal (AcademicStructureRefusalException). */
+async function notFoundOrRefusal(promise: Promise<unknown>): Promise<unknown> {
+  try {
+    await promise;
+  } catch (error) {
+    expect(error).toBeInstanceOf(HttpException);
+    return (error as HttpException).getResponse();
+  }
+  throw new Error('expected a refusal');
+}
+
 describe('FR-004', () => {
   it('FR-004: a cohort of a sibling school in the same tenant is refused as not found and nothing is written', async () => {
     const seed = seedWorld();
@@ -286,6 +300,75 @@ describe('FR-004', () => {
         } as ChangeAssessmentDto),
       ),
     );
+    expect(seed.versions).toHaveLength(1);
+  });
+});
+
+describe('FR-005', () => {
+  it('FR-005: a change with a stale base_version is refused with STALE_BASE_VERSION and writes no version', async () => {
+    const seed = seedWorld();
+    const tx = makeTx(seed);
+    await defineWith(tx, defineDto());
+    const definitionId = (seed.definitions[0] as Row).id as string;
+    const refusal = await changeWith(
+      tx,
+      definitionId,
+      {
+        ...defineDto({ max_score: '25' }),
+        base_version: 7,
+      } as ChangeAssessmentDto,
+      'idem-key-wired-02',
+    ).then(
+      () => null,
+      (error: unknown) => error,
+    );
+    expect(refusal).toMatchObject({ status: 409 });
+    expect(seed.versions).toHaveLength(1);
+    expect(tx.assessment_definition_versions.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('FR-005: a definition bound to a policy version that is no longer current fails before commit with POLICY_STALE', async () => {
+    const seed = seedWorld();
+    const tx = makeTx(seed);
+    const staleBody = await notFoundOrRefusal(
+      defineWith(
+        tx,
+        defineDto({
+          policy_version_id: '50000000-0000-4000-8000-0000000000ee',
+        }),
+      ),
+    );
+    expect(staleBody).toEqual({
+      code: 'POLICY_STALE',
+      message: expect.any(String),
+    });
+    expect(tx.assessment_definitions.create).not.toHaveBeenCalled();
+    expect(seed.versions).toHaveLength(0);
+    expect(tx.audit_logs.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-005: the same Idempotency-Key with the same body replays the first response and writes no second version', async () => {
+    const seed = seedWorld();
+    const tx = makeTx(seed);
+    const first = await defineWith(tx, defineDto());
+    const replay = await defineWith(tx, defineDto());
+    expect(replay).toEqual(first);
+    expect(tx.assessment_definitions.create).toHaveBeenCalledTimes(1);
+    expect(seed.versions).toHaveLength(1);
+  });
+
+  it('FR-005: the same Idempotency-Key with a different body is refused as IDEMPOTENCY_KEY_REUSED and runs no effect', async () => {
+    const seed = seedWorld();
+    const tx = makeTx(seed);
+    await defineWith(tx, defineDto());
+    const reused = await notFoundOrRefusal(
+      defineWith(tx, defineDto({ max_score: '25' })),
+    );
+    expect(reused).toEqual({
+      code: 'IDEMPOTENCY_KEY_REUSED',
+      message: expect.any(String),
+    });
+    expect(tx.assessment_definitions.create).toHaveBeenCalledTimes(1);
     expect(seed.versions).toHaveLength(1);
   });
 });

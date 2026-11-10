@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
 import { UniversityResearchEthicsService } from './university-research-ethics.service';
 import { UniversityResearchCollectionService } from './university-research-collection.service';
+import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -12,7 +13,10 @@ import {
   RevokeEthicsApprovalDto,
 } from './dto/university-research-ethics.dto';
 import { ETHICS_SUBJECT_CLASSES } from './research-ethics-progress.helper';
-import { collectionDigest } from './university-research-ethics.helper';
+import {
+  collectionDigest,
+  transitionDigest,
+} from './university-research-ethics.helper';
 
 /**
  * FR-007 / US-77.4 - the ethics scope gate, exercised through
@@ -30,6 +34,8 @@ const APPROVAL_INTENT = '44444444-4444-4444-8444-444444444444';
 const REVOKE_INTENT = '55555555-5555-4555-8555-555555555555';
 const COLLECTION_INTENT = '66666666-6666-4666-8666-666666666666';
 const OTHER_INTENT = '77777777-7777-4777-8777-777777777777';
+const SUSPEND_INTENT = '88888888-8888-4888-8888-888888888888';
+const REINSTATE_INTENT = '99999999-9999-4999-8999-999999999999';
 const CONTEXT = universityTestContext(TENANT, USER, 'registrar', ORG);
 
 const project = {
@@ -61,6 +67,16 @@ function approvalRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function capabilityGrantRow(overrides: Record<string, unknown> = {}) {
+  return {
+    organization_id: ORG,
+    valid_from: new Date('2020-01-01T00:00:00Z'),
+    valid_to: null,
+    revoked_at: null,
+    ...overrides,
+  };
+}
+
 function dto<T extends object>(cls: new () => T, value: object): T {
   return Object.assign(new cls(), value);
 }
@@ -81,6 +97,7 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
+    research_capability_grants: { findMany: jest.fn() },
     research_ethics_approvals: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
@@ -99,12 +116,16 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
       providers: [
         UniversityResearchEthicsService,
         UniversityResearchCollectionService,
+        UniversityResearchCapabilityService,
         { provide: PrismaService, useValue: mockPrisma },
       ],
     }).compile();
     service = module.get(UniversityResearchEthicsService);
     collections = module.get(UniversityResearchCollectionService);
     mockPrisma.research_projects.findFirst.mockResolvedValue(project);
+    mockPrisma.research_capability_grants.findMany.mockResolvedValue([
+      capabilityGrantRow(),
+    ]);
     mockPrisma.research_ethics_approvals.findFirst.mockResolvedValue(null);
     mockPrisma.research_collection_events.findFirst.mockResolvedValue(null);
     mockPrisma.research_ethics_approvals.findMany.mockResolvedValue([
@@ -327,7 +348,7 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
             tenant_id: TENANT,
             organization_id: ORG,
             project_id: PROJECT,
-            state: 'active',
+            state: { in: ['active', 'suspended'] },
           }),
         }),
       );
@@ -355,6 +376,242 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
           dto(RevokeEthicsApprovalDto, { intent_id: OTHER_INTENT }),
         ),
       ).rejects.toMatchObject({ code: ErrorCode.RESEARCH_INTENT_CONFLICT });
+      expect(
+        mockTx.research_ethics_approvals.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('FR-001 ETHICS_APPROVE capability (deny by default)', () => {
+    it('FR-001 denies an ethics approval with no ETHICS_APPROVE grant, before any effect, and audits the denial', async () => {
+      mockPrisma.research_capability_grants.findMany.mockResolvedValue([]);
+      await expect(
+        service.recordApproval(
+          CONTEXT,
+          PROJECT,
+          dto(RecordEthicsApprovalDto, {
+            intent_id: APPROVAL_INTENT,
+            scope: ['people'],
+            valid_from: '2026-01-01T00:00:00Z',
+          }),
+        ),
+      ).rejects.toMatchObject({
+        code: ErrorCode.RESEARCH_AUTHORITY_MISSING,
+        details: { missingCapability: 'research.ethics.approve' },
+      });
+      expect(
+        mockPrisma.research_capability_grants.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: TENANT,
+            user_id: USER,
+            organization_id: ORG,
+            capability: 'research.ethics.approve',
+          }),
+        }),
+      );
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      expect(mockPrisma.audit_logs.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            action: 'research.authority.denied',
+            status: 'denied',
+          }),
+        }),
+      );
+    });
+
+    it('FR-001 refuses a revoked, not-yet-effective or other-school grant', async () => {
+      const grants = [
+        capabilityGrantRow({ revoked_at: new Date('2020-02-01T00:00:00Z') }),
+        capabilityGrantRow({ valid_from: new Date('2999-01-01T00:00:00Z') }),
+        capabilityGrantRow({ organization_id: 'org-b' }),
+      ];
+      mockPrisma.research_capability_grants.findMany.mockResolvedValue(grants);
+      await expect(
+        service.recordApproval(
+          CONTEXT,
+          PROJECT,
+          dto(RecordEthicsApprovalDto, {
+            intent_id: APPROVAL_INTENT,
+            scope: ['people'],
+            valid_from: '2026-01-01T00:00:00Z',
+          }),
+        ),
+      ).rejects.toMatchObject({ code: ErrorCode.RESEARCH_AUTHORITY_MISSING });
+      expect(mockTx.research_ethics_approvals.create).not.toHaveBeenCalled();
+    });
+
+    it('FR-001 denies a suspension with no ETHICS_APPROVE grant before any state change', async () => {
+      mockPrisma.research_capability_grants.findMany.mockResolvedValue([]);
+      mockPrisma.research_ethics_approvals.findFirst.mockResolvedValue(
+        approvalRow(),
+      );
+      await expect(
+        service.suspendApproval(
+          CONTEXT,
+          PROJECT,
+          APPROVAL,
+          dto(RevokeEthicsApprovalDto, { intent_id: SUSPEND_INTENT }),
+        ),
+      ).rejects.toMatchObject({ code: ErrorCode.RESEARCH_AUTHORITY_MISSING });
+      expect(
+        mockTx.research_ethics_approvals.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('FR-007 / US-77.4 suspension and reinstatement', () => {
+    it('FR-007 suspends an active approval; a collection after the suspension instant is refused before effect', async () => {
+      mockPrisma.research_ethics_approvals.findFirst.mockResolvedValue(
+        approvalRow(),
+      );
+      mockTx.research_ethics_approvals.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockTx.research_ethics_approvals.findFirstOrThrow.mockResolvedValue(
+        approvalRow({
+          state: 'suspended',
+          state_changed_at: new Date('2020-06-01T00:00:00Z'),
+          state_intent_id: SUSPEND_INTENT,
+        }),
+      );
+      const view = await service.suspendApproval(
+        CONTEXT,
+        PROJECT,
+        APPROVAL,
+        dto(RevokeEthicsApprovalDto, { intent_id: SUSPEND_INTENT }),
+      );
+      expect(view.state).toBe('suspended');
+      expect(mockTx.research_ethics_approvals.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ state: { in: ['active'] } }),
+          data: expect.objectContaining({
+            state: 'suspended',
+            state_intent_id: SUSPEND_INTENT,
+          }),
+        }),
+      );
+      mockPrisma.research_ethics_approvals.findMany.mockResolvedValue([
+        approvalRow({
+          state: 'suspended',
+          state_changed_at: new Date('2020-06-01T00:00:00Z'),
+          state_intent_id: SUSPEND_INTENT,
+          state_intent_digest: 'c'.repeat(64),
+        }),
+      ]);
+      const failure = await collections
+        .recordCollection(
+          CONTEXT,
+          PROJECT,
+          dto(RecordCollectionDto, {
+            intent_id: COLLECTION_INTENT,
+            subjects: ['people'],
+            site_ids: ['site-north'],
+          }),
+        )
+        .catch((error: unknown) => error);
+      expect(failure).toMatchObject({
+        code: ErrorCode.RESEARCH_ETHICS_SCOPE_REVOKED,
+        details: { pendingDecision: 'ethics approval', reviewRequired: true },
+      });
+      expect(mockTx.research_collection_events.create).not.toHaveBeenCalled();
+    });
+
+    it('FR-007 reinstates a suspended approval and restores collection from the reinstatement instant', async () => {
+      mockPrisma.research_ethics_approvals.findFirst.mockResolvedValue(
+        approvalRow({
+          state: 'suspended',
+          state_changed_at: new Date('2020-06-01T00:00:00Z'),
+          state_intent_id: SUSPEND_INTENT,
+          state_intent_digest: 'c'.repeat(64),
+        }),
+      );
+      mockTx.research_ethics_approvals.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockTx.research_ethics_approvals.findFirstOrThrow.mockResolvedValue(
+        approvalRow({
+          state: 'active',
+          state_changed_at: new Date('2020-07-01T00:00:00Z'),
+          state_intent_id: REINSTATE_INTENT,
+        }),
+      );
+      const view = await service.reinstateApproval(
+        CONTEXT,
+        PROJECT,
+        APPROVAL,
+        dto(RevokeEthicsApprovalDto, { intent_id: REINSTATE_INTENT }),
+      );
+      expect(view.state).toBe('active');
+      expect(mockTx.research_ethics_approvals.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ state: { in: ['suspended'] } }),
+        }),
+      );
+      mockPrisma.research_ethics_approvals.findMany.mockResolvedValue([
+        approvalRow({
+          state: 'active',
+          state_changed_at: new Date('2020-07-01T00:00:00Z'),
+          state_intent_id: REINSTATE_INTENT,
+          state_intent_digest: 'd'.repeat(64),
+        }),
+      ]);
+      const result = await collections.recordCollection(
+        CONTEXT,
+        PROJECT,
+        dto(RecordCollectionDto, {
+          intent_id: COLLECTION_INTENT,
+          subjects: ['people'],
+          site_ids: ['site-north'],
+        }),
+      );
+      expect(result).toEqual({
+        recorded: true,
+        replayed: false,
+        id: COLLECTION,
+      });
+    });
+
+    it('FR-007 refuses to reinstate a revoked approval (revocation is terminal)', async () => {
+      mockPrisma.research_ethics_approvals.findFirst.mockResolvedValue(
+        approvalRow({
+          state: 'revoked',
+          state_changed_at: new Date('2020-06-01T00:00:00Z'),
+          state_intent_id: REVOKE_INTENT,
+          state_intent_digest: 'b'.repeat(64),
+        }),
+      );
+      await expect(
+        service.reinstateApproval(
+          CONTEXT,
+          PROJECT,
+          APPROVAL,
+          dto(RevokeEthicsApprovalDto, { intent_id: REINSTATE_INTENT }),
+        ),
+      ).rejects.toMatchObject({ code: ErrorCode.RESEARCH_INTENT_CONFLICT });
+      expect(
+        mockTx.research_ethics_approvals.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('FR-007 replays a committed suspension intent without a second state change', async () => {
+      mockPrisma.research_ethics_approvals.findFirst.mockResolvedValue(
+        approvalRow({
+          state: 'suspended',
+          state_changed_at: new Date('2020-06-01T00:00:00Z'),
+          state_intent_id: SUSPEND_INTENT,
+          state_intent_digest: transitionDigest('suspend', APPROVAL),
+        }),
+      );
+      const view = await service.suspendApproval(
+        CONTEXT,
+        PROJECT,
+        APPROVAL,
+        dto(RevokeEthicsApprovalDto, { intent_id: SUSPEND_INTENT }),
+      );
+      expect(view.state).toBe('suspended');
       expect(
         mockTx.research_ethics_approvals.updateMany,
       ).not.toHaveBeenCalled();

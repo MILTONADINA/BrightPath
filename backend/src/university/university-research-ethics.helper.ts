@@ -64,9 +64,15 @@ export function toEthicsApproval(row: EthicsApprovalRow): EthicsSafetyApproval {
     siteIds: [...row.site_ids],
     validFrom: row.valid_from.getTime(),
     validTo: row.valid_to?.getTime() ?? null,
-    state: row.state === 'revoked' ? 'revoked' : 'active',
+    state: toEthicsState(row.state),
     stateChangedAt: row.state_changed_at?.getTime() ?? null,
   };
+}
+
+/** Closed mapping; any unknown stored state is treated as revoked (fail closed). */
+function toEthicsState(state: string): EthicsSafetyApproval['state'] {
+  if (state === 'active' || state === 'suspended') return state;
+  return 'revoked';
 }
 
 export function approvalView(row: EthicsApprovalRow) {
@@ -98,8 +104,12 @@ export function approvalDigest(
   ]);
 }
 
+export function transitionDigest(action: string, approvalId: string): string {
+  return intentDigest([action, approvalId]);
+}
+
 export function revokeDigest(approvalId: string): string {
-  return intentDigest(['revoke', approvalId]);
+  return transitionDigest('revoke', approvalId);
 }
 
 export function collectionDigest(

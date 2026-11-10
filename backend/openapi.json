@@ -66628,12 +66628,21 @@
         ]
       }
     },
-    "/api/v1/university/research/{id}/collections": {
+    "/api/v1/university/research/{id}/ethics-approvals/{approvalId}/suspend": {
       "post": {
-        "operationId": "UniversityResearchEthicsController_recordCollection",
+        "operationId": "UniversityResearchEthicsTransitionController_suspendApproval",
         "parameters": [
           {
             "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "approvalId",
             "required": true,
             "in": "path",
             "schema": {
@@ -66647,17 +66656,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RecordCollectionDto"
+                "$ref": "#/components/schemas/RevokeEthicsApprovalDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Collection recorded"
-          },
-          "400": {
-            "description": "Validation failed"
+            "description": "Ethics approval suspended"
           },
           "401": {
             "description": "Unauthorized"
@@ -66666,10 +66672,10 @@
             "description": "RESEARCH.AUTHORITY.MISSING"
           },
           "404": {
-            "description": "Research project not found"
+            "description": "Ethics approval not found"
           },
           "409": {
-            "description": "RESEARCH.ETHICS.SCOPE_REVOKED"
+            "description": "RESEARCH.INTENT.CONFLICT"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -66680,7 +66686,71 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Record a research-data collection; refused before effect outside current ethics scope",
+        "summary": "Suspend an ethics approval; collection is refused from the suspension instant",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/ethics-approvals/{approvalId}/reinstate": {
+      "post": {
+        "operationId": "UniversityResearchEthicsTransitionController_reinstateApproval",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "approvalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeEthicsApprovalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ethics approval reinstated"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Ethics approval not found"
+          },
+          "409": {
+            "description": "RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Reinstate a suspended ethics approval; collection is allowed again from the reinstatement instant",
         "tags": [
           "University"
         ]
@@ -116021,41 +116091,6 @@
         },
         "required": [
           "intent_id"
-        ]
-      },
-      "RecordCollectionDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "description": "Idempotency key",
-            "format": "uuid"
-          },
-          "subjects": {
-            "type": "array",
-            "description": "Subject classes this collection touches",
-            "items": {
-              "type": "string",
-              "enum": [
-                "people",
-                "animals",
-                "sensitive_data",
-                "hazardous_work",
-                "external_site"
-              ]
-            }
-          },
-          "site_ids": {
-            "description": "Sites this collection touches",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "intent_id",
-          "subjects"
         ]
       },
       "ReplaceTimetableEntryDto": {

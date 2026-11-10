@@ -94667,7 +94667,7 @@
             "format": "date"
           },
           "effective_to": {
-            "type": "object",
+            "type": "string",
             "format": "date",
             "nullable": true
           },

@@ -42,7 +42,7 @@ abstract class AssessmentPolicyVersionDto
   Date get effectiveFrom;
 
   @BuiltValueField(wireName: r'effective_to')
-  JsonObject? get effectiveTo;
+  Date? get effectiveTo;
 
   @BuiltValueField(wireName: r'rounding_policy')
   AssessmentPolicyVersionDtoRoundingPolicyEnum get roundingPolicy;
@@ -115,7 +115,7 @@ class _$AssessmentPolicyVersionDtoSerializer
         ? null
         : serializers.serialize(
             object.effectiveTo,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(Date),
           );
     yield r'rounding_policy';
     yield serializers.serialize(
@@ -204,8 +204,8 @@ class _$AssessmentPolicyVersionDtoSerializer
         case r'effective_to':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(Date),
+          ) as Date?;
           if (valueDes == null) continue;
           result.effectiveTo = valueDes;
           break;

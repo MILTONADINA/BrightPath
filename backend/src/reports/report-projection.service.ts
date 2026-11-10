@@ -11,7 +11,12 @@ import {
   type CursorBinding,
 } from '../common/page-consistency.helper';
 import { findReportProjection } from './report-projection.registry';
-import { projectNetwork, type ResourceAuthority } from './network-projection.helper';
+import {
+  attributePageRows,
+  minimumAggregateOnly,
+  type ProjectionAuthority,
+  type ResourceAuthority,
+} from './network-projection.helper';
 import { labelReport } from './report-consistency.helper';
 
 export interface ReportCaller {
@@ -29,11 +34,23 @@ function notFound(): DomainException {
   return new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Report not found');
 }
 
+const LIVE_FACTS = {
+  consistency: 'LIVE_KEYSET' as const,
+  sourceChanged: false,
+  scopeChanged: false,
+  timedOut: false,
+  estimated: false,
+};
+
 /**
  * Feature 37 FR-011 / FR-012 (BP-REPORT-VIEW-001): one bounded, authorized
  * projection per request, labelled with its consistency, cohort and as-of.
- * Rows are LIVE_KEYSET pages bounded by as-of; a projection never claims a
- * complete exact cohort unless it is a SNAPSHOT (none are offered yet).
+ * - Without the projection's resource authority the caller gets only the
+ *   minimum aggregate, computed in the database over the full authorized
+ *   cohort (never learner rows, never a page count).
+ * - With it, the caller gets a LIVE_KEYSET page of rows attributed to their
+ *   source school, with no page totals (O-52-3). Complete, currency-grouped
+ *   totals need a SNAPSHOT, which no projection offers yet.
  */
 @Injectable()
 export class ReportProjectionService {
@@ -56,9 +73,39 @@ export class ReportProjectionService {
     if (!caller.tenantId || caller.organizationIds.length === 0) {
       throw new ForbiddenException('No authorized scope for this report');
     }
-    const limit = clampPageLimit(query.limit);
     const now = Date.now();
+    const asOf = new Date(now);
     const organizationIds = [...new Set(caller.organizationIds)].sort();
+    const authority: ProjectionAuthority = {
+      tenantId: caller.tenantId,
+      authorizedOrganizationIds: organizationIds,
+      resourceAuthorities: caller.resourceAuthorities,
+    };
+    const scope = { tenantId: caller.tenantId, organizationIds, asOf };
+    const header = {
+      projection,
+      version: version.version,
+      rule_version: version.rule_version,
+      cohort: `Authorized ${projection} records in ${organizationIds.length} school(s) as of ${asOf.toISOString()}`,
+    };
+
+    if (minimumAggregateOnly(authority, definition.requiredAuthority)) {
+      if (!definition.aggregateSource) throw notFound();
+      const allowed = new Set(organizationIds);
+      const schools = (await definition.aggregateSource(this.prisma, scope))
+        .filter((row) => allowed.has(row.organization_id))
+        .map((row) => ({ source_organization_id: row.organization_id, row_count: row.row_count }))
+        .sort((a, b) => (a.source_organization_id < b.source_organization_id ? -1 : 1));
+      const rowCount = schools.reduce((sum, s) => sum + s.row_count, 0);
+      return {
+        ...header,
+        consistency: labelReport({ ...LIVE_FACTS, rowCount, cappedAt: null, asOf }),
+        result: { shape: 'MINIMUM_AGGREGATE' as const, schools },
+        meta: { consistency: 'LIVE_KEYSET' as const, complete_cohort: false },
+      };
+    }
+
+    const limit = clampPageLimit(query.limit);
     const binding: CursorBinding = {
       principalId: caller.principalId,
       tenantId: caller.tenantId,
@@ -67,40 +114,17 @@ export class ReportProjectionService {
       consistency: 'LIVE_KEYSET',
     };
     const seekId = decodeBoundCursor(query.cursor, binding, now);
-    const asOf = new Date(now);
-    const scope = { tenantId: caller.tenantId, organizationIds, asOf };
-    const rows = await definition.readSource(this.prisma, {
-      ...scope,
-      take: limit + 1,
-      seekId,
-    });
+    const rows = await definition.readSource(this.prisma, { ...scope, take: limit + 1, seekId });
     const page = toBoundPage(rows, limit, binding, now + LIVE_CURSOR_TTL_MS);
-    const projected = projectNetwork(
-      page.data,
-      {
-        tenantId: caller.tenantId,
-        authorizedOrganizationIds: organizationIds,
-        resourceAuthorities: caller.resourceAuthorities,
-      },
-      definition.requiredAuthority,
-    );
-    const consistency = labelReport({
-      consistency: 'LIVE_KEYSET',
-      rowCount: page.data.length,
-      cappedAt: page.meta.hasMore ? limit : null,
-      sourceChanged: false,
-      scopeChanged: false,
-      timedOut: false,
-      estimated: false,
-      asOf,
-    });
     return {
-      projection,
-      version: version.version,
-      rule_version: version.rule_version,
-      consistency,
-      cohort: `Authorized ${projection} rows in ${organizationIds.length} school(s) as of ${consistency.as_of}`,
-      result: projected,
+      ...header,
+      consistency: labelReport({
+        ...LIVE_FACTS,
+        rowCount: page.data.length,
+        cappedAt: page.meta.hasMore ? limit : null,
+        asOf,
+      }),
+      result: { shape: 'NETWORK_PAGE' as const, rows: attributePageRows(page.data, authority) },
       meta: page.meta,
     };
   }

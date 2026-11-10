@@ -114,3 +114,39 @@ export function projectNetwork(
     totals: totalsByCurrency(money(scoped)),
   };
 }
+
+/**
+ * A LIVE page of rows: attributed to the source school and filtered to the
+ * caller's current authority, with NO counts or totals (O-52-3 / FR-010: a
+ * page sum is never presented as a total).
+ */
+export function attributePageRows(
+  rows: ProjectionSourceRow[],
+  authority: ProjectionAuthority,
+): AttributedRow[] {
+  const allowed = new Set(authority.authorizedOrganizationIds);
+  return rows
+    .filter(
+      (row) =>
+        row.tenant_id === authority.tenantId &&
+        allowed.has(row.organization_id),
+    )
+    .map((row) => ({
+      id: row.id,
+      source_organization_id: row.organization_id,
+      currency: row.currency ?? null,
+      amount: row.amount ?? null,
+      detail: row.detail,
+    }));
+}
+
+/** True when the caller lacks the projection's resource authority. */
+export function minimumAggregateOnly(
+  authority: ProjectionAuthority,
+  requiredAuthority: ResourceAuthority | null,
+): boolean {
+  return (
+    requiredAuthority !== null &&
+    !authority.resourceAuthorities.includes(requiredAuthority)
+  );
+}

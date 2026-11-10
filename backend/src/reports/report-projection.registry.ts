@@ -38,6 +38,16 @@ export interface ReportProjectionDefinition {
     prisma: PrismaService,
     query: ReportSourceQuery,
   ): Promise<ProjectionSourceRow[]>;
+  /**
+   * FR-012 minimum aggregate: per-school row counts over the FULL authorized
+   * cohort at as-of, computed in the database (groupBy/count) with the same
+   * tenant and leaf predicates. Without it, a caller lacking the resource
+   * authority gets 404 rather than a page count dressed as an aggregate.
+   */
+  aggregateSource?(
+    prisma: PrismaService,
+    query: Omit<ReportSourceQuery, 'take' | 'seekId'>,
+  ): Promise<{ organization_id: string; row_count: number }[]>;
 }
 
 const REGISTRY = new Map<string, ReportProjectionDefinition>();

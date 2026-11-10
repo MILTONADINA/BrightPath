@@ -8,6 +8,11 @@ import { IntegrationsCountryConfigService } from './integrations-country-config.
 import { IntegrationsController } from './integrations.controller';
 import { IntegrationsManagementController } from './integrations-management.controller';
 import { IntegrationsCountryConfigController } from './integrations-country-config.controller';
+import { IntegrationsWebhooksController } from './integrations-webhooks.controller';
+import { IntegrationsWebhooksService } from './integrations-webhooks.service';
+import { IntegrationsWebhooksKeysService } from './integrations-webhooks-keys.service';
+import { WebhookAdmissionGuard } from './webhook-admission.guard';
+import { WebhookCapabilityGuard } from './webhook-capability.guard';
 import { PrismaModule } from '../prisma/prisma.module';
 import { HttpModule } from '@nestjs/axios';
 import { ConfigModule } from '@nestjs/config';
@@ -18,6 +23,7 @@ import { ConfigModule } from '@nestjs/config';
     IntegrationsController,
     IntegrationsManagementController,
     IntegrationsCountryConfigController,
+    IntegrationsWebhooksController,
   ],
   providers: [
     IntegrationsService,
@@ -26,6 +32,10 @@ import { ConfigModule } from '@nestjs/config';
     IntegrationsMessagingTestService,
     IntegrationsManagementService,
     IntegrationsCountryConfigService,
+    IntegrationsWebhooksService,
+    IntegrationsWebhooksKeysService,
+    WebhookAdmissionGuard,
+    WebhookCapabilityGuard,
   ],
   exports: [IntegrationsService],
 })

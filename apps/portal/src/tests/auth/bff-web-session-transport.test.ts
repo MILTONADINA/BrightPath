@@ -4,7 +4,7 @@
  * restore and sign-in helpers run; only the HTTP adapter is replaced.
  */
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { resolve as resolvePath } from "node:path";
 import {
   AxiosError,
   AxiosHeaders,
@@ -252,7 +252,7 @@ describe("ADR-005 BFF portal transport", () => {
 
   it("AC10 routing: the /api rewrite precedes the SPA fallback in vercel.json", () => {
     const vercel = JSON.parse(
-      readFileSync(fileURLToPath(new URL("../../../vercel.json", import.meta.url)), "utf8"),
+      readFileSync(resolvePath(process.cwd(), "vercel.json"), "utf8"),
     ) as { rewrites: Array<{ source: string; destination: string }> };
     const apiIndex = vercel.rewrites.findIndex((rule) => rule.source === "/api/:path*");
     const spaIndex = vercel.rewrites.findIndex((rule) => rule.source === "/(.*)");

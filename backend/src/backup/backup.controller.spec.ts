@@ -68,10 +68,14 @@ describe('BackupController', () => {
         tables: {},
         metadata: { version: '1', tableCount: 0, totalRecords: 0 },
       };
-      await ctrl.restoreData(dto, {
-        user: { tenant_id: 't1' },
-        organizationScope: { tenantWide: true, organizationIds: [] },
-      });
+      await ctrl.restoreData(
+        dto as never,
+        {
+          user: { tenant_id: 't1' },
+          organizationScope: { tenantWide: true, organizationIds: [] },
+        } as never,
+        'restore-key-1',
+      );
       expect(mockSvc.restoreData).toHaveBeenCalledWith('t1', dto);
     });
 

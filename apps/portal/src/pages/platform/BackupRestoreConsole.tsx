@@ -27,6 +27,7 @@ import {
 import {
   exportBackup,
   restoreBackup,
+  RESTORE_CONFIRMATION,
   type BackupExport,
 } from "@/lib/api/backup";
 
@@ -105,7 +106,8 @@ export default function BackupRestoreConsole() {
       if (!parsed?.tables || !parsed?.metadata) {
         throw new Error("Invalid backup file");
       }
-      await restoreBackup(parsed);
+      // TODO(feature 81 FR-003): replace with the typed-confirmation dialog.
+      await restoreBackup(parsed, RESTORE_CONFIRMATION);
       toast({
         title: "Restore complete",
         description: `Restored ${parsed.metadata.totalRecords} records from backup.`,

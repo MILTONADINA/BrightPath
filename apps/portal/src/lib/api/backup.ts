@@ -37,9 +37,18 @@ export async function exportBackup(): Promise<BackupExport> {
   return data;
 }
 
+/** Exact literal the restore DTO requires (feature 81 FR-003, INV-SEC-013). */
+export const RESTORE_CONFIRMATION = 'RESTORE_TENANT_DATA' as const;
+
 export async function restoreBackup(
   backup: BackupExport,
+  confirmation: typeof RESTORE_CONFIRMATION,
+  idempotencyKey: string = crypto.randomUUID(),
 ): Promise<{ restored: Record<string, number> } | unknown> {
-  const { data } = await backendApi.post('/backup/restore', backup);
+  const { data } = await backendApi.post(
+    '/backup/restore',
+    { ...backup, confirmation },
+    { headers: { 'Idempotency-Key': idempotencyKey } },
+  );
   return data;
 }

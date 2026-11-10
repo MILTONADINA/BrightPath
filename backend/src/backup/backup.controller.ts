@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Body, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  UseGuards,
+  Req,
+  Headers,
+} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import {
   ApiTags,
   ApiOperation,
@@ -6,6 +15,7 @@ import {
   ApiResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiHeader,
 } from '@nestjs/swagger';
 import { BackupService } from './backup.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -14,6 +24,14 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { RestoreBackupDto } from './dto/restore-backup.dto';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { requireRestoreIdempotencyKey } from './backup-restore-hardening.helper';
+
+/**
+ * Feature 81 FR-003: provisional per-route limit for the bulk export and the
+ * destructive restore (SECURITY_SPEC 1.2 values are provisional until the
+ * release profile calibrates them, LB-34).
+ */
+const BACKUP_CEREMONY_THROTTLE = { long: { ttl: 3_600_000, limit: 3 } };
 
 @ApiTags('Backup')
 @ApiBearerAuth('supabase-jwt')
@@ -38,6 +56,7 @@ export class BackupController {
   }
 
   @Post('export')
+  @Throttle(BACKUP_CEREMONY_THROTTLE)
   @ApiOperation({ summary: 'Export all tenant data as JSON' })
   @ApiResponse({ status: 201, description: 'Exported tenant data' })
   exportData(@Req() req: RoleScopedRequest) {
@@ -50,9 +69,20 @@ export class BackupController {
   @ApiOperation({ summary: 'Restore tenant data from a JSON backup' })
   @ApiResponse({ status: 201, description: 'Data restored successfully' })
   @ApiResponse({ status: 400, description: 'Invalid backup format' })
-  restoreData(@Body() dto: RestoreBackupDto, @Req() req: RoleScopedRequest) {
+  @ApiResponse({ status: 409, description: 'Idempotency-Key reused' })
+  @Throttle(BACKUP_CEREMONY_THROTTLE)
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  restoreData(
+    @Body() dto: RestoreBackupDto,
+    @Req() req: RoleScopedRequest,
+    @Headers('idempotency-key') idempotencyKey?: string,
+    @Headers('x-idempotency-key') legacyKey?: string,
+  ) {
     assertTenantWideOrganizationScope(req.organizationScope);
     const tenantId = requireTenantId(req.user?.tenant_id);
+    // FR-003: refused before any work without an Idempotency-Key; replay and
+    // payload conflict are answered by the global IdempotencyInterceptor.
+    requireRestoreIdempotencyKey(idempotencyKey, legacyKey);
     return this.backupService.restoreData(tenantId, dto);
   }
 }

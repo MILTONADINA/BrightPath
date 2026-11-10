@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { BackupRestoreService } from './backup-restore.service';
 import { BackupExportService } from './backup-export.service';
+import { describeRestoreNotUndone } from './backup-restore-hardening.helper';
+import { RESTORE_COLUMN_ALLOWLIST } from './backup-restore-allowlist';
 
 export interface BackupStatus {
   lastBackupAt: string | null;
@@ -72,8 +74,17 @@ export class BackupService {
   }
 
   /** Delegate restore to BackupRestoreService */
-  restoreData(tenantId: string, backup: BackupExportResult) {
-    return this.restoreService.restoreData(tenantId, backup);
+  async restoreData(tenantId: string, backup: BackupExportResult) {
+    const result = await this.restoreService.restoreData(tenantId, backup);
+    // Feature 81 FR-003: state the committed effects this restore did not
+    // and could not undo (structural classes and table names only).
+    return {
+      ...result,
+      notUndone: describeRestoreNotUndone(
+        Object.keys(RESTORE_COLUMN_ALLOWLIST),
+        this.getExportableTables(),
+      ),
+    };
   }
 
   getExportableTables(): string[] {

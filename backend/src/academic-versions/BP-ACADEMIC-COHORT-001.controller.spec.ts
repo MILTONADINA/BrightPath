@@ -15,7 +15,7 @@ import {
 import { versionIntentDigest } from './academic-version-intent.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { createAcademicVersionDb } from './academic-versions.test-db';
+import { createAcademicVersionDb } from './academic-versions.spec-helper';
 
 const req = { user: { sub: 'user-1' } } as AuthenticatedRequest;
 const COHORT_KEY = '22222222-2222-4222-8222-222222222222';

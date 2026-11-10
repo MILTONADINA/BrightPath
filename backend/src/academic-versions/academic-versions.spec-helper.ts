@@ -8,6 +8,7 @@ export function createAcademicVersionDb() {
     profiles: { findUnique: jest.fn() },
     user_roles: { findMany: jest.fn() },
     organizations: { findFirst: jest.fn() },
+    staff: { findFirst: jest.fn() },
     academic_years: { findFirst: jest.fn() },
     academic_calendar_versions: {
       findFirst: jest.fn(),

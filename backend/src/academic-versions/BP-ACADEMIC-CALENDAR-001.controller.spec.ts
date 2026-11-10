@@ -13,7 +13,7 @@ import { ListCalendarVersionsQueryDto } from './dto/calendar-version.dto';
 import { versionIntentDigest } from './academic-version-intent.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { createAcademicVersionDb } from './academic-versions.test-db';
+import { createAcademicVersionDb } from './academic-versions.spec-helper';
 
 const req = { user: { sub: 'user-1' } } as AuthenticatedRequest;
 const draftBody = {

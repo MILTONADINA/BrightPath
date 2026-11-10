@@ -108,21 +108,42 @@ Rounds after this file was first written:
   transcript-verify-fr012.spec.ts and transcript-issuance-fr018.spec.ts. They were
   not re-run in that commit.
 
-Still open (no commit delivers the row; the spec test named after the row id does
-not exist, or the row is only partly closed):
+Rounds after the above (this round):
 
-- US-90.10 (issue, sign and retrieve; old bytes after key rotation and correction)
-- US-90.11: FR-021 covers the recognition projection and its gating. The
-  correction-and-withdrawal scenario is not tested by a US-90.11 test. US-90.11 is
-  NOT closed.
-- US-90.12 (standing from a changed GPA cache; support access separate)
-- US-90.14: FR-026 covers the activation evidence set. Its race and appeal
-  scenarios are not_evidenced, so US-90.14 is NOT closed.
+- US-90.10 (08908d4ad): the issuance record now reports superseded_by (read from the
+  successor row; the issued row is never modified) and verification.key_state.
+  Proof: us-90-10-issue-rotate-correct.spec.ts, 3 tests (rotation + source correction,
+  revoked key, retrieval with an outstanding exact-money fee).
+- US-90.11 (fc55cebfb): award decisions and the recognition-fields read carry the
+  school predicate; publish allowed REGISTRAR in the route but refused it in the
+  service, now fixed. Proof: us-90-11-recognition-publication.spec.ts, 4 tests.
+  Not done: GET students/:id/award-projections (list) still uses
+  assertStudentGradeAccess, which refuses a registrar although the route admits one.
+- US-90.12 (acb901cba): standing decisions require a current role row at the
+  learner's school that is a deciding staff role; support grant, revoke, plan write
+  and plan read carry the school predicate. Proof: us-90-12-standing-not-from-gpa.spec.ts,
+  5 tests.
+- US-90.14 (66e9afb03): lost issuance races become 409 TRANSCRIPT.ISSUANCE.CONCURRENT;
+  appeals need current school staff; each activation case runs independently.
+  Proof: us-90-14-adversarial-activation-set.spec.ts, 11 tests.
+  NOT closed in the runtime sense: the report still lists FR026.snapshot.repeat_correction_race
+  and FR026.appeal.identity_conflict_and_publication_race as not_evidenced, so activation
+  stays blocked. The race tests model the unique keys in memory; no database-backed
+  concurrent run exists. Issuance does not consult the report.
+- Test helpers: transcript-issuer-key-fake.spec-helper.ts (makeTable, fakePrisma) and
+  transcript-issuance-fixture.spec-helper.ts are used only by specs. They are test
+  fixtures, not production code, so they have no production caller by design.
+  The key-fake helper had lint:ci errors (require-await, any); fixed in 66e9afb03.
+- openapi.json was not regenerated: no controller or DTO changed this round, and
+  npm run swagger:export needs service environment values that this job may not read
+  (the build step itself passed: "PASS: backend build artifact is complete").
+
+Still open:
+
+- US-90.7 and the earlier rows are as listed above; no row from the brief is without a
+  spec test named after its id, except the caveats stated for US-90.11 (award list read)
+  and US-90.14 (database-backed race evidence).
 - FR-028 learner and guardian filing: no learner-to-user link in the schema; P3 (LB-08).
-- Helper wiring list (CTO review): GPA_RULE_VALUES is wired (c0cebcc9f).
-  transcript-issuer-key-fake.spec-helper:makeTable and :fakePrisma are test-only
-  helpers used by the FR-012/013/018/019 specs; they have no production caller and
-  are not wired.
 
 Open questions for the CTO:
 
@@ -135,6 +156,11 @@ Open questions for the CTO:
    row should be recorded in that case.
 4. FR-028 (cf0e79d9e): the appeal filer is staff only. Who may file for a learner
    until P3?
+5. US-90.14: the two race families are not_evidenced at runtime. Is a pglite or
+   database-backed concurrent run required before the report may say passed?
+6. Award projection list read (US-90.11): registrar is on the route but refused by
+   assertStudentGradeAccess. Add registrar to the grade-read leadership set, or give
+   the route its own staff check as standing decisions now have?
 
 Rows marked done above were not all re-run in this round. The CI gates and the
 canonical verification are the authority for them, not this file.

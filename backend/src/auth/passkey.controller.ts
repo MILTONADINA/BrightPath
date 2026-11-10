@@ -23,6 +23,10 @@ import {
 import { PasskeyService } from './passkey.service';
 import { Public } from './public.decorator';
 import { SupabaseGuard } from './supabase.guard';
+import {
+  CeremonyOperation,
+  CeremonyReleaseGuard,
+} from '../auth-ceremonies/ceremony-release.guard';
 
 function requestNetwork(req: Request): string {
   return req.ip || req.socket.remoteAddress || 'unknown';
@@ -32,7 +36,9 @@ function requestNetwork(req: Request): string {
 @ApiBearerAuth('supabase-jwt')
 @Controller('auth/passkeys')
 @SkipSubscription()
-@UseGuards(SupabaseGuard)
+// FR-010 / O-05-1: never admitted in release 1; denied before the credential guard.
+@CeremonyOperation('BP-IDENTITY-PASSKEY-001')
+@UseGuards(CeremonyReleaseGuard, SupabaseGuard)
 export class PasskeyController {
   constructor(private readonly passkeys: PasskeyService) {}
 

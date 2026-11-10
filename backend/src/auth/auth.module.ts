@@ -10,7 +10,6 @@ import { AuthSessionController } from './auth-session.controller';
 import { AuthDevController } from './auth-dev.controller';
 import { AuthIdentityController } from './auth-identity.controller';
 import { AuthUsernameController } from './auth-username.controller';
-import { AuthImpersonationController } from './auth-impersonation.controller';
 import { AuthVerificationController } from './auth-verification.controller';
 import { AuthVerificationService } from './auth-verification.service';
 import { EmailModule } from '../communication/email/email.module';
@@ -58,7 +57,8 @@ const bffWebSessionRoutes =
     AuthDevController,
     AuthIdentityController,
     AuthUsernameController,
-    AuthImpersonationController,
+    // O-05-2 (feature 05): /auth/impersonation/* is absent from the release-1
+    // build, not merely denied; AuthImpersonationController is not registered.
     AuthVerificationController,
     PasskeyController,
     ...bffWebSessionRoutes,

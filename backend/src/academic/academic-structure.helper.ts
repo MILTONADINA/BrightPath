@@ -60,6 +60,7 @@ const REFUSAL_STATUS: Record<AcademicStructureRefusal, HttpStatus> = {
   DATE_INVALID: HttpStatus.UNPROCESSABLE_ENTITY,
   UNIT_REQUIRED: HttpStatus.UNPROCESSABLE_ENTITY,
   POLICY_STALE: HttpStatus.UNPROCESSABLE_ENTITY,
+  ASSESSMENT_POLICY_NOT_CONFIGURED: HttpStatus.CONFLICT,
   NO_ASSIGNMENT: HttpStatus.FORBIDDEN,
   CORE_SCHOOL_OUTCOME_NOT_ENABLED: HttpStatus.FORBIDDEN,
   COLLISION: HttpStatus.CONFLICT,
@@ -86,6 +87,8 @@ const REFUSAL_MESSAGE: Record<AcademicStructureRefusal, string> = {
   UNIT_REQUIRED: 'Enter a unit for the assessment.',
   POLICY_STALE:
     'The grading policy changed after you opened this. Reload to use the current version.',
+  ASSESSMENT_POLICY_NOT_CONFIGURED:
+    'This school has no published grading policy yet. An administrator must publish one before assessments can be defined.',
   NO_ASSIGNMENT:
     'You have no subject and cohort assignment for the current period.',
   CORE_SCHOOL_OUTCOME_NOT_ENABLED:

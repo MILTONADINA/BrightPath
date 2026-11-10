@@ -105,14 +105,22 @@ export async function latestForPeriod(
   return out;
 }
 
-/** The school's current policy version as the pure helper's input; none published refuses. */
+/**
+ * The school's current policy version as the pure helper's input. A school with no published
+ * policy (legacy schools included: no grade_ranges copy, LB-07) refuses with
+ * ASSESSMENT_POLICY_NOT_CONFIGURED until an administrator publishes one.
+ */
 export async function currentPolicyOrRefuse(
   tx: Tx,
   tenantId: string,
   organizationId: string,
 ): Promise<PolicyVersion> {
   const row = await loadCurrentPolicy(tx, tenantId, organizationId);
-  if (!row) throw new AcademicStructureRefusalException('POLICY_STALE');
+  if (!row) {
+    throw new AcademicStructureRefusalException(
+      'ASSESSMENT_POLICY_NOT_CONFIGURED',
+    );
+  }
   return toPolicyVersion(row);
 }
 

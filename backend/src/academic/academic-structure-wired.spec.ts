@@ -608,3 +608,38 @@ describe('US-02.1', () => {
     expect((seed.policies[0] as Row).effective_to).toBeNull();
   });
 });
+
+describe('FR-001 legacy schools without a published policy (migration steps 3-6)', () => {
+  it('FR-001: a legacy school with no published policy refuses define with ASSESSMENT_POLICY_NOT_CONFIGURED (409) and writes nothing', async () => {
+    const seed = seedWorld();
+    seed.policies = [];
+    const tx = makeTx(seed);
+    let caught: unknown;
+    try {
+      await defineWith(tx, defineDto());
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(HttpException);
+    expect((caught as HttpException).getStatus()).toBe(409);
+    expect((caught as HttpException).getResponse()).toEqual({
+      code: 'ASSESSMENT_POLICY_NOT_CONFIGURED',
+      message: expect.any(String),
+    });
+    expect(tx.assessment_definitions.create).not.toHaveBeenCalled();
+    expect(seed.versions).toHaveLength(0);
+    expect(tx.audit_logs.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-001: no policy is copied from legacy grading_systems: publishing is the only way a school gets a policy', async () => {
+    const seed = seedWorld();
+    seed.policies = [];
+    const tx = makeTx(seed);
+    const body = await notFoundOrRefusal(defineWith(tx, defineDto()));
+    expect(body).toEqual({
+      code: 'ASSESSMENT_POLICY_NOT_CONFIGURED',
+      message: expect.any(String),
+    });
+    expect(seed.policies).toHaveLength(0);
+  });
+});

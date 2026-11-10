@@ -1,5 +1,5 @@
 import { Module, Global } from '@nestjs/common';
-import { APP_INTERCEPTOR, APP_FILTER } from '@nestjs/core';
+import { APP_INTERCEPTOR, APP_FILTER, DiscoveryModule } from '@nestjs/core';
 import { ResponseInterceptor } from './interceptors/response.interceptor';
 import { HttpExceptionFilter } from './filters/http-exception.filter';
 import { HealthController } from './health.controller';
@@ -8,16 +8,21 @@ import { HealthAdminChecksController } from './health-admin-checks.controller';
 import { SentryService } from './monitoring/sentry.service';
 import { SentryContextInterceptor } from './monitoring/sentry-context.interceptor';
 import { EncryptionService } from './encryption.service';
+import { ApiDtoErrorsContractController } from './validation/api-dto-errors-contract.controller';
+import { ApiDtoErrorsContractService } from './validation/api-dto-errors-contract.service';
 
 @Global()
 @Module({
+  imports: [DiscoveryModule],
   controllers: [
     HealthController,
     HealthAdminController,
     HealthAdminChecksController,
+    ApiDtoErrorsContractController,
   ],
   providers: [
     SentryService,
+    ApiDtoErrorsContractService,
     EncryptionService,
     {
       provide: APP_INTERCEPTOR,

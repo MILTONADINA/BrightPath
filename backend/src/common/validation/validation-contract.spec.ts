@@ -1,3 +1,4 @@
+import { API_DTO_ERRORS_COLLECTION_MAX } from './api-dto-errors.constants';
 import request from 'supertest';
 import {
   Body,
@@ -25,7 +26,6 @@ import {
   ApiDtoErrorsFixtureListQueryDto,
   ApiDtoErrorsFixtureResponseDto,
   ApiDtoErrorsFixtureResponseItemDto,
-  HOSTILE_ITEMS_MAX,
   type ApiDtoErrorsFixtureSpies,
 } from './hostile-payload.spec-helper';
 
@@ -186,10 +186,13 @@ describe('feature 53 validation contract over HTTP', () => {
     it('FR-002 accepts a collection at exactly the maximum and rejects one above', async () => {
       const items = (count: number) =>
         Array.from({ length: count }, () => ({ name: 'x' }));
-      await post({ title: 'a', items: items(HOSTILE_ITEMS_MAX) }).expect(201);
+      await post({
+        title: 'a',
+        items: items(API_DTO_ERRORS_COLLECTION_MAX),
+      }).expect(201);
       const over = await post({
         title: 'a',
-        items: items(HOSTILE_ITEMS_MAX + 1),
+        items: items(API_DTO_ERRORS_COLLECTION_MAX + 1),
       }).expect(400);
       expect(over.body.error.code).toBe('VALIDATION.COLLECTION.TOO_LARGE');
       expect(spies.create).toHaveBeenCalledTimes(1);
@@ -360,10 +363,13 @@ describe('feature 53 validation contract over HTTP', () => {
     it('US-53.1 rejects unknown nested, oversize, authority and cross-field input together with zero service calls', async () => {
       const res = await post({
         title: 'a',
-        items: Array.from({ length: HOSTILE_ITEMS_MAX + 1 }, () => ({
-          name: 'x',
-          evil: MARKER,
-        })),
+        items: Array.from(
+          { length: API_DTO_ERRORS_COLLECTION_MAX + 1 },
+          () => ({
+            name: 'x',
+            evil: MARKER,
+          }),
+        ),
         tenant_id: 't',
         role: 'admin',
         created_by: 'u',

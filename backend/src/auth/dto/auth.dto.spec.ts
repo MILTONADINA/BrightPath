@@ -1,11 +1,9 @@
+import { API_DTO_ERRORS_COLLECTION_MAX } from '../../common/validation/api-dto-errors.constants';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { UpdateSessionSettingsDto } from './auth.dto';
 import { BrightPathValidationPipe } from '../../common/validation/brightpath-validation.pipe';
-import {
-  ApiDtoErrorsFixtureCreateDto,
-  HOSTILE_ITEMS_MAX,
-} from '../../common/validation/hostile-payload.spec-helper';
+import { ApiDtoErrorsFixtureCreateDto } from '../../common/validation/hostile-payload.spec-helper';
 import { DomainException } from '../../common/errors/domain.exception';
 
 /**
@@ -108,9 +106,12 @@ describe('BPB-API-DTO-ERRORS primitive', () => {
     await expect(
       codeFor(ApiDtoErrorsFixtureCreateDto, {
         ...valid,
-        items: Array.from({ length: HOSTILE_ITEMS_MAX + 1 }, () => ({
-          name: 'x',
-        })),
+        items: Array.from(
+          { length: API_DTO_ERRORS_COLLECTION_MAX + 1 },
+          () => ({
+            name: 'x',
+          }),
+        ),
       }),
     ).resolves.toEqual({
       code: 'VALIDATION.COLLECTION.TOO_LARGE',

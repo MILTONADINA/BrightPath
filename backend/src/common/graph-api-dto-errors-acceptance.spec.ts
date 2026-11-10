@@ -1,10 +1,10 @@
+import { API_DTO_ERRORS_COLLECTION_MAX } from './validation/api-dto-errors.constants';
 import { ValidationPipe } from '@nestjs/common';
 import { BRIGHTPATH_VALIDATION_PIPE_OPTIONS } from './validation/brightpath-validation.pipe';
 import { BrightPathValidationPipe } from './validation/brightpath-validation.pipe';
 import {
   ApiDtoErrorsFixtureCreateDto,
   ApiDtoErrorsFixtureUnboundedDto,
-  HOSTILE_ITEMS_MAX,
 } from './validation/hostile-payload.spec-helper';
 import { isAuthorityFieldName } from './validation/authority-field-denylist';
 
@@ -22,9 +22,12 @@ interface HostileCase {
 }
 
 const valid = { title: 'Plan', items: [{ name: 'Maths' }] };
-const oversize = Array.from({ length: HOSTILE_ITEMS_MAX + 1 }, () => ({
-  name: 'x',
-}));
+const oversize = Array.from(
+  { length: API_DTO_ERRORS_COLLECTION_MAX + 1 },
+  () => ({
+    name: 'x',
+  }),
+);
 
 const HOSTILE_SUITE: HostileCase[] = [
   {

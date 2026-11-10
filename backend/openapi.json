@@ -298,6 +298,102 @@
         ]
       }
     },
+    "/api/v1/health/api-contract": {
+      "get": {
+        "operationId": "ApiDtoErrorsContractController_report",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque keyset cursor: next_cursor of the previous page",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "violation",
+            "required": false,
+            "in": "query",
+            "description": "Only operations carrying this violation",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REQUEST_DTO_MISSING",
+                "RESPONSE_SCHEMA_MISSING",
+                "AUTHORITY_DENYLIST_MISSING",
+                "AUTHORITY_DENYLIST_STALE",
+                "RESPONSE_NOT_PROJECTED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ApiDtoErrorsContractReportDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Report which routes lack a request DTO or response schema",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
     "/api/v1/queues/status": {
       "get": {
         "operationId": "QueueStatusController_getStatus",
@@ -87090,6 +87186,86 @@
           "data",
           "error",
           "meta"
+        ]
+      },
+      "ApiDtoErrorsContractRowDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "description": "Controller.handler, stable across restarts"
+          },
+          "http_method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Route path without the global prefix"
+          },
+          "admissible": {
+            "type": "boolean",
+            "description": "D2 verdict: admissible to a release profile"
+          },
+          "violations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "REQUEST_DTO_MISSING",
+                "RESPONSE_SCHEMA_MISSING",
+                "AUTHORITY_DENYLIST_MISSING",
+                "AUTHORITY_DENYLIST_STALE",
+                "RESPONSE_NOT_PROJECTED"
+              ]
+            }
+          },
+          "projects_response": {
+            "type": "boolean",
+            "description": "Body is projected onto its response DTO"
+          }
+        },
+        "required": [
+          "operation_id",
+          "http_method",
+          "path",
+          "admissible",
+          "violations",
+          "projects_response"
+        ]
+      },
+      "ApiDtoErrorsContractReportDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiDtoErrorsContractRowDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "total_operations": {
+            "type": "number",
+            "description": "Operations inspected (whole set, counted)"
+          },
+          "inadmissible_operations": {
+            "type": "number",
+            "description": "Operations with at least one violation"
+          },
+          "denylist_version": {
+            "type": "number",
+            "description": "Authority-field denylist version in force"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "total_operations",
+          "inadmissible_operations",
+          "denylist_version"
         ]
       },
       "SmsRecipientDto": {

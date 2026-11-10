@@ -11,6 +11,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { API_DTO_ERRORS_COLLECTION_MAX } from './api-dto-errors.constants';
 import { IsDateOnOrAfter } from '../is-date-on-or-after.decorator';
 import {
   AmountWithCurrency,
@@ -23,8 +24,6 @@ import {
  * assert that a rejected request reached NO service, repository, audit or
  * provider call.
  */
-export const HOSTILE_ITEMS_MAX = 100;
-
 export class ApiDtoErrorsFixtureItemDto {
   @IsString()
   @MaxLength(100)
@@ -43,7 +42,7 @@ export class ApiDtoErrorsFixtureCreateDto {
   title!: string;
 
   @IsArray()
-  @ArrayMaxSize(HOSTILE_ITEMS_MAX)
+  @ArrayMaxSize(API_DTO_ERRORS_COLLECTION_MAX)
   @ValidateNested({ each: true })
   @Type(() => ApiDtoErrorsFixtureItemDto)
   items!: ApiDtoErrorsFixtureItemDto[];

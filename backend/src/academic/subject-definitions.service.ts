@@ -6,10 +6,14 @@ import {
   planSubjectSupersession,
 } from './academic-subject-version.helper';
 import {
-  academicRequestDigest,
   decideIntentReplay,
   mapUniqueViolation,
 } from './academic-version-intent.helper';
+import { archiveSubjectRow } from './subject-archive-write.helper';
+import {
+  subjectCreateDigest,
+  subjectSupersedeDigest,
+} from './subject-definition-digest.helper';
 import {
   ArchiveSubjectDefinitionDto,
   CreateSubjectDefinitionDto,
@@ -42,17 +46,7 @@ export class SubjectDefinitionsService {
   async create(actor: SubjectActor, dto: CreateSubjectDefinitionDto) {
     await assertSubjectSchoolVisible(this.prisma, actor, dto.organization_id);
     const code = dto.code.normalize('NFC').trim();
-    const digest = academicRequestDigest({
-      kind: 'academic.subject',
-      actor_user_id: actor.actorUserId,
-      operation: 'create',
-      organization_id: dto.organization_id,
-      code_normalized: normalizeSubjectCode(code),
-      name: dto.name.trim(),
-      description: dto.description ?? null,
-      category: dto.category ?? null,
-      curriculum_version: dto.curriculum_version ?? null,
-    });
+    const digest = subjectCreateDigest(actor.actorUserId, dto, code);
     const replay = decideIntentReplay(
       await findSubjectByIntent(this.prisma, actor, dto.intent_id),
       digest,
@@ -112,16 +106,7 @@ export class SubjectDefinitionsService {
     const current = await findScopedSubject(this.prisma, actor, id);
     const name = dto.name.trim();
     const curriculumVersion = dto.curriculum_version.trim();
-    const digest = academicRequestDigest({
-      kind: 'academic.subject',
-      actor_user_id: actor.actorUserId,
-      operation: 'supersede',
-      subject_id: id,
-      name,
-      curriculum_version: curriculumVersion,
-      description: dto.description ?? null,
-      category: dto.category ?? null,
-    });
+    const digest = subjectSupersedeDigest(actor.actorUserId, id, dto);
     const replay = decideIntentReplay(
       await findSubjectByIntent(this.prisma, actor, dto.intent_id),
       digest,
@@ -193,28 +178,7 @@ export class SubjectDefinitionsService {
   ) {
     const current = await findScopedSubject(this.prisma, actor, id);
     planSubjectArchive(toSubjectRef(current));
-    await this.prisma.$transaction(async (tx) => {
-      const flipped = await tx.subjects.updateMany({
-        where: { id, tenant_id: actor.tenantId, status: { not: 'archived' } },
-        data: { status: 'archived', is_active: false },
-      });
-      if (flipped.count !== 1)
-        throw new ConflictException('Subject is already archived');
-      await tx.audit_logs.create({
-        data: {
-          tenant_id: actor.tenantId,
-          user_id: actor.actorUserId,
-          action: 'academic.subject.archived',
-          resource_type: 'subject',
-          resource_id: id,
-          status: 'success',
-          changes: {
-            organization_id: current.organization_id,
-            version: current.version,
-          },
-        },
-      });
-    });
+    await archiveSubjectRow(this.prisma, actor, current);
     return subjectView({ ...current, status: 'archived', is_active: false });
   }
 }

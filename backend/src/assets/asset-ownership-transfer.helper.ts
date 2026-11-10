@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import {
   ConflictException,
   ForbiddenException,
@@ -8,15 +7,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { OwnershipRequestDto } from './dto/asset-ownership.dto';
-
-/** Binds a request intent to its exact payload (FR-010 pattern). */
-export function ownershipRequestDigest(dto: OwnershipRequestDto): string {
-  return createHash('sha256')
-    .update(
-      JSON.stringify([dto.assetId, dto.toOrganizationId, dto.reason ?? null]),
-    )
-    .digest('hex');
-}
+import { ownershipRequestDigest } from './asset-intent-digest.helper';
 
 /**
  * FR-008 (BP-BLUEPRINT-0753-001), request leg. The owner is read from the asset

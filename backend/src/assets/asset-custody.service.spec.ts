@@ -8,7 +8,7 @@ import { AssetCustodyService } from './asset-custody.service';
 import { AssetCategoriesService } from './asset-categories.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CustodyHandoverDto } from './dto/asset-custody.dto';
-import { custodyHandoverDigest } from './asset-custody-handover.helper';
+import { custodyHandoverDigest } from './asset-intent-digest.helper';
 import { assertActorScopedToOrganization } from '../common/organization-scope.helper';
 
 jest.mock('../common/organization-scope.helper', () => ({
@@ -207,6 +207,35 @@ describe('FR-007 BP-BLUEPRINT-0753-001: custody handover between school leaves',
       service.handover(ACTOR, dto({ destinationOrganizationId: 'school-z' })),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(tx.assets.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('refuses a handover whose barcode already exists at the destination leaf (ASSET.IDENTITY.CONFLICT) and writes nothing', async () => {
+    tx.assets.findFirst
+      .mockResolvedValueOnce({
+        organization_id: SRC,
+        custody_version: 1,
+        asset_code: 'A-1',
+        barcode: 'BC-9',
+        serial_number: null,
+      })
+      .mockResolvedValueOnce({ id: 'asset-at-destination' });
+    await expect(service.handover(ACTOR, dto())).rejects.toMatchObject({
+      response: {
+        code: 'ASSET.IDENTITY.CONFLICT',
+        existing_asset_id: 'asset-at-destination',
+      },
+    });
+    expect(tx.assets.findFirst).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          organization_id: DST,
+          id: { not: ASSET },
+        }),
+      }),
+    );
+    expect(tx.assets.updateMany).not.toHaveBeenCalled();
+    expect(tx.asset_custody_handovers.create).not.toHaveBeenCalled();
   });
 
   it('refuses a receiver outside the caller tenant', async () => {

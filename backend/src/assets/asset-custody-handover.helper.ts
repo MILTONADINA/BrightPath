@@ -1,23 +1,8 @@
-import { createHash } from 'node:crypto';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CustodyHandoverDto } from './dto/asset-custody.dto';
-
-/** Binds a custody intent to its exact payload (FR-010 pattern, FR-007). */
-export function custodyHandoverDigest(dto: CustodyHandoverDto): string {
-  return createHash('sha256')
-    .update(
-      JSON.stringify([
-        dto.assetId,
-        dto.baseCustodyVersion,
-        dto.sourceOrganizationId,
-        dto.destinationOrganizationId,
-        dto.receiverRef ?? null,
-        dto.reservationId ?? null,
-      ]),
-    )
-    .digest('hex');
-}
+import { custodyHandoverDigest } from './asset-intent-digest.helper';
+import { assertAssetIdentityAvailable } from './assets-identity.helper';
 
 /** Typed stale refusal: the caller's base version or source leaf no longer holds. */
 function staleCustody(): ConflictException {
@@ -34,9 +19,11 @@ function staleCustody(): ConflictException {
  *      refuses a changed payload (409);
  *   2. the asset must be in the source leaf at the base custody version, else
  *      ASSET.CUSTODY.STALE (409) and nothing is written;
- *   3. the custody move is a compare-and-set on (leaf, base version), which
+ *   3. the asset's identity must stay unique at the destination leaf
+ *      (ASSET.IDENTITY.CONFLICT, nothing written);
+ *   4. the custody move is a compare-and-set on (leaf, base version), which
  *      moves custody_version by two;
- *   4. the handover row and its two legs (RELEASED at base+1 on the source,
+ *   5. the handover row and its two legs (RELEASED at base+1 on the source,
  *      RECEIVED at base+2 on the destination) and their audit rows commit
  *      together with the move.
  * Legal ownership is not changed here (FR-008).
@@ -63,7 +50,13 @@ export async function executeCustodyHandover(
 
     const asset = await tx.assets.findFirst({
       where: { id: dto.assetId, tenant_id: tenantId },
-      select: { organization_id: true, custody_version: true },
+      select: {
+        organization_id: true,
+        custody_version: true,
+        asset_code: true,
+        barcode: true,
+        serial_number: true,
+      },
     });
     if (!asset) throw new NotFoundException('Asset not found');
     if (
@@ -72,6 +65,16 @@ export async function executeCustodyHandover(
     ) {
       throw staleCustody();
     }
+    // FR-004: identity is unique per school leaf, so arriving at the
+    // destination must not collide with an asset that already holds the same
+    // asset code, barcode or serial number there.
+    await assertAssetIdentityAvailable(
+      tx,
+      tenantId,
+      dto.destinationOrganizationId,
+      asset,
+      dto.assetId,
+    );
 
     const base = dto.baseCustodyVersion;
     const { count } = await tx.assets.updateMany({

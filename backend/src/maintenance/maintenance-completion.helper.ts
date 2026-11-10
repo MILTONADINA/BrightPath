@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -8,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CompleteWorkOrderDto } from './dto/maintenance-completion.dto';
+import { completionDigest } from './maintenance-completion-digest.helper';
 import { UpdateMaintenanceRequestDto } from './dto/maintenance.dto';
 
 /**
@@ -22,29 +22,6 @@ export function assertPatchDoesNotComplete(dto: UpdateMaintenanceRequestDto) {
         'A work order is completed only with an inspected completion record.',
     });
   }
-}
-
-/** Binds the replayed intent to the exact completion payload (FR-010 pattern). */
-export function completionDigest(
-  requestId: string,
-  dto: CompleteWorkOrderDto,
-): string {
-  return createHash('sha256')
-    .update(
-      JSON.stringify([
-        requestId,
-        dto.workOrderVersion,
-        dto.performerRef,
-        dto.performedAt,
-        dto.findings ?? null,
-        dto.cost.amount,
-        dto.cost.currency,
-        dto.financeRef,
-        dto.inspectionRef,
-        dto.nextDueRule,
-      ]),
-    )
-    .digest('hex');
 }
 
 /**

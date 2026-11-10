@@ -10,7 +10,7 @@ import { AssetCategoriesService } from './asset-categories.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { OwnershipRequestDto } from './dto/asset-ownership.dto';
 import { assertActorScopedToOrganization } from '../common/organization-scope.helper';
-import { ownershipRequestDigest } from './asset-ownership-transfer.helper';
+import { ownershipRequestDigest } from './asset-intent-digest.helper';
 
 jest.mock('../common/organization-scope.helper', () => ({
   ...jest.requireActual<object>('../common/organization-scope.helper'),

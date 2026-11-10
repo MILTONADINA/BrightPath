@@ -11,7 +11,7 @@ import {
   CompleteWorkOrderDto,
   CompletionCostDto,
 } from './dto/maintenance-completion.dto';
-import { completionDigest } from './maintenance-completion.helper';
+import { completionDigest } from './maintenance-completion-digest.helper';
 
 /**
  * FR-006 (BP-BLUEPRINT-0752-001): a work order completes only from an inspected

@@ -6,8 +6,15 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertAssetClassEnabled } from './asset-class-enablement.helper';
-import { toCategoryDate } from './asset-category-policy.helper';
+import {
+  assertAssetClassEnabled,
+  isAssetClassEnabled,
+} from './asset-class-enablement.helper';
+import {
+  CATEGORY_POLICY_FIELDS,
+  missingCategoryPolicyFields,
+  toCategoryDate,
+} from './asset-category-policy.helper';
 import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 
 @Injectable()
@@ -35,6 +42,39 @@ export class AssetCategoriesService {
       orderBy: { category_name: 'asc' },
       take: 200,
     });
+  }
+
+  /**
+   * FR-001 / FR-003: reports whether a category can carry assets today, without
+   * writing anything. `operable` is true only when the class is enabled and no
+   * required policy field (or effective window) is missing; nothing is defaulted.
+   */
+  async getCategoryPolicyStatus(id: string, userId: string) {
+    const tenantId = await this.getUserTenant(userId);
+    const category = await this.prisma.asset_categories.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: {
+        id: true,
+        asset_class_code: true,
+        measure_unit: true,
+        valuation_currency: true,
+        maintenance_rule: true,
+        data_class: true,
+        effective_from: true,
+        effective_to: true,
+      },
+    });
+    if (!category) throw new NotFoundException('Asset category not found');
+    const classEnabled = isAssetClassEnabled(category.asset_class_code);
+    const missing = missingCategoryPolicyFields(category, new Date());
+    return {
+      category_id: category.id,
+      asset_class_code: category.asset_class_code,
+      class_enabled: classEnabled,
+      required_fields: [...CATEGORY_POLICY_FIELDS, 'effective_window'],
+      missing,
+      operable: classEnabled && missing.length === 0,
+    };
   }
 
   async createCategory(

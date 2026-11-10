@@ -51825,6 +51825,74 @@
         ]
       }
     },
+    "/api/v1/assets/categories/{id}/policy-status": {
+      "get": {
+        "operationId": "AssetCategoriesController_getCategoryPolicyStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetCategoryPolicyStatusDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Report whether an asset category is operable (class enabled, policy complete)",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
     "/api/v1/assets/categories/{id}": {
       "patch": {
         "operationId": "AssetCategoriesController_updateCategory",
@@ -111174,6 +111242,47 @@
             "example": "3-1"
           }
         }
+      },
+      "AssetCategoryPolicyStatusDto": {
+        "type": "object",
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_class_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "class_enabled": {
+            "type": "boolean",
+            "description": "Whether the asset class is enabled"
+          },
+          "required_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "operable": {
+            "type": "boolean",
+            "description": "True only when the class is enabled and nothing is missing"
+          }
+        },
+        "required": [
+          "category_id",
+          "asset_class_code",
+          "class_enabled",
+          "required_fields",
+          "missing",
+          "operable"
+        ]
       },
       "CreateAssetCategoryDto": {
         "type": "object",

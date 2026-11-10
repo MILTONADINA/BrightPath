@@ -23,6 +23,7 @@ function cmp(a: unknown, b: unknown): number {
 
 export function matches(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([key, cond]) => {
+    if (key === 'OR') return (cond as Row[]).some((c) => matches(row, c));
     const value = row[key];
     if (cond === null) return value == null;
     if (cond instanceof Date) return value instanceof Date && +value === +cond;

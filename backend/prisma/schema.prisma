@@ -8778,3 +8778,53 @@ model tertiary_prerequisite_decisions {
   @@unique([tenant_id, intent_id], map: "tertiary_prerequisite_decisions_intent_key")
   @@schema("public")
 }
+
+/// BP-BLUEPRINT-0509-001 (FR-015): versioned waitlist policy, no default.
+model tertiary_waitlist_policies {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  programme_key      String   @db.VarChar(64)
+  version            Int
+  offer_expiry_hours Int
+  effective_from     DateTime @db.Date
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, programme_key, version], map: "tertiary_waitlist_policies_version_key")
+  @@schema("public")
+}
+
+model tertiary_waitlist_positions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  offering_id     String   @db.Uuid
+  student_id      String   @db.Uuid
+  rank            Int
+  status          String   @default("waiting") @db.VarChar(16)
+  intent_id       String   @db.VarChar(128)
+  actor_id        String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, offering_id, student_id], map: "tertiary_waitlist_positions_student_key")
+  @@unique([tenant_id, offering_id, rank], map: "tertiary_waitlist_positions_rank_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_waitlist_positions_intent_key")
+  @@schema("public")
+}
+
+/// FR-015: at most one offer per released seat (unique release_id); enrols nobody.
+model tertiary_waitlist_offers {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  offering_id     String   @db.Uuid
+  student_id      String   @db.Uuid
+  release_id      String   @db.Uuid
+  status          String   @db.VarChar(24)
+  expires_at      DateTime @db.Timestamptz(6)
+  actor_id        String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, release_id], map: "tertiary_waitlist_offers_release_key")
+  @@schema("public")
+}

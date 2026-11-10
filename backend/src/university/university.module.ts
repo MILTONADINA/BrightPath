@@ -36,6 +36,13 @@ import { TertiarySectionAllocationController } from './tertiary-section-allocati
 import { TertiaryOfferingBrowseController } from './tertiary-offering-browse.controller';
 import { TertiaryRegistrationDraftController } from './tertiary-registration-draft.controller';
 import { TertiaryPrerequisiteEvaluationController } from './tertiary-prerequisite-evaluation.controller';
+import { TertiaryWaitlistController } from './tertiary-waitlist.controller';
+import { UniversityWaitlistJoinService } from './university-waitlist-join.service';
+import { UniversityWaitlistOfferService } from './university-waitlist-offer.service';
+import {
+  TertiaryWaitlistNotifier,
+  UndeliveredTertiaryWaitlistNotifier,
+} from './university-waitlist-notifier';
 import { UniversityPrerequisiteEvaluationService } from './university-prerequisite-evaluation.service';
 import { UniversityRegistrationDraftService } from './university-registration-draft.service';
 import { UniversityRegistrationDraftDiscardService } from './university-registration-draft-discard.service';
@@ -95,6 +102,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TertiaryOfferingBrowseController,
     TertiaryRegistrationDraftController,
     TertiaryPrerequisiteEvaluationController,
+    TertiaryWaitlistController,
   ],
   providers: [
     UniversityService,
@@ -128,6 +136,12 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityRegistrationDraftDiscardService,
     UniversityRegistrationDraftReadService,
     UniversityPrerequisiteEvaluationService,
+    UniversityWaitlistJoinService,
+    UniversityWaitlistOfferService,
+    {
+      provide: TertiaryWaitlistNotifier,
+      useClass: UndeliveredTertiaryWaitlistNotifier,
+    },
     {
       provide: TertiaryCapabilityGrants,
       useClass: DenyAllTertiaryCapabilityGrants,

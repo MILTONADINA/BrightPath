@@ -1,7 +1,7 @@
 /**
  * Capability vocabulary for tertiary offering publication, lecturer workload,
  * section allocation, the learner browse/draft delegation and prerequisite
- * evaluation (feature 88, FR-006, FR-016, FR-017, FR-018, FR-022, FR-023).
+ * evaluation and waitlist management (feature 88, FR-006, FR-015, FR-016, FR-017, FR-018, FR-022, FR-023).
  *
  * A capability is deny-by-default (OWNER-GRANT-001): holding a role title,
  * rank or department title never grants it. A capability-gated operation
@@ -17,6 +17,7 @@ export const TERTIARY_OFFERING_CAPABILITIES = [
   'TERTIARY_BROWSE_DELEGATE',
   'TERTIARY_DRAFT_DELEGATE',
   'TERTIARY_PREREQUISITE_EVALUATE',
+  'TERTIARY_WAITLIST_MANAGE',
 ] as const;
 
 export type TertiaryOfferingCapability =

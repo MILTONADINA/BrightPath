@@ -48,6 +48,7 @@ describe('ClinicVisitsService', () => {
       update: jest.Mock;
       delete: jest.Mock;
       updateMany: jest.Mock;
+      updateManyAndReturn: jest.Mock;
     };
     students: { findFirst: jest.Mock; findMany: jest.Mock };
     profiles: { findFirst: jest.Mock };
@@ -66,6 +67,7 @@ describe('ClinicVisitsService', () => {
         update: jest.fn(),
         delete: jest.fn(),
         updateMany: jest.fn(),
+        updateManyAndReturn: jest.fn(),
       },
       // Tenant-membership guard (assertStudentInTenant) — default to a present
       // student so happy-path create/update tests pass; overridden per-test.
@@ -593,7 +595,38 @@ describe('ClinicVisitsService', () => {
       await expect(
         service.update(OTHER, 'cv-1', { status: VisitStatus.DISCHARGED }),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.clinic_visits.updateManyAndReturn).not.toHaveBeenCalled();
+    });
+
+    it('FR-010 writes only where tenant, live row and the checked student still match', async () => {
+      prisma.clinic_visits.findFirst.mockResolvedValue({
+        id: 'cv-1',
+        student_id: 'stu-1',
+      });
+      prisma.clinic_visits.updateManyAndReturn.mockResolvedValue([
+        dbRow({ status: 'discharged' }),
+      ]);
+      await service.update(TENANT, 'cv-1', { status: VisitStatus.DISCHARGED });
+      const where =
+        prisma.clinic_visits.updateManyAndReturn.mock.calls[0][0].where;
+      expect(where).toEqual({
+        id: 'cv-1',
+        tenant_id: TENANT,
+        deleted_at: null,
+        student_id: 'stu-1',
+      });
       expect(prisma.clinic_visits.update).not.toHaveBeenCalled();
+    });
+
+    it('FR-010 answers NotFound when the guarded write matches no row (concurrent move or delete)', async () => {
+      prisma.clinic_visits.findFirst.mockResolvedValue({
+        id: 'cv-1',
+        student_id: 'stu-1',
+      });
+      prisma.clinic_visits.updateManyAndReturn.mockResolvedValue([]);
+      await expect(
+        service.update(TENANT, 'cv-1', { status: VisitStatus.DISCHARGED }),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('updates without touching visit_date/time when not provided', async () => {
@@ -601,11 +634,12 @@ describe('ClinicVisitsService', () => {
         id: 'cv-1',
         student_id: 'stu-1',
       });
-      prisma.clinic_visits.update.mockResolvedValue(
+      prisma.clinic_visits.updateManyAndReturn.mockResolvedValue([
         dbRow({ status: 'discharged' }),
-      );
+      ]);
       await service.update(TENANT, 'cv-1', { status: VisitStatus.DISCHARGED });
-      const data = prisma.clinic_visits.update.mock.calls[0][0].data;
+      const data =
+        prisma.clinic_visits.updateManyAndReturn.mock.calls[0][0].data;
       expect(data.status).toBe('discharged');
       expect(data.visit_date).toBeUndefined();
       expect(data.visit_time).toBeUndefined();
@@ -631,7 +665,7 @@ describe('ClinicVisitsService', () => {
           }),
         }),
       );
-      expect(prisma.clinic_visits.update).not.toHaveBeenCalled();
+      expect(prisma.clinic_visits.updateManyAndReturn).not.toHaveBeenCalled();
     });
 
     it('skips the staff-membership check when attended_by is not patched', async () => {
@@ -639,9 +673,9 @@ describe('ClinicVisitsService', () => {
         id: 'cv-1',
         student_id: 'stu-1',
       });
-      prisma.clinic_visits.update.mockResolvedValue(
+      prisma.clinic_visits.updateManyAndReturn.mockResolvedValue([
         dbRow({ status: 'discharged' }),
-      );
+      ]);
       await service.update(TENANT, 'cv-1', { status: VisitStatus.DISCHARGED });
       expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
     });
@@ -655,12 +689,13 @@ describe('ClinicVisitsService', () => {
         id: 'stu-2',
         organization_id: 'school-1',
       });
-      prisma.clinic_visits.update.mockResolvedValue(
+      prisma.clinic_visits.updateManyAndReturn.mockResolvedValue([
         dbRow({ student_id: 'stu-2' }),
-      );
+      ]);
       await service.update(TENANT, 'cv-1', { student_id: 'stu-2' });
       expect(prisma.students.findFirst).toHaveBeenCalledTimes(3);
-      const data = prisma.clinic_visits.update.mock.calls[0][0].data;
+      const data =
+        prisma.clinic_visits.updateManyAndReturn.mock.calls[0][0].data;
       expect(data.student_id).toBe('stu-2');
     });
 
@@ -669,9 +704,9 @@ describe('ClinicVisitsService', () => {
         id: 'cv-1',
         student_id: 'stu-1',
       });
-      prisma.clinic_visits.update.mockResolvedValue(
+      prisma.clinic_visits.updateManyAndReturn.mockResolvedValue([
         dbRow({ status: 'discharged' }),
-      );
+      ]);
       await service.update(TENANT, 'cv-1', { status: VisitStatus.DISCHARGED });
       expect(prisma.students.findFirst).toHaveBeenCalledTimes(1);
     });
@@ -681,16 +716,17 @@ describe('ClinicVisitsService', () => {
         id: 'cv-1',
         student_id: 'stu-1',
       });
-      prisma.clinic_visits.update.mockResolvedValue(
+      prisma.clinic_visits.updateManyAndReturn.mockResolvedValue([
         dbRow({ status: 'referred', referred_to: 'City Hospital' }),
-      );
+      ]);
       const res = await service.update(TENANT, 'cv-1', {
         status: VisitStatus.REFERRED,
         referred_to: 'City Hospital',
         visit_date: '2026-06-02',
         visit_time: '08:00',
       });
-      const data = prisma.clinic_visits.update.mock.calls[0][0].data;
+      const data =
+        prisma.clinic_visits.updateManyAndReturn.mock.calls[0][0].data;
       expect(data.status).toBe('referred');
       expect(data.referred_to).toBe('City Hospital');
       expect((data.visit_date as Date).toISOString()).toBe(

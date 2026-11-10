@@ -124,7 +124,19 @@ export class ClinicVisitsService {
       );
     }
     const data = buildClinicVisitUpdateData(dto);
-    const row = await this.prisma.clinic_visits.update({ where: { id }, data });
+    // FR-010: the write itself re-asserts tenant, live row and the student the
+    // scope check above was made against, so a concurrent move of the row to
+    // another student or tenant cannot be written through an id-only where.
+    const [row] = await this.prisma.clinic_visits.updateManyAndReturn({
+      where: {
+        id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        student_id: existing.student_id,
+      },
+      data,
+    });
+    if (!row) throw new NotFoundException(`Clinic visit ${id} not found`);
     return clinicVisitResponse(row);
   }
 

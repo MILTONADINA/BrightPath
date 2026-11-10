@@ -31471,6 +31471,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "intent_id",
+            "required": true,
+            "in": "query",
+            "description": "Client intent id (FR-011). A replay with the same intent confirms the same delete; a reused intent for another write is refused.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -100488,6 +100498,11 @@
             "format": "uuid",
             "description": "Client-supplied id (offline idempotency). A device mints one UUID, reuses it for the online POST and the offline-replay op, so a write the server committed but whose response was lost dedupes on replay instead of inserting a second medical record."
           },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id (FR-011). Binds this create to one effect: a replay with the same intent returns the same visit, and a reused intent for a different write is refused.",
+            "format": "uuid"
+          },
           "student_id": {
             "type": "string",
             "description": "Student UUID",
@@ -100560,6 +100575,7 @@
           }
         },
         "required": [
+          "intent_id",
           "student_id",
           "complaint",
           "visit_date"
@@ -100697,8 +100713,16 @@
           "notes": {
             "type": "string",
             "description": "Free-form notes"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id (FR-011). Binds this update to one effect; a replay with the same intent returns the same visit.",
+            "format": "uuid"
           }
-        }
+        },
+        "required": [
+          "intent_id"
+        ]
       },
       "CorrectClinicalEncounterDto": {
         "type": "object",
@@ -100758,6 +100782,11 @@
             "type": "string",
             "description": "Free-form notes"
           },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id for replay",
+            "format": "uuid"
+          },
           "base_version": {
             "type": "number",
             "description": "Encounter version the correction was made against",
@@ -100768,17 +100797,12 @@
             "type": "string",
             "description": "Attributable reason for the correction",
             "maxLength": 500
-          },
-          "intent_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Client intent id for replay"
           }
         },
         "required": [
+          "intent_id",
           "base_version",
-          "reason",
-          "intent_id"
+          "reason"
         ]
       },
       "PublishConsentPolicyDto": {

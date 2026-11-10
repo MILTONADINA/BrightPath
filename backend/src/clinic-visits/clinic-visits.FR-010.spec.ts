@@ -8,6 +8,9 @@ import type { PrismaService } from '../prisma/prisma.service';
  * server-derived from the learner, never from the request.
  */
 
+const WRITE_ACTOR = '5f0c2a10-0000-4000-8000-0000000000b1';
+const WRITE_INTENT = '5f0c2a10-0000-4000-8000-0000000000a1';
+
 const TENANT = 'tenant-1';
 const SCHOOL_A = 'school-a';
 const SCHOOL_B = 'school-b';
@@ -45,6 +48,7 @@ describe('FR-010 clinic visit organization scope', () => {
   let service: ClinicVisitsService;
   let prisma: {
     clinical_consent_policy_versions: { findFirst: jest.Mock };
+    clinic_visit_intents: { findFirst: jest.Mock; create: jest.Mock };
     $transaction: jest.Mock;
     clinic_visits: Record<string, jest.Mock>;
     students: { findFirst: jest.Mock; findMany: jest.Mock };
@@ -58,13 +62,15 @@ describe('FR-010 clinic visit organization scope', () => {
 
   beforeEach(() => {
     prisma = {
+      clinic_visit_intents: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
       clinical_consent_policy_versions: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: '66666666-6666-4666-8666-666666666666',
-            version_no: 1,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: '66666666-6666-4666-8666-666666666666',
+          version_no: 1,
+        }),
       },
       $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
       clinic_visits: {
@@ -90,6 +96,7 @@ describe('FR-010 clinic visit organization scope', () => {
   it('FR-010 create stamps the learner school, not a client-supplied one', async () => {
     // A client-supplied school is not part of the DTO and is ignored.
     const spoofed = {
+      intent_id: WRITE_INTENT,
       student_id: STUDENT_A,
       complaint: 'Headache',
       visit_date: '2026-06-04',
@@ -106,6 +113,7 @@ describe('FR-010 clinic visit organization scope', () => {
       service.create(
         TENANT,
         {
+          intent_id: WRITE_INTENT,
           student_id: STUDENT_B,
           complaint: 'Headache',
           visit_date: '2026-06-04',
@@ -121,7 +129,13 @@ describe('FR-010 clinic visit organization scope', () => {
     prisma.clinic_visits.findFirst.mockResolvedValue(
       visitRow({ diagnosis: null }),
     );
-    await service.update(TENANT, VISIT, { complaint: 'Fever' }, SCOPE_A);
+    await service.update(
+      TENANT,
+      VISIT,
+      { intent_id: WRITE_INTENT, complaint: 'Fever' },
+      SCOPE_A,
+      WRITE_ACTOR,
+    );
     const where =
       prisma.clinic_visits.updateManyAndReturn.mock.calls[0][0].where;
     expect(where).toEqual({
@@ -141,8 +155,9 @@ describe('FR-010 clinic visit organization scope', () => {
     await service.update(
       TENANT,
       VISIT,
-      { student_id: STUDENT_B },
+      { intent_id: WRITE_INTENT, student_id: STUDENT_B },
       { tenantWide: true, organizationIds: [] },
+      WRITE_ACTOR,
     );
     const data = prisma.clinic_visits.updateManyAndReturn.mock.calls[0][0].data;
     expect(data.organization_id).toBe(SCHOOL_B);
@@ -172,6 +187,7 @@ describe('FR-010 clinic visit organization scope', () => {
       service.create(
         TENANT,
         {
+          intent_id: WRITE_INTENT,
           id: VISIT,
           student_id: STUDENT_A,
           complaint: 'Headache',

@@ -1,6 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
+import {
+  clinicVisitIntentData,
+  type ClinicVisitIntent,
+} from './clinic-visit-intent.helper';
 
 /**
  * US-07.1 / FR-001: a clinic visit's diagnosis, treatment and prescription are
@@ -106,10 +110,14 @@ export async function createClinicVisitWithItems(
   organizationId: string,
   data: Prisma.clinic_visitsCreateInput,
   items: ClinicVisitItemWrite[],
+  intent: ClinicVisitIntent,
 ) {
   return prisma.$transaction(async (tx) => {
     const row = await tx.clinic_visits.create({ data });
     await writeClinicVisitItems(tx, tenantId, organizationId, row.id, items);
+    await tx.clinic_visit_intents.create({
+      data: clinicVisitIntentData(intent, row.id),
+    });
     return row;
   });
 }
@@ -125,11 +133,15 @@ export async function updateClinicVisitWithItems(
   id: string,
   update: Pick<Prisma.clinic_visitsUpdateManyAndReturnArgs, 'where' | 'data'>,
   items: ClinicVisitItemWrite[],
+  intent: ClinicVisitIntent,
 ) {
   return prisma.$transaction(async (tx) => {
     const [row] = await tx.clinic_visits.updateManyAndReturn(update);
     if (!row) throw new NotFoundException(`Clinic visit ${id} not found`);
     await writeClinicVisitItems(tx, tenantId, row.organization_id, id, items);
+    await tx.clinic_visit_intents.create({
+      data: clinicVisitIntentData(intent, id),
+    });
     return row;
   });
 }

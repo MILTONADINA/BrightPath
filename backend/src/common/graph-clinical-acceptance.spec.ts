@@ -31,6 +31,9 @@ import { RecordScreeningObservationDto } from '../clinical-screening/dto/screeni
  * The fake below applies Prisma-style `where` filters to in-memory rows, so the
  * real service and profile code run unchanged.
  */
+const WRITE_ACTOR = '5f0c2a10-0000-4000-8000-0000000000b1';
+const WRITE_INTENT = '5f0c2a10-0000-4000-8000-0000000000a1';
+
 const TENANT = 'tenant-1';
 const SCHOOL_A = 'school-a';
 const SCHOOL_B = 'school-b';
@@ -102,6 +105,10 @@ function fakePrisma() {
           update(visits, where, data),
       ),
     },
+    clinic_visit_intents: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn(),
+    },
     clinic_visit_items: {
       updateMany: jest.fn(
         async ({ where, data }: { where: Where; data: Row }) => {
@@ -125,6 +132,7 @@ function fakePrisma() {
 }
 
 const visitInput = (over: Record<string, unknown> = {}) => ({
+  intent_id: WRITE_INTENT,
   student_id: STUDENT_A,
   complaint: 'Headache',
   visit_date: '2026-06-04',
@@ -204,8 +212,9 @@ describe('BPA-CLINICAL US-07.1 care boundary', () => {
     await visits.update(
       TENANT,
       created.id,
-      { diagnosis: 'SENTINEL-DIAGNOSIS-REVISED' },
+      { intent_id: WRITE_INTENT, diagnosis: 'SENTINEL-DIAGNOSIS-REVISED' },
       SCOPE_A,
+      WRITE_ACTOR,
     );
     expect(fake.itemWrites).toEqual([
       expect.objectContaining({
@@ -219,7 +228,13 @@ describe('BPA-CLINICAL US-07.1 care boundary', () => {
       'SENTINEL-DIAGNOSIS-REVISED',
     );
     fake.itemWrites.length = 0;
-    await visits.update(TENANT, created.id, { complaint: 'Nausea' }, SCOPE_A);
+    await visits.update(
+      TENANT,
+      created.id,
+      { intent_id: WRITE_INTENT, complaint: 'Nausea' },
+      SCOPE_A,
+      WRITE_ACTOR,
+    );
     expect(fake.itemWrites).toEqual([]);
   });
 

@@ -12,6 +12,9 @@ import type { AuditService } from '../audit/audit.service';
  * answer such as "no allergy" or "not treated".
  */
 
+const WRITE_ACTOR = '5f0c2a10-0000-4000-8000-0000000000b1';
+const WRITE_INTENT = '5f0c2a10-0000-4000-8000-0000000000a1';
+
 const TENANT = 'tenant-1';
 const SCHOOL = 'school-a';
 const OTHER_SCHOOL = 'school-b';
@@ -65,12 +68,10 @@ describe('FR-012 clinic visit errors, audit facts and unknown state', () => {
   beforeEach(() => {
     prisma = {
       clinical_consent_policy_versions: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: '66666666-6666-4666-8666-666666666666',
-            version_no: 1,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: '66666666-6666-4666-8666-666666666666',
+          version_no: 1,
+        }),
       },
       $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
       clinic_visits: {
@@ -80,6 +81,10 @@ describe('FR-012 clinic visit errors, audit facts and unknown state', () => {
         findFirst: jest.fn().mockResolvedValue(null),
         updateMany: jest.fn(),
         updateManyAndReturn: jest.fn().mockResolvedValue([]),
+      },
+      clinic_visit_intents: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
       },
       clinic_visit_items: {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -176,6 +181,7 @@ describe('FR-012 clinic visit errors, audit facts and unknown state', () => {
     const res = await service.create(
       TENANT,
       {
+        intent_id: WRITE_INTENT,
         student_id: STUDENT,
         complaint: 'Headache',
         visit_date: '2026-06-04',

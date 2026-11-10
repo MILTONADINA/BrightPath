@@ -7041,6 +7041,8 @@ model clinic_visits {
   updated_at      DateTime  @default(now()) @db.Timestamptz(6)
   consent_policy_version_id String? @db.Uuid
 
+  clinic_visit_intents clinic_visit_intents[]
+
   @@index([attended_by], map: "idx_clinic_visits_attended_by")
   @@index([created_at(sort: Desc)], map: "idx_clinic_visits_created_at")
   @@index([visit_date], map: "idx_clinic_visits_date")
@@ -7070,6 +7072,26 @@ model clinic_visit_versions {
   @@unique([visit_id, version_no], map: "clinic_visit_versions_visit_no_key")
   @@unique([tenant_id, intent_id], map: "clinic_visit_versions_tenant_intent_key")
   @@index([tenant_id, organization_id, visit_id, version_no], map: "idx_clinic_visit_versions_scope")
+  @@schema("public")
+}
+
+/// FR-011: append-only ledger binding one legacy clinic-visit write (create,
+/// update, delete) to its client intent id and effect digest. The migration
+/// trigger refuses update and delete.
+model clinic_visit_intents {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String       @db.Uuid
+  organization_id String       @db.Uuid
+  visit_id        String       @db.Uuid
+  operation       String       @db.VarChar(16)
+  actor_id        String       @db.Uuid
+  intent_id       String       @db.Uuid
+  effect_digest   String       @db.Char(64)
+  created_at      DateTime     @default(now()) @db.Timestamptz(6)
+  visit           clinic_visits @relation(fields: [visit_id], references: [id], onDelete: Cascade)
+
+  @@unique([tenant_id, intent_id], map: "clinic_visit_intents_tenant_intent_key")
+  @@index([tenant_id, visit_id], map: "idx_clinic_visit_intents_visit")
   @@schema("public")
 }
 

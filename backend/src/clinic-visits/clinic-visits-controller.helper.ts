@@ -4,6 +4,19 @@ import { Request } from 'express';
 import { AuditService } from '../audit/audit.service';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { UserRole } from '../auth/roles.decorator';
+
+export const CLINIC_ROLES = [
+  UserRole.ADMIN,
+  UserRole.NURSE,
+  UserRole.PRINCIPAL,
+];
+export type ClinicRequest = Request & RoleScopedRequest;
+
+export function clinicScope(req: ClinicRequest) {
+  return req.organizationScope ?? { tenantWide: false, organizationIds: [] };
+}
 
 export function clinicTenantOrThrow(req: Request): string {
   const tenantId = req.user?.tenant_id;

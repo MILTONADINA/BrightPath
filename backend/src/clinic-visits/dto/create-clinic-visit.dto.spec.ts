@@ -3,9 +3,14 @@ import { validate } from 'class-validator';
 import { CreateClinicVisitDto, VisitStatus } from './create-clinic-visit.dto';
 
 const STUDENT = '11111111-1111-4111-8111-111111111111';
+const WRITE_INTENT = '5f0c2a10-0000-4000-8000-0000000000a1';
 
+// Every create carries an intent id (FR-011) unless a case overrides it.
 async function errorsFor(payload: Record<string, unknown>) {
-  const dto = plainToInstance(CreateClinicVisitDto, payload);
+  const dto = plainToInstance(CreateClinicVisitDto, {
+    intent_id: WRITE_INTENT,
+    ...payload,
+  });
   const errors = await validate(dto, {
     whitelist: true,
     forbidNonWhitelisted: true,
@@ -16,6 +21,28 @@ async function errorsFor(payload: Record<string, unknown>) {
 }
 
 describe('CreateClinicVisitDto', () => {
+  it('FR-011 requires an intent_id on every create', async () => {
+    expect(
+      await errorsFor({
+        intent_id: undefined,
+        student_id: STUDENT,
+        complaint: 'Headache',
+        visit_date: '2026-06-04',
+      }),
+    ).toContain('intent_id');
+  });
+
+  it('FR-011 requires intent_id to be a UUID', async () => {
+    expect(
+      await errorsFor({
+        intent_id: 'not-a-uuid',
+        student_id: STUDENT,
+        complaint: 'Headache',
+        visit_date: '2026-06-04',
+      }),
+    ).toContain('intent_id');
+  });
+
   it('accepts a minimal valid payload', async () => {
     expect(
       await errorsFor({

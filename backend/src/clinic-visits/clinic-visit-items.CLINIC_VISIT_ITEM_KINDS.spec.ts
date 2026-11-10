@@ -10,6 +10,9 @@ import type { PrismaService } from '../prisma/prisma.service';
  * stores nothing. The general visit response carries none of the clinical values.
  */
 
+const WRITE_ACTOR = '5f0c2a10-0000-4000-8000-0000000000b1';
+const WRITE_INTENT = '5f0c2a10-0000-4000-8000-0000000000a1';
+
 const asPrisma = (value: object) => value as PrismaService;
 
 const TENANT = 'tenant-1';
@@ -20,6 +23,7 @@ const SCOPE = { tenantWide: false, organizationIds: [SCHOOL] };
 
 const createDto = (over: Partial<CreateClinicVisitDto> = {}) =>
   Object.assign(new CreateClinicVisitDto(), {
+    intent_id: WRITE_INTENT,
     student_id: STUDENT,
     visit_date: '2026-06-04',
     visit_time: '14:30',
@@ -33,10 +37,12 @@ const createDto = (over: Partial<CreateClinicVisitDto> = {}) =>
 describe('clinic-visit-items.helper:CLINIC_VISIT_ITEM_KINDS', () => {
   let tx: {
     clinic_visits: { create: jest.Mock };
+    clinic_visit_intents: { findFirst: jest.Mock; create: jest.Mock };
     clinic_visit_items: { updateMany: jest.Mock; create: jest.Mock };
   };
   let prisma: {
     clinical_consent_policy_versions: { findFirst: jest.Mock };
+    clinic_visit_intents: { findFirst: jest.Mock; create: jest.Mock };
     students: { findFirst: jest.Mock };
     $transaction: jest.Mock;
   };
@@ -47,19 +53,25 @@ describe('clinic-visit-items.helper:CLINIC_VISIT_ITEM_KINDS', () => {
       clinic_visits: {
         create: jest.fn(async ({ data }) => ({ id: VISIT, ...data })),
       },
+      clinic_visit_intents: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
       clinic_visit_items: {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         create: jest.fn().mockResolvedValue({}),
       },
     };
     prisma = {
+      clinic_visit_intents: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
       clinical_consent_policy_versions: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: '66666666-6666-4666-8666-666666666666',
-            version_no: 1,
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: '66666666-6666-4666-8666-666666666666',
+          version_no: 1,
+        }),
       },
       students: {
         findFirst: jest

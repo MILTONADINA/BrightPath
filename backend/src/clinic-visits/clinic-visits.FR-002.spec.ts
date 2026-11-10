@@ -13,6 +13,9 @@ import { UpdateClinicVisitDto } from './dto/update-clinic-visit.dto';
  * code and write nothing; with one, a new visit is stamped with that version.
  */
 
+const WRITE_ACTOR = '5f0c2a10-0000-4000-8000-0000000000b1';
+const WRITE_INTENT = '5f0c2a10-0000-4000-8000-0000000000a1';
+
 const TENANT = 'tenant-1';
 const SCHOOL = 'school-1';
 const STUDENT = 'stu-1';
@@ -22,6 +25,7 @@ const SCOPE = { tenantWide: false, organizationIds: [SCHOOL] };
 
 const createDto = () =>
   Object.assign(new CreateClinicVisitDto(), {
+    intent_id: WRITE_INTENT,
     student_id: STUDENT,
     complaint: 'Headache',
     visit_date: '2026-06-04',
@@ -30,6 +34,7 @@ const createDto = () =>
 
 const updateDto = () =>
   Object.assign(new UpdateClinicVisitDto(), {
+    intent_id: WRITE_INTENT,
     diagnosis: 'Tension headache',
   });
 
@@ -42,6 +47,7 @@ describe('FR-002 legacy clinic visit consent/assent policy gate', () => {
       findFirst: jest.Mock;
       updateManyAndReturn: jest.Mock;
     };
+    clinic_visit_intents: { findFirst: jest.Mock; create: jest.Mock };
     clinic_visit_items: { create: jest.Mock; updateMany: jest.Mock };
     clinical_consent_policy_versions: { findFirst: jest.Mock };
     $transaction: jest.Mock;
@@ -74,6 +80,10 @@ describe('FR-002 legacy clinic visit consent/assent policy gate', () => {
         }),
         updateManyAndReturn: jest.fn().mockResolvedValue([{ id: VISIT }]),
       },
+      clinic_visit_intents: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
       clinic_visit_items: {
         create: jest.fn().mockResolvedValue({}),
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -104,7 +114,7 @@ describe('FR-002 legacy clinic visit consent/assent policy gate', () => {
 
   it('FR-002 with no published policy a legacy visit change is refused and writes nothing', async () => {
     await expect(
-      service.update(TENANT, VISIT, updateDto(), SCOPE),
+      service.update(TENANT, VISIT, updateDto(), SCOPE, WRITE_ACTOR),
     ).rejects.toMatchObject({
       code: ErrorCode.CLINICAL_CONSENT_POLICY_MISSING,
     });

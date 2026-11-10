@@ -27,6 +27,8 @@ const SCHOOL_SCOPE = {
   organizationIds: ['school-1'],
 };
 
+const CONTROLLER_INTENT = '5f0c2a10-0000-4000-8000-0000000000a1';
+
 describe('ClinicVisitsController', () => {
   let controller: ClinicVisitsController;
   let service: jest.Mocked<ClinicVisitsService>;
@@ -189,36 +191,47 @@ describe('ClinicVisitsController', () => {
   });
 
   describe('update', () => {
-    it('delegates to the service with tenant + id', async () => {
+    it('delegates to the service with tenant, id, scope and the actor', async () => {
       await controller.update(
         'cv-1',
-        { status: VisitStatus.DISCHARGED },
+        { intent_id: CONTROLLER_INTENT, status: VisitStatus.DISCHARGED },
         req(),
       );
       expect(service.update).toHaveBeenCalledWith(
         'tenant-1',
         'cv-1',
-        { status: VisitStatus.DISCHARGED },
+        { intent_id: CONTROLLER_INTENT, status: VisitStatus.DISCHARGED },
         SCHOOL_SCOPE,
+        'user-1',
       );
     });
   });
 
   describe('remove', () => {
-    it('delegates to the service with tenant + id', async () => {
-      const res = await controller.remove('cv-1', req());
+    it('delegates to the service with tenant, id, the delete intent, scope and the actor', async () => {
+      const res = await controller.remove(
+        'cv-1',
+        { intent_id: CONTROLLER_INTENT },
+        req(),
+      );
       expect(service.remove).toHaveBeenCalledWith(
         'tenant-1',
         'cv-1',
+        CONTROLLER_INTENT,
         SCHOOL_SCOPE,
+        'user-1',
       );
       expect(res).toEqual({ success: true });
     });
 
     it('throws Forbidden without tenant context', () => {
-      expect(() => controller.remove('cv-1', req({ user: {} }))).toThrow(
-        ForbiddenException,
-      );
+      expect(() =>
+        controller.remove(
+          'cv-1',
+          { intent_id: CONTROLLER_INTENT },
+          req({ user: {} }),
+        ),
+      ).toThrow(ForbiddenException);
     });
   });
 });

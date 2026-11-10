@@ -40,6 +40,9 @@ describe('DisciplinaryService', () => {
     conduct_appeals: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    conduct_conflict_checks: {
+      findFirst: jest.fn(),
+    },
     discipline_actions: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -549,10 +552,13 @@ describe('DisciplinaryService', () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue({
         id: 'approver-1',
       });
+      // FR-009 / FR-012: the executor (principal-1) holds a cleared executor check.
+      mockPrismaService.conduct_conflict_checks.findFirst.mockResolvedValue({
+        conflict_declared: false,
+      });
       mockPrismaService.disciplinary_sanctions.create.mockResolvedValue(
         mockCreated,
       );
-
       const result = await service.createSanction(sanctionData as any);
 
       expect(result.id).toBe('sanction-1');

@@ -5,22 +5,14 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertStudentInTenant } from '../counseling/counseling.helpers';
-import {
-  assertIncidentInTenant,
-  assertHearingInTenant,
-} from './disciplinary.helpers';
+import { assertIncidentInTenant } from './disciplinary.helpers';
 import { toHearingTime } from './disciplinary-time.helper';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { recordHearingOutcome } from './disciplinary-hearing-outcome.helper';
 import { completeSanction } from './disciplinary-sanction-complete.helper';
 import { assertSanctionNotReopened } from './disciplinary-sanction-update.helper';
+import { assertSanctionCreatable } from './disciplinary-sanction-create.helper';
 import { assertPresiderInTenant } from './disciplinary-presider.guard';
-import {
-  assertSanctionFindingValid,
-  assertSanctionHasHearing,
-  assertApproverActive,
-} from './conduct/conduct-sanction-gate';
 import { findHearingPage, findSanctionPage } from './disciplinary-page.helper';
 
 @Injectable()
@@ -115,26 +107,7 @@ export class DisciplinaryHearingsService {
   async createSanction(
     data: Prisma.disciplinary_sanctionsUncheckedCreateInput,
   ) {
-    // R8-10: validate every client-supplied FK against the caller's tenant
-    // before create, else findSanctions' include leaks tenant-B's student PII.
-    await assertIncidentInTenant(this.prisma, data.tenant_id, data.incident_id);
-    await assertStudentInTenant(this.prisma, data.tenant_id, data.student_id);
-    // US-60.5 / FR-007: fail closed; a sanction is always bound to a finding.
-    assertSanctionHasHearing(data.hearing_id);
-    await assertHearingInTenant(this.prisma, data.tenant_id, data.hearing_id);
-    // US-60.5 / FR-012: a sanction applies only to a valid, unstayed finding.
-    await assertSanctionFindingValid(
-      this.prisma,
-      data.tenant_id,
-      data.hearing_id,
-    );
-    // US-60.5 / FR-012: the approver is a current, active user of this school.
-    await assertApproverActive(
-      this.prisma,
-      data.tenant_id,
-      data.approved_by,
-      data.student_id,
-    );
+    await assertSanctionCreatable(this.prisma, data);
     return this.prisma.disciplinary_sanctions.create({ data });
   }
 

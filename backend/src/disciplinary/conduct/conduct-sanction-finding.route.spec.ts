@@ -36,9 +36,20 @@ function prismaWith(opts: {
   appeals?: { id: string }[];
   decisions?: { outcome: string }[];
   approver?: object | null;
+  /** Latest executor conflict check; null means no check recorded. */
+  conflictCheck?: object | null;
 }) {
   return {
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+    conduct_conflict_checks: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(
+          opts.conflictCheck === undefined
+            ? { conflict_declared: false }
+            : opts.conflictCheck,
+        ),
+    },
     behavior_incidents: {
       findFirst: jest.fn().mockResolvedValue({ id: 'incident-1' }),
     },
@@ -224,5 +235,45 @@ describe('US-60.5 / FR-012 approver must be a current, active user of the school
     const stored = prisma.disciplinary_sanctions.create.mock.calls[0][0].data;
     expect(stored.approved_by).toBe('approver-1');
     expect(stored.approval_reference).toBe('approval-7');
+  });
+});
+
+describe('FR-009 / FR-012 executor must hold a current conflict check', () => {
+  it('FR-009 / FR-012 an executor with no conflict check is refused (CONFLICT_UNDECLARED) with no write', async () => {
+    const prisma = prismaWith({ conflictCheck: null });
+    const service = await build(prisma);
+
+    await expect(service.createSanction(sanctionData())).rejects.toMatchObject({
+      response: { code: 'CONFLICT_UNDECLARED' },
+    });
+    expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-009 / FR-012 an executor who declared a conflict is refused (CONFLICT_DECLARED) with no write', async () => {
+    const prisma = prismaWith({ conflictCheck: { conflict_declared: true } });
+    const service = await build(prisma);
+
+    await expect(service.createSanction(sanctionData())).rejects.toMatchObject({
+      response: { code: 'CONFLICT_DECLARED' },
+    });
+    expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-009 / FR-012 the executor check is read for this case, the imposing actor and the executor role', async () => {
+    const prisma = prismaWith({});
+    const service = await build(prisma);
+
+    await service.createSanction(sanctionData());
+
+    expect(prisma.conduct_conflict_checks.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          behavior_incident_id: 'incident-1',
+          person_user_id: 'executor-1',
+          role: 'executor',
+        }),
+      }),
+    );
   });
 });

@@ -15,19 +15,23 @@ export async function assertConflictCleared(
   prisma: PrismaService,
   tenantId: string,
   incidentId: string,
-  personId: string,
+  personId: string | null | undefined,
   role: ConflictRole,
 ): Promise<void> {
-  const latest = await prisma.conduct_conflict_checks.findFirst({
-    where: {
-      tenant_id: tenantId,
-      behavior_incident_id: incidentId,
-      person_user_id: personId,
-      role,
-    },
-    orderBy: { checked_at: 'desc' },
-    select: { conflict_declared: true },
-  });
+  // An absent actor cannot hold a check, so it is refused as undeclared.
+  const latest =
+    typeof personId === 'string'
+      ? await prisma.conduct_conflict_checks.findFirst({
+          where: {
+            tenant_id: tenantId,
+            behavior_incident_id: incidentId,
+            person_user_id: personId,
+            role,
+          },
+          orderBy: { checked_at: 'desc' },
+          select: { conflict_declared: true },
+        })
+      : null;
   runConductGate(() => {
     if (!latest) {
       throw new ConductGateError(

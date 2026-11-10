@@ -16,6 +16,9 @@ describe('DisciplinaryHearingsService', () => {
     conduct_appeals: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    conduct_conflict_checks: {
+      findFirst: jest.fn().mockResolvedValue({ conflict_declared: false }),
+    },
     conduct_appeal_decisions: {
       findMany: jest.fn().mockResolvedValue([]),
     },
@@ -291,6 +294,7 @@ describe('DisciplinaryHearingsService', () => {
         student_id: 'student-1',
         hearing_id: 'hearing-1',
         approved_by: 'approver-1',
+        imposed_by: 'executor-1',
       } as never);
 
       expect(result).toEqual({ id: 'sanction-1' });

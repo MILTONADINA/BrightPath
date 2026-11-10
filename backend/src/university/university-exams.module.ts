@@ -9,6 +9,7 @@ import { UniversityExamVenuesService } from './university-exam-venues.service';
 import { UniversityExamPeriodLifecycleService } from './university-exam-period-lifecycle.service';
 import { UniversityExamDecisionsService } from './university-exam-decisions.service';
 import { UniversityExamVenueEvidenceService } from './university-exam-venue-evidence.service';
+import { UniversityExamAttemptsService } from './university-exam-attempts.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 /**
@@ -31,6 +32,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityExamPeriodLifecycleService,
     UniversityExamDecisionsService,
     UniversityExamVenueEvidenceService,
+    UniversityExamAttemptsService,
   ],
 })
 export class UniversityExamsModule {}

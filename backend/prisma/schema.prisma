@@ -7811,6 +7811,22 @@ model university_exam_venue_evidence {
   @@schema("public")
 }
 
+model university_exam_attempts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  registration_id String   @db.Uuid
+  attempt_no      Int
+  attempt_kind    String
+  reason          String
+  actor_user_id   String
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, registration_id, attempt_no])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
 model university_exam_timetable {
   id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String    @db.Uuid

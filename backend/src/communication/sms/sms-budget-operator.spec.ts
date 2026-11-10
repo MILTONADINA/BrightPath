@@ -1,6 +1,6 @@
 import {
+  BadRequestException,
   ConflictException,
-  ForbiddenException,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -16,14 +16,16 @@ import {
 /**
  * features/feature-09 FR-017 (BP-COMMS-SMS-BUDGET-001). The operator budget route
  * is driven through SmsBudgetService and SmsBudgetController with a Prisma stub.
- * Every query asserts the tenant predicate, and the budget row and its audit row
- * are written in one transaction.
+ * Every query asserts the tenant predicate, the target tenant is validated, and the
+ * budget row and its audit row are written in one transaction.
  */
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const OPERATOR = '44444444-4444-4444-8444-444444444444';
 const BUDGET_INTENT = '5a1e2b3c-4d5e-4f60-8a71-920b3c4d5e6f';
 const OTHER_INTENT = '6b2f3c4d-5e6f-4071-9b82-031c4d5e6f70';
+const PERIOD_START = '2026-01-01T00:00:00.000Z';
+const PERIOD_END = '2027-01-01T00:00:00.000Z';
 
 function budgetDto(overrides: Partial<SetSmsBudgetDto> = {}): SetSmsBudgetDto {
   return {
@@ -31,6 +33,8 @@ function budgetDto(overrides: Partial<SetSmsBudgetDto> = {}): SetSmsBudgetDto {
     max_bytes_per_message: 320,
     max_segments_per_message: 2,
     period_segment_allowance: 500,
+    period_start: PERIOD_START,
+    period_end: PERIOD_END,
     ...overrides,
   };
 }
@@ -39,6 +43,7 @@ interface HarnessOptions {
   latest?: Record<string, unknown> | null;
   replay?: Record<string, unknown> | null;
   readFails?: boolean;
+  tenantExists?: boolean;
 }
 
 function harness(options: HarnessOptions = {}) {
@@ -58,6 +63,11 @@ function harness(options: HarnessOptions = {}) {
   };
   const prisma = {
     $transaction: jest.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
+    tenants: {
+      findUnique: jest.fn(async () =>
+        options.tenantExists === false ? null : { id: TENANT },
+      ),
+    },
     communication_sms_budget_policies: {
       findFirst: jest.fn(async () => {
         if (options.readFails) throw new Error('db unavailable');
@@ -69,25 +79,28 @@ function harness(options: HarnessOptions = {}) {
   return { prisma, tx, service, createdRows };
 }
 
+const COVERING_VERSION = {
+  version: 4,
+  max_bytes_per_message: 320,
+  max_segments_per_message: 2,
+  period_segment_allowance: 500,
+  period_start: new Date(PERIOD_START),
+  period_end: new Date(PERIOD_END),
+};
+
 describe('sms-budget.helper:findActiveSmsBudget', () => {
-  it('reads the latest version scoped to the tenant', async () => {
-    const { prisma, service } = harness({
-      latest: {
-        version: 4,
-        max_bytes_per_message: 320,
-        max_segments_per_message: 2,
-        period_segment_allowance: 500,
-      },
-    });
+  it('reads the latest version covering now, scoped to the tenant', async () => {
+    const { prisma, service } = harness({ latest: COVERING_VERSION });
 
     const result = await service.activeBudget(TENANT);
 
     expect(result.version).toBe(4);
+    expect(result.period_start).toEqual(new Date(PERIOD_START));
     expect(
       prisma.communication_sms_budget_policies.findFirst,
     ).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: TENANT },
+        where: expect.objectContaining({ tenant_id: TENANT }),
         orderBy: { version: 'desc' },
       }),
     );
@@ -194,6 +207,37 @@ describe('sms-budget.service:setBudget (BP-COMMS-SMS-BUDGET-001)', () => {
   });
 });
 
+describe('sms-budget.service:setBudget refuses an unknown tenant or invalid period', () => {
+  it('refuses a tenant that does not exist before any write', async () => {
+    const { prisma, service, tx } = harness({
+      latest: null,
+      tenantExists: false,
+    });
+
+    await expect(
+      service.setBudget(TENANT, OPERATOR, budgetDto()),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.tenants.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: TENANT } }),
+    );
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(tx.communication_sms_budget_policies.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses a period whose end is not after its start', async () => {
+    const { prisma, service } = harness({ latest: null });
+
+    await expect(
+      service.setBudget(
+        TENANT,
+        OPERATOR,
+        budgetDto({ period_start: PERIOD_END, period_end: PERIOD_START }),
+      ),
+    ).rejects.toThrow(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+});
+
 describe('sms-budget.controller: operator-only route (BP-COMMS-SMS-BUDGET-001)', () => {
   function controllerWith() {
     const budget = {
@@ -212,7 +256,7 @@ describe('sms-budget.controller: operator-only route (BP-COMMS-SMS-BUDGET-001)',
     ).toEqual([UserRole.PLATFORM_ADMIN]);
   });
 
-  it('takes the tenant from the operator JWT, never from the body', async () => {
+  it('takes the target tenant from the route, never from the body or the JWT', async () => {
     const { budget, controller } = controllerWith();
     const body = {
       ...budgetDto(),
@@ -220,22 +264,24 @@ describe('sms-budget.controller: operator-only route (BP-COMMS-SMS-BUDGET-001)',
     };
 
     await controller.set(
+      TENANT,
       body as SetSmsBudgetDto,
       {
-        user: { sub: OPERATOR, tenant_id: TENANT },
+        user: {
+          sub: OPERATOR,
+          tenant_id: '77777777-7777-4777-8777-777777777777',
+        },
       } as never,
     );
 
     expect(budget.setBudget).toHaveBeenCalledWith(TENANT, OPERATOR, body);
-    expect(budget.setBudget.mock.calls[0][0]).toBe(TENANT);
   });
 
-  it('refuses a request with no tenant in the JWT', () => {
+  it('reads the budget for the tenant named in the route', async () => {
     const { budget, controller } = controllerWith();
 
-    expect(() =>
-      controller.active({ user: { sub: OPERATOR } } as never),
-    ).toThrow(ForbiddenException);
-    expect(budget.activeBudget).not.toHaveBeenCalled();
+    await controller.active(TENANT);
+
+    expect(budget.activeBudget).toHaveBeenCalledWith(TENANT);
   });
 });

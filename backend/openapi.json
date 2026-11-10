@@ -545,10 +545,19 @@
         ]
       }
     },
-    "/api/v1/sms/budget": {
+    "/api/v1/sms/budget/tenants/{tenantId}": {
       "get": {
         "operationId": "SmsBudgetController_active",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -600,14 +609,23 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Read the active SMS budget version",
+        "summary": "Read the SMS budget version covering now",
         "tags": [
           "SMS"
         ]
       },
       "post": {
         "operationId": "SmsBudgetController_set",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -86002,13 +86020,23 @@
           },
           "period_segment_allowance": {
             "type": "number"
+          },
+          "period_start": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "period_end": {
+            "format": "date-time",
+            "type": "string"
           }
         },
         "required": [
           "version",
           "max_bytes_per_message",
           "max_segments_per_message",
-          "period_segment_allowance"
+          "period_segment_allowance",
+          "period_start",
+          "period_end"
         ]
       },
       "SetSmsBudgetDto": {
@@ -86023,26 +86051,38 @@
             "type": "number",
             "description": "Maximum UTF-8 bytes in one SMS message body",
             "minimum": 1,
-            "maximum": 1120
+            "maximum": 2147483647
           },
           "max_segments_per_message": {
             "type": "number",
             "description": "Maximum encoded segments in one SMS message",
             "minimum": 1,
-            "maximum": 10
+            "maximum": 2147483647
           },
           "period_segment_allowance": {
             "type": "number",
-            "description": "Segments admitted for the tenant in one rolling 24-hour period",
+            "description": "Segments admitted for the tenant inside this budget period",
             "minimum": 1,
-            "maximum": 10000000
+            "maximum": 2147483647
+          },
+          "period_start": {
+            "type": "string",
+            "description": "Inclusive start of the budget period (ISO 8601 timestamp)",
+            "format": "date-time"
+          },
+          "period_end": {
+            "type": "string",
+            "description": "Exclusive end of the budget period (ISO 8601 timestamp)",
+            "format": "date-time"
           }
         },
         "required": [
           "intent_id",
           "max_bytes_per_message",
           "max_segments_per_message",
-          "period_segment_allowance"
+          "period_segment_allowance",
+          "period_start",
+          "period_end"
         ]
       },
       "EntitlementsIncrementUsageDto": {

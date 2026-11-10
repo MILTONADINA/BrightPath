@@ -14,7 +14,9 @@ part 'set_sms_budget_dto.g.dart';
 /// * [intentId] - Idempotency key for this budget version
 /// * [maxBytesPerMessage] - Maximum UTF-8 bytes in one SMS message body
 /// * [maxSegmentsPerMessage] - Maximum encoded segments in one SMS message
-/// * [periodSegmentAllowance] - Segments admitted for the tenant in one rolling 24-hour period
+/// * [periodSegmentAllowance] - Segments admitted for the tenant inside this budget period
+/// * [periodStart] - Inclusive start of the budget period (ISO 8601 timestamp)
+/// * [periodEnd] - Exclusive end of the budget period (ISO 8601 timestamp)
 @BuiltValue()
 abstract class SetSmsBudgetDto
     implements Built<SetSmsBudgetDto, SetSmsBudgetDtoBuilder> {
@@ -30,9 +32,17 @@ abstract class SetSmsBudgetDto
   @BuiltValueField(wireName: r'max_segments_per_message')
   num get maxSegmentsPerMessage;
 
-  /// Segments admitted for the tenant in one rolling 24-hour period
+  /// Segments admitted for the tenant inside this budget period
   @BuiltValueField(wireName: r'period_segment_allowance')
   num get periodSegmentAllowance;
+
+  /// Inclusive start of the budget period (ISO 8601 timestamp)
+  @BuiltValueField(wireName: r'period_start')
+  DateTime get periodStart;
+
+  /// Exclusive end of the budget period (ISO 8601 timestamp)
+  @BuiltValueField(wireName: r'period_end')
+  DateTime get periodEnd;
 
   SetSmsBudgetDto._();
 
@@ -79,6 +89,16 @@ class _$SetSmsBudgetDtoSerializer
     yield serializers.serialize(
       object.periodSegmentAllowance,
       specifiedType: const FullType(num),
+    );
+    yield r'period_start';
+    yield serializers.serialize(
+      object.periodStart,
+      specifiedType: const FullType(DateTime),
+    );
+    yield r'period_end';
+    yield serializers.serialize(
+      object.periodEnd,
+      specifiedType: const FullType(DateTime),
     );
   }
 
@@ -134,6 +154,20 @@ class _$SetSmsBudgetDtoSerializer
             specifiedType: const FullType(num),
           ) as num;
           result.periodSegmentAllowance = valueDes;
+          break;
+        case r'period_start':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
+          result.periodStart = valueDes;
+          break;
+        case r'period_end':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
+          result.periodEnd = valueDes;
           break;
         default:
           unhandled.add(key);

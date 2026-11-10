@@ -31,6 +31,8 @@ interface Limits {
   max_bytes_per_message: number;
   max_segments_per_message: number;
   period_segment_allowance: number;
+  period_start: Date;
+  period_end: Date;
 }
 
 function harness(options: {
@@ -38,6 +40,7 @@ function harness(options: {
   segmentsUsed?: number;
   aggregateFails?: boolean;
 }) {
+  const configured: Limits | null | undefined = options.limits;
   const prisma = {
     $queryRaw: jest
       .fn()
@@ -48,18 +51,21 @@ function harness(options: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
     },
     communication_sms_budget_policies: {
-      findFirst: jest.fn().mockResolvedValue(
-        options.limits === undefined
-          ? {
-              version: 1,
-              max_bytes_per_message: 1120,
-              max_segments_per_message: 10,
-              period_segment_allowance: 1000,
-            }
-          : options.limits
-            ? { version: 1, ...options.limits }
-            : null,
-      ),
+      // Honours the period predicate: a version whose period does not cover now
+      // is not returned, exactly as the database filter would not return it.
+      findFirst: jest.fn(async () => {
+        const row =
+          configured === undefined
+            ? { version: 1, ...LIMITS }
+            : configured
+              ? { version: 1, ...configured }
+              : null;
+        const now = new Date();
+        if (!row || row.period_start > now || row.period_end <= now) {
+          return null;
+        }
+        return row;
+      }),
     },
     communication_provider_acceptances: {
       aggregate: options.aggregateFails
@@ -99,6 +105,9 @@ const LIMITS: Limits = {
   max_bytes_per_message: 320,
   max_segments_per_message: 2,
   period_segment_allowance: 3,
+  // An explicit operator period that covers the test clock.
+  period_start: new Date('2000-01-01T00:00:00.000Z'),
+  period_end: new Date('2100-01-01T00:00:00.000Z'),
 };
 
 describe('sms-budget.helper:SMS_BUDGET_EXCEEDED: per-message byte limit', () => {
@@ -144,8 +153,30 @@ describe('sms-budget.helper:SMS_BUDGET_EXCEEDED: per-message segment limit', () 
   });
 });
 
-describe('sms-budget.helper:SMS_BUDGET_EXCEEDED: rolling period allowance', () => {
+describe('sms-budget.helper:SMS_BUDGET_EXCEEDED: explicit period allowance', () => {
   afterEach(() => jest.clearAllMocks());
+
+  it('counts accepted segments only inside the version period', async () => {
+    const { prisma, sender } = harness({ limits: LIMITS, segmentsUsed: 0 });
+
+    await sender.sendSms(
+      [{ phone: PHONE_A }],
+      SHORT_BODY,
+      undefined,
+      TENANT,
+      context(),
+    );
+
+    expect(
+      prisma.communication_provider_acceptances.aggregate,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          accepted_at: { gte: LIMITS.period_start, lt: LIMITS.period_end },
+        }),
+      }),
+    );
+  });
 
   it('admits a send that exactly fills the remaining period allowance', async () => {
     // Two segments already accepted; one more segment reaches the allowance of three.
@@ -178,6 +209,33 @@ describe('sms-budget.helper:SMS_BUDGET_EXCEEDED: rolling period allowance', () =
     expect(results).toEqual([
       { success: false, error: SMS_BUDGET_EXCEEDED },
       { success: false, error: SMS_BUDGET_EXCEEDED },
+    ]);
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('sms-budget.helper:SMS_BUDGET_NOT_CONFIGURED: no covering period refuses', () => {
+  afterEach(() => jest.clearAllMocks());
+
+  it('refuses a send when the only budget version has ended before now', async () => {
+    const { sender, send } = harness({
+      limits: {
+        ...LIMITS,
+        period_start: new Date('2000-01-01T00:00:00.000Z'),
+        period_end: new Date('2001-01-01T00:00:00.000Z'),
+      },
+    });
+
+    const results = await sender.sendSms(
+      [{ phone: PHONE_A }],
+      SHORT_BODY,
+      undefined,
+      TENANT,
+      context(),
+    );
+
+    expect(results).toEqual([
+      { success: false, error: SMS_BUDGET_NOT_CONFIGURED },
     ]);
     expect(send).not.toHaveBeenCalled();
   });

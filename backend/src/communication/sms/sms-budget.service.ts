@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -14,11 +15,16 @@ import {
 } from './sms-budget.helper';
 import { SetSmsBudgetDto, SmsBudgetResponseDto } from './dto/sms-budget.dto';
 
+const SMS_BUDGET_PERIOD_INVALID = 'SMS_BUDGET_PERIOD_INVALID';
+const TENANT_NOT_FOUND = 'TENANT_NOT_FOUND';
+
 interface BudgetRow {
   version: number;
   max_bytes_per_message: number;
   max_segments_per_message: number;
   period_segment_allowance: number;
+  period_start: Date;
+  period_end: Date;
   request_digest?: string;
 }
 
@@ -28,6 +34,8 @@ function toResponse(row: BudgetRow): SmsBudgetResponseDto {
     max_bytes_per_message: row.max_bytes_per_message,
     max_segments_per_message: row.max_segments_per_message,
     period_segment_allowance: row.period_segment_allowance,
+    period_start: row.period_start,
+    period_end: row.period_end,
   };
 }
 
@@ -38,6 +46,8 @@ function budgetDigest(dto: SetSmsBudgetDto): string {
         dto.max_bytes_per_message,
         dto.max_segments_per_message,
         dto.period_segment_allowance,
+        dto.period_start,
+        dto.period_end,
       ]),
     )
     .digest('hex');
@@ -45,14 +55,14 @@ function budgetDigest(dto: SetSmsBudgetDto): string {
 
 /**
  * features/feature-09 FR-017 (BP-COMMS-SMS-BUDGET-001). Writes and reads the
- * per-tenant SMS budget. Every query is predicated on the tenant from the
- * operator's JWT; the write and its audit row commit in one transaction.
+ * per-tenant SMS budget for an operator-named tenant. Every query is predicated on
+ * that tenant; the write and its audit row commit in one transaction.
  */
 @Injectable()
 export class SmsBudgetService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** The latest approved budget version. Fails closed when none is configured. */
+  /** The latest budget version covering now. Fails closed when none covers it. */
   async activeBudget(tenantId: string): Promise<SmsBudgetResponseDto> {
     let policy: Awaited<ReturnType<typeof findActiveSmsBudget>>;
     try {
@@ -61,18 +71,28 @@ export class SmsBudgetService {
       throw new ServiceUnavailableException(SMS_BUDGET_UNAVAILABLE);
     }
     if (!policy) throw new NotFoundException(SMS_BUDGET_NOT_CONFIGURED);
-    return toResponse(policy);
+    return toResponse(policy as BudgetRow);
   }
 
   /**
-   * Appends the next budget version. intent_id replays the same version; the
-   * same intent_id with a different body is refused.
+   * Appends the next budget version. The target tenant must exist. intent_id
+   * replays the same version; the same intent_id with a different body is refused.
    */
   async setBudget(
     tenantId: string,
     actorId: string,
     dto: SetSmsBudgetDto,
   ): Promise<SmsBudgetResponseDto> {
+    const periodStart = new Date(dto.period_start);
+    const periodEnd = new Date(dto.period_end);
+    if (!(periodStart < periodEnd)) {
+      throw new BadRequestException(SMS_BUDGET_PERIOD_INVALID);
+    }
+    const tenant = await this.prisma.tenants.findUnique({
+      where: { id: tenantId },
+      select: { id: true },
+    });
+    if (!tenant) throw new NotFoundException(TENANT_NOT_FOUND);
     const digest = budgetDigest(dto);
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -97,6 +117,8 @@ export class SmsBudgetService {
             max_bytes_per_message: dto.max_bytes_per_message,
             max_segments_per_message: dto.max_segments_per_message,
             period_segment_allowance: dto.period_segment_allowance,
+            period_start: periodStart,
+            period_end: periodEnd,
             intent_id: dto.intent_id,
             request_digest: digest,
             actor_id: actorId,
@@ -107,6 +129,8 @@ export class SmsBudgetService {
           max_bytes_per_message: row.max_bytes_per_message,
           max_segments_per_message: row.max_segments_per_message,
           period_segment_allowance: row.period_segment_allowance,
+          period_start: periodStart.toISOString(),
+          period_end: periodEnd.toISOString(),
         };
         await tx.audit_logs.create({
           data: {

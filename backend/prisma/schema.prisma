@@ -1483,6 +1483,8 @@ model communication_sms_budget_policies {
   max_bytes_per_message    Int
   max_segments_per_message Int
   period_segment_allowance Int
+  period_start            DateTime @db.Timestamptz(6)
+  period_end              DateTime @db.Timestamptz(6)
   intent_id                String   @db.Uuid
   request_digest        String   @db.Text
   actor_id              String   @db.Uuid

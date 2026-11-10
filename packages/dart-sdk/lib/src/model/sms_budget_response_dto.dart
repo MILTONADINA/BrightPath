@@ -15,6 +15,8 @@ part 'sms_budget_response_dto.g.dart';
 /// * [maxBytesPerMessage]
 /// * [maxSegmentsPerMessage]
 /// * [periodSegmentAllowance]
+/// * [periodStart]
+/// * [periodEnd]
 @BuiltValue()
 abstract class SmsBudgetResponseDto
     implements Built<SmsBudgetResponseDto, SmsBudgetResponseDtoBuilder> {
@@ -29,6 +31,12 @@ abstract class SmsBudgetResponseDto
 
   @BuiltValueField(wireName: r'period_segment_allowance')
   num get periodSegmentAllowance;
+
+  @BuiltValueField(wireName: r'period_start')
+  DateTime get periodStart;
+
+  @BuiltValueField(wireName: r'period_end')
+  DateTime get periodEnd;
 
   SmsBudgetResponseDto._();
 
@@ -78,6 +86,16 @@ class _$SmsBudgetResponseDtoSerializer
     yield serializers.serialize(
       object.periodSegmentAllowance,
       specifiedType: const FullType(num),
+    );
+    yield r'period_start';
+    yield serializers.serialize(
+      object.periodStart,
+      specifiedType: const FullType(DateTime),
+    );
+    yield r'period_end';
+    yield serializers.serialize(
+      object.periodEnd,
+      specifiedType: const FullType(DateTime),
     );
   }
 
@@ -133,6 +151,20 @@ class _$SmsBudgetResponseDtoSerializer
             specifiedType: const FullType(num),
           ) as num;
           result.periodSegmentAllowance = valueDes;
+          break;
+        case r'period_start':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
+          result.periodStart = valueDes;
+          break;
+        case r'period_end':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
+          result.periodEnd = valueDes;
           break;
         default:
           unhandled.add(key);

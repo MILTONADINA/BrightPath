@@ -32,6 +32,8 @@ function prismaWith(row: unknown) {
         max_bytes_per_message: 1120,
         max_segments_per_message: 10,
         period_segment_allowance: 1000,
+        period_start: new Date('2000-01-01T00:00:00.000Z'),
+        period_end: new Date('2100-01-01T00:00:00.000Z'),
       }),
     },
     $queryRaw: queryRaw,

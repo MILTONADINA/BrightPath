@@ -4,6 +4,8 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { cancelTenantPlanGuarded } from './organization-plan-cancel.helper';
 
@@ -54,7 +56,7 @@ export class OrganizationPlanWriteService {
   async changePlan(
     tenantId: string,
     planId: string,
-    billingCycle?: 'monthly' | 'yearly',
+    _billingCycle?: 'monthly' | 'yearly',
   ) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
 
@@ -75,13 +77,15 @@ export class OrganizationPlanWriteService {
     if (plan.is_active === false) {
       throw new ForbiddenException('Plan is not available');
     }
-    if (!existing) {
-      // No subscription row yet: only a zero-cost plan may be self-activated.
-      if ((plan.monthly_price_cents ?? 0) > 0) {
-        throw new ForbiddenException(
-          'Activating a paid plan requires a completed payment; start checkout in billing.',
-        );
-      }
+    // Feature 36 FR-007/FR-009: a client plan request never activates a plan
+    // (not even a zero-cost one), and a null-priced plan is unavailable, never
+    // free. Activation comes only from approved terms (tenancy-lifecycle).
+    if (!existing || plan.monthly_price_cents === null) {
+      throw new DomainException(
+        ErrorCode.OFFER_UNAVAILABLE,
+        'This plan is unavailable through self-service; no approved offer applies',
+        { reason: existing ? 'unpriced' : 'client_request' },
+      );
     } else {
       if (!GOOD_STANDING_STATUSES.has(existing.status)) {
         throw new ForbiddenException(
@@ -96,27 +100,12 @@ export class OrganizationPlanWriteService {
       }
     }
 
-    const now = new Date();
-    const periodEnd = new Date(now);
-    periodEnd.setMonth(
-      periodEnd.getMonth() + (billingCycle === 'yearly' ? 12 : 1),
-    );
-
-    const subscription = await this.prisma.tenant_subscription.upsert({
+    // Tenant-initiated: move the plan only (an existing subscription in good
+    // standing, never more expensive) — status, cancellation flags and the
+    // billing period stay exactly as billing left them.
+    const subscription = await this.prisma.tenant_subscription.update({
       where: { tenant_id: tenantId },
-      // Only reached with no existing row, i.e. a verified payment or a
-      // zero-cost plan — 'active' grants nothing that has to be paid for.
-      create: {
-        tenant_id: tenantId,
-        plan_id: planId,
-        status: 'active',
-        current_period_start: now,
-        current_period_end: periodEnd,
-        cancel_at_period_end: false,
-      },
-      // Tenant-initiated: move the plan only — status, cancellation flags and
-      // the billing period stay exactly as billing left them.
-      update: { plan_id: planId, updated_at: now },
+      data: { plan_id: planId, updated_at: new Date() },
     });
 
     // Guard caches status for 60s — clear it so the upgrade takes effect now.

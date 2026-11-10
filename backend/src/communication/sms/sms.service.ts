@@ -6,6 +6,7 @@ import {
 } from './sms-recipients.service';
 import type { SmsBroadcastIntent } from './sms-broadcast-intent';
 import type { SmsDispatchContext } from './sms-dispatch-governance.helper';
+import { sanitizeRichContent } from '../../common/rich-content-allowlist.helper';
 import {
   SMS_PREVIEW_SENSITIVE_DETAIL,
   findSensitivePreviewCategories,
@@ -57,10 +58,11 @@ export class SmsService {
     tenantId?: string,
     dispatchContext?: SmsDispatchContext,
   ): Promise<SendSmsResult[]> {
-    assertSmsPreviewMinimised(message, dispatchContext);
+    const body = sanitizeRichContent(message, 'sms');
+    assertSmsPreviewMinimised(body, dispatchContext);
     return this.sender.sendSms(
       recipientList,
-      message,
+      body,
       senderId,
       tenantId,
       dispatchContext,
@@ -75,7 +77,8 @@ export class SmsService {
     intent: SmsBroadcastIntent = 'routine',
     dispatchContext?: SmsDispatchContext,
   ): Promise<{ sent: number; failed: number }> {
-    assertSmsPreviewMinimised(message, dispatchContext);
+    const body = sanitizeRichContent(message, 'sms');
+    assertSmsPreviewMinimised(body, dispatchContext);
     let recipientList: SmsRecipient[] = [];
 
     switch (recipientType) {
@@ -118,7 +121,7 @@ export class SmsService {
 
     const results = await this.sender.sendSms(
       recipientList,
-      message,
+      body,
       undefined,
       tenantId,
       dispatchContext,

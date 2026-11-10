@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { sanitizeRichContent } from '../common/rich-content-allowlist.helper';
 import { SendEmailDto } from './dto/communications.dto';
 import { EmailService } from './email/email.service';
 import {
@@ -61,7 +62,7 @@ export async function relayCommunicationEmail(
   const result = await email.sendEmail({
     to: recipientEmail,
     subject: dto.subject,
-    html: dto.htmlContent,
+    html: sanitizeRichContent(dto.htmlContent, 'email'),
     text: dto.textContent,
   });
   if (!result.success) {

@@ -85,7 +85,7 @@ describe('FR-025 rich-content sanitizer and attachment lifecycle', () => {
     expect(stored).not.toContain('steal()');
     expect(stored).toContain('Hi');
     expect(stored).toContain('there');
-    expect(CONVERSATION_MESSAGE_SANITIZER_VERSION).toBe(1);
+    expect(CONVERSATION_MESSAGE_SANITIZER_VERSION).toBe(2);
   });
 
   it('refuses a public attachment URL before any message is written', async () => {

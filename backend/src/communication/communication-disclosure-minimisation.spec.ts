@@ -188,6 +188,24 @@ describe('FR-017 BP-COMMS-SMS-DISCLOSURE-AC-001 SMS preview minimisation', () =>
     ).resolves.toEqual([{ success: true }]);
     expect(sendSms).toHaveBeenCalledTimes(1);
   });
+
+  it('FR-025 strips unknown markup from an SMS body before the provider', async () => {
+    const { sms, sendSms } = await smsModule();
+    await sms.sendSms(
+      [{ phone: '+254****0000' }],
+      '<b>Reminder</b>: <a href="https://evil.example">open the notice</a>',
+      undefined,
+      't-1',
+      routeContext,
+    );
+    expect(sendSms).toHaveBeenCalledWith(
+      [{ phone: '+254****0000' }],
+      'Reminder: open the notice',
+      undefined,
+      't-1',
+      routeContext,
+    );
+  });
 });
 
 describe('FR-018 BP-COMMS-TELEMETRY-BOUNDARY-AC-001 telemetry boundary', () => {

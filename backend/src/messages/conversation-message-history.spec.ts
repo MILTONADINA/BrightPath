@@ -137,8 +137,8 @@ describe('FR-006 BP-COMMS-MESSAGE-LIFECYCLE-AC-001 retained message history', ()
       message_id: 'm-1',
       version_no: 1,
       kind: 'edited',
-      content_sanitized: 'Hello   there',
-      sanitizer_version: 1,
+      content_sanitized: 'Hello  there',
+      sanitizer_version: 2,
       actor_id: 'u-1',
     });
     expect(JSON.stringify(prisma.versions[0])).not.toContain('<script>');
@@ -234,10 +234,10 @@ describe('FR-006 BP-COMMS-MESSAGE-LIFECYCLE-AC-001 retained message history', ()
   });
 
   it('strips active markup, schemes, bidi overrides and nested fragments', () => {
-    expect(sanitizeMessageForHistory('a<script>x()</script>b')).toBe('a b');
+    expect(sanitizeMessageForHistory('a<script>x()</script>b')).toBe('ab');
     expect(
       sanitizeMessageForHistory('<scr<script>x</script>ipt>alert(1)'),
-    ).toBe('alert(1)');
+    ).toBe(''); // reassembled into an open script element: dropped, fail closed
     expect(sanitizeMessageForHistory('[link](javascript:alert(1))')).toBe(
       '[link](alert(1))',
     );

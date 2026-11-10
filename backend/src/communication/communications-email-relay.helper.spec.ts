@@ -86,4 +86,16 @@ describe('relayCommunicationEmail failure code', () => {
       text: undefined,
     });
   });
+
+  it('FR-025 strips unknown tags and attributes from the email html before the provider', async () => {
+    const email = emailWith({ success: true, messageId: 'm-3' });
+    await relayCommunicationEmail(email, recipientEmail, {
+      ...dto,
+      htmlContent:
+        '<p onclick="x()">Hi <marquee>there</marquee><img src=x onerror=y></p>',
+    } as SendEmailDto);
+    expect(email.sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ html: '<p>Hi there</p>' }),
+    );
+  });
 });

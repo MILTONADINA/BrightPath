@@ -12,6 +12,8 @@ import {
   resolveLibraryActorScope,
 } from './library-organization-scope.helper';
 import { RegisterLibraryCopyDto } from './dto/library-copy.dto';
+import { LibraryCopyListQueryDto } from './dto/library-cursor-list.dto';
+import { listLibraryCopiesPage } from './library-list-pages.helper';
 
 /**
  * US-23.2 / BP-LIBRARY-COPY-REGISTER-001 (FR-012). A copy is an individually
@@ -103,6 +105,20 @@ export class LibraryCopiesService {
         }
         throw err;
       });
+  }
+
+  async listCopies(
+    tenantId: string,
+    actorUserId: string,
+    query: LibraryCopyListQueryDto,
+  ) {
+    const scope = await resolveLibraryActorScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      ['admin', 'librarian'],
+    );
+    return listLibraryCopiesPage(this.prisma, tenantId, scope, query);
   }
 
   async retireCopy(

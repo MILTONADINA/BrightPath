@@ -6,6 +6,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -31,6 +32,7 @@ import { LIBRARY_CAPABILITIES } from './library-capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { requireTenantId } from '../common/require-tenant-id';
+import { LibraryCursorListQueryDto } from './dto/library-cursor-list.dto';
 import { requireActorId } from '../common/require-actor-id';
 
 /**
@@ -70,6 +72,18 @@ export class LibraryTitlesController {
       { ...data, organization_id: organizationId },
       tenantId,
       actorId,
+    );
+  }
+
+  @Get()
+  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @ApiOperation({ summary: 'List bibliographic titles (cursor page, max 100)' })
+  @ApiResponse({ status: 200, description: 'A page of titles with its cursor' })
+  listTitles(@Query() query: LibraryCursorListQueryDto, @Req() req: Request) {
+    return this.titles.listTitles(
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+      query,
     );
   }
 

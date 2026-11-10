@@ -11,6 +11,8 @@ import {
   resolveLibraryActorScope,
 } from './library-organization-scope.helper';
 import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
+import { LibraryCursorListQueryDto } from './dto/library-cursor-list.dto';
+import { listLibraryTitlesPage } from './library-list-pages.helper';
 
 /**
  * US-23.1 / BP-LIBRARY-CATALOGUE-001 (FR-011). A title is a bibliographic record
@@ -53,6 +55,20 @@ export class LibraryTitlesService {
       });
       return created;
     });
+  }
+
+  async listTitles(
+    tenantId: string,
+    actorUserId: string,
+    query: LibraryCursorListQueryDto,
+  ) {
+    const scope = await resolveLibraryActorScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      ['admin', 'librarian'],
+    );
+    return listLibraryTitlesPage(this.prisma, tenantId, scope, query);
   }
 
   async getTitle(id: string, tenantId: string, actorUserId: string) {

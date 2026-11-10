@@ -11,6 +11,8 @@ import {
   ChangeLibraryLicenceDto,
   RegisterLibraryLicenceDto,
 } from './dto/library-licence.dto';
+import { LibraryCursorListQueryDto } from './dto/library-cursor-list.dto';
+import { listLibraryLicencesPage } from './library-list-pages.helper';
 
 /**
  * US-23.3 / BP-LIBRARY-LICENCE-REGISTER-001 (FR-016). A digital seat is granted
@@ -65,6 +67,20 @@ export class LibraryLicencesService {
         }
         throw err;
       });
+  }
+
+  async listLicences(
+    tenantId: string,
+    actorUserId: string,
+    query: LibraryCursorListQueryDto,
+  ) {
+    const scope = await resolveLibraryActorScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      ['admin', 'librarian'],
+    );
+    return listLibraryLicencesPage(this.prisma, tenantId, scope, query);
   }
 
   async changeLicence(

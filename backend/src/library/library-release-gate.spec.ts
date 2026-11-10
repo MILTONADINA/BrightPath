@@ -106,13 +106,16 @@ describe('FR-005 library routes absent without a released profile row', () => {
         'POST /library/resources/:resourceId/publish',
         'POST /library/resources/:resourceId/usage',
         // US-23.1 / BP-LIBRARY-CATALOGUE-001: title routes, gated like every library route.
+        'GET /library/titles',
         'POST /library/titles',
         'GET /library/titles/:id',
         'PATCH /library/titles/:id',
         // US-23.2 / BP-LIBRARY-COPY-REGISTER-001: copy routes, gated like every library route.
+        'GET /library/copies',
         'POST /library/copies',
         'POST /library/copies/:id/retire',
         // US-23.3 / BP-LIBRARY-LICENCE-REGISTER-001: licence routes, gated like every library route.
+        'GET /library/licences',
         'POST /library/licences',
         'PATCH /library/licences/:id',
         'POST /library/licences/:id/seats',

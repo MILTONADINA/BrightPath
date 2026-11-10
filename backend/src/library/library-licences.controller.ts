@@ -1,10 +1,12 @@
 import {
   Body,
   Controller,
+  Get,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -26,6 +28,7 @@ import {
   ChangeLibraryLicenceDto,
   RegisterLibraryLicenceDto,
 } from './dto/library-licence.dto';
+import { LibraryCursorListQueryDto } from './dto/library-cursor-list.dto';
 import { LIBRARY_CAPABILITIES } from './library-capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
@@ -48,6 +51,21 @@ export class LibraryLicencesController {
     private readonly licences: LibraryLicencesService,
     private readonly prisma: PrismaService,
   ) {}
+
+  @Get()
+  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @ApiOperation({ summary: 'List digital licences (cursor page, max 100)' })
+  @ApiResponse({
+    status: 200,
+    description: 'A page of licences with its cursor',
+  })
+  listLicences(@Query() query: LibraryCursorListQueryDto, @Req() req: Request) {
+    return this.licences.listLicences(
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+      query,
+    );
+  }
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)

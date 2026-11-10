@@ -36850,6 +36850,68 @@
           "library.fine.assess",
           "library.fine.decide-appeal"
         ]
+      },
+      "get": {
+        "operationId": "LibraryTitlesController_listTitles",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1..100, default 25)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned as nextCursor by the previous page",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of titles with its cursor"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List bibliographic titles (cursor page, max 100)",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
       }
     },
     "/api/v1/library/titles/{id}": {
@@ -36963,6 +37025,78 @@
       }
     },
     "/api/v1/library/copies": {
+      "get": {
+        "operationId": "LibraryCopiesController_listCopies",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1..100, default 25)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned as nextCursor by the previous page",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          },
+          {
+            "name": "title_id",
+            "required": false,
+            "in": "query",
+            "description": "Title ID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of copies with its cursor"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List physical copies (cursor page, max 100)",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      },
       "post": {
         "operationId": "LibraryCopiesController_registerCopy",
         "parameters": [],
@@ -37078,6 +37212,68 @@
       }
     },
     "/api/v1/library/licences": {
+      "get": {
+        "operationId": "LibraryLicencesController_listLicences",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1..100, default 25)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned as nextCursor by the previous page",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of licences with its cursor"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List digital licences (cursor page, max 100)",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      },
       "post": {
         "operationId": "LibraryLicencesController_registerLicence",
         "parameters": [],

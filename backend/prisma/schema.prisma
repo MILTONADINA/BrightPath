@@ -4188,6 +4188,24 @@ model research_proposal_reviews {
   @@schema("public")
 }
 
+model research_review_corrections {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  project_id      String   @db.Uuid
+  review_id       String   @db.Uuid
+  kind            String   @db.VarChar(20)
+  reasons         String[]
+  actor_id        String   @db.Uuid
+  intent_id       String   @db.Uuid
+  intent_digest   String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_review_corrections_intent_key")
+  @@index([tenant_id, review_id, created_at(sort: Desc)], map: "research_review_corrections_review_idx")
+  @@schema("public")
+}
+
 model research_proposal_versions {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid

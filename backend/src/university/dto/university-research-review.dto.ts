@@ -12,16 +12,15 @@ import {
   Min,
 } from 'class-validator';
 import {
+  FEEDBACK_AUDIENCES,
   PANEL_DECISIONS,
   type FeedbackAudience,
   type PanelDecision,
 } from '../research-review.helper';
 
 /** Feedback audiences a staff reader may be given (student-facing audiences are out of this release). */
-export const STAFF_FEEDBACK_AUDIENCES = [
-  'supervisor_assigned',
-  'registrar_scope',
-] as const;
+export const STAFF_FEEDBACK_AUDIENCES: FeedbackAudience[] =
+  FEEDBACK_AUDIENCES.filter((audience) => audience !== 'student_self');
 
 /** Body for POST /university/research/:id/reviews. */
 export class CreateResearchReviewDto {

@@ -19,6 +19,8 @@ import { UniversityCoursesReadService } from './university-courses-read.service'
 import { UniversityWriteService } from './university-write.service';
 import { UniversityResearchReviewService } from './university-research-review.service';
 import { UniversityResearchReviewController } from './university-research-review.controller';
+import { UniversityResearchReviewCorrectionService } from './university-research-review-correction.service';
+import { UniversityResearchReviewCorrectionController } from './university-research-review-correction.controller';
 import { UniversityResearchProgressService } from './university-research-progress.service';
 import { UniversityResearchProgressController } from './university-research-progress.controller';
 import { UniversityResearchProgressRuleService } from './university-research-progress-rule.service';
@@ -66,6 +68,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityCoursesReadController,
     UniversityWriteController,
     UniversityResearchReviewController,
+    UniversityResearchReviewCorrectionController,
     UniversityResearchProgressController,
     UniversityResearchDraftsController,
     UniversityResearchGrantsController,
@@ -84,6 +87,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityCoursesReadService,
     UniversityWriteService,
     UniversityResearchReviewService,
+    UniversityResearchReviewCorrectionService,
     UniversityResearchProgressService,
     UniversityResearchProgressRuleService,
     UniversityResearchDraftsService,

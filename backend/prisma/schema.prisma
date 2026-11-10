@@ -5658,6 +5658,31 @@ model transcript_award_projections {
   @@schema("public")
 }
 
+/// FR-028 (BP-BLUEPRINT-0594-001): append-only academic standing appeal events. A filing is
+/// one per decision; an outcome is one per filing, reasoned and immutable.
+/// Migration: 20261110164611_academic_standing_appeals.sql. Backend-only; RLS deny-all.
+model academic_standing_appeals {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String    @db.Uuid
+  student_id                String    @db.Uuid
+  decision_id               String    @db.Uuid
+  intent_id                 String    @db.Uuid
+  kind                      String
+  appeal_id                 String?   @db.Uuid
+  filed_after_deadline      Boolean   @default(false)
+  deadline_exception_reason String?
+  outcome                   String?
+  reason                    String?
+  actor_id                  String    @db.Uuid
+  recorded_at               DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "academic_standing_appeals_intent_unique")
+  @@index([student_id], map: "academic_standing_appeals_student_fk_idx")
+  @@index([appeal_id], map: "academic_standing_appeals_appeal_fk_idx")
+  @@index([actor_id], map: "academic_standing_appeals_actor_fk_idx")
+  @@schema("public")
+}
+
 /// FR-008 (BP-BLUEPRINT-0582-001): append-only GPA rule versions. Each row states
 /// every treatment element; incomplete rules are refused before insert. Migration:
 /// 20261110103236_gpa_rule_versions.sql. Backend-only; RLS deny-all.

@@ -76,6 +76,8 @@ import { AcademicStandingDecisionController } from './academic-standing-decision
 import { AcademicStandingDecisionService } from './academic-standing-decision.service';
 import { AwardProjectionController } from './award-projection.controller';
 import { AwardProjectionService } from './award-projection.service';
+import { AcademicStandingAppealController } from './academic-standing-appeal.controller';
+import { AcademicStandingAppealService } from './academic-standing-appeal.service';
 import { TranscriptActivationEvidenceController } from './transcript-activation-evidence.controller';
 import { TranscriptActivationEvidenceService } from './transcript-activation-evidence.service';
 import { GpaProjectionController } from './gpa-projection.controller';
@@ -133,6 +135,7 @@ import {
     ResultMappingController,
     AcademicStandingDecisionController,
     AwardProjectionController,
+    AcademicStandingAppealController,
     TranscriptActivationEvidenceController,
     GpaProjectionController,
     EnrollmentPublicationController,
@@ -187,6 +190,7 @@ import {
     ResultMappingService,
     AcademicStandingDecisionService,
     AwardProjectionService,
+    AcademicStandingAppealService,
     TranscriptActivationEvidenceService,
     GpaProjectionService,
     EnrollmentPublicationService,

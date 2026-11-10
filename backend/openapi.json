@@ -37262,6 +37262,104 @@
         ]
       }
     },
+    "/api/v1/grades/standing/decisions/{decisionId}/appeals": {
+      "post": {
+        "operationId": "AcademicStandingAppealController_file",
+        "parameters": [
+          {
+            "name": "decisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileStandingAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "File an appeal against a standing decision; late filing needs a recorded exception (idempotent)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/standing/appeals/{appealId}/outcome": {
+      "post": {
+        "operationId": "AcademicStandingAppealController_decide",
+        "parameters": [
+          {
+            "name": "appealId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideStandingAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the reasoned, immutable outcome of an appeal by a reviewer who did not file or decide it (idempotent)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/grades/transcript-activation-evidence": {
       "get": {
         "operationId": "TranscriptActivationEvidenceController_report",
@@ -104725,6 +104823,51 @@
           "intent_id",
           "student_id",
           "award_code"
+        ]
+      },
+      "FileStandingAppealDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          },
+          "deadline_exception_reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Recorded exception reason; required when filed after the appeal deadline"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "DecideStandingAppealDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "upheld",
+              "overturned"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "intent_id",
+          "outcome",
+          "reason"
         ]
       },
       "GpaProjectionDto": {

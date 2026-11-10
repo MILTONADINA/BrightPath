@@ -417,6 +417,16 @@ export class CreateSanctionDto {
   @MaxLength(50)
   sanction_type!: string;
 
+  @ApiProperty({
+    description:
+      'FR-016: approval reference of the named human applying this sanction',
+    maxLength: 100,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  approval_reference!: string;
+
   @ApiProperty({ description: 'Start date of sanction' })
   @IsDateString()
   start_date!: string;

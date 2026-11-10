@@ -36,6 +36,8 @@ import {
 } from './dto/disciplinary.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { runConductGate } from './conduct/conduct-intake.helper';
+import { assertNoAutomaticEffect } from './conduct/conduct-no-automation.policy';
 
 /**
  * Disciplinary Sanctions Controller (split from DisciplinaryHearingsController)
@@ -56,8 +58,18 @@ export class DisciplinarySanctionsController {
   createSanction(@Body() data: CreateSanctionDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const imposedBy = requireActorId(req.user?.sub);
+    // FR-016: a sanction is a conduct effect and may only be applied by a named
+    // human carrying an approval reference; no category, history or model can.
+    const { approval_reference: approvalReference, ...sanction } = data;
+    runConductGate(() =>
+      assertNoAutomaticEffect({
+        effect: 'sanction',
+        initiatedBy: 'human',
+        humanApprovalId: approvalReference,
+      }),
+    );
     return this.disciplinaryService.createSanction({
-      ...data,
+      ...sanction,
       tenant_id: tenantId,
       imposed_by: imposedBy,
     });

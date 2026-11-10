@@ -47396,6 +47396,61 @@
         ]
       }
     },
+    "/api/v1/disciplinary/incidents/{id}/decision-support": {
+      "post": {
+        "operationId": "ConductDecisionSupportController_propose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDecisionSupportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Proposal built; nothing persisted"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Incident not found"
+          },
+          "422": {
+            "description": "Proposal refused (unexplained, unnamed or label source)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Build an explainable decision-support proposal (decides nothing)",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
     "/api/v1/tvet/competency-units": {
       "post": {
         "operationId": "TvetController_createCompetencyUnit",
@@ -108274,6 +108329,11 @@
             "description": "Type of sanction",
             "example": "suspension"
           },
+          "approval_reference": {
+            "type": "string",
+            "description": "FR-016: approval reference of the named human applying this sanction",
+            "maxLength": 100
+          },
           "start_date": {
             "type": "string",
             "description": "Start date of sanction"
@@ -108309,6 +108369,7 @@
           "incident_id",
           "student_id",
           "sanction_type",
+          "approval_reference",
           "start_date"
         ]
       },
@@ -108570,6 +108631,33 @@
           "intent_id",
           "fact_kind",
           "reason_code"
+        ]
+      },
+      "CreateDecisionSupportDto": {
+        "type": "object",
+        "properties": {
+          "explanation": {
+            "type": "string",
+            "description": "Human-readable explanation of why the proposal is offered",
+            "maxLength": 2000
+          },
+          "source_fields": {
+            "type": "array",
+            "description": "Closed list of the incident fields the proposal draws on",
+            "items": {
+              "type": "string",
+              "enum": [
+                "severity_category",
+                "prior_allegation_count",
+                "incident_type",
+                "incident_date"
+              ]
+            }
+          }
+        },
+        "required": [
+          "explanation",
+          "source_fields"
         ]
       },
       "CreateCompetencyUnitDto": {

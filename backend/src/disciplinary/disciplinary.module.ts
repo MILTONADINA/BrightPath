@@ -10,6 +10,8 @@ import { ConductHearingReceiptController } from './conduct/conduct-hearing-recei
 import { ConductHearingReceiptService } from './conduct/conduct-hearing-receipt.service';
 import { ConductCaseFactController } from './conduct/conduct-case-fact.controller';
 import { ConductCaseFactService } from './conduct/conduct-case-fact.service';
+import { ConductDecisionSupportController } from './conduct/conduct-decision-support.controller';
+import { ConductDecisionSupportService } from './conduct/conduct-decision-support.service';
 import { DisciplinaryService } from './disciplinary.service';
 import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
 import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
@@ -28,6 +30,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     ConductIntakeController,
     ConductHearingReceiptController,
     ConductCaseFactController,
+    ConductDecisionSupportController,
   ],
   providers: [
     DisciplinaryService,
@@ -38,6 +41,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     ConductIntakeService,
     ConductHearingReceiptService,
     ConductCaseFactService,
+    ConductDecisionSupportService,
   ],
   exports: [DisciplinaryService],
 })

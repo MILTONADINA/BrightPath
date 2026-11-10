@@ -440,10 +440,15 @@ describe('DisciplinaryController', () => {
   // ========== SANCTIONS ==========
   describe('createSanction', () => {
     it('should call service with tenant_id and imposed_by merged', () => {
-      const data = { student_id: 's1', sanction_type: 'suspension' } as any;
+      const data = {
+        student_id: 's1',
+        sanction_type: 'suspension',
+        approval_reference: 'approval-1',
+      } as any;
       controller.createSanction(data, mockReq());
       expect(mockDisciplinaryService.createSanction).toHaveBeenCalledWith({
-        ...data,
+        student_id: 's1',
+        sanction_type: 'suspension',
         tenant_id: 'tenant-1',
         imposed_by: 'user-1',
       });
@@ -976,7 +981,10 @@ describe('DisciplinaryController', () => {
 
     // ── createSanction: sub present ──
     it('createSanction uses sub when present', () => {
-      controller.createSanction({} as any, mockReq());
+      controller.createSanction(
+        { approval_reference: 'approval-1' } as any,
+        mockReq(),
+      );
       expect(mockDisciplinaryService.createSanction).toHaveBeenCalledWith(
         expect.objectContaining({
           imposed_by: 'user-1',

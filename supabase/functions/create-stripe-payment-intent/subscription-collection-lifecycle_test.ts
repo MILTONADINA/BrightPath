@@ -400,12 +400,17 @@ Deno.test("Stripe collections for two different invoices both proceed", async ()
   ]);
   assertEquals(authorizedProviderCalls.length, 2);
   assertEquals(rows.length, 2);
+  // The two reservations run concurrently and each awaits crypto.subtle
+  // (thread-pool completion order), so insertion order is not part of the
+  // contract: compare the rows by invoice.
   assertEquals(
-    rows.map(({ invoice_id, payment_reference, status }) => ({
-      invoice_id,
-      payment_reference,
-      status,
-    })),
+    rows
+      .map(({ invoice_id, payment_reference, status }) => ({
+        invoice_id,
+        payment_reference,
+        status,
+      }))
+      .sort((left, right) => left.invoice_id.localeCompare(right.invoice_id)),
     [
       {
         invoice_id: "invoice-different-a-431",

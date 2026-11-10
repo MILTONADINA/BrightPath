@@ -114,7 +114,8 @@ export class ConductEvidenceCustodyController {
   @ApiResponse({ status: 404, description: 'Evidence not found' })
   custody(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.chain.readCustody(tenantId, id);
+    const actorId = requireActorId(req.user?.sub);
+    return this.chain.readCustody(tenantId, actorId, id);
   }
 
   @Get('evidence/:id/disclosure')

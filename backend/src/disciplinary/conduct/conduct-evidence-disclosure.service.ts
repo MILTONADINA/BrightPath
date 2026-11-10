@@ -1,11 +1,14 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { DISCIPLINE_READ_ROLES } from '../disciplinary-access';
+import { conductPurposeCapability } from '../../common/capabilities/conduct-due-process.capabilities';
 import { runConductGate } from './conduct-intake.helper';
 import { assertEvidenceDisclosable } from './conduct-evidence-custody.policy';
 import {
   MAX_CUSTODY_PAGE,
   loadChain,
-  loadEvidenceItem,
+  loadScopedEvidenceItem,
+  resolveEvidenceScope,
   toPolicyChain,
 } from './conduct-evidence-custody.helper';
 import {
@@ -37,7 +40,18 @@ export class ConductEvidenceDisclosureService {
     presentedDigest: string,
     now: Date = new Date(),
   ): Promise<{ evidence_id: string; object_digest: string }> {
-    const item = await loadEvidenceItem(this.prisma, tenantId, evidenceId);
+    const scope = await resolveEvidenceScope(
+      this.prisma,
+      tenantId,
+      principalId,
+      DISCIPLINE_READ_ROLES,
+    );
+    const item = await loadScopedEvidenceItem(
+      this.prisma,
+      tenantId,
+      scope,
+      evidenceId,
+    );
     const grants = await this.prisma.conduct_purpose_grants.findMany({
       where: {
         tenant_id: tenantId,
@@ -71,6 +85,7 @@ export class ConductEvidenceDisclosureService {
     if (!purposeGranted) {
       throw new ForbiddenException({
         code: 'PURPOSE_NOT_GRANTED',
+        capability: conductPurposeCapability('protected_evidence'),
         message: 'Evidence is not disclosed through general incident access',
       });
     }

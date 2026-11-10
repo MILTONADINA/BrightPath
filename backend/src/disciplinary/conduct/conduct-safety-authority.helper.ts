@@ -1,8 +1,9 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CONDUCT_SAFETY_AUTHORITY_CAPABILITY } from '../../common/capabilities/conduct-due-process.capabilities';
 
 /** The only capability that may record an emergency protective measure. */
-const SAFETY_CAPABILITY = 'conduct_safety_authority';
+const SAFETY_CAPABILITY = CONDUCT_SAFETY_AUTHORITY_CAPABILITY;
 
 const SAFETY_DENIED_MESSAGE = 'Safety capability required';
 const SAFETY_SCHOOL_HIDDEN_MESSAGE = 'Incident not found';

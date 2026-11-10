@@ -1,5 +1,9 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  DISCIPLINE_MANAGE_ROLES,
+  DISCIPLINE_READ_ROLES,
+} from '../disciplinary-access';
 import { AppendCustodyDto } from '../dto/conduct-evidence.dto';
 import { intakeRequestDigest, runConductGate } from './conduct-intake.helper';
 import { appendCustodyEvent } from './conduct-evidence-custody.policy';
@@ -11,7 +15,8 @@ import {
   chainStatus,
   isUniqueViolation,
   loadChain,
-  loadEvidenceItem,
+  loadScopedEvidenceItem,
+  resolveEvidenceScope,
   toCustodyView,
   toPolicyChain,
 } from './conduct-evidence-custody.helper';
@@ -40,7 +45,18 @@ export class ConductEvidenceChainService {
     dto: AppendCustodyDto,
     now: Date = new Date(),
   ): Promise<CustodyEventView & { replayed: boolean }> {
-    const item = await loadEvidenceItem(this.prisma, tenantId, evidenceId);
+    const scope = await resolveEvidenceScope(
+      this.prisma,
+      tenantId,
+      actorId,
+      DISCIPLINE_MANAGE_ROLES,
+    );
+    const item = await loadScopedEvidenceItem(
+      this.prisma,
+      tenantId,
+      scope,
+      evidenceId,
+    );
     const digest = intakeRequestDigest({
       ...dto,
       evidence_id: evidenceId,
@@ -108,9 +124,21 @@ export class ConductEvidenceChainService {
   /** Custody chain with its verification result (no object bytes, no witness data). */
   async readCustody(
     tenantId: string,
+    actorId: string,
     evidenceId: string,
   ): Promise<CustodyReadView> {
-    const item = await loadEvidenceItem(this.prisma, tenantId, evidenceId);
+    const scope = await resolveEvidenceScope(
+      this.prisma,
+      tenantId,
+      actorId,
+      DISCIPLINE_READ_ROLES,
+    );
+    const item = await loadScopedEvidenceItem(
+      this.prisma,
+      tenantId,
+      scope,
+      evidenceId,
+    );
     const chain = await loadChain(this.prisma, tenantId, item.id);
     const status = chainStatus(chain);
     return {

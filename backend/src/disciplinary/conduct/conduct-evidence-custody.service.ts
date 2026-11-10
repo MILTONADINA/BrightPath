@@ -4,6 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { requiredOrganizationRecordScopeWhere } from '../../common/organization-scope.helper';
+import { DISCIPLINE_MANAGE_ROLES } from '../disciplinary-access';
 import { RegisterEvidenceDto } from '../dto/conduct-evidence.dto';
 import { intakeRequestDigest } from './conduct-intake.helper';
 import { appendCustodyEvent } from './conduct-evidence-custody.policy';
@@ -12,6 +14,7 @@ import {
   EVIDENCE_REUSED_MESSAGE,
   isUniqueViolation,
   loadChain,
+  resolveEvidenceScope,
   toCustodyView,
 } from './conduct-evidence-custody.helper';
 
@@ -26,7 +29,8 @@ export interface EvidenceRegistered {
 /**
  * FR-005 / US-60.8 evidence: registers a typed reference with an `ingested`
  * custody event in one transaction, with an audit row. The incident and student
- * are predicated on the caller's tenant; the school is derived from the student.
+ * are predicated on the caller's tenant and the schools the caller holds
+ * authority in (ADR-006); the school is derived from the student.
  * Later custody changes go through ConductEvidenceChainService and disclosure
  * through ConductEvidenceDisclosureService.
  */
@@ -41,13 +45,24 @@ export class ConductEvidenceCustodyService {
     dto: RegisterEvidenceDto,
     now: Date = new Date(),
   ): Promise<EvidenceRegistered> {
+    const scope = await resolveEvidenceScope(
+      this.prisma,
+      tenantId,
+      actorId,
+      DISCIPLINE_MANAGE_ROLES,
+    );
     const incident = await this.prisma.behavior_incidents.findFirst({
       where: { id: incidentId, tenant_id: tenantId, deleted_at: null },
       select: { student_id: true },
     });
     if (!incident) throw new NotFoundException('Incident not found');
     const student = await this.prisma.students.findFirst({
-      where: { id: incident.student_id, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id: incident.student_id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...requiredOrganizationRecordScopeWhere(scope),
+      },
       select: { id: true, organization_id: true },
     });
     if (!student) throw new NotFoundException('Incident not found');

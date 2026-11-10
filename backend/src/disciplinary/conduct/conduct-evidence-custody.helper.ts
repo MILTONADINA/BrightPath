@@ -1,6 +1,11 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  ActorOrganizationScope,
+  requiredOrganizationRecordScopeWhere,
+  resolveActorCapabilityOrganizationScope,
+} from '../../common/organization-scope.helper';
 import { ConductGateError } from './conduct-errors';
 import {
   CustodyEvent,
@@ -87,14 +92,42 @@ export function assertChainIntact(rows: readonly CustodyEventRow[]): void {
   }
 }
 
-/** Tenant-predicated evidence item; a foreign or unknown id is not found. */
-export async function loadEvidenceItem(
+/**
+ * ADR-006 scope for one evidence operation. The caller's current authority is
+ * read from the school-scoped role rows that authorize `roles`; a caller with
+ * no such row is refused (403) before any evidence is looked up.
+ */
+export async function resolveEvidenceScope(
   prisma: PrismaService,
   tenantId: string,
+  actorId: string,
+  roles: readonly string[],
+): Promise<ActorOrganizationScope> {
+  return resolveActorCapabilityOrganizationScope(
+    prisma,
+    tenantId,
+    actorId,
+    roles,
+  );
+}
+
+/**
+ * Evidence item predicated on the tenant AND the caller's schools. An item in a
+ * school the caller holds no authority for, a foreign-tenant item and an
+ * unknown id all answer the identical 404.
+ */
+export async function loadScopedEvidenceItem(
+  prisma: PrismaService,
+  tenantId: string,
+  scope: ActorOrganizationScope,
   evidenceId: string,
 ) {
   const item = await prisma.conduct_evidence_items.findFirst({
-    where: { id: evidenceId, tenant_id: tenantId },
+    where: {
+      id: evidenceId,
+      tenant_id: tenantId,
+      ...requiredOrganizationRecordScopeWhere(scope),
+    },
     select: { id: true, organization_id: true },
   });
   if (!item) throw new NotFoundException(EVIDENCE_NOT_FOUND_MESSAGE);

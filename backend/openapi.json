@@ -37262,6 +37262,35 @@
         ]
       }
     },
+    "/api/v1/grades/transcript-activation-evidence": {
+      "get": {
+        "operationId": "TranscriptActivationEvidenceController_report",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Pre-activation evidence set: each FR-026 case run in-process; blocked while any case is failed or not evidenced",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/grades/gpa-projections/students/{studentId}": {
       "post": {
         "operationId": "GpaProjectionController_publish",

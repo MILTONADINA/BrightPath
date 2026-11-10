@@ -136,6 +136,20 @@ describe('invoice correction approval (BP-FIN-CORRECTION-001)', () => {
     ).rejects.toThrow(ForbiddenException);
   });
 
+  it('refuses approval by a preparer who also holds an approver role, and applies nothing', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    // BURSAR holds an approver role at ORG_A, so only the preparer check can refuse this.
+    const row = await service.request(BURSAR, INV_A, body('150.00', '1000.10'), 'corr-key-000019', schoolA, TENANT);
+
+    const error = await service.approve(BURSAR, row.id, {}, schoolA, TENANT).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect((error as ForbiddenException).message).toContain('must differ from its preparer');
+    expect(db.tables.invoice_corrections.find((c) => c.id === row.id)?.status).toBe('requested');
+    expect(money(db.tables.invoices.find((i) => i.id === INV_A)?.balance)).toBe('1000.10');
+  });
+
   it('refuses approval by a school member who holds no configured approver role', async () => {
     const db = seed();
     db.tables.user_roles.push({ user_id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', tenant_id: TENANT, organization_id: ORG_A, role: 'teacher' });

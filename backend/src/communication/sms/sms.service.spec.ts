@@ -16,6 +16,13 @@ describe('SmsService', () => {
     message_opt_ins: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    // FR-017: tenant sends are refused without an approved budget; this fixture
+    // is the approved budget every tenant-scoped case in this suite runs under.
+    communication_sms_budget_policies: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ version: 1, max_segments_per_send: 1000 }),
+    },
   };
   const mockEntitlements = { incrementUsage: jest.fn() };
 

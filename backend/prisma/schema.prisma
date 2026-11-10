@@ -1474,6 +1474,24 @@ model communication_preview_checks {
   @@schema("public")
 }
 
+/// Versioned SMS segment budget (migration 20261110135815). Append-only; no
+/// default: a tenant with no version refuses every SMS send (FR-017).
+model communication_sms_budget_policies {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  version               Int
+  max_segments_per_send Int
+  intent_id             String   @db.Uuid
+  request_digest        String   @db.Text
+  actor_id              String   @db.Uuid
+  effective_from        DateTime @default(now()) @db.Timestamptz(6)
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, version], map: "communication_sms_budget_policies_version_key")
+  @@unique([tenant_id, intent_id], map: "communication_sms_budget_policies_intent_key")
+  @@schema("public")
+}
+
 /// Reviewed communication template for one language (migration 20261110124956).
 /// Append-only; reviewed_by is required, so an unreviewed text is not admissible.
 model communication_locale_templates {

@@ -68,6 +68,7 @@ export class SmsSenderService {
       recipients.length,
       dispatchContext,
       Boolean(this.africastalking && !isExplicitDevelopmentOrTest()),
+      message,
     );
     if (authorization.error) {
       return recipients.map(() => ({

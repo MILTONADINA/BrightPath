@@ -1,0 +1,213 @@
+import { SmsSenderService } from './sms-sender.service';
+import { createSmsDispatchContext } from './sms-dispatch-governance.helper';
+import {
+  SMS_BUDGET_EXCEEDED,
+  SMS_BUDGET_NOT_CONFIGURED,
+  SMS_BUDGET_UNAVAILABLE,
+} from './sms-budget.helper';
+
+/**
+ * features/feature-09 FR-017 (BP-COMMS-SMS-DISCLOSURE-AC-001, BP-COMMS-SMS-BUDGET-001).
+ *
+ * Driven through the real SmsSenderService, the single provider boundary that
+ * SmsService and the queue processors reach. The Africa's Talking stub below is
+ * the sandbox adapter: it records every provider call and never leaves the process.
+ */
+
+jest.mock('../../common/runtime-environment', () => ({
+  ...jest.requireActual<Record<string, unknown>>(
+    '../../common/runtime-environment',
+  ),
+  isExplicitDevelopmentOrTest: jest.fn(() => false),
+}));
+
+const TENANT = '11111111-1111-4111-8111-111111111111';
+const ACTOR = '44444444-4444-4444-8444-444444444444';
+const PHONE_A = '+255****0001';
+const PHONE_B = '+255****0002';
+const SHORT_BODY = 'Meeting at 9';
+// 160 GSM-7 septets: exactly one segment.
+const ONE_SEGMENT_BODY = 'a'.repeat(160);
+// 161 GSM-7 septets: two segments.
+const TWO_SEGMENT_BODY = 'a'.repeat(161);
+
+interface BudgetFixture {
+  version: number;
+  max_segments_per_send: number;
+}
+
+/**
+ * A budget table stub. `findFirst` honours `orderBy: { version: 'desc' }` over the
+ * fixture versions, so the latest approved version is the one that applies.
+ */
+function harness(options: {
+  budgets: BudgetFixture[];
+  budgetLookupFails?: boolean;
+  withSdk?: boolean;
+}) {
+  const findFirst = jest.fn(async () => {
+    if (options.budgetLookupFails) throw new Error('db unavailable');
+    const sorted = [...options.budgets].sort((a, b) => b.version - a.version);
+    return sorted[0] ?? null;
+  });
+  const prisma = {
+    $queryRaw: jest
+      .fn()
+      .mockResolvedValue([
+        { entitled: true, limit_value: null, reserved: true },
+      ]),
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+    },
+    communication_sms_budget_policies: { findFirst },
+    broadcast_logs: { create: jest.fn() },
+  };
+  const sender = new SmsSenderService(prisma as never, {} as never);
+  const send = jest.fn(async (options: { to: string[] }) => ({
+    SMSMessageData: {
+      Message: 'sent',
+      Recipients: options.to.map((number) => ({
+        number,
+        status: 'Success',
+        messageId: `sandbox-${number}`,
+      })),
+    },
+  }));
+  sender.africastalking =
+    options.withSdk === false
+      ? null
+      : ({ SMS: { send } } as unknown as typeof sender.africastalking);
+  return { prisma, sender, send, findFirst };
+}
+
+describe('FR-017 BP-COMMS-SMS-BUDGET-001: SMS send is refused without an approved budget', () => {
+  afterEach(() => jest.clearAllMocks());
+
+  it('refuses a tenant send with no budget version, before reservation or provider effect', async () => {
+    const { prisma, sender, send } = harness({ budgets: [] });
+
+    const results = await sender.sendSms(
+      [{ phone: PHONE_A }],
+      SHORT_BODY,
+      undefined,
+      TENANT,
+      createSmsDispatchContext({
+        actorId: ACTOR,
+        actorKind: 'route',
+        audience: 'send',
+      }),
+    );
+
+    expect(results).toEqual([
+      { success: false, error: SMS_BUDGET_NOT_CONFIGURED },
+    ]);
+    expect(send).not.toHaveBeenCalled();
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    expect(prisma.broadcast_logs.create).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the budget cannot be read', async () => {
+    const { prisma, sender, send } = harness({
+      budgets: [{ version: 1, max_segments_per_send: 10 }],
+      budgetLookupFails: true,
+    });
+
+    const results = await sender.sendSms(
+      [{ phone: PHONE_A }],
+      SHORT_BODY,
+      undefined,
+      TENANT,
+      createSmsDispatchContext({
+        actorId: ACTOR,
+        actorKind: 'route',
+        audience: 'send',
+      }),
+    );
+
+    expect(results).toEqual([
+      { success: false, error: SMS_BUDGET_UNAVAILABLE },
+    ]);
+    expect(send).not.toHaveBeenCalled();
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+});
+
+describe('FR-017 BP-COMMS-SMS-BUDGET-001: a set budget bounds each send', () => {
+  afterEach(() => jest.clearAllMocks());
+
+  it('accepts a send within budget through the sandbox adapter', async () => {
+    // One segment to two recipients is two segments against a budget of three.
+    const { prisma, sender, send } = harness({
+      budgets: [{ version: 1, max_segments_per_send: 3 }],
+    });
+
+    const results = await sender.sendSms(
+      [{ phone: PHONE_A }, { phone: PHONE_B }],
+      SHORT_BODY,
+      undefined,
+      TENANT,
+      createSmsDispatchContext({
+        actorId: ACTOR,
+        actorKind: 'route',
+        audience: 'broadcast',
+      }),
+    );
+
+    expect(results.map((r) => r.success)).toEqual([true, true]);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a send whose total segments exceed the budget, before any provider call', async () => {
+    // Two segments to two recipients is four segments against a budget of three.
+    const { prisma, sender, send } = harness({
+      budgets: [{ version: 1, max_segments_per_send: 3 }],
+    });
+
+    const results = await sender.sendSms(
+      [{ phone: PHONE_A }, { phone: PHONE_B }],
+      TWO_SEGMENT_BODY,
+      undefined,
+      TENANT,
+      createSmsDispatchContext({
+        actorId: ACTOR,
+        actorKind: 'route',
+        audience: 'broadcast',
+      }),
+    );
+
+    expect(results).toEqual([
+      { success: false, error: SMS_BUDGET_EXCEEDED },
+      { success: false, error: SMS_BUDGET_EXCEEDED },
+    ]);
+    expect(send).not.toHaveBeenCalled();
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    expect(prisma.broadcast_logs.create).not.toHaveBeenCalled();
+  });
+
+  it('applies the latest approved version, not the first one recorded', async () => {
+    // Version 2 lowers the budget to one segment; a one-segment send to two
+    // recipients must then be refused even though version 1 would admit it.
+    const { sender, send } = harness({
+      budgets: [
+        { version: 1, max_segments_per_send: 10 },
+        { version: 2, max_segments_per_send: 1 },
+      ],
+    });
+
+    const results = await sender.sendSms(
+      [{ phone: PHONE_A }, { phone: PHONE_B }],
+      ONE_SEGMENT_BODY,
+      undefined,
+      TENANT,
+      createSmsDispatchContext({
+        actorId: ACTOR,
+        actorKind: 'route',
+        audience: 'broadcast',
+      }),
+    );
+
+    expect(results[0]).toEqual({ success: false, error: SMS_BUDGET_EXCEEDED });
+    expect(send).not.toHaveBeenCalled();
+  });
+});

@@ -8371,7 +8371,7 @@ model parent_verifications {
 }
 
 /// BPA-ACADEMIC-STRUCTURE (feature 02). Mirrors
-/// supabase/migrations/20261110120000_assessment_policy_definition_versions.sql.
+/// supabase/migrations/20261110081422_assessment_policy_definition_versions.sql.
 /// Immutable, effective-dated policy versions (FR-001); triggers, exclusion and
 /// column-level grants live in the migration.
 model assessment_policy_versions {

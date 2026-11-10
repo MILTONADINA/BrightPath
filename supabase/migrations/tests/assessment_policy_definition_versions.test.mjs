@@ -62,7 +62,7 @@ const baseSchema = `
 
 const migrationFile = async () =>
   (await readdir(migrationsDir)).find((name) =>
-    /^20261110120000_assessment_policy_definition_versions\.sql$/.test(name),
+    /^20261110081422_assessment_policy_definition_versions\.sql$/.test(name),
   );
 
 async function freshDb({ seedLegacy = false } = {}) {

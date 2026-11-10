@@ -580,7 +580,36 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TenantOfferAvailabilityDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -85464,6 +85493,86 @@
         "required": [
           "recipientType",
           "message"
+        ]
+      },
+      "TenantCommercialOfferDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plan_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "country_code": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2 country code"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code"
+          },
+          "price_minor": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Minor units"
+          },
+          "tax_code": {
+            "type": "string"
+          },
+          "cohort": {
+            "type": "string"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "plan_id",
+          "version",
+          "country_code",
+          "currency",
+          "price_minor",
+          "tax_code",
+          "cohort",
+          "valid_from",
+          "valid_to"
+        ]
+      },
+      "TenantOfferAvailabilityDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "description": "Whether an approved offer is eligible for this tenant"
+          },
+          "offers": {
+            "description": "Approved, eligible offers for this tenant (at most 100); always empty while unavailable",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenantCommercialOfferDto"
+            }
+          }
+        },
+        "required": [
+          "state",
+          "offers"
         ]
       },
       "EntitlementsIncrementUsageDto": {

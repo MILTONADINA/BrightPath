@@ -20,8 +20,10 @@ describe('FR-009 absence of an approved offer reads as unavailable', () => {
     jest.clearAllMocks();
   });
 
-  it('FR-009 the plans service answers unavailable with no offers and no reads', () => {
-    expect(plans.getCommercialOffers()).toEqual({
+  it('FR-009 the plans service answers unavailable with no offers and no reads', async () => {
+    await expect(
+      plans.getCommercialOffers('33333333-3333-4333-8333-333333333333'),
+    ).resolves.toEqual({
       state: 'unavailable',
       offers: [],
     });
@@ -30,13 +32,17 @@ describe('FR-009 absence of an approved offer reads as unavailable', () => {
     expect(prisma.tenant_subscription.findUnique).not.toHaveBeenCalled();
   });
 
-  it('FR-009 the tenant controller route returns the same unavailable state', () => {
+  it('FR-009 the tenant controller route returns the same unavailable state', async () => {
     const service = new EntitlementsService(
       { getTenantEntitlements: jest.fn() } as never,
       plans,
     );
     const controller = new EntitlementsController(service);
-    expect(controller.getCommercialOffers()).toEqual({
+    await expect(
+      controller.getCommercialOffers({
+        user: { tenant_id: '33333333-3333-4333-8333-333333333333' },
+      } as never),
+    ).resolves.toEqual({
       state: 'unavailable',
       offers: [],
     });

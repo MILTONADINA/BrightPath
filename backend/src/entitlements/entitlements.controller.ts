@@ -7,7 +7,12 @@ import {
   ParseUUIDPipe,
   ForbiddenException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiOkResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { EntitlementsService, Entitlement } from './entitlements.service';
 import { TenantOfferAvailabilityDto } from './dto/tenant-offer-availability.dto';
@@ -53,8 +58,15 @@ export class EntitlementsController {
     summary:
       'Get approved commercial offers for the current tenant (explicit unavailable when none)',
   })
-  getCommercialOffers(): TenantOfferAvailabilityDto {
-    return this.entitlementsService.getCommercialOffers();
+  @ApiOkResponse({ type: TenantOfferAvailabilityDto })
+  async getCommercialOffers(
+    @Req() req: Request,
+  ): Promise<TenantOfferAvailabilityDto> {
+    const tenantId = req.user?.tenant_id;
+    if (!tenantId) {
+      return { state: 'unavailable', offers: [] };
+    }
+    return this.entitlementsService.getCommercialOffers(tenantId);
   }
 
   /**

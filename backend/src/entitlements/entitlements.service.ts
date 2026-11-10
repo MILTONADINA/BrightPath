@@ -85,8 +85,8 @@ export class EntitlementsService {
   }
 
   // --- Plans / subscriptions ---
-  getCommercialOffers(): TenantOfferAvailabilityDto {
-    return this.plans.getCommercialOffers();
+  getCommercialOffers(tenantId: string): Promise<TenantOfferAvailabilityDto> {
+    return this.plans.getCommercialOffers(tenantId);
   }
   getActivePlans() {
     return this.plans.getActivePlans();

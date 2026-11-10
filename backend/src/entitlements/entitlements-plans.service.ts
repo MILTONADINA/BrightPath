@@ -3,11 +3,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { Entitlement } from './entitlements.service';
 import { resolveAppliedEntitlements } from './entitlements-failclosed.helper';
-import {
-  unapprovedActivationError,
-  unavailableOfferRead,
-} from './self-service-subscription.helper';
+import { unapprovedActivationError } from './self-service-subscription.helper';
 import { TenantOfferAvailabilityDto } from './dto/tenant-offer-availability.dto';
+import { readTenantCommercialOffers } from './commercial-offer-read.helper';
 import { cancelTenantSubscription } from './subscription-cancel.helper';
 @Injectable()
 export class EntitlementsPlansService {
@@ -26,11 +24,11 @@ export class EntitlementsPlansService {
   }
 
   /**
-   * FR-009 (BP-SAAS-CATALOG-001): tenant offer read. No approved offer model
-   * exists yet, so the answer is the explicit `unavailable` state.
+   * FR-008/FR-009 (BP-SAAS-CATALOG-001): the tenant's approved, eligible
+   * offers, or the explicit `unavailable` state. Never a plan_catalog read.
    */
-  getCommercialOffers(): TenantOfferAvailabilityDto {
-    return unavailableOfferRead();
+  getCommercialOffers(tenantId: string): Promise<TenantOfferAvailabilityDto> {
+    return readTenantCommercialOffers(this.prisma, tenantId, new Date());
   }
 
   async getActivePlans() {

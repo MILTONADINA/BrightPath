@@ -20,6 +20,10 @@ import {
 } from './attendance-mark-authorization.helper';
 import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
 import { commitBulkAttendance } from './attendance-mark-transaction.helper';
+import {
+  assertAttendanceBulkMarkingApproved,
+  isAttendanceBulkMarkingApproved,
+} from './attendance-bulk-policy.helper';
 
 @Injectable()
 export class AttendanceMarkService {
@@ -40,6 +44,10 @@ export class AttendanceMarkService {
   ) {
     const snapshot = consumeAttendanceMarkAuthorization(authorization);
     const { userId, tenantId, authorizedRoleRows } = snapshot;
+
+    // BP-ATTENDANCE-BULK-001: refused before any read or write unless the school
+    // approved bulk marking (403 with a typed reason).
+    assertAttendanceBulkMarkingApproved(isAttendanceBulkMarkingApproved());
 
     // R113-37: the real "no future day" bound. The DTO validator can only
     // sanity-check the shape against UTC (it has no tenant, so no timezone);

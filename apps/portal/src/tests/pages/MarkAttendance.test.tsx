@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
+import { render, waitFor, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,6 +11,12 @@ const attendanceFixture = vi.hoisted(() => ({
   enrollmentsError: null as unknown,
   attendanceError: null as unknown,
   tableProps: null as any,
+  bulkApproved: false,
+}));
+
+vi.mock('@/pages/attendance-bulk-mark', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/pages/attendance-bulk-mark')>()),
+  isAttendanceBulkMarkingApproved: () => attendanceFixture.bulkApproved,
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
@@ -100,6 +106,7 @@ describe('MarkAttendance', () => {
     attendanceFixture.enrollmentsError = null;
     attendanceFixture.attendanceError = null;
     attendanceFixture.tableProps = null;
+    attendanceFixture.bulkApproved = false;
   });
 
   it('renders without crashing', () => {
@@ -206,5 +213,59 @@ describe('MarkAttendance', () => {
         remarks: 'medical appointment',
       });
     });
+  });
+
+  // BP-ATTENDANCE-BULK-001 / BP-ATTENDANCE-BULK-AC-001: absent when disabled.
+  it('renders no bulk-marking control when the school has not approved it', () => {
+    attendanceFixture.classId = 'class-1';
+    attendanceFixture.enrollments = [{ student_id: 'student-1', class_sections: { name: 'Blue' } }];
+
+    const { queryByText } = wrap(<MarkAttendance />);
+
+    expect(queryByText(/unmarked learners/)).toBeNull();
+    expect(queryByText(/Mark All/i)).toBeNull();
+  });
+
+  // With approval: the scope is announced, marked learners are excluded, the
+  // change is confirmed, and undo restores the draft before save (blocking save
+  // until review).
+  it('when approved, marks only unmarked learners after confirmation and can undo before save', async () => {
+    attendanceFixture.bulkApproved = true;
+    attendanceFixture.classId = 'class-1';
+    attendanceFixture.enrollments = [
+      { student_id: 'student-1', class_sections: { name: 'Blue' } },
+      { student_id: 'student-2', class_sections: { name: 'Blue' } },
+    ];
+    attendanceFixture.records = [{
+      id: 'record-1',
+      class_id: 'class-1',
+      date: '2026-08-10T00:00:00.000Z',
+      updated_at: '2026-08-10T08:00:00.000Z',
+      attendance_entries: [{ student_id: 'student-1', status: 'present' }],
+    }];
+
+    const { getByText, queryByText } = wrap(<MarkAttendance />);
+
+    await waitFor(() => {
+      expect(attendanceFixture.tableProps.attendance['student-2'].status).toBe('unmarked');
+    });
+    fireEvent.click(getByText('Mark the 1 unmarked learners absent'));
+    expect(attendanceFixture.tableProps.attendance['student-2'].status).toBe('unmarked');
+    fireEvent.click(getByText('Confirm bulk mark'));
+
+    await waitFor(() => {
+      expect(attendanceFixture.tableProps.attendance['student-2'].status).toBe('absent');
+    });
+    expect(attendanceFixture.tableProps.attendance['student-1'].status).toBe('present');
+    expect(getByText(/Bulk-marked learners need review before you save/)).toBeTruthy();
+    // The mocked Button renders a div, so the disabled state is read as an attribute.
+    expect(getByText(/Save Attendance/).hasAttribute('disabled')).toBe(true);
+
+    fireEvent.click(getByText('Undo bulk mark'));
+    await waitFor(() => {
+      expect(attendanceFixture.tableProps.attendance['student-2'].status).toBe('unmarked');
+    });
+    expect(attendanceFixture.tableProps.attendance['student-1'].status).toBe('present');
+    expect(queryByText(/Bulk-marked learners need review before you save/)).toBeNull();
   });
 });

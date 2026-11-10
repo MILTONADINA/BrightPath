@@ -8,6 +8,8 @@
 export const TVET_PLACEMENT_CAPABILITIES = [
   'placement.supervisor.assign',
   'placement.dispute.adjudicate',
+  'placement.assessment.schema.publish',
+  'placement.assessment.record',
 ] as const;
 
 export type TvetPlacementCapability =

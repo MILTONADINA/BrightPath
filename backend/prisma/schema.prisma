@@ -4168,6 +4168,7 @@ model programs {
   tenants                     tenants                       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   student_program_enrollments student_program_enrollments[]
   placement_requirements placement_requirements[]
+  placement_assessment_schemas placement_assessment_schemas[]
 
   @@unique([tenant_id, program_code])
   @@index([created_at(sort: Desc)], map: "idx_programs_created_at")
@@ -5728,6 +5729,49 @@ model placement_log_dispute_resolutions {
 
   @@unique([tenant_id, dispute_id], map: "placement_log_dispute_resolutions_dispute_key")
   @@unique([tenant_id, dispute_id, intent_id], map: "placement_log_dispute_resolutions_intent_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-010: versioned, append-only approved placement assessment schema per programme. No default.
+model placement_assessment_schemas {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  program_id      String   @db.Uuid
+  schema_version  Int
+  accreditor_ref  String   @db.VarChar(255)
+  intent_id       String   @db.VarChar(128)
+  published_by    String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  programs        programs @relation(fields: [program_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  components      placement_assessment_schema_components[]
+
+  @@unique([tenant_id, program_id, schema_version], map: "placement_assessment_schemas_version_key")
+  @@unique([tenant_id, program_id, intent_id], map: "placement_assessment_schemas_intent_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-010: one component of a schema: scale, passing rule, optional weight, required assessor roles.
+model placement_assessment_schema_components {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  schema_id       String   @db.Uuid
+  component_key   String   @db.VarChar(64)
+  label           String   @db.VarChar(255)
+  scale_kind      String   @db.VarChar(16)
+  scale_values    Json?
+  scale_min       Decimal? @db.Decimal(10, 2)
+  scale_max       Decimal? @db.Decimal(10, 2)
+  passing_values  Json?
+  passing_min     Decimal? @db.Decimal(10, 2)
+  weight_percent  Decimal? @db.Decimal(5, 2)
+  required_roles  Json
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  placement_assessment_schemas placement_assessment_schemas @relation(fields: [schema_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, schema_id, component_key], map: "placement_assessment_schema_components_key")
+  @@index([tenant_id, schema_id], map: "placement_assessment_schema_components_schema_idx")
   @@schema("public")
 }
 

@@ -37,3 +37,9 @@
 - Prior bug class fixed: an attestation intent replayed by another signer or for another version is now IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST instead of returning the stored row.
 - Unbounded findMany calls from earlier rounds (conflict declarations, evidence records) are now bounded; more than 100 conflict declarations fails closed.
 - placement_approvals.organization_id (CTO round-1 answer) is still not added.
+
+## FR-010 (approved placement assessment schema)
+
+- Data, no defaults: placement_assessment_schemas / _schema_components hold per-programme versioned components, scales (categorical labels or a numeric range), passing rule, optional weight and the assessor roles each component requires; a second assessor exists only where a second role is listed. No schema published -> PLACEMENT.SCHEMA.UNCONFIGURED. Routes: POST /tvet/programs/:programId/placement-assessment-schemas (capability placement.assessment.schema.publish, deny-by-default), GET .../current, GET /tvet/attachments/:id/assessment-requirements. Spec: backend/src/tvet/tvet-placement-assessment-schema.spec.ts.
+- Weights are stored and validated (all or none, sum to exactly 100) but nothing computes an outcome from them. Open question: whether the accreditor rule ever derives a result from weights; until answered no code does.
+- The legacy /grade 50/50 route is retired in the FR-011 commit.

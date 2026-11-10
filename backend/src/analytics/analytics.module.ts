@@ -47,6 +47,12 @@ import { ReportDatasetsService } from './report-datasets.service';
 import { RecognitionController } from './recognition.controller';
 import { RecognitionAwardsService } from './recognition-awards.service';
 import { RecognitionPrismaStore } from './recognition-prisma.store';
+import { RecognitionDefinitionsController } from './recognition-definitions.controller';
+import {
+  RECOGNITION_DEFINITION_STORE,
+  RecognitionDefinitionsService,
+} from './recognition-definitions.service';
+import { RecognitionDefinitionPrismaStore } from './recognition-definition-prisma.store';
 import { RECOGNITION_STORE } from './lms-analytics-recognition.helper';
 import { SupportCuesController } from './support-cues.controller';
 import { SupportCuesReviewController } from './support-cues-review.controller';
@@ -73,6 +79,7 @@ import { SupportCuesPrismaStore } from './support-cues-prisma.store';
     AnalyticsPredictiveController,
     ReportDatasetsController,
     RecognitionController,
+    RecognitionDefinitionsController,
     SupportCuesController,
     SupportCuesReviewController,
   ],
@@ -107,6 +114,11 @@ import { SupportCuesPrismaStore } from './support-cues-prisma.store';
     ReportDatasetsService,
     RecognitionAwardsService,
     { provide: RECOGNITION_STORE, useClass: RecognitionPrismaStore },
+    RecognitionDefinitionsService,
+    {
+      provide: RECOGNITION_DEFINITION_STORE,
+      useClass: RecognitionDefinitionPrismaStore,
+    },
     SupportCuesService,
     SupportCueGenerationService,
     { provide: SUPPORT_CUE_STORE, useClass: SupportCuesPrismaStore },

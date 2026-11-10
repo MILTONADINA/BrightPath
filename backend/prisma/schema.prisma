@@ -5187,6 +5187,25 @@ model tenant_restriction_transitions {
   @@schema("public")
 }
 
+/// feature-36 FR-002: one held unit of a seat quota until its outcome is proven.
+model quota_reservations {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String    @db.Uuid
+  counter_key   String    @db.Text
+  units         Int       @default(1)
+  state         String    @db.Text
+  intent_id     String    @db.Uuid
+  outcome_ref   String?   @db.Text
+  release_proof String?   @db.Text
+  created_at    DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "quota_reservations_intent_key")
+  @@unique([id, tenant_id], map: "quota_reservations_id_tenant_key")
+  @@index([tenant_id, counter_key], map: "quota_reservations_held_idx")
+  @@schema("public")
+}
+
 /// feature-36 FR-006: the terms an activation was made from; written only by activation.
 model tenant_subscription_terms {
   id                        String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

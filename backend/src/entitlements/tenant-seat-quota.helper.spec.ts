@@ -42,6 +42,7 @@ describe('tenant seat quota enforcement', () => {
           }),
           students: { count, create },
           staff: { count, create },
+          quota_reservations: { count: jest.fn(async () => 0) },
         };
         try {
           return await work(tx);
@@ -105,6 +106,7 @@ describe('tenant seat quota enforcement', () => {
         .mockResolvedValue([{ max_students: 0, max_staff: 20 }]),
       students: { count: jest.fn().mockResolvedValue(0), create },
       staff: { count: jest.fn() },
+      quota_reservations: { count: jest.fn().mockResolvedValue(0) },
     };
     const prisma = {
       profiles: {
@@ -170,6 +172,7 @@ describe('tenant seat quota enforcement', () => {
         count: jest.fn().mockResolvedValue(0),
         create: jest.fn().mockResolvedValue({ id: 'staff-seat-tag' }),
       },
+      quota_reservations: { count: jest.fn().mockResolvedValue(0) },
       profiles: { upsert: profileUpsert },
       public_users: { upsert: jest.fn() },
       user_roles: { create: jest.fn() },

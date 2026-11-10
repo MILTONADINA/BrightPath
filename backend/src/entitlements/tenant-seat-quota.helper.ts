@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { QuotaCounterKey, type SeatQuotaKey } from './quota-counter-key';
+import { countHeldSeatUnits } from './seat-reservation.helper';
 
 interface TenantSeatLimits {
   max_students: number | null;
@@ -32,13 +33,15 @@ export async function assertTenantSeatAvailable(
   const students = key === QuotaCounterKey.MAX_STUDENTS;
   const limit = students ? tenant.max_students : tenant.max_staff;
   if (limit === null) return;
-  const current = students
-    ? await tx.students.count({
-        where: { tenant_id: tenantId, deleted_at: null },
-      })
-    : await tx.staff.count({
-        where: { tenant_id: tenantId, deleted_at: null },
-      });
+  // HELD reservations (feature-36 FR-002) keep an ambiguous effect's unit.
+  const current =
+    (students
+      ? await tx.students.count({
+          where: { tenant_id: tenantId, deleted_at: null },
+        })
+      : await tx.staff.count({
+          where: { tenant_id: tenantId, deleted_at: null },
+        })) + (await countHeldSeatUnits(tx, tenantId, key));
   if (current < limit) return;
 
   throw new DomainException(

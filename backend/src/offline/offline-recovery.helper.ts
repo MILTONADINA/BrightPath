@@ -8,7 +8,7 @@ import {
   applyDecorators,
 } from '@nestjs/common';
 import { ModuleRef, Reflector } from '@nestjs/core';
-import { ApiNotFoundResponse } from '@nestjs/swagger';
+import { ApiResponse } from '@nestjs/swagger';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -281,6 +281,31 @@ export class OfflineRecoveryAdmissionGuard implements CanActivate {
   }
 }
 
+const OFFLINE_RECOVERY_404_DESCRIPTION =
+  'RELEASE.OPERATION.DISABLED: the operation is not admitted for the school profile';
+
+/**
+ * Documents the typed 404 without overwriting a 404 the route already
+ * documents (for example the grade-table 404 of ApiSyncPushBody): the gate
+ * sits above the route's other decorators, so it is applied after them and
+ * appends to their description.
+ */
+function ApiOfflineRecoveryUnavailable(): MethodDecorator {
+  return (target, propertyKey, descriptor) => {
+    const existing = Reflect.getMetadata(
+      'swagger/apiResponse',
+      descriptor.value as object,
+    ) as Record<string, { description?: string }> | undefined;
+    const prior = existing?.['404']?.description;
+    return ApiResponse({
+      status: 404,
+      description: prior
+        ? `${prior}; or ${OFFLINE_RECOVERY_404_DESCRIPTION}`
+        : OFFLINE_RECOVERY_404_DESCRIPTION,
+    })(target, propertyKey, descriptor);
+  };
+}
+
 /** Marks a handler as an offline-recovery operation and gates it (FR-003). */
 export function OfflineRecoveryOperationGate(
   operation: OfflineRecoveryOperation,
@@ -288,10 +313,7 @@ export function OfflineRecoveryOperationGate(
   return applyDecorators(
     SetMetadata(OFFLINE_RECOVERY_OPERATION_KEY, operation),
     UseGuards(OfflineRecoveryAdmissionGuard),
-    ApiNotFoundResponse({
-      description:
-        'RELEASE.OPERATION.DISABLED: the operation is not admitted for the school profile',
-    }),
+    ApiOfflineRecoveryUnavailable(),
   );
 }
 

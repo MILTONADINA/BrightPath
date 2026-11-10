@@ -38469,6 +38469,62 @@
         ]
       }
     },
+    "/api/v1/admissions/applications/{id}/reviews": {
+      "post": {
+        "operationId": "AdmissionsReviewController_recordReview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Application id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Review recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RELEASE.OPERATION.DISABLED (profile) or ADMISSIONS.REVIEW.CONFLICT_DECLARED"
+          },
+          "404": {
+            "description": "RESOURCE.NOT_FOUND (unknown or out-of-scope application)"
+          },
+          "409": {
+            "description": "ADMISSIONS.APPLICATION.STATE_CONFLICT or ADMISSIONS.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a conflict-checked application review (no decision)",
+        "tags": [
+          "Admissions"
+        ]
+      }
+    },
     "/api/v1/transport/vehicles": {
       "post": {
         "operationId": "TransportCreationController_createVehicle",
@@ -104979,6 +105035,44 @@
           "intent_id",
           "organization_id",
           "purpose"
+        ]
+      },
+      "RecordReviewDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Client-generated stable intent identifier for replay"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School leaf organization id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "IN_REVIEW",
+              "READY_FOR_DECISION"
+            ]
+          },
+          "source_versions": {
+            "type": "object",
+            "description": "Evidence and policy versions the review read",
+            "additionalProperties": true
+          },
+          "conflict_declaration": {
+            "type": "boolean",
+            "description": "True when the reviewer has a declared conflict (refused)"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "state",
+          "source_versions",
+          "conflict_declaration"
         ]
       },
       "TransportErrorBodyDto": {

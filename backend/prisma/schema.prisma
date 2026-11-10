@@ -8652,3 +8652,22 @@ model admission_evidence_requests {
   @@index([tenant_id, organization_id, application_id])
   @@schema("public")
 }
+
+// BP-APPLICATION-REVIEW-001 (FR-003): migration 20261110150704. Carries no
+// verification, acceptance, decision or offer column by design.
+model admission_reviews {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  application_id    String   @db.Uuid
+  reviewer_id       String   @db.Uuid
+  review_state      String   @db.VarChar(40)
+  conflict_declared Boolean  @default(false)
+  source_versions   Json     @default("{}")
+  intent_id         String   @db.VarChar(120)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, organization_id, application_id])
+  @@schema("public")
+}

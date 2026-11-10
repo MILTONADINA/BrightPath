@@ -1,0 +1,73 @@
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { mutationIdentity } from '../enrollments/enrollment-mutation-identity';
+import {
+  AdmissionsOperation,
+  AdmissionsReleaseGuard,
+} from './admissions-release.guard';
+import { AdmissionsReviewService } from './admissions-review.service';
+import { RecordReviewDto } from './dto/record-review.dto';
+
+/**
+ * BP-APPLICATION-REVIEW-001 route. AdmissionsReleaseGuard runs first and denies
+ * with RELEASE.OPERATION.DISABLED while FIRST_SCHOOL_PORTAL_V1 does not admit the
+ * row (FR-017), so this handler has no reachable success path in that profile.
+ */
+@ApiTags('Admissions')
+@ApiBearerAuth('supabase-jwt')
+@Controller()
+@UseGuards(AdmissionsReleaseGuard, SupabaseGuard, RolesGuard)
+export class AdmissionsReviewController {
+  constructor(private readonly reviews: AdmissionsReviewService) {}
+
+  @Post('admissions/applications/:id/reviews')
+  @HttpCode(201)
+  @Roles(UserRole.ADMIN, UserRole.REGISTRAR)
+  @AdmissionsOperation('BP-APPLICATION-REVIEW-001')
+  @ApiOperation({
+    summary: 'Record a conflict-checked application review (no decision)',
+  })
+  @ApiParam({ name: 'id', description: 'Application id', format: 'uuid' })
+  @ApiResponse({ status: 201, description: 'Review recorded' })
+  @ApiResponse({
+    status: 403,
+    description:
+      'RELEASE.OPERATION.DISABLED (profile) or ADMISSIONS.REVIEW.CONFLICT_DECLARED',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'RESOURCE.NOT_FOUND (unknown or out-of-scope application)',
+  })
+  @ApiResponse({
+    status: 409,
+    description:
+      'ADMISSIONS.APPLICATION.STATE_CONFLICT or ADMISSIONS.INTENT.CONFLICT',
+  })
+  recordReview(
+    @Req() req: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RecordReviewDto,
+  ) {
+    const { tenant_id, actorId } = mutationIdentity(req);
+    return this.reviews.recordReview(tenant_id, id, dto, actorId);
+  }
+}

@@ -42,6 +42,7 @@ import { IntegrationsModule } from './integrations/integrations.module';
 import { LibraryModule } from './library/library.module';
 import { AdmissionsModule } from './admissions/admissions.module';
 import { AdmissionsEvidenceModule } from './admissions/admissions-evidence.module';
+import { AdmissionsReviewModule } from './admissions/admissions-review.module';
 import { TransportModule } from './transport/transport.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
@@ -182,6 +183,7 @@ import { ImportModule } from './import/import.module';
     // Admissions: every route release-gated (FR-017, features/feature-04-admissions.md)
     AdmissionsModule,
     AdmissionsEvidenceModule,
+    AdmissionsReviewModule,
     TransportModule,
     MaintenanceModule,
     AlumniModule,

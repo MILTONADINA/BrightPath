@@ -37403,6 +37403,54 @@
         ]
       }
     },
+    "/api/v1/grades/transcript-requests/{id}/issue": {
+      "post": {
+        "operationId": "TranscriptIssuanceController_issue",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueTranscriptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Issue a transcript: freeze the GPA source, build the content-addressed artifact, sign it with the active issuer key and verify it before the row exists; 409 when the key is revoked or missing; 503 when no signer is configured",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",
@@ -104318,6 +104366,33 @@
           "algorithm",
           "document_base64",
           "signature_base64"
+        ]
+      },
+      "IssueTranscriptDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          },
+          "issuer_id": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Configured transcript issuer identifier"
+          },
+          "requested_fields": {
+            "description": "Fields to include; must be permitted by the issuer approved schema. Closed catalogue: learner_name, student_number, programme_name, courses, credits_earned, cumulative_gpa, completion_status, issue_date.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "issuer_id",
+          "requested_fields"
         ]
       },
       "CreateLeaveRequestDto": {

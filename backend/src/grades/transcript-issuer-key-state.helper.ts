@@ -51,14 +51,12 @@ export function assertEd25519PublicKey(pem: string): void {
 }
 
 /** A replayed intent must carry the same registration, otherwise it is a conflict. */
-export function assertSameRegistration(
-  existing: {
-    issuer_id: string;
-    public_key_pem: string;
-    custody_ref: string;
-  },
+export function assertSameRegistration<
+  T extends { issuer_id: string; public_key_pem: string; custody_ref: string },
+>(
+  existing: T,
   incoming: { issuer_id: string; public_key_pem: string; custody_ref: string },
-) {
+): T {
   if (
     existing.issuer_id !== incoming.issuer_id ||
     existing.public_key_pem !== incoming.public_key_pem ||

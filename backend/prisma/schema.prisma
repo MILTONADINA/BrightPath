@@ -5688,6 +5688,39 @@ model transcript_issuer_key_events {
   @@schema("public")
 }
 
+/// FR-018 (BP-BLUEPRINT-0588-001): append-only official transcript issuances. The artifact
+/// bytes are content-addressed (artifact_digest) and signed by the issuer key version.
+/// Migration: 20261110145455_transcript_issuances.sql. Backend-only; RLS deny-all.
+model transcript_issuances {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  request_id             String   @db.Uuid
+  issuance_no            Int
+  intent_id              String   @db.Uuid
+  issuer_id              String
+  schema_version         Int
+  source_projection_id   String   @db.Uuid
+  source_content_address String
+  artifact_digest        String
+  artifact_bytes         Bytes
+  algorithm              String
+  key_version            Int
+  signature              String
+  transitions            Json
+  supersedes             String?  @db.Uuid
+  issued_by              String   @db.Uuid
+  issued_at              DateTime @db.Timestamptz(6)
+  retrieval_expires_at   DateTime @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_issuances_intent_unique")
+  @@unique([tenant_id, request_id, issuance_no], map: "transcript_issuances_request_no_unique")
+  @@index([request_id], map: "transcript_issuances_request_fk_idx")
+  @@index([source_projection_id], map: "transcript_issuances_source_fk_idx")
+  @@index([supersedes], map: "transcript_issuances_supersedes_fk_idx")
+  @@index([issued_by], map: "transcript_issuances_issued_by_fk_idx")
+  @@schema("public")
+}
+
 /// FR-003 (BP-BLUEPRINT-0580-001): append-only grading scale versions. Written only
 /// after assertScaleActivatable accepts the scale (no gap, no overlap). Migration:
 /// 20261110122208_grading_scale_versions.sql. Backend-only; RLS deny-all.

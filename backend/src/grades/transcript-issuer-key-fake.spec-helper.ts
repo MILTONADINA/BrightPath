@@ -2,8 +2,9 @@ import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 
 /**
- * FR-013 / FR-012 spec helper: an in-memory stand-in for the issuer key tables with the
- * migration's unique constraints. Shared by the key-custody and verification specs.
+ * FR-012 / FR-013 / FR-018 spec helper: in-memory stand-ins for the issuer key and
+ * issuance tables with the migrations' unique constraints. Shared by the key-custody,
+ * verification and issuance specs.
  */
 
 export type Row = Record<string, any>;
@@ -32,17 +33,24 @@ function pick(rows: Row[], where: Row, orderBy?: Row) {
   return found;
 }
 
-/** In-memory stand-in for the two key tables with the migration's unique constraints. */
-export function fakePrisma() {
-  const keys: Row[] = [];
-  const events: Row[] = [];
-  const table = (rows: Row[], uniques: ((r: Row, d: Row) => boolean)[]) => ({
+/** One table: the Prisma delegate subset the services call, with unique checks on create. */
+export function makeTable(
+  rows: Row[],
+  uniques: ((r: Row, d: Row) => boolean)[] = [],
+) {
+  return {
+    rows,
     findFirst: jest.fn(
       async ({ where, orderBy }) => pick(rows, where, orderBy)[0] ?? null,
     ),
     findMany: jest.fn(async ({ where, orderBy, take }) => {
       const found = pick(rows, where, orderBy);
       return take ? found.slice(0, take) : found;
+    }),
+    updateMany: jest.fn(async ({ where, data }) => {
+      const hit = pick(rows, where);
+      hit.forEach((row) => Object.assign(row, data));
+      return { count: hit.length };
     }),
     create: jest.fn(async ({ data }) => {
       if (uniques.some((check) => rows.some((r) => check(r, data))))
@@ -51,18 +59,25 @@ export function fakePrisma() {
       rows.push(row);
       return row;
     }),
-  });
+  };
+}
+
+/** The issuer key tables, plus any extra tables a spec adds. */
+export function fakePrisma(extra: Row = {}) {
+  const keys: Row[] = [];
+  const events: Row[] = [];
   const client: Row = {
-    transcript_issuer_keys: table(keys, [
+    transcript_issuer_keys: makeTable(keys, [
       (r, d) =>
         r.tenant_id === d.tenant_id &&
         r.issuer_id === d.issuer_id &&
         r.key_version === d.key_version,
       (r, d) => r.tenant_id === d.tenant_id && r.intent_id === d.intent_id,
     ]),
-    transcript_issuer_key_events: table(events, [
+    transcript_issuer_key_events: makeTable(events, [
       (r, d) => r.tenant_id === d.tenant_id && r.intent_id === d.intent_id,
     ]),
+    ...extra,
   };
   client.$transaction = jest.fn(async (fn: (tx: Row) => unknown) => fn(client));
   return { client, keys, events };

@@ -80,6 +80,12 @@ import { TranscriptIssuerKeyController } from './transcript-issuer-key.controlle
 import { TranscriptIssuerKeyService } from './transcript-issuer-key.service';
 import { TranscriptVerifyController } from './transcript-verify.controller';
 import { TranscriptVerifyService } from './transcript-verify.service';
+import { TranscriptIssuanceController } from './transcript-issuance.controller';
+import { TranscriptIssuanceService } from './transcript-issuance.service';
+import {
+  TRANSCRIPT_SIGNER,
+  UnconfiguredTranscriptSigner,
+} from './transcript-signer.adapter';
 
 @Module({
   imports: [PrismaModule],
@@ -118,6 +124,7 @@ import { TranscriptVerifyService } from './transcript-verify.service';
     GpaProjectionController,
     TranscriptIssuerKeyController,
     TranscriptVerifyController,
+    TranscriptIssuanceController,
   ],
   providers: [
     GradesService,
@@ -166,6 +173,8 @@ import { TranscriptVerifyService } from './transcript-verify.service';
     GpaProjectionService,
     TranscriptIssuerKeyService,
     TranscriptVerifyService,
+    TranscriptIssuanceService,
+    { provide: TRANSCRIPT_SIGNER, useClass: UnconfiguredTranscriptSigner },
   ],
   exports: [GradesService],
 })

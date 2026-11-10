@@ -114,6 +114,8 @@ describe('FR-005 library routes absent without a released profile row', () => {
         'GET /library/copies',
         'POST /library/copies',
         'POST /library/copies/:id/retire',
+        // FR-017 / BP-LIBRARY-LOAN-001: the copy-bound loan commit, gated like every library route.
+        'POST /library/loans',
         // US-23.3 / BP-LIBRARY-LICENCE-REGISTER-001: licence routes, gated like every library route.
         'GET /library/licences',
         'POST /library/licences',

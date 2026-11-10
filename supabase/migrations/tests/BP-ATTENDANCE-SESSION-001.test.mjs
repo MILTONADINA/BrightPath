@@ -9,7 +9,7 @@ import { IDS, closeAllDbs, migrationFile, openDb, rejectionOf } from './fixtures
 
 after(closeAllDbs);
 
-const MIGRATION = () => migrationFile(/^20261110120000_attendance_configured_sessions\.sql$/);
+const MIGRATION = () => migrationFile(/^20261110083001_attendance_configured_sessions\.sql$/);
 const DATE = '2026-11-10';
 const CONFIG = {
   sessions: [{ id: 'morning' }, { id: 'lesson-2' }],

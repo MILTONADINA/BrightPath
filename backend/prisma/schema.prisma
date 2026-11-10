@@ -8363,6 +8363,8 @@ model attendance_policy_versions {
   published_by    String?   @db.Uuid
   published_at    DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  draft_intent_id   String?   @db.Uuid
+  publish_intent_id String?   @db.Uuid
 
   @@unique([tenant_id, organization_id, id], map: "attendance_policy_versions_scope_key")
   @@unique([tenant_id, organization_id, version_no], map: "attendance_policy_version_no_key")
@@ -8381,6 +8383,7 @@ model attendance_sessions {
   status                String    @default("open")
   opened_by             String    @db.Uuid
   opened_at             DateTime  @default(now()) @db.Timestamptz(6)
+  open_intent_id        String?   @db.Uuid
 
   @@unique([tenant_id, organization_id, id], map: "attendance_sessions_scope_key")
   @@unique([tenant_id, cohort_id, session_date, configured_session_id], map: "attendance_sessions_distinct_key")
@@ -8428,6 +8431,27 @@ model attendance_commit_marks {
   status          String
 
   @@id([commit_id, learner_id])
+  @@schema("public")
+}
+
+// BP-ATTENDANCE-CORRECT-001: mirrors supabase/migrations/20261110124000_attendance_corrections.sql.
+model attendance_corrections {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  commit_id         String   @db.Uuid
+  session_id        String   @db.Uuid
+  learner_id        String   @db.Uuid
+  intent_id         String   @db.Uuid
+  version_no        Int
+  status            String
+  reason            String
+  policy_version_id String   @db.Uuid
+  corrected_by      String   @db.Uuid
+  corrected_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "attendance_corrections_intent_key")
+  @@unique([commit_id, learner_id, version_no], map: "attendance_corrections_version_key")
   @@schema("public")
 }
 

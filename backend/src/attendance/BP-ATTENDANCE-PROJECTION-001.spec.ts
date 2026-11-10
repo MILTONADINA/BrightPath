@@ -6,9 +6,7 @@ import {
 // Row BP-ATTENDANCE-PROJECTION-001 (US-31.3, FR-013, FR-014).
 describe('BP-ATTENDANCE-PROJECTION-001 attendance projection denominator', () => {
   it('reports an explicit NO_MARKED_ENTRIES state, never a 100 percent rate, with zero scheduled marks', () => {
-    const projection = projectAttendanceRate(
-      countAttendanceEntries([]),
-    );
+    const projection = projectAttendanceRate(countAttendanceEntries([]));
 
     expect(projection.rateState).toBe('NO_MARKED_ENTRIES');
     expect(projection.denominator).toBe(0);

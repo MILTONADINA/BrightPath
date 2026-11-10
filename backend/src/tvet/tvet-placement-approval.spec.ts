@@ -23,6 +23,7 @@ describe('FR-004 placement approval: replay, stale-base and conflict refusal', (
   let audit: { logAwait: jest.Mock };
   let prisma: {
     placement_approvals: { findFirst: jest.Mock; create: jest.Mock };
+    placement_conflict_declarations: { findMany: jest.Mock };
     industry_attachments: {
       findFirst: jest.Mock;
       updateMany: jest.Mock;
@@ -49,6 +50,9 @@ describe('FR-004 placement approval: replay, stale-base and conflict refusal', (
     audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
     prisma = {
       placement_approvals: { findFirst: jest.fn(), create: jest.fn() },
+      placement_conflict_declarations: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       industry_attachments: {
         findFirst: jest.fn(),
         updateMany: jest.fn(),

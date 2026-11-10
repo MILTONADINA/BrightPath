@@ -2824,6 +2824,7 @@ model industry_attachments {
   updated_at                  DateTime                    @default(now()) @db.Timestamptz(6)
   attachment_logbooks         attachment_logbooks[]
   placement_approvals         placement_approvals[]
+  placement_conflict_declarations placement_conflict_declarations[]
   placement_plan_obligations  placement_plan_obligations[]
   placement_starts            placement_starts[]
   industry_partners           industry_partners?          @relation(fields: [site_partner_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
@@ -3710,6 +3711,7 @@ model org_users {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model organizations {
   valuation_policy_versions    valuation_policy_versions[]
+  placement_conflict_declarations placement_conflict_declarations[]
   id                          String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                   String                        @db.Uuid
   name                        String                        @db.VarChar(255)
@@ -5468,6 +5470,7 @@ model tenants {
   assessment_definition_versions assessment_definition_versions[]
   academic_effect_intents academic_effect_intents[]
   placement_approvals placement_approvals[]
+  placement_conflict_declarations placement_conflict_declarations[]
   placement_requirements placement_requirements[]
   placement_evidence_records placement_evidence_records[]
   placement_plan_obligations placement_plan_obligations[]
@@ -5496,6 +5499,27 @@ model placement_approvals {
   placement_starts   placement_starts[]
 
   @@unique([tenant_id, placement_id, intent_id], map: "placement_approvals_intent_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-003: append-only declared conflict of interest for one placement actor.
+model placement_conflict_declarations {
+  id                   String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String                @db.Uuid
+  organization_id      String                @db.Uuid
+  placement_id         String                @db.Uuid
+  declared_actor_id    String                @db.Uuid
+  declared_by          String                @db.Uuid
+  intent_id            String                @db.VarChar(128)
+  reason               String
+  created_at           DateTime              @default(now()) @db.Timestamptz(6)
+  tenants              tenants               @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations        organizations         @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  industry_attachments industry_attachments  @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, placement_id, declared_actor_id], map: "placement_conflict_declarations_actor_key")
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_conflict_declarations_intent_key")
+  @@index([tenant_id, placement_id], map: "placement_conflict_declarations_placement_idx")
   @@schema("public")
 }
 

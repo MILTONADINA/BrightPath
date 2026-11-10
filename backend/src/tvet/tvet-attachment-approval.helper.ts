@@ -10,6 +10,7 @@ import {
   TvetOrganizationCaller,
 } from './tvet-organization-scope.helper';
 import { gateApprovalEvidence } from './tvet-placement-evidence.helper';
+import { assertApproverNotConflicted } from './tvet-placement-conflict.helper';
 
 type ApprovalArgs = {
   id: string;
@@ -92,12 +93,13 @@ export async function approveAttachmentOnce(
     },
   });
   if (!row) throw new NotFoundException('Attachment not found');
-  if (row.proposed_by !== null && row.proposed_by === approverId) {
-    throw new DomainException(
-      ErrorCode.PLACEMENT_ACTOR_CONFLICTED,
-      'The proposer cannot approve their own placement',
-    );
-  }
+  await assertApproverNotConflicted(
+    prisma,
+    tenantId,
+    id,
+    row.proposed_by,
+    approverId,
+  );
   if (row.status !== 'pending') {
     throw new ConflictException('Attachment is not pending approval');
   }

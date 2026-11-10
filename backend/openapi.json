@@ -49369,6 +49369,55 @@
         ]
       }
     },
+    "/api/v1/tvet/attachments/{id}/conflict-declarations": {
+      "post": {
+        "operationId": "TvetPlacementConflictController_declareConflict",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclarePlacementConflictDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Declare an actor conflicted for a placement; that actor cannot approve it (idempotent by intent_id)",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
     "/api/v1/tvet/attachments/{attachmentId}/logbook": {
       "post": {
         "operationId": "TvetLogbookController_addLogbookEntry",
@@ -110601,6 +110650,32 @@
           "valid_from",
           "valid_until",
           "digest"
+        ]
+      },
+      "DeclarePlacementConflictDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent identity; a retry with the same value returns the stored declaration",
+            "maxLength": 128,
+            "example": "intent-placement-conflict-01"
+          },
+          "actor_id": {
+            "type": "string",
+            "description": "Actor who has a conflict of interest for this placement; they may not approve it",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason recorded with the declaration",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "intent_id",
+          "actor_id",
+          "reason"
         ]
       },
       "CreateLogbookEntryDto": {

@@ -1,0 +1,155 @@
+import { Logger, NotFoundException } from '@nestjs/common';
+import { AuditService } from '../audit/audit.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { PrismaService } from '../prisma/prisma.service';
+import { DeclarePlacementConflictDto } from './dto/placement-conflict.dto';
+import { attachmentOrganizationWhere } from './tvet-organization-scope.helper';
+
+const denialLogger = new Logger('TvetPlacementAuthority');
+
+/**
+ * Denials carry the operation and the registered code only: no placement,
+ * learner, actor or payload identifier (CLAUDE.md rule 8).
+ */
+export function logPlacementDenial(operation: string, code: string): void {
+  denialLogger.warn(
+    `placement authority denied operation=${operation} code=${code}`,
+  );
+}
+
+/**
+ * feature-92 FR-003: the actors who may not approve a placement are its
+ * proposer and every actor with a recorded conflict declaration for it. The
+ * learner's own account and the site supervisor have no principal link in the
+ * current schema, so they are covered by declarations (see PR-NOTES.md).
+ */
+export async function placementConflictActors(
+  prisma: PrismaService,
+  tenantId: string,
+  placementId: string,
+  proposedBy: string | null,
+): Promise<Set<string>> {
+  const declared = await prisma.placement_conflict_declarations.findMany({
+    where: { tenant_id: tenantId, placement_id: placementId },
+    select: { declared_actor_id: true },
+  });
+  const actors = new Set(declared.map((row) => row.declared_actor_id));
+  if (proposedBy) actors.add(proposedBy);
+  return actors;
+}
+
+/** Throws PLACEMENT.ACTOR.CONFLICTED when the approver is a conflicted party. */
+export async function assertApproverNotConflicted(
+  prisma: PrismaService,
+  tenantId: string,
+  placementId: string,
+  proposedBy: string | null,
+  approverId: string,
+): Promise<void> {
+  const actors = await placementConflictActors(
+    prisma,
+    tenantId,
+    placementId,
+    proposedBy,
+  );
+  if (!actors.has(approverId)) return;
+  logPlacementDenial('placement.approve', ErrorCode.PLACEMENT_ACTOR_CONFLICTED);
+  throw new DomainException(
+    ErrorCode.PLACEMENT_ACTOR_CONFLICTED,
+    'A conflicted party cannot approve this placement',
+  );
+}
+
+/**
+ * FR-003 write path: records a declared conflict of interest. The learner's
+ * organization is read from the placement, never from the client. A retried
+ * intent returns the stored row; a second declaration for the same actor
+ * returns the existing one. The row and its audit commit together.
+ */
+export async function declarePlacementConflict(
+  prisma: PrismaService,
+  audit: AuditService,
+  args: {
+    placementId: string;
+    tenantId: string;
+    declaredBy: string;
+    input: DeclarePlacementConflictDto;
+    organizationScope?: ActorOrganizationScope;
+  },
+) {
+  const { placementId, tenantId, declaredBy, input } = args;
+  const scope = args.organizationScope
+    ? attachmentOrganizationWhere(args.organizationScope)
+    : {};
+  const replay = await prisma.placement_conflict_declarations.findFirst({
+    where: {
+      tenant_id: tenantId,
+      placement_id: placementId,
+      intent_id: input.intent_id,
+    },
+  });
+  if (replay) return replay;
+
+  const placement = await prisma.industry_attachments.findFirst({
+    where: { id: placementId, tenant_id: tenantId, ...scope },
+    select: { students: { select: { organization_id: true } } },
+  });
+  if (!placement) throw new NotFoundException('Attachment not found');
+  const organizationId = placement.students.organization_id;
+
+  const existing = await prisma.placement_conflict_declarations.findFirst({
+    where: {
+      tenant_id: tenantId,
+      placement_id: placementId,
+      declared_actor_id: input.actor_id,
+    },
+  });
+  if (existing) return existing;
+
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const declaration = await tx.placement_conflict_declarations.create({
+        data: {
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          placement_id: placementId,
+          declared_actor_id: input.actor_id,
+          declared_by: declaredBy,
+          intent_id: input.intent_id,
+          reason: input.reason,
+        },
+      });
+      await audit.logAwait(
+        {
+          tenantId,
+          userId: declaredBy,
+          action: 'CREATE',
+          resourceType: 'placement_conflict_declaration',
+          resourceId: declaration.id,
+          changes: {
+            placement_id: placementId,
+            intent_id: input.intent_id,
+          },
+        },
+        { tx },
+      );
+      return declaration;
+    });
+  } catch (err) {
+    // A concurrent retry of the same intent or actor may have committed first.
+    const prior = await prisma.placement_conflict_declarations.findFirst({
+      where: {
+        tenant_id: tenantId,
+        placement_id: placementId,
+        OR: [
+          { intent_id: input.intent_id },
+          { declared_actor_id: input.actor_id },
+        ],
+      },
+    });
+    if (prior) return prior;
+    throw err;
+  }
+}

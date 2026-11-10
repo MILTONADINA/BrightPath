@@ -14,6 +14,10 @@ import { BFF_COOKIE } from './auth/bff-http-policy.helper';
 import { BFF_SESSION_SECURITY } from './auth/bff-web-session.swagger';
 import { resolveTrustProxyHops } from './server-runtime.helper';
 import { isExplicitDevelopmentOrTest } from './common/runtime-environment';
+import {
+  ApiAuthorityCorsPolicy,
+  apiAuthorityBffCorsBinding,
+} from './common/api-authority-cors-policy.helper';
 
 // Single source of truth for runtime app configuration, shared by the
 // long-running server entry (`main.ts` → app.listen, used locally and by any
@@ -87,7 +91,7 @@ export function configureApp(
   if (!opts.skipCors) {
     const isProduction = !isExplicitDevelopmentOrTest();
     const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, '');
-    const allowedOrigins = (
+    const staticOrigins = (
       isProduction
         ? [frontendUrl, process.env.MARKETING_URL]
         : [
@@ -102,6 +106,13 @@ export function configureApp(
             frontendUrl,
           ]
     ).filter((o): o is string => Boolean(o));
+    // FR-009: this entry always answers credentialed CORS, so while the BFF is
+    // enabled only the exact BFF_PORTAL_ORIGIN is admitted here.
+    const corsPolicy = new ApiAuthorityCorsPolicy({
+      staticOrigins,
+      allowLoopback: false,
+      bff: apiAuthorityBffCorsBinding(process.env),
+    });
     app.enableCors({
       // F-073: use the function-origin callback so a DISALLOWED origin gets
       // NEITHER Access-Control-Allow-Origin NOR Access-Control-Allow-Credentials.
@@ -113,7 +124,7 @@ export function configureApp(
         origin: string | undefined,
         cb: (err: Error | null, allow?: boolean) => void,
       ) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (!origin || corsPolicy.decideCredentialed(origin)) {
           cb(null, true);
         } else {
           cb(null, false);

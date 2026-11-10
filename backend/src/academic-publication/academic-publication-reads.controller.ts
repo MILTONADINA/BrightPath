@@ -1,0 +1,84 @@
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { ACADEMIC_PUBLICATION_OPERATIONS as OPS } from '../common/capabilities/academic-publication.capabilities';
+import { PrismaService } from '../prisma/prisma.service';
+import { ACADEMIC_PUBLICATION_STAFF_ROLES } from './academic-publication-access';
+import {
+  admitAcademicOperation,
+  type AcademicPublicationRequest,
+} from './academic-publication-actor.helper';
+import { GradePublishedReadService } from './grade-published-read.service';
+import {
+  AcademicPublicationHistoryQueryDto,
+  AcademicPublicationPublishedQueryDto,
+} from './dto/academic-publication-grade-read.dto';
+
+/** Staff reads of the published projection and authorized history (feature 01). */
+@ApiTags('Academic Publication')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'ACADEMIC.CAPABILITY.NOT_GRANTED' })
+@Controller('academic-publication/grades')
+@UseGuards(SupabaseGuard, RolesGuard)
+@Roles(...ACADEMIC_PUBLICATION_STAFF_ROLES)
+export class AcademicPublicationReadsController {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly reads: GradePublishedReadService,
+  ) {}
+
+  @Get('published')
+  @ApiOperation({
+    summary:
+      'Current published projection for one assessment (staff only; no rank fields)',
+  })
+  @ApiResponse({ status: 200, description: 'Keyset page, at most 100 rows' })
+  async listPublished(
+    @Req() req: AcademicPublicationRequest,
+    @Query() query: AcademicPublicationPublishedQueryDto,
+  ) {
+    const actor = await admitAcademicOperation(
+      this.prisma,
+      req,
+      OPS.GRADE_PUBLISHED_READ,
+    );
+    return this.reads.listPublished(actor, query);
+  }
+
+  @Get('history/:learnerId')
+  @ApiOperation({ summary: 'Authorized version history of one learner grade' })
+  @ApiResponse({
+    status: 200,
+    description: 'Keyset page, newest first, at most 100 rows',
+  })
+  async history(
+    @Req() req: AcademicPublicationRequest,
+    @Param('learnerId', ParseUUIDPipe) learnerId: string,
+    @Query() query: AcademicPublicationHistoryQueryDto,
+  ) {
+    const actor = await admitAcademicOperation(
+      this.prisma,
+      req,
+      OPS.GRADE_HISTORY_READ,
+    );
+    return this.reads.history(actor, learnerId, query);
+  }
+}

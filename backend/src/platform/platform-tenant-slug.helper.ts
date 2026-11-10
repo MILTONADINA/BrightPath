@@ -8,7 +8,11 @@ import { DomainException, ErrorCode } from '../common/errors';
 const MAX_DERIVED_ATTEMPTS = 50;
 
 function slugifyTenantValue(value: string): string {
+  // Fold diacritics first, so "Côte d'Ivoire" derives "cote-d-ivoire", the same
+  // slug the reserved catalogue (O-36-3 country names) is seeded with.
   return value
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, '-')

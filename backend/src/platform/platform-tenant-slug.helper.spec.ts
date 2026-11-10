@@ -111,4 +111,34 @@ describe('FR-024 claimTenantSlug', () => {
       claimTenantSlug({ slug: 'acme', name: 'Acme' }, NO_RESERVED, create),
     ).rejects.toThrow('connection lost');
   });
+
+  it('BP-TENANT-SLUG-CLAIM-001 FR-024: a country code and a route segment are refused as slugs', async () => {
+    const create = jest.fn(async (slug: string) => ({ slug }));
+    // Words as the catalogue seeds them (ISO alpha-2 and route segments).
+    const catalogue: ReadonlySet<string> = new Set(['ke', 'ng', 'students']);
+
+    await expect(
+      claimTenantSlug({ slug: 'KE', name: 'x' }, catalogue, create),
+    ).rejects.toMatchObject({ code: ErrorCode.TENANT_SLUG_CONFLICT });
+    await expect(
+      claimTenantSlug({ name: 'Students' }, catalogue, create),
+    ).rejects.toMatchObject({ code: ErrorCode.TENANT_SLUG_CONFLICT });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('BP-TENANT-SLUG-CLAIM-001 FR-024: an accented country name derives its folded catalogue slug', async () => {
+    const create = jest.fn(async (slug: string) => ({ slug }));
+    const catalogue: ReadonlySet<string> = new Set([
+      'cote-d-ivoire',
+      'sao-tome-and-principe',
+    ]);
+
+    await expect(
+      claimTenantSlug({ name: "Côte d'Ivoire" }, catalogue, create),
+    ).rejects.toMatchObject({ code: ErrorCode.TENANT_SLUG_CONFLICT });
+    await expect(
+      claimTenantSlug({ name: 'São Tomé and Príncipe' }, catalogue, create),
+    ).rejects.toMatchObject({ code: ErrorCode.TENANT_SLUG_CONFLICT });
+    expect(create).not.toHaveBeenCalled();
+  });
 });

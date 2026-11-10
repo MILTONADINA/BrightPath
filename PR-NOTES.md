@@ -117,8 +117,9 @@ Rounds after the above (this round):
 - US-90.11 (fc55cebfb): award decisions and the recognition-fields read carry the
   school predicate; publish allowed REGISTRAR in the route but refused it in the
   service, now fixed. Proof: us-90-11-recognition-publication.spec.ts, 4 tests.
-  Not done: GET students/:id/award-projections (list) still uses
-  assertStudentGradeAccess, which refuses a registrar although the route admits one.
+  The learner award-projection list read now checks deciding staff at the learner's
+  school the same way (5th test in that spec), teachers/parents/students keep the
+  relationship check.
 - US-90.12 (acb901cba): standing decisions require a current role row at the
   learner's school that is a deciding staff role; support grant, revoke, plan write
   and plan read carry the school predicate. Proof: us-90-12-standing-not-from-gpa.spec.ts,
@@ -141,8 +142,8 @@ Rounds after the above (this round):
 Still open:
 
 - US-90.7 and the earlier rows are as listed above; no row from the brief is without a
-  spec test named after its id, except the caveats stated for US-90.11 (award list read)
-  and US-90.14 (database-backed race evidence).
+  spec test named after its id, except the caveat stated for US-90.14 (database-backed
+  race evidence).
 - FR-028 learner and guardian filing: no learner-to-user link in the schema; P3 (LB-08).
 
 Open questions for the CTO:
@@ -158,9 +159,7 @@ Open questions for the CTO:
    until P3?
 5. US-90.14: the two race families are not_evidenced at runtime. Is a pglite or
    database-backed concurrent run required before the report may say passed?
-6. Award projection list read (US-90.11): registrar is on the route but refused by
-   assertStudentGradeAccess. Add registrar to the grade-read leadership set, or give
-   the route its own staff check as standing decisions now have?
+
 
 Rows marked done above were not all re-run in this round. The CI gates and the
 canonical verification are the authority for them, not this file.

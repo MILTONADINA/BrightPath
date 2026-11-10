@@ -11,7 +11,11 @@ import {
   assertStudentGradeAccess,
   type GradeReadCaller,
 } from './grades-read-authorization.helper';
-import { assertStudentInActorSchool } from './transcript-student-scope.helper';
+import {
+  assertCurrentStaffAtStudentSchool,
+  assertStudentInActorSchool,
+  hasStandingStaffRole,
+} from './transcript-student-scope.helper';
 import {
   ActivateAwardRuleDto,
   PublishAwardProjectionDto,
@@ -204,7 +208,18 @@ export class AwardProjectionService {
 
   /** The learner's award projections, newest first, at most 100. Never a GPA read. */
   async list(tenantId: string, caller: GradeReadCaller, studentId: string) {
-    await assertStudentGradeAccess(this.prisma, tenantId, studentId, caller);
+    // Deciding staff are checked at the learner's school; a teacher, parent or student
+    // keeps the relationship check.
+    if (hasStandingStaffRole(caller)) {
+      await assertCurrentStaffAtStudentSchool(
+        this.prisma,
+        tenantId,
+        caller,
+        studentId,
+      );
+    } else {
+      await assertStudentGradeAccess(this.prisma, tenantId, studentId, caller);
+    }
     const rows = await this.prisma.transcript_award_projections.findMany({
       where: { tenant_id: tenantId, student_id: studentId },
       orderBy: { created_at: 'desc' },

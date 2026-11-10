@@ -300,4 +300,16 @@ describe('US-90.11 (BP-BLUEPRINT-0589-AC-001) recognition needs a versioned awar
       ),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  it('US-90.11 the registrar who publishes can list the learner projections; a sibling-school registrar cannot', async () => {
+    const env = setup();
+    await env.awards.activateRule(ruleDto(), env.req);
+    await env.recognition.recordAwardDecision(decisionDto(), env.req);
+    await env.awards.publish(publishDto(), env.req);
+    const listed = await env.awards.list(LEARNER, env.req);
+    expect(listed).toHaveLength(1);
+    expect(listed[0]).toMatchObject({ outcome: 'recognised', published: true });
+    env.db.user_roles.rows[0].organization_id = SIBLING;
+    await expect(env.awards.list(LEARNER, env.req)).rejects.toBeDefined();
+  });
 });

@@ -18,7 +18,9 @@ jest.mock('./grades-read-authorization.helper', () => ({
   assertStudentGradeAccess: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock('./transcript-student-scope.helper', () => ({
+  ...jest.requireActual('./transcript-student-scope.helper'),
   assertStudentInActorSchool: jest.fn().mockResolvedValue(undefined),
+  assertCurrentStaffAtStudentSchool: jest.fn().mockResolvedValue(undefined),
 }));
 
 /**

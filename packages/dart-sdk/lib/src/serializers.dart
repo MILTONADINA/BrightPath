@@ -197,6 +197,11 @@ import 'package:brightpath_api/src/model/comm_outbox_enqueue_dto.dart';
 import 'package:brightpath_api/src/model/comm_outbox_enqueue_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_outbox_item_dto.dart';
 import 'package:brightpath_api/src/model/comm_outbox_list_response_dto.dart';
+import 'package:brightpath_api/src/model/comm_preference_controller_current200_response.dart';
+import 'package:brightpath_api/src/model/comm_preference_controller_set200_response.dart';
+import 'package:brightpath_api/src/model/comm_preference_list_response_dto.dart';
+import 'package:brightpath_api/src/model/comm_preference_response_dto.dart';
+import 'package:brightpath_api/src/model/comm_preference_set_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_announcement_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_message_dto.dart';
 import 'package:brightpath_api/src/model/communication_config_controller_allowed_recipients200_response.dart';
@@ -1480,6 +1485,11 @@ part 'serializers.g.dart';
   CommOutboxEnqueueResponseDto,
   CommOutboxItemDto,
   CommOutboxListResponseDto,
+  CommPreferenceControllerCurrent200Response,
+  CommPreferenceControllerSet200Response,
+  CommPreferenceListResponseDto,
+  CommPreferenceResponseDto,
+  CommPreferenceSetDto,
   CommUpdateAnnouncementDto,
   CommUpdateMessageDto,
   CommunicationConfigControllerAllowedRecipients200Response,

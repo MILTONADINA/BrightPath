@@ -55,6 +55,13 @@ function makeFile(name = 'doc.pdf', type = 'application/pdf', size = 2048): File
   return new File([content], name, { type });
 }
 
+// FR-007: mechanics of the backend-issued capability flow are pinned with the
+// profile gate open. The V1 denial is proven in src/tests/ux-file-upload-denial.test.ts.
+vi.mock('@/lib/file-upload-gate', () => ({
+  FILE_UPLOADS_ENABLED: true,
+  assertFileUploadsEnabled: () => undefined,
+}));
+
 describe('requestUploadUrl', () => {
   beforeEach(() => vi.clearAllMocks());
 

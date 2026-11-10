@@ -17,6 +17,11 @@ vi.mock('@/lib/api/backend-api-client', () => ({
     delete: (...args: unknown[]) => mockDelete(...args),
   },
 }));
+// Assignment file mechanics only: the FR-007 V1 denial is proven in src/tests/ux-file-upload-denial.test.ts.
+vi.mock('@/lib/file-upload-gate', () => ({
+  FILE_UPLOADS_ENABLED: true,
+  assertFileUploadsEnabled: () => undefined,
+}));
 
 import {
   fetchTeacherAssignments,

@@ -13,6 +13,7 @@
  * Uploads are online-only: nothing here is replayed from an offline queue.
  */
 import { backendApi } from './backendApi';
+import { assertFileUploadsEnabled } from '@/lib/file-upload-gate';
 
 export type ReservationFileCategory = 'avatar' | 'document' | 'assignment' | 'chat_attachment';
 
@@ -103,6 +104,8 @@ export async function uploadThroughReservation(
   target: FileReservationTarget,
   signal?: AbortSignal,
 ): Promise<ReservedFile> {
+  // FR-007 (BP-UX-DRAFT-FILE-001): no bytes leave the portal while the profile gate is closed.
+  assertFileUploadsEnabled();
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new Error('offline');
   }

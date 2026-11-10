@@ -28,6 +28,7 @@ import {
   CreateRecruitmentRequisitionDto,
   EditRecruitmentRequisitionDto,
   PublishRecruitmentRequisitionDto,
+  SupersedeRecruitmentRequisitionDto,
 } from './recruitment-requisition.dto';
 
 /**
@@ -86,5 +87,21 @@ export class RecruitmentRequisitionsController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.service.publish(recruitmentActorOf(req), id, body);
+  }
+
+  @Post(':id/supersede')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary:
+      'Publish a successor version and retire the published one; the prior version is retained (FR-010)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  supersede(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SupersedeRecruitmentRequisitionDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.supersede(recruitmentActorOf(req), id, body);
   }
 }

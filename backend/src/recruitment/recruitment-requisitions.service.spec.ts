@@ -4,6 +4,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
+import { SUPERSESSION_SIDE_EFFECTS } from './recruitment-policy.helper';
 import { RecruitmentRequisitionsService } from './recruitment-requisitions.service';
 
 // Spec: features/feature-32-recruitment.md (FR-007..FR-009; BP-RECRUITMENT-CRITERIA-AC-001/002).
@@ -22,6 +23,7 @@ const CREATE_INTENT = '5a1e0000-0000-4000-8000-000000000001';
 const EDIT_INTENT = '5a1e0000-0000-4000-8000-000000000002';
 const PUBLISH_INTENT = '5a1e0000-0000-4000-8000-000000000003';
 const OTHER_INTENT = '5a1e0000-0000-4000-8000-000000000004';
+const SUPERSEDE_INTENT = '5a1e0000-0000-4000-8000-000000000005';
 
 type Row = Record<string, unknown>;
 
@@ -404,6 +406,132 @@ describe('BPA-RECRUITMENT requisitions (features/feature-32-recruitment.md)', ()
         }),
       );
       expect(code).toBe(ErrorCode.RECRUITMENT_INTENT_CONFLICT);
+    });
+  });
+
+  describe('FR-010: supersession retains the prior version and sends nothing', () => {
+    const published = () =>
+      completeRequisition({
+        status: 'published',
+        published_by_user_id: ACTOR,
+        published_at: new Date('2026-10-01T00:00:00.000Z'),
+      });
+
+    it('FR-010: supersession retains the prior version and publishes exactly one successor', async () => {
+      const { service, store, actor } = setup({ requisitions: [published()] });
+
+      const successor = await service.supersede(actor, REQUISITION, {
+        intent_id: SUPERSEDE_INTENT,
+        location: 'Annex campus',
+      });
+
+      expect(successor.status).toBe('published');
+      expect(successor.version_no).toBe(2);
+      expect(successor.requisition_key).toBe(
+        store.requisitions()[0].requisition_key,
+      );
+      const [prior, next] = store.requisitions();
+      expect(prior.status).toBe('superseded');
+      expect(prior.location).toBe('Main campus');
+      expect(next.location).toBe('Annex campus');
+      expect(
+        store.requisitions().filter((row) => row.status === 'published'),
+      ).toHaveLength(1);
+    });
+
+    it('FR-010: supersession submits no applications, decides no applicants and dispatches no outreach', async () => {
+      const { service, audit, actor } = setup({ requisitions: [published()] });
+
+      await service.supersede(actor, REQUISITION, {
+        intent_id: SUPERSEDE_INTENT,
+      });
+
+      expect(SUPERSESSION_SIDE_EFFECTS).toEqual({
+        submitsApplications: false,
+        decidesApplicants: false,
+        dispatchesOutreach: false,
+      });
+      // Only the requisition's own audit rows: no application, decision or outreach resource.
+      const resourceTypes = audit.logAwait.mock.calls.map(
+        (call) => (call[0] as { resourceType: string }).resourceType,
+      );
+      expect(resourceTypes).toEqual([
+        'recruitment_requisition',
+        'recruitment_requisition',
+      ]);
+    });
+
+    it('FR-010: only a published version can be superseded; a draft is refused and nothing is written', async () => {
+      const { service, store, actor } = setup();
+
+      const code = await codeOf(
+        service.supersede(actor, REQUISITION, { intent_id: SUPERSEDE_INTENT }),
+      );
+
+      expect(code).toBe(ErrorCode.RECRUITMENT_REQUISITION_NOT_PUBLISHED);
+      expect(store.requisitions()).toHaveLength(1);
+      expect(store.requisitions()[0].status).toBe('draft');
+    });
+
+    it('FR-010: an incomplete successor is refused and the published version stays published', async () => {
+      const { service, store, actor } = setup({ requisitions: [published()] });
+
+      const code = await codeOf(
+        service.supersede(actor, REQUISITION, {
+          intent_id: SUPERSEDE_INTENT,
+          essential_criteria: [],
+        }),
+      );
+
+      expect(code).toBe(ErrorCode.RECRUITMENT_REQUISITION_INCOMPLETE);
+      expect(store.requisitions()).toHaveLength(1);
+      expect(store.requisitions()[0].status).toBe('published');
+    });
+
+    it('FR-010: a superseded version cannot be superseded again', async () => {
+      const { service, store, actor } = setup({ requisitions: [published()] });
+      await service.supersede(actor, REQUISITION, {
+        intent_id: SUPERSEDE_INTENT,
+      });
+
+      const code = await codeOf(
+        service.supersede(actor, REQUISITION, { intent_id: OTHER_INTENT }),
+      );
+
+      expect(code).toBe(ErrorCode.RECRUITMENT_REQUISITION_NOT_PUBLISHED);
+      expect(store.requisitions()).toHaveLength(2);
+    });
+
+    it('FR-010: a lost-response replay of the supersession returns the same successor', async () => {
+      const { service, store, actor } = setup({ requisitions: [published()] });
+      const first = await service.supersede(actor, REQUISITION, {
+        intent_id: SUPERSEDE_INTENT,
+      });
+
+      const replay = await service.supersede(actor, REQUISITION, {
+        intent_id: SUPERSEDE_INTENT,
+      });
+
+      expect(replay.id).toBe(first.id);
+      expect(store.requisitions()).toHaveLength(2);
+    });
+
+    it('FR-010: a requisition of another school cannot be superseded and is not disclosed', async () => {
+      const { service, store } = setup({ requisitions: [published()] });
+      const otherSchool = {
+        tenantId: TENANT,
+        userId: ACTOR,
+        scope: { tenantWide: false, organizationIds: [SCHOOL_B] },
+      };
+
+      const code = await codeOf(
+        service.supersede(otherSchool, REQUISITION, {
+          intent_id: SUPERSEDE_INTENT,
+        }),
+      );
+
+      expect(code).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+      expect(store.requisitions()).toHaveLength(1);
     });
   });
 });

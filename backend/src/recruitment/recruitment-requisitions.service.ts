@@ -1,40 +1,37 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { RECRUITMENT_REFUSAL } from './recruitment-policy.helper';
-import { ErrorCode } from '../common/errors/error-codes';
 import {
   assertCompensationOrder,
   contentOf,
-  intentDigest,
   mergeContent,
   projectRequisition,
   type RequisitionActor,
-  type RequisitionRow,
 } from './recruitment-requisition-model.helper';
 import {
   approvedPolicyVersion,
   createDraftRow,
   editDraftRow,
-  findIntentReplay,
   markPublished,
-  publicationVerdict,
-  recordIntent,
-  refusalException,
   reloadScoped,
+  requirePublishable,
 } from './recruitment-requisition-write.helper';
+import {
+  auditRecruitmentRow,
+  runRecruitmentIntent,
+} from './recruitment-intent.helper';
+import { supersedePublishedRow } from './recruitment-supersession.helper';
 import type {
   CreateRecruitmentRequisitionDto,
   EditRecruitmentRequisitionDto,
   PublishRecruitmentRequisitionDto,
+  SupersedeRecruitmentRequisitionDto,
 } from './recruitment-requisition.dto';
 
 /**
  * BPA-RECRUITMENT requisition versions (features/feature-32-recruitment.md
- * FR-007..FR-009). Every mutation runs in one transaction with its durable
- * intent and its audit row; a refused verdict writes nothing.
+ * FR-007..FR-010). Every mutation runs in one transaction with its durable
+ * intent and audit row; a refused verdict writes nothing.
  */
 @Injectable()
 export class RecruitmentRequisitionsService {
@@ -47,10 +44,14 @@ export class RecruitmentRequisitionsService {
     const { intent_id, organization_id, ...body } = dto;
     const content = mergeContent({}, body);
     assertCompensationOrder(content);
-    const payload = { organization_id, ...content };
-    const row = await this.runIntent(
+    const row = await runRecruitmentIntent(
+      this.prisma,
       actor,
-      { intentId: intent_id, operation: 'requisition.create', payload },
+      {
+        intentId: intent_id,
+        operation: 'requisition.create',
+        payload: { organization_id, ...content },
+      },
       async (tx) => {
         const policy = await approvedPolicyVersion(
           tx,
@@ -64,7 +65,7 @@ export class RecruitmentRequisitionsService {
           content,
           policy,
         );
-        await this.auditRow(tx, actor, 'CREATE', created);
+        await auditRecruitmentRow(this.audit, tx, actor, 'CREATE', created);
         return created;
       },
     );
@@ -77,13 +78,13 @@ export class RecruitmentRequisitionsService {
     dto: EditRecruitmentRequisitionDto,
   ) {
     const { intent_id, expected_revision, ...body } = dto;
-    const payload = { expected_revision, ...body };
-    const row = await this.runIntent(
+    const row = await runRecruitmentIntent(
+      this.prisma,
       actor,
       {
         intentId: intent_id,
         operation: 'requisition.edit',
-        payload,
+        payload: { expected_revision, ...body },
         requisitionId: id,
       },
       async (tx) => {
@@ -103,7 +104,7 @@ export class RecruitmentRequisitionsService {
           content,
           policy,
         );
-        await this.auditRow(tx, actor, 'UPDATE', edited);
+        await auditRecruitmentRow(this.audit, tx, actor, 'UPDATE', edited);
         return edited;
       },
     );
@@ -116,7 +117,8 @@ export class RecruitmentRequisitionsService {
     dto: PublishRecruitmentRequisitionDto,
   ) {
     const { intent_id, reviewed_revision } = dto;
-    const row = await this.runIntent(
+    const row = await runRecruitmentIntent(
+      this.prisma,
       actor,
       {
         intentId: intent_id,
@@ -126,42 +128,25 @@ export class RecruitmentRequisitionsService {
       },
       async (tx) => {
         const current = await reloadScoped(tx, actor, id);
-        if (current.status !== 'draft') {
-          throw refusalException({
-            ok: false,
-            reason: RECRUITMENT_REFUSAL.REQUISITION_NOT_DRAFT,
-          });
-        }
         const policy = await approvedPolicyVersion(
           tx,
           actor.tenantId,
           current.organization_id,
         );
-        const verdict = publicationVerdict(
+        const approved = requirePublishable(
           actor,
           current,
-          contentOf(current),
           reviewed_revision,
           policy,
         );
-        if (!verdict.ok || policy === null) {
-          throw refusalException(
-            verdict.ok
-              ? {
-                  ok: false,
-                  reason: RECRUITMENT_REFUSAL.REQUISITION_POLICY_NOT_CONFIGURED,
-                }
-              : verdict,
-          );
-        }
         const published = await markPublished(
           tx,
           actor,
           current,
           reviewed_revision,
-          policy,
+          approved,
         );
-        await this.auditRow(tx, actor, 'UPDATE', published);
+        await auditRecruitmentRow(this.audit, tx, actor, 'UPDATE', published);
         return published;
       },
     );
@@ -169,72 +154,46 @@ export class RecruitmentRequisitionsService {
   }
 
   /**
-   * Durable intent wrapper: a replay returns the requisition the intent wrote
-   * (same operation and digest); a race loser re-reads the winner's result.
+   * FR-010: retire the published version (retained) and publish its successor
+   * in one transaction. Never submits applications, decides applicants or
+   * dispatches outreach; the body is the reviewed successor content.
    */
-  private async runIntent(
+  async supersede(
     actor: RequisitionActor,
-    intent: {
-      intentId: string;
-      operation: string;
-      payload: unknown;
-      requisitionId?: string;
-    },
-    write: (tx: Prisma.TransactionClient) => Promise<RequisitionRow>,
-  ): Promise<RequisitionRow> {
-    const digest = intentDigest(
-      intent.operation,
-      intent.requisitionId ?? null,
-      intent.payload,
-    );
-    try {
-      return await this.prisma.$transaction(async (tx) => {
-        const replayId = await findIntentReplay(
+    id: string,
+    dto: SupersedeRecruitmentRequisitionDto,
+  ) {
+    const { intent_id, ...body } = dto;
+    const row = await runRecruitmentIntent(
+      this.prisma,
+      actor,
+      {
+        intentId: intent_id,
+        operation: 'requisition.supersede',
+        payload: body,
+        requisitionId: id,
+      },
+      async (tx) => {
+        const prior = await reloadScoped(tx, actor, id);
+        const content = mergeContent(contentOf(prior), body);
+        assertCompensationOrder(content);
+        const policy = await approvedPolicyVersion(
           tx,
           actor.tenantId,
-          intent.intentId,
-          intent.operation,
-          digest,
+          prior.organization_id,
         );
-        if (replayId) return reloadScoped(tx, actor, replayId);
-        const row = await write(tx);
-        await recordIntent(tx, actor, intent, row);
-        return row;
-      });
-    } catch (error) {
-      if ((error as { code?: string }).code !== 'P2002') throw error;
-      const winnerId = await findIntentReplay(
-        this.prisma,
-        actor.tenantId,
-        intent.intentId,
-        intent.operation,
-        digest,
-      );
-      if (!winnerId) {
-        throw new DomainException(
-          ErrorCode.RECRUITMENT_REQUISITION_STALE_DRAFT,
-          'The requisition changed while it was being written',
+        const successor = await supersedePublishedRow(
+          tx,
+          actor,
+          prior,
+          content,
+          policy,
         );
-      }
-      return reloadScoped(this.prisma, actor, winnerId);
-    }
-  }
-
-  private auditRow(
-    tx: Prisma.TransactionClient,
-    actor: RequisitionActor,
-    action: 'CREATE' | 'UPDATE',
-    row: RequisitionRow,
-  ) {
-    return this.audit.logAwait(
-      {
-        tenantId: actor.tenantId,
-        userId: actor.userId,
-        action,
-        resourceType: 'recruitment_requisition',
-        resourceId: row.id,
+        await auditRecruitmentRow(this.audit, tx, actor, 'UPDATE', prior);
+        await auditRecruitmentRow(this.audit, tx, actor, 'CREATE', successor);
+        return successor;
       },
-      { tx },
     );
+    return projectRequisition(row);
   }
 }

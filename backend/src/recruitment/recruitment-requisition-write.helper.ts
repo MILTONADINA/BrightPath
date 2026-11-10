@@ -11,7 +11,7 @@ import {
 } from './recruitment-policy.helper';
 import {
   assertSchoolInScope,
-  intentDigest,
+  contentOf,
   scopedRequisitionWhere,
   toDraft,
   type RequisitionActor,
@@ -208,6 +208,43 @@ export function publicationVerdict(
   });
 }
 
+/**
+ * FR-008/FR-009 gate: a publish is allowed only for a draft whose verdict is
+ * complete, current, authorized and under a configured policy. Returns the
+ * approved policy version the publication records.
+ */
+export function requirePublishable(
+  actor: RequisitionActor,
+  current: RequisitionRow,
+  reviewedRevision: number,
+  approvedPolicy: number | null,
+): number {
+  if (current.status !== 'draft') {
+    throw refusalException({
+      ok: false,
+      reason: RECRUITMENT_REFUSAL.REQUISITION_NOT_DRAFT,
+    });
+  }
+  const verdict = publicationVerdict(
+    actor,
+    current,
+    contentOf(current),
+    reviewedRevision,
+    approvedPolicy,
+  );
+  if (!verdict.ok || approvedPolicy === null) {
+    throw refusalException(
+      verdict.ok
+        ? {
+            ok: false,
+            reason: RECRUITMENT_REFUSAL.REQUISITION_POLICY_NOT_CONFIGURED,
+          }
+        : verdict,
+    );
+  }
+  return approvedPolicy;
+}
+
 /** Compare-and-set draft -> published; only the exact reviewed revision can publish. */
 export async function markPublished(
   db: RecruitmentDb,
@@ -263,10 +300,11 @@ export async function findIntentReplay(
   return row.requisition_id;
 }
 
+/** Records the intent with the digest the replay lookup computed from the request (not from the written row). */
 export async function recordIntent(
   db: RecruitmentDb,
   actor: RequisitionActor,
-  intent: { intentId: string; operation: string; payload: unknown },
+  intent: { intentId: string; operation: string; digest: string },
   row: RequisitionRow,
 ): Promise<void> {
   await db.recruitment_operation_intents.create({
@@ -275,7 +313,7 @@ export async function recordIntent(
       organization_id: row.organization_id,
       intent_id: intent.intentId,
       operation: intent.operation,
-      digest: intentDigest(intent.operation, row.id, intent.payload),
+      digest: intent.digest,
       requisition_id: row.id,
       actor_user_id: actor.userId,
     },

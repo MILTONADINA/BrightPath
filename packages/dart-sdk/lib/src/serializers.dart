@@ -1005,6 +1005,7 @@ import 'package:brightpath_api/src/model/subscription_payment_cursor_page_dto.da
 import 'package:brightpath_api/src/model/subscription_stripe_intent_response_dto.dart';
 import 'package:brightpath_api/src/model/suggest_message_dto.dart';
 import 'package:brightpath_api/src/model/supersede_assessment_policy_dto.dart';
+import 'package:brightpath_api/src/model/supersede_recruitment_requisition_dto.dart';
 import 'package:brightpath_api/src/model/suspend_school_dto.dart';
 import 'package:brightpath_api/src/model/sync_attendance_entry_dto.dart';
 import 'package:brightpath_api/src/model/sync_classroom_dto.dart';
@@ -2273,6 +2274,7 @@ part 'serializers.g.dart';
   SubscriptionStripeIntentResponseDto,
   SuggestMessageDto,
   SupersedeAssessmentPolicyDto,
+  SupersedeRecruitmentRequisitionDto,
   SuspendSchoolDto,
   SyncAttendanceEntryDto,
   SyncClassroomDto,

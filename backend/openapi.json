@@ -45614,6 +45614,55 @@
         ]
       }
     },
+    "/api/v1/recruitment/requisitions/{id}/supersede": {
+      "post": {
+        "operationId": "RecruitmentRequisitionsController_supersede",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupersedeRecruitmentRequisitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a successor version and retire the published one; the prior version is retained (FR-010)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
     "/api/v1/boarding/dormitories": {
       "post": {
         "operationId": "BoardingController_createDormitory",
@@ -109252,6 +109301,74 @@
         "required": [
           "intent_id",
           "reviewed_revision"
+        ]
+      },
+      "SupersedeRecruitmentRequisitionDto": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "essential_criteria": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "terms_ref": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "compensation_min": {
+            "type": "string",
+            "example": "1200.00"
+          },
+          "compensation_max": {
+            "type": "string",
+            "example": "1500.00"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES",
+            "description": "ISO 4217 code"
+          },
+          "reviewer_ids": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "conflict_declarations": {
+            "maxItems": 50,
+            "description": "Staff user ids declared conflicted with this requisition.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "outreach_channels": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
         ]
       },
       "CreateDormitoryDto": {

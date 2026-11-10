@@ -1102,6 +1102,7 @@ export 'package:brightpath_api/src/model/subscription_payment_cursor_page_dto.da
 export 'package:brightpath_api/src/model/subscription_stripe_intent_response_dto.dart';
 export 'package:brightpath_api/src/model/suggest_message_dto.dart';
 export 'package:brightpath_api/src/model/supersede_assessment_policy_dto.dart';
+export 'package:brightpath_api/src/model/supersede_recruitment_requisition_dto.dart';
 export 'package:brightpath_api/src/model/suspend_school_dto.dart';
 export 'package:brightpath_api/src/model/sync_attendance_entry_dto.dart';
 export 'package:brightpath_api/src/model/sync_classroom_dto.dart';

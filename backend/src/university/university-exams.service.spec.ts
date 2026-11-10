@@ -363,7 +363,7 @@ describe('UniversityExamsService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('defaults student_id to null and uses an explicit status', async () => {
+    it('FR-004: starts every registration pending, never from a caller-set status', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_periods.findFirst.mockResolvedValue(OPEN_PERIOD);
       prisma.students.findFirst.mockResolvedValue({ id: 'stu-9' });
@@ -376,7 +376,6 @@ describe('UniversityExamsService', () => {
         exam_period_id: 'p1',
         course_registration_id: 'cr1',
         student_id: 'stu-9',
-        status: 'pending',
       });
 
       expect(prisma.university_exam_registrations.create).toHaveBeenCalledWith({
@@ -426,7 +425,7 @@ describe('UniversityExamsService', () => {
           tenant_id: TENANT,
           exam_period_id: 'p1',
           course_registration_id: 'cr1',
-          status: 'registered',
+          status: 'pending',
         }),
       });
     });

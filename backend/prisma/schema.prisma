@@ -7764,7 +7764,7 @@ model university_exam_registrations {
   exam_period_id         String?   @db.Uuid
   student_id             String?   @db.Uuid
   course_registration_id String?   @db.Uuid
-  status                 String    @default("registered")
+  status                 String    @default("pending")
   registered_at          DateTime? @db.Timestamptz(6)
   period_version         Int?
   registered_instant     DateTime? @db.Timestamptz(6)
@@ -7776,6 +7776,21 @@ model university_exam_registrations {
   updated_at             DateTime  @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id])
+  @@schema("public")
+}
+
+model university_exam_registration_decisions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  registration_id String   @db.Uuid
+  from_status     String
+  to_status       String
+  reason          String
+  actor_user_id   String
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
   @@schema("public")
 }
 

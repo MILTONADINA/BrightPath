@@ -23,7 +23,7 @@ export async function createExamRegistration(
         exam_period_id: dto.exam_period_id,
         course_registration_id: dto.course_registration_id,
         student_id: dto.student_id ?? null,
-        status: dto.status ?? 'registered',
+        status: 'pending',
         registered_at: provenance.registered_instant,
         period_version: provenance.period_version,
         registered_instant: provenance.registered_instant,

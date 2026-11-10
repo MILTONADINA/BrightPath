@@ -84541,6 +84541,60 @@
         ]
       }
     },
+    "/api/v1/university/exams/registrations/{id}/decisions": {
+      "post": {
+        "operationId": "UniversityExamDecisionsController_recordDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordRegistrationDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Decision recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Registration not found"
+          },
+          "409": {
+            "description": "Transition not allowed or changed"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an approval, denial, cancellation, expiry or correction",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/exams/timetable/slots": {
       "get": {
         "operationId": "ExamTimetableSlotsController_listSlots",
@@ -122896,11 +122950,6 @@
             "description": "Student",
             "format": "uuid"
           },
-          "status": {
-            "type": "string",
-            "description": "Status",
-            "example": "registered"
-          },
           "expected_period_version": {
             "type": "number",
             "description": "Exam period version the caller read; a different current version is refused with 409",
@@ -123038,6 +123087,37 @@
         "required": [
           "window_opens_at",
           "window_closes_at"
+        ]
+      },
+      "RecordRegistrationDecisionDto": {
+        "type": "object",
+        "properties": {
+          "to_status": {
+            "type": "string",
+            "description": "Target decision state",
+            "enum": [
+              "approved",
+              "denied",
+              "cancelled",
+              "expired",
+              "corrected"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason recorded with the decision",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key; a replay returns the original decision",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "to_status",
+          "reason",
+          "intent_id"
         ]
       },
       "CreateExamSlotDto": {

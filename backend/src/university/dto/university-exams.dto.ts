@@ -106,12 +106,6 @@ export class CreateExamRegistrationDto {
   @IsUUID()
   student_id?: string;
 
-  @ApiPropertyOptional({ description: 'Status', example: 'registered' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  status?: string;
-
   @ApiPropertyOptional({
     description:
       'Exam period version the caller read; a different current version is refused with 409',

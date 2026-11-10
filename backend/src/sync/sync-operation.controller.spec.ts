@@ -3,6 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { SyncOperationController } from './sync-operation.controller';
 import { SyncOperationService } from './sync-operation.service';
+import { SyncOperationBatchService } from './sync-operation-batch.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -10,6 +11,7 @@ describe('SyncOperationController (FR-008)', () => {
   let controller: SyncOperationController;
 
   const mockOperations = { submit: jest.fn() };
+  const mockBatch = { submitBatch: jest.fn() };
 
   const mockReq = {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
@@ -22,7 +24,10 @@ describe('SyncOperationController (FR-008)', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SyncOperationController],
-      providers: [{ provide: SyncOperationService, useValue: mockOperations }],
+      providers: [
+        { provide: SyncOperationService, useValue: mockOperations },
+        { provide: SyncOperationBatchService, useValue: mockBatch },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -79,6 +84,32 @@ describe('SyncOperationController (FR-008)', () => {
       controller.submit(mockReqNoTenant, {} as any),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(mockOperations.submit).not.toHaveBeenCalled();
+  });
+
+  it('FR-012 forwards a batch with server-derived user, tenant and roles', async () => {
+    const items = [{ intent_id: 'intent-batch-route-01' }] as any[];
+    mockBatch.submitBatch.mockResolvedValue([
+      { intent_id: 'intent-batch-route-01', status: 'COMMITTED' },
+    ]);
+
+    const result = await controller.submitBatch(mockReq, { items } as any);
+
+    expect(result).toEqual([
+      { intent_id: 'intent-batch-route-01', status: 'COMMITTED' },
+    ]);
+    expect(mockBatch.submitBatch).toHaveBeenCalledWith(
+      items,
+      'user-1',
+      'tenant-1',
+      ['teacher'],
+    );
+  });
+
+  it('FR-012 refuses a batch without tenant context before the batch service', async () => {
+    await expect(
+      controller.submitBatch(mockReqNoTenant, { items: [] } as any),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(mockBatch.submitBatch).not.toHaveBeenCalled();
   });
 
   it('propagates service errors (no swallowing into a success envelope)', async () => {

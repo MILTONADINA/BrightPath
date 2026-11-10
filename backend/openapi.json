@@ -78316,6 +78316,67 @@
         ]
       }
     },
+    "/api/v1/sync/operations/batch": {
+      "post": {
+        "operationId": "SyncOperationController_submitBatch",
+        "parameters": [
+          {
+            "name": "X-Sync-User-ID",
+            "in": "header",
+            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncOperationBatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Per-item SyncBatchItemResult (FR-012)"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Submit up to 100 generated operations; typed result per item",
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
     "/api/v1/sync/{table}": {
       "post": {
         "deprecated": true,
@@ -120152,6 +120213,23 @@
         "required": [
           "id",
           "checkpoint"
+        ]
+      },
+      "SyncOperationBatchDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "Generated operation records, processed independently",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncOperationRecordDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "LmsMaterialCourseRefDto": {

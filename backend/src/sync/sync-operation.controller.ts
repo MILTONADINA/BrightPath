@@ -20,11 +20,16 @@ import { SYNC_WRITE_ROLES } from '../auth/app-roles';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
+import { SyncOperationBatchDto } from './dto/sync-operation-batch.dto';
 import { ApiSyncPushBody } from './sync-push-body.decorator';
 import {
   SyncOperationResult,
   SyncOperationService,
 } from './sync-operation.service';
+import {
+  SyncBatchItemResult,
+  SyncOperationBatchService,
+} from './sync-operation-batch.service';
 
 /**
  * POST /sync/operations: the only offline write path (FR-008). Accepts one
@@ -39,7 +44,10 @@ import {
 // Offline writes (attendance/grades/students/classes) are staff-only.
 @Roles(...SYNC_WRITE_ROLES)
 export class SyncOperationController {
-  constructor(private readonly operations: SyncOperationService) {}
+  constructor(
+    private readonly operations: SyncOperationService,
+    private readonly batch: SyncOperationBatchService,
+  ) {}
 
   @Post('operations')
   @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
@@ -55,5 +63,30 @@ export class SyncOperationController {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
     return this.operations.submit(dto, req.user.sub, tenantId, req.userRoles);
+  }
+
+  @Post('operations/batch')
+  @Throttle({ long: { limit: 30, ttl: 60000 } }) // 30 batches/min/client
+  @ApiOperation({
+    summary: 'Submit up to 100 generated operations; typed result per item',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Per-item SyncBatchItemResult (FR-012)',
+  })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async submitBatch(
+    @Request() req: AuthenticatedRequest,
+    @Body() dto: SyncOperationBatchDto,
+  ): Promise<SyncBatchItemResult[]> {
+    const tenantId = req.user.tenant_id;
+    if (!tenantId) throw new BadRequestException('Tenant context required');
+    return this.batch.submitBatch(
+      dto.items,
+      req.user.sub,
+      tenantId,
+      req.userRoles,
+    );
   }
 }

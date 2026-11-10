@@ -17,7 +17,7 @@ import {
   type AuditCheckpointMirror,
   type AuditCheckpointSigner,
 } from './audit-checkpoint.port';
-import { toCheckpointRef, writeAuditCheckpoint } from './audit-chain.helper';
+import { sealPendingAuditFacts, toCheckpointRef, writeAuditCheckpoint } from './audit-chain.helper';
 import { captureAuditCohort } from './security-audit.helper';
 import { writeAuditDisclosureReceipt } from './audit-disclosure.helper';
 import { auditExportNdjson, verifyAuditCohort } from './audit-export-stream.helper';
@@ -66,6 +66,8 @@ export class AuditExportService {
       }
       return snapshotView(prior);
     }
+    // Seal, then checkpoint, then capture: nothing sealed escapes the cohort.
+    await sealPendingAuditFacts(this.prisma, actor.tenantId);
     const checkpoint = await auditCheckpointOrUnavailable(() =>
       writeAuditCheckpoint(this.prisma, this.signer, this.mirror, actor.tenantId),
     );

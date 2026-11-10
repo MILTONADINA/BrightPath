@@ -1060,7 +1060,7 @@ model audit_logs {
   updated_at    DateTime?     @default(now()) @db.Timestamptz(6)
   /// Feature 78 (BP-AUDIT-EXPORT-001): per-scope hash chain and FR-007 binding.
   chain_scope            String?
-  sequence               BigInt?
+  sequence               Int?
   prev_hash              String?
   event_hash             String?
   chain_origin           String?

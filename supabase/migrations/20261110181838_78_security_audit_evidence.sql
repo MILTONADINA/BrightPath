@@ -19,7 +19,10 @@ BEGIN;
 -- ---------------------------------------------------------------- audit_logs
 ALTER TABLE public.audit_logs
   ADD COLUMN IF NOT EXISTS chain_scope text,
-  ADD COLUMN IF NOT EXISTS sequence bigint,
+  -- integer, not bigint: existing routes serialize raw audit_logs rows to JSON
+  -- and a BigInt would break them; 2^31 facts per chain scope is far above
+  -- the 5 million per tenant design point.
+  ADD COLUMN IF NOT EXISTS sequence integer,
   ADD COLUMN IF NOT EXISTS prev_hash text,
   ADD COLUMN IF NOT EXISTS event_hash text,
   ADD COLUMN IF NOT EXISTS chain_origin text,

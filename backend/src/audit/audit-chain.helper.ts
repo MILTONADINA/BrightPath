@@ -81,7 +81,7 @@ function chainFields(row: RawAuditFactRow, sequence: number, prevHash: string) {
   const input = auditFactHashInput(row, sequence);
   return {
     chain_scope: input.chain_scope,
-    sequence: BigInt(sequence),
+    sequence,
     prev_hash: prevHash,
     event_hash: computeAuditEventHash(prevHash, input),
     ip_pseudonym: input.ip_pseudonym,
@@ -175,7 +175,7 @@ export function readAuditChainPage(
     where: {
       tenant_id: tenantId,
       chain_scope: auditChainScope(tenantId),
-      sequence: { gte: BigInt(fromSequence), lte: BigInt(throughSequence) },
+      sequence: { gte: fromSequence, lte: throughSequence },
     },
     orderBy: { sequence: 'asc' },
     take,

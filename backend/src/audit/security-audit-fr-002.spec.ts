@@ -31,14 +31,14 @@ const request = {
 };
 
 function prismaWith(first: number, last: number, unsealed: number) {
-  const row = (s: number) => ({ sequence: BigInt(s), prev_hash: 'p'.repeat(64), event_hash: `${s}`.padStart(64, 'e') });
+  const row = (s: number) => ({ sequence: s, prev_hash: 'p'.repeat(64), event_hash: `${s}`.padStart(64, 'e') });
   return {
     audit_logs: {
       findFirst: jest
         .fn()
         .mockResolvedValueOnce(row(first))
         .mockResolvedValueOnce(row(last))
-        .mockImplementation(({ where }: { where: { sequence: bigint } }) =>
+        .mockImplementation(({ where }: { where: { sequence: number } }) =>
           Promise.resolve(row(Number(where.sequence)))),
       count: jest.fn().mockResolvedValue(unsealed),
     },
@@ -50,7 +50,8 @@ describe('FR-002 stable snapshot cohort', () => {
     (readChainHead as jest.Mock).mockResolvedValue({ lastSequence: 12, lastHash: 'h' });
     const prisma = prismaWith(3, 9, 0);
     const cohort = await captureAuditCohort(prisma as unknown as PrismaService, request, checkpoint, () => 'sig');
-    expect(sealPendingAuditFacts).toHaveBeenCalledWith(prisma, TENANT);
+    // Sealing happens before the checkpoint (in the service), never inside capture.
+    expect(sealPendingAuditFacts).not.toHaveBeenCalled();
     // Facts 11..12 were written after the checkpointed capture: excluded.
     expect(cohort.upperSequence).toBe(10);
     expect(cohort.manifest).toMatchObject({

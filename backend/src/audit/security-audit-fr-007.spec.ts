@@ -54,7 +54,7 @@ describe('FR-007 append-only, versioned, bound audit facts', () => {
     expect(created).not.toHaveProperty('ip_address');
     const chained = tx.audit_logs.updateMany.mock.calls[0][0];
     expect(chained.where).toEqual({ id: 'fact-5', tenant_id: TENANT, sequence: null });
-    expect(chained.data).toMatchObject({ sequence: BigInt(5), prev_hash: 'a'.repeat(64), chain_origin: 'APPEND' });
+    expect(chained.data).toMatchObject({ sequence: 5, prev_hash: 'a'.repeat(64), chain_origin: 'APPEND' });
     expect(tx.audit_chain_heads.updateMany.mock.calls[0][0].where).toEqual({ chain_scope: TENANT, tenant_id: TENANT });
     expect(tx.audit_logs).not.toHaveProperty('delete');
   });
@@ -85,7 +85,7 @@ describe('FR-007 append-only, versioned, bound audit facts', () => {
       fact_class: 'AUTHORITATIVE',
     });
     const [first, second] = tx.audit_logs.updateMany.mock.calls.map((c) => c[0].data);
-    expect(first.sequence).toBe(BigInt(1));
+    expect(first.sequence).toBe(1);
     expect(first.prev_hash).toBe('a'.repeat(64));
     expect(second.prev_hash).toBe(first.event_hash);
   });

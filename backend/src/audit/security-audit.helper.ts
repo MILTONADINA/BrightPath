@@ -9,7 +9,7 @@ import {
   type AuditCheckpointRef,
   type AuditExportManifest,
 } from '../common/graph-security-audit-policy-helper';
-import { readChainHead, sealPendingAuditFacts } from './audit-chain.helper';
+import { readChainHead } from './audit-chain.helper';
 
 /**
  * FR-002 stable snapshot cohort. A cohort is (tenant, scope, window, captured
@@ -19,6 +19,8 @@ import { readChainHead, sealPendingAuditFacts } from './audit-chain.helper';
  * written after capture are excluded by the upper sequence. A capped cohort or
  * one with unsealed facts in the window is labelled PARTIAL with the declared
  * total (INV-TRUTH-007, INV-TRUTH-016); it is never presented as complete.
+ * The caller seals pending facts and checkpoints the head BEFORE capture, so
+ * every fact sealed is at or below the captured upper sequence.
  */
 
 /** Upper bound of one redacted NDJSON entry (bounded columns), for the byte cap. */
@@ -75,20 +77,19 @@ export async function captureAuditCohort(
   sign: (digest: string) => string,
 ): Promise<AuditCohort> {
   const { tenantId } = request;
-  await sealPendingAuditFacts(prisma, tenantId);
   const head = await readChainHead(prisma, tenantId);
   const upper = Math.min(head.lastSequence, checkpoint.through_sequence);
   const window = { gte: request.windowStart, lte: request.windowEnd };
   const first = await boundaryFact(
     prisma,
     tenantId,
-    { created_at: { gte: request.windowStart }, sequence: { lte: BigInt(upper) } },
+    { created_at: { gte: request.windowStart }, sequence: { lte: upper } },
     'asc',
   );
   const last = await boundaryFact(
     prisma,
     tenantId,
-    { created_at: { lte: request.windowEnd }, sequence: { lte: BigInt(upper) } },
+    { created_at: { lte: request.windowEnd }, sequence: { lte: upper } },
     'desc',
   );
   const unsealed = await prisma.audit_logs.count({
@@ -110,7 +111,7 @@ export async function captureAuditCohort(
       ? null
       : exportLast === lastSeq
         ? last
-        : await boundaryFact(prisma, tenantId, { sequence: BigInt(exportLast) }, 'asc');
+        : await boundaryFact(prisma, tenantId, { sequence: exportLast }, 'asc');
   const declaredTotal = rangeSize + unsealed;
   const manifest = buildAuditExportManifest(
     {

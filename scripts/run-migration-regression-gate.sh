@@ -16,6 +16,13 @@ readonly R124_BULK_IMPORT_POSTGRES_FILE="supabase/migrations/tests/r124_bulk_imp
 readonly BPA_TRANSPORT_POSTGRES_FILE="supabase/migrations/tests/bpa_transport.postgres.test.mjs"
 readonly PAYMENT_REVERSAL_RACE_POSTGRES_FILE="supabase/migrations/tests/payment_reversal_money_binding_race.postgres.test.mjs"
 readonly REQUIRED_MIGRATION_FILES=(
+  supabase/migrations/tests/BP-ACADEMIC-ASSIGNMENT-001.test.mjs
+  supabase/migrations/tests/BP-ACADEMIC-CALENDAR-001.test.mjs
+  supabase/migrations/tests/BP-ACADEMIC-COHORT-001.test.mjs
+  supabase/migrations/tests/BP-ATTENDANCE-COMMIT-001.test.mjs
+  supabase/migrations/tests/BP-ATTENDANCE-COMMIT-001.status-enablement.test.mjs
+  supabase/migrations/tests/BP-ATTENDANCE-POLICY-001.test.mjs
+  supabase/migrations/tests/BP-ATTENDANCE-SESSION-001.test.mjs
   supabase/migrations/tests/audit_logs_school_id.test.mjs
   supabase/migrations/tests/bpa_transport.postgres.test.mjs
   supabase/migrations/tests/bpa_transport.test.mjs

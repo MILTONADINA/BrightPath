@@ -16,3 +16,12 @@ portal-dist/
 # Filled copies of the backup templates (backup/walg.env.example, backup/rclone.conf.example).
 backup/walg.env
 backup/rclone.conf
+
+# Local staging TLS material (gen-staging-certs.sh) and the generated BFF keys (gen-staging-bff-env.sh).
+staging/certs/
+staging/*.env
+
+# Synthetic test-account passwords written by seed.sh, plus its temp files. Local only: never committed, never printed.
+seed-credentials*
+.seed-credentials.*
+.seed-errors.*

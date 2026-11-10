@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationService } from '../notifications/notification.service';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
+import * as bulkPolicy from './attendance-bulk-policy.helper';
 
 describe('AttendanceMarkService', () => {
   let service: AttendanceMarkService;
@@ -115,6 +116,20 @@ describe('AttendanceMarkService', () => {
     }).compile();
 
     service = module.get(AttendanceMarkService);
+  });
+
+  let bulkPolicySpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    // Existing commit-logic specs run against a school that approved bulk
+    // marking (BP-ATTENDANCE-BULK-001). The refusal path is covered below.
+    bulkPolicySpy = jest
+      .spyOn(bulkPolicy, 'isAttendanceBulkMarkingApproved')
+      .mockReturnValue(true);
+  });
+
+  afterEach(() => {
+    bulkPolicySpy.mockRestore();
   });
 
   describe('markBulkAttendance', () => {
@@ -409,37 +424,43 @@ describe('AttendanceMarkService', () => {
       expect(prisma.attendance_records.findUnique).not.toHaveBeenCalled();
     });
 
-    it('reuses the existing record on a concurrent re-submit (upsert idempotency)', async () => {
+    it('reuses the existing record on a re-submit, and refuses to overwrite its marks', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
       prisma.student_enrollments.findMany.mockResolvedValue([
         { student_id: 's1' },
       ]);
       // upsert always resolves to the same row id regardless of who wins the race
       prisma.attendance_records.upsert.mockResolvedValue({ id: 'rec-shared' });
-      prisma.attendance_entries.findMany
-        .mockResolvedValue([])
-        .mockResolvedValue([{ id: 'e1' }]);
       prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
 
-      const r1 = service.markBulkAttendance(
+      // First submit: nothing marked yet, so the bulk mark commits.
+      prisma.attendance_entries.findMany.mockResolvedValue([]);
+      await service.markBulkAttendance(
         authorization(),
         'class-1',
         new Date('2026-04-01'),
         ['s1'],
         'present',
       );
-      const r2 = service.markBulkAttendance(
-        authorization('user-2'),
-        'class-1',
-        new Date('2026-04-01'),
-        ['s1'],
-        'present',
-      );
-      await expect(Promise.all([r1, r2])).resolves.toBeDefined();
-      // Both writers resolved to the shared record id — no P2002 thrown.
       expect(audit.log).toHaveBeenCalledWith(
         expect.objectContaining({ resourceId: 'rec-shared' }),
       );
+
+      // Second submit of the same register: s1 is now marked, so it is refused.
+      audit.log.mockClear();
+      prisma.attendance_entries.findMany.mockResolvedValue([
+        { student_id: 's1', status: 'present' },
+      ]);
+      await expect(
+        service.markBulkAttendance(
+          authorization('user-2'),
+          'class-1',
+          new Date('2026-04-01'),
+          ['s1'],
+          'present',
+        ),
+      ).rejects.toMatchObject({ code: 'ATTENDANCE.BULK.ALREADY_MARKED' });
+      expect(audit.log).not.toHaveBeenCalled();
     });
 
     it('writes an audit log entry on success', async () => {
@@ -764,40 +785,55 @@ describe('AttendanceMarkService', () => {
       expect(prisma.attendance_entries.update).not.toHaveBeenCalled();
     });
 
-    it('updates an existing entry on replay instead of upserting it', async () => {
+    it('refuses to overwrite an entry already marked in the register (BP-ATTENDANCE-BULK-001)', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
       prisma.student_enrollments.findMany.mockResolvedValue([
         { student_id: 's1' },
       ]);
       prisma.attendance_records.upsert.mockResolvedValue({ id: 'rec-1' });
-      // First read finds an existing entry for (rec-1, s1) -> toUpdate branch.
-      prisma.attendance_entries.findMany
-        .mockResolvedValueOnce([
-          {
-            id: 'existing-e1',
-            attendance_record_id: 'rec-1',
-            student_id: 's1',
-          },
-        ])
-        .mockResolvedValueOnce([{ id: 'existing-e1' }]);
-      prisma.attendance_entries.update.mockResolvedValue({ id: 'existing-e1' });
+      // s1 already has a mark on this register: the bulk call must not
+      // update it in place, and must not write any other learner either.
+      prisma.attendance_entries.findMany.mockResolvedValueOnce([
+        { student_id: 's1', status: 'present' },
+      ]);
 
-      await service.markBulkAttendance(
-        authorization(),
-        'class-1',
-        new Date('2026-04-01'),
-        ['s1'],
-        'late',
-      );
-
-      // The existing entry is updated in place; no new upsert/create is issued.
-      expect(prisma.attendance_entries.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 'existing-e1', tenant_id: 'tenant-1' },
-          data: expect.objectContaining({ status: 'late' }),
-        }),
-      );
+      await expect(
+        service.markBulkAttendance(
+          authorization(),
+          'class-1',
+          new Date('2026-04-01'),
+          ['s1'],
+          'late',
+        ),
+      ).rejects.toMatchObject({ code: 'ATTENDANCE.BULK.ALREADY_MARKED' });
+      expect(prisma.attendance_entries.update).not.toHaveBeenCalled();
       expect(prisma.attendance_entries.upsert).not.toHaveBeenCalled();
+      expect(audit.log).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('markBulkAttendance when the school has not approved bulk marking', () => {
+    it('refuses with 403 before any database read or write (BP-ATTENDANCE-BULK-001)', async () => {
+      bulkPolicySpy.mockReturnValue(false);
+      await expect(
+        service.markBulkAttendance(
+          createAttendanceMarkAuthorization({
+            userId: 'user-1',
+            tenantId: 'tenant-1',
+            authorizedRoleRows: [{ role: 'teacher', organization_id: null }],
+            organizationScope: { tenantWide: true, organizationIds: [] },
+          }),
+          'class-1',
+          new Date('2026-04-01'),
+          ['s1'],
+          'present',
+        ),
+      ).rejects.toMatchObject({ code: 'ATTENDANCE.BULK.NOT_APPROVED' });
+      expect(prisma.classes.findFirst).not.toHaveBeenCalled();
+      expect(prisma.attendance_records.upsert).not.toHaveBeenCalled();
+      expect(prisma.attendance_entries.upsert).not.toHaveBeenCalled();
+      expect(prisma.attendance_entries.update).not.toHaveBeenCalled();
+      expect(audit.log).not.toHaveBeenCalled();
     });
   });
 });

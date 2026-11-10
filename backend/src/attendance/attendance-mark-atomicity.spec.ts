@@ -1,6 +1,7 @@
 import { AuditService } from '../audit/audit.service';
 import { NotificationService } from '../notifications/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
+import * as bulkPolicy from './attendance-bulk-policy.helper';
 import { AttendanceMarkService } from './attendance-mark.service';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 
@@ -21,6 +22,18 @@ type EntryRow = {
   student_id: string;
   status: string;
 };
+
+// These specs drive the bulk commit for a school that approved bulk marking
+// (BP-ATTENDANCE-BULK-001); the refusal path is covered in attendance-mark.service.spec.ts.
+let bulkPolicySpy: jest.SpyInstance;
+beforeEach(() => {
+  bulkPolicySpy = jest
+    .spyOn(bulkPolicy, 'isAttendanceBulkMarkingApproved')
+    .mockReturnValue(true);
+});
+afterEach(() => {
+  bulkPolicySpy.mockRestore();
+});
 
 describe('bulk attendance commit atomicity', () => {
   const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -265,7 +278,7 @@ describe('bulk attendance commit atomicity', () => {
     });
   });
 
-  it('commits completed only with every mark and supports a sequential correction', async () => {
+  it('commits completed only with every mark and refuses a bulk re-mark that would overwrite it', async () => {
     const db = statefulService();
 
     const created = await db.service.markBulkAttendance(
@@ -284,20 +297,23 @@ describe('bulk attendance commit atomicity', () => {
       'present',
     ]);
 
-    const corrected = await db.service.markBulkAttendance(
-      AUTHORIZATION,
-      CLASS,
-      DATE,
-      [STUDENT_A, STUDENT_B],
-      'absent',
-    );
-    expect(corrected).toHaveLength(2);
+    // BP-ATTENDANCE-BULK-001: a bulk re-mark never overwrites a mark already
+    // committed to this register; a correction takes the reasoned correction path.
+    await expect(
+      db.service.markBulkAttendance(
+        AUTHORIZATION,
+        CLASS,
+        DATE,
+        [STUDENT_A, STUDENT_B],
+        'absent',
+      ),
+    ).rejects.toMatchObject({ code: 'ATTENDANCE.BULK.ALREADY_MARKED' });
     expect(db.tenantRecords()).toHaveLength(1);
     expect(db.tenantRecords()[0].status).toBe('completed');
     expect(db.tenantEntries()).toHaveLength(2);
     expect(db.tenantEntries().map((row) => row.status)).toEqual([
-      'absent',
-      'absent',
+      'present',
+      'present',
     ]);
     expect(db.records).toHaveLength(2);
     expect(db.entries).toHaveLength(3);

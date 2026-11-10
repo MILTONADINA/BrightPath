@@ -1,0 +1,120 @@
+import { randomUUID } from 'node:crypto';
+import type { Prisma } from '@prisma/client';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { defineAssessment } from './assessment-definition-binding.helper';
+import {
+  assertCohortInLeaf,
+  assertPeriodInTenant,
+  createDefinitionIdentity,
+  currentPolicyOrRefuse,
+  draftOf,
+  insertDefinitionVersion,
+  latestForPeriod,
+} from './assessment-definition-persistence.helper';
+import {
+  hasLiveSubjectCohortAssignment,
+  lockSchoolRow,
+  throwIfRefused,
+  toDefinitionVersionDto,
+  writeAcademicAudit,
+} from './academic-structure.helper';
+import { effectDigest } from './academic-effect-intent.helper';
+import { runWithEffectIntent } from './academic-effect-intent-persistence.helper';
+import type {
+  AssessmentDefinitionVersionDto,
+  DefineAssessmentDto,
+} from './dto/academic-structure.dto';
+
+/**
+ * BP-ASSESSMENT-DEFINE-001 (US-02.2, FR-002, FR-005): define an assessment under the school's
+ * current policy version and a live subject and cohort assignment, checked at commit. The
+ * school row lock comes first; the effect intent then decides replay or a new definition.
+ */
+export async function defineDefinition(
+  tx: Prisma.TransactionClient,
+  actorId: string,
+  dto: DefineAssessmentDto,
+  scope: ActorOrganizationScope | undefined,
+  tenantId: string,
+  key: string,
+): Promise<AssessmentDefinitionVersionDto> {
+  await lockSchoolRow(tx, tenantId, dto.organization_id, scope);
+  return runWithEffectIntent(
+    tx,
+    {
+      tenantId,
+      organizationId: dto.organization_id,
+      actorId,
+      operation: 'ASSESSMENT_DEFINE',
+      key,
+      digest: effectDigest('ASSESSMENT_DEFINE', null, dto),
+    },
+    async () => {
+      await assertPeriodInTenant(tx, tenantId, dto.period_id);
+      await assertCohortInLeaf(
+        tx,
+        tenantId,
+        dto.organization_id,
+        dto.cohort_id,
+      );
+      const policy = await currentPolicyOrRefuse(
+        tx,
+        tenantId,
+        dto.organization_id,
+      );
+      const existing = await latestForPeriod(
+        tx,
+        tenantId,
+        dto.organization_id,
+        dto.period_id,
+      );
+      const hasAssignment = await hasLiveSubjectCohortAssignment(
+        tx,
+        tenantId,
+        actorId,
+        dto.cohort_id,
+        dto.subject_id,
+        dto.organization_id,
+        dto.period_id,
+      );
+      const id = randomUUID();
+      const created = throwIfRefused(
+        defineAssessment(
+          draftOf(dto),
+          policy,
+          { has_live_assignment: hasAssignment, existing },
+          id,
+        ),
+      );
+      const identity = await createDefinitionIdentity(
+        tx,
+        actorId,
+        tenantId,
+        dto,
+        id,
+      );
+      const row = await insertDefinitionVersion(
+        tx,
+        actorId,
+        tenantId,
+        dto.organization_id,
+        id,
+        created,
+      );
+      await writeAcademicAudit(
+        tx,
+        tenantId,
+        actorId,
+        'ASSESSMENT_DEFINITION_CREATED',
+        'assessment_definition',
+        id,
+        {
+          organization_id: dto.organization_id,
+          version: row.version,
+          policy_version_id: row.policy_version_id,
+        },
+      );
+      return toDefinitionVersionDto(identity, row);
+    },
+  );
+}

@@ -29,7 +29,8 @@ type Row = {
   tenant_id: string;
   name: string;
   status: string | null;
-  max_marks: number;
+  // FR-006: the authoritative maximum is the exact decimal column.
+  max_marks_exact: string;
   class_section_id: string | null;
   subject_id: string | null;
   term_id: string | null;
@@ -50,7 +51,7 @@ function createDb(initial: Partial<Row>, grades: Grade[] = []) {
     tenant_id: TENANT,
     name: 'Original',
     status: 'draft',
-    max_marks: 100,
+    max_marks_exact: '100',
     class_section_id: 'class-a',
     subject_id: 'subject-a',
     term_id: null,
@@ -124,7 +125,7 @@ function createDb(initial: Partial<Row>, grades: Grade[] = []) {
               subject_id: row.subject_id,
               class_section_id: row.class_section_id,
               term_id: row.term_id,
-              max_marks: row.max_marks,
+              max_marks_exact: row.max_marks_exact,
             },
           ]
         : [],
@@ -182,6 +183,6 @@ describe('assessment update() status and field edits are one atomic write', () =
     ).rejects.toThrow('Cannot lower max marks below existing recorded grades');
 
     expect(db.row.status).toBe('submitted');
-    expect(db.row.max_marks).toBe(100);
+    expect(db.row.max_marks_exact).toBe('100');
   });
 });

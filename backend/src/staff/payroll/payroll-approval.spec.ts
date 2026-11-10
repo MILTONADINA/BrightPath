@@ -25,7 +25,7 @@ const request = (
   ...overrides,
 });
 
-describe('payroll approval binds the exact cohort and calculation', () => {
+describe('US-29.3: payroll approval binds the exact cohort and calculation', () => {
   it('FR-001: the preparer cannot self-approve where the profile forbids it', () => {
     expect(approveRun(request({ approverId: 'prep' }), [])).toEqual({
       ok: false,

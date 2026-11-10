@@ -3340,6 +3340,7 @@ model library_fines {
   currency           String?            @db.Char(3)
   library_fine_policy_versions library_fine_policy_versions? @relation(fields: [policy_version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   library_fine_appeals         library_fine_appeals?
+  library_fine_obligations     library_fine_obligations?
 
   @@index([borrowing_id], map: "idx_library_fines_borrowing")
   @@index([tenant_id, status], map: "idx_library_fines_status")
@@ -3726,6 +3727,7 @@ model organizations {
   library_reservation_policy_versions library_reservation_policy_versions[]
   library_intent_conflicts library_intent_conflicts[]
   library_fine_appeals          library_fine_appeals[]
+  library_fine_obligations      library_fine_obligations[]
   valuation_policy_versions   valuation_policy_versions[]
   id                          String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                   String                        @db.Uuid
@@ -5290,6 +5292,7 @@ model tenants {
   library_reservation_policy_versions library_reservation_policy_versions[]
   library_intent_conflicts library_intent_conflicts[]
   library_fine_appeals          library_fine_appeals[]
+  library_fine_obligations      library_fine_obligations[]
   id                                     String                                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name                                   String                                   @db.VarChar(255)
   type                                   String                                   @db.VarChar(50)
@@ -9064,6 +9067,7 @@ model library_fine_policy_versions {
   tenants               tenants                @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   organizations         organizations          @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   library_fines         library_fines[]
+  library_fine_obligations library_fine_obligations[]
 
   @@unique([tenant_id, organization_id, version], map: "library_fine_policy_versions_key")
   @@schema("public")
@@ -9123,5 +9127,27 @@ model library_fine_appeals {
   library_fines   library_fines @relation(fields: [fine_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([fine_id], map: "library_fine_appeals_fine_key")
+  @@schema("public")
+}
+
+/// BP-LIBRARY-FINE-ASSESS-001 (FR-009, FR-015): append-only exact-money obligation fact of one policy-assessed fine (integer minor units, one currency).
+model library_fine_obligations {
+  id                String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String                       @db.Uuid
+  organization_id   String                       @db.Uuid
+  fine_id           String                       @db.Uuid
+  source_kind       String                       @db.VarChar(10)
+  source_id         String                       @db.Uuid
+  amount_minor      BigInt
+  currency          String                       @db.Char(3)
+  policy_version_id String                       @db.Uuid
+  created_at        DateTime                     @default(now()) @db.Timestamptz(6)
+  tenants           tenants                      @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations     organizations                @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  library_fines     library_fines                @relation(fields: [fine_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  library_fine_policy_versions library_fine_policy_versions @relation(fields: [policy_version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([fine_id], map: "library_fine_obligations_fine_key")
+  @@index([tenant_id, source_kind, source_id], map: "idx_library_fine_obligations_source")
   @@schema("public")
 }

@@ -18,6 +18,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { LibraryFineAssessedResponseDto } from './dto/library-fine-obligation-response.dto';
 import { LibraryFineAppealsService } from './library-fine-appeals.service';
 import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
 import { RequireLibraryCapability } from './library-capability.guard';
@@ -69,7 +70,11 @@ export class LibraryFineAppealsController {
   @ApiOperation({
     summary: 'Assess a fine against a loan or loss under policy',
   })
-  @ApiResponse({ status: 201, description: 'Fine obligation created' })
+  @ApiResponse({
+    status: 201,
+    description: 'Fine obligation created',
+    type: LibraryFineAssessedResponseDto,
+  })
   @ApiResponse({
     status: 422,
     description:

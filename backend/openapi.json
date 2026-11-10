@@ -39314,7 +39314,36 @@
         },
         "responses": {
           "201": {
-            "description": "Fine obligation created"
+            "description": "Fine obligation created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryFineAssessedResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -107501,6 +107530,342 @@
           "intent_id"
         ]
       },
+      "LibraryBookResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string",
+            "nullable": true
+          },
+          "isbn": {
+            "type": "string",
+            "nullable": true
+          },
+          "publisher": {
+            "type": "string",
+            "nullable": true
+          },
+          "publication_year": {
+            "type": "number",
+            "nullable": true
+          },
+          "edition": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "type": "string"
+          },
+          "total_copies": {
+            "type": "number"
+          },
+          "available_copies": {
+            "type": "number"
+          },
+          "shelf_location": {
+            "type": "string",
+            "nullable": true
+          },
+          "condition": {
+            "type": "string",
+            "nullable": true
+          },
+          "purchase_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "purchase_price": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d+\\.\\d{2}$",
+            "description": "Exact decimal purchase price; never a JSON number"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "cover_image_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "title",
+          "author",
+          "isbn",
+          "publisher",
+          "publication_year",
+          "edition",
+          "category",
+          "subject",
+          "language",
+          "total_copies",
+          "available_copies",
+          "shelf_location",
+          "condition",
+          "purchase_date",
+          "purchase_price",
+          "is_active",
+          "cover_image_url",
+          "notes",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "LibraryBorrowingResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "book_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "borrower_type": {
+            "type": "string",
+            "enum": [
+              "student",
+              "staff"
+            ]
+          },
+          "borrower_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "borrowed_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "returned_date": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "condition_at_return": {
+            "type": "string",
+            "nullable": true
+          },
+          "fine_amount": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d+\\.\\d{2}$",
+            "description": "Exact decimal assessed fine; never a JSON number"
+          },
+          "fine_paid": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "issued_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "returned_to": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "library_books": {
+            "$ref": "#/components/schemas/LibraryBookResponseDto"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "book_id",
+          "borrower_type",
+          "borrower_id",
+          "borrowed_date",
+          "due_date",
+          "returned_date",
+          "status",
+          "condition_at_return",
+          "fine_amount",
+          "fine_paid",
+          "notes",
+          "issued_by",
+          "returned_to",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "LibraryFineObligationDto": {
+        "type": "object",
+        "properties": {
+          "amount_minor": {
+            "type": "string",
+            "pattern": "^[1-9]\\d*$",
+            "description": "Exact integer minor units (two decimal places, as the finance ledger); a string, never a JSON number"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency; one currency per amount",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "policy_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Approved fine policy version the amount is bound to"
+          }
+        },
+        "required": [
+          "amount_minor",
+          "currency",
+          "policy_version_id"
+        ]
+      },
+      "LibraryFineAssessedResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "borrowing_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fine_type": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{2}$",
+            "description": "Exact decimal fine amount; never a JSON number"
+          },
+          "days_overdue": {
+            "type": "number",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "paid_date": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "waived_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "waived_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "library_borrowings": {
+            "$ref": "#/components/schemas/LibraryBorrowingResponseDto"
+          },
+          "obligation": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LibraryFineObligationDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "borrowing_id",
+          "student_id",
+          "fine_type",
+          "amount",
+          "days_overdue",
+          "status",
+          "paid_date",
+          "waived_by",
+          "waived_reason",
+          "notes",
+          "created_at",
+          "updated_at",
+          "obligation"
+        ]
+      },
       "FileFineAppealDto": {
         "type": "object",
         "properties": {
@@ -107706,125 +108071,6 @@
           }
         }
       },
-      "LibraryBookResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "tenant_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "title": {
-            "type": "string"
-          },
-          "author": {
-            "type": "string",
-            "nullable": true
-          },
-          "isbn": {
-            "type": "string",
-            "nullable": true
-          },
-          "publisher": {
-            "type": "string",
-            "nullable": true
-          },
-          "publication_year": {
-            "type": "number",
-            "nullable": true
-          },
-          "edition": {
-            "type": "string",
-            "nullable": true
-          },
-          "category": {
-            "type": "string"
-          },
-          "subject": {
-            "type": "string",
-            "nullable": true
-          },
-          "language": {
-            "type": "string"
-          },
-          "total_copies": {
-            "type": "number"
-          },
-          "available_copies": {
-            "type": "number"
-          },
-          "shelf_location": {
-            "type": "string",
-            "nullable": true
-          },
-          "condition": {
-            "type": "string",
-            "nullable": true
-          },
-          "purchase_date": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "purchase_price": {
-            "type": "string",
-            "nullable": true,
-            "pattern": "^\\d+\\.\\d{2}$",
-            "description": "Exact decimal purchase price; never a JSON number"
-          },
-          "is_active": {
-            "type": "boolean"
-          },
-          "cover_image_url": {
-            "type": "string",
-            "nullable": true
-          },
-          "notes": {
-            "type": "string",
-            "nullable": true
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "tenant_id",
-          "organization_id",
-          "title",
-          "author",
-          "isbn",
-          "publisher",
-          "publication_year",
-          "edition",
-          "category",
-          "subject",
-          "language",
-          "total_copies",
-          "available_copies",
-          "shelf_location",
-          "condition",
-          "purchase_date",
-          "purchase_price",
-          "is_active",
-          "cover_image_url",
-          "notes",
-          "created_at",
-          "updated_at"
-        ]
-      },
       "LibraryReturnResponseDto": {
         "type": "object",
         "properties": {
@@ -107920,105 +108166,6 @@
           "created_at",
           "updated_at",
           "conditionDisputed"
-        ]
-      },
-      "LibraryBorrowingResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "tenant_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "book_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "borrower_type": {
-            "type": "string",
-            "enum": [
-              "student",
-              "staff"
-            ]
-          },
-          "borrower_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "borrowed_date": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "due_date": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "returned_date": {
-            "type": "string",
-            "nullable": true
-          },
-          "status": {
-            "type": "string"
-          },
-          "condition_at_return": {
-            "type": "string",
-            "nullable": true
-          },
-          "fine_amount": {
-            "type": "string",
-            "nullable": true,
-            "pattern": "^\\d+\\.\\d{2}$",
-            "description": "Exact decimal assessed fine; never a JSON number"
-          },
-          "fine_paid": {
-            "type": "boolean"
-          },
-          "notes": {
-            "type": "string",
-            "nullable": true
-          },
-          "issued_by": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "returned_to": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "library_books": {
-            "$ref": "#/components/schemas/LibraryBookResponseDto"
-          }
-        },
-        "required": [
-          "id",
-          "tenant_id",
-          "book_id",
-          "borrower_type",
-          "borrower_id",
-          "borrowed_date",
-          "due_date",
-          "returned_date",
-          "status",
-          "condition_at_return",
-          "fine_amount",
-          "fine_paid",
-          "notes",
-          "issued_by",
-          "returned_to",
-          "created_at",
-          "updated_at"
         ]
       },
       "LibraryFineResponseDto": {

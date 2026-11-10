@@ -16,9 +16,11 @@ import {
 } from './library-organization-scope.helper';
 import { libraryIntentDigest, runLibraryIntent } from './library-intent.helper';
 import { FINE_ROLES } from './library-fine-policy.helper';
-
-/** Fine statuses that no longer count against a source's headroom. */
-const RELEASED_FINE_STATUSES = ['waived', 'reversed'];
+import {
+  assertFineHeadroom,
+  fineAmountMinor,
+  loadFineObligation,
+} from './library-fine-obligation.helper';
 
 export interface AssessFineArgs {
   tenantId: string;
@@ -60,6 +62,7 @@ export async function assessLibraryFine(
     ...FINE_ROLES,
   ]);
   const amount = new Prisma.Decimal(args.amount);
+  const amountMinor = fineAmountMinor(amount);
   return prisma.$transaction(async (tx) => {
     const source = await resolveFineSource(tx, args, scope);
     const policy = await tx.library_fine_policy_versions.findFirst({
@@ -99,25 +102,13 @@ export async function assessLibraryFine(
           SELECT id FROM public.library_fine_policy_versions
           WHERE id = ${policy.id}::uuid FOR UPDATE
         `);
-        const used = await tx.library_fines.aggregate({
-          where: {
-            tenant_id: tenantId,
-            source_kind: source.kind,
-            source_id: source.sourceId,
-            policy_version_id: { not: null },
-            status: { notIn: RELEASED_FINE_STATUSES },
-          },
-          _sum: { amount: true },
+        await assertFineHeadroom(tx, {
+          tenantId,
+          sourceKind: source.kind,
+          sourceId: source.sourceId,
+          maxPerSource: policy.max_amount_per_source,
+          amountMinor,
         });
-        const usedAmount = used._sum.amount ?? new Prisma.Decimal(0);
-        const headroom = policy.max_amount_per_source.minus(usedAmount);
-        if (amount.greaterThan(headroom)) {
-          throw new DomainException(
-            ErrorCode.LIBRARY_FINE_HEADROOM_EXCEEDED,
-            'Amount exceeds the remaining headroom for this source',
-            { remaining: headroom.toFixed(2) },
-          );
-        }
         const fine = await tx.library_fines.create({
           data: {
             tenant_id: tenantId,
@@ -136,6 +127,19 @@ export async function assessLibraryFine(
             currency: args.currency,
           },
         });
+        // FR-009: the exact-money obligation fact, written with the fine.
+        await tx.library_fine_obligations.create({
+          data: {
+            tenant_id: tenantId,
+            organization_id: source.organizationId,
+            fine_id: fine.id,
+            source_kind: source.kind,
+            source_id: source.sourceId,
+            amount_minor: amountMinor,
+            currency: args.currency,
+            policy_version_id: policy.id,
+          },
+        });
         await auditLibraryMutation(tx, {
           tenantId,
           actorUserId,
@@ -145,10 +149,21 @@ export async function assessLibraryFine(
           resourceId: fine.id,
           changes: { operation: 'fine.assess', source_kind: source.kind },
         });
-        return fine;
+        return {
+          ...fine,
+          obligation: await loadFineObligation(tx, tenantId, fine.id),
+        };
       },
-      (id) =>
-        tx.library_fines.findFirst({ where: { id, tenant_id: tenantId } }),
+      async (id) => {
+        const fine = await tx.library_fines.findFirst({
+          where: { id, tenant_id: tenantId },
+        });
+        if (!fine) return null;
+        return {
+          ...fine,
+          obligation: await loadFineObligation(tx, tenantId, fine.id),
+        };
+      },
     );
   });
 }

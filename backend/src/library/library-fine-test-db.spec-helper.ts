@@ -172,6 +172,7 @@ export function buildFineDb() {
     decided_on: null,
     decision_reason: null,
   });
+  const obligations = makeTable([], [['fine_id']]);
   const policyTable = makeTable(policies, [
     ['tenant_id', 'organization_id', 'version'],
   ]);
@@ -187,6 +188,7 @@ export function buildFineDb() {
     library_fine_policy_versions: policyTable,
     library_fines: fines,
     library_fine_appeals: appeals,
+    library_fine_obligations: obligations,
     library_intents: makeTable([], [['tenant_id', 'intent_id']]),
     audit_logs: makeTable([]),
     $queryRaw: spy(async () => [{ id: 'locked' }]),
@@ -200,6 +202,7 @@ export function buildFineDb() {
     loans,
     fines: fines.rows,
     appeals: appeals.rows,
+    obligations: obligations.rows,
     lossFacts,
   };
 }

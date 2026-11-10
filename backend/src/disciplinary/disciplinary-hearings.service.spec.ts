@@ -19,6 +19,9 @@ describe('DisciplinaryHearingsService', () => {
     conduct_conflict_checks: {
       findFirst: jest.fn().mockResolvedValue({ conflict_declared: false }),
     },
+    conduct_hearing_allegation_decisions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     conduct_appeal_decisions: {
       findMany: jest.fn().mockResolvedValue([]),
     },

@@ -38,6 +38,8 @@ function prismaWith(opts: {
   approver?: object | null;
   /** Latest executor conflict check; null means no check recorded. */
   conflictCheck?: object | null;
+  /** A decision of this hearing decided by the executor; null when none. */
+  decision?: object | null;
 }) {
   return {
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
@@ -49,6 +51,9 @@ function prismaWith(opts: {
             ? { conflict_declared: false }
             : opts.conflictCheck,
         ),
+    },
+    conduct_hearing_allegation_decisions: {
+      findFirst: jest.fn().mockResolvedValue(opts.decision ?? null),
     },
     behavior_incidents: {
       findFirst: jest.fn().mockResolvedValue({ id: 'incident-1' }),
@@ -275,5 +280,26 @@ describe('FR-009 / FR-012 executor must hold a current conflict check', () => {
         }),
       }),
     );
+  });
+
+  it('FR-012 the decision maker of a finding cannot execute its sanction (SEPARATION_VIOLATION) with no write', async () => {
+    const prisma = prismaWith({ decision: { id: 'dec-1' } });
+    const service = await build(prisma);
+
+    await expect(service.createSanction(sanctionData())).rejects.toMatchObject({
+      response: { code: 'SEPARATION_VIOLATION' },
+    });
+    expect(
+      prisma.conduct_hearing_allegation_decisions.findFirst,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          hearing_id: HEARING,
+          decided_by: 'executor-1',
+        }),
+      }),
+    );
+    expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
   });
 });

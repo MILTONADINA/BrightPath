@@ -132,3 +132,33 @@ export async function assertSanctionFindingValid(
     }
   });
 }
+
+/**
+ * US-60.5 / FR-012 (feature 60, conflict checks): the decision maker of a hearing
+ * cannot be the executor of a sanction that hearing's finding carries. Reads are
+ * predicated on the tenant and the hearing.
+ */
+export async function assertExecutorNotDecisionMaker(
+  prisma: PrismaService,
+  tenantId: string,
+  hearingId: string,
+  executorId: string | null | undefined,
+): Promise<void> {
+  if (typeof executorId !== 'string') return;
+  const decided = await prisma.conduct_hearing_allegation_decisions.findFirst({
+    where: {
+      tenant_id: tenantId,
+      hearing_id: hearingId,
+      decided_by: executorId,
+    },
+    select: { id: true },
+  });
+  runConductGate(() => {
+    if (decided) {
+      throw new ConductGateError(
+        'SEPARATION_VIOLATION',
+        'The decision maker of a finding cannot execute its sanction',
+      );
+    }
+  });
+}

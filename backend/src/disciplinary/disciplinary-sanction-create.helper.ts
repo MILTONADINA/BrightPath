@@ -9,6 +9,7 @@ import {
   assertSanctionFindingValid,
   assertSanctionHasHearing,
   assertApproverActive,
+  assertExecutorNotDecisionMaker,
 } from './conduct/conduct-sanction-gate';
 import { assertConflictCleared } from './conduct/conduct-conflict-gate';
 
@@ -44,5 +45,12 @@ export async function assertSanctionCreatable(
     data.incident_id,
     data.imposed_by,
     'executor',
+  );
+  // FR-012 / US-60.5: the decision maker of this finding cannot execute its sanction.
+  await assertExecutorNotDecisionMaker(
+    prisma,
+    data.tenant_id,
+    data.hearing_id,
+    data.imposed_by,
   );
 }

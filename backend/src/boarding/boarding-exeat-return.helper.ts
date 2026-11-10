@@ -2,6 +2,7 @@ import { createHash } from 'crypto';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockLiveBoardingStudent } from './boarding-student-lock.helper';
+import { PHYSICAL_STATE } from './boarding-physical-state.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   boardingStudentWhere,
@@ -11,6 +12,20 @@ import {
 export interface ReturnInput {
   intent_id: string;
   arrived_at: string;
+}
+
+const RETURN_OCCUPANCY_LOCATION = 'Boarding house (returned)';
+
+/**
+ * Occupancy intent derived from the return intent so the return and any
+ * manual observation never share an intent key (FR-008, FR-012).
+ */
+function returnOccupancyIntentId(tenantId: string, returnIntentId: string) {
+  const hex = createHash('sha256')
+    .update(`boarding-return-occupancy|${tenantId}|${returnIntentId}`)
+    .digest('hex')
+    .slice(0, 32);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
 type Outcome =
@@ -119,6 +134,23 @@ export async function recordExeatReturnTransition(
         message: 'Leave is no longer departed',
       };
     }
+    // FR-008: the observed return restores the learner's physical occupancy,
+    // once. The derived intent is unique per tenant, so a duplicate capture
+    // that reaches this point cannot write a second observation.
+    await tx.boarding_occupancy_observations.create({
+      data: {
+        tenant_id: tenantId,
+        organization_id: student.organization_id,
+        student_id: request.student_id,
+        location: RETURN_OCCUPANCY_LOCATION,
+        physical_state: PHYSICAL_STATE.PRESENT,
+        observed_at: arrivedAt,
+        observed_by: actorId,
+        uncertain: false,
+        intent_id: returnOccupancyIntentId(tenantId, input.intent_id),
+        effect_digest: digest,
+      },
+    });
     return {
       ok: true,
       row: await tx.exeat_requests.findFirst({

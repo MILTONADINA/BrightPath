@@ -101,10 +101,12 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
     ];
     const departures: Row[] = [];
     const discrepancies: Row[] = [];
+    const occupancy: Row[] = [];
     const guardianLinks = opts.links ?? [];
     const exeat_requests = table(exeats, students);
     const boarding_departures = table(departures, students);
     const boarding_return_discrepancies = table(discrepancies, students);
+    const boarding_occupancy_observations = table(occupancy, students);
     const studentTable = table(students, []);
     const student_guardians = {
       findMany: jest.fn(async () => guardianLinks.map((l) => ({ ...l }))),
@@ -113,6 +115,7 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
       exeat_requests,
       boarding_departures,
       boarding_return_discrepancies,
+      boarding_occupancy_observations,
       students: studentTable,
       student_guardians,
       $queryRaw: jest.fn(async () => [{ id: STUDENT }]),

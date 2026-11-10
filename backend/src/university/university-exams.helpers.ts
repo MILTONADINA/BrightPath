@@ -57,7 +57,13 @@ export function parseSlotTimes(start: string, end: string): [Date, Date] {
 export async function examSlot(
   prisma: PrismaService,
   tenantId: string,
-  dto: { course_offering_id: string; start_time: string; end_time: string },
+  dto: {
+    exam_period_id: string;
+    course_offering_id: string;
+    start_time: string;
+    end_time: string;
+    component_id?: string;
+  },
 ): Promise<[Date, Date]> {
   const times = parseSlotTimes(dto.start_time, dto.end_time);
   const offering = await prisma.course_offerings.findFirst({
@@ -66,6 +72,21 @@ export async function examSlot(
   });
   if (!offering) {
     throw new NotFoundException('Course offering not found for this tenant');
+  }
+  // FR-008: a component must belong to this tenant, period and offering.
+  if (dto.component_id) {
+    const component = await prisma.university_exam_components.findFirst({
+      where: {
+        id: dto.component_id,
+        tenant_id: tenantId,
+        exam_period_id: dto.exam_period_id,
+        course_offering_id: dto.course_offering_id,
+      },
+      select: { id: true },
+    });
+    if (!component) {
+      throw new NotFoundException('Exam component not found for this slot');
+    }
   }
   return times;
 }

@@ -133,6 +133,15 @@ export class CreateExamTimetableDto {
   @IsUUID()
   exam_venue_id?: string;
 
+  @ApiPropertyOptional({
+    description:
+      'Assessment component (FR-008); omit for a legacy single-row slot',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  component_id?: string;
+
   @ApiProperty({ description: 'Exam date (YYYY-MM-DD)' })
   @IsDateString()
   exam_date!: string;

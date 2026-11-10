@@ -84738,6 +84738,86 @@
         ]
       }
     },
+    "/api/v1/university/exams/components": {
+      "get": {
+        "operationId": "UniversityExamComponentsController_listComponents",
+        "parameters": [
+          {
+            "name": "examPeriodId",
+            "required": true,
+            "in": "query",
+            "description": "Exam period",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Components returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List assessment components for an exam period (max 100)",
+        "tags": [
+          "University"
+        ]
+      },
+      "post": {
+        "operationId": "UniversityExamComponentsController_createComponent",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExamComponentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Component created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Component key already exists"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create an assessment component under a course and period",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/exams/timetable/slots": {
       "get": {
         "operationId": "ExamTimetableSlotsController_listSlots",
@@ -123123,6 +123203,11 @@
             "description": "Exam venue",
             "format": "uuid"
           },
+          "component_id": {
+            "type": "string",
+            "description": "Assessment component (FR-008); omit for a legacy single-row slot",
+            "format": "uuid"
+          },
           "exam_date": {
             "type": "string",
             "description": "Exam date (YYYY-MM-DD)"
@@ -123329,6 +123414,44 @@
           "evidence_ref",
           "valid_from",
           "valid_until",
+          "intent_id"
+        ]
+      },
+      "CreateExamComponentDto": {
+        "type": "object",
+        "properties": {
+          "exam_period_id": {
+            "type": "string",
+            "description": "Exam period",
+            "format": "uuid"
+          },
+          "course_offering_id": {
+            "type": "string",
+            "description": "Course offering",
+            "format": "uuid"
+          },
+          "component_key": {
+            "type": "string",
+            "description": "Stable component key within the course and period",
+            "example": "paper-1",
+            "maxLength": 63
+          },
+          "name": {
+            "type": "string",
+            "description": "Component name",
+            "example": "Paper 1 (written)"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "exam_period_id",
+          "course_offering_id",
+          "component_key",
+          "name",
           "intent_id"
         ]
       },

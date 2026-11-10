@@ -61,6 +61,7 @@ export async function createExamTimetable(
         exam_period_id: dto.exam_period_id,
         course_offering_id: dto.course_offering_id,
         exam_venue_id: dto.exam_venue_id ?? null,
+        component_id: dto.component_id ?? null,
         exam_date: new Date(dto.exam_date),
         start_time: startTime,
         end_time: endTime,
@@ -73,6 +74,7 @@ export async function createExamTimetable(
         tenant_id: tenantId,
         exam_period_id: dto.exam_period_id,
         course_offering_id: dto.course_offering_id,
+        component_id: dto.component_id ?? null,
       },
     });
     if (winner) return winner;

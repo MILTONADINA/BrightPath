@@ -16,6 +16,7 @@ describe('UniversityExamsService', () => {
     semesters: { findFirst: jest.fn() },
     tenants: { findFirst: jest.fn() },
     university_exam_venue_evidence: { findMany: jest.fn() },
+    university_exam_components: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
     university_exam_periods: {
       create: jest.fn(),
@@ -564,6 +565,47 @@ describe('UniversityExamsService', () => {
 
     // R122 idempotency: the unique index arbitrates a retry on the same
     // (tenant, period, course offering), and the loser returns the winner.
+    it('FR-008: two components for one course and period both publish', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_components.findFirst.mockResolvedValue({
+        id: 'c-paper-2',
+      });
+      prisma.university_exam_timetable.create.mockResolvedValue({ id: 'tt-2' });
+
+      await service.createTimetableEntry(context, {
+        ...dto,
+        component_id: 'c-paper-2',
+      });
+
+      expect(prisma.university_exam_components.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'c-paper-2',
+          tenant_id: TENANT,
+          exam_period_id: 'p1',
+          course_offering_id: 'co1',
+        },
+        select: { id: true },
+      });
+      expect(prisma.university_exam_timetable.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ component_id: 'c-paper-2' }),
+      });
+    });
+
+    it('FR-008: a component from another period or offering is not found and nothing publishes', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_components.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createTimetableEntry(context, {
+          ...dto,
+          component_id: 'c-other',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
+    });
+
     it('R122: returns the database winner after a natural-key race', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
@@ -582,6 +624,7 @@ describe('UniversityExamsService', () => {
           tenant_id: TENANT,
           exam_period_id: 'p1',
           course_offering_id: 'co1',
+          component_id: null,
         },
       });
       expect(prisma.university_exam_timetable.create).toHaveBeenCalled();

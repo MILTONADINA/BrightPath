@@ -7827,12 +7827,30 @@ model university_exam_attempts {
   @@schema("public")
 }
 
+model university_exam_components {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  exam_period_id     String   @db.Uuid
+  course_offering_id String   @db.Uuid
+  component_key      String
+  name               String
+  version            Int      @default(1)
+  recorded_by        String
+  intent_id          String   @db.Uuid
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, exam_period_id, course_offering_id, component_key])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
 model university_exam_timetable {
   id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String    @db.Uuid
   exam_period_id     String?   @db.Uuid
   course_offering_id String?   @db.Uuid
   exam_venue_id      String?   @db.Uuid
+  component_id       String?   @db.Uuid
   exam_date          DateTime? @db.Date
   start_time         DateTime? @db.Time(6)
   end_time           DateTime? @db.Time(6)

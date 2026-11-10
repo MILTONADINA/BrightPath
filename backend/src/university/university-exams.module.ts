@@ -10,6 +10,8 @@ import { UniversityExamPeriodLifecycleService } from './university-exam-period-l
 import { UniversityExamDecisionsService } from './university-exam-decisions.service';
 import { UniversityExamVenueEvidenceService } from './university-exam-venue-evidence.service';
 import { UniversityExamAttemptsService } from './university-exam-attempts.service';
+import { UniversityExamComponentsController } from './university-exam-components.controller';
+import { UniversityExamComponentsService } from './university-exam-components.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 /**
@@ -25,6 +27,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityExamPeriodLifecycleController,
     UniversityExamDecisionsController,
     UniversityExamVenueEvidenceController,
+    UniversityExamComponentsController,
   ],
   providers: [
     UniversityExamsService,
@@ -33,6 +36,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityExamDecisionsService,
     UniversityExamVenueEvidenceService,
     UniversityExamAttemptsService,
+    UniversityExamComponentsService,
   ],
 })
 export class UniversityExamsModule {}

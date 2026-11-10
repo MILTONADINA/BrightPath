@@ -9,6 +9,10 @@ import {
 } from './assessment-ownership';
 import { resolveTenantCalendarDateInput } from '../common/tenant-timezone.util';
 import { assertReplayMatchesPriorAssessment } from './assessment-replay-identity.helper';
+import {
+  DEFAULT_MAX_MARKS,
+  maxMarksColumns,
+} from './assessment-max-marks.helper';
 
 export interface AssessmentNaturalKey {
   tenantId: string;
@@ -343,7 +347,11 @@ export async function dedupeOrCreateAssessment(
         where: { id: dup.id, tenant_id: tenantId },
         ...(include ? { include } : {}),
       });
-      if (prior) assertReplayMatchesPriorAssessment(prior, replayInput);
+      if (prior)
+        assertReplayMatchesPriorAssessment(
+          { ...prior, max_marks: prior.max_marks_exact },
+          replayInput,
+        );
       return prior;
     }
     return tx.assessments.create({
@@ -353,7 +361,7 @@ export async function dedupeOrCreateAssessment(
         description: data.description,
         type: data.type ?? 'exam',
         weight: data.weight,
-        max_marks: data.max_marks ?? 100,
+        ...maxMarksColumns(data.max_marks ?? DEFAULT_MAX_MARKS),
         passing_marks: data.passing_marks,
         due_date: dueDate,
         date: assessmentDate,

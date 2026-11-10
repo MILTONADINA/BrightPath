@@ -30,6 +30,11 @@ import { AcademicEnrollmentCreateController } from './academic-enrollment-create
 import { AcademicEnrollmentCreateService } from './academic-enrollment-create.service';
 import { ProgramPagesController } from './program-pages.controller';
 import { ProgramPagesService } from './program-pages.service';
+import { AcademicStructureController } from './academic-structure.controller';
+import { AcademicAssessmentReadController } from './academic-assessment-read.controller';
+import { AcademicAssessmentPolicyController } from './academic-assessment-policy.controller';
+import { AssessmentPolicyVersionsService } from './assessment-policy-versions.service';
+import { AssessmentDefinitionBindingService } from './assessment-definition-binding.service';
 
 @Module({
   controllers: [
@@ -50,6 +55,9 @@ import { ProgramPagesService } from './program-pages.service';
     AcademicTimetableInitController,
     AcademicEnrollmentCreateController,
     ProgramPagesController,
+    AcademicStructureController,
+    AcademicAssessmentReadController,
+    AcademicAssessmentPolicyController,
   ],
   providers: [
     AcademicTimetableInitService,
@@ -60,6 +68,8 @@ import { ProgramPagesService } from './program-pages.service';
     CoursesService,
     ProgramsService,
     ProgramPagesService,
+    AssessmentPolicyVersionsService,
+    AssessmentDefinitionBindingService,
     ResearchProjectsService,
     ProgramEnrollmentsService,
     CourseMaterialsService,

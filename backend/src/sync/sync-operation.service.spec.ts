@@ -52,6 +52,11 @@ describe('SyncOperationService (FR-008 closed-catalogue dispatch)', () => {
       mockUpsert as unknown as SyncUpsertService,
       mockAuthz as unknown as SyncDeleteAuthzService,
       {
+        attendance_records: {
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+        grades: { findFirst: jest.fn().mockResolvedValue(null) },
+        students: { findFirst: jest.fn().mockResolvedValue(null) },
         sync_operation_intents: {
           findFirst: jest.fn().mockResolvedValue(null),
           createMany: jest.fn().mockResolvedValue({ count: 1 }),

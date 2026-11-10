@@ -40,16 +40,20 @@ export async function readRecordUpdatedAt(
 }
 
 /**
- * FR-007: refuses an operation authored against a base older than the current
- * server record. Runs before any write; a missing record is left to the
- * upsert/delete path, which owns create and authorization decisions.
+ * FR-007 / CTO 09:18: an operation that targets an existing record must carry
+ * base_version (refused with SYNC.BASE_VERSION.REQUIRED when absent) and must
+ * not be authored against a base older than the current server record
+ * (SYNC.BASE_VERSION.STALE). A create (no existing record) needs no base; a
+ * missing record is otherwise left to the upsert/delete path, which owns create
+ * and authorization decisions.
  */
 export async function assertOperationBaseCurrent(
   prisma: PrismaService,
   table: SyncableTable,
   id: string,
   tenantId: string,
-  baseVersion: string,
+  baseVersion: string | undefined,
+  requireBaseForExisting: boolean,
 ): Promise<void> {
   const serverUpdatedAt = await readRecordUpdatedAt(
     prisma,
@@ -57,10 +61,15 @@ export async function assertOperationBaseCurrent(
     id,
     tenantId,
   );
-  if (
-    serverUpdatedAt &&
-    serverUpdatedAt.getTime() > new Date(baseVersion).getTime()
-  ) {
+  if (!serverUpdatedAt) return;
+  if (baseVersion === undefined) {
+    if (!requireBaseForExisting) return;
+    throw new DomainException(
+      ErrorCode.SYNC_BASE_VERSION_REQUIRED,
+      'An update of an existing record must carry base_version',
+    );
+  }
+  if (serverUpdatedAt.getTime() > new Date(baseVersion).getTime()) {
     throw new DomainException(
       ErrorCode.SYNC_BASE_VERSION_STALE,
       'Operation base version is older than the server record',

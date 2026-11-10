@@ -82,7 +82,7 @@ export class SyncOperationRecordDto {
   @ApiPropertyOptional({
     format: 'date-time',
     description:
-      'Server updated_at the client authored against (FR-007). A newer server record refuses the operation with SYNC.BASE_VERSION.STALE before any write.',
+      'Server updated_at the client authored against (FR-007). An update of an existing record without it is refused with SYNC.BASE_VERSION.REQUIRED; a newer server record refuses the operation with SYNC.BASE_VERSION.STALE before any write.',
   })
   @IsOptional()
   @IsISO8601({ strict: true })

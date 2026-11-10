@@ -115,16 +115,16 @@ export class SyncOperationService {
         tenantId,
         dto.dependencies,
       );
-      // FR-007: a stale base is refused before any write, for upserts and deletes.
-      if (dto.base_version !== undefined) {
-        await assertOperationBaseCurrent(
-          this.prisma,
-          descriptor.table,
-          dto.record_id,
-          tenantId,
-          dto.base_version,
-        );
-      }
+      // FR-007 / CTO 09:18: an update of an existing record must carry a current
+      // base_version (missing → REQUIRED, stale → STALE) before any write.
+      await assertOperationBaseCurrent(
+        this.prisma,
+        descriptor.table,
+        dto.record_id,
+        tenantId,
+        dto.base_version,
+        descriptor.action !== 'delete',
+      );
       const claimed = await claimOperationIntent(this.prisma, tenantId, dto);
       if (!claimed) {
         throw new DomainException(

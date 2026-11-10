@@ -20,6 +20,7 @@ part 'sync_operation_record_dto.g.dart';
 /// * [sequence]
 /// * [dependencies] - Intent ids this operation depends on (max 100)
 /// * [recordId] - Target record id (client-generated for upserts)
+/// * [baseVersion] - Server updated_at the client authored against (FR-007). An update of an existing record without it is refused with SYNC.BASE_VERSION.REQUIRED; a newer server record refuses the operation with SYNC.BASE_VERSION.STALE before any write.
 /// * [payload]
 @BuiltValue()
 abstract class SyncOperationRecordDto
@@ -50,6 +51,10 @@ abstract class SyncOperationRecordDto
   /// Target record id (client-generated for upserts)
   @BuiltValueField(wireName: r'record_id')
   String get recordId;
+
+  /// Server updated_at the client authored against (FR-007). An update of an existing record without it is refused with SYNC.BASE_VERSION.REQUIRED; a newer server record refuses the operation with SYNC.BASE_VERSION.STALE before any write.
+  @BuiltValueField(wireName: r'base_version')
+  DateTime? get baseVersion;
 
   @BuiltValueField(wireName: r'payload')
   SyncPushRecordDto? get payload;
@@ -119,6 +124,13 @@ class _$SyncOperationRecordDtoSerializer
       object.recordId,
       specifiedType: const FullType(String),
     );
+    if (object.baseVersion != null) {
+      yield r'base_version';
+      yield serializers.serialize(
+        object.baseVersion,
+        specifiedType: const FullType(DateTime),
+      );
+    }
     if (object.payload != null) {
       yield r'payload';
       yield serializers.serialize(
@@ -203,6 +215,13 @@ class _$SyncOperationRecordDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.recordId = valueDes;
+          break;
+        case r'base_version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
+          result.baseVersion = valueDes;
           break;
         case r'payload':
           final valueDes = serializers.deserialize(

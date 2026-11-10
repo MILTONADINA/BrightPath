@@ -51,6 +51,8 @@ function classifyByDomainCode(code: ErrorCode): SyncBatchItemStatus | null {
     case ErrorCode.SYNC_DEPENDENCY_MISSING:
     case ErrorCode.SYNC_QUEUE_FULL:
       return 'PENDING';
+    case ErrorCode.SYNC_BASE_VERSION_REQUIRED:
+      return 'REJECTED';
     case ErrorCode.SYNC_OPERATION_NOT_LISTED:
     case ErrorCode.SYNC_ENVELOPE_REFUSED:
       return 'UNSUPPORTED_VERSION';

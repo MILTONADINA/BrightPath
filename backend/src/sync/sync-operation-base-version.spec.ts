@@ -116,10 +116,28 @@ describe('SyncOperationService base version (FR-007 stale-base refusal)', () => 
     expect(mockUpsert.upsert).toHaveBeenCalledTimes(1);
   });
 
-  it('FR-007: an operation without a base_version keeps the prior behaviour (no base read)', async () => {
+  it('FR-007: an update of an existing record without base_version is refused with SYNC.BASE_VERSION.REQUIRED before any write', async () => {
+    mockFindFirst.mockResolvedValue({
+      updated_at: new Date('2026-11-10T10:00:00.000Z'),
+    });
+
+    const err = await service
+      .submit(operation(), 'user-1', 'tenant-1', ['teacher'])
+      .catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(DomainException);
+    expect((err as DomainException).code).toBe(
+      ErrorCode.SYNC_BASE_VERSION_REQUIRED,
+    );
+    expect(mockUpsert.upsert).not.toHaveBeenCalled();
+    expect(mockPrisma.sync_operation_intents.createMany).not.toHaveBeenCalled();
+  });
+
+  it('FR-007: a create (no existing record) without base_version is accepted', async () => {
+    mockFindFirst.mockResolvedValue(null);
+
     await service.submit(operation(), 'user-1', 'tenant-1', ['teacher']);
 
-    expect(mockFindFirst).not.toHaveBeenCalled();
     expect(mockUpsert.upsert).toHaveBeenCalledTimes(1);
   });
 });

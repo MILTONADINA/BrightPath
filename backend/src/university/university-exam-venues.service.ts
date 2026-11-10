@@ -123,6 +123,7 @@ export class UniversityExamVenuesService {
             tertiary_exam_timetable_id: dto.tertiary_exam_timetable_id,
             staff_id: dto.staff_id,
             exam_venue_id: dto.exam_venue_id ?? null,
+            lifecycle_status: 'offered',
           },
         });
       });

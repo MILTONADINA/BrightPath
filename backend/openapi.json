@@ -85015,6 +85015,195 @@
         ]
       }
     },
+    "/api/v1/university/exams/invigilators/policy": {
+      "post": {
+        "operationId": "UniversityExamInvigilatorLifecycleController_setPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetInvigilatorPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Set the invigilator acknowledgment policy (new version)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/invigilators/{id}/transitions": {
+      "post": {
+        "operationId": "UniversityExamInvigilatorLifecycleController_transition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionInvigilatorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Transition recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Stale base version or refused transition"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Transition an invigilator assignment along its lifecycle",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/invigilators/{id}/corrections": {
+      "post": {
+        "operationId": "UniversityExamInvigilatorLifecycleController_correct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectInvigilatorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Correction recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Correct the latest invigilator transition",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/invigilators/{id}/replacement": {
+      "post": {
+        "operationId": "UniversityExamInvigilatorLifecycleController_replace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceInvigilatorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Replacement recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Policy, authority or lifecycle refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Replace an invigilator under the acknowledgment policy",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/exams/timetable/slots": {
       "get": {
         "operationId": "ExamTimetableSlotsController_listSlots",
@@ -123733,6 +123922,128 @@
         "required": [
           "registration_id",
           "seat_number",
+          "intent_id"
+        ]
+      },
+      "SetInvigilatorPolicyDto": {
+        "type": "object",
+        "properties": {
+          "acknowledgment_required": {
+            "type": "boolean",
+            "description": "Whether a replacement must be acknowledged before it counts"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the policy version",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "acknowledgment_required",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "TransitionInvigilatorDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Base lifecycle version read by the caller",
+            "minimum": 1
+          },
+          "to_status": {
+            "type": "string",
+            "description": "Target lifecycle state",
+            "enum": [
+              "assigned",
+              "confirmed",
+              "declined",
+              "cancelled"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the transition",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expected_version",
+          "to_status",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "CorrectInvigilatorDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Base lifecycle version read by the caller",
+            "minimum": 1
+          },
+          "corrects_transition_id": {
+            "type": "string",
+            "description": "The latest transition being corrected",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the correction",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expected_version",
+          "corrects_transition_id",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "ReplaceInvigilatorDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Base lifecycle version read by the caller",
+            "minimum": 1
+          },
+          "replacement_staff_id": {
+            "type": "string",
+            "description": "Replacement staff member",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the replacement",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expected_version",
+          "replacement_staff_id",
+          "reason",
           "intent_id"
         ]
       },

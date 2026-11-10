@@ -7906,9 +7906,49 @@ model university_exam_invigilators {
   tertiary_exam_timetable_id String?  @db.Uuid
   staff_id                   String?  @db.Uuid
   exam_venue_id              String?  @db.Uuid
+  lifecycle_status           String   @default("assigned")
+  lifecycle_version          Int      @default(1)
+  replaces_invigilator_id    String?  @db.Uuid
   created_at                 DateTime @default(now()) @db.Timestamptz(6)
   updated_at                 DateTime @default(now()) @db.Timestamptz(6)
 
+  @@schema("public")
+}
+
+model university_exam_invigilator_policies {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String   @db.Uuid
+  policy_version          Int
+  acknowledgment_required Boolean
+  reason                  String
+  recorded_by             String
+  intent_id               String   @db.Uuid
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, policy_version])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_invigilator_transitions {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  invigilator_id        String   @db.Uuid
+  operation             String
+  from_status           String
+  to_status             String
+  base_version          Int
+  resulting_version     Int
+  reason                String
+  actor_user_id         String
+  intent_id             String   @db.Uuid
+  local_time            DateTime @db.Timestamp(6)
+  clock_timezone        String   @db.VarChar(100)
+  transitioned_instant  DateTime @db.Timestamptz(6)
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, invigilator_id, resulting_version])
+  @@unique([tenant_id, intent_id])
   @@schema("public")
 }
 

@@ -1,219 +1,125 @@
--- Feature 93 (BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY): SaaS lifecycle contracts.
--- BP-SAAS-RENEW-001 / PAST-DUE-001 / CANCEL-001 / REACTIVATE-001 (FR-007..FR-014).
--- Expand-only: adds tenant_subscription.version and the term, collection-intent,
--- policy, cancellation, reactivation and transition tables. Every table is
--- tenant-scoped (subscription_policies.tenant_id NULL is the declared platform
--- default control-plane class with operator-only writes), RLS-enabled with a
--- deny-direct policy for browser roles; facts are append-only. No policy values
--- are seeded (O-93-1): with no policy row, past-due cannot be entered.
--- The free-text tenant_subscription.status CHECK is deferred (open question).
+-- BPA-UX-JOURNEYS (feature 41 FR-013): durable manual-support handoffs.
+--
+-- Expand-only and reversible: a rollback drops the two new tables and their
+-- append-only trigger function; no existing column is changed or removed.
+-- Nothing here enables an operation: the handoff routes stay denied by the
+-- release guard in production and by deny-by-default capability grants
+-- (OWNER-GRANT-001) everywhere until a signed profile and grant source exist.
+--
+-- Scope: both tables carry tenant_id and the ADR-006 leaf organization_id with
+-- composite same-scope foreign keys; a NULL organization_id is never a
+-- wildcard. RLS is enabled with an explicit deny-direct policy for anon and
+-- authenticated: the backend (service_role, which bypasses RLS) is the only
+-- reader/writer and predicates tenant + school explicitly.
+--
+-- Data minimisation: opaque references only; no free-text PII, amount,
+-- approval or custody column exists.
+
 BEGIN;
 
-ALTER TABLE public.tenant_subscription
-  ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_organizations_tenant_org_identity
+  ON public.organizations (tenant_id, id);
 
-ALTER TABLE public.tenant_subscription
-  ADD CONSTRAINT uq_tenant_subscription_tenant_id UNIQUE (tenant_id, id);
+CREATE TABLE public.support_handoffs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  organization_id UUID NOT NULL,
+  opened_by UUID NOT NULL,
+  subject_kind VARCHAR(40) NOT NULL,
+  subject_ref VARCHAR(120) NOT NULL,
+  minimum_data_ref VARCHAR(200) NOT NULL,
+  state VARCHAR(16) NOT NULL DEFAULT 'OPEN',
+  intent_id UUID NOT NULL,
+  request_digest VARCHAR(64) NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  opened_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  reconciled_at TIMESTAMPTZ,
+  reconciled_by UUID,
+  reconciliation_ref VARCHAR(200),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT support_handoffs_tenant_fkey FOREIGN KEY (tenant_id)
+    REFERENCES public.tenants(id) ON DELETE CASCADE,
+  CONSTRAINT support_handoffs_organization_fkey
+    FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations(tenant_id, id) ON DELETE NO ACTION,
+  CONSTRAINT support_handoffs_state_check
+    CHECK (state IN ('OPEN', 'IN_PROGRESS', 'RECONCILED', 'CLOSED')),
+  CONSTRAINT support_handoffs_subject_kind_check
+    CHECK (subject_kind IN ('payment_query', 'attendance_query', 'grade_query',
+      'account_access', 'record_correction_request', 'other')),
+  CONSTRAINT support_handoffs_opaque_refs_check
+    CHECK (subject_ref ~ '^[A-Za-z0-9._:-]+$'
+      AND minimum_data_ref ~ '^[A-Za-z0-9._:-]+$'),
+  CONSTRAINT support_handoffs_version_check CHECK (version >= 1),
+  CONSTRAINT support_handoffs_reconciled_check
+    CHECK ((state = 'RECONCILED') = (reconciled_at IS NOT NULL)
+      OR state = 'CLOSED'),
+  CONSTRAINT support_handoffs_intent_key UNIQUE (tenant_id, intent_id),
+  CONSTRAINT support_handoffs_scope_key UNIQUE (tenant_id, organization_id, id)
+);
+CREATE INDEX support_handoffs_scope_state_idx
+  ON public.support_handoffs (tenant_id, organization_id, state, id);
 
-CREATE OR REPLACE FUNCTION public.bp_subscription_append_only_guard()
+CREATE TABLE public.support_handoff_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  organization_id UUID NOT NULL,
+  handoff_id UUID NOT NULL,
+  from_state VARCHAR(16),
+  to_state VARCHAR(16) NOT NULL,
+  actor_id UUID NOT NULL,
+  reason VARCHAR(200),
+  occurred_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT support_handoff_events_tenant_fkey FOREIGN KEY (tenant_id)
+    REFERENCES public.tenants(id) ON DELETE CASCADE,
+  CONSTRAINT support_handoff_events_handoff_fkey
+    FOREIGN KEY (tenant_id, organization_id, handoff_id)
+    REFERENCES public.support_handoffs(tenant_id, organization_id, id)
+    ON DELETE NO ACTION,
+  CONSTRAINT support_handoff_events_to_state_check
+    CHECK (to_state IN ('OPEN', 'IN_PROGRESS', 'RECONCILED', 'CLOSED'))
+);
+CREATE INDEX support_handoff_events_handoff_idx
+  ON public.support_handoff_events (tenant_id, organization_id, handoff_id, occurred_at);
+
+-- Append-only: an event row is never updated, deleted or truncated.
+CREATE OR REPLACE FUNCTION public.support_handoff_events_append_only()
 RETURNS trigger
 LANGUAGE plpgsql
-SET search_path = public
+SET search_path = ''
 AS $$
 BEGIN
-  RAISE EXCEPTION 'subscription.append_only: % on % is not permitted', TG_OP, TG_TABLE_NAME
-    USING ERRCODE = 'insufficient_privilege';
+  RAISE EXCEPTION 'support_handoff_events is append-only';
 END;
 $$;
 
-CREATE TABLE IF NOT EXISTS public.subscription_terms (
-  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id        uuid NOT NULL,
-  subscription_id  uuid NOT NULL,
-  term_no          integer NOT NULL CHECK (term_no >= 1),
-  starts_at        timestamptz NOT NULL,
-  ends_at          timestamptz NOT NULL,
-  plan_version_id  varchar(128) NOT NULL,
-  price_version_id varchar(128) NOT NULL,
-  currency         char(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
-  amount           numeric(20, 6) NOT NULL CHECK (amount >= 0),
-  status           varchar(32) NOT NULL
-    CHECK (status IN ('pending_collection', 'active', 'collection_failed', 'cancelled')),
-  source           varchar(16) NOT NULL CHECK (source IN ('renewal', 'reactivation', 'baseline')),
-  intent_id        uuid NOT NULL,
-  request_digest   varchar(64) NOT NULL,
-  created_by       uuid,
-  created_at       timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT subscription_terms_window CHECK (ends_at > starts_at),
-  CONSTRAINT uq_subscription_terms_term_no UNIQUE (subscription_id, term_no),
-  CONSTRAINT uq_subscription_terms_intent UNIQUE (tenant_id, intent_id),
-  CONSTRAINT uq_subscription_terms_tenant_id UNIQUE (tenant_id, id),
-  CONSTRAINT subscription_terms_subscription_fk FOREIGN KEY (tenant_id, subscription_id)
-    REFERENCES public.tenant_subscription (tenant_id, id) ON DELETE RESTRICT
-);
+DROP TRIGGER IF EXISTS support_handoff_events_no_update_delete ON public.support_handoff_events;
+CREATE TRIGGER support_handoff_events_no_update_delete
+  BEFORE UPDATE OR DELETE ON public.support_handoff_events
+  FOR EACH ROW EXECUTE FUNCTION public.support_handoff_events_append_only();
 
-CREATE TABLE IF NOT EXISTS public.collection_intents (
-  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       uuid NOT NULL,
-  subscription_id uuid NOT NULL,
-  term_id         uuid NOT NULL,
-  amount          numeric(20, 6) NOT NULL CHECK (amount >= 0),
-  currency        char(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
-  method          varchar(16) NOT NULL CHECK (method IN ('manual', 'provider')),
-  status          varchar(16) NOT NULL
-    CHECK (status IN ('pending', 'settled', 'failed', 'indeterminate')),
-  effect_id       uuid NOT NULL,
-  evidence_ref    varchar(255),
-  provider_ref    varchar(255),
-  disputed        boolean NOT NULL DEFAULT false,
-  settled_amount  numeric(20, 6),
-  reconciled_at   timestamptz,
-  reconciled_by   uuid,
-  version         integer NOT NULL DEFAULT 1,
-  created_at      timestamptz NOT NULL DEFAULT now(),
-  updated_at      timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT collection_intents_settled_evidence
-    CHECK (status <> 'settled' OR (evidence_ref IS NOT NULL AND settled_amount = amount)),
-  CONSTRAINT uq_collection_intents_term UNIQUE (term_id),
-  CONSTRAINT uq_collection_intents_effect UNIQUE (effect_id),
-  CONSTRAINT collection_intents_term_fk FOREIGN KEY (tenant_id, term_id)
-    REFERENCES public.subscription_terms (tenant_id, id) ON DELETE RESTRICT,
-  CONSTRAINT collection_intents_subscription_fk FOREIGN KEY (tenant_id, subscription_id)
-    REFERENCES public.tenant_subscription (tenant_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS idx_collection_intents_subscription
-  ON public.collection_intents (tenant_id, subscription_id);
+DROP TRIGGER IF EXISTS support_handoff_events_no_truncate ON public.support_handoff_events;
+CREATE TRIGGER support_handoff_events_no_truncate
+  BEFORE TRUNCATE ON public.support_handoff_events
+  FOR EACH STATEMENT EXECUTE FUNCTION public.support_handoff_events_append_only();
 
-CREATE TABLE IF NOT EXISTS public.subscription_policies (
-  id                      uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id               uuid REFERENCES public.tenants (id) ON DELETE RESTRICT,
-  policy_version          integer NOT NULL CHECK (policy_version >= 1),
-  grace_period_hours      integer CHECK (grace_period_hours >= 0),
-  notice_hours            integer CHECK (notice_hours >= 0),
-  appeal_window_hours     integer CHECK (appeal_window_hours >= 0),
-  skew_tolerance_seconds  integer NOT NULL CHECK (skew_tolerance_seconds BETWEEN 0 AND 3600),
-  outage_rule             varchar(16) CHECK (outage_rule IN ('extend_grace', 'retain_access')),
-  allows_immediate_cancel boolean NOT NULL DEFAULT false,
-  minimum_rights          jsonb NOT NULL DEFAULT '[]'::jsonb
-    CHECK (jsonb_typeof(minimum_rights) = 'array'),
-  effective_at            timestamptz NOT NULL,
-  reason                  varchar(500) NOT NULL,
-  supersedes              uuid REFERENCES public.subscription_policies (id) ON DELETE RESTRICT,
-  approved_by             uuid NOT NULL,
-  created_at              timestamptz NOT NULL DEFAULT now()
-);
-CREATE UNIQUE INDEX IF NOT EXISTS uq_subscription_policies_version
-  ON public.subscription_policies (tenant_id, policy_version) NULLS NOT DISTINCT;
+REVOKE ALL ON public.support_handoffs FROM anon, authenticated;
+REVOKE ALL ON public.support_handoff_events FROM anon, authenticated;
 
-CREATE TABLE IF NOT EXISTS public.subscription_cancellations (
-  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       uuid NOT NULL,
-  subscription_id uuid NOT NULL,
-  intent_id       uuid NOT NULL,
-  request_digest  varchar(64) NOT NULL,
-  effective_at    timestamptz NOT NULL,
-  requested_at    timestamptz NOT NULL,
-  reason          varchar(500) NOT NULL,
-  base_version    integer NOT NULL,
-  actor_user_id   uuid,
-  actor_kind      varchar(16) NOT NULL CHECK (actor_kind IN ('operator', 'school_admin', 'job')),
-  consequences    jsonb NOT NULL,
-  created_at      timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT uq_subscription_cancellations_intent UNIQUE (tenant_id, intent_id),
-  CONSTRAINT subscription_cancellations_subscription_fk FOREIGN KEY (tenant_id, subscription_id)
-    REFERENCES public.tenant_subscription (tenant_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS idx_subscription_cancellations_subscription
-  ON public.subscription_cancellations (tenant_id, subscription_id);
+ALTER TABLE public.support_handoffs ENABLE ROW LEVEL SECURITY;
 
-CREATE TABLE IF NOT EXISTS public.subscription_reactivations (
-  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       uuid NOT NULL,
-  subscription_id uuid NOT NULL,
-  intent_id       uuid NOT NULL,
-  request_digest  varchar(64) NOT NULL,
-  new_terms_ref   varchar(128) NOT NULL,
-  new_term_id     uuid NOT NULL,
-  actor_user_id   uuid,
-  created_at      timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT uq_subscription_reactivations_intent UNIQUE (tenant_id, intent_id),
-  CONSTRAINT subscription_reactivations_subscription_fk FOREIGN KEY (tenant_id, subscription_id)
-    REFERENCES public.tenant_subscription (tenant_id, id) ON DELETE RESTRICT,
-  CONSTRAINT subscription_reactivations_term_fk FOREIGN KEY (tenant_id, new_term_id)
-    REFERENCES public.subscription_terms (tenant_id, id) ON DELETE RESTRICT
-);
+DROP POLICY IF EXISTS support_handoffs_deny_direct ON public.support_handoffs;
+CREATE POLICY support_handoffs_deny_direct ON public.support_handoffs
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
 
-CREATE TABLE IF NOT EXISTS public.subscription_transitions (
-  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       uuid NOT NULL,
-  subscription_id uuid NOT NULL,
-  transition      varchar(48) NOT NULL,
-  from_status     varchar(32) NOT NULL,
-  to_status       varchar(32) NOT NULL,
-  from_version    integer NOT NULL,
-  to_version      integer NOT NULL,
-  policy_id       uuid REFERENCES public.subscription_policies (id) ON DELETE RESTRICT,
-  evidence_ref    varchar(255),
-  intent_id       uuid,
-  actor_user_id   uuid,
-  actor_kind      varchar(16) NOT NULL CHECK (actor_kind IN ('operator', 'school_admin', 'job')),
-  recorded_at     timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT subscription_transitions_version CHECK (to_version = from_version + 1),
-  CONSTRAINT uq_subscription_transitions_version UNIQUE (subscription_id, to_version),
-  CONSTRAINT subscription_transitions_subscription_fk FOREIGN KEY (tenant_id, subscription_id)
-    REFERENCES public.tenant_subscription (tenant_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS idx_subscription_transitions_intent
-  ON public.subscription_transitions (tenant_id, subscription_id, intent_id);
+ALTER TABLE public.support_handoff_events ENABLE ROW LEVEL SECURITY;
 
-ALTER TABLE public.subscription_terms ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.collection_intents ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.subscription_policies ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.subscription_cancellations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.subscription_reactivations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.subscription_transitions ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS subscription_terms_deny_direct ON public.subscription_terms;
-CREATE POLICY subscription_terms_deny_direct ON public.subscription_terms
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS collection_intents_deny_direct ON public.collection_intents;
-CREATE POLICY collection_intents_deny_direct ON public.collection_intents
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS subscription_policies_deny_direct ON public.subscription_policies;
-CREATE POLICY subscription_policies_deny_direct ON public.subscription_policies
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS subscription_cancellations_deny_direct ON public.subscription_cancellations;
-CREATE POLICY subscription_cancellations_deny_direct ON public.subscription_cancellations
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS subscription_reactivations_deny_direct ON public.subscription_reactivations;
-CREATE POLICY subscription_reactivations_deny_direct ON public.subscription_reactivations
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS subscription_transitions_deny_direct ON public.subscription_transitions;
-CREATE POLICY subscription_transitions_deny_direct ON public.subscription_transitions
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-
-DROP TRIGGER IF EXISTS subscription_policies_append_only ON public.subscription_policies;
-CREATE TRIGGER subscription_policies_append_only
-  BEFORE UPDATE OR DELETE ON public.subscription_policies
-  FOR EACH ROW EXECUTE FUNCTION public.bp_subscription_append_only_guard();
-DROP TRIGGER IF EXISTS subscription_cancellations_append_only ON public.subscription_cancellations;
-CREATE TRIGGER subscription_cancellations_append_only
-  BEFORE UPDATE OR DELETE ON public.subscription_cancellations
-  FOR EACH ROW EXECUTE FUNCTION public.bp_subscription_append_only_guard();
-DROP TRIGGER IF EXISTS subscription_reactivations_append_only ON public.subscription_reactivations;
-CREATE TRIGGER subscription_reactivations_append_only
-  BEFORE UPDATE OR DELETE ON public.subscription_reactivations
-  FOR EACH ROW EXECUTE FUNCTION public.bp_subscription_append_only_guard();
-DROP TRIGGER IF EXISTS subscription_transitions_append_only ON public.subscription_transitions;
-CREATE TRIGGER subscription_transitions_append_only
-  BEFORE UPDATE OR DELETE ON public.subscription_transitions
-  FOR EACH ROW EXECUTE FUNCTION public.bp_subscription_append_only_guard();
-
-REVOKE ALL ON TABLE public.subscription_terms FROM anon, authenticated;
-REVOKE ALL ON TABLE public.collection_intents FROM anon, authenticated;
-REVOKE ALL ON TABLE public.subscription_policies FROM anon, authenticated;
-REVOKE ALL ON TABLE public.subscription_cancellations FROM anon, authenticated;
-REVOKE ALL ON TABLE public.subscription_reactivations FROM anon, authenticated;
-REVOKE ALL ON TABLE public.subscription_transitions FROM anon, authenticated;
+DROP POLICY IF EXISTS support_handoff_events_deny_direct ON public.support_handoff_events;
+CREATE POLICY support_handoff_events_deny_direct ON public.support_handoff_events
+  FOR ALL TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
 
 COMMIT;

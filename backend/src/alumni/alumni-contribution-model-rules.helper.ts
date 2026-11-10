@@ -16,7 +16,7 @@ import type { ContributionFamily } from '../common/graph-alumni-contribution-mod
  * Three independent state machines (FR-001). No state name is shared as a
  * "completed" or "received" status across families.
  */
-export const LIFECYCLE_STATES: Record<ContributionFamily, readonly string[]> = {
+const LIFECYCLE_STATES: Record<ContributionFamily, readonly string[]> = {
   finance: ['OFFERED', 'RECEIVED_SETTLED', 'ALLOCATED', 'LEGACY_UNVERIFIED'],
   in_kind: ['OFFERED', 'ACCEPTED', 'CUSTODY_CONFIRMED', 'CORRECTED'],
   engagement: ['OFFERED', 'SCHEDULED', 'COMPLETED_EVIDENCED'],
@@ -27,7 +27,7 @@ export const LIFECYCLE_STATES: Record<ContributionFamily, readonly string[]> = {
  * families, and no family can reach a state that belongs to another family's
  * lifecycle. LEGACY_UNVERIFIED is terminal: it is never promoted to money.
  */
-export const LIFECYCLE_TRANSITIONS: Record<
+const LIFECYCLE_TRANSITIONS: Record<
   ContributionFamily,
   Readonly<Record<string, readonly string[]>>
 > = {

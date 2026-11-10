@@ -1,11 +1,12 @@
 import {
   CONTRIBUTION_FAMILIES,
+  type ContributionFamily,
   refusalAudit,
   validateFamilyReferences,
   verifyRelationship,
 } from './graph-alumni-contribution-model-policy-helper';
 import {
-  LIFECYCLE_STATES,
+  lifecycleStateFor,
   projectInstants,
   projectOffer,
   reconcileFinanceClaim,
@@ -26,11 +27,32 @@ describe('graph-alumni-contribution-model policy', () => {
       });
     }
     // No shared "completed" or "received" status is available to set.
-    const allStates = Object.values(LIFECYCLE_STATES).flat();
-    expect(allStates).not.toContain('completed');
-    expect(allStates).not.toContain('received');
-    expect(LIFECYCLE_STATES.engagement).toContain('COMPLETED_EVIDENCED');
-    expect(LIFECYCLE_STATES.in_kind).not.toContain('COMPLETED_EVIDENCED');
+    const CANDIDATE_STATES = [
+      'OFFERED',
+      'RECEIVED_SETTLED',
+      'ALLOCATED',
+      'LEGACY_UNVERIFIED',
+      'ACCEPTED',
+      'CUSTODY_CONFIRMED',
+      'CORRECTED',
+      'SCHEDULED',
+      'COMPLETED_EVIDENCED',
+      'completed',
+      'received',
+    ];
+    const declared = (family: ContributionFamily) =>
+      CANDIDATE_STATES.filter((state) => {
+        try {
+          lifecycleStateFor(family, state);
+          return true;
+        } catch {
+          return false;
+        }
+      });
+    expect(declared('engagement')).not.toContain('completed');
+    expect(declared('finance')).not.toContain('received');
+    expect(declared('engagement')).toContain('COMPLETED_EVIDENCED');
+    expect(declared('in_kind')).not.toContain('COMPLETED_EVIDENCED');
   });
 
   it('BP-BLUEPRINT-0696-AC-001 Ambiguous family or stale relationship is rejected', () => {

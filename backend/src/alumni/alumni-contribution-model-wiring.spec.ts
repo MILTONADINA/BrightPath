@@ -19,8 +19,6 @@ import {
 import {
   canTransition,
   INSTANT_FIELDS,
-  LIFECYCLE_STATES,
-  LIFECYCLE_TRANSITIONS,
   lifecycleStateFor,
   taxTreatmentFor,
 } from './alumni-contribution-model-rules.helper';
@@ -140,7 +138,7 @@ describe('LIFECYCLE_STATES wired (graph-alumni-contribution-model-rules-helper:L
         data: expect.objectContaining({ state: 'OFFERED', family: 'in_kind' }),
       }),
     );
-    expect(LIFECYCLE_STATES.in_kind).toContain('OFFERED');
+    expect(lifecycleStateFor('in_kind', 'OFFERED')).toBe('OFFERED');
   });
 
   it('refuses a state the family lifecycle does not declare', () => {
@@ -155,7 +153,11 @@ describe('LIFECYCLE_TRANSITIONS wired (graph-alumni-contribution-model-rules-hel
   it('allows only the transitions each family declares', () => {
     expect(canTransition('in_kind', 'OFFERED', 'ACCEPTED')).toBe(true);
     expect(canTransition('finance', 'OFFERED', 'ALLOCATED')).toBe(false);
-    expect(LIFECYCLE_TRANSITIONS.finance.LEGACY_UNVERIFIED).toEqual([]);
+    expect(
+      ['OFFERED', 'RECEIVED_SETTLED', 'ALLOCATED', 'LEGACY_UNVERIFIED'].filter(
+        (to) => canTransition('finance', 'LEGACY_UNVERIFIED', to),
+      ),
+    ).toEqual([]);
   });
 });
 

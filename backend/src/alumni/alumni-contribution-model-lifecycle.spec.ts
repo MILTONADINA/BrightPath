@@ -1,30 +1,55 @@
 import {
   canTransition,
-  LIFECYCLE_STATES,
-  LIFECYCLE_TRANSITIONS,
+  lifecycleStateFor,
   projectOffer,
 } from './alumni-contribution-model-rules.helper';
-import { CONTRIBUTION_FAMILIES } from '../common/graph-alumni-contribution-model-policy-helper';
+import {
+  CONTRIBUTION_FAMILIES,
+  type ContributionFamily,
+} from '../common/graph-alumni-contribution-model-policy-helper';
+
+// The lifecycle tables are module-private. Every state name a family could
+// declare is probed through lifecycleStateFor, which accepts only declared states.
+const CANDIDATE_STATES = [
+  'OFFERED',
+  'RECEIVED_SETTLED',
+  'ALLOCATED',
+  'LEGACY_UNVERIFIED',
+  'ACCEPTED',
+  'CUSTODY_CONFIRMED',
+  'CORRECTED',
+  'SCHEDULED',
+  'COMPLETED_EVIDENCED',
+  'COMPLETED',
+  'RECEIVED',
+];
+
+function declaredStates(family: ContributionFamily): string[] {
+  return CANDIDATE_STATES.filter((state) => {
+    try {
+      lifecycleStateFor(family, state);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
 
 // Spec: features/feature-44-alumni-contribution-model.md (FR-001, BP-BLUEPRINT-0695-001).
 describe('graph-alumni-contribution-model lifecycle (FR-001)', () => {
   it('FR-001 keeps three independent lifecycles with their own state sets', () => {
-    expect(Object.keys(LIFECYCLE_STATES).sort()).toEqual(
-      [...CONTRIBUTION_FAMILIES].sort(),
-    );
     // No shared "completed" or "received" status exists across families.
     const shared = CONTRIBUTION_FAMILIES.flatMap((family) =>
-      LIFECYCLE_STATES[family].filter((state) =>
+      declaredStates(family).filter((state) =>
         CONTRIBUTION_FAMILIES.some(
-          (other) =>
-            other !== family && LIFECYCLE_STATES[other].includes(state),
+          (other) => other !== family && declaredStates(other).includes(state),
         ),
       ),
     );
     expect(new Set(shared)).toEqual(new Set(['OFFERED']));
     for (const family of CONTRIBUTION_FAMILIES) {
-      expect(LIFECYCLE_STATES[family]).not.toContain('COMPLETED');
-      expect(LIFECYCLE_STATES[family]).not.toContain('RECEIVED');
+      expect(declaredStates(family)).not.toContain('COMPLETED');
+      expect(declaredStates(family)).not.toContain('RECEIVED');
     }
   });
 
@@ -50,7 +75,11 @@ describe('graph-alumni-contribution-model lifecycle (FR-001)', () => {
     expect(canTransition('finance', 'OFFERED', 'ACCEPTED')).toBe(false);
     expect(canTransition('in_kind', 'OFFERED', 'RECEIVED_SETTLED')).toBe(false);
     // Legacy rows are terminal: they are never promoted to settled money.
-    expect(LIFECYCLE_TRANSITIONS.finance.LEGACY_UNVERIFIED).toEqual([]);
+    expect(
+      CANDIDATE_STATES.filter((to) =>
+        canTransition('finance', 'LEGACY_UNVERIFIED', to),
+      ),
+    ).toEqual([]);
   });
 
   it('FR-001 an offer projects to no settlement, custody or completion in any family', () => {

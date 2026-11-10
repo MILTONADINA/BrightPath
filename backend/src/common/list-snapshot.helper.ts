@@ -14,6 +14,19 @@ export interface SnapshotListResult<T> {
   as_of: string;
 }
 
+/**
+ * The database transaction timestamp of the snapshot a read runs in. Callers
+ * that already own a REPEATABLE READ transaction use this for `as_of`.
+ */
+export async function transactionAsOf(
+  tx: Pick<Prisma.TransactionClient, '$queryRaw'>,
+): Promise<string> {
+  const [{ now }] = await tx.$queryRaw<
+    Array<{ now: Date }>
+  >`SELECT now() AS now`;
+  return new Date(now).toISOString();
+}
+
 /** Runs `read` in one REPEATABLE READ transaction and stamps its snapshot time. */
 export async function readListSnapshot<T>(
   prisma: PrismaService,
@@ -21,11 +34,9 @@ export async function readListSnapshot<T>(
 ): Promise<SnapshotListResult<T>> {
   return prisma.$transaction(
     async (tx) => {
-      const [{ now }] = await tx.$queryRaw<
-        Array<{ now: Date }>
-      >`SELECT now() AS now`;
+      const asOf = await transactionAsOf(tx);
       const value = await read(tx);
-      return { value, as_of: new Date(now).toISOString() };
+      return { value, as_of: asOf };
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
   );

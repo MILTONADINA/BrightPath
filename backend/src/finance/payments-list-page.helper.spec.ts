@@ -18,6 +18,11 @@ const row = (id: string, createdAt: string) => ({
 
 const generation = 'a'.repeat(32);
 
+const sqlText = (query: unknown): string =>
+  Array.isArray(query)
+    ? query.join('')
+    : String(Reflect.get(query as object, 'sql'));
+
 describe('findPaymentsList', () => {
   const prisma = {
     profiles: { findUnique: jest.fn() },
@@ -37,7 +42,11 @@ describe('findPaymentsList', () => {
     prisma.payments.findFirst.mockResolvedValue({
       id: '00000000-0000-4000-8000-000000000001',
     });
-    prisma.$queryRaw.mockResolvedValue([{ generation }]);
+    prisma.$queryRaw.mockImplementation((query: unknown) =>
+      sqlText(query).includes('now()')
+        ? [{ now: new Date('2026-11-10T15:00:00Z') }]
+        : [{ generation }],
+    );
     prisma.$transaction.mockImplementation((work: (tx: unknown) => unknown) =>
       work(prisma),
     );

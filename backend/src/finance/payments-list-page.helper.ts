@@ -12,6 +12,7 @@ import {
 } from './report-generation-cursor.helper';
 import { paymentListGeneration } from './payments-export-generation.helper';
 import { assertPaymentListRelationIdentity } from './payment-invoice-relation-identity.helper';
+import { scopeDigest, transactionAsOf } from '../common/list-snapshot.helper';
 
 const STUDENT_SELECT = {
   id: true,
@@ -82,6 +83,7 @@ export async function findPaymentsList(
         actorScope,
       });
       assertSameReportGeneration(cursor, generation);
+      const asOf = await transactionAsOf(tx);
       const [rows, total] = await Promise.all([
         tx.payments.findMany({
           where,
@@ -114,7 +116,30 @@ export async function findPaymentsList(
           : null;
         return { ...row, students: student, invoices: invoice };
       });
-      return toGenerationBoundPage(safeRows, limit, total, generation);
+      // US-52.2 / FR-002: `total` is the cohort count taken in this snapshot.
+      // `page_count` is only this page; `cohort_total` carries completeness,
+      // as_of and the scope digest of the exact set it counts.
+      const page = toGenerationBoundPage(safeRows, limit, total, generation);
+      return {
+        data: page.data,
+        meta: {
+          ...page.meta,
+          cohort_total: total,
+          page_count: page.data.length,
+          completeness: 'SNAPSHOT' as const,
+          as_of: asOf,
+          scope_digest: scopeDigest({
+            tenant_id: tenantId,
+            scope: actorScope?.tenantWide
+              ? 'TENANT'
+              : [...(actorScope?.organizationIds ?? [])].sort(),
+            student_id: query.student_id ?? null,
+            status: query.status ?? null,
+            method: query.method ?? null,
+            created_at: createdAt ?? null,
+          }),
+        },
+      };
     },
     {
       isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,

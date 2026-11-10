@@ -179,7 +179,10 @@ export function providerContractGaps(
   const gaps: string[] = [];
   if (!PROVIDER_OPERATION_PATTERN.test(contract.providerOperation))
     gaps.push('provider_operation');
-  if (!Number.isInteger(contract.contractVersion) || contract.contractVersion < 1)
+  if (
+    !Number.isInteger(contract.contractVersion) ||
+    contract.contractVersion < 1
+  )
     gaps.push('contract_version');
   if (!contract.canonicalBytes.includes('body')) gaps.push('canonical_bytes');
   if (contract.maxActiveKeys < 1) gaps.push('key_rotation');

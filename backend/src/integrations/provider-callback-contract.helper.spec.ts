@@ -5,11 +5,18 @@ import {
   providerContractGaps,
   resolveCallbackAdmission,
 } from './provider-callback-contract.helper';
-import { enabledCatalogue, PAYMENT_OP, RESEND_OP } from './provider-callback.spec-helper';
+import {
+  enabledCatalogue,
+  PAYMENT_OP,
+  RESEND_OP,
+} from './provider-callback.spec-helper';
 
 describe('FR-001 provider callback operation catalogue', () => {
   it('FR-001 gives payment and communication callbacks separate identities with complete versioned contracts', () => {
-    const classes = PROVIDER_CALLBACK_CATALOGUE.map((c) => [c.providerOperation, c.callbackClass]);
+    const classes = PROVIDER_CALLBACK_CATALOGUE.map((c) => [
+      c.providerOperation,
+      c.callbackClass,
+    ]);
     expect(classes).toEqual([
       [RESEND_OP, 'communication'],
       [PAYMENT_OP, 'payment'],
@@ -22,7 +29,9 @@ describe('FR-001 provider callback operation catalogue', () => {
   });
 
   it('FR-001 ships every contract disabled (no provider callback in release 1)', () => {
-    expect(PROVIDER_CALLBACK_CATALOGUE.every((c) => c.enabled === false)).toBe(true);
+    expect(PROVIDER_CALLBACK_CATALOGUE.every((c) => c.enabled === false)).toBe(
+      true,
+    );
     expect(Object.isFrozen(PROVIDER_CALLBACK_CATALOGUE)).toBe(true);
   });
 
@@ -55,16 +64,23 @@ describe('FR-001 provider callback operation catalogue', () => {
   });
 
   it('FR-001 finds only exact, well-formed catalogue operations', () => {
-    expect(findProviderOperationContract(PROVIDER_CALLBACK_CATALOGUE, RESEND_OP)?.callbackClass).toBe(
-      'communication',
-    );
-    expect(findProviderOperationContract(PROVIDER_CALLBACK_CATALOGUE, '../x')).toBeUndefined();
-    expect(findProviderOperationContract(PROVIDER_CALLBACK_CATALOGUE, 'unknown.op')).toBeUndefined();
+    expect(
+      findProviderOperationContract(PROVIDER_CALLBACK_CATALOGUE, RESEND_OP)
+        ?.callbackClass,
+    ).toBe('communication');
+    expect(
+      findProviderOperationContract(PROVIDER_CALLBACK_CATALOGUE, '../x'),
+    ).toBeUndefined();
+    expect(
+      findProviderOperationContract(PROVIDER_CALLBACK_CATALOGUE, 'unknown.op'),
+    ).toBeUndefined();
   });
 
   it('FR-001 enumerates the six legacy entry points by name for the route scan (R-1)', () => {
     expect(LEGACY_PROVIDER_CALLBACK_ENTRY_POINTS).toHaveLength(6);
-    expect(LEGACY_PROVIDER_CALLBACK_ENTRY_POINTS).toContain('POST /internal/mobile-money/settle');
+    expect(LEGACY_PROVIDER_CALLBACK_ENTRY_POINTS).toContain(
+      'POST /internal/mobile-money/settle',
+    );
   });
 });
 
@@ -73,13 +89,28 @@ describe('FR-003 public-route metadata is never callback authority', () => {
 
   it('FR-003 a route marked public is still disabled without contract, row and profile admission', () => {
     expect(
-      resolveCallbackAdmission({ contract, contractRowEnabled: false, profileAdmits: false, routeMarkedPublic: true }),
+      resolveCallbackAdmission({
+        contract,
+        contractRowEnabled: false,
+        profileAdmits: false,
+        routeMarkedPublic: true,
+      }),
     ).toBe('disabled');
     expect(
-      resolveCallbackAdmission({ contract, contractRowEnabled: true, profileAdmits: false, routeMarkedPublic: true }),
+      resolveCallbackAdmission({
+        contract,
+        contractRowEnabled: true,
+        profileAdmits: false,
+        routeMarkedPublic: true,
+      }),
     ).toBe('disabled');
     expect(
-      resolveCallbackAdmission({ contract: undefined, contractRowEnabled: true, profileAdmits: true, routeMarkedPublic: true }),
+      resolveCallbackAdmission({
+        contract: undefined,
+        contractRowEnabled: true,
+        profileAdmits: true,
+        routeMarkedPublic: true,
+      }),
     ).toBe('disabled');
     expect(
       resolveCallbackAdmission({
@@ -93,7 +124,11 @@ describe('FR-003 public-route metadata is never callback authority', () => {
 
   it('FR-003 admission is identical with or without public metadata', () => {
     const base = { contract, contractRowEnabled: true, profileAdmits: true };
-    expect(resolveCallbackAdmission({ ...base, routeMarkedPublic: true })).toBe('admitted');
-    expect(resolveCallbackAdmission({ ...base, routeMarkedPublic: false })).toBe('admitted');
+    expect(resolveCallbackAdmission({ ...base, routeMarkedPublic: true })).toBe(
+      'admitted',
+    );
+    expect(
+      resolveCallbackAdmission({ ...base, routeMarkedPublic: false }),
+    ).toBe('admitted');
   });
 });

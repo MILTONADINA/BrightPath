@@ -24,8 +24,8 @@ export function commitLibraryLoan(
     borrowerType: 'student' | 'staff';
     tenantId: string;
     issuedBy: string;
-    borrowedDate: Date;
-    dueDate: Date;
+    borrowedDate: Date | string;
+    dueDate: Date | string;
   },
   scope: ActorOrganizationScope,
 ) {

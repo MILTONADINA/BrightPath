@@ -9,6 +9,10 @@ import { IntegrationsController } from './integrations.controller';
 import { IntegrationsManagementController } from './integrations-management.controller';
 import { IntegrationsCountryConfigController } from './integrations-country-config.controller';
 import { PrismaModule } from '../prisma/prisma.module';
+import { ProviderCallbackService } from './provider-callback.service';
+import { ProviderCallbackReconciliationService } from './provider-callback-reconciliation.service';
+import { ProviderCallbackController } from './provider-callback.controller';
+import { ProviderCallbackReceiptsController } from './provider-callback-receipts.controller';
 import { HttpModule } from '@nestjs/axios';
 import { ConfigModule } from '@nestjs/config';
 
@@ -18,6 +22,8 @@ import { ConfigModule } from '@nestjs/config';
     IntegrationsController,
     IntegrationsManagementController,
     IntegrationsCountryConfigController,
+    ProviderCallbackReceiptsController,
+    ProviderCallbackController,
   ],
   providers: [
     IntegrationsService,
@@ -26,6 +32,8 @@ import { ConfigModule } from '@nestjs/config';
     IntegrationsMessagingTestService,
     IntegrationsManagementService,
     IntegrationsCountryConfigService,
+    ProviderCallbackService,
+    ProviderCallbackReconciliationService,
   ],
   exports: [IntegrationsService],
 })

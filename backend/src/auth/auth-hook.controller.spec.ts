@@ -6,6 +6,8 @@ import {
   isAuthHookConfigured,
 } from './auth-hook-secret.guard';
 import { SecurityService } from '../security/security.service';
+import { callbackContractSatisfied } from '../common/graph-security-principal-threat-policy-helper';
+import { assertSupportElevationNotExpired } from './security-principal-threat.helper';
 
 /**
  * Account lockout needs an ATTESTED failure signal. The backend never sees a
@@ -107,5 +109,83 @@ describe('AuthHookSecretGuard', () => {
     expect(isAuthHookConfigured()).toBe(false);
     process.env[AUTH_HOOK_SECRET_ENV] = 's';
     expect(isAuthHookConfigured()).toBe(true);
+  });
+});
+
+/**
+ * Feature 82 D4 anchor (BP-BLUEPRINT-0421-AC-001, FR-010, US-82.5). The
+ * provider callback surface keeps its own secret check even though it is
+ * @Public; an expired support elevation fails with its own distinct code.
+ */
+describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
+  it('BP-BLUEPRINT-0421-AC-001 Expired support elevation and an unauthenticated provider callback each fail their own contract', () => {
+    const guards = Reflect.getMetadata('__guards__', AuthHookController) as unknown[];
+    expect(guards).toContain(AuthHookSecretGuard);
+
+    const previous = process.env[AUTH_HOOK_SECRET_ENV];
+    const reqWith = (headers: Record<string, string>) =>
+      ({
+        switchToHttp: () => ({ getRequest: () => ({ headers }) }),
+      }) as unknown as ExecutionContext;
+    try {
+      // Kill switch: no secret configured -> fail closed, never public.
+      delete process.env[AUTH_HOOK_SECRET_ENV];
+      expect(() => new AuthHookSecretGuard().canActivate(reqWith({}))).toThrow(
+        UnauthorizedException,
+      );
+      process.env[AUTH_HOOK_SECRET_ENV] = 'feature-82-secret';
+      expect(() => new AuthHookSecretGuard().canActivate(reqWith({}))).toThrow(
+        UnauthorizedException,
+      );
+      expect(
+        new AuthHookSecretGuard().canActivate(
+          reqWith({ authorization: 'Bearer feature-82-secret' }),
+        ),
+      ).toBe(true);
+    } finally {
+      if (previous === undefined) delete process.env[AUTH_HOOK_SECRET_ENV];
+      else process.env[AUTH_HOOK_SECRET_ENV] = previous;
+    }
+
+    const contract = {
+      provider: 'identity-provider',
+      operationId: 'auth.hook.login_attempt',
+      publishedOperations: ['auth.hook.login_attempt'],
+      maxClockSkewMs: 300_000,
+    };
+    const now = new Date('2026-11-10T12:00:00.000Z');
+    expect(
+      callbackContractSatisfied(
+        {
+          operationId: contract.operationId,
+          rawAuthenticationVerified: false,
+          inputValid: true,
+          correlationKey: 'c',
+          correlatedTenantId: 't',
+          idempotencyKey: 'i',
+          sentAt: now,
+        },
+        contract,
+        now,
+      ),
+    ).toEqual({
+      satisfied: false,
+      rejection: 'CALLBACK_UNAUTHENTICATED',
+      publicFallback: false,
+    });
+
+    let expired: unknown;
+    try {
+      assertSupportElevationNotExpired(
+        { started_at: new Date(now.getTime() - 61 * 60_000), expires_at: new Date(now.getTime() - 60_000) },
+        now,
+      );
+    } catch (error) {
+      expired = error;
+    }
+    expect(expired).toMatchObject({
+      status: 403,
+      response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
+    });
   });
 });

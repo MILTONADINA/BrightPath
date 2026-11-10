@@ -2,10 +2,10 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
 /** The only capability that may record an emergency protective measure. */
-export const SAFETY_CAPABILITY = 'conduct_safety_authority';
+const SAFETY_CAPABILITY = 'conduct_safety_authority';
 
-export const SAFETY_DENIED_MESSAGE = 'Safety capability required';
-export const SAFETY_SCHOOL_HIDDEN_MESSAGE = 'Incident not found';
+const SAFETY_DENIED_MESSAGE = 'Safety capability required';
+const SAFETY_SCHOOL_HIDDEN_MESSAGE = 'Incident not found';
 
 /**
  * FR-002 / US-60.2: the safety authority is the authenticated actor, never a

@@ -371,6 +371,9 @@ describe('FR-005 evidence custody (route level)', () => {
     await expect(
       controller.custody(id, requestFor('tenant-2', ACTOR)),
     ).rejects.toThrow(NotFoundException);
+    await expect(
+      controller.custody(id, requestFor('tenant-2', ACTOR)),
+    ).rejects.toThrow('Evidence not found');
   });
 
   it('FR-005 validates the DTOs: a digest that is not SHA-256 hex and an unknown custody kind are refused', async () => {

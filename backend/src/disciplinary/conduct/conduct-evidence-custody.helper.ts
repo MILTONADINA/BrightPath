@@ -9,7 +9,7 @@ import {
 
 export const EVIDENCE_REUSED_MESSAGE =
   'intent_id was already used for another request';
-export const EVIDENCE_NOT_FOUND_MESSAGE = 'Evidence not found';
+const EVIDENCE_NOT_FOUND_MESSAGE = 'Evidence not found';
 export const MAX_CUSTODY_PAGE = 100;
 
 export function isUniqueViolation(error: unknown): boolean {

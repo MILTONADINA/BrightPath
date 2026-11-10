@@ -12,6 +12,7 @@ import {
   UpdateLogbookEntryInput,
 } from './tvet-logbook.service';
 import { TvetOrganizationCaller } from './tvet-organization-scope.helper';
+import { ApproveAttachmentDto } from './dto/approve-attachment.dto';
 
 /** Attachment/logbook delegation extracted from TvetService's public facade. */
 export class TvetAttachmentFacadeHelper {
@@ -62,9 +63,16 @@ export class TvetAttachmentFacadeHelper {
     id: string,
     tenantId: string,
     approverId: string,
+    input: ApproveAttachmentDto,
     caller?: TvetOrganizationCaller,
   ) {
-    return this.attachments.approveAttachment(id, tenantId, approverId, caller);
+    return this.attachments.approveAttachment(
+      id,
+      tenantId,
+      approverId,
+      input,
+      caller,
+    );
   }
 
   startAttachment(

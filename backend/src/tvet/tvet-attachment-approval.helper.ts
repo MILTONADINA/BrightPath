@@ -1,0 +1,174 @@
+import { NotFoundException, ConflictException } from '@nestjs/common';
+import { AuditService } from '../audit/audit.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { PrismaService } from '../prisma/prisma.service';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { ApproveAttachmentDto } from './dto/approve-attachment.dto';
+import {
+  attachmentOrganizationWhere,
+  TvetOrganizationCaller,
+} from './tvet-organization-scope.helper';
+
+type ApprovalArgs = {
+  id: string;
+  tenantId: string;
+  approverId: string;
+  input: ApproveAttachmentDto;
+  approvalDate: Date;
+  organizationScope?: TvetOrganizationCaller['organizationScope'];
+};
+
+function findApprovalByIntent(
+  prisma: PrismaService,
+  tenantId: string,
+  placementId: string,
+  intentId: string,
+) {
+  return prisma.placement_approvals.findFirst({
+    where: {
+      tenant_id: tenantId,
+      placement_id: placementId,
+      intent_id: intentId,
+    },
+  });
+}
+
+/** Re-read the placement with the PII clamp the transition route always used. */
+function withPlacement<T>(
+  prisma: PrismaService,
+  approval: T,
+  id: string,
+  tenantId: string,
+  organizationWhere: Record<string, unknown>,
+) {
+  return prisma.industry_attachments
+    .findFirst({
+      where: { id, tenant_id: tenantId, ...organizationWhere },
+      include: {
+        // PII clamp: TEACHER reaches this route; identity fields only.
+        students: { select: STUDENT_IDENTITY_SELECT },
+        attachment_logbooks: { orderBy: { entry_date: 'desc' } },
+      },
+    })
+    .then((attachment) => ({ approval, attachment }));
+}
+
+/**
+ * FR-003/FR-004: one reasoned, versioned approval. A retried intent returns the
+ * stored decision; a proposer, a stale base version or a non-pending placement
+ * is refused with a typed code and writes nothing. The status flip, the
+ * decision row and its audit row commit in one transaction.
+ */
+export async function approveAttachmentOnce(
+  prisma: PrismaService,
+  audit: AuditService,
+  args: ApprovalArgs,
+) {
+  const { id, tenantId, approverId, input } = args;
+  const organizationWhere = args.organizationScope
+    ? attachmentOrganizationWhere(args.organizationScope)
+    : {};
+  const replay = await findApprovalByIntent(
+    prisma,
+    tenantId,
+    id,
+    input.intent_id,
+  );
+  if (replay)
+    return withPlacement(prisma, replay, id, tenantId, organizationWhere);
+
+  const row = await prisma.industry_attachments.findFirst({
+    where: { id, tenant_id: tenantId, ...organizationWhere },
+    select: {
+      id: true,
+      status: true,
+      proposed_by: true,
+      placement_version: true,
+    },
+  });
+  if (!row) throw new NotFoundException('Attachment not found');
+  if (row.proposed_by !== null && row.proposed_by === approverId) {
+    throw new DomainException(
+      ErrorCode.PLACEMENT_ACTOR_CONFLICTED,
+      'The proposer cannot approve their own placement',
+    );
+  }
+  if (row.status !== 'pending') {
+    throw new ConflictException('Attachment is not pending approval');
+  }
+  if (row.placement_version !== input.base_version) {
+    throw new DomainException(
+      ErrorCode.WORKFLOW_VERSION_STALE,
+      'Placement changed since the base version was read',
+      { currentVersion: row.placement_version },
+    );
+  }
+
+  let decision;
+  try {
+    decision = await prisma.$transaction(async (tx) => {
+      const claim = await tx.industry_attachments.updateMany({
+        where: {
+          id,
+          tenant_id: tenantId,
+          status: 'pending',
+          placement_version: input.base_version,
+          ...organizationWhere,
+        },
+        data: {
+          status: 'approved',
+          approved_by: approverId,
+          approval_date: args.approvalDate,
+          placement_version: { increment: 1 },
+        },
+      });
+      if (claim.count === 0) {
+        throw new DomainException(
+          ErrorCode.WORKFLOW_VERSION_STALE,
+          'Placement changed since the base version was read',
+        );
+      }
+      const decision = await tx.placement_approvals.create({
+        data: {
+          tenant_id: tenantId,
+          placement_id: id,
+          intent_id: input.intent_id,
+          base_version: input.base_version,
+          actor_id: approverId,
+          reason: input.reason,
+          evidence_versions: {},
+        },
+      });
+      await audit.logAwait(
+        {
+          tenantId,
+          userId: approverId,
+          action: 'UPDATE',
+          resourceType: 'industry_attachment',
+          resourceId: id,
+          changes: {
+            decision: 'approved',
+            intent_id: input.intent_id,
+            base_version: input.base_version,
+          },
+        },
+        { tx },
+      );
+      return decision;
+    });
+  } catch (err) {
+    // A concurrent retry of this same intent may have committed first: its
+    // stored decision is the answer, not the stale-version error it caused.
+    const prior = await findApprovalByIntent(
+      prisma,
+      tenantId,
+      id,
+      input.intent_id,
+    );
+    if (prior)
+      return withPlacement(prisma, prior, id, tenantId, organizationWhere);
+    throw err;
+  }
+  return withPlacement(prisma, decision, id, tenantId, organizationWhere);
+}

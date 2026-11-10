@@ -2,7 +2,15 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { TvetAttachmentsService } from './tvet-attachments.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import { DomainException } from '../common/errors/domain.exception';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+
+const APPROVE_INPUT = {
+  intent_id: 'intent-placement-approve-01',
+  base_version: 1,
+  reason: 'Site and plan evidence reviewed',
+};
 
 describe('TvetAttachmentsService', () => {
   let service: TvetAttachmentsService;
@@ -24,6 +32,10 @@ describe('TvetAttachmentsService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    placement_approvals: {
+      findFirst: jest.fn(),
+      create: jest.fn(),
+    },
     student_program_enrollments: {
       findFirst: jest.fn(),
     },
@@ -42,6 +54,10 @@ describe('TvetAttachmentsService', () => {
       providers: [
         TvetAttachmentsService,
         { provide: PrismaService, useValue: mockPrismaService },
+        {
+          provide: AuditService,
+          useValue: { logAwait: jest.fn().mockResolvedValue(undefined) },
+        },
       ],
     }).compile();
 
@@ -300,32 +316,44 @@ describe('TvetAttachmentsService', () => {
   // concurrent double-flip -> 409; an absent/foreign row -> 404.
   describe('status transitions (compare-and-set)', () => {
     it('approveAttachment flips pending->approved on a winning claim', async () => {
+      mockPrismaService.placement_approvals.findFirst.mockResolvedValue(null);
+      mockPrismaService.industry_attachments.findFirst
+        .mockResolvedValueOnce({
+          id: 'att-1',
+          status: 'pending',
+          proposed_by: null,
+          placement_version: 1,
+        })
+        .mockResolvedValueOnce({ id: 'att-1', status: 'approved' });
       mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
         count: 1,
       });
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'att-1',
-        status: 'approved',
+      mockPrismaService.placement_approvals.create.mockResolvedValue({
+        id: 'dec-1',
+        intent_id: APPROVE_INPUT.intent_id,
       });
       const res = (await service.approveAttachment(
         'att-1',
         'tenant-a',
         'approver-1',
-      )) as { status: string };
-      expect(res.status).toBe('approved');
+        APPROVE_INPUT,
+      )) as { approval: { id: string }; attachment: { status: string } };
+      expect(res.approval.id).toBe('dec-1');
+      expect(res.attachment.status).toBe('approved');
       const call =
         mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
-      // Guard is keyed on tenant + the expected SOURCE status.
+      // Guard is keyed on tenant + the expected SOURCE status and base version.
       expect(call.where).toEqual({
         id: 'att-1',
         tenant_id: 'tenant-a',
         status: 'pending',
+        placement_version: 1,
       });
       expect(call.data.status).toBe('approved');
       // PII clamp: the response re-read projects identity fields only — never
       // national_id / date_of_birth / guardian_* to the TEACHER caller.
       const reread =
-        mockPrismaService.industry_attachments.findFirst.mock.calls[0][0];
+        mockPrismaService.industry_attachments.findFirst.mock.calls[1][0];
       expect(reread.include.students).toEqual({
         select: STUDENT_IDENTITY_SELECT,
       });
@@ -340,16 +368,25 @@ describe('TvetAttachmentsService', () => {
     });
 
     it('approveAttachment 409s on a concurrent double-approve (count===0, row still present)', async () => {
+      mockPrismaService.placement_approvals.findFirst.mockResolvedValue(null);
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValueOnce({
+        id: 'att-1',
+        status: 'pending',
+        proposed_by: null,
+        placement_version: 1,
+      });
       mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
         count: 0,
       });
       // The row exists in-tenant but already left 'pending' -> conflict, not 404.
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'att-1',
-      });
       await expect(
-        service.approveAttachment('att-1', 'tenant-a', 'approver-1'),
-      ).rejects.toBeInstanceOf(ConflictException);
+        service.approveAttachment(
+          'att-1',
+          'tenant-a',
+          'approver-1',
+          APPROVE_INPUT,
+        ),
+      ).rejects.toBeInstanceOf(DomainException);
     });
 
     it('approveAttachment stamps approval_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)', async () => {
@@ -361,15 +398,26 @@ describe('TvetAttachmentsService', () => {
       mockPrismaService.tenants.findUnique.mockResolvedValue({
         timezone: 'Africa/Nairobi',
       });
+      mockPrismaService.placement_approvals.findFirst.mockResolvedValue(null);
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
+        id: 'att-1',
+        status: 'pending',
+        proposed_by: null,
+        placement_version: 1,
+      });
       mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
         count: 1,
       });
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'att-1',
-        status: 'approved',
+      mockPrismaService.placement_approvals.create.mockResolvedValue({
+        id: 'dec-1',
       });
 
-      await service.approveAttachment('att-1', 'tenant-a', 'approver-1');
+      await service.approveAttachment(
+        'att-1',
+        'tenant-a',
+        'approver-1',
+        APPROVE_INPUT,
+      );
 
       const call =
         mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
@@ -380,12 +428,15 @@ describe('TvetAttachmentsService', () => {
     });
 
     it('approveAttachment 404s when the row is absent in the tenant', async () => {
-      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
-        count: 0,
-      });
+      mockPrismaService.placement_approvals.findFirst.mockResolvedValue(null);
       mockPrismaService.industry_attachments.findFirst.mockResolvedValue(null);
       await expect(
-        service.approveAttachment('att-x', 'tenant-a', 'approver-1'),
+        service.approveAttachment(
+          'att-x',
+          'tenant-a',
+          'approver-1',
+          APPROVE_INPUT,
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 

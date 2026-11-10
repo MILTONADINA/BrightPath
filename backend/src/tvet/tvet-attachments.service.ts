@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import {
   assertAttachmentDateOrder,
   resolveAttachmentCreateData,
@@ -8,13 +9,18 @@ import {
 } from './tvet-attachments.helpers';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { createIndustryAttachmentOnce } from './tvet-attachment-create.helper';
+import { approveAttachmentOnce } from './tvet-attachment-approval.helper';
+import { ApproveAttachmentDto } from './dto/approve-attachment.dto';
 import { TvetOrganizationCaller } from './tvet-organization-scope.helper';
 import { TvetAttachmentsCrudHelper } from './tvet-attachments-crud.helper';
 export type { AttachmentUpdateInput } from './tvet-attachments-crud.helper';
 
 @Injectable()
 export class TvetAttachmentsService extends TvetAttachmentsCrudHelper {
-  constructor(prisma: PrismaService) {
+  constructor(
+    prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {
     super(prisma);
   }
 
@@ -26,11 +32,13 @@ export class TvetAttachmentsService extends TvetAttachmentsCrudHelper {
     data: AttachmentCreateInput,
     caller?: TvetOrganizationCaller,
   ) {
-    const createData = await resolveAttachmentCreateData(
+    const resolved = await resolveAttachmentCreateData(
       this.prisma,
       data,
       caller?.organizationScope,
     );
+    // FR-004: the proposer is the authenticated requester, carried to the row.
+    const createData = { ...resolved, proposed_by: data.proposed_by ?? null };
     // R91: reject an inverted span (end before start) before any persistence.
     assertAttachmentDateOrder(
       new Date(createData.start_date),
@@ -43,29 +51,25 @@ export class TvetAttachmentsService extends TvetAttachmentsCrudHelper {
     return createIndustryAttachmentOnce(this.prisma, createData);
   }
 
-  // Each transition is an atomic compare-and-set (transitionAttachmentStatus):
-  // guarded updateMany scoped by tenant_id + the expected source status, then a
-  // re-read. A concurrent double-flip -> 409; absent/foreign row -> 404.
+  // FR-003/FR-004: approval is a recorded, idempotent decision bound to the
+  // placement version (see tvet-attachment-approval.helper.ts). It never writes
+  // `status` through the generic transition path.
   async approveAttachment(
     id: string,
     tenantId: string,
     approverId: string,
+    input: ApproveAttachmentDto,
     caller?: TvetOrganizationCaller,
   ) {
     const approvalDate = await startOfTenantLocalDay(this.prisma, tenantId);
-    return transitionAttachmentStatus(
-      this.prisma,
+    return approveAttachmentOnce(this.prisma, this.audit, {
       id,
       tenantId,
-      'pending',
-      {
-        status: 'approved',
-        approved_by: approverId,
-        approval_date: approvalDate,
-      },
-      'Attachment is not pending approval',
-      caller?.organizationScope,
-    );
+      approverId,
+      input,
+      approvalDate,
+      organizationScope: caller?.organizationScope,
+    });
   }
 
   async startAttachment(

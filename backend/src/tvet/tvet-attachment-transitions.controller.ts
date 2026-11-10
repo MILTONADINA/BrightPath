@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiBody,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -25,6 +26,7 @@ import {
   ATTACHMENT_MANAGE_ROLES,
 } from './tvet-attachment-access';
 import { CompleteAttachmentDto, GradeAttachmentDto } from './dto/tvet.dto';
+import { ApproveAttachmentDto } from './dto/approve-attachment.dto';
 import {
   tvetOrganizationCaller,
   TvetOrganizationRequest,
@@ -48,16 +50,22 @@ export class TvetAttachmentTransitionsController {
 
   @Post('attachments/:id/approve')
   @Roles(...ATTACHMENT_APPROVAL_ROLES)
-  @ApiOperation({ summary: 'Approve an attachment placement' })
+  @ApiOperation({
+    summary:
+      'Approve an attachment placement (idempotent by intent_id; checks base_version and proposer)',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiBody({ type: ApproveAttachmentDto })
   approveAttachment(
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ApproveAttachmentDto,
     @Req() req: Request,
   ) {
     return this.tvetService.approveAttachment(
       id,
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),
+      dto,
       caller(req),
     );
   }

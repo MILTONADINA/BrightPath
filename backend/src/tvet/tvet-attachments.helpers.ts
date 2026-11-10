@@ -262,6 +262,9 @@ export interface AttachmentCreateInput {
   supervisor_email?: string;
   start_date: string;
   end_date: string;
+  // FR-004: the authenticated requester, recorded server-side as the proposer.
+  // Never read from the wire body (the controller sets it from the JWT subject).
+  proposed_by?: string;
   // R78: NO `status` — mirrors the R63 decision on the PATCH path. A new
   // placement always starts at the schema default `pending` and can only
   // advance through the approve/start/complete/grade endpoints (which stamp

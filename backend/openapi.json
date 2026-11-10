@@ -49060,6 +49060,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveAttachmentDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": ""
@@ -49079,7 +49089,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Approve an attachment placement",
+        "summary": "Approve an attachment placement (idempotent by intent_id; checks base_version and proposer)",
         "tags": [
           "TVET"
         ]
@@ -110226,6 +110236,33 @@
             "type": "string"
           }
         }
+      },
+      "ApproveAttachmentDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent identity; a retry with the same value replays the original decision",
+            "maxLength": 128,
+            "example": "intent-placement-approve-01"
+          },
+          "base_version": {
+            "type": "number",
+            "description": "Placement version the approver read; stale values are refused",
+            "minimum": 1,
+            "example": 1
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason recorded with the approval decision",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "intent_id",
+          "base_version",
+          "reason"
+        ]
       },
       "CompleteAttachmentDto": {
         "type": "object",

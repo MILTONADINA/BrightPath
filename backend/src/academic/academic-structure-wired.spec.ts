@@ -70,7 +70,11 @@ function seedWorld(): Seed {
         tenant_id: TENANT,
         subject_id: SUBJECT,
         teacher_id: USER,
-        class_sections: { class_id: COHORT, tenant_id: TENANT },
+        class_sections: {
+          class_id: COHORT,
+          tenant_id: TENANT,
+          classes: { id: COHORT, organization_id: ORG, tenant_id: TENANT },
+        },
       },
     ],
     policies: [

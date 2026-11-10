@@ -4,6 +4,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { permittedPacketFields } from './recruitment-application-model.helper';
 import { reloadApplication } from './recruitment-application-write.helper';
+import { checksForDecision } from './recruitment-check-model.helper';
 import { applicationEvidenceDigest } from './recruitment-decision-model.helper';
 import { publishedPolicyOf } from './recruitment-policy-write.helper';
 import { screenApplicationCompleteness } from './recruitment-policy.helper';
@@ -36,6 +37,12 @@ export class RecruitmentApplicationReviewService {
       },
       select: { revision: true },
     });
+    const evidence = await checksForDecision(
+      this.prisma,
+      actor.tenantId,
+      application.organization_id,
+      application.id,
+    );
     return {
       application_id: application.id,
       status: application.status,
@@ -45,7 +52,13 @@ export class RecruitmentApplicationReviewService {
       criteria_revision: requisition?.revision ?? null,
       duplicate_review_flag: application.duplicate_review_flag,
       fields: permittedPacketFields(application.fields),
-      evidence_digest: applicationEvidenceDigest(application),
+      // Only checks that may inform a decision appear; a disputed source is excluded (FR-006).
+      checks: evidence.usable.map(({ id, kind }) => ({ id, kind })),
+      excluded_check_count: evidence.excluded,
+      evidence_digest: applicationEvidenceDigest(
+        application,
+        evidence.usable.map((check) => check.id),
+      ),
     };
   }
 

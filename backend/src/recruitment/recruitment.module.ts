@@ -7,6 +7,10 @@ import {
   RecruitmentFileContract,
   UnverifiedRecruitmentFileContract,
 } from './recruitment-file-contract';
+import { RecruitmentAppealsController } from './recruitment-appeals.controller';
+import { RecruitmentAppealsService } from './recruitment-appeals.service';
+import { RecruitmentChecksController } from './recruitment-checks.controller';
+import { RecruitmentChecksService } from './recruitment-checks.service';
 import { RecruitmentApplicationsController } from './recruitment-applications.controller';
 import { RecruitmentApplicationsService } from './recruitment-applications.service';
 import { RecruitmentDeliveriesController } from './recruitment-deliveries.controller';
@@ -41,6 +45,8 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentRequisitionReviewController,
     RecruitmentApplicationsController,
     RecruitmentApplicationVersionsController,
+    RecruitmentChecksController,
+    RecruitmentAppealsController,
     RecruitmentDecisionsController,
     RecruitmentAssessmentsController,
     RecruitmentOffersController,
@@ -63,6 +69,8 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentApplicationsService,
     RecruitmentApplicationVersionsService,
     RecruitmentApplicationReviewService,
+    RecruitmentChecksService,
+    RecruitmentAppealsService,
     RecruitmentDecisionsService,
     RecruitmentAssessmentsService,
     RecruitmentAccommodationsService,

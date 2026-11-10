@@ -74,10 +74,12 @@ function application(overrides: Row = {}): Row {
 function createStore(
   applications: Row[] = [application()],
   requisitions: Row[] = [requisition()],
+  checks: Row[] = [],
 ) {
   let state = {
     applications,
     requisitions,
+    checks,
     decisions: [] as Row[],
   };
   const matches = (row: Row, where: Row = {}) =>
@@ -99,6 +101,10 @@ function createStore(
     recruitment_requisitions: {
       findFirst: async ({ where }: { where: Row }) =>
         state.requisitions.find((row) => matches(row, where)) ?? null,
+    },
+    recruitment_checks: {
+      findMany: async ({ where }: { where: Row }) =>
+        state.checks.filter((row) => matches(row, where)),
     },
     recruitment_decisions: {
       findFirst: async ({ where }: { where: Row }) =>
@@ -143,10 +149,15 @@ function setup(
   options: {
     applications?: Row[];
     requisitions?: Row[];
+    checks?: Row[];
     actorOverrides?: Partial<RequisitionActor>;
   } = {},
 ) {
-  const store = createStore(options.applications, options.requisitions);
+  const store = createStore(
+    options.applications,
+    options.requisitions,
+    options.checks,
+  );
   // Object.create keeps the real class type; only the methods the service calls are own properties.
   const prisma: PrismaService = Object.assign(
     Object.create(PrismaService.prototype),
@@ -264,6 +275,52 @@ describe('BPA-RECRUITMENT human decisions (FR-016, FR-017)', () => {
 
     expect(code).toBe('RECRUITMENT.APPLICATION.WITHDRAWN');
     expect(store.decisions()).toHaveLength(0);
+  });
+
+  it('FR-006 a decision must quote evidence that includes a usable check, and a disputed check is no longer part of that evidence', async () => {
+    const CHECK_ID = 'c4000000-0000-4000-8000-000000000001';
+    const check = (disputeState: string): Row => ({
+      id: CHECK_ID,
+      tenant_id: TENANT,
+      organization_id: SCHOOL_A,
+      application_id: APPLICATION,
+      basis: 'consent',
+      verified_source: true,
+      relevance_note: 'Taught the same subject',
+      dispute_state: disputeState,
+    });
+    const withCheck = applicationEvidenceDigest(
+      { version: 1, fields: FIELDS },
+      [CHECK_ID],
+    );
+
+    const usable = setup({ checks: [check('none')] });
+    const staleCode = await codeOf(
+      usable.service.record(usable.actor, APPLICATION, decision()),
+    );
+    expect(staleCode).toBe('RECRUITMENT.DECISION.STALE_EVIDENCE');
+    const recorded = await usable.service.record(
+      usable.actor,
+      APPLICATION,
+      decision({ evidence_digest: withCheck }),
+    );
+    expect(recorded.evidence_digest).toBe(withCheck);
+
+    const disputed = setup({ checks: [check('open')] });
+    const afterDispute = await disputed.service.record(
+      disputed.actor,
+      APPLICATION,
+      decision(),
+    );
+    expect(afterDispute.evidence_digest).toBe(CURRENT_EVIDENCE_DIGEST);
+    const quotedDisputed = await codeOf(
+      setup({ checks: [check('open')] }).service.record(
+        disputed.actor,
+        APPLICATION,
+        decision({ evidence_digest: withCheck, intent_id: THIRD_INTENT }),
+      ),
+    );
+    expect(quotedDisputed).toBe('RECRUITMENT.DECISION.STALE_EVIDENCE');
   });
 
   it('FR-017 refuses a decision against stale criteria (an older requisition revision)', async () => {

@@ -46121,6 +46121,336 @@
         ]
       }
     },
+    "/api/v1/recruitment/applications/{id}/checks": {
+      "post": {
+        "operationId": "RecruitmentChecksController_record",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordRecruitmentCheckDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a reference, background or safeguarding check; a legal basis is required (idempotent by intent_id)",
+        "tags": [
+          "Recruitment"
+        ]
+      },
+      "get": {
+        "operationId": "RecruitmentChecksController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "The id of the last item of the previous page.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the checks of an application (restricted audience, keyset, at most 100)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/applications/{id}/checks/{checkId}/disputes": {
+      "post": {
+        "operationId": "RecruitmentChecksController_dispute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeRecruitmentCheckDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Open a dispute on a check source; a disputed source is excluded from decisions (idempotent by intent_id)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/applications/{id}/checks/{checkId}/dispute-resolutions": {
+      "post": {
+        "operationId": "RecruitmentChecksController_resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveRecruitmentCheckDisputeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resolve an open dispute: allow the source back into decisions or uphold the exclusion (idempotent by intent_id)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/decisions/{id}/appeals": {
+      "post": {
+        "operationId": "RecruitmentAppealsController_record",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordRecruitmentAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an appeal or correction request beside a decision; the original decision and evidence are retained (idempotent by intent_id)",
+        "tags": [
+          "Recruitment"
+        ]
+      },
+      "get": {
+        "operationId": "RecruitmentAppealsController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "The id of the last item of the previous page.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the appeals recorded on a decision (keyset, at most 100)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
     "/api/v1/recruitment/applications/{id}/decisions": {
       "post": {
         "operationId": "RecruitmentDecisionsController_record",
@@ -110421,6 +110751,115 @@
         },
         "required": [
           "intent_id"
+        ]
+      },
+      "RecordRecruitmentCheckDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same check."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "reference",
+              "background",
+              "safeguarding"
+            ]
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "consent",
+              "legal_basis"
+            ],
+            "description": "Consent or other legal basis. Required: an absent basis is refused."
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "verified_source": {
+            "type": "boolean",
+            "description": "Whether the source has been verified."
+          },
+          "relevance_note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Why this check is relevant to the job."
+          }
+        },
+        "required": [
+          "intent_id",
+          "kind",
+          "source_ref",
+          "verified_source",
+          "relevance_note"
+        ]
+      },
+      "DisputeRecruitmentCheckDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same dispute."
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "ResolveRecruitmentCheckDisputeDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same resolution."
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "uphold"
+            ]
+          }
+        },
+        "required": [
+          "intent_id",
+          "outcome"
+        ]
+      },
+      "RecordRecruitmentAppealDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same appeal."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "appeal",
+              "correction"
+            ]
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "intent_id",
+          "kind",
+          "statement"
         ]
       },
       "RecordRecruitmentDecisionDto": {

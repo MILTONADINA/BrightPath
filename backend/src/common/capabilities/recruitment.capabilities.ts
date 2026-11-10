@@ -13,6 +13,7 @@ export const RECRUITMENT_CAPABILITIES = [
   'recruitment.requisition.publish',
   'recruitment.application.review',
   'recruitment.interview.score',
+  'recruitment.check.manage',
   'recruitment.decision.record',
   'recruitment.offer.issue',
   'recruitment.offer.withdraw',

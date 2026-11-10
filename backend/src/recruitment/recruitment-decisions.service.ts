@@ -12,6 +12,7 @@ import {
   projectDecision,
   type DecisionRow,
 } from './recruitment-decision-model.helper';
+import { checksForDecision } from './recruitment-check-model.helper';
 import { reloadApplication } from './recruitment-application-write.helper';
 import {
   asStringArray,
@@ -119,6 +120,12 @@ export class RecruitmentDecisionsService {
         'Requisition not found',
       );
     }
+    const evidence = await checksForDecision(
+      tx,
+      actor.tenantId,
+      application.organization_id,
+      applicationId,
+    );
     const existing = await tx.recruitment_decisions.findFirst({
       where: {
         tenant_id: actor.tenantId,
@@ -138,7 +145,10 @@ export class RecruitmentDecisionsService {
       applicationVersion: dto.application_version,
       currentApplicationVersion: application.version,
       evidenceDigest: dto.evidence_digest,
-      currentEvidenceDigest: applicationEvidenceDigest(application),
+      currentEvidenceDigest: applicationEvidenceDigest(
+        application,
+        evidence.usable.map((check) => check.id),
+      ),
       criteriaVersion: dto.criteria_revision,
       currentCriteriaVersion: requisition.revision,
       reasons: dto.reasons,

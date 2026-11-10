@@ -38,16 +38,24 @@ function canonical(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
-/** SHA-256 over the application version and its permitted fields: the evidence a reviewer saw. */
-export function applicationEvidenceDigest(app: {
-  version: number;
-  fields: Prisma.JsonValue;
-}): string {
+/** SHA-256 over the application version, its permitted fields and the usable check ids: the evidence a reviewer saw. */
+export function applicationEvidenceDigest(
+  app: {
+    version: number;
+    fields: Prisma.JsonValue;
+  },
+  usableCheckIds: readonly string[] = [],
+): string {
   return createHash('sha256')
     .update(
       canonical({
         version: app.version,
         fields: permittedPacketFields(app.fields),
+        // A dispute removes a check from this list, so the digest changes and a
+        // decision reviewed before the dispute is refused as stale (FR-006, FR-017).
+        ...(usableCheckIds.length > 0
+          ? { checks: [...usableCheckIds].sort() }
+          : {}),
       }),
     )
     .digest('hex');

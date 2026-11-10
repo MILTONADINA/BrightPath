@@ -136,6 +136,9 @@ function createStore(seed: { applications?: Row[]; policies?: Row[] } = {}) {
       findFirst: async ({ where }: { where: Row }) =>
         state.requisitions.find((row) => matches(row, where)) ?? null,
     },
+    recruitment_checks: {
+      findMany: async () => [] as Row[],
+    },
     $transaction: async (cb: (tx: unknown) => Promise<unknown>) => {
       const snapshot = structuredClone(state);
       try {

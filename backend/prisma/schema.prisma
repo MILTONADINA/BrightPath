@@ -8889,3 +8889,64 @@ model recruitment_accommodations {
   @@index([tenant_id], map: "idx_recruitment_accommodations_tenant")
   @@schema("public")
 }
+
+/// BPA-RECRUITMENT (FR-006): a reference, background or safeguarding check. Restricted audience; informs a decision only while verified, relevant and not under an open or upheld dispute.
+model recruitment_checks {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  application_id      String    @db.Uuid
+  kind                String    @db.Text
+  basis               String    @db.Text
+  source_ref          String    @db.Text
+  verified_source     Boolean
+  relevance_note      String    @db.Text
+  dispute_state       String    @default("none") @db.Text
+  audience            String    @default("restricted") @db.Text
+  recorded_by_user_id String    @db.Uuid
+  recorded_at         DateTime  @default(now()) @db.Timestamptz(6)
+  dispute_changed_at  DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "recruitment_checks_scope_identity")
+  @@index([tenant_id], map: "idx_recruitment_checks_tenant")
+  @@index([tenant_id, application_id], map: "idx_recruitment_checks_application")
+  @@schema("public")
+}
+
+/// BPA-RECRUITMENT: durable idempotency for recording, disputing and resolving a check (intent_id + semantic digest).
+model recruitment_check_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  operation       String   @db.Text
+  digest          String   @db.Char(64)
+  check_id        String   @db.Uuid
+  actor_user_id   String?  @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "recruitment_check_intents_tenant_intent")
+  @@schema("public")
+}
+
+/// BPA-RECRUITMENT (FR-018): append-only appeal or correction request on a decision; copies the original outcome and evidence digest so the original is retained.
+model recruitment_appeals {
+  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String   @db.Uuid
+  organization_id          String   @db.Uuid
+  application_id           String   @db.Uuid
+  decision_id              String   @db.Uuid
+  kind                     String   @db.Text
+  statement                String   @db.Text
+  original_evidence_digest String   @db.Char(64)
+  original_outcome         String   @db.Text
+  intent_id                String   @db.Uuid
+  digest                   String   @db.Char(64)
+  recorded_by_user_id      String   @db.Uuid
+  recorded_at              DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "recruitment_appeals_tenant_intent")
+  @@index([tenant_id], map: "idx_recruitment_appeals_tenant")
+  @@index([tenant_id, decision_id], map: "idx_recruitment_appeals_decision")
+  @@schema("public")
+}

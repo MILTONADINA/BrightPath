@@ -448,6 +448,11 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
       course_offerings: { findFirst: jest.fn() },
       user_roles: { findMany: jest.fn().mockResolvedValue(TEACHER_B) },
       staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      // FR-002: the teaching-assignment lookup reads the tenant-local day
+      // (startOfTenantLocalDay -> tenants.timezone), so the mock must stub it.
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
       class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
       lms_assignments: {
         create: jest

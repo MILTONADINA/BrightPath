@@ -8,10 +8,10 @@ import {
   DecideStandingAppealDto,
   FileStandingAppealDto,
 } from './dto/academic-standing-appeal.dto';
-import { assertStudentGradeAccess } from './grades-read-authorization.helper';
+import { assertCurrentStaffAtStudentSchool } from './transcript-student-scope.helper';
 
-jest.mock('./grades-read-authorization.helper', () => ({
-  assertStudentGradeAccess: jest.fn().mockResolvedValue(undefined),
+jest.mock('./transcript-student-scope.helper', () => ({
+  assertCurrentStaffAtStudentSchool: jest.fn().mockResolvedValue(undefined),
 }));
 
 /**
@@ -58,7 +58,7 @@ type Opts = {
 };
 
 function setup(opts: Opts = {}) {
-  (assertStudentGradeAccess as jest.Mock).mockImplementation(() =>
+  (assertCurrentStaffAtStudentSchool as jest.Mock).mockImplementation(() =>
     opts.inScope === false
       ? Promise.reject(new NotFoundException('Student not found'))
       : Promise.resolve(undefined),

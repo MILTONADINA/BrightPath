@@ -7,10 +7,8 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import {
-  assertStudentGradeAccess,
-  type GradeReadCaller,
-} from './grades-read-authorization.helper';
+import type { GradeReadCaller } from './grades-read-authorization.helper';
+import { assertCurrentStaffAtStudentSchool } from './transcript-student-scope.helper';
 import {
   DecideStandingAppealDto,
   FileStandingAppealDto,
@@ -22,7 +20,7 @@ import {
 
 /**
  * FR-028 (BP-BLUEPRINT-0594-001): files and decides appeals against academic standing
- * decisions. The school predicate (ADR-006) applies before any read or write. A filing
+ * decisions. Only current staff of the learner's school (ADR-006) are admitted. A filing
  * is admitted on time, or late only with an exception the decider did not approve. A
  * reviewer who filed or decided is refused. One filing per decision; one outcome per
  * filing; both append-only, with the audit row in the same transaction.
@@ -44,11 +42,11 @@ export class AcademicStandingAppealService {
       where: { id: decisionId, tenant_id: tenantId },
     });
     if (!decision) throw new NotFoundException('Standing decision not found');
-    await assertStudentGradeAccess(
+    await assertCurrentStaffAtStudentSchool(
       this.prisma,
       tenantId,
-      decision.student_id,
       caller,
+      decision.student_id,
     );
     const replay = await this.prisma.academic_standing_appeals.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
@@ -124,11 +122,11 @@ export class AcademicStandingAppealService {
       where: { id: appealId, tenant_id: tenantId, kind: 'filed' },
     });
     if (!filing) throw new NotFoundException('Appeal not found');
-    await assertStudentGradeAccess(
+    await assertCurrentStaffAtStudentSchool(
       this.prisma,
       tenantId,
-      filing.student_id,
       caller,
+      filing.student_id,
     );
     const replay = await this.prisma.academic_standing_appeals.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },

@@ -6,6 +6,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import type { GradeReadCaller } from './grades-read-authorization.helper';
@@ -141,7 +142,7 @@ export class TranscriptIssuanceService {
     }
     trail = advanceTrail(trail, 'issued', new Date());
 
-    return persistIssuance(this.prisma, this.audit, {
+    const write = {
       tenantId,
       retentionTtlMs,
       userId: caller.userId,
@@ -157,6 +158,29 @@ export class TranscriptIssuanceService {
       signature: signature.toString('base64'),
       trail,
       issuedAt,
-    });
+    };
+    try {
+      return await persistIssuance(this.prisma, this.audit, write);
+    } catch (error) {
+      // US-90.14: a concurrent issuance that won the issuance number leaves one complete
+      // artifact; this one is the same intent replayed or an explicit conflict.
+      if (!isUniqueViolation(error)) throw error;
+      const raced = await this.prisma.transcript_issuances.findFirst({
+        where: { tenant_id: tenantId, intent_id: dto.intent_id },
+      });
+      if (raced) return assertSameIssuance(raced, requestId, dto.issuer_id);
+      throw new ConflictException({
+        code: 'TRANSCRIPT.ISSUANCE.CONCURRENT',
+        message:
+          'A concurrent issuance won this request; read the current issuance and retry',
+      });
+    }
   }
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  );
 }

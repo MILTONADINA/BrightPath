@@ -185,7 +185,9 @@ function creditsCase(): EvidenceCase {
 
 async function missingScaleCase(): Promise<EvidenceCase> {
   const none = await loadVersionedLetterScale(
-    { grading_scale_versions: { findFirst: async () => null } } as never,
+    {
+      grading_scale_versions: { findFirst: () => Promise.resolve(null) },
+    } as never,
     'tenant-probe',
   );
   return {
@@ -282,29 +284,74 @@ const NOT_EVIDENCED: EvidenceCase[] = [
   {
     code: 'FR026.snapshot.repeat_correction_race',
     status: 'not_evidenced',
-    detail: 'needs concurrent database writes; no in-process proof',
+    detail:
+      'conflict handling is exercised in jest over an in-memory table; no database-backed concurrent run is recorded',
   },
   {
     code: 'FR026.appeal.identity_conflict_and_publication_race',
     status: 'not_evidenced',
-    detail: 'needs concurrent database writes; no in-process proof',
+    detail:
+      'conflict handling is exercised in jest over an in-memory table; no database-backed concurrent run is recorded',
   },
 ];
+
+export interface CaseRun {
+  code: string;
+  run: () => EvidenceCase | Promise<EvidenceCase>;
+}
+
+/**
+ * US-90.14: every case runs on its own. A case that throws is that case's `failed`
+ * result; it never aborts or masks another case, so each outcome stands independently.
+ */
+export async function runIndependently(
+  runs: CaseRun[],
+): Promise<EvidenceCase[]> {
+  const out: EvidenceCase[] = [];
+  for (const { code, run } of runs) {
+    try {
+      out.push(await run());
+    } catch (error) {
+      out.push({
+        code,
+        status: 'failed',
+        detail: `case threw: ${error instanceof Error ? error.name : 'unknown error'}`,
+      });
+    }
+  }
+  return out;
+}
 
 /** Runs every FR-026 case in-process. Activation is ready only when every case passed. */
 export async function runActivationEvidence(): Promise<{
   status: 'ready' | 'blocked';
   cases: EvidenceCase[];
 }> {
-  const cases: EvidenceCase[] = [
-    boundaryCase(),
-    roundingCase(),
-    creditsCase(),
-    await missingScaleCase(),
-    snapshotReplayCase(),
-    ...signingCases(),
-    ...NOT_EVIDENCED,
+  let signing: EvidenceCase[] | null = null;
+  const signingAt = (index: number) => () => {
+    signing ??= signingCases();
+    return signing[index];
+  };
+  const runs: CaseRun[] = [
+    { code: 'FR026.boundary.integer_and_decimal', run: boundaryCase },
+    { code: 'FR026.rounding.declared_stage_only', run: roundingCase },
+    { code: 'FR026.credits.zero_or_missing', run: creditsCase },
+    { code: 'FR026.scale.missing_or_withdrawn', run: missingScaleCase },
+    { code: 'FR026.snapshot.replay_content_address', run: snapshotReplayCase },
+    {
+      code: 'FR026.signing.historical_key_verifies',
+      run: signingAt(0),
+    },
+    {
+      code: 'FR026.signing.substitution_and_tamper_refused',
+      run: signingAt(1),
+    },
+    {
+      code: 'FR026.signing.revocation_and_supersession_state',
+      run: signingAt(2),
+    },
   ];
+  const cases = [...(await runIndependently(runs)), ...NOT_EVIDENCED];
   const ready = cases.every((c) => c.status === 'passed');
   return { status: ready ? 'ready' : 'blocked', cases };
 }

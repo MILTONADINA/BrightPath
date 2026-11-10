@@ -1,22 +1,19 @@
 import { StreamableFile } from '@nestjs/common';
-import { generateKeyPairSync, randomUUID, sign } from 'crypto';
-import { TranscriptIssuanceService } from './transcript-issuance.service';
-import { TranscriptIssuanceController } from './transcript-issuance.controller';
-import { TranscriptIssuanceRecordService } from './transcript-issuance-record.service';
-import { TranscriptIssuanceRecordController } from './transcript-issuance-record.controller';
-import { TranscriptIssuerKeyService } from './transcript-issuer-key.service';
-import { TranscriptDocumentService } from './transcript-document.service';
-import { TranscriptVerifyService } from './transcript-verify.service';
-import { TranscriptRetrievalService } from './transcript-retrieval.service';
-import { TranscriptRetrievalController } from './transcript-retrieval.controller';
-import { TranscriptCustodyService } from './transcript-custody.service';
-import { TranscriptFeeAccessService } from './transcript-fee-access.service';
+import { randomUUID } from 'crypto';
 import {
-  fakePrisma,
-  makeTable,
-} from './transcript-issuer-key-fake.spec-helper';
-import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
-import type { TranscriptSigner } from './transcript-signer.adapter';
+  CORRECTED_ADDRESS,
+  FIELDS,
+  FIRST_ADDRESS,
+  HOLDER,
+  ISSUER,
+  PREPARER,
+  REQUEST,
+  STUDENT,
+  TENANT,
+  issuanceFixture,
+  pem,
+  second,
+} from './transcript-issuance-fixture.spec-helper';
 
 jest.mock('./grades-read-authorization.helper', () => ({
   gradeStaffSchoolWhere: jest.fn(),
@@ -30,26 +27,6 @@ jest.mock('./grades-read-authorization.helper', () => ({
  * Exercised through the issuance, key, record, verify, retrieval and fee services and
  * their controllers over the migration-equivalent tables.
  */
-
-const TENANT = 'tenant-A';
-const ISSUER = 'univ-issuer-01';
-const PREPARER = 'registrar-1';
-const HOLDER = 'principal-1';
-const SCHOOL = 'school-1';
-const STUDENT = '30000000-0000-4000-8000-000000000010';
-const REQUEST = '40000000-0000-4000-8000-000000000010';
-const FIELDS = ['learner_name', 'student_number'];
-const FIRST_ADDRESS = `sha256:${'1'.repeat(64)}`;
-const CORRECTED_ADDRESS = `sha256:${'2'.repeat(64)}`;
-
-const first = generateKeyPairSync('ed25519');
-const second = generateKeyPairSync('ed25519');
-const pem = (key: typeof first.publicKey) =>
-  key.export({ type: 'spki', format: 'pem' }) as string;
-const PRIVATE_BY_CUSTODY: Record<string, typeof first.privateKey> = {
-  'transcript.issuer.v1': first.privateKey,
-  'transcript.issuer.v2': second.privateKey,
-};
 
 const TTL_ENV_NAMES = [
   'TRANSCRIPT_RETENTION_MS',
@@ -68,136 +45,7 @@ afterAll(() => {
   }
 });
 
-async function setup() {
-  const projections: Record<string, unknown>[] = [
-    {
-      id: '50000000-0000-4000-8000-000000000010',
-      tenant_id: TENANT,
-      student_id: STUDENT,
-      version_no: 1,
-      content_address: FIRST_ADDRESS,
-    },
-  ];
-  const issuances: Record<string, unknown>[] = [];
-  const db = fakePrisma({
-    transcript_requests: makeTable([
-      {
-        id: REQUEST,
-        tenant_id: TENANT,
-        organization_id: SCHOOL,
-        student_id: STUDENT,
-        requested_by: PREPARER,
-        status: 'pending',
-        processed_by: null,
-        processed_at: null,
-      },
-    ]),
-    gpa_projections: makeTable(projections),
-    transcript_issuances: makeTable(issuances, [
-      (r, d) => r.tenant_id === d.tenant_id && r.intent_id === d.intent_id,
-      (r, d) =>
-        r.tenant_id === d.tenant_id &&
-        r.request_id === d.request_id &&
-        r.issuance_no === d.issuance_no,
-    ]),
-    transcript_download_capabilities: makeTable(
-      [],
-      [
-        (r, d) => r.tenant_id === d.tenant_id && r.intent_id === d.intent_id,
-        (r, d) => r.token_sha256 === d.token_sha256,
-      ],
-    ),
-    transcript_fee_obligations: makeTable([]),
-    user_roles: makeTable([
-      {
-        user_id: PREPARER,
-        tenant_id: TENANT,
-        role: 'registrar',
-        organization_id: SCHOOL,
-      },
-      {
-        user_id: HOLDER,
-        tenant_id: TENANT,
-        role: 'principal',
-        organization_id: SCHOOL,
-      },
-    ]),
-    student_program_enrollments: {
-      findFirst: jest.fn(async () => ({ id: 'enr-1' })),
-    },
-  });
-  const audit = { logAwait: jest.fn(async () => undefined) };
-  (gradeStaffSchoolWhere as jest.Mock).mockResolvedValue({
-    students: { school_id: SCHOOL },
-  });
-  const keys = new TranscriptIssuerKeyService(
-    db.client as never,
-    audit as never,
-  );
-  await keys.register(TENANT, PREPARER, {
-    intent_id: randomUUID(),
-    issuer_id: ISSUER,
-    public_key_pem: pem(first.publicKey),
-    custody_ref: 'transcript.issuer.v1',
-  });
-  const documents = new TranscriptDocumentService(
-    {
-      generateTranscript: jest.fn(async () => ({
-        student: {
-          first_name: 'Ada',
-          last_name: 'Lovelace',
-          admission_number: 'ADM-1',
-        },
-        generatedAt: new Date('2026-11-01T00:00:00Z'),
-        history: [{ course: 'MATH', grade: 'A' }],
-      })),
-    } as never,
-    {
-      findLatestApproved: jest.fn(async () => ({
-        issuer_id: ISSUER,
-        schema_version: 1,
-        allowed_fields: [...FIELDS, 'issue_date'],
-      })),
-    } as never,
-    audit as never,
-    { assertReady: jest.fn(async () => undefined) } as never,
-  );
-  const signer: TranscriptSigner = {
-    sign: jest.fn(async (custodyRef: string, bytes: Buffer) =>
-      sign(null, bytes, PRIVATE_BY_CUSTODY[custodyRef]),
-    ),
-  };
-  const issuance = new TranscriptIssuanceService(
-    db.client as never,
-    audit as never,
-    keys,
-    documents,
-    signer,
-  );
-  const as = (userId: string) =>
-    ({ user: { sub: userId, tenant_id: TENANT } }) as never;
-  const retrievalService = new TranscriptRetrievalService(
-    db.client as never,
-    audit as never,
-  );
-  return {
-    db,
-    keys,
-    projections,
-    issuances,
-    as,
-    issueController: new TranscriptIssuanceController(issuance),
-    records: new TranscriptIssuanceRecordController(
-      new TranscriptIssuanceRecordService(db.client as never),
-    ),
-    verifier: new TranscriptVerifyService(db.client as never),
-    retrieval: new TranscriptRetrievalController(
-      retrievalService,
-      new TranscriptCustodyService(db.client as never, audit as never),
-    ),
-    fees: new TranscriptFeeAccessService(db.client as never),
-  };
-}
+const setup = () => issuanceFixture();
 
 const issueDto = () => ({
   intent_id: randomUUID(),

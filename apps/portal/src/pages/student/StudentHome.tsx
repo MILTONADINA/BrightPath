@@ -17,9 +17,20 @@ import { useStudentAttendanceStats } from "@/hooks/useAttendanceStats";
 import { useStudentProfile, useStudentCoursesCount, useStudentRecentGrades } from "@/hooks/useStudentPortal";
 import { useTenantTimetableClock } from "@/hooks/useTenantTimetableClock";
 import { normalizeCurrencyCode } from "@/lib/fee-currency";
+import { compareExactMoney } from "@/lib/exact-money";
 import Box from "@mui/material/Box";
 import { TimetableCard, StudentStatsCards } from "./StudentTimetableCard";
 import { GradesCard, AttendanceCard, AssignmentsAnnouncementsCards } from "./StudentGradesAttendanceCards";
+
+/** Per-currency rows that still owe money, as exact strings, never summed. */
+function owedCurrencyBalances(
+  byCurrency: ReadonlyArray<{ currency: string; totalOutstanding: string }> | undefined,
+): Array<{ currency: string; amount: string }> {
+  if (!Array.isArray(byCurrency)) return [];
+  return byCurrency
+    .filter((row) => compareExactMoney(row.totalOutstanding, '0.00') === 1)
+    .map((row) => ({ currency: row.currency, amount: row.totalOutstanding }));
+}
 
 // @db.Time columns serialize as ISO date-times (e.g. "1970-01-01T08:00:00.000Z");
 // extract the wall-clock "HH:MM" so split()/map(Number) and rendering work. Plain
@@ -107,7 +118,13 @@ export default function StudentHome() {
   // /fees/summary printed "Outstanding Fees: None — All clear" to a student who
   // owed money. `null` now means "unavailable" and the tile renders an em dash;
   // only a loaded summary can produce a figure, including a genuine zero.
-  const outstandingFees = feeError || !feeSummary ? null : (feeSummary.summary?.balance ?? '0.00');
+  // FR-033: `balance` is null when the ledger spans several currencies. Null is
+  // not zero, so owed currencies come from byCurrency instead. A null balance
+  // with nothing owed is an empty or settled ledger: a genuine zero.
+  const owedByCurrency = feeError || !feeSummary ? [] : owedCurrencyBalances(feeSummary.summary?.byCurrency);
+  const outstandingFees = feeError || !feeSummary
+    ? null
+    : (feeSummary.summary?.balance ?? (owedByCurrency.length > 0 ? null : '0.00'));
   const outstandingFeesCurrency = (() => {
     if (feeError || !feeSummary) return undefined;
     const currencies = feeSummary.summary?.currencies;
@@ -154,6 +171,7 @@ export default function StudentHome() {
             recentGradesCount={gradesError ? null : recentGrades?.length ?? 0}
             outstandingFees={outstandingFees}
             outstandingFeesCurrency={outstandingFeesCurrency}
+            outstandingFeesByCurrency={owedByCurrency}
           />
           {/* Every "No X yet" line below is a statement about the student's record,
               so none of them may stand in for a failed read (INV-TRUTH-001). */}

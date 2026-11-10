@@ -154,13 +154,19 @@ interface StatsCardsProps {
   // accepted here because the stored-row fee contract assigns legacy NULL
   // currencies to KES, while this summary is not a stored row.
   outstandingFeesCurrency?: string;
+  // FR-033: a mixed-currency ledger has no scalar balance (outstandingFees is
+  // null), so each owed currency is shown here instead. Never summed.
+  outstandingFeesByCurrency?: Array<{ currency: string; amount: string }>;
 }
 
 /** `—` for an unavailable read; the real figure (including a genuine 0) otherwise. */
 const statValue = (n: number | null) => (n === null ? "\u2014" : n.toLocaleString());
 
-export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesCount, outstandingFees, outstandingFeesCurrency }: StatsCardsProps) {
+export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesCount, outstandingFees, outstandingFeesCurrency, outstandingFeesByCurrency }: StatsCardsProps) {
   const navigate = useNavigate();
+  // Only a mixed ledger reaches here with a null scalar and owed rows; a read
+  // failure passes no rows and keeps the em-dash unavailable state.
+  const owedRows = outstandingFees === null ? (outstandingFeesByCurrency ?? []) : [];
 
   return (
     <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
@@ -204,18 +210,28 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
         </CardHeader>
         <CardContent>
           <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-            {outstandingFees === null
-              ? "\u2014"
-              : compareExactMoney(outstandingFees, '0.00') === 1
-                ? formatStoredFeeMoney(outstandingFees, outstandingFeesCurrency)
-                : "None"}
+            {owedRows.length > 0
+              ? owedRows.map((row) => (
+                  <Box key={row.currency} component="span" sx={{ display: 'block' }}>
+                    {formatStoredFeeMoney(row.amount, row.currency)}
+                  </Box>
+                ))
+              : outstandingFees === null
+                ? "\u2014"
+                : compareExactMoney(outstandingFees, '0.00') === 1
+                  ? formatStoredFeeMoney(outstandingFees, outstandingFeesCurrency)
+                  : "None"}
           </Box>
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-            {outstandingFees === null
-              ? "Balance unavailable"
-              : compareExactMoney(outstandingFees, '0.00') === 1
+            {owedRows.length > 1
+              ? `Payment required in ${owedRows.length} currencies`
+              : owedRows.length === 1
                 ? "Payment required"
-                : "All clear"}
+                : outstandingFees === null
+                  ? "Balance unavailable"
+                  : compareExactMoney(outstandingFees, '0.00') === 1
+                    ? "Payment required"
+                    : "All clear"}
           </Box>
         </CardContent>
       </Card>

@@ -1,3 +1,4 @@
+import type { ActorOrganizationScope } from './organization-scope.helper';
 import { requireActorId } from './require-actor-id';
 import { requireTenantId } from './require-tenant-id';
 
@@ -13,4 +14,11 @@ export function requestActorId(req: IdentityRequest): string {
 /** Tenant of the request, or 403. Never coerced to ''. */
 export function requestTenantId(req: IdentityRequest): string {
   return requireTenantId(req.user?.tenant_id);
+}
+
+/** School scope the route's role rows authorize (RolesGuard); absent means no authority. */
+export function requestRoleScope(req: {
+  organizationScope?: ActorOrganizationScope;
+}): ActorOrganizationScope {
+  return req.organizationScope ?? { tenantWide: false, organizationIds: [] };
 }

@@ -12,6 +12,7 @@ import 'package:brightpath_api/src/auth/oauth.dart';
 import 'package:brightpath_api/src/api/ai_api.dart';
 import 'package:brightpath_api/src/api/academic_api.dart';
 import 'package:brightpath_api/src/api/academic_enrollment_api.dart';
+import 'package:brightpath_api/src/api/academic_structure_api.dart';
 import 'package:brightpath_api/src/api/academic_timetable_api.dart';
 import 'package:brightpath_api/src/api/activities_api.dart';
 import 'package:brightpath_api/src/api/admin_api.dart';
@@ -42,6 +43,7 @@ import 'package:brightpath_api/src/api/departments_api.dart';
 import 'package:brightpath_api/src/api/disciplinary_api.dart';
 import 'package:brightpath_api/src/api/documents_api.dart';
 import 'package:brightpath_api/src/api/enrollments_api.dart';
+import 'package:brightpath_api/src/api/enrolment_api.dart';
 import 'package:brightpath_api/src/api/entitlements_api.dart';
 import 'package:brightpath_api/src/api/events_api.dart';
 import 'package:brightpath_api/src/api/exams_api.dart';
@@ -192,6 +194,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   AcademicEnrollmentApi getAcademicEnrollmentApi() {
     return AcademicEnrollmentApi(dio, serializers);
+  }
+
+  /// Get AcademicStructureApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AcademicStructureApi getAcademicStructureApi() {
+    return AcademicStructureApi(dio, serializers);
   }
 
   /// Get AcademicTimetableApi instance, base route and serializer can be overridden by a given but be careful,
@@ -372,6 +380,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   EnrollmentsApi getEnrollmentsApi() {
     return EnrollmentsApi(dio, serializers);
+  }
+
+  /// Get EnrolmentApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  EnrolmentApi getEnrolmentApi() {
+    return EnrolmentApi(dio, serializers);
   }
 
   /// Get EntitlementsApi instance, base route and serializer can be overridden by a given but be careful,

@@ -8,6 +8,10 @@ import {
 import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
 import { computeAttendanceTeacherStats } from './attendance-teacher-stats.helper';
 import { resolveAttendanceTeacherSchools } from './attendance-teacher-scope.helper';
+import {
+  countAttendanceEntries,
+  projectAttendanceRate,
+} from './attendance-projection-counts.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 const NO_TENANT = 'User not found or no tenant associated';
@@ -27,23 +31,7 @@ export class AttendanceStatsService {
   private buildStatsFromGroupBy(
     entries: { status: string | null; _count: { status: number } }[],
   ) {
-    const stats: Record<string, number> = {
-      present: 0,
-      absent: 0,
-      late: 0,
-      excused: 0,
-      total: 0,
-    };
-    entries.forEach((entry) => {
-      if (entry.status) {
-        stats[entry.status] = (stats[entry.status] ?? 0) + entry._count.status;
-        stats.total += entry._count.status;
-      }
-    });
-    return {
-      ...stats,
-      attendanceRate: stats.total > 0 ? (stats.present / stats.total) * 100 : 0,
-    };
+    return projectAttendanceRate(countAttendanceEntries(entries));
   }
 
   async getStudentStats(

@@ -31598,6 +31598,99 @@
         ]
       }
     },
+    "/api/v1/clinical/screening-observations": {
+      "post": {
+        "operationId": "ClinicalScreeningController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordScreeningObservationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Learner not found"
+          },
+          "409": {
+            "description": "Intent used for another observation"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a consented screening observation",
+        "tags": [
+          "Clinical Screening"
+        ]
+      }
+    },
+    "/api/v1/clinical/screening-observations/{observation_group_id}/corrections": {
+      "post": {
+        "operationId": "ClinicalScreeningController_correct",
+        "parameters": [
+          {
+            "name": "observation_group_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectScreeningObservationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Observation not found"
+          },
+          "409": {
+            "description": "Stale base version or intent conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append a corrected version of a screening observation",
+        "tags": [
+          "Clinical Screening"
+        ]
+      }
+    },
     "/api/v1/immunizations": {
       "post": {
         "operationId": "ImmunizationsController_create",
@@ -100438,6 +100531,90 @@
           "intent_id",
           "reason",
           "disclosure_scope"
+        ]
+      },
+      "RecordScreeningObservationDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Learner UUID"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id for replay"
+          },
+          "protocol_id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Approved protocol identifier"
+          },
+          "protocol_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Approved protocol version"
+          },
+          "measured_value": {
+            "type": "number",
+            "description": "Measured screening value"
+          },
+          "measured_unit": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "Unit of the measured value"
+          }
+        },
+        "required": [
+          "learner_id",
+          "intent_id",
+          "protocol_id",
+          "protocol_version",
+          "measured_value",
+          "measured_unit"
+        ]
+      },
+      "CorrectScreeningObservationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id for replay"
+          },
+          "protocol_id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Approved protocol identifier"
+          },
+          "protocol_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Approved protocol version"
+          },
+          "measured_value": {
+            "type": "number",
+            "description": "Measured screening value"
+          },
+          "measured_unit": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "Unit of the measured value"
+          },
+          "base_version_no": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Version the correction is based on"
+          }
+        },
+        "required": [
+          "intent_id",
+          "protocol_id",
+          "protocol_version",
+          "measured_value",
+          "measured_unit",
+          "base_version_no"
         ]
       },
       "CreateImmunizationDto": {

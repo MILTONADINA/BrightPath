@@ -7088,6 +7088,33 @@ model clinical_emergency_actions {
   @@schema("public")
 }
 
+/// US-07.6 / FR-006: append-only consented screening observation. Each
+/// correction is a new version in the same observation group. A result is
+/// never a diagnosis or an exclusion.
+model clinical_screening_observations {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  learner_id           String   @db.Uuid
+  actor_id             String   @db.Uuid
+  intent_id            String   @db.Uuid
+  observation_group_id String   @db.Uuid
+  version_no           Int
+  protocol_id          String   @db.VarChar(64)
+  protocol_version     Int
+  measured_value       Decimal  @db.Decimal(12, 4)
+  measured_unit        String   @db.VarChar(32)
+  consent_reference    String?  @db.VarChar(64)
+  review_state         String   @db.Text
+  review_reason_codes  String[] @default([]) @db.Text
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "clinical_screening_observations_tenant_intent_key")
+  @@unique([tenant_id, observation_group_id, version_no], map: "clinical_screening_observations_group_version_key")
+  @@index([tenant_id, observation_group_id, version_no], map: "idx_clinical_screening_observations_group")
+  @@schema("public")
+}
+
 /// Student immunization records. Scalar FK fields (DB FKs + RLS
 /// immunization_records_tenant_iso enforce integrity). Types mirror the live
 /// DB exactly (introspected via prisma db pull).

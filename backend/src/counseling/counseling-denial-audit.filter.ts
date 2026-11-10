@@ -9,10 +9,6 @@ import { Request } from 'express';
 import { AuditService } from '../audit/audit.service';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 
-interface DenialRequest extends Request {
-  user?: { sub?: string; tenant_id?: string };
-}
-
 /**
  * Audits every 403 on a counseling route (FR-008), including RolesGuard role
  * denials that CounselingProfileGuard never sees. Applied per counseling
@@ -33,7 +29,7 @@ export class CounselingDenialAuditFilter implements ExceptionFilter {
   constructor(private readonly audit: AuditService) {}
 
   catch(exception: ForbiddenException, host: ArgumentsHost): void {
-    const req = host.switchToHttp().getRequest<DenialRequest>();
+    const req = host.switchToHttp().getRequest<Request>();
     const tenantId = req.user?.tenant_id;
     const actorId = req.user?.sub;
     if (tenantId && actorId) {
@@ -51,7 +47,7 @@ export class CounselingDenialAuditFilter implements ExceptionFilter {
   }
 }
 
-function operationOf(req: DenialRequest): string {
+function operationOf(req: Request): string {
   const route = (req as Request & { route?: { path?: unknown } }).route;
   const template = typeof route?.path === 'string' ? route.path : 'unmatched';
   return `${req.method} ${template}`;

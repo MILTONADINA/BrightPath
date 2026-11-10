@@ -1,0 +1,27 @@
+import { Injectable } from '@nestjs/common';
+
+/** Capabilities the counseling note operations require (FR-007). */
+export const COUNSELING_CAPABILITY = {
+  CASE_READ: 'counseling.case.read',
+  NOTE_READ: 'counseling.note.read',
+  NOTE_WRITE: 'counseling.note.write',
+} as const;
+
+/**
+ * Source of counseling capabilities. OWNER-GRANT-001 is OPEN: until it is
+ * decided, role labels create no authority and grant operations stay disabled.
+ * This service therefore grants no capability from any source; every counseling
+ * operation that needs one is refused. There is no grant table and no grant
+ * route (CTO decision, 2026-11-10). Tests supply their own stub.
+ */
+@Injectable()
+export class CounselingCapabilityService {
+  has(
+    _tenantId: string,
+    _organizationId: string,
+    _actorId: string,
+    _capability: string,
+  ): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+}

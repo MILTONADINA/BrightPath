@@ -10,6 +10,7 @@ import { CounselingController } from './counseling.controller';
 import { CounselingQueriesController } from './counseling-queries.controller';
 import { CounselingActionsController } from './counseling-actions.controller';
 import { WelfareRecordsController } from './welfare-records.controller';
+import { CounselingCaseNotesController } from './counseling-case-notes.controller';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuditService } from '../audit/audit.service';
@@ -114,6 +115,7 @@ describe('counseling profile guard (FR-009)', () => {
       CounselingQueriesController,
       CounselingActionsController,
       WelfareRecordsController,
+      CounselingCaseNotesController,
     ];
     for (const controller of controllers) {
       const guards = Reflect.getMetadata('__guards__', controller) as unknown[];

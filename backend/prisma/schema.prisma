@@ -1611,6 +1611,72 @@ model conversations {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// BPA-COUNSELING: minimum referral identity; one row per (referrer, intent). Learner link and reason follow with FR-004.
+model counseling_referrals {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  referrer_principal_id String   @db.Uuid
+  category_code         String   @db.VarChar(40)
+  status                String   @default("submitted") @db.VarChar(30)
+  intent_id             String   @db.Uuid
+  request_digest        String   @db.VarChar(64)
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, referrer_principal_id, intent_id], map: "counseling_referrals_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "counseling_referrals_scope_key")
+  @@schema("public")
+}
+
+/// BPA-COUNSELING: the confidential case opened from one referral.
+model counseling_cases {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  referral_id     String   @db.Uuid
+  lifecycle_state String   @default("open") @db.VarChar(20)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, referral_id], map: "counseling_cases_referral_key")
+  @@unique([tenant_id, organization_id, id], map: "counseling_cases_scope_key")
+  @@schema("public")
+}
+
+/// BPA-COUNSELING: professional-to-case interval; the resource predicate for case reads and writes.
+model counseling_case_assignments {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String    @db.Uuid
+  organization_id           String    @db.Uuid
+  case_id                   String    @db.Uuid
+  professional_principal_id String    @db.Uuid
+  effective_from            DateTime  @default(now()) @db.Timestamptz(6)
+  effective_to              DateTime? @db.Timestamptz(6)
+  assigned_by               String    @db.Uuid
+
+  @@schema("public")
+}
+
+/// BPA-COUNSELING: append-only professional note version. Body is encrypted by the application.
+model counseling_case_note_versions {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  case_id                String   @db.Uuid
+  version                Int
+  prev_version_id        String?  @db.Uuid
+  author_principal_id    String   @db.Uuid
+  body_encrypted         String
+  encryption_key_version Int      @default(1)
+  intent_id              String   @db.Uuid
+  request_digest         String   @db.VarChar(64)
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, id], map: "counseling_case_note_versions_tenant_id_key")
+  @@unique([tenant_id, case_id, version], map: "counseling_case_note_versions_version_key")
+  @@unique([tenant_id, intent_id], map: "counseling_case_note_versions_intent_key")
+  @@schema("public")
+}
+
 model counseling_sessions {
   id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String    @db.Uuid

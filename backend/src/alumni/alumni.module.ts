@@ -15,6 +15,7 @@ import { AlumniCollectionPagesController } from './alumni-collection-pages.contr
 import { AlumniCollectionPagesService } from './alumni-collection-pages.service';
 import { AlumniDirectoryMentorshipController } from './alumni-directory-mentorship.controller';
 import { AlumniDirectoryService } from './alumni-directory.service';
+import { AlumniWithdrawalBoundaryService } from './alumni-withdrawal-boundary.service';
 import { AlumniDmScopeService } from './alumni-dm-scope.service';
 import { AlumniDmOperationGuard } from './alumni-dm-operation.guard';
 import {
@@ -71,6 +72,7 @@ import {
     AlumniCollectionPagesService,
     // Feature 45: fail-closed defaults (no admitted operation, no grants).
     AlumniDirectoryService,
+    AlumniWithdrawalBoundaryService,
     AlumniDmScopeService,
     AlumniDmOperationGuard,
     AlumniMentorshipMatchService,
@@ -92,6 +94,6 @@ import {
     },
     { provide: ALUMNI_FIELD_GRANTS, useClass: NoGrantsAlumniFieldGrantReader },
   ],
-  exports: [AlumniService],
+  exports: [AlumniService, AlumniWithdrawalBoundaryService],
 })
 export class AlumniModule {}

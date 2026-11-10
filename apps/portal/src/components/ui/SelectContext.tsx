@@ -33,12 +33,14 @@ export interface SelectContextValue {
   labelId?: string;
   ariaLabel?: string;
   triggerSx?: SxProps<Theme>;
+  contentSx?: SxProps<Theme>;
   // setters used by sub-components
   setPlaceholder: (p: string) => void;
   setInputId: (id: string) => void;
   setLabelId: (id: string) => void;
   setAriaLabel: (l: string) => void;
   setTriggerSx: (sx: SxProps<Theme> | undefined) => void;
+  setContentSx: (sx: SxProps<Theme> | undefined) => void;
 }
 
 export const SelectContext = React.createContext<SelectContextValue>({
@@ -54,6 +56,7 @@ export const SelectContext = React.createContext<SelectContextValue>({
   setLabelId: () => {},
   setAriaLabel: () => {},
   setTriggerSx: () => {},
+  setContentSx: () => {},
 });
 
 // ─── Select (root) ────────────────────────────────────────────────────────────
@@ -84,6 +87,7 @@ export const Select = ({
   const [labelId, setLabelId] = React.useState<string | undefined>();
   const [ariaLabel, setAriaLabel] = React.useState<string | undefined>();
   const [triggerSx, setTriggerSx] = React.useState<SxProps<Theme> | undefined>();
+  const [contentSx, setContentSx] = React.useState<SxProps<Theme> | undefined>();
 
   const currentValue = value !== undefined ? value : internalValue;
 
@@ -142,11 +146,13 @@ export const Select = ({
       labelId,
       ariaLabel,
       triggerSx,
+      contentSx,
       setPlaceholder,
       setInputId: (id: string) => setInputId(id),
       setLabelId: (id: string) => setLabelId(id),
       setAriaLabel: (l: string) => setAriaLabel(l),
       setTriggerSx,
+      setContentSx,
     }),
     [
       currentValue,
@@ -160,6 +166,7 @@ export const Select = ({
       labelId,
       ariaLabel,
       triggerSx,
+      contentSx,
     ]
   );
 
@@ -186,6 +193,7 @@ export const Select = ({
           displayEmpty
           IconComponent={KeyboardArrowDownIcon}
           inputProps={{ 'aria-label': ariaLabel }}
+          MenuProps={{ slotProps: { paper: { sx: contentSx } } }}
           renderValue={(selected) => {
             if (!selected) {
               return (

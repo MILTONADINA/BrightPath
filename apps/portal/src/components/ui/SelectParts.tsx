@@ -73,11 +73,16 @@ interface SelectContentProps {
   children: React.ReactNode;
   className?: string;
   position?: 'popper' | 'item-aligned';
+  sx?: SxProps<Theme>;
 }
 
 export const SelectContent = React.forwardRef<HTMLDivElement, SelectContentProps>(
-  ({ children }) => {
-    const { replaceItems } = React.useContext(SelectContext);
+  ({ children, sx }) => {
+    const { replaceItems, setContentSx } = React.useContext(SelectContext);
+    React.useEffect(() => {
+      setContentSx(sx);
+      return () => setContentSx(undefined);
+    }, [setContentSx, sx]);
     React.useLayoutEffect(() => {
       const ordered: SelectItemDef[] = [];
       const visit = (nodes: React.ReactNode) =>

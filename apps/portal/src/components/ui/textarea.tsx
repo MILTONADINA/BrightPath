@@ -1,6 +1,7 @@
 import * as React from "react";
 import OutlinedInput, { OutlinedInputProps } from "@mui/material/OutlinedInput";
 import { useTheme } from "@mui/material/styles";
+import type { SxProps, Theme } from "@mui/material/styles";
 
 // Expose the same API surface as the former shadcn Textarea:
 // all native textarea attributes + optional className.
@@ -8,6 +9,7 @@ import { useTheme } from "@mui/material/styles";
 
 export type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
   className?: string;
+  sx?: SxProps<Theme>;
 };
 
 const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
@@ -15,6 +17,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     {
       className,
       style,
+      sx,
       rows,
       disabled,
       placeholder,
@@ -70,18 +73,21 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       inputRef: ref,
       className,
       inputProps,
-      sx: {
-        minHeight: { xs: 160, sm: 80 },
-        fontSize: { xs: "1.25rem", sm: "0.875rem" },
-        px: { xs: 3, sm: 1.5 },
-        py: { xs: 2, sm: 1 },
-        "& textarea": {
-          resize: "vertical",
+      sx: [
+        {
+          minHeight: { xs: 160, sm: 80 },
+          fontSize: { xs: "1.25rem", sm: "0.875rem" },
+          px: { xs: 3, sm: 1.5 },
+          py: { xs: 2, sm: 1 },
+          "& textarea": {
+            resize: "vertical",
+          },
+          "&:hover .MuiOutlinedInput-notchedOutline": {
+            borderColor: theme.palette.primary.main,
+          },
         },
-        "&:hover .MuiOutlinedInput-notchedOutline": {
-          borderColor: theme.palette.primary.main,
-        },
-      },
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ],
     };
 
     return <OutlinedInput {...muiProps} />;

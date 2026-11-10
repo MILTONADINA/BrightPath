@@ -12,6 +12,15 @@ export const CUSTODY_REF_FIELDS = [
   'interruption_recovery_ref',
 ] as const;
 
+export type CustodyRefs = Record<(typeof CUSTODY_REF_FIELDS)[number], string>;
+
+/** The six references of a profile, in CUSTODY_REF_FIELDS order, and nothing else. */
+export function custodyRefsOf(source: CustodyRefs): CustodyRefs {
+  return Object.fromEntries(
+    CUSTODY_REF_FIELDS.map((field) => [field, source[field]]),
+  ) as CustodyRefs;
+}
+
 /**
  * FR-016 gate: every distinct exam mode among the slots needs its own current
  * custody profile. A missing profile refuses that mode with POLICY_MISSING; no

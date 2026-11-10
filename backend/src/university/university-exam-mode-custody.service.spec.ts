@@ -5,6 +5,7 @@ import { plainToInstance } from 'class-transformer';
 import { PrismaService } from '../prisma/prisma.service';
 import { UniversityExamModeCustodyService } from './university-exam-mode-custody.service';
 import { RecordModeCustodyProfileDto } from './dto/university-exam-mode-custody.dto';
+import { CUSTODY_REF_FIELDS } from './university-exam-mode-custody.helper';
 import { universityTestContext } from './university-test-context.spec-helper';
 
 const INTENT = '55555555-5555-4555-8555-555555555555';
@@ -184,6 +185,18 @@ describe('FR-016 mode-specific custody profiles', () => {
         profile_version: 1,
       }),
     });
+  });
+
+  it('FR-016 a stored profile carries exactly the six CUSTODY_REF_FIELDS and no other reference', async () => {
+    await service.recordProfile(context, profileBody());
+
+    const data = tx.university_exam_mode_custody_profiles.create.mock
+      .calls[0][0].data as Record<string, unknown>;
+    const refKeys = Object.keys(data).filter((key) => key.endsWith('_ref'));
+    expect(refKeys.sort()).toEqual([...CUSTODY_REF_FIELDS].sort());
+    expect(CUSTODY_REF_FIELDS.map((field) => data[field])).toEqual(
+      CUSTODY_REF_FIELDS.map((field) => REFS[field]),
+    );
   });
 
   it('FR-016 a profile missing any of the six references is refused by validation', async () => {

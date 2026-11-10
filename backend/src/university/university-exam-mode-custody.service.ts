@@ -5,6 +5,11 @@ import { assertTenantWideOrganizationScope } from '../common/organization-scope.
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { RecordModeCustodyProfileDto } from './dto/university-exam-mode-custody.dto';
+import {
+  CUSTODY_REF_FIELDS,
+  custodyRefsOf,
+  type CustodyRefs,
+} from './university-exam-mode-custody.helper';
 
 /**
  * FR-016 mode custody profiles. Append-only per (tenant, exam mode) with
@@ -48,12 +53,7 @@ export class UniversityExamModeCustodyService {
             tenant_id: tenantId,
             exam_mode: dto.exam_mode,
             profile_version: current + 1,
-            custody_ref: dto.custody_ref,
-            identity_ref: dto.identity_ref,
-            accessible_participation_ref: dto.accessible_participation_ref,
-            timing_ref: dto.timing_ref,
-            submission_receipt_ref: dto.submission_receipt_ref,
-            interruption_recovery_ref: dto.interruption_recovery_ref,
+            ...custodyRefsOf(dto),
             recorded_by: userId,
             intent_id: dto.intent_id,
           },
@@ -85,26 +85,12 @@ export class UniversityExamModeCustodyService {
   }
 
   private sameOrConflict(
-    existing: {
-      exam_mode: string;
-      custody_ref: string;
-      identity_ref: string;
-      accessible_participation_ref: string;
-      timing_ref: string;
-      submission_receipt_ref: string;
-      interruption_recovery_ref: string;
-    },
+    existing: CustodyRefs & { exam_mode: string },
     dto: RecordModeCustodyProfileDto,
   ) {
     const same =
       existing.exam_mode === dto.exam_mode &&
-      existing.custody_ref === dto.custody_ref &&
-      existing.identity_ref === dto.identity_ref &&
-      existing.accessible_participation_ref ===
-        dto.accessible_participation_ref &&
-      existing.timing_ref === dto.timing_ref &&
-      existing.submission_receipt_ref === dto.submission_receipt_ref &&
-      existing.interruption_recovery_ref === dto.interruption_recovery_ref;
+      CUSTODY_REF_FIELDS.every((field) => existing[field] === dto[field]);
     if (!same) {
       throw new DomainException(
         ErrorCode.STATE_CONFLICT,

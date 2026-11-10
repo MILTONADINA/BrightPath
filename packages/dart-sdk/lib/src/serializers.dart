@@ -24,6 +24,7 @@ import 'package:brightpath_api/src/model/academic_update_grade_level_dto.dart';
 import 'package:brightpath_api/src/model/academic_year_term_dto.dart';
 import 'package:brightpath_api/src/model/accept_invitation_dto.dart';
 import 'package:brightpath_api/src/model/accept_invitation_response_dto.dart';
+import 'package:brightpath_api/src/model/activate_language_dto.dart';
 import 'package:brightpath_api/src/model/active_enrollment_count_response_dto.dart';
 import 'package:brightpath_api/src/model/add_event_attendees_dto.dart';
 import 'package:brightpath_api/src/model/add_participants_dto.dart';
@@ -191,6 +192,9 @@ import 'package:brightpath_api/src/model/comm_message_stats_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_announcement_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_message_dto.dart';
 import 'package:brightpath_api/src/model/communication_config_controller_allowed_recipients200_response.dart';
+import 'package:brightpath_api/src/model/communication_locale_controller_activate_language201_response.dart';
+import 'package:brightpath_api/src/model/communication_locale_controller_record_template201_response.dart';
+import 'package:brightpath_api/src/model/communication_locale_controller_render_template200_response.dart';
 import 'package:brightpath_api/src/model/communication_messages_read_controller_get_messages200_response.dart';
 import 'package:brightpath_api/src/model/communication_operational_permission_response_dto.dart';
 import 'package:brightpath_api/src/model/communication_preview_check_controller_record_check201_response.dart';
@@ -327,6 +331,7 @@ import 'package:brightpath_api/src/model/create_invoice_with_items_dto.dart';
 import 'package:brightpath_api/src/model/create_ip_whitelist_dto.dart';
 import 'package:brightpath_api/src/model/create_leave_request_dto.dart';
 import 'package:brightpath_api/src/model/create_lms_assignment_dto.dart';
+import 'package:brightpath_api/src/model/create_locale_template_dto.dart';
 import 'package:brightpath_api/src/model/create_logbook_entries_dto.dart';
 import 'package:brightpath_api/src/model/create_logbook_entry_dto.dart';
 import 'package:brightpath_api/src/model/create_maintenance_dto.dart';
@@ -619,6 +624,7 @@ import 'package:brightpath_api/src/model/lab_maintenance_list_item_response_dto.
 import 'package:brightpath_api/src/model/lab_maintenance_page_meta_response_dto.dart';
 import 'package:brightpath_api/src/model/lab_maintenance_page_response_dto.dart';
 import 'package:brightpath_api/src/model/lab_maintenance_response_dto.dart';
+import 'package:brightpath_api/src/model/language_activation_result_dto.dart';
 import 'package:brightpath_api/src/model/leave_club_dto.dart';
 import 'package:brightpath_api/src/model/library_book_response_dto.dart';
 import 'package:brightpath_api/src/model/library_borrowing_response_dto.dart';
@@ -635,6 +641,7 @@ import 'package:brightpath_api/src/model/lms_controller_get_materials_detailed20
 import 'package:brightpath_api/src/model/lms_material_course_ref_dto.dart';
 import 'package:brightpath_api/src/model/lms_material_detailed_row_dto.dart';
 import 'package:brightpath_api/src/model/lms_materials_detailed_page_dto.dart';
+import 'package:brightpath_api/src/model/locale_template_result_dto.dart';
 import 'package:brightpath_api/src/model/log_debug_dto.dart';
 import 'package:brightpath_api/src/model/log_entitlement_denial_dto.dart';
 import 'package:brightpath_api/src/model/log_equipment_maintenance_dto.dart';
@@ -847,6 +854,7 @@ import 'package:brightpath_api/src/model/register_subject_combination_dto.dart';
 import 'package:brightpath_api/src/model/reject_exeat_dto.dart';
 import 'package:brightpath_api/src/model/reject_leave_request_dto.dart';
 import 'package:brightpath_api/src/model/reject_payment_reversal_dto.dart';
+import 'package:brightpath_api/src/model/rendered_template_dto.dart';
 import 'package:brightpath_api/src/model/reorder_stops_dto.dart';
 import 'package:brightpath_api/src/model/repeat_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/replace_timetable_entries_dto.dart';
@@ -1276,6 +1284,7 @@ part 'serializers.g.dart';
   AcademicYearTermDto,
   AcceptInvitationDto,
   AcceptInvitationResponseDto,
+  ActivateLanguageDto,
   ActiveEnrollmentCountResponseDto,
   AddEventAttendeesDto,
   AddParticipantsDto,
@@ -1443,6 +1452,9 @@ part 'serializers.g.dart';
   CommUpdateAnnouncementDto,
   CommUpdateMessageDto,
   CommunicationConfigControllerAllowedRecipients200Response,
+  CommunicationLocaleControllerActivateLanguage201Response,
+  CommunicationLocaleControllerRecordTemplate201Response,
+  CommunicationLocaleControllerRenderTemplate200Response,
   CommunicationMessagesReadControllerGetMessages200Response,
   CommunicationOperationalPermissionResponseDto,
   CommunicationPreviewCheckControllerRecordCheck201Response,
@@ -1579,6 +1591,7 @@ part 'serializers.g.dart';
   CreateIpWhitelistDto,
   CreateLeaveRequestDto,
   CreateLmsAssignmentDto,
+  CreateLocaleTemplateDto,
   CreateLogbookEntriesDto,
   CreateLogbookEntryDto,
   CreateMaintenanceDto,
@@ -1871,6 +1884,7 @@ part 'serializers.g.dart';
   LabMaintenancePageMetaResponseDto,
   LabMaintenancePageResponseDto,
   LabMaintenanceResponseDto,
+  LanguageActivationResultDto,
   LeaveClubDto,
   LibraryBookResponseDto,
   LibraryBorrowingResponseDto,
@@ -1887,6 +1901,7 @@ part 'serializers.g.dart';
   LmsMaterialCourseRefDto,
   LmsMaterialDetailedRowDto,
   LmsMaterialsDetailedPageDto,
+  LocaleTemplateResultDto,
   LogDebugDto,
   LogEntitlementDenialDto,
   LogEquipmentMaintenanceDto,
@@ -2099,6 +2114,7 @@ part 'serializers.g.dart';
   RejectExeatDto,
   RejectLeaveRequestDto,
   RejectPaymentReversalDto,
+  RenderedTemplateDto,
   ReorderStopsDto,
   RepeatEnrollmentDto,
   ReplaceTimetableEntriesDto,

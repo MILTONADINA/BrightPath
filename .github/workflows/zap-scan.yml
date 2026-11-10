@@ -30,6 +30,7 @@ jobs:
           python3 scripts/validate-zap-target.py
 
       - name: Run ZAP Baseline Scan
+        id: zap
         uses: zaproxy/action-baseline@v0.15.0
         with:
           target: ${{ steps.target.outputs.url }}
@@ -37,6 +38,31 @@ jobs:
           fail_action: true
           cmd_options: "-I -T 300"
           artifact_name: "zap-report"
+
+      # Feature 81 FR-007 / US-81.3: `-I` keeps warnings from failing the
+      # action, so the verdict is bound here instead: an allowlisted target,
+      # the action's true outcome and a non-empty parsed JSON report that names
+      # the target. A missing or empty report, or a skipped/cancelled scan,
+      # is FAILED even when other report files exist.
+      - name: Evaluate parsed ZAP result
+        if: always()
+        env:
+          ZAP_TARGET: ${{ steps.target.outputs.url }}
+          DAST_ALLOWED_HOSTS: ${{ vars.DAST_ALLOWED_HOSTS }}
+          ZAP_OUTCOME: ${{ steps.zap.outcome }}
+        run: |
+          set -euo pipefail
+          case "$ZAP_OUTCOME" in
+            success) status=0 ;;
+            failure) status=1 ;;
+            *) status="" ;;
+          esac
+          python3 scripts/evaluate-scan-result.py \
+            --target "$ZAP_TARGET" \
+            --allowed-hosts "$DAST_ALLOWED_HOSTS" \
+            --exit-status "$status" \
+            --report report_json.json \
+            --format zap-json
 
       - name: Upload ZAP HTML report
         if: always()

@@ -3596,6 +3596,17 @@ def check_zap_workflow() -> None:
         failures.append("zap-scan.yml: a missing ZAP report does not fail closed")
     if "outputs.skip" in workflow:
         failures.append("zap-scan.yml: legacy skip output can still manufacture green runs")
+    # Feature 81 FR-007 / US-81.3: `-I` must never stand alone; the parsed
+    # result gate binds target, true outcome and a non-empty parsed report.
+    verdict_step = indented_block(workflow, "      - name: Evaluate parsed ZAP result", 6)
+    if "if: always()" not in verdict_step:
+        failures.append("zap-scan.yml: parsed-result gate can be skipped after a scan failure")
+    if "python3 scripts/evaluate-scan-result.py" not in verdict_step:
+        failures.append("zap-scan.yml: scan verdict is not bound to a parsed result")
+    if "ZAP_OUTCOME: ${{ steps.zap.outcome }}" not in verdict_step:
+        failures.append("zap-scan.yml: scan verdict ignores the scanner's true outcome")
+    if "continue-on-error" in workflow:
+        failures.append("zap-scan.yml: continue-on-error suppresses the scanner exit")
 
     if not target_script:
         return

@@ -34,11 +34,12 @@ export async function previewDefinition(
   dto: PreviewAssessmentDto,
   scope: ActorOrganizationScope | undefined,
 ): Promise<AssessmentPreviewDto> {
-  await findDefinitionIdentity(prisma, tenantId, id, scope);
+  const identity = await findDefinitionIdentity(prisma, tenantId, id, scope);
   const current = await latestDefinitionVersion(prisma, id);
   const policyRow = await loadPolicyById(
     prisma,
     tenantId,
+    identity.organization_id,
     current.policy_version_id,
   );
   if (!policyRow) throw academicNotFound();

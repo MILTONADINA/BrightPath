@@ -47,14 +47,18 @@ export function loadCurrentPolicy(
   });
 }
 
-/** A specific version, for interpreting a result under the version it was bound to. */
+/**
+ * A specific version, for interpreting a result under the version it was bound to. The school
+ * predicate is explicit: a definition is interpreted only under a policy of its own school (FR-004).
+ */
 export function loadPolicyById(
   reader: PolicyReader,
   tenantId: string,
+  organizationId: string,
   id: string,
 ) {
   return reader.assessment_policy_versions.findFirst({
-    where: { id, tenant_id: tenantId },
+    where: { id, tenant_id: tenantId, organization_id: organizationId },
     select: POLICY_SELECT,
   });
 }

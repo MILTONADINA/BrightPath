@@ -897,3 +897,236 @@ export function allocateSection(input: {
   };
   return { status: 'allocated', allocation };
 }
+
+// ---------------------------------------------------------------------------
+// FR-019 / FR-020 / FR-021 / US-88.9: immutable draft versions, cycle refusal,
+// and atomic closure publication.
+// ---------------------------------------------------------------------------
+
+export interface CourseDraftInput {
+  courseCode: string;
+  namespace: string;
+  leafId: string;
+  /** Prerequisite and co-requisite references (course codes in the same namespace). */
+  prerequisites: string[];
+  corequisites: string[];
+  equivalencies: string[];
+  loadUnits: Record<string, number>;
+}
+
+export interface CourseDraftContext {
+  leafId: string;
+  /** Known course codes in the namespace with their leaf. */
+  known: Map<string, { leafId: string }>;
+  /** Existing prerequisite graph (course code -> prerequisites). */
+  prerequisiteGraph: Map<string, string[]>;
+  /** Identity already present in the namespace. */
+  existingCodes: Set<string>;
+  baseVersion: number;
+  latestVersion: number;
+}
+
+export type DraftRefusal =
+  | 'cross_leaf_reference'
+  | 'unknown_reference'
+  | 'duplicate_identity'
+  | 'prerequisite_cycle'
+  | 'stale_base';
+
+/** True when adding `from -> to` closes a cycle over prerequisite edges only. */
+export function prerequisiteCycle(
+  graph: Map<string, string[]>,
+  from: string,
+): boolean {
+  const seen = new Set<string>();
+  const stack = [...(graph.get(from) ?? [])];
+  while (stack.length > 0) {
+    const node = stack.pop() as string;
+    if (node === from) return true;
+    if (seen.has(node)) continue;
+    seen.add(node);
+    stack.push(...(graph.get(node) ?? []));
+  }
+  return false;
+}
+
+/**
+ * Validates one immutable course draft before commit. A valid draft gets
+ * version latest+1; the input version history is never mutated. Co-requisites may
+ * reference each other, so only prerequisite edges are checked for cycles.
+ */
+export function validateCourseDraft(
+  draft: CourseDraftInput,
+  ctx: CourseDraftContext,
+):
+  | { status: 'valid'; version: number }
+  | { status: 'refused'; reason: DraftRefusal } {
+  if (ctx.baseVersion !== ctx.latestVersion)
+    return { status: 'refused', reason: 'stale_base' };
+  if (ctx.existingCodes.has(draft.courseCode)) {
+    return { status: 'refused', reason: 'duplicate_identity' };
+  }
+  const refs = [
+    ...draft.prerequisites,
+    ...draft.corequisites,
+    ...draft.equivalencies,
+  ];
+  for (const ref of refs) {
+    const target = ctx.known.get(ref);
+    if (!target) return { status: 'refused', reason: 'unknown_reference' };
+    if (target.leafId !== ctx.leafId || draft.leafId !== ctx.leafId) {
+      return { status: 'refused', reason: 'cross_leaf_reference' };
+    }
+  }
+  const graph = new Map(ctx.prerequisiteGraph);
+  graph.set(draft.courseCode, [...draft.prerequisites]);
+  if (prerequisiteCycle(graph, draft.courseCode)) {
+    return { status: 'refused', reason: 'prerequisite_cycle' };
+  }
+  return { status: 'valid', version: ctx.latestVersion + 1 };
+}
+
+/** Programme draft: component refs stay in the leaf, rules carry provenance, the interval is ordered. */
+export function validateProgrammeDraft(input: {
+  leafId: string;
+  componentLeafIds: string[];
+  ruleProvenance: Array<string | undefined>;
+  effectiveFrom: string;
+  effectiveTo?: string;
+  baseVersion: number;
+  latestVersion: number;
+}):
+  | { status: 'valid'; version: number }
+  | {
+      status: 'refused';
+      reason:
+        | 'stale_base'
+        | 'cross_leaf_reference'
+        | 'rule_provenance_missing'
+        | 'invalid_interval';
+    } {
+  if (input.baseVersion !== input.latestVersion)
+    return { status: 'refused', reason: 'stale_base' };
+  if (input.componentLeafIds.some((l) => l !== input.leafId)) {
+    return { status: 'refused', reason: 'cross_leaf_reference' };
+  }
+  if (input.ruleProvenance.some((p) => !p)) {
+    return { status: 'refused', reason: 'rule_provenance_missing' };
+  }
+  if (
+    input.effectiveTo !== undefined &&
+    input.effectiveTo < input.effectiveFrom
+  ) {
+    return { status: 'refused', reason: 'invalid_interval' };
+  }
+  return { status: 'valid', version: input.latestVersion + 1 };
+}
+
+export interface CatalogueManifestItem {
+  kind: 'faculty' | 'department' | 'programme' | 'course' | 'competency';
+  id: string;
+  leafId: string;
+  reviewed: boolean;
+  dependsOn: string[];
+}
+
+/**
+ * Closure publication: every dependency named in the manifest must be present, reviewed
+ * and in the same leaf. Any failure refuses the whole manifest; nothing is partially published.
+ */
+export function publishCatalogueClosure(input: {
+  leafId: string;
+  items: CatalogueManifestItem[];
+  publisherAuthorised: boolean;
+  publisherIsDraftEditor: boolean;
+  stalePublisherAuthority: boolean;
+}):
+  | { status: 'published'; itemCount: number }
+  | { status: 'refused'; reason: string } {
+  if (
+    !input.publisherAuthorised ||
+    input.publisherIsDraftEditor ||
+    input.stalePublisherAuthority
+  ) {
+    return { status: 'refused', reason: 'publisher_authority' };
+  }
+  const byId = new Map(input.items.map((i) => [i.id, i]));
+  for (const item of input.items) {
+    if (!item.reviewed)
+      return { status: 'refused', reason: 'unreviewed_component' };
+    if (item.leafId !== input.leafId)
+      return { status: 'refused', reason: 'wrong_leaf' };
+    for (const dep of item.dependsOn) {
+      const target = byId.get(dep);
+      if (!target) return { status: 'refused', reason: 'missing_dependency' };
+      if (!target.reviewed)
+        return { status: 'refused', reason: 'unreviewed_component' };
+    }
+  }
+  return { status: 'published', itemCount: input.items.length };
+}
+
+// ---------------------------------------------------------------------------
+// FR-006 / US-88.4: prerequisite decisions from exact rule and evidence versions.
+// ---------------------------------------------------------------------------
+
+export interface AchievementEvidence {
+  courseCode: string;
+  achievementVersion: number;
+  grade: 'published' | 'unpublished';
+  passed: boolean;
+  transferEquivalency?: { id: string; corrected: boolean };
+}
+
+export interface PrerequisiteDecision {
+  outcome: 'met' | 'unmet' | 'waived' | 'appeal_required' | 'stale_catalogue';
+  ruleVersion: number;
+  catalogueVersion: number;
+  evidence: Array<{
+    courseCode: string;
+    achievementVersion: number;
+    transferEquivalencyId?: string;
+  }>;
+}
+
+export function evaluatePrerequisite(input: {
+  requiredCourseCode: string;
+  ruleVersion: number;
+  catalogueVersion: number;
+  liveCatalogueVersion: number;
+  achievements: AchievementEvidence[];
+  waiver?: { ruleVersion: number; approved: boolean };
+}): PrerequisiteDecision {
+  const base = {
+    ruleVersion: input.ruleVersion,
+    catalogueVersion: input.catalogueVersion,
+  };
+  if (input.catalogueVersion !== input.liveCatalogueVersion) {
+    return { ...base, outcome: 'stale_catalogue', evidence: [] };
+  }
+  const matches = input.achievements.filter(
+    (a) => a.courseCode === input.requiredCourseCode,
+  );
+  const evidence = matches.map((a) => ({
+    courseCode: a.courseCode,
+    achievementVersion: a.achievementVersion,
+    transferEquivalencyId: a.transferEquivalency?.id,
+  }));
+  if (matches.some((a) => a.grade === 'unpublished')) {
+    return { ...base, outcome: 'appeal_required', evidence };
+  }
+  // A transfer equivalency corrected mid-evaluation is not silently re-scored: appeal, with exact evidence.
+  if (matches.some((a) => a.transferEquivalency?.corrected === true)) {
+    return { ...base, outcome: 'appeal_required', evidence };
+  }
+  if (matches.some((a) => a.passed)) {
+    return { ...base, outcome: 'met', evidence };
+  }
+  if (
+    input.waiver?.approved &&
+    input.waiver.ruleVersion === input.ruleVersion
+  ) {
+    return { ...base, outcome: 'waived', evidence };
+  }
+  return { ...base, outcome: 'unmet', evidence };
+}

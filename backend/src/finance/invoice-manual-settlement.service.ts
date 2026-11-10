@@ -9,6 +9,7 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { DEFAULT_CURRENCY } from './currency-default';
 import { ManualInvoiceSettlementDto } from './dto/fee-policy-invoice.dto';
+import { outstandingOf } from './invoice-correction.helper';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import {
   applyManualSettlement,
@@ -127,7 +128,7 @@ export class InvoiceManualSettlementService {
     }
     const total = new Prisma.Decimal(invoice.total_amount);
     const paid = new Prisma.Decimal(invoice.amount_paid ?? 0);
-    const next = applyManualSettlement(total, paid, amount);
+    const next = applyManualSettlement(outstandingOf(invoice), paid, amount);
 
     const localDate = await resolveTenantLocalDate(tx, tenantId);
     const payment = await tx.payments.create({
@@ -155,6 +156,8 @@ export class InvoiceManualSettlementService {
         tenant_id: tenantId,
         status: invoice.status,
         amount_paid: invoice.amount_paid === null ? null : paid,
+        balance:
+          invoice.balance === null ? null : new Prisma.Decimal(invoice.balance),
       },
       data: {
         amount_paid: next.amount_paid,

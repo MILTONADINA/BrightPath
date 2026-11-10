@@ -20,11 +20,13 @@ export function parseSettlementAmount(value: string): Prisma.Decimal {
 }
 
 /**
- * The settled balance after one manual payment. Over-settlement is refused
- * before any write, so the balance never goes negative.
+ * The settled balance after one manual payment. `outstanding` is the same
+ * amount corrections act on (outstandingOf: the stored balance), so an approved
+ * correction is never overwritten. Over-settlement is refused before any write,
+ * so the balance never goes negative.
  */
 export function applyManualSettlement(
-  total: Prisma.Decimal,
+  outstanding: Prisma.Decimal,
   paid: Prisma.Decimal,
   amount: Prisma.Decimal,
 ): {
@@ -32,16 +34,14 @@ export function applyManualSettlement(
   balance: Prisma.Decimal;
   status: 'partial' | 'paid';
 } {
-  const outstanding = total.minus(paid);
   if (amount.greaterThan(outstanding)) {
     throw new ConflictException(
       'Settlement amount exceeds the outstanding balance of this invoice',
     );
   }
-  const amountPaid = paid.plus(amount);
-  const balance = total.minus(amountPaid);
+  const balance = outstanding.minus(amount);
   return {
-    amount_paid: amountPaid,
+    amount_paid: paid.plus(amount),
     balance,
     status: balance.isZero() ? 'paid' : 'partial',
   };

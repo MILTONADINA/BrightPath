@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { INACTIVE_TENANT_STATUSES } from '../auth/tenant-active.guard';
 import { decommissionTenant } from './platform-tenant-decommission.helper';
 import { claimTenantSlug } from './platform-tenant-slug.helper';
+import { issueDomainClaim } from './platform-tenant-domain-claim.helper';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { listPlatformTenantsPage } from './platform-tenants-pagination.helper';
 import {
@@ -39,19 +40,34 @@ export class PlatformTenantsService {
     return claimTenantSlug(
       { slug: input.slug, name: input.name },
       reserved,
+      // One transaction per attempt: a P2002 rolls the attempt back, so the
+      // pending domain claim commits with its tenant or not at all.
       (slug) =>
-        this.prisma.tenants.create({
-          data: {
-            name: input.name,
-            type: input.type || input.institution_level || 'k12',
-            slug,
-            country_code: input.country_code.toUpperCase(),
-            currency: input.currency || 'KES',
-            subscription_tier: input.tier || 'trial',
-            domain: input.custom_domain || null,
-            status: 'active',
-            is_active: input.active ?? true,
-          },
+        this.prisma.$transaction(async (tx) => {
+          const tenant = await tx.tenants.create({
+            data: {
+              name: input.name,
+              type: input.type || input.institution_level || 'k12',
+              slug,
+              country_code: input.country_code.toUpperCase(),
+              currency: input.currency || 'KES',
+              subscription_tier: input.tier || 'trial',
+              status: 'active',
+              is_active: input.active ?? true,
+            },
+          });
+          // FR-021: tenants.domain is never set at creation. A custom domain
+          // is a pending claim that binds only on the exact DNS challenge.
+          if (input.custom_domain) {
+            await issueDomainClaim(tx, {
+              tenantId: tenant.id,
+              domain: input.custom_domain,
+              intentId: tenant.id,
+              actorId: null,
+              now: new Date(),
+            });
+          }
+          return tenant;
         }),
     );
   }

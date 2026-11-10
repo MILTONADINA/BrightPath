@@ -103,9 +103,15 @@ function isUniqueViolation(err: unknown): boolean {
   );
 }
 
+/**
+ * The claim store, satisfied by PrismaService or an interactive transaction
+ * client, so a claim can commit in the same transaction as its tenant.
+ */
+export type DomainClaimStore = Pick<PrismaService, 'tenant_domain_claims'>;
+
 /** Issue a pending claim. A replayed intent returns the stored claim. */
 export async function issueDomainClaim(
-  prisma: PrismaService,
+  prisma: DomainClaimStore,
   input: {
     tenantId: string;
     domain: string;

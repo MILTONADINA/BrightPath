@@ -17,6 +17,7 @@ describe('PlatformTenantsService create/delete', () => {
       update: jest.Mock;
     };
     platform_reserved_slugs: { findMany: jest.Mock };
+    tenant_domain_claims: { findFirst: jest.Mock; create: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -34,9 +35,15 @@ describe('PlatformTenantsService create/delete', () => {
         update: jest.fn((args: unknown) => ({ args })),
         create: jest.fn((args: unknown) => ({ args })),
       },
-      $transaction: jest.fn(async (ops: unknown[]) => ops),
+      $transaction: jest.fn(async (arg: unknown) =>
+        typeof arg === 'function' ? arg(prisma) : arg,
+      ),
       user_roles: { findFirst: jest.fn() },
       profiles: { findFirst: jest.fn() },
+      tenant_domain_claims: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(({ data }) => ({ id: 'claim-1', ...data })),
+      },
       // The PLATFORM_CATALOGUE reserved-slug table (O-36-3); seeded words only.
       platform_reserved_slugs: {
         findMany: jest
@@ -125,6 +132,56 @@ describe('PlatformTenantsService create/delete', () => {
     ).rejects.toMatchObject({ code: 'TENANT.SLUG.CONFLICT' });
     expect(prisma.platform_reserved_slugs.findMany).toHaveBeenCalled();
     expect(prisma.tenants.create).not.toHaveBeenCalled();
+  });
+
+  it('BP-TENANT-DOMAIN-VERIFY-001 FR-021: a custom domain at creation is a pending claim and tenants.domain is not set', async () => {
+    prisma.tenants.create.mockImplementation(({ data }) => ({
+      id: 't-9',
+      ...data,
+    }));
+
+    await service.createTenant({
+      name: 'Claim School',
+      country_code: 'KE',
+      custom_domain: 'school.example.org',
+    });
+
+    const tenantData = prisma.tenants.create.mock.calls[0][0].data;
+    expect(tenantData).not.toHaveProperty('domain');
+    expect(prisma.tenant_domain_claims.create).toHaveBeenCalledTimes(1);
+    expect(
+      prisma.tenant_domain_claims.create.mock.calls[0][0].data,
+    ).toMatchObject({
+      tenant_id: 't-9',
+      domain: 'school.example.org',
+      state: 'PENDING',
+    });
+  });
+
+  it('BP-TENANT-DOMAIN-VERIFY-001 FR-021: a refused custom-domain claim fails the creation, not a silent tenant', async () => {
+    prisma.tenants.create.mockImplementation(({ data }) => ({
+      id: 't-11',
+      ...data,
+    }));
+    prisma.tenant_domain_claims.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'other' });
+    await expect(
+      service.createTenant({
+        name: 'Taken Domain School',
+        country_code: 'KE',
+        custom_domain: 'taken.example.org',
+      }),
+    ).rejects.toMatchObject({ code: 'DOMAIN.CLAIM.CONFLICT' });
+  });
+
+  it('BP-TENANT-DOMAIN-VERIFY-001 FR-021: a tenant created without a domain issues no claim', async () => {
+    prisma.tenants.create.mockImplementation(({ data }) => ({
+      id: 't-10',
+      ...data,
+    }));
+    await service.createTenant({ name: 'Plain School', country_code: 'KE' });
+    expect(prisma.tenant_domain_claims.create).not.toHaveBeenCalled();
   });
 
   it('REGRESSION: reactivating a tenant clears is_active, not just status', async () => {

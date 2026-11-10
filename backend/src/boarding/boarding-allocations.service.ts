@@ -10,6 +10,7 @@ import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identit
 import {
   allocateBedAtomic,
   BedAllocationInput,
+  notEligible,
 } from './boarding-bed-allocation-write.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
@@ -48,9 +49,7 @@ export class BoardingAllocationsService {
       },
     });
     if (existing)
-      throw new BadRequestException(
-        'Student already has an active bed allocation',
-      );
+      throw notEligible('Student already has an active bed allocation');
 
     const currentYear = await this.prisma.academic_years.findFirst({
       where: { tenant_id: data.tenantId, is_current: true },

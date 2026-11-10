@@ -27,6 +27,18 @@ export interface BedAllocationInput {
 
 const SERIALIZABLE_ATTEMPTS = 3;
 
+/** Typed placement refusal: the body carries a stable `code` for clients. */
+export function notEligible(message: string) {
+  return new BadRequestException({ code: 'NOT_ELIGIBLE', message });
+}
+
+export function bedTakenConflict() {
+  return new ConflictException({
+    code: 'BED_TAKEN',
+    message: 'Bed is already occupied',
+  });
+}
+
 /**
  * R7-24: capacity recount + create must be atomic — Serializable isolation
  * aborts one of two racing allocations so the room cannot over-fill.
@@ -106,7 +118,7 @@ export async function allocateBedAtomic(
             .toLowerCase();
           if (required && required !== 'mixed') {
             if ((student.gender ?? '').trim().toLowerCase() !== required) {
-              throw new BadRequestException(
+              throw notEligible(
                 `Dormitory is restricted to ${required} students`,
               );
             }
@@ -123,9 +135,21 @@ export async function allocateBedAtomic(
             select: { id: true },
           });
           if (existing) {
-            throw new BadRequestException(
-              'Student already has an active bed allocation',
-            );
+            throw notEligible('Student already has an active bed allocation');
+          }
+          // BED_TAKEN: a live occupant holds this exact bed. The live-bed
+          // unique index (uq_bed_allocations_live_bed) is the backstop.
+          const bedTaken = await tx.bed_allocations.findFirst({
+            where: {
+              dormitory_room_id: data.roomId,
+              bed_number: data.bedNumber,
+              status: 'occupied',
+              ...boardingBedAllocationWhere(data.tenantId, scope),
+            },
+            select: { id: true },
+          });
+          if (bedTaken) {
+            throw bedTakenConflict();
           }
           const occupied = await tx.bed_allocations.count({
             where: {
@@ -154,6 +178,17 @@ export async function allocateBedAtomic(
       );
     } catch (error) {
       attempts += 1;
+      // The live-bed unique index is the database backstop for BED_TAKEN and
+      // the live-student index for NOT_ELIGIBLE (one active bed per learner).
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        const target = JSON.stringify(error.meta?.target ?? '');
+        if (error.code === 'P2002' && /bed_number|live_bed/.test(target)) {
+          throw bedTakenConflict();
+        }
+        if (error.code === 'P2002' && /student_id|live_student/.test(target)) {
+          throw notEligible('Student already has an active bed allocation');
+        }
+      }
       const retryable =
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2034';

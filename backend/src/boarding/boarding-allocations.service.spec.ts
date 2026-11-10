@@ -694,4 +694,80 @@ describe('BoardingAllocationsService', () => {
       ).toBe(false);
     });
   });
+
+  describe('BPA-BOARDING D3', () => {
+    const codeOf = async (promise: Promise<unknown>) => {
+      const err = await promise.catch((e: unknown) => e);
+      return err as BadRequestException | ConflictException;
+    };
+
+    it('BP-BOARDING-PLACE-AC-001: Placement: a generic school role or availability count cannot assign a bed', async () => {
+      // A bed already held by a live occupant is refused with BED_TAKEN, even
+      // when the room still has a free-count (availability) and the student is
+      // unplaced. The count alone must never decide the bed.
+      mockPrismaService.bed_allocations.findFirst.mockImplementation(
+        ({ where }: { where: { bed_number?: string } }) =>
+          Promise.resolve(where.bed_number ? { id: 'a0' } : null),
+      );
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        ownedRoom(4),
+      );
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(1);
+
+      const err = await codeOf(service.allocateBed(allocInput));
+      expect(err).toBeInstanceOf(ConflictException);
+      expect(err.getResponse()).toMatchObject({ code: 'BED_TAKEN' });
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('BP-BOARDING-PLACE-AC-001: a gender-restricted or already-placed learner is refused with NOT_ELIGIBLE', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        gender: 'female',
+        organization_id: 'organization-1',
+      });
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        ...ownedRoom(4),
+        dormitories: {
+          gender_restriction: 'male',
+          organization_id: 'organization-1',
+        },
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+
+      const err = await codeOf(service.allocateBed(allocInput));
+      expect(err).toBeInstanceOf(BadRequestException);
+      expect(err.getResponse()).toMatchObject({ code: 'NOT_ELIGIBLE' });
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('BP-BOARDING-PLACE-AC-001: a database live-bed unique violation maps to BED_TAKEN, not HTTP 500', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        ownedRoom(4),
+      );
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      mockPrismaService.$transaction.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+          code: 'P2002',
+          clientVersion: 'test',
+          meta: { target: 'uq_bed_allocations_live_bed' },
+        }),
+      );
+
+      const err = await codeOf(service.allocateBed(allocInput));
+      expect(err).toBeInstanceOf(ConflictException);
+      expect(err.getResponse()).toMatchObject({ code: 'BED_TAKEN' });
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+    });
+  });
 });

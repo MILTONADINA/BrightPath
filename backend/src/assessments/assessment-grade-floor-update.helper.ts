@@ -11,6 +11,7 @@ import {
   findDuplicateAssessment,
   lockAssessmentNaturalKey,
 } from './assessment-tenant-guard';
+import { maxMarksPatch } from './assessment-max-marks.helper';
 
 export interface AssessmentNaturalKeyPatch {
   name?: string;
@@ -45,10 +46,10 @@ export async function updateAssessmentWithGradeFloor(
           subject_id: string | null;
           class_section_id: string | null;
           term_id: string | null;
-          max_marks: number;
+          max_marks_exact: Prisma.Decimal;
         }>
       >(Prisma.sql`
-      SELECT id, name, subject_id, class_section_id, term_id, max_marks
+      SELECT id, name, subject_id, class_section_id, term_id, max_marks_exact
       FROM public.assessments
       WHERE id = ${id}::uuid
         AND tenant_id = ${tenantId}::uuid
@@ -93,7 +94,7 @@ export async function updateAssessmentWithGradeFloor(
         }
       }
 
-      const authoritativeMax = Number(locked.max_marks);
+      const authoritativeMax = Number(locked.max_marks_exact);
       const comparisonMax = Number.isFinite(authoritativeMax)
         ? authoritativeMax
         : currentMaxMarks;
@@ -108,7 +109,7 @@ export async function updateAssessmentWithGradeFloor(
         tx,
         id,
         tenantId,
-        data,
+        { ...data, ...maxMarksPatch(newMaxMarks) },
         authorizedScope,
         expectedStatus,
       );

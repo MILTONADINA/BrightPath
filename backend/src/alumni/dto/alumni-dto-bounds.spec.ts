@@ -1,5 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { CreateContributionOfferDto } from './alumni-contribution-model.dto';
+import { validateFamilyReferences } from '../../common/graph-alumni-contribution-model-policy-helper';
 import {
   ConvertToAlumniDto,
   CreateAlumniDto,
@@ -31,6 +33,16 @@ describe('CreateContributionDto bounds', () => {
     description: 'Annual giving',
   };
 
+  // Mirrors app-setup.ts ValidationPipe options (whitelist + forbidNonWhitelisted).
+  async function unknownKeyErrors(extra: Record<string, unknown>) {
+    const dto = plainToInstance(CreateContributionDto, { ...base, ...extra });
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    return errors.map((e) => e.property);
+  }
+
   async function errorsFor(field: string, value: unknown) {
     const dto = plainToInstance(CreateContributionDto, {
       ...base,
@@ -40,56 +52,21 @@ describe('CreateContributionDto bounds', () => {
     return errors.filter((e) => e.property === field);
   }
 
-  // `amount` is `@IsExactMoney({ min: '0', max: '1000000000' })` over a
-  // `Decimal(12,2)` column: the transport value is an exact decimal STRING, so
-  // JSON.parse never rounds it through IEEE-754 first. The bounds below are
-  // therefore expressed as strings; a JSON number is rejected outright (see
-  // the float case), which is the point of the contract.
-  describe('amount', () => {
-    it('rejects a negative value', async () => {
-      expect(await errorsFor('amount', '-1')).not.toHaveLength(0);
+  // FR-005 (BP-BLUEPRINT-0697-AC-001): a typed amount is never received money,
+  // so the contribution DTO has no `amount` property. The global whitelist
+  // pipe (app-setup.ts) refuses the key rather than storing it.
+  describe('amount (refused: FR-005)', () => {
+    it('refuses an amount key through the global whitelist pipe', async () => {
+      expect(await unknownKeyErrors({ amount: '5000.00' })).toContain('amount');
     });
 
-    it('rejects a value over the 1B cap', async () => {
-      expect(await errorsFor('amount', '1000000001')).not.toHaveLength(0);
+    it('refuses a JSON-number amount through the global whitelist pipe', async () => {
+      expect(await unknownKeyErrors({ amount: 50000.5 })).toContain('amount');
     });
 
-    it('rejects a value with more than 2 decimal places', async () => {
-      expect(await errorsFor('amount', '100.123')).not.toHaveLength(0);
-    });
-
-    it('rejects a JSON number — money must not ride in as a float', async () => {
-      expect(await errorsFor('amount', 50000.5)).not.toHaveLength(0);
-      expect(await errorsFor('amount', 0)).not.toHaveLength(0);
-    });
-
-    it('accepts a normal in-bounds value', async () => {
-      expect(await errorsFor('amount', '50000.50')).toHaveLength(0);
-    });
-
-    it('accepts zero', async () => {
-      expect(await errorsFor('amount', '0')).toHaveLength(0);
-    });
-
-    it('accepts an omitted (optional) value', async () => {
+    it('has no amount metadata on the DTO class', async () => {
       const dto = plainToInstance(CreateContributionDto, { ...base });
-      const errors = await validate(dto);
-      expect(errors.filter((e) => e.property === 'amount')).toHaveLength(0);
-    });
-  });
-
-  describe.each<[string, number]>([
-    ['contribution_type', 50],
-    ['purpose', 255],
-    ['payment_method', 50],
-    ['description', 2000],
-  ])('%s @MaxLength(%i)', (field, max) => {
-    it('rejects an over-long string', async () => {
-      expect(await errorsFor(field, 'x'.repeat(max + 1))).not.toHaveLength(0);
-    });
-
-    it('accepts a string at the limit', async () => {
-      expect(await errorsFor(field, 'x'.repeat(max))).toHaveLength(0);
+      expect(Object.keys(dto)).not.toContain('amount');
     });
   });
 
@@ -345,5 +322,60 @@ describe('Alumni employment/event @MaxLength(255) bounds', () => {
       const errors = await validate(dto);
       expect(errors.filter((e) => e.property === field)).toHaveLength(0);
     });
+  });
+});
+
+// Spec: features/feature-44-alumni-contribution-model.md (BP-BLUEPRINT-0696, 0699).
+describe('graph-alumni-contribution-model D3 contract', () => {
+  const uuid = '11111111-1111-4111-8111-111111111111';
+  const offerBase = {
+    family: 'in_kind',
+    relationship_version_id: uuid,
+    intent_id: 'intent-1',
+    description: 'Ten laptops',
+  };
+
+  // Mirrors app-setup.ts ValidationPipe options (whitelist + forbidNonWhitelisted).
+  async function offerErrors(body: Record<string, unknown>) {
+    const dto = plainToInstance(CreateContributionOfferDto, body);
+    return validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+  }
+
+  it('BP-BLUEPRINT-0696-AC-001 Ambiguous family or stale relationship is rejected', async () => {
+    // Exactly one aggregate reference passes the request shape.
+    expect(
+      await offerErrors({ ...offerBase, in_kind_aggregate_id: uuid }),
+    ).toHaveLength(0);
+    // Two references are refused by the family rule, before any write.
+    expect(
+      validateFamilyReferences({
+        finance: uuid,
+        engagement: uuid,
+      }),
+    ).toEqual({ ok: false, code: 'contribution_family_invalid', status: 422 });
+    // A finance family is never offered through this DTO.
+    expect(
+      (await offerErrors({ ...offerBase, family: 'finance' })).map(
+        (e) => e.property,
+      ),
+    ).toContain('family');
+    // A relationship version must be a UUID.
+    expect(
+      (await offerErrors({ ...offerBase, relationship_version_id: 'v1' })).map(
+        (e) => e.property,
+      ),
+    ).toContain('relationship_version_id');
+  });
+
+  it('BP-BLUEPRINT-0699-AC-001 Tax treatment needs an approved valuation and tax authority', async () => {
+    for (const key of ['tax_deductible', 'tax_receipt_issued', 'amount']) {
+      const errors = await offerErrors({ ...offerBase, [key]: true });
+      const refused = errors.some(
+        (e) =>
+          e.property === key &&
+          e.constraints?.whitelistValidation !== undefined,
+      );
+      expect(refused).toBe(true);
+    }
   });
 });

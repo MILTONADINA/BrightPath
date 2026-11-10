@@ -1,0 +1,30 @@
+import { Module } from '@nestjs/common';
+import { AttendanceCorrectionController } from './attendance-correction.controller';
+import { AttendanceCorrectionService } from './attendance-correction.service';
+import { AttendanceConfiguredSessionController } from './attendance-configured-session.controller';
+import { AttendanceConfiguredSessionService } from './attendance-configured-session.service';
+import { AttendanceConfiguredCommitController } from './attendance-configured-commit.controller';
+import { AttendanceConfiguredCommitService } from './attendance-configured-commit.service';
+import { AttendancePolicyController } from './attendance-policy.controller';
+import { AttendancePolicyService } from './attendance-policy.service';
+
+/**
+ * Record-boundary attendance layer (features/feature-31-record-boundaries.md):
+ * configured sessions, commits, policy and corrections. Lives beside the legacy
+ * AttendanceModule and shares none of its write paths.
+ */
+@Module({
+  controllers: [
+    AttendanceConfiguredSessionController,
+    AttendanceConfiguredCommitController,
+    AttendancePolicyController,
+    AttendanceCorrectionController,
+  ],
+  providers: [
+    AttendanceConfiguredSessionService,
+    AttendanceConfiguredCommitService,
+    AttendancePolicyService,
+    AttendanceCorrectionService,
+  ],
+})
+export class AttendanceConfiguredModule {}

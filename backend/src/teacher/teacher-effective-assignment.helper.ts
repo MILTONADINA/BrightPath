@@ -175,6 +175,9 @@ export async function loadEffectiveTeachingAssignments(
     select: { id: true },
   });
   const scopedSection = classSectionScopeWhere(scope);
+  // FR-002: a subject assignment past its effective_to no longer authorizes the
+  // teacher (inclusive on the last day, same boundary as the timetable path).
+  const today = await startOfTenantLocalDay(prisma, tenantId);
   const classSubjects = await prisma.class_subjects.findMany({
     // prisma-scan-allow-unbounded: INV-AUTHZ-021 needs the caller's complete
     // current relationship set; the actor+tenant+school predicates bound it.
@@ -182,6 +185,7 @@ export async function loadEffectiveTeachingAssignments(
       tenant_id: tenantId,
       teacher_id: userId,
       class_sections: scopedSection,
+      OR: [{ effective_to: null }, { effective_to: { gte: today } }],
     },
     select: {
       class_section_id: true,
@@ -190,9 +194,7 @@ export async function loadEffectiveTeachingAssignments(
       subjects: { select: ASSIGNMENT_SUBJECT_SELECT },
     },
   });
-  const effectiveDate = staff
-    ? await startOfTenantLocalDay(prisma, tenantId)
-    : null;
+  const effectiveDate = staff ? today : null;
   const timetable = staff
     ? await prisma.timetable_entries.findMany({
         // prisma-scan-allow-unbounded: INV-AUTHZ-021 requires the complete

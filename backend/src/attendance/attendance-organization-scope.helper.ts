@@ -41,14 +41,19 @@ export async function resolveAttendanceScope(
     throw new ForbiddenException(missingTenantMessage);
   const profileOrganizationId = user.organization_id ?? user.school_id;
   if (roleScope && !roleScope.tenantWide) {
-    if (
-      profileOrganizationId &&
-      roleScope.organizationIds.includes(profileOrganizationId)
-    ) {
-      return {
-        tenantId: user.tenant_id,
-        organizationId: profileOrganizationId,
-      };
+    // A profile school the route-authorizing role does not cover is refused,
+    // never replaced by the role's school (ADR-006; same refusal as the
+    // attendance policy/session path).
+    if (profileOrganizationId) {
+      if (roleScope.organizationIds.includes(profileOrganizationId)) {
+        return {
+          tenantId: user.tenant_id,
+          organizationId: profileOrganizationId,
+        };
+      }
+      throw new ForbiddenException(
+        'Your profile school is not one your role authorizes for attendance',
+      );
     }
     if (roleScope.organizationIds.length === 1) {
       return {

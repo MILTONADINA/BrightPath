@@ -1,0 +1,94 @@
+# Local staging Caddy (deploy/selfhost/docker-compose.staging.yml only). Not for deployment.
+#
+# Same routes and header policy as ../Caddyfile, served over local TLS so the backend can reach its own
+# public origin: the BFF provider exchange requires https (backend/src/auth/bff-provider-exchange.helper.ts).
+# The leaf certificate is issued by the private CA in ./certs (gen-staging-certs.sh); the backend trusts ca.pem only.
+# The production ../Caddyfile is unchanged. Keep the two route tables in step when either changes.
+
+# Redaction shared with ../Caddyfile: no credential-bearing header and no query string reaches the log.
+(log_redaction) {
+	format filter {
+		wrap json
+		fields {
+			request>headers>Authorization delete
+			request>headers>Proxy-Authorization delete
+			request>headers>Cookie delete
+			request>headers>Apikey delete
+			request>headers>X-Api-Key delete
+			request>headers>Referer delete
+			resp_headers>Set-Cookie delete
+			resp_headers>Location delete
+			request>uri regexp "\?.*" ""
+		}
+	}
+}
+
+# Portal SPA policy, identical to ../Caddyfile.
+(portal_headers) {
+	header Content-Security-Policy "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+	header Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()"
+}
+
+{
+	admin off
+	log default {
+		output stdout
+		import log_redaction
+	}
+}
+
+https://bp-staging.localhost:18443 {
+	tls /etc/caddy/certs/leaf.crt /etc/caddy/certs/leaf.key
+
+	header {
+		?Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		?X-Content-Type-Options "nosniff"
+		?X-Frame-Options "DENY"
+		?X-DNS-Prefetch-Control "off"
+		?X-Download-Options "noopen"
+		?X-Permitted-Cross-Domain-Policies "none"
+		?X-XSS-Protection "0"
+		?Origin-Agent-Cluster "?1"
+		?Referrer-Policy "strict-origin-when-cross-origin"
+		?Cross-Origin-Opener-Policy "same-origin"
+		?Cross-Origin-Resource-Policy "cross-origin"
+		-Server
+		-X-Powered-By
+	}
+
+	# No CF-Connecting-IP locally (no Cloudflare in front), so the direct peer is the client address.
+	@supabase path /auth/v1/* /storage/v1/*
+	handle @supabase {
+		reverse_proxy api-gw:8000 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy backend:3000 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+
+	@hashed path /assets/*
+	handle @hashed {
+		root * /srv/portal
+		header Cache-Control "public, max-age=31536000, immutable"
+		import portal_headers
+		file_server
+	}
+
+	handle {
+		root * /srv/portal
+		header Cache-Control "no-cache"
+		import portal_headers
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+		import log_redaction
+	}
+}

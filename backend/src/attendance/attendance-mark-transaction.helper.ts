@@ -1,6 +1,8 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { upsertAttendanceEntriesInTransaction } from './attendance-entry-transaction.helper';
 import { resolveAttendanceClassOrganizationFromSnapshot } from './attendance-class-ownership.helper';
 import { ATTENDANCE_RECORD_STATUS } from './attendance-record-status';
@@ -75,6 +77,24 @@ export async function commitBulkAttendance(
     if (record.status === ATTENDANCE_RECORD_STATUS.APPROVED) {
       throw new ConflictException(
         'Attendance register is approved and cannot be re-marked',
+      );
+    }
+    // BP-ATTENDANCE-BULK-001: a bulk mark never overwrites a learner already
+    // marked on this register. Any prior mark refuses the whole batch, and the
+    // response names no learner (count only).
+    const priorMarks = await tx.attendance_entries.findMany({
+      where: {
+        tenant_id: tenantId,
+        attendance_record_id: record.id,
+        student_id: { in: args.studentIds },
+      },
+      select: { student_id: true },
+      take: 1,
+    });
+    if (priorMarks.length > 0) {
+      throw new DomainException(
+        ErrorCode.ATTENDANCE_BULK_ALREADY_MARKED,
+        'One or more learners are already marked in this register',
       );
     }
     const entries: Prisma.attendance_entriesUncheckedCreateInput[] =

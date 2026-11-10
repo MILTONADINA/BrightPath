@@ -71,7 +71,6 @@ export default function EntitlementsPage() {
   const granted = typedEntitlements.filter(e => e.is_granted);
   const limited = typedEntitlements.filter(e => e.limit_value !== null && e.limit_value !== undefined);
 
-  const _tierColors: Record<string, string> = { free: "bg-gray-100 text-gray-800", pro: "bg-blue-100 text-blue-800", premium: "bg-purple-100 text-purple-800", enterprise: "bg-yellow-100 text-yellow-800" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

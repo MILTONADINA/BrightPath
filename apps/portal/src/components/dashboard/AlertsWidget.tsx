@@ -18,13 +18,6 @@ export function AlertsWidget() {
 
   // Calculate dynamic height based on alert count
   const alertCount = alerts?.length || 0;
-  const _getMaxHeight = () => {
-    if (alertCount === 0) return "auto";
-    if (alertCount <= 2) return "auto"; // No scroll for 1-2 alerts
-    if (alertCount <= 4) return "max-h-[280px] sm:max-h-[320px]"; // Medium height for 3-4 alerts
-    return "max-h-[320px] sm:max-h-[400px] lg:max-h-[450px]"; // Full height for 5+ alerts
-  };
-
   const handleAlertClick = () => {
     // Navigate to relevant page based on alert type
     // This can be expanded based on alert.type

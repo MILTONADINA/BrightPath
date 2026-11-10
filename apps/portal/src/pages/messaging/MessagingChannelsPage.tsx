@@ -36,7 +36,6 @@ export default function MessagingChannelsPage() {
   const optedIn = typedOptIns.filter(o => o.opted_in);
 
   const channelIcons: Record<string, React.ReactNode> = { email: <EmailIcon sx={{ height: 16, width: 16 }} />, sms: <SmsIcon sx={{ height: 16, width: 16 }} />, whatsapp: <WhatsAppIcon sx={{ height: 16, width: 16 }} />, push: <NotificationsIcon sx={{ height: 16, width: 16 }} /> };
-  const _channelColors: Record<string, string> = { email: "bg-blue-100 text-blue-800", sms: "bg-green-100 text-green-800", whatsapp: "bg-green-200 text-green-900", push: "bg-purple-100 text-purple-800", in_app: "bg-gray-100 text-gray-800" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

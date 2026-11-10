@@ -37,6 +37,12 @@ export async function getAlumniStats(
         where: {
           tenant_id: tenantId,
           ...contributionAlumniScopeWhere(scope),
+          // Same rule as getDonationStats (FR-006, US-44.3): only a
+          // finance-proved, settled record raises a total; LEGACY_UNVERIFIED
+          // and unreconciled claims are never summed.
+          alumni_contribution_families: {
+            is: { family: 'finance', state: 'RECEIVED_SETTLED' },
+          },
         },
         _sum: { amount: true },
         _count: { _all: true },

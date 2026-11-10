@@ -184,7 +184,7 @@ export function TransportRoutesList({
                       <Switch
                         checked={route.is_active}
                         onCheckedChange={() =>
-                          onToggleActive(route.id, route.is_active)
+                          onToggleActive(route.id, route.is_active ?? false)
                         }
                       />
                     </TableCell>

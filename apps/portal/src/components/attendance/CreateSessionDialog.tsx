@@ -51,7 +51,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 
 const sessionSchema = z.object({
   class_section_id: z.string().min(1, "Class is required"),
-  date: z.date({ required_error: "Date is required" }),
+  date: z.date({ error: "Date is required" }),
 });
 
 type SessionFormData = z.infer<typeof sessionSchema>;

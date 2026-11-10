@@ -109,6 +109,7 @@ import { ReportCardEmailModule } from './notifications/report-card-email.module'
 import { AutomationWorkflowsModule } from './communication/automation-workflows.module';
 import { MiscModule } from './misc/misc.module';
 import { ImportModule } from './import/import.module';
+import { AcademicVersionsModule } from './academic-versions/academic-versions.module';
 
 @Module({
   imports: [
@@ -251,6 +252,7 @@ import { ImportModule } from './import/import.module';
     ReportCardEmailModule,
     AutomationWorkflowsModule,
     ImportModule,
+    AcademicVersionsModule,
   ],
   controllers: [AppController],
   providers: [

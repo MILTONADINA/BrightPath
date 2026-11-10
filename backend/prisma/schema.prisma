@@ -8486,6 +8486,22 @@ model academic_cohort_versions {
   @@schema("public")
 }
 
+// Mirrors supabase/migrations/20261110130000_academic_version_intents.sql.
+model academic_version_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  operation       String
+  request_digest  String
+  result_id       String   @db.Uuid
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "academic_version_intents_scope_key")
+  @@schema("public")
+}
+
 model academic_assignment_versions {
   id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id         String    @db.Uuid

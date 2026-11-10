@@ -3,7 +3,8 @@ import { ErrorCode } from '../errors/error-codes';
 /** One field-level validation failure. Carries no submitted value (FR-009). */
 export interface FieldError {
   path: string;
-  code: ErrorCode.VALIDATION_FIELD_REQUIRED | ErrorCode.VALIDATION_FIELD_INVALID;
+  code:
+    ErrorCode.VALIDATION_FIELD_REQUIRED | ErrorCode.VALIDATION_FIELD_INVALID;
 }
 
 /** class-validator constraint names that mean "the field must be supplied". */

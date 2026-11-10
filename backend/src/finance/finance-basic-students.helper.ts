@@ -24,7 +24,8 @@ const mapRow = (row: {
   admission_number: row.admission_number,
   profiles: {
     full_name:
-      row.profiles?.full_name ?? formatStudentName(row.first_name, row.last_name),
+      row.profiles?.full_name ??
+      formatStudentName(row.first_name, row.last_name),
   },
 });
 

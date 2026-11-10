@@ -112,7 +112,9 @@ export function commitResultOf(
 }
 
 /** Maps a refused scope check to its HTTP error; shared by commit and transitions. */
-export function registrationScopeError(refusal: string): Error {
+export function registrationScopeError(
+  refusal: RegistrationCommitRefusal,
+): Error {
   if (refusal === 'school_scope_refused') {
     return new ForbiddenException({
       code: 'REGISTRATION_SCHOOL_SCOPE_REFUSED',

@@ -13,6 +13,7 @@ import type { GradeWriteAction } from './grade-audit.helper';
 import { bulkWriteActions } from './grade-upsert-action.helper';
 import { assertAssessmentsAcceptGradeWrites } from './grades-assessment-write-lock.helper';
 import { upsertOneGrade } from './grade-upsert-one.helper';
+import { assertBulkBaseVersionsCurrent } from './grades-upsert-base-version.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -141,6 +142,9 @@ export class GradesUpsertService {
             expectedMaxMarks: maxByAssessment.get(dto.assessment_id),
           })),
         );
+        // Bulk draft save: refuse the whole batch when any row is stale
+        // (BP-GRADE-DRAFT-001); the same Serializable tx guards the writes.
+        await assertBulkBaseVersionsCurrent(tx, dtos);
         // Created-vs-updated is read in the same tx, before the upserts (INV-DATA-011).
         actions = await bulkWriteActions(tx, dtos);
         return Promise.all(

@@ -29,6 +29,8 @@ class _$CreateGradeDto extends CreateGradeDto {
   final int? points;
   @override
   final String? remarks;
+  @override
+  final DateTime? baseVersion;
 
   factory _$CreateGradeDto([void Function(CreateGradeDtoBuilder)? updates]) =>
       (CreateGradeDtoBuilder()..update(updates))._build();
@@ -44,7 +46,8 @@ class _$CreateGradeDto extends CreateGradeDto {
       required this.maxMarks,
       this.letterGrade,
       this.points,
-      this.remarks})
+      this.remarks,
+      this.baseVersion})
       : super._();
   @override
   CreateGradeDto rebuild(void Function(CreateGradeDtoBuilder) updates) =>
@@ -67,7 +70,8 @@ class _$CreateGradeDto extends CreateGradeDto {
         maxMarks == other.maxMarks &&
         letterGrade == other.letterGrade &&
         points == other.points &&
-        remarks == other.remarks;
+        remarks == other.remarks &&
+        baseVersion == other.baseVersion;
   }
 
   @override
@@ -84,6 +88,7 @@ class _$CreateGradeDto extends CreateGradeDto {
     _$hash = $jc(_$hash, letterGrade.hashCode);
     _$hash = $jc(_$hash, points.hashCode);
     _$hash = $jc(_$hash, remarks.hashCode);
+    _$hash = $jc(_$hash, baseVersion.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -101,7 +106,8 @@ class _$CreateGradeDto extends CreateGradeDto {
           ..add('maxMarks', maxMarks)
           ..add('letterGrade', letterGrade)
           ..add('points', points)
-          ..add('remarks', remarks))
+          ..add('remarks', remarks)
+          ..add('baseVersion', baseVersion))
         .toString();
   }
 }
@@ -155,6 +161,10 @@ class CreateGradeDtoBuilder
   String? get remarks => _$this._remarks;
   set remarks(String? remarks) => _$this._remarks = remarks;
 
+  DateTime? _baseVersion;
+  DateTime? get baseVersion => _$this._baseVersion;
+  set baseVersion(DateTime? baseVersion) => _$this._baseVersion = baseVersion;
+
   CreateGradeDtoBuilder() {
     CreateGradeDto._defaults(this);
   }
@@ -173,6 +183,7 @@ class CreateGradeDtoBuilder
       _letterGrade = $v.letterGrade;
       _points = $v.points;
       _remarks = $v.remarks;
+      _baseVersion = $v.baseVersion;
       _$v = null;
     }
     return this;
@@ -213,6 +224,7 @@ class CreateGradeDtoBuilder
           letterGrade: letterGrade,
           points: points,
           remarks: remarks,
+          baseVersion: baseVersion,
         );
     replace(_$result);
     return _$result;

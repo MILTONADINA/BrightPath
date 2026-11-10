@@ -3,6 +3,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { assertAssessmentsAcceptGradeWrites } from './grades-assessment-write-lock.helper';
+import { assertUpsertBaseCurrent } from './grades-upsert-base-version.helper';
 import { calculateLetterGrade, loadGradeRanges } from './grades-scale.helper';
 
 /**
@@ -52,6 +53,9 @@ export async function upsertOneGrade(
       tenant_id: dto.tenant_id,
     },
   });
+  // Draft compare-and-set: a save that names the version it read is refused
+  // when that row changed or vanished (BP-GRADE-DRAFT-001, FR-004).
+  assertUpsertBaseCurrent(dto, existing);
   if (existing) {
     // A withdrawn grade returns only through an approved revision (the DB
     // trigger grades_withdrawal_lock enforces the same rule on every write path).

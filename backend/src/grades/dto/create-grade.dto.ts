@@ -12,6 +12,7 @@ import {
   Min,
   Max,
   IsInt,
+  IsDateString,
   MaxLength,
 } from 'class-validator';
 
@@ -116,6 +117,15 @@ export class CreateGradeDto {
   @IsOptional()
   @MaxLength(2000)
   remarks?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'The grade updated_at the editor last read (base version) when saving an existing grade. A save against a changed or missing grade is refused with 409 GRADE.STALE_BASE_VERSION and nothing is written. Refused on create.',
+    format: 'date-time',
+  })
+  @IsDateString()
+  @IsOptional()
+  base_version?: string;
 }
 
 /**

@@ -100966,6 +100966,11 @@
             "description": "Teacher remarks",
             "example": "Excellent performance",
             "maxLength": 2000
+          },
+          "base_version": {
+            "type": "string",
+            "description": "The grade updated_at the editor last read (base version) when saving an existing grade. A save against a changed or missing grade is refused with 409 GRADE.STALE_BASE_VERSION and nothing is written. Refused on create.",
+            "format": "date-time"
           }
         },
         "required": [
@@ -101050,7 +101055,7 @@
           },
           "base_version": {
             "type": "string",
-            "description": "The grade updated_at the editor last read (base version). The save is refused with 409 GRADE.STALE_BASE_VERSION when the grade changed since, and nothing is written.",
+            "description": "The grade updated_at the editor last read (base version) when saving an existing grade. A save against a changed or missing grade is refused with 409 GRADE.STALE_BASE_VERSION and nothing is written. Refused on create.",
             "format": "date-time"
           }
         }
@@ -102015,6 +102020,11 @@
             "type": "string",
             "format": "uuid",
             "description": "Client idempotency key. A retry with the same key returns the same revision."
+          },
+          "base_version": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The grade updated_at the requester last read. When sent, a changed grade is refused with 409 GRADE.STALE_BASE_VERSION and no revision is recorded; when omitted, no version check is made."
           },
           "reason": {
             "type": "string",

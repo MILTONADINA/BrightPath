@@ -22,7 +22,7 @@ part 'update_grade_dto.g.dart';
 /// * [letterGrade] - Letter grade (e.g., A, B+, C)
 /// * [points] - Grade points
 /// * [remarks] - Teacher remarks
-/// * [baseVersion] - The grade updated_at the editor last read (base version). The save is refused with 409 GRADE.STALE_BASE_VERSION when the grade changed since, and nothing is written.
+/// * [baseVersion] - The grade updated_at the editor last read (base version) when saving an existing grade. A save against a changed or missing grade is refused with 409 GRADE.STALE_BASE_VERSION and nothing is written. Refused on create.
 @BuiltValue()
 abstract class UpdateGradeDto
     implements Built<UpdateGradeDto, UpdateGradeDtoBuilder> {
@@ -70,7 +70,7 @@ abstract class UpdateGradeDto
   @BuiltValueField(wireName: r'remarks')
   String? get remarks;
 
-  /// The grade updated_at the editor last read (base version). The save is refused with 409 GRADE.STALE_BASE_VERSION when the grade changed since, and nothing is written.
+  /// The grade updated_at the editor last read (base version) when saving an existing grade. A save against a changed or missing grade is refused with 409 GRADE.STALE_BASE_VERSION and nothing is written. Refused on create.
   @BuiltValueField(wireName: r'base_version')
   DateTime? get baseVersion;
 

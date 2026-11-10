@@ -26,6 +26,7 @@ export async function loadRevisionGrade(
       remarks: true,
       verified_at: true,
       deleted_at: true,
+      updated_at: true,
       entered_by: true,
       class_sections: {
         select: {

@@ -58,6 +58,19 @@ export class GradesRevisionService {
         'Only a published grade can be corrected or withdrawn',
       );
     }
+    // Expected-version compare-and-set (BP-GRADE-CORRECT-001, FR-010): the
+    // requester's base must still be the grade's current version.
+    if (
+      dto.base_version !== undefined &&
+      grade.updated_at.getTime() !== new Date(dto.base_version).getTime()
+    ) {
+      throw new ConflictException({
+        code: 'GRADE.STALE_BASE_VERSION',
+        message:
+          'This grade changed after you opened it. No correction was recorded; reload to see the current value.',
+        current_version: grade.updated_at.toISOString(),
+      });
+    }
     const values =
       dto.action === 'CORRECT'
         ? await computeCorrectionValues(this.prisma, tenantId, grade, dto)

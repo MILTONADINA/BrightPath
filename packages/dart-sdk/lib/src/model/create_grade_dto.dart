@@ -22,6 +22,7 @@ part 'create_grade_dto.g.dart';
 /// * [letterGrade] - Letter grade (e.g., A, B+, C)
 /// * [points] - Grade points
 /// * [remarks] - Teacher remarks
+/// * [baseVersion] - The grade updated_at the editor last read (base version) when saving an existing grade. A save against a changed or missing grade is refused with 409 GRADE.STALE_BASE_VERSION and nothing is written. Refused on create.
 @BuiltValue()
 abstract class CreateGradeDto
     implements Built<CreateGradeDto, CreateGradeDtoBuilder> {
@@ -68,6 +69,10 @@ abstract class CreateGradeDto
   /// Teacher remarks
   @BuiltValueField(wireName: r'remarks')
   String? get remarks;
+
+  /// The grade updated_at the editor last read (base version) when saving an existing grade. A save against a changed or missing grade is refused with 409 GRADE.STALE_BASE_VERSION and nothing is written. Refused on create.
+  @BuiltValueField(wireName: r'base_version')
+  DateTime? get baseVersion;
 
   CreateGradeDto._();
 
@@ -154,6 +159,13 @@ class _$CreateGradeDtoSerializer
       yield serializers.serialize(
         object.remarks,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.baseVersion != null) {
+      yield r'base_version';
+      yield serializers.serialize(
+        object.baseVersion,
+        specifiedType: const FullType(DateTime),
       );
     }
   }
@@ -259,6 +271,13 @@ class _$CreateGradeDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.remarks = valueDes;
+          break;
+        case r'base_version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
+          result.baseVersion = valueDes;
           break;
         default:
           unhandled.add(key);

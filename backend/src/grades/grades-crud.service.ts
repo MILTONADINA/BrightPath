@@ -17,6 +17,7 @@ import {
 import { logGradeMutation } from './grade-audit.helper';
 import { assertGradeMutated } from './grade-lock.helper';
 import { updateGradeChecked } from './grade-update-locked.helper';
+import { refuseBaseVersionOnCreate } from './grades-upsert-base-version.helper';
 import {
   type GradeRange,
   calculateLetterGrade,
@@ -47,6 +48,7 @@ export class GradesCrudService {
   }
 
   async create(createDto: CreateGradeDto, userId: string, roles?: string[]) {
+    refuseBaseVersionOnCreate(createDto);
     // Tenant + student-ownership + object-level auth guard (403 before write).
     await scopeAndAuthorizeGradeWrites(
       this.prisma,

@@ -25814,6 +25814,141 @@
         ]
       }
     },
+    "/api/v1/communication/message-reports": {
+      "post": {
+        "operationId": "MessageReportController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMessageReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MessageReportResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Report one message as a participant",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/message-reports/{id}": {
+      "get": {
+        "operationId": "MessageReportController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MessageReportResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the caller’s own message report",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/communication/locales/templates": {
       "post": {
         "operationId": "CommunicationLocaleController_recordTemplate",
@@ -99460,6 +99595,104 @@
         },
         "required": [
           "base_version"
+        ]
+      },
+      "CreateMessageReportDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this report",
+            "format": "uuid"
+          },
+          "conversation_id": {
+            "type": "string",
+            "description": "Conversation of the reported message",
+            "format": "uuid"
+          },
+          "message_id": {
+            "type": "string",
+            "description": "The reported message",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "abuse",
+              "safeguarding"
+            ]
+          },
+          "reason_code": {
+            "type": "string",
+            "enum": [
+              "harassment",
+              "threat",
+              "sexual_content",
+              "safeguarding_concern",
+              "other"
+            ]
+          }
+        },
+        "required": [
+          "intent_id",
+          "conversation_id",
+          "message_id",
+          "purpose",
+          "reason_code"
+        ]
+      },
+      "MessageReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "abuse",
+              "safeguarding"
+            ]
+          },
+          "reason_code": {
+            "type": "string",
+            "enum": [
+              "harassment",
+              "threat",
+              "sexual_content",
+              "safeguarding_concern",
+              "other"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open"
+            ],
+            "description": "A report is never a finding; it stays open here"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "conversation_id",
+          "message_id",
+          "purpose",
+          "reason_code",
+          "status",
+          "created_at"
         ]
       },
       "CreateLocaleTemplateDto": {

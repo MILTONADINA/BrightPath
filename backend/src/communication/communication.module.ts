@@ -21,6 +21,8 @@ import { RecipientLinkService } from './recipient-link.service';
 import { RecipientLinkController } from './recipient-link.controller';
 import { UserBlockService } from './user-block.service';
 import { UserBlockController } from './user-block.controller';
+import { MessageReportService } from './message-report.service';
+import { MessageReportController } from './message-report.controller';
 import { CommunicationLocaleController } from './communication-locale.controller';
 import { CommunicationLocaleService } from './communication-locale.service';
 import { CommunicationConfigController } from './communication-config.controller';
@@ -63,6 +65,7 @@ import { CommunicationsPagesService } from './communications-pages.service';
     CommunicationPreviewCheckService,
     RecipientLinkService,
     UserBlockService,
+    MessageReportService,
     CommunicationLocaleService,
     CommunicationTemplatesService,
     CommunicationTemplatesReadService,
@@ -88,6 +91,7 @@ import { CommunicationsPagesService } from './communications-pages.service';
     CommunicationPreviewCheckController,
     RecipientLinkController,
     UserBlockController,
+    MessageReportController,
     CommunicationLocaleController,
     CommunicationConfigController,
     CommunicationExtendedMessagesController,

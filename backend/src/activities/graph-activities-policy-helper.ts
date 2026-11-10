@@ -1,4 +1,4 @@
-import { ErrorCode } from './errors/error-codes';
+import { ErrorCode } from '../common/errors/error-codes';
 
 /**
  * BP-ACTIVITY-* policy decisions (features/feature-03-activities.md, FR-002 to

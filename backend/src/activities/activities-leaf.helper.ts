@@ -1,25 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
-import { ACTIVITIES_OPERATOR_ROLES } from './activities-access';
 import { redactActivityAuditChanges } from './activities-redaction.helper';
 import type { LeafScope } from './activities-facts.port';
-
-/** INV-TENANCY-002 / ADR-006: the caller's school leaf for an activity operation. */
-export async function resolveLeafScope(
-  prisma: PrismaService,
-  tenantId: string,
-  actorUserId: string,
-): Promise<LeafScope> {
-  const organizationId = await resolveActorCapabilityOrganizationId(
-    prisma,
-    tenantId,
-    actorUserId,
-    ACTIVITIES_OPERATOR_ROLES,
-  );
-  return { tenantId, organizationId };
-}
 
 /** Wrong tenant, wrong leaf and unknown id answer the same 404 (INV-AUTHZ-025). */
 export async function findActivityInScope(

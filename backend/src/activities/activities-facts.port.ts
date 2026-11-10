@@ -2,7 +2,7 @@ import type {
   ConsentState,
   CustodyState,
   ScanState,
-} from '../common/graph-activities-policy-helper';
+} from './graph-activities-policy-helper';
 
 /**
  * Read-only facts owned by other graph features (BPA-IDENTITY-RELATIONSHIPS

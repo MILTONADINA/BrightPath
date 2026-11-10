@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiForbiddenResponse,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -16,11 +17,8 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
-import { ACTIVITIES_OPERATOR_ROLES } from './activities-access';
 import { ActivityOperation, EffectCardinality } from './activities-operations';
 import { ActivityOperationGuard } from './activities-operation.guard';
 import { ActivitiesLeafScopeService } from './activities-leaf-scope.service';
@@ -31,10 +29,12 @@ import { CorrectResultDto, RecordResultDto } from './dto/activity-records.dto';
 /** BP-ACTIVITY-ACHIEVEMENT-RECORD-001 routes (FR-004). Recording a result publishes nothing. */
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
+@ApiForbiddenResponse({
+  description: 'ACTIVITY.CAPABILITY.NOT_GRANTED (no grant for the caller)',
+})
 @Controller('activities')
 @EffectCardinality('ZERO_OR_ONE')
-@UseGuards(SupabaseGuard, RolesGuard, ActivityOperationGuard)
-@Roles(...ACTIVITIES_OPERATOR_ROLES)
+@UseGuards(SupabaseGuard, ActivityOperationGuard)
 export class ActivitiesResultsController {
   constructor(
     private readonly scope: ActivitiesLeafScopeService,
@@ -59,6 +59,7 @@ export class ActivitiesResultsController {
     const scope = await this.scope.resolve(
       requireTenantId(req.user?.tenant_id),
       actor,
+      'ACTIVITY_RESULT_RECORD',
     );
     return this.results.recordResult(scope, actor, eventId, dto);
   }
@@ -84,6 +85,7 @@ export class ActivitiesResultsController {
     const scope = await this.scope.resolve(
       requireTenantId(req.user?.tenant_id),
       actor,
+      'ACTIVITY_RESULT_CORRECT',
     );
     return this.corrections.correctResult(scope, actor, resultId, dto);
   }

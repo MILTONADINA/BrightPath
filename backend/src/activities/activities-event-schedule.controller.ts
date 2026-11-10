@@ -20,11 +20,8 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
-import { ACTIVITIES_OPERATOR_ROLES } from './activities-access';
 import { ActivityOperation, EffectCardinality } from './activities-operations';
 import { ActivityOperationGuard } from './activities-operation.guard';
 import { ActivitiesLeafScopeService } from './activities-leaf-scope.service';
@@ -46,8 +43,7 @@ import { ChangeEventDto, ScheduleEventDto } from './dto/activity-records.dto';
 })
 @Controller('activities')
 @EffectCardinality('ZERO_OR_ONE')
-@UseGuards(SupabaseGuard, RolesGuard, ActivityOperationGuard)
-@Roles(...ACTIVITIES_OPERATOR_ROLES)
+@UseGuards(SupabaseGuard, ActivityOperationGuard)
 export class ActivitiesEventScheduleController {
   constructor(
     private readonly scope: ActivitiesLeafScopeService,
@@ -72,6 +68,7 @@ export class ActivitiesEventScheduleController {
     const scope = await this.scope.resolve(
       requireTenantId(req.user?.tenant_id),
       actor,
+      'ACTIVITY_EVENT_SCHEDULE',
     );
     return this.events.scheduleEvent(scope, actor, activityId, dto);
   }
@@ -96,6 +93,7 @@ export class ActivitiesEventScheduleController {
     const scope = await this.scope.resolve(
       requireTenantId(req.user?.tenant_id),
       actor,
+      'ACTIVITY_EVENT_SCHEDULE',
     );
     return this.events.changeEvent(scope, actor, eventId, dto);
   }

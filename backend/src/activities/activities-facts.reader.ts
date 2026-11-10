@@ -7,7 +7,7 @@ import type {
   CustodyFact,
   LeafScope,
 } from './activities-facts.port';
-import type { ScanState } from '../common/graph-activities-policy-helper';
+import type { ScanState } from './graph-activities-policy-helper';
 import { CustodyRights } from '../guardians/dto/link-guardian.dto';
 
 /** The only custody values that count as resolved (FR-002, fail closed). */

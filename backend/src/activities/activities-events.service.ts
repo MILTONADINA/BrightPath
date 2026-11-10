@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { decideEventChange } from '../common/graph-activities-policy-helper';
+import { decideEventChange } from './graph-activities-policy-helper';
 import type { LeafScope } from './activities-facts.port';
 import {
   parseEventWindow,

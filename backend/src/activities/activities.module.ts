@@ -30,6 +30,10 @@ import { ActivityOperationGuard } from './activities-operation.guard';
 import { ActivityFactsReader } from './activities-facts.reader';
 import { ACTIVITY_FACTS_PORT } from './activities-facts.port';
 import {
+  ACTIVITY_CAPABILITY_GRANTS,
+  DenyAllActivityCapabilityGrants,
+} from './activities-capability-grants.port';
+import {
   ACTIVITY_ENABLED_OPERATIONS,
   ENABLED_ACTIVITY_OPERATIONS,
 } from './activities-operations';
@@ -70,6 +74,11 @@ import { PrismaModule } from '../prisma/prisma.module';
     ActivityOperationGuard,
     ActivityFactsReader,
     { provide: ACTIVITY_FACTS_PORT, useExisting: ActivityFactsReader },
+    DenyAllActivityCapabilityGrants,
+    {
+      provide: ACTIVITY_CAPABILITY_GRANTS,
+      useExisting: DenyAllActivityCapabilityGrants,
+    },
     {
       provide: ACTIVITY_ENABLED_OPERATIONS,
       useValue: ENABLED_ACTIVITY_OPERATIONS,

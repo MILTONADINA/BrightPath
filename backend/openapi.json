@@ -51963,7 +51963,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "ACTIVITY.CAPABILITY.NOT_GRANTED (no grant for the caller)"
           },
           "422": {
             "description": "ACTIVITY.PUBLICATION.CONSENT_REVOKED | AUDIENCE_WIDENED"
@@ -52015,7 +52015,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "ACTIVITY.CAPABILITY.NOT_GRANTED (no grant for the caller)"
           },
           "409": {
             "description": "Recognition is not published"
@@ -52057,7 +52057,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "ACTIVITY.CAPABILITY.NOT_GRANTED (no grant for the caller)"
           },
           "422": {
             "description": "ACTIVITY.MEDIA.SCAN_UNUSABLE | CONSENT_REVOKED | AUDIENCE_WIDENED"
@@ -52109,7 +52109,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "ACTIVITY.CAPABILITY.NOT_GRANTED (no grant for the caller)"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -52158,7 +52158,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "ACTIVITY.CAPABILITY.NOT_GRANTED (no grant for the caller)"
           },
           "422": {
             "description": "ACTIVITY.RESULT.NOT_PARTICIPANT"

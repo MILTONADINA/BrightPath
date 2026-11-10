@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiForbiddenResponse,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -17,11 +18,8 @@ import {
 
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
-import { ACTIVITIES_OPERATOR_ROLES } from './activities-access';
 import { ActivityOperation, EffectCardinality } from './activities-operations';
 import { ActivityOperationGuard } from './activities-operation.guard';
 import { ActivitiesLeafScopeService } from './activities-leaf-scope.service';
@@ -40,10 +38,12 @@ import {
  */
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
+@ApiForbiddenResponse({
+  description: 'ACTIVITY.CAPABILITY.NOT_GRANTED (no grant for the caller)',
+})
 @Controller('activities')
 @EffectCardinality('ZERO_OR_ONE')
-@UseGuards(SupabaseGuard, RolesGuard, ActivityOperationGuard)
-@Roles(...ACTIVITIES_OPERATOR_ROLES)
+@UseGuards(SupabaseGuard, ActivityOperationGuard)
 export class ActivitiesPublicationsController {
   constructor(
     private readonly scope: ActivitiesLeafScopeService,
@@ -71,6 +71,7 @@ export class ActivitiesPublicationsController {
     const scope = await this.scope.resolve(
       requireTenantId(req.user?.tenant_id),
       actor,
+      'ACTIVITY_RECOGNITION_PUBLISH',
     );
     return this.recognition.publish(scope, actor, resultId, dto);
   }
@@ -92,6 +93,7 @@ export class ActivitiesPublicationsController {
     const scope = await this.scope.resolve(
       requireTenantId(req.user?.tenant_id),
       actor,
+      'ACTIVITY_RECOGNITION_WITHDRAW',
     );
     return this.recognition.withdraw(scope, actor, id, dto);
   }
@@ -112,6 +114,7 @@ export class ActivitiesPublicationsController {
     const scope = await this.scope.resolve(
       requireTenantId(req.user?.tenant_id),
       actor,
+      'ACTIVITY_MEDIA_PUBLISH',
     );
     return this.media.publish(scope, actor, dto);
   }
@@ -132,6 +135,7 @@ export class ActivitiesPublicationsController {
     const scope = await this.scope.resolve(
       requireTenantId(req.user?.tenant_id),
       actor,
+      'ACTIVITY_MEDIA_WITHDRAW',
     );
     return this.media.withdraw(scope, actor, id, dto.reason, dto.intent_id);
   }

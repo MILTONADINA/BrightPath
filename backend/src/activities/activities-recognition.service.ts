@@ -2,7 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { decideRecognitionPublish } from '../common/graph-activities-policy-helper';
+import { decideRecognitionPublish } from './graph-activities-policy-helper';
 import {
   ACTIVITY_FACTS_PORT,
   type ActivityFactsPort,

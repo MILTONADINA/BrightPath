@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:18242f1e6d8201e9fc79401ff17f6a78ec9b3852074bf511dade149eacee7c3f",
+  "digest": "sha256:f6f44364cea5b760f274e5d01bd3440f592874fdabefc4200a1674a1c7da26a0",
   "count": 1863,
   "unclassified_count": 67,
   "operations": [
@@ -17071,7 +17071,6 @@
       "auth_class": "supabase-session",
       "guards": [
         "ActivityOperationGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -17087,7 +17086,6 @@
       "auth_class": "supabase-session",
       "guards": [
         "ActivityOperationGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -17118,7 +17116,6 @@
       "auth_class": "supabase-session",
       "guards": [
         "ActivityOperationGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -17194,7 +17191,6 @@
       "auth_class": "supabase-session",
       "guards": [
         "ActivityOperationGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -17210,7 +17206,6 @@
       "auth_class": "supabase-session",
       "guards": [
         "ActivityOperationGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -17226,7 +17221,6 @@
       "auth_class": "supabase-session",
       "guards": [
         "ActivityOperationGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -17242,7 +17236,6 @@
       "auth_class": "supabase-session",
       "guards": [
         "ActivityOperationGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -17258,7 +17251,6 @@
       "auth_class": "supabase-session",
       "guards": [
         "ActivityOperationGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -17274,7 +17266,6 @@
       "auth_class": "supabase-session",
       "guards": [
         "ActivityOperationGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -25040,7 +25031,6 @@
       "auth_class": "supabase-session",
       "guards": [
         "ActivityOperationGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

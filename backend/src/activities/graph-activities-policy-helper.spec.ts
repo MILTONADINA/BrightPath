@@ -5,7 +5,7 @@ import {
   decideRecognitionPublish,
   decideResultCorrection,
 } from './graph-activities-policy-helper';
-import { ErrorCode } from './errors/error-codes';
+import { ErrorCode } from '../common/errors/error-codes';
 
 /** D2 pure decision table (features/feature-03-activities.md, FR-002 to FR-006). */
 describe('FR-002 policy: participation refusal precedence', () => {

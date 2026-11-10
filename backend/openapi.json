@@ -45497,7 +45497,7 @@
             "description": "Forbidden"
           },
           "409": {
-            "description": "TRANSITION_OUT_OF_ORDER, ALREADY_HANDED_OVER, INTENT_CONFLICT, CUSTODY_CHANGED or DISPUTED"
+            "description": "ALREADY_HANDED_OVER, INTENT_CONFLICT, CUSTODY_CHANGED or DISPUTED"
           },
           "422": {
             "description": "RECIPIENT_NOT_AUTHORIZED or SEPARATION_OF_DUTIES"
@@ -45511,7 +45511,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Record custody handover of a departed learner to an active, authorized recipient (idempotent by intent_id)",
+        "summary": "Record custody handover of a learner to an active, authorized recipient (idempotent by intent_id)",
         "tags": [
           "Boarding"
         ]
@@ -45539,7 +45539,10 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "No welfare capability for the learner"
+          },
+          "404": {
+            "description": "Learner not found in scope"
           },
           "409": {
             "description": "INTENT_CONFLICT"
@@ -45553,7 +45556,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Record a confidential welfare support event for the purpose-limited audience (idempotent by intent_id; grants no disciplinary or clinical authority)",
+        "summary": "Record a confidential welfare support event; requires the WELFARE_WRITE capability for the learner (idempotent by intent_id; grants no disciplinary or clinical authority)",
         "tags": [
           "Boarding"
         ]
@@ -45565,6 +45568,7 @@
             "name": "learner_id",
             "required": true,
             "in": "query",
+            "description": "Learner whose welfare events are read",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -45574,20 +45578,35 @@
             "name": "limit",
             "required": false,
             "in": "query",
+            "description": "Page size (1-100, default 100)",
             "schema": {
+              "minimum": 1,
+              "maximum": 100,
               "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque keyset cursor from the previous page",
+            "schema": {
+              "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Welfare support events, at most 100"
+            "description": "Welfare support events page (data, meta.nextCursor)"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "No welfare capability for the learner"
+          },
+          "404": {
+            "description": "Learner not found in scope"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -45598,7 +45617,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Read welfare support events for one learner (audience only; every read is audited; not found for anyone else)",
+        "summary": "Read welfare support events for one learner; requires the WELFARE_READ capability; every read is audited; keyset cursor, at most 100 per page",
         "tags": [
           "Boarding"
         ]

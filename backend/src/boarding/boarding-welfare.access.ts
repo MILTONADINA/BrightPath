@@ -8,9 +8,6 @@ export const BOARDING_WELFARE_READ_ROLES = [
   UserRole.MATRON,
 ] as const;
 
-/** Confidential welfare support: a purpose-limited professional audience only (BP-BOARDING-WELFARE-001). */
-export const BOARDING_WELFARE_AUDIENCE_ROLES = [UserRole.MATRON] as const;
-
 /** Boarding-welfare transitions owned by leadership and the canonical matron. */
 export const BOARDING_WELFARE_MANAGE_ROLES = [
   UserRole.ADMIN,

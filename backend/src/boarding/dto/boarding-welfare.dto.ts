@@ -1,5 +1,15 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsNotEmpty, IsString, IsUUID, MaxLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 export const WELFARE_EVENT_CATEGORIES = [
   'WELFARE_SUPPORT',
@@ -43,4 +53,33 @@ export class RecordWelfareEventDto {
   @IsNotEmpty()
   @MaxLength(2000)
   detail!: string;
+}
+
+/** Query for the welfare read: one learner, keyset cursor, at most 100 per page. */
+export class ListWelfareEventsQueryDto {
+  @ApiProperty({
+    description: 'Learner whose welfare events are read',
+    format: 'uuid',
+  })
+  @IsUUID()
+  learner_id!: string;
+
+  @ApiPropertyOptional({
+    description: 'Page size (1-100, default 100)',
+    minimum: 1,
+    maximum: 100,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @ApiPropertyOptional({
+    description: 'Opaque keyset cursor from the previous page',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(512)
+  after?: string;
 }

@@ -6,25 +6,24 @@ import {
   Query,
   UseGuards,
   Req,
-  ParseIntPipe,
-  ParseUUIDPipe,
 } from '@nestjs/common';
 import { BoardingApiController } from './boarding-api-controller.decorator';
 import {
   ApiOperation,
-  ApiQuery,
   ApiResponse,
   ApiConflictResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
 } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { BOARDING_WELFARE_READ_ROLES } from './boarding-welfare.access';
 import {
-  BOARDING_WELFARE_AUDIENCE_ROLES,
-  BOARDING_WELFARE_READ_ROLES,
-} from './boarding-welfare.access';
-import { RecordWelfareEventDto } from './dto/boarding-welfare.dto';
+  ListWelfareEventsQueryDto,
+  RecordWelfareEventDto,
+} from './dto/boarding-welfare.dto';
 import {
   type BoardingRequest,
   boardingRequestScope,
@@ -32,7 +31,6 @@ import {
 import {
   listWelfareEvents,
   recordWelfareEvent,
-  WELFARE_EVENT_MAX_PAGE,
 } from './boarding-welfare-event.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
@@ -44,14 +42,20 @@ import { requireActorId } from '../common/require-actor-id';
 export class BoardingWelfareEventController {
   constructor(private readonly prisma: PrismaService) {}
 
+  // The role list is a coarse prefilter only; the welfare capability for the
+  // learner's placement dormitory decides every write and read (CTO 2026-11-10).
   @Post('welfare-events')
-  @Roles(...BOARDING_WELFARE_AUDIENCE_ROLES)
+  @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({
     summary:
-      'Record a confidential welfare support event for the purpose-limited audience (idempotent by intent_id; grants no disciplinary or clinical authority)',
+      'Record a confidential welfare support event; requires the WELFARE_WRITE capability for the learner (idempotent by intent_id; grants no disciplinary or clinical authority)',
   })
   @ApiResponse({ status: 201, description: 'Welfare support event recorded' })
   @ApiConflictResponse({ description: 'INTENT_CONFLICT' })
+  @ApiForbiddenResponse({
+    description: 'No welfare capability for the learner',
+  })
+  @ApiNotFoundResponse({ description: 'Learner not found in scope' })
   recordWelfareEvent(
     @Body() data: RecordWelfareEventDto,
     @Req() req: BoardingRequest,
@@ -71,18 +75,18 @@ export class BoardingWelfareEventController {
   @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({
     summary:
-      'Read welfare support events for one learner (audience only; every read is audited; not found for anyone else)',
+      'Read welfare support events for one learner; requires the WELFARE_READ capability; every read is audited; keyset cursor, at most 100 per page',
   })
-  @ApiQuery({ name: 'learner_id', format: 'uuid', required: true })
-  @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiResponse({
     status: 200,
-    description: 'Welfare support events, at most 100',
+    description: 'Welfare support events page (data, meta.nextCursor)',
   })
+  @ApiForbiddenResponse({
+    description: 'No welfare capability for the learner',
+  })
+  @ApiNotFoundResponse({ description: 'Learner not found in scope' })
   listWelfareEvents(
-    @Query('learner_id', ParseUUIDPipe) learnerId: string,
-    @Query('limit', new ParseIntPipe({ optional: true }))
-    limit: number | undefined,
+    @Query() query: ListWelfareEventsQueryDto,
     @Req() req: BoardingRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
@@ -91,9 +95,7 @@ export class BoardingWelfareEventController {
       this.prisma,
       tenantId,
       actorId,
-      learnerId,
-      limit ?? WELFARE_EVENT_MAX_PAGE,
-      req.authorizedRoles,
+      query,
       boardingRequestScope(req),
     );
   }

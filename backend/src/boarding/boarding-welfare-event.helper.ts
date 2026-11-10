@@ -1,19 +1,27 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockLiveBoardingStudent } from './boarding-student-lock.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { AppRole } from '../auth/app-roles';
 import {
   boardingRecordOrganizationWhere,
   boardingStudentWhere,
   TENANT_WIDE_BOARDING_SCOPE,
 } from './boarding-organization-scope.helper';
-import { BOARDING_WELFARE_AUDIENCE_ROLES } from './boarding-welfare.access';
-import type { RecordWelfareEventDto } from './dto/boarding-welfare.dto';
+import {
+  boardingPage,
+  boardingPageArgs,
+} from './boarding-list-pagination.helper';
+import { hasLearnerWelfareCapability } from './boarding-welfare-capability.helper';
+import type {
+  ListWelfareEventsQueryDto,
+  RecordWelfareEventDto,
+} from './dto/boarding-welfare.dto';
 
 /** Page size for the welfare read (API conventions: at most 100). */
-export const WELFARE_EVENT_MAX_PAGE = 100;
-
 const EVENT_SELECT = {
   id: true,
   student_id: true,
@@ -47,6 +55,15 @@ export async function recordWelfareEvent(
 
   return prisma.$transaction(async (tx) => {
     await lockLiveBoardingStudent(tx, student.id, tenantId);
+    const allowed = await hasLearnerWelfareCapability(
+      tx,
+      tenantId,
+      actorId,
+      student.id,
+      'WELFARE_WRITE',
+      scope,
+    );
+    if (!allowed) throw welfareCapabilityRequired();
     const replay = await tx.boarding_welfare_events.findFirst({
       where: { tenant_id: tenantId, intent_id: input.intent_id, ...scopeWhere },
       select: EVENT_SELECT,
@@ -95,43 +112,51 @@ export async function recordWelfareEvent(
 }
 
 /**
- * Restricted welfare projection for the purpose-limited audience (FR-009). The
- * caller must hold an audience role on this request. Anyone else, and an
- * unknown or out-of-school learner, gets the same not-found answer. Every read
- * writes a welfare-read audit fact that records only the count returned.
+ * Restricted welfare projection (FR-009, BP-BOARDING-WELFARE-AC-001). The
+ * caller needs the WELFARE_READ capability for this learner's placement
+ * dormitory. An unknown, out-of-school or foreign-school learner gets the same
+ * not-found answer; a learner in scope without the capability gets 403. Every
+ * read writes a welfare-read audit fact that records only the count returned.
  */
 export async function listWelfareEvents(
   prisma: PrismaService,
   tenantId: string,
   actorId: string,
-  learnerId: string,
-  limit: number,
-  authorizedRoles: readonly AppRole[] | undefined,
+  query: ListWelfareEventsQueryDto,
   scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
 ) {
-  const notFound = () => new NotFoundException('Learner not found');
-  const inAudience = (
-    BOARDING_WELFARE_AUDIENCE_ROLES as readonly string[]
-  ).some((role) => (authorizedRoles ?? []).includes(role as AppRole));
-  if (!inAudience) throw notFound();
-
   const student = await prisma.students.findFirst({
-    where: { id: learnerId, ...boardingStudentWhere(tenantId, scope) },
+    where: { id: query.learner_id, ...boardingStudentWhere(tenantId, scope) },
     select: { id: true, organization_id: true },
   });
-  if (!student) throw notFound();
+  if (!student) throw new NotFoundException('Learner not found');
+  const allowed = await hasLearnerWelfareCapability(
+    prisma,
+    tenantId,
+    actorId,
+    student.id,
+    'WELFARE_READ',
+    scope,
+  );
+  if (!allowed) throw welfareCapabilityRequired();
 
-  const take = Math.min(Math.max(limit, 1), WELFARE_EVENT_MAX_PAGE);
-  const rows = await prisma.boarding_welfare_events.findMany({
-    where: {
-      tenant_id: tenantId,
-      student_id: student.id,
-      ...boardingRecordOrganizationWhere(scope),
-    },
-    select: EVENT_SELECT,
-    orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-    take,
-  });
+  const { limit, cursor, skip } = boardingPageArgs(query);
+  const where = {
+    tenant_id: tenantId,
+    student_id: student.id,
+    ...boardingRecordOrganizationWhere(scope),
+  };
+  const [rows, total] = await Promise.all([
+    prisma.boarding_welfare_events.findMany({
+      where,
+      select: EVENT_SELECT,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      ...(cursor ? { cursor: { id: cursor.id }, skip } : {}),
+      take: limit + 1,
+    }),
+    prisma.boarding_welfare_events.count({ where }),
+  ]);
+  const page = boardingPage(rows, limit, total);
   await prisma.audit_logs.create({
     data: {
       tenant_id: tenantId,
@@ -139,9 +164,13 @@ export async function listWelfareEvents(
       action: 'boarding.welfare.read',
       resource_type: 'boarding_welfare_event',
       resource_id: student.id,
-      changes: { returned: rows.length },
+      changes: { returned: page.data.length },
       status: 'success',
     },
   });
-  return rows;
+  return page;
+}
+
+function welfareCapabilityRequired() {
+  return new ForbiddenException('Welfare capability required for this learner');
 }

@@ -1,27 +1,33 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
-import { AppRole } from '../auth/app-roles';
-import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
   listWelfareEvents,
   recordWelfareEvent,
 } from './boarding-welfare-event.helper';
 import { getDormitoryDashboard } from './boarding-dormitory-dashboard.helper';
 import { BoardingWelfareEventController } from './boarding-welfare-event.controller';
-import { RecordWelfareEventDto } from './dto/boarding-welfare.dto';
+import {
+  ListWelfareEventsQueryDto,
+  RecordWelfareEventDto,
+} from './dto/boarding-welfare.dto';
 
 /**
  * BP-BOARDING-WELFARE-001 (US-06.9 / FR-009). Behaviour proof against an
- * in-memory fake of the student, welfare-event, dormitory and audit rows.
+ * in-memory fake of the student, placement, welfare-assignment, welfare-event,
+ * dormitory and audit rows. Authority is a WELFARE_READ / WELFARE_WRITE
+ * capability on the learner's placement dormitory (CTO 2026-11-10), never a
+ * role label.
  */
 describe('BPA-BOARDING US-06.9 / FR-009 welfare support (BP-BOARDING-WELFARE-001)', () => {
   const TENANT = 'tenant-1';
   const ORG = 'school-a';
+  const DORM = 'd1';
   const LEARNER = '5e0c1f00-0000-4000-8000-000000000001';
   const OTHER_LEARNER = '5e0c1f00-0000-4000-8000-000000000002';
   const MATRON = 'matron-1';
+  const MATRON_NO_GRANT = 'matron-3';
   const DETAIL =
     'Learner reports low mood after bereavement; referred for counselling';
   const SCOPE = { tenantWide: false, organizationIds: [ORG] };
@@ -53,13 +59,22 @@ describe('BPA-BOARDING US-06.9 / FR-009 welfare support (BP-BOARDING-WELFARE-001
         const hit = rows.find((r) => matches(r, where));
         return hit ? { ...hit } : null;
       }),
-      findMany: jest.fn(async ({ where }: { where?: Row } = {}) =>
-        rows.filter((r) => matches(r, where)).map((r) => ({ ...r })),
+      findMany: jest.fn(
+        async ({ where, take }: { where?: Row; take?: number } = {}) => {
+          const hits = rows
+            .filter((r) => matches(r, where))
+            .map((r) => ({ ...r }));
+          return take === undefined ? hits : hits.slice(0, take);
+        },
+      ),
+      count: jest.fn(
+        async ({ where }: { where?: Row } = {}) =>
+          rows.filter((r) => matches(r, where)).length,
       ),
       create: jest.fn(async ({ data }: { data: Row }) => {
         const created = {
           id: `row-${rows.length + 1}`,
-          created_at: new Date('2026-03-25T09:00:00Z'),
+          created_at: new Date(Date.UTC(2026, 2, 25, 9, 0, rows.length)),
           escalation_status: 'NOT_ESCALATED',
           grants_authority: false,
           ...data,
@@ -70,7 +85,45 @@ describe('BPA-BOARDING US-06.9 / FR-009 welfare support (BP-BOARDING-WELFARE-001
     };
   }
 
-  function makeDb() {
+  /** Placement lookup: the fake models only tenant, learner and status. */
+  function placementTable(placements: Row[]) {
+    return {
+      findFirst: jest.fn(async ({ where }: { where?: Row } = {}) => {
+        const hit = placements.find(
+          (r) =>
+            r.tenant_id === where?.tenant_id &&
+            r.student_id === where?.student_id &&
+            r.status === where?.status,
+        );
+        return hit ? { dormitory_id: hit.dormitory_id } : null;
+      }),
+    };
+  }
+
+  function grant(
+    staff: string,
+    capability: 'WELFARE_READ' | 'WELFARE_WRITE',
+    extra: Row = {},
+  ): Row {
+    return {
+      id: `grant-${staff}-${capability}`,
+      tenant_id: TENANT,
+      organization_id: ORG,
+      dormitory_id: DORM,
+      staff_user_id: staff,
+      capability,
+      granted_by: 'principal-1',
+      revoked_at: null,
+      ...extra,
+    };
+  }
+
+  function makeDb(
+    grants: Row[] = [
+      grant(MATRON, 'WELFARE_READ'),
+      grant(MATRON, 'WELFARE_WRITE'),
+    ],
+  ) {
     const students: Row[] = [
       {
         id: LEARNER,
@@ -85,17 +138,29 @@ describe('BPA-BOARDING US-06.9 / FR-009 welfare support (BP-BOARDING-WELFARE-001
         deleted_at: null,
       },
     ];
+    const placements: Row[] = [
+      {
+        tenant_id: TENANT,
+        student_id: LEARNER,
+        dormitory_id: DORM,
+        status: 'occupied',
+      },
+    ];
     const events: Row[] = [];
     const audits: Row[] = [];
+    const assignments: Row[] = [...grants];
     const dormitories = {
       findFirst: jest.fn(async () => ({
-        id: 'd1',
+        id: DORM,
         name: 'North',
         capacity: 20,
       })),
     };
+    const bedAllocations = placementTable(placements);
     const tx = {
       students: table(students),
+      bed_allocations: bedAllocations,
+      boarding_welfare_assignments: table(assignments),
       boarding_welfare_events: table(events),
       audit_logs: table(audits),
       $queryRaw: jest.fn(async () => [{ id: LEARNER }]),
@@ -104,7 +169,10 @@ describe('BPA-BOARDING US-06.9 / FR-009 welfare support (BP-BOARDING-WELFARE-001
       ...tx,
       dormitories,
       dormitory_rooms: { count: jest.fn(async () => 0) },
-      bed_allocations: { count: jest.fn(async () => 0) },
+      bed_allocations: {
+        ...bedAllocations,
+        count: jest.fn(async () => 0),
+      },
       exeat_requests: { count: jest.fn(async () => 0) },
       $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
     });
@@ -125,7 +193,7 @@ describe('BPA-BOARDING US-06.9 / FR-009 welfare support (BP-BOARDING-WELFARE-001
     ...overrides,
   });
 
-  it('US-06.9 / FR-009 records a welfare event with an audit fact and replays it by intent (BP-BOARDING-WELFARE-001)', async () => {
+  it('US-06.9 / FR-009 records a welfare event with WELFARE_WRITE, an audit fact and replays it by intent (BP-BOARDING-WELFARE-001)', async () => {
     const db = makeDb();
     const first = await recordWelfareEvent(
       db.prisma,
@@ -163,7 +231,20 @@ describe('BPA-BOARDING US-06.9 / FR-009 welfare support (BP-BOARDING-WELFARE-001
     ).rejects.toMatchObject({ response: { code: 'INTENT_CONFLICT' } });
   });
 
-  it('FR-009 refuses any field that would grant disciplinary or clinical authority (BP-BOARDING-WELFARE-001)', async () => {
+  it('US-06.9 / FR-009 refuses a write without the WELFARE_WRITE capability, whatever the role label (BP-BOARDING-WELFARE-AC-001)', async () => {
+    const readOnly = makeDb([grant(MATRON, 'WELFARE_READ')]);
+    await expect(
+      recordWelfareEvent(readOnly.prisma, TENANT, MATRON, dto(), SCOPE),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    const noGrant = makeDb([]);
+    await expect(
+      recordWelfareEvent(noGrant.prisma, TENANT, MATRON_NO_GRANT, dto(), SCOPE),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(readOnly.events).toHaveLength(0);
+    expect(noGrant.events).toHaveLength(0);
+  });
+
+  it('US-06.9 / FR-009 refuses any field that would grant disciplinary or clinical authority (BP-BOARDING-WELFARE-001)', async () => {
     for (const extra of [
       { disciplinary_action: 'SUSPEND' },
       { clinical_authority: true },
@@ -191,7 +272,7 @@ describe('BPA-BOARDING US-06.9 / FR-009 welfare support (BP-BOARDING-WELFARE-001
     const dashboard = await getDormitoryDashboard(
       db.prisma,
       TENANT,
-      'd1',
+      DORM,
       SCOPE,
     );
     expect(JSON.stringify(dashboard)).not.toContain(DETAIL);
@@ -199,48 +280,78 @@ describe('BPA-BOARDING US-06.9 / FR-009 welfare support (BP-BOARDING-WELFARE-001
     expect(db.welfare.findMany).not.toHaveBeenCalled();
   });
 
-  it('US-06.9 / FR-009 lets only the audience read, audits each read and answers others with not-found (BP-BOARDING-WELFARE-AC-001)', async () => {
-    const db = makeDb();
+  it('US-06.9 / FR-009 reads a page only with WELFARE_READ, audits the read, and denies a role label without the capability (BP-BOARDING-WELFARE-AC-001)', async () => {
+    const db = makeDb([
+      grant(MATRON, 'WELFARE_READ'),
+      grant(MATRON, 'WELFARE_WRITE'),
+    ]);
     await recordWelfareEvent(db.prisma, TENANT, MATRON, dto(), SCOPE);
-    await recordWelfareEvent(
-      db.prisma,
-      TENANT,
-      MATRON,
-      dto({ intent_id: INTENT_B, learner_id: OTHER_LEARNER }),
-      SCOPE,
-    );
 
-    const rows = await listWelfareEvents(
+    const page = await listWelfareEvents(
       db.prisma,
       TENANT,
       MATRON,
-      LEARNER,
-      25,
-      ['matron' as AppRole],
+      { learner_id: LEARNER, limit: 25 },
       SCOPE,
     );
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ detail: DETAIL, student_id: LEARNER });
+    expect(page.data).toHaveLength(1);
+    expect(page.data[0]).toMatchObject({ detail: DETAIL, student_id: LEARNER });
+    expect(page.meta).toMatchObject({ hasMore: false, nextCursor: null });
     expect(db.audits.at(-1)).toMatchObject({
       action: 'boarding.welfare.read',
       changes: { returned: 1 },
     });
 
     const auditsBefore = db.audits.length;
-    for (const role of ['admin', 'principal', 'teacher'] as AppRole[]) {
-      await expect(
-        listWelfareEvents(
-          db.prisma,
-          TENANT,
-          MATRON,
-          LEARNER,
-          25,
-          [role],
-          SCOPE,
-        ),
-      ).rejects.toBeInstanceOf(NotFoundException);
-    }
+    await expect(
+      listWelfareEvents(
+        db.prisma,
+        TENANT,
+        MATRON_NO_GRANT,
+        { learner_id: LEARNER },
+        SCOPE,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(db.audits).toHaveLength(auditsBefore);
+  });
+
+  it('US-06.9 / FR-009 refuses a read once the grant is revoked (BP-BOARDING-WELFARE-AC-001)', async () => {
+    const db = makeDb([
+      grant(MATRON, 'WELFARE_READ', {
+        revoked_at: new Date('2026-03-26T00:00:00Z'),
+      }),
+    ]);
+    await expect(
+      listWelfareEvents(
+        db.prisma,
+        TENANT,
+        MATRON,
+        { learner_id: LEARNER },
+        SCOPE,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('US-06.9 / FR-009 returns a keyset page of at most the requested limit with a next cursor (BP-BOARDING-WELFARE-AC-001)', async () => {
+    const db = makeDb();
+    await recordWelfareEvent(db.prisma, TENANT, MATRON, dto(), SCOPE);
+    await recordWelfareEvent(
+      db.prisma,
+      TENANT,
+      MATRON,
+      dto({ intent_id: INTENT_B }),
+      SCOPE,
+    );
+    const page = await listWelfareEvents(
+      db.prisma,
+      TENANT,
+      MATRON,
+      { learner_id: LEARNER, limit: 1 },
+      SCOPE,
+    );
+    expect(page.data).toHaveLength(1);
+    expect(page.meta).toMatchObject({ limit: 1, hasMore: true });
+    expect(typeof page.meta.nextCursor).toBe('string');
   });
 
   it('US-06.9 / FR-009 answers an out-of-school learner or a foreign-school read with the same not-found (INV-AUTHZ-025)', async () => {
@@ -253,26 +364,53 @@ describe('BPA-BOARDING US-06.9 / FR-009 welfare support (BP-BOARDING-WELFARE-001
         db.prisma,
         TENANT,
         MATRON,
-        LEARNER,
-        25,
-        ['matron' as AppRole],
+        { learner_id: LEARNER },
         OTHER_SCOPE,
       ),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(db.events).toHaveLength(0);
   });
 
-  it('US-06.9 / FR-009 route records and reads only through the audience-gated controller (BP-BOARDING-WELFARE-AC-001)', async () => {
+  it('US-06.9 / FR-009 caps the read query at 100 per page (BP-BOARDING-WELFARE-AC-001)', async () => {
+    const tooMany = plainToInstance(ListWelfareEventsQueryDto, {
+      learner_id: LEARNER,
+      limit: 101,
+    });
+    expect(
+      await validate(tooMany, { whitelist: true, forbidNonWhitelisted: true }),
+    ).not.toHaveLength(0);
+    const ok = plainToInstance(ListWelfareEventsQueryDto, {
+      learner_id: LEARNER,
+      limit: 100,
+    });
+    expect(
+      await validate(ok, { whitelist: true, forbidNonWhitelisted: true }),
+    ).toHaveLength(0);
+  });
+
+  it('US-06.9 / FR-009 route records and reads only through the capability-checked controller (BP-BOARDING-WELFARE-AC-001)', async () => {
     const db = makeDb();
     const controller = new BoardingWelfareEventController(db.prisma);
     const req = {
       user: { tenant_id: TENANT, sub: MATRON },
       organizationScope: SCOPE,
-      authorizedRoles: ['matron' as AppRole],
-    } as RoleScopedRequest;
+      authorizedRoles: ['matron'],
+    } as never;
     const created = await controller.recordWelfareEvent(dto(), req);
     expect(created).toMatchObject({ student_id: LEARNER });
-    const listed = await controller.listWelfareEvents(LEARNER, 10, req);
-    expect(listed).toHaveLength(1);
+    const listed = await controller.listWelfareEvents(
+      { learner_id: LEARNER, limit: 10 },
+      req,
+    );
+    expect(listed.data).toHaveLength(1);
+
+    const denied = {
+      user: { tenant_id: TENANT, sub: MATRON_NO_GRANT },
+      organizationScope: SCOPE,
+      authorizedRoles: ['matron'],
+    } as never;
+    await expect(
+      controller.listWelfareEvents({ learner_id: LEARNER }, denied),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });

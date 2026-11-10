@@ -6050,6 +6050,21 @@ model boarding_welfare_events {
   @@schema("public")
 }
 
+model boarding_welfare_assignments {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  dormitory_id    String    @db.Uuid
+  staff_user_id   String    @db.Uuid
+  capability      String    @db.VarChar(24)
+  granted_by      String    @db.Uuid
+  granted_at      DateTime  @default(now()) @db.Timestamptz(6)
+  revoked_at      DateTime? @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, dormitory_id, staff_user_id, capability], map: "boarding_welfare_assignments_lookup_idx")
+  @@schema("public")
+}
+
 /// BP-BOARDING-PLACE-001: versioned placement policy, no default; deny-all to client roles, backend-only.
 model boarding_placement_policy_versions {
   id                           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

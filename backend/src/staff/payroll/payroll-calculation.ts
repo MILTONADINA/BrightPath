@@ -40,15 +40,27 @@ export interface PayrollMemberInput {
 
 export interface PayrollCalculationInput {
   cohortDigest: string;
+  /** Version of the frozen cohort snapshot the result binds (FR-010). */
+  cohortVersion?: number;
   ruleSet: PayrollRuleSet;
   members: PayrollMemberInput[];
 }
 
+/** The rule, effective-date and rounding policy the result was computed under (FR-010). */
+export interface PayrollCalculationPolicy {
+  minorUnits: number;
+  roundingMode: 'HALF_UP' | 'HALF_EVEN';
+  effectiveFrom: string;
+  effectiveTo: string;
+}
+
 export interface PayrollCalculationResult {
   cohortDigest: string;
+  cohortVersion: number | null;
   ruleSetId: string;
   provenanceRef: string;
   currency: string;
+  policy: PayrollCalculationPolicy;
   lines: PayrollLine[];
   contentDigest: string;
 }
@@ -115,15 +127,32 @@ export function calculatePayroll(
   }
   const result = {
     cohortDigest: input.cohortDigest,
+    cohortVersion: input.cohortVersion ?? null,
     ruleSetId: ruleSet.id,
     provenanceRef: ruleSet.provenanceRef ?? '',
     currency: ruleSet.currency,
+    policy: {
+      minorUnits: minor,
+      roundingMode: ruleSet.rounding.mode,
+      effectiveFrom: ruleSet.effectiveFrom,
+      effectiveTo: ruleSet.effectiveTo,
+    },
     lines: sorted,
   };
+  // FR-010: the digest addresses every bound field, including the policy.
   return {
     ok: true,
-    result: { ...result, contentDigest: payrollDigest(result) },
+    result: deepFreeze({ ...result, contentDigest: payrollDigest(result) }),
   };
+}
+
+/** The result is immutable once issued: replay returns the same frozen content. */
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object') {
+    for (const child of Object.values(value)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
 }
 
 function validateRules(rules: PayrollRule[]): PayrollInputIssue[] {

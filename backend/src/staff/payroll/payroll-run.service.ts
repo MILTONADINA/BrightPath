@@ -101,6 +101,7 @@ export class PayrollRunService {
     }
     const outcome = calculatePayroll({
       cohortDigest: run.snapshot.cohortDigest,
+      cohortVersion: run.snapshot.version,
       ruleSet: run.ruleSet,
       members: run.members.map(toCalcMember),
     });

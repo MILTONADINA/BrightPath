@@ -1673,8 +1673,13 @@ describe('GradesService', () => {
       // the re-read row — so the re-read reflects the verified state.
       mockPrismaService.grades.findFirst.mockResolvedValue({
         id: 'g1',
+        assessment_id: 'a1',
         verified_by: 'user-1',
       });
+      // publish refuses a grade whose assessment has not passed review (US-01.9)
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a1', status: 'verified' },
+      ]);
 
       const result = await service.publish('g1', 'tenant-1', 'user-1');
 
@@ -1714,7 +1719,13 @@ describe('GradesService', () => {
     });
 
     it('publish audits the verify', async () => {
-      mockPrismaService.grades.findFirst.mockResolvedValue({ id: 'g1' });
+      mockPrismaService.grades.findFirst.mockResolvedValue({
+        id: 'g1',
+        assessment_id: 'a1',
+      });
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a1', status: 'verified' },
+      ]);
       mockPrismaService.grades.update.mockResolvedValue({ id: 'g1' });
       await service.publish('g1', 'tenant-1', 'user-1');
       expect(audit.log).toHaveBeenCalledWith(

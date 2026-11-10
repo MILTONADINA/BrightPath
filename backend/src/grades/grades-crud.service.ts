@@ -10,15 +10,13 @@ import { GradesUpsertService } from './grades-upsert.service';
 import { GradesOwnershipService } from './grades-ownership.service';
 import { scopeAndAuthorizeGradeWrites } from './grades-tenant-guard';
 import { assertGradeMarksWithinAssessmentMax } from './grades-marks-guard.helper';
-import { buildGradeUpdateData } from './grades-update-data.helper';
 import {
-  assertNotPreparerOfUnverified,
-  publishGradeCas,
   publishGradesBulkChecked,
+  publishSingleGradeChecked,
 } from './grades-publish.helper';
 import { logGradeMutation } from './grade-audit.helper';
 import { assertGradeMutated } from './grade-lock.helper';
-import { updateGradeWithAssessmentLock } from './grade-update-locked.helper';
+import { updateGradeChecked } from './grade-update-locked.helper';
 import {
   type GradeRange,
   calculateLetterGrade,
@@ -124,32 +122,26 @@ export class GradesCrudService {
     userId?: string,
   ) {
     const grade = await this.findGradeOrThrow(id, tenantId);
-    // Bounds marks by max, persists the SERVER divisor (R106), recomputes letter.
-    const data = await buildGradeUpdateData(
+    await updateGradeChecked(
       this.prisma,
-      tenantId,
+      this.auditService,
       grade,
-      updateDto,
-    );
-    // Compare-and-set on verified_at: a concurrent publish between the read
-    // above and this write must not be overwritten (GRADE_LOCKED, race-safe).
-    await updateGradeWithAssessmentLock(this.prisma, {
-      id,
       tenantId,
-      assessmentId: grade.assessment_id,
-      data,
-    });
-    logGradeMutation(this.auditService, tenantId, userId, 'UPDATE', id, {
-      marksObtained: updateDto.marks_obtained,
-      letterGrade: updateDto.letter_grade,
-    });
+      updateDto,
+      userId,
+    );
     return this.findGradeOrThrow(id, tenantId);
   }
 
   async publish(id: string, tenantId: string, userId: string) {
     const grade = await this.findGradeOrThrow(id, tenantId); // 404 if absent/deleted
-    assertNotPreparerOfUnverified(grade, userId);
-    await publishGradeCas(this.prisma, this.auditService, id, tenantId, userId);
+    await publishSingleGradeChecked(
+      this.prisma,
+      this.auditService,
+      grade,
+      tenantId,
+      userId,
+    );
     return this.findGradeOrThrow(id, tenantId);
   }
 

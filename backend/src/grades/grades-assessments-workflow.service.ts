@@ -1,19 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import {
   isPrivilegedAssessmentRole,
   type AssessmentCaller,
 } from '../assessments/assessment-ownership';
-import { assertAssessmentReadable } from '../assessments/assessment-read.helper';
 import {
   assertAssessmentStatusEdge,
   predecessorsOf,
 } from '../assessments/assessment-status-graph';
 import { assertHodAuthorityAudited } from './hod-department-guard';
-import { transitionAssessmentWithGradeLock } from './grades-assessment-transition.helper';
+import {
+  findWorkflowAssessment,
+  transitionWorkflowAssessment,
+} from './grades-assessment-exists.helper';
 
 const suppliedCaller = (userId: string, roles?: string[]) =>
   roles === undefined ? undefined : { userId, roles };
@@ -25,54 +25,20 @@ export class GradesAssessmentsWorkflowService {
     private readonly audit: AuditService,
   ) {}
 
-  private async ensureExists(
-    id: string,
-    tenantId: string,
-    caller?: AssessmentCaller,
-  ) {
-    if (caller) {
-      await assertAssessmentReadable(this.prisma, id, tenantId, caller);
-    }
-    const found = await this.prisma.assessments.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!found)
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        `Assessment ${id} not found`,
-        { assessmentId: id },
-      );
-    return found;
-  }
-
-  /**
-   * Atomic compare-and-set: flip the assessment to `to` only if it is still in
-   * one of the expected source states `from`. A concurrent transition (between
-   * ensureExists and this write) makes count===0 -> 409 (no double-flip).
-   */
-  private async transition(
-    id: string,
-    tenantId: string,
-    from: (string | null)[],
-    to: string,
-    releasedBy?: string,
-  ) {
-    return transitionAssessmentWithGradeLock(this.prisma, {
-      id,
-      tenantId,
-      from,
-      to,
-      releasedBy,
-    });
-  }
-
   async updateAssessmentStatus(
     id: string,
     tenantId: string,
     status: string,
     caller?: AssessmentCaller,
   ) {
-    const current = await this.ensureExists(id, tenantId, caller);
+    const approving = status === 'verified' || status === 'released';
+    const current = await findWorkflowAssessment(
+      this.prisma,
+      id,
+      tenantId,
+      caller,
+      approving ? caller?.userId : undefined,
+    );
     // Approval graph (INV-AUTHZ-023), shared with the assessments generic
     // transition: role gate on verify/release and on leaving verified, then the
     // edge check. Runs before any write.
@@ -95,7 +61,8 @@ export class GradesAssessmentsWorkflowService {
     // The CAS keys on the stored source status exactly, NULL included: a NULL
     // row is never matched by `IN ('draft')`, so mapping it to 'draft' here
     // made every attempt 409 (INV-AUTHZ-023 compare-and-set on the source state).
-    return this.transition(
+    return transitionWorkflowAssessment(
+      this.prisma,
       id,
       tenantId,
       [current.status],
@@ -112,13 +79,20 @@ export class GradesAssessmentsWorkflowService {
     tenantId: string,
     roles?: string[],
   ) {
-    await this.ensureExists(id, tenantId, suppliedCaller(userId, roles));
+    await findWorkflowAssessment(
+      this.prisma,
+      id,
+      tenantId,
+      suppliedCaller(userId, roles),
+      approved ? userId : undefined,
+    );
     // R75: dept-bind the HOD (blanket @Roles let a Science HOD verify History).
     await this.assertHodAuthority(id, userId, tenantId, roles, 'verify-hod');
     // Approve → verified, reject → draft. The HOD acts only on assessments the
     // graph lets reach verified (today: submitted), read from the same table
     // the generic transition uses (INV-AUTHZ-023).
-    return this.transition(
+    return transitionWorkflowAssessment(
+      this.prisma,
       id,
       tenantId,
       predecessorsOf('verified'),
@@ -150,9 +124,16 @@ export class GradesAssessmentsWorkflowService {
     tenantId: string,
     roles?: string[],
   ) {
-    await this.ensureExists(id, tenantId, suppliedCaller(userId, roles));
+    await findWorkflowAssessment(
+      this.prisma,
+      id,
+      tenantId,
+      suppliedCaller(userId, roles),
+      approved ? userId : undefined,
+    );
     if (!approved) return null;
-    return this.transition(
+    return transitionWorkflowAssessment(
+      this.prisma,
       id,
       tenantId,
       predecessorsOf('released'),
@@ -167,8 +148,15 @@ export class GradesAssessmentsWorkflowService {
     userId: string,
     roles?: string[],
   ) {
-    await this.ensureExists(id, tenantId, suppliedCaller(userId, roles));
-    return this.transition(
+    await findWorkflowAssessment(
+      this.prisma,
+      id,
+      tenantId,
+      suppliedCaller(userId, roles),
+      userId,
+    );
+    return transitionWorkflowAssessment(
+      this.prisma,
       id,
       tenantId,
       predecessorsOf('released'),
@@ -184,7 +172,8 @@ export class GradesAssessmentsWorkflowService {
     userId?: string,
     roles?: string[],
   ) {
-    await this.ensureExists(
+    await findWorkflowAssessment(
+      this.prisma,
       id,
       tenantId,
       userId ? suppliedCaller(userId, roles) : undefined,
@@ -193,6 +182,12 @@ export class GradesAssessmentsWorkflowService {
     if (userId) {
       await this.assertHodAuthority(id, userId, tenantId, roles, 'reject');
     }
-    return this.transition(id, tenantId, ['verified'], 'draft'); // → draft
+    return transitionWorkflowAssessment(
+      this.prisma,
+      id,
+      tenantId,
+      ['verified'],
+      'draft',
+    ); // → draft
   }
 }

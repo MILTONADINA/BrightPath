@@ -102,6 +102,8 @@ function createDb(initial: Partial<Row>, grades: Grade[] = []) {
   const prisma = {
     assessments,
     grades: {
+      // The approval preparer lookup: no grade was entered by the approver.
+      findFirst: jest.fn(async () => null),
       count: jest.fn(
         async ({ where }: { where: Record<string, unknown> }) =>
           grades.filter(

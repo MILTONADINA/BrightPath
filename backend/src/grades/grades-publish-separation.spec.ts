@@ -12,6 +12,7 @@ describe('GradesCrudService publish separation of duties (US-01.8, US-01.9)', ()
     verified_at: null,
     verified_by: null,
     entered_by: 'teacher1',
+    assessment_id: 'a1',
   };
 
   function setup(grade: object | null, bulkRows: object[] = []) {
@@ -20,6 +21,13 @@ describe('GradesCrudService publish separation of duties (US-01.8, US-01.9)', ()
         findFirst: jest.fn().mockResolvedValue(grade),
         findMany: jest.fn().mockResolvedValue(bulkRows),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      // The publish path refuses an unverified grade whose assessment has not
+      // passed review (BP-GRADE-PUBLISH-001); the assessment here is verified.
+      assessments: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'a1', status: 'verified' }]),
       },
     };
     const audit = { log: jest.fn() };

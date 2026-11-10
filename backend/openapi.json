@@ -101047,6 +101047,11 @@
             "description": "Teacher remarks",
             "example": "Excellent performance",
             "maxLength": 2000
+          },
+          "base_version": {
+            "type": "string",
+            "description": "The grade updated_at the editor last read (base version). The save is refused with 409 GRADE.STALE_BASE_VERSION when the grade changed since, and nothing is written.",
+            "format": "date-time"
           }
         }
       },

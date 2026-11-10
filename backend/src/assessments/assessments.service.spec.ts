@@ -22,6 +22,8 @@ describe('AssessmentsService', () => {
     },
     grades: {
       findMany: jest.fn(),
+      // The approval preparer lookup (BP-GRADE-APPROVE-001): no grade entered.
+      findFirst: jest.fn().mockResolvedValue(null),
       count: jest.fn(),
     },
     // getStatistics now aggregates the FULL grade set DB-side (uncapped) —

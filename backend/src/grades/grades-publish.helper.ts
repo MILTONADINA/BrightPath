@@ -1,4 +1,7 @@
-import { ForbiddenException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { logGradeMutation } from './grade-audit.helper';
@@ -28,8 +31,40 @@ export function assertNotPreparerOfUnverified(
 }
 
 /**
+ * Publishing makes an unverified grade visible, so its assessment must already
+ * have passed the configured review chain (verify-hod, then exam officer:
+ * status verified or released). A missing, deleted or unreviewed assessment is
+ * refused as a whole; nothing is published around the review (BP-GRADE-PUBLISH-001,
+ * BP-GRADE-SUBMIT-001). The message names no grade, learner or assessment.
+ */
+const NOT_APPROVED_PUBLISH_REFUSED =
+  'Grades can be published only after their assessment has been verified';
+
+export async function assertAssessmentsApprovedForPublish(
+  prisma: PrismaService,
+  assessmentIds: string[],
+  tenantId: string,
+): Promise<void> {
+  const ids = [...new Set(assessmentIds)];
+  if (ids.length === 0) return;
+  const rows = await prisma.assessments.findMany({
+    where: { id: { in: ids }, tenant_id: tenantId, deleted_at: null },
+    select: { id: true, status: true },
+  });
+  const approved = new Set(
+    rows
+      .filter((row) => row.status === 'verified' || row.status === 'released')
+      .map((row) => row.id),
+  );
+  if (ids.some((id) => !approved.has(id))) {
+    throw new UnprocessableEntityException(NOT_APPROVED_PUBLISH_REFUSED);
+  }
+}
+
+/**
  * Refuse a bulk publish if any unverified grade in the batch was entered by the
- * actor: the whole batch is refused, nothing is silently skipped.
+ * actor, or sits in an assessment that has not passed review: the whole batch
+ * is refused, nothing is silently skipped.
  */
 export async function assertNoPreparerInBulkPublish(
   prisma: PrismaService,
@@ -37,19 +72,23 @@ export async function assertNoPreparerInBulkPublish(
   tenantId: string,
   userId: string,
 ): Promise<void> {
-  const own = await prisma.grades.findMany({
+  const unverified = await prisma.grades.findMany({
     where: {
       id: { in: ids },
       tenant_id: tenantId,
       deleted_at: null,
       verified_at: null,
-      entered_by: userId,
     },
-    select: { id: true },
+    select: { id: true, entered_by: true, assessment_id: true },
   });
-  if (own.length > 0) {
+  if (unverified.some((row) => row.entered_by === userId)) {
     throw new ForbiddenException(PREPARER_PUBLISH_REFUSED);
   }
+  await assertAssessmentsApprovedForPublish(
+    prisma,
+    unverified.map((row) => row.assessment_id),
+    tenantId,
+  );
 }
 
 /**
@@ -83,6 +122,34 @@ export async function publishGradeCas(
       operation: 'publish',
     });
   }
+}
+
+/**
+ * Single publish: refuse the unverified grade's preparer, then require the
+ * assessment to be approved, then the compare-and-set. A verified grade is a
+ * no-op re-publish and skips the approval check.
+ */
+export async function publishSingleGradeChecked(
+  prisma: PrismaService,
+  audit: AuditService,
+  grade: {
+    id: string;
+    assessment_id: string;
+    verified_at: Date | null;
+    entered_by: string;
+  },
+  tenantId: string,
+  userId: string,
+): Promise<void> {
+  assertNotPreparerOfUnverified(grade, userId);
+  if (!grade.verified_at) {
+    await assertAssessmentsApprovedForPublish(
+      prisma,
+      [grade.assessment_id],
+      tenantId,
+    );
+  }
+  await publishGradeCas(prisma, audit, grade.id, tenantId, userId);
 }
 
 /**

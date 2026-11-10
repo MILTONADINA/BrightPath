@@ -101,6 +101,16 @@ export function undeclaredResponseKeys(
 }
 
 /**
+ * Projection only, for a route whose Swagger response is already declared
+ * (for example with several documented statuses).
+ */
+export function ProjectResponseOnto(
+  dto: Type<unknown>,
+): MethodDecorator & ClassDecorator {
+  return SetMetadata(RESPONSE_DTO_KEY, dto);
+}
+
+/**
  * Binds the route's response DTO: documents it in OpenAPI and makes the
  * ResponseInterceptor project onto it. One declaration, so the published
  * schema and the wire body cannot drift apart.

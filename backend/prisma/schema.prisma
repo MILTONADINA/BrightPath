@@ -7068,6 +7068,24 @@ model clinic_visit_versions {
   @@schema("public")
 }
 
+/// US-07.1: a diagnosis, treatment or prescription of a clinic visit, stored
+/// apart from the general visit row. Read only through the clinical read
+/// capability; the migration forbids the legacy columns on clinic_visits.
+model clinic_visit_items {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  visit_id        String   @db.Uuid
+  kind            String   @db.Text
+  content         String   @db.Text
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([visit_id, kind], map: "clinic_visit_items_visit_kind_key")
+  @@index([tenant_id, organization_id, visit_id], map: "idx_clinic_visit_items_scope")
+  @@schema("public")
+}
+
 /// US-07.5: append-only record of a human-authorized emergency or break-glass
 /// care/support action. An application alert is never a row here.
 model clinical_emergency_actions {

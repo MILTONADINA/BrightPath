@@ -70,6 +70,11 @@ describe('US-07.2 clinical encounter correction', () => {
     $transaction: jest.Mock;
     clinic_visits: { findFirst: jest.Mock; updateManyAndReturn: jest.Mock };
     clinic_visit_versions: { create: jest.Mock };
+    clinic_visit_items: {
+      findMany: jest.Mock;
+      updateMany: jest.Mock;
+      create: jest.Mock;
+    };
   };
   let consent: { assentForCorrection: jest.Mock };
   let authority: { hasEncounterCorrectionAuthority: jest.Mock };
@@ -85,6 +90,11 @@ describe('US-07.2 clinical encounter correction', () => {
         ]),
       },
       clinic_visit_versions: { create: jest.fn().mockResolvedValue({}) },
+      clinic_visit_items: {
+        findMany: jest.fn().mockResolvedValue([]),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        create: jest.fn().mockResolvedValue({}),
+      },
     };
     consent = { assentForCorrection: jest.fn().mockResolvedValue(true) };
     authority = {

@@ -28,9 +28,6 @@ export function buildClinicVisitCreateData(
     student_id: dto.student_id,
     complaint: dto.complaint,
     status: dto.status ?? 'observation',
-    diagnosis: dto.diagnosis ?? null,
-    treatment: dto.treatment ?? null,
-    prescription: dto.prescription ?? null,
     temperature: dto.temperature ?? null,
     blood_pressure: dto.blood_pressure ?? null,
     weight: dto.weight ?? null,
@@ -43,7 +40,11 @@ export function buildClinicVisitCreateData(
   };
 }
 
-/** Whitelist mutable clinical fields; attended_by remains immutable. */
+/**
+ * Whitelist mutable visit fields; attended_by remains immutable. Diagnosis,
+ * treatment and prescription are clinical items (clinic-visit-items.helper),
+ * written in the same transaction, never on this row.
+ */
 export function buildClinicVisitUpdateData(
   dto: UpdateClinicVisitDto,
 ): Prisma.clinic_visitsUpdateInput {
@@ -58,9 +59,6 @@ export function buildClinicVisitUpdateData(
       'student_id',
       'complaint',
       'status',
-      'diagnosis',
-      'treatment',
-      'prescription',
       'temperature',
       'blood_pressure',
       'weight',

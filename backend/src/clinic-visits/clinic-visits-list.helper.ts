@@ -15,9 +15,19 @@ export interface ClinicVisitFilters {
 
 type ClinicVisitRow = Prisma.clinic_visitsGetPayload<Record<string, never>>;
 
+/**
+ * General visit response. Diagnosis, treatment and prescription are never part
+ * of it (US-07.1): they are clinical items behind the clinical read capability.
+ */
 export function clinicVisitResponse(row: ClinicVisitRow) {
+  const {
+    diagnosis: _diagnosis,
+    treatment: _treatment,
+    prescription: _prescription,
+    ...general
+  } = row;
   return {
-    ...row,
+    ...general,
     visit_date: row.visit_date?.toISOString().slice(0, 10) ?? null,
     visit_time: row.visit_time?.toISOString().slice(11, 19) ?? null,
     temperature: row.temperature == null ? null : Number(row.temperature),

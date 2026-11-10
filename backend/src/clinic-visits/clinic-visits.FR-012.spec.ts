@@ -72,6 +72,11 @@ describe('FR-012 clinic visit errors, audit facts and unknown state', () => {
         updateMany: jest.fn(),
         updateManyAndReturn: jest.fn().mockResolvedValue([]),
       },
+      clinic_visit_items: {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        create: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       students: {
         findFirst: jest.fn(async ({ where }) =>
           where.id === STUDENT
@@ -169,10 +174,10 @@ describe('FR-012 clinic visit errors, audit facts and unknown state', () => {
       'user-1',
       SCOPE,
     );
+    // US-07.1: clinical items are absent from the general response, so no
+    // negative value is ever reported in their place.
     for (const field of ['diagnosis', 'treatment', 'prescription'] as const) {
-      expect(res[field]).toBeNull();
-      expect(res[field]).not.toBe('');
-      expect(res[field]).not.toBe('none');
+      expect(res).not.toHaveProperty(field);
     }
   });
 });

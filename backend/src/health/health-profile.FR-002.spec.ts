@@ -57,6 +57,7 @@ describe('FR-002 learner profile does not disclose diagnoses or clinical free te
   let prisma: {
     students: { findFirst: jest.Mock };
     clinic_visits: { findMany: jest.Mock };
+    clinic_visit_items: { findMany: jest.Mock };
     immunization_records: { findMany: jest.Mock };
     student_medical_records: { findFirst: jest.Mock };
   };
@@ -70,6 +71,21 @@ describe('FR-002 learner profile does not disclose diagnoses or clinical free te
     prisma = {
       students: { findFirst: jest.fn().mockResolvedValue({ id: STUDENT }) },
       clinic_visits: { findMany: jest.fn().mockResolvedValue([VISIT]) },
+      // US-07.1: the diagnosis and prescription are clinical items, not columns.
+      clinic_visit_items: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            visit_id: VISIT.id,
+            kind: 'diagnosis',
+            content: 'suspected malaria',
+          },
+          {
+            visit_id: VISIT.id,
+            kind: 'prescription',
+            content: 'artemether 20mg',
+          },
+        ]),
+      },
       immunization_records: { findMany: jest.fn().mockResolvedValue([]) },
       student_medical_records: {
         findFirst: jest.fn().mockResolvedValue({ allergies: 'ENC_A' }),

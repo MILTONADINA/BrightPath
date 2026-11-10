@@ -1,26 +1,30 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateClinicVisitDto } from './dto/create-clinic-visit.dto';
 import { UpdateClinicVisitDto } from './dto/update-clinic-visit.dto';
-// prettier-ignore
-import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import {
   buildClinicVisitCreateData,
   buildClinicVisitUpdateData,
   upsertClinicVisitById,
 } from './clinic-visits.helpers';
 import {
+  clinicalItemsFromFields,
+  createClinicVisitWithItems,
+  updateClinicVisitWithItems,
+} from './clinic-visit-items.helper';
+import {
   ClinicVisitFilters,
   clinicVisitResponse,
   listClinicVisits,
 } from './clinic-visits-list.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { assertClinicStudentInScope } from './clinic-visit-organization-scope.helper';
+import {
+  assertClinicStudentInScope,
+  findLiveClinicVisit,
+  requireClinicScope,
+  resolveMovedVisitSchool,
+} from './clinic-visit-organization-scope.helper';
 import { getScopedClinicVisitStatistics } from './clinic-visits-statistics.helper';
 
 /**
@@ -33,13 +37,6 @@ import { getScopedClinicVisitStatistics } from './clinic-visits-statistics.helpe
 export class ClinicVisitsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private static requireScope(scope: ActorOrganizationScope | undefined) {
-    if (!scope) {
-      throw new ForbiddenException('Clinic organization scope is required');
-    }
-    return scope;
-  }
-
   // `userId` = authenticated caller. Clients treat attended_by as
   // server-derived and never send it; the offline replay derives it
   // (sync-clinic.runner: `attended_by: userId`) but this path stored NULL,
@@ -50,7 +47,7 @@ export class ClinicVisitsService {
     userId?: string,
     organizationScope?: ActorOrganizationScope,
   ) {
-    const scope = ClinicVisitsService.requireScope(organizationScope);
+    const scope = requireClinicScope(organizationScope);
     const organizationId = await assertClinicStudentInScope(
       this.prisma,
       tenantId,
@@ -75,7 +72,13 @@ export class ClinicVisitsService {
       );
       if (existing) return clinicVisitResponse(existing);
     }
-    const row = await this.prisma.clinic_visits.create({ data });
+    const row = await createClinicVisitWithItems(
+      this.prisma,
+      tenantId,
+      organizationId,
+      data,
+      clinicalItemsFromFields(dto),
+    );
     return clinicVisitResponse(row);
   }
 
@@ -84,7 +87,7 @@ export class ClinicVisitsService {
     filters: ClinicVisitFilters = {},
     organizationScope?: ActorOrganizationScope,
   ) {
-    const scope = ClinicVisitsService.requireScope(organizationScope);
+    const scope = requireClinicScope(organizationScope);
     return listClinicVisits(this.prisma, tenantId, filters, scope);
   }
 
@@ -94,7 +97,7 @@ export class ClinicVisitsService {
     pagination: Pick<ClinicVisitFilters, 'page' | 'limit'> = {},
     organizationScope?: ActorOrganizationScope,
   ) {
-    const scope = ClinicVisitsService.requireScope(organizationScope);
+    const scope = requireClinicScope(organizationScope);
     await assertClinicStudentInScope(this.prisma, tenantId, studentId, scope);
     return listClinicVisits(
       this.prisma,
@@ -113,8 +116,8 @@ export class ClinicVisitsService {
     dto: UpdateClinicVisitDto,
     organizationScope?: ActorOrganizationScope,
   ) {
-    const scope = ClinicVisitsService.requireScope(organizationScope);
-    const existing = await this.ensureExists(tenantId, id);
+    const scope = requireClinicScope(organizationScope);
+    const existing = await findLiveClinicVisit(this.prisma, tenantId, id);
     await assertClinicStudentInScope(
       this.prisma,
       tenantId,
@@ -122,32 +125,33 @@ export class ClinicVisitsService {
       scope,
     );
     // Moving a visit to another learner moves it to that learner's school.
-    let movedOrganizationId: string | undefined;
-    if (dto.student_id !== undefined) {
-      await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
-      movedOrganizationId = await assertClinicStudentInScope(
-        this.prisma,
-        tenantId,
-        dto.student_id,
-        scope,
-      );
-    }
+    const movedOrganizationId = await resolveMovedVisitSchool(
+      this.prisma,
+      tenantId,
+      dto.student_id,
+      scope,
+    );
     const data: Prisma.clinic_visitsUpdateInput = {
       ...buildClinicVisitUpdateData(dto),
       ...(movedOrganizationId ? { organization_id: movedOrganizationId } : {}),
     };
     // FR-010: the write re-asserts tenant, school, learner and live row.
-    const [row] = await this.prisma.clinic_visits.updateManyAndReturn({
-      where: {
-        id,
-        tenant_id: tenantId,
-        organization_id: existing.organization_id,
-        deleted_at: null,
-        student_id: existing.student_id,
+    const row = await updateClinicVisitWithItems(
+      this.prisma,
+      tenantId,
+      id,
+      {
+        where: {
+          id,
+          tenant_id: tenantId,
+          organization_id: existing.organization_id,
+          deleted_at: null,
+          student_id: existing.student_id,
+        },
+        data,
       },
-      data,
-    });
-    if (!row) throw new NotFoundException(`Clinic visit ${id} not found`);
+      clinicalItemsFromFields(dto),
+    );
     return clinicVisitResponse(row);
   }
 
@@ -156,8 +160,8 @@ export class ClinicVisitsService {
     id: string,
     organizationScope?: ActorOrganizationScope,
   ) {
-    const scope = ClinicVisitsService.requireScope(organizationScope);
-    const existing = await this.ensureExists(tenantId, id);
+    const scope = requireClinicScope(organizationScope);
+    const existing = await findLiveClinicVisit(this.prisma, tenantId, id);
     await assertClinicStudentInScope(
       this.prisma,
       tenantId,
@@ -179,7 +183,7 @@ export class ClinicVisitsService {
     endDate?: string,
     organizationScope?: ActorOrganizationScope,
   ) {
-    const scope = ClinicVisitsService.requireScope(organizationScope);
+    const scope = requireClinicScope(organizationScope);
     return getScopedClinicVisitStatistics(
       this.prisma,
       tenantId,
@@ -187,14 +191,5 @@ export class ClinicVisitsService {
       startDate,
       endDate,
     );
-  }
-
-  private async ensureExists(tenantId: string, id: string) {
-    const found = await this.prisma.clinic_visits.findFirst({
-      where: { id, tenant_id: tenantId, deleted_at: null },
-      select: { id: true, student_id: true, organization_id: true },
-    });
-    if (!found) throw new NotFoundException(`Clinic visit ${id} not found`);
-    return found;
   }
 }

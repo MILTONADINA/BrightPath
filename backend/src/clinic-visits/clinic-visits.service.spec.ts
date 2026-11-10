@@ -51,6 +51,11 @@ describe('ClinicVisitsService', () => {
       updateMany: jest.Mock;
       updateManyAndReturn: jest.Mock;
     };
+    clinic_visit_items: {
+      updateMany: jest.Mock;
+      create: jest.Mock;
+      findMany: jest.Mock;
+    };
     students: { findFirst: jest.Mock; findMany: jest.Mock };
     profiles: { findFirst: jest.Mock };
   };
@@ -69,6 +74,11 @@ describe('ClinicVisitsService', () => {
         delete: jest.fn(),
         updateMany: jest.fn(),
         updateManyAndReturn: jest.fn(),
+      },
+      clinic_visit_items: {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        create: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
       },
       // Tenant-membership guard (assertStudentInTenant) — default to a present
       // student so happy-path create/update tests pass; overridden per-test.
@@ -387,7 +397,8 @@ describe('ClinicVisitsService', () => {
         });
         expect(prisma.clinic_visits.update).not.toHaveBeenCalled();
         expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
-        expect(res.diagnosis).toBe('suspected concussion');
+        // US-07.1: clinical items are not part of the general visit response.
+        expect(res).not.toHaveProperty('diagnosis');
         expect(res.status).toBe('referred');
         expect(res.referred_to).toBe('City Hospital');
         expect(res.return_to_class).toBe(false);

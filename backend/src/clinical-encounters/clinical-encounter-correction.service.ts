@@ -12,6 +12,11 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import { buildClinicVisitUpdateData } from '../clinic-visits/clinic-visits.helpers';
 import { clinicVisitResponse } from '../clinic-visits/clinic-visits-list.helper';
+import {
+  clinicalItemsFromFields,
+  readClinicVisitItems,
+  writeClinicVisitItems,
+} from '../clinic-visits/clinic-visit-items.helper';
 import { CorrectClinicalEncounterDto } from './dto/correct-clinical-encounter.dto';
 import {
   CLINICAL_AUTHORITY_PORT,
@@ -90,7 +95,16 @@ export class ClinicalEncounterCorrectionService {
       );
     }
     const next = existing.version_no + 1;
-    const merged = { ...clinicVisitResponse(existing), ...fieldsOf(dto) };
+    // US-07.1: the snapshot carries the current clinical items, read here.
+    const current =
+      (await readClinicVisitItems(this.prisma, tenantId, [encounterId])).get(
+        encounterId,
+      ) ?? {};
+    const merged = {
+      ...clinicVisitResponse(existing),
+      ...current,
+      ...fieldsOf(dto),
+    };
     return this.prisma.$transaction(async (tx) => {
       // Compare-and-swap on the base version, school and learner read above.
       const [row] = await tx.clinic_visits.updateManyAndReturn({
@@ -112,6 +126,13 @@ export class ClinicalEncounterCorrectionService {
           'Clinical encounter changed since the base version was read',
         );
       }
+      await writeClinicVisitItems(
+        tx,
+        tenantId,
+        existing.organization_id,
+        encounterId,
+        clinicalItemsFromFields(dto),
+      );
       await tx.clinic_visit_versions.create({
         data: {
           tenant_id: tenantId,

@@ -1,6 +1,7 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import {
   assertScopeCoversOrganization,
   type ActorOrganizationScope,
@@ -28,6 +29,46 @@ export async function assertClinicStudentInScope(
     'the student school',
   );
   return student.organization_id;
+}
+
+/** Every clinic read and write needs an organization scope; absent means deny. */
+export function requireClinicScope(
+  scope: ActorOrganizationScope | undefined,
+): ActorOrganizationScope {
+  if (!scope) {
+    throw new ForbiddenException('Clinic organization scope is required');
+  }
+  return scope;
+}
+
+/** A live (not soft-deleted) visit of the tenant, or 404. */
+export async function findLiveClinicVisit(
+  prisma: PrismaService,
+  tenantId: string,
+  id: string,
+) {
+  const found = await prisma.clinic_visits.findFirst({
+    where: { id, tenant_id: tenantId, deleted_at: null },
+    select: { id: true, student_id: true, organization_id: true },
+  });
+  if (!found) throw new NotFoundException(`Clinic visit ${id} not found`);
+  return found;
+}
+
+/**
+ * The school a visit moves to when its learner changes; undefined when the
+ * learner does not change. The new learner must be in the tenant and in the
+ * actor's scope.
+ */
+export async function resolveMovedVisitSchool(
+  prisma: PrismaService,
+  tenantId: string,
+  studentId: string | undefined,
+  scope: ActorOrganizationScope,
+): Promise<string | undefined> {
+  if (studentId === undefined) return undefined;
+  await assertStudentInTenant(prisma, tenantId, studentId);
+  return assertClinicStudentInScope(prisma, tenantId, studentId, scope);
 }
 
 /**

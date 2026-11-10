@@ -9,6 +9,10 @@ import {
   HEALTH_CLINICAL_READ_PORT,
   type HealthClinicalReadPort,
 } from './health-clinical-read.port';
+import {
+  readClinicVisitItems,
+  type ClinicVisitClinicalFields,
+} from '../clinic-visits/clinic-visit-items.helper';
 
 const TAKE_CAP = 1000;
 
@@ -79,6 +83,14 @@ export class HealthProfileService {
       orderBy: { visit_date: 'desc' },
       take: TAKE_CAP,
     });
+    // US-07.1: clinical items are read only under the clinical read capability.
+    const items = withClinical
+      ? await readClinicVisitItems(
+          this.prisma,
+          tenantId,
+          rows.map((r) => r.id),
+        )
+      : new Map<string, ClinicVisitClinicalFields>();
     return rows.map((r) => {
       const base: ClinicVisitDto = {
         id: r.id,
@@ -97,12 +109,13 @@ export class HealthProfileService {
         updated_at: r.updated_at,
       };
       if (!withClinical) return base;
+      const clinical = items.get(r.id) ?? {};
       return {
         ...base,
         complaint: r.complaint,
-        diagnosis: r.diagnosis,
-        treatment: r.treatment,
-        prescription: r.prescription,
+        diagnosis: clinical.diagnosis ?? null,
+        treatment: clinical.treatment ?? null,
+        prescription: clinical.prescription ?? null,
         notes: r.notes,
       };
     });

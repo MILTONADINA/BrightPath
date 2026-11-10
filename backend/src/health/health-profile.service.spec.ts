@@ -13,6 +13,7 @@ describe('HealthProfileService', () => {
   const prisma = {
     students: { findFirst: jest.fn() },
     clinic_visits: { findMany: jest.fn() },
+    clinic_visit_items: { findMany: jest.fn().mockResolvedValue([]) },
     immunization_records: { findMany: jest.fn() },
     student_medical_records: { findFirst: jest.fn() },
   };

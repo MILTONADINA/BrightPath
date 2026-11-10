@@ -8,6 +8,10 @@ import {
 } from '../common/tenant-timezone.util';
 import { applyAuditedStatusTransition } from './enrollment-status-audit.helper';
 import { EnrollmentUpdateInput } from './enrollment-update-input';
+import {
+  resolveWithdrawEffectiveDate,
+  WITHDRAW_RULE_SET_VERSION,
+} from './enrollment-withdraw-effective-date.helper';
 
 export async function applyEnrollmentUpdate(
   prisma: PrismaService,
@@ -52,25 +56,53 @@ export async function applyEnrollmentUpdate(
       });
     }
     if (updates.status === 'withdrawn') {
-      const withdrawnAt = updates.withdrawal_date
-        ? (
-            await resolveTenantCalendarDateInput(
-              prisma,
-              tenantId,
-              updates.withdrawal_date,
-            )
-          ).toISOString()
-        : new Date().toISOString();
-      // The portal uses this PATCH path for withdrawal. Persist its optional
-      // reason/date instead of returning 200 while silently discarding them.
+      // FR-009: the PATCH withdrawal binds the same effective day, reason,
+      // policy version and intent id as the dedicated withdraw routes. The DTO
+      // requires the day and intent; the helper refuses them again so no caller
+      // can reach the write without them.
+      if (
+        updates.withdrawal_date === undefined ||
+        updates.intent_id === undefined
+      ) {
+        throw new BadRequestException(
+          'effective_date and intent_id are required for withdrawal',
+        );
+      }
+      const reason = updates.withdrawal_reason ?? 'Not specified';
+      // The PATCH date may still arrive as a dated instant with an offset; the
+      // withdrawal records the tenant-local calendar day it names, then applies
+      // the same no-future rule as the dedicated withdraw route.
+      const day = (
+        await resolveTenantCalendarDateInput(
+          prisma,
+          tenantId,
+          updates.withdrawal_date,
+        )
+      )
+        .toISOString()
+        .slice(0, 10);
+      const effectiveDate = await resolveWithdrawEffectiveDate(
+        prisma,
+        tenantId,
+        day,
+      );
       return applyAuditedStatusTransition(prisma, audit, {
         ...audited,
         data: {
           status: 'withdrawn',
           transfer_details: {
-            withdrawal_reason: updates.withdrawal_reason ?? 'Not specified',
-            withdrawn_at: withdrawnAt,
+            withdrawal_reason: reason,
+            withdrawn_at: new Date(
+              `${effectiveDate}T00:00:00.000Z`,
+            ).toISOString(),
+            withdrawal_effective_date: effectiveDate,
           },
+        },
+        detail: {
+          reason,
+          effective_date: effectiveDate,
+          policy_version: WITHDRAW_RULE_SET_VERSION,
+          intent_id: updates.intent_id,
         },
       });
     }

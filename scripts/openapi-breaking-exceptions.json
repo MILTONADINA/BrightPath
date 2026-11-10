@@ -112,6 +112,27 @@
       "clause": "INV-CONTRACT-032",
       "approver": "CTO (onboarding-c decision, 2026-11-09)",
       "expires": "2027-05-01"
+    },
+    {
+      "key": "new-required-request-field POST /api/v1/enrollments/{id}/withdraw requestBody application/json/properties/effective_date :: new required field",
+      "reason": "M2 learner batch round 4 (PR #532), CTO decision 2026-11-09: FR-009 (features/feature-22-learner-membership.md, BP-CAND-0210) makes the withdrawal effective day an intentional, required request field on every withdraw path. There is no server default. The day is validated in the DTO and audited with the reason, policy version BP-PROGRESSION-WITHDRAW-001/v1 and the intent id. Intentional owner-decided break; no in-repo TypeScript or Flutter caller sends this route without the day.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (M2 round 4 decision, 2026-11-09)",
+      "expires": "2027-05-01"
+    },
+    {
+      "key": "new-required-request-field POST /api/v1/enrollments/batch-withdraw requestBody application/json/properties/effective_date :: new required field",
+      "reason": "M2 learner batch round 4 (PR #532), CTO decision 2026-11-09: FR-009 (features/feature-22-learner-membership.md, BP-CAND-0210) requires an effective withdrawal day on every withdraw path, including each item of POST /enrollments/batch-withdraw. There is no server default. The day is validated in the DTO before any row is touched and audited with the reason, policy version BP-PROGRESSION-WITHDRAW-001/v1 and the intent id. Intentional owner-decided break; no in-repo TypeScript or Flutter caller sends this route.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (M2 round 4 decision, 2026-11-09)",
+      "expires": "2027-05-01"
+    },
+    {
+      "key": "new-required-request-field POST /api/v1/enrollments/batch-withdraw requestBody application/json/properties/intent_id :: new required field",
+      "reason": "M2 learner batch round 4 (PR #532), CTO decision 2026-11-09: the batch withdrawal names its decision with a required intent_id (UUID v4) that is recorded on every withdrawal audit fact with the reason, effective day and policy version BP-PROGRESSION-WITHDRAW-001/v1 (FR-009, features/feature-22-learner-membership.md). Intentional owner-decided break; no in-repo TypeScript or Flutter caller sends this route.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (M2 round 4 decision, 2026-11-09)",
+      "expires": "2027-05-01"
     }
   ]
 }

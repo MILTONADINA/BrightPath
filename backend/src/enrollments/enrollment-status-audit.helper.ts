@@ -67,6 +67,8 @@ export function applyAuditedStatusTransition(
     id: string;
     status: string;
     data: Record<string, unknown>;
+    /** Extra audited facts (FR-009 withdrawal: reason, effective day, policy, intent). */
+    detail?: Record<string, unknown>;
   },
 ) {
   return prisma.$transaction(async (tx) => {
@@ -81,7 +83,7 @@ export function applyAuditedStatusTransition(
       actorId: args.actorId,
       enrollmentId: args.id,
       action: 'UPDATE',
-      changes: { status: args.status },
+      changes: { status: args.status, ...(args.detail ?? {}) },
     });
     return row;
   });

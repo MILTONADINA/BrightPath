@@ -13,8 +13,9 @@ part 'update_enrollment_dto.g.dart';
 ///
 /// Properties:
 /// * [status] - New enrollment status
-/// * [withdrawalDate] - Date of withdrawal
+/// * [withdrawalDate] - Withdrawal effective date (YYYY-MM-DD, tenant-local; a dated instant is reduced to its tenant-local day). Required when status is withdrawn; there is no server default. Must not be after today.
 /// * [withdrawalReason] - Reason for withdrawal
+/// * [intentId] - Client intent id (UUID v4). Required when status is withdrawn; recorded on the withdrawal audit fact.
 @BuiltValue()
 abstract class UpdateEnrollmentDto
     implements Built<UpdateEnrollmentDto, UpdateEnrollmentDtoBuilder> {
@@ -23,13 +24,17 @@ abstract class UpdateEnrollmentDto
   UpdateEnrollmentDtoStatusEnum? get status;
   // enum statusEnum {  enrolled,  withdrawn,  completed,  };
 
-  /// Date of withdrawal
+  /// Withdrawal effective date (YYYY-MM-DD, tenant-local; a dated instant is reduced to its tenant-local day). Required when status is withdrawn; there is no server default. Must not be after today.
   @BuiltValueField(wireName: r'withdrawal_date')
   String? get withdrawalDate;
 
   /// Reason for withdrawal
   @BuiltValueField(wireName: r'withdrawal_reason')
   String? get withdrawalReason;
+
+  /// Client intent id (UUID v4). Required when status is withdrawn; recorded on the withdrawal audit fact.
+  @BuiltValueField(wireName: r'intent_id')
+  String? get intentId;
 
   UpdateEnrollmentDto._();
 
@@ -81,6 +86,13 @@ class _$UpdateEnrollmentDtoSerializer
         specifiedType: const FullType(String),
       );
     }
+    if (object.intentId != null) {
+      yield r'intent_id';
+      yield serializers.serialize(
+        object.intentId,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -128,6 +140,13 @@ class _$UpdateEnrollmentDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.withdrawalReason = valueDes;
+          break;
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
           break;
         default:
           unhandled.add(key);

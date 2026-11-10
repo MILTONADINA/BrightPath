@@ -58,6 +58,7 @@ export class EnrollmentsBatchWithdrawController {
       dto.enrollmentIds,
       dto.reason,
       actorId,
+      { effective_date: dto.effective_date, intent_id: dto.intent_id },
     );
   }
 }

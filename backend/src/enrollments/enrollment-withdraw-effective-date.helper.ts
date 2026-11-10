@@ -3,6 +3,12 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 /**
+ * FR-009 (feature-22): the versioned withdrawal rule set. Every withdrawal
+ * audit fact (single, batch and PATCH paths) records this version.
+ */
+export const WITHDRAW_RULE_SET_VERSION = 'BP-PROGRESSION-WITHDRAW-001/v1';
+
+/**
  * BP-PROGRESSION-WITHDRAW-001: the day a withdrawal takes effect. The caller
  * supplies it (the DTO requires it); there is no server default. It must be a
  * real calendar date and must not be after today in the tenant's timezone

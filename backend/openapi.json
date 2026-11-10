@@ -119491,11 +119491,24 @@
             "type": "string",
             "description": "Reason for withdrawal",
             "maxLength": 500
+          },
+          "effective_date": {
+            "type": "string",
+            "description": "Date the withdrawals take effect (YYYY-MM-DD, tenant-local calendar day). Required for every item; there is no server default. Must not be after today.",
+            "format": "date",
+            "example": "2026-11-09"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id for this batch (UUID v4). Recorded on every withdrawal audit fact.",
+            "format": "uuid"
           }
         },
         "required": [
           "enrollmentIds",
-          "reason"
+          "reason",
+          "effective_date",
+          "intent_id"
         ]
       },
       "CreateEnrollmentDto": {
@@ -119547,11 +119560,16 @@
           },
           "withdrawal_date": {
             "type": "string",
-            "description": "Date of withdrawal"
+            "description": "Withdrawal effective date (YYYY-MM-DD, tenant-local; a dated instant is reduced to its tenant-local day). Required when status is withdrawn; there is no server default. Must not be after today."
           },
           "withdrawal_reason": {
             "type": "string",
             "description": "Reason for withdrawal"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id (UUID v4). Required when status is withdrawn; recorded on the withdrawal audit fact.",
+            "format": "uuid"
           }
         }
       },

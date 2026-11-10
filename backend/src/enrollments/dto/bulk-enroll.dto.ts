@@ -5,9 +5,10 @@ import {
   IsUUID,
   IsString,
   IsOptional,
-  IsDateString,
   IsIn,
+  IsDateString,
   MaxLength,
+  ValidateIf,
   ValidateNested,
   ArrayMinSize,
   ArrayMaxSize,
@@ -117,8 +118,16 @@ export class UpdateEnrollmentDto {
   @IsIn(['enrolled', 'withdrawn', 'completed'])
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Date of withdrawal' })
-  @IsOptional()
+  // FR-009: a withdrawal (status 'withdrawn') requires the effective day; the
+  // field is validated whenever it is sent or the status is withdrawn.
+  @ApiPropertyOptional({
+    description:
+      'Withdrawal effective date (YYYY-MM-DD, tenant-local; a dated instant is reduced to its tenant-local day). Required when status is withdrawn; there is no server default. Must not be after today.',
+  })
+  @ValidateIf(
+    (o: UpdateEnrollmentDto) =>
+      o.status === 'withdrawn' || o.withdrawal_date !== undefined,
+  )
   @IsDateString()
   withdrawal_date?: string;
 
@@ -127,4 +136,17 @@ export class UpdateEnrollmentDto {
   @IsString()
   @MaxLength(2000)
   withdrawal_reason?: string;
+
+  // FR-009: the intent id is required with a withdrawal and is audited with it.
+  @ApiPropertyOptional({
+    description:
+      'Client intent id (UUID v4). Required when status is withdrawn; recorded on the withdrawal audit fact.',
+    format: 'uuid',
+  })
+  @ValidateIf(
+    (o: UpdateEnrollmentDto) =>
+      o.status === 'withdrawn' || o.intent_id !== undefined,
+  )
+  @IsUUID('4')
+  intent_id?: string;
 }

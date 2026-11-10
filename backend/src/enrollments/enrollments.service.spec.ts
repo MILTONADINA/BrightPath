@@ -29,6 +29,8 @@ const READ_RELATION = {
   is: { tenant_id: 'tenant-1', deleted_at: null, ...READ_SCOPE },
 };
 
+const BATCH_INTENT = '00000000-0000-4000-8000-0000000000bb';
+
 describe('EnrollmentsService', () => {
   let service: EnrollmentsService;
 
@@ -575,6 +577,8 @@ describe('EnrollmentsService', () => {
 
       const result = await service.update('tenant-1', 'enroll-1', {
         status: 'withdrawn',
+        withdrawal_date: '2026-02-03',
+        intent_id: '00000000-0000-4000-8000-0000000000cc',
       });
 
       expect(result.status).toBe('withdrawn');
@@ -635,6 +639,7 @@ describe('EnrollmentsService', () => {
         status: 'withdrawn',
         withdrawal_date: '2026-02-03',
         withdrawal_reason: 'Relocated',
+        intent_id: '00000000-0000-4000-8000-0000000000cc',
       });
 
       expect(
@@ -646,6 +651,7 @@ describe('EnrollmentsService', () => {
             transfer_details: {
               withdrawal_reason: 'Relocated',
               withdrawn_at: '2026-02-03T00:00:00.000Z',
+              withdrawal_effective_date: '2026-02-03',
             },
           },
         }),
@@ -667,6 +673,7 @@ describe('EnrollmentsService', () => {
       await service.update('tenant-1', 'enroll-1', {
         status: 'withdrawn',
         withdrawal_date: '2026-02-03T00:00:00+03:00',
+        intent_id: '00000000-0000-4000-8000-0000000000cc',
       });
 
       expect(
@@ -2707,6 +2714,8 @@ describe('EnrollmentsService', () => {
         'tenant-1',
         ['e-1', 'e-2'],
         'Moved away',
+        null,
+        { effective_date: '2026-01-15', intent_id: BATCH_INTENT },
       );
 
       // Single tenant-scoped ownership read — no per-id findFirst loop.
@@ -2758,6 +2767,8 @@ describe('EnrollmentsService', () => {
         'tenant-1',
         ['e-x', 'e-y'],
         'gone',
+        null,
+        { effective_date: '2026-01-15', intent_id: BATCH_INTENT },
       );
 
       expect(
@@ -2781,6 +2792,8 @@ describe('EnrollmentsService', () => {
         'tenant-1',
         ['e-active', 'e-transferred'],
         'Moved away',
+        null,
+        { effective_date: '2026-01-15', intent_id: BATCH_INTENT },
       );
 
       expect(results).toEqual([
@@ -3397,6 +3410,8 @@ describe('EnrollmentsService', () => {
         'tn1',
         ['e1', 'e2'],
         'Reason',
+        null,
+        { effective_date: '2026-01-15', intent_id: BATCH_INTENT },
       );
 
       expect(results).toEqual([
@@ -3430,7 +3445,10 @@ describe('EnrollmentsService', () => {
   describe('batchWithdraw — unmatched id reported as failed', () => {
     it('marks an id absent from the ownership findMany as not found', async () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
-      const result = await service.batchWithdraw('t1', ['e1'], 'test');
+      const result = await service.batchWithdraw('t1', ['e1'], 'test', null, {
+        effective_date: '2026-01-15',
+        intent_id: BATCH_INTENT,
+      });
       expect(result[0]?.success).toBe(false);
       expect(result[0]?.error).toBe('Enrollment not found');
     });

@@ -67,6 +67,8 @@ const batchPromoteDto = Object.assign(new BatchPromoteDto(), {
 const batchWithdrawDto = Object.assign(new BatchWithdrawEnrollmentDto(), {
   enrollmentIds: ['e1'],
   reason: 'left',
+  effective_date: '2026-01-15',
+  intent_id: '00000000-0000-4000-8000-0000000000bb',
 });
 const updateDto = Object.assign(new UpdateEnrollmentDto(), {
   status: 'active',
@@ -553,7 +555,12 @@ describe('EnrollmentsController', () => {
     it('should batch withdraw enrollments', async () => {
       getSvc().batchWithdraw = jest.fn().mockResolvedValue({ withdrawn: 2 });
 
-      const dto = { enrollmentIds: ['e1', 'e2'], reason: 'Left school' };
+      const dto = {
+        enrollmentIds: ['e1', 'e2'],
+        reason: 'Left school',
+        effective_date: '2026-01-15',
+        intent_id: '00000000-0000-4000-8000-0000000000bb',
+      };
       await controller.batchWithdraw(mockReq(), dto as any);
 
       expect(getSvc().batchWithdraw).toHaveBeenCalledWith(
@@ -561,6 +568,10 @@ describe('EnrollmentsController', () => {
         ['e1', 'e2'],
         'Left school',
         'u1',
+        {
+          effective_date: '2026-01-15',
+          intent_id: '00000000-0000-4000-8000-0000000000bb',
+        },
       );
     });
   });

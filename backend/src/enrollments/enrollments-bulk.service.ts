@@ -12,6 +12,8 @@ import {
 } from './enrollment-bulk-capacity-guard';
 import { bulkEnrollRows } from './enrollment-bulk-enroll.helper';
 import { batchWithdrawActiveEnrollments } from './enrollment-batch-withdraw.helper';
+import type { BatchWithdrawal } from './enrollment-batch-withdraw.helper';
+import { resolveWithdrawEffectiveDate } from './enrollment-withdraw-effective-date.helper';
 import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
 
 // Bulk enrollment + withdraw ops extracted from EnrollmentsMutationsService
@@ -127,8 +129,15 @@ export class EnrollmentsBulkService {
     tenantId: string,
     enrollmentIds: string[],
     reason: string,
-    actorId?: string | null,
+    actorId: string | null | undefined,
+    withdrawal: BatchWithdrawal,
   ) {
+    // FR-009: the effective day is validated before any row is touched.
+    const effectiveDate = await resolveWithdrawEffectiveDate(
+      this.prisma,
+      tenantId,
+      withdrawal?.effective_date,
+    );
     return this.prisma.$transaction((tx) =>
       batchWithdrawActiveEnrollments(
         tx,
@@ -137,6 +146,7 @@ export class EnrollmentsBulkService {
         reason,
         this.auditService,
         actorId ?? null,
+        { effective_date: effectiveDate, intent_id: withdrawal.intent_id },
       ),
     );
   }

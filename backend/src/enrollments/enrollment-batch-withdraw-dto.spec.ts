@@ -13,11 +13,15 @@ import { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
  * single-withdraw DTO is the control.
  */
 const ENROLLMENT_ID = '00000000-0000-4000-8000-0000000000aa';
+const INTENT_ID = '00000000-0000-4000-8000-0000000000bb';
 
-const batch = (reason: unknown) =>
+const batch = (reason: unknown, extra: Record<string, unknown> = {}) =>
   plainToInstance(BatchWithdrawEnrollmentDto, {
     enrollmentIds: [ENROLLMENT_ID],
     reason,
+    effective_date: '2026-11-09',
+    intent_id: INTENT_ID,
+    ...extra,
   });
 
 describe('c1r1/c2r2 repro: batch withdraw reason has the same bounds as single withdraw (contract)', () => {
@@ -36,5 +40,57 @@ describe('c1r1/c2r2 repro: batch withdraw reason has the same bounds as single w
 
   it('control: batch withdraw admits a normal reason', async () => {
     expect(await validate(batch('moved to another school'))).toHaveLength(0);
+  });
+});
+
+// FR-009 (feature-22): every withdrawal path requires an explicit effective
+// day and an intent id; the batch refuses the request when either is missing.
+describe('FR-009 batch withdraw: effective date and intent id are required', () => {
+  it('refuses a batch with no effective_date (no server default)', async () => {
+    const dto = plainToInstance(BatchWithdrawEnrollmentDto, {
+      enrollmentIds: [ENROLLMENT_ID],
+      reason: 'moved away',
+      intent_id: INTENT_ID,
+    });
+    expect((await validate(dto)).map((e) => e.property)).toContain(
+      'effective_date',
+    );
+  });
+
+  it('refuses an empty effective_date', async () => {
+    expect(
+      (await validate(batch('moved away', { effective_date: '' }))).map(
+        (e) => e.property,
+      ),
+    ).toContain('effective_date');
+  });
+
+  it('refuses an effective_date that is not YYYY-MM-DD', async () => {
+    expect(
+      (
+        await validate(batch('moved away', { effective_date: '09/11/2026' }))
+      ).map((e) => e.property),
+    ).toContain('effective_date');
+  });
+
+  it('refuses a batch with no intent_id', async () => {
+    const dto = plainToInstance(BatchWithdrawEnrollmentDto, {
+      enrollmentIds: [ENROLLMENT_ID],
+      reason: 'moved away',
+      effective_date: '2026-11-09',
+    });
+    expect((await validate(dto)).map((e) => e.property)).toContain('intent_id');
+  });
+
+  it('refuses an intent_id that is not a UUID', async () => {
+    expect(
+      (await validate(batch('moved away', { intent_id: 'not-a-uuid' }))).map(
+        (e) => e.property,
+      ),
+    ).toContain('intent_id');
+  });
+
+  it('accepts a complete batch', async () => {
+    expect(await validate(batch('moved away'))).toHaveLength(0);
   });
 });

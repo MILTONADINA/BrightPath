@@ -2,8 +2,16 @@ import { Prisma } from '@prisma/client';
 import type { AuditService } from '../audit/audit.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { auditEnrollmentChange } from './enrollment-status-audit.helper';
+import { WITHDRAW_RULE_SET_VERSION } from './enrollment-withdraw-effective-date.helper';
 
 type BatchWithdrawClient = Prisma.TransactionClient;
+
+/** FR-009 withdrawal facts shared by every item of one batch. */
+export interface BatchWithdrawal {
+  /** Tenant-local day, already validated by the caller. */
+  effective_date: string;
+  intent_id: string;
+}
 
 /**
  * Withdraw the active subset and report one result per requested id.
@@ -21,6 +29,7 @@ export async function batchWithdrawActiveEnrollments(
   reason: string,
   audit: AuditService,
   actorId: string | null,
+  withdrawal: BatchWithdrawal,
 ) {
   // Bounded fan-out (DTO caps at 100): one tenant-scoped findMany verifies
   // ownership, then a single updateMany inside one transaction withdraws the
@@ -53,6 +62,7 @@ export async function batchWithdrawActiveEnrollments(
             transfer_details: {
               withdrawal_reason: reason,
               withdrawn_at: new Date().toISOString(),
+              withdrawal_effective_date: withdrawal.effective_date,
             },
           },
           select: { id: true },
@@ -65,7 +75,13 @@ export async function batchWithdrawActiveEnrollments(
       actorId,
       enrollmentId: row.id,
       action: 'UPDATE',
-      changes: { status: 'withdrawn', reason },
+      changes: {
+        status: 'withdrawn',
+        reason,
+        effective_date: withdrawal.effective_date,
+        policy_version: WITHDRAW_RULE_SET_VERSION,
+        intent_id: withdrawal.intent_id,
+      },
     });
   }
   return enrollmentIds.map((id) => {

@@ -2,7 +2,10 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { AuditService } from '../audit/audit.service';
 import { applyActiveTransition } from './enrollment-status-guard';
 import { auditStatus } from './enrollment-status-audit.helper';
-import { withdrawalTransferDetails } from './enrollment-withdraw-effective-date.helper';
+import {
+  WITHDRAW_RULE_SET_VERSION,
+  withdrawalTransferDetails,
+} from './enrollment-withdraw-effective-date.helper';
 
 /**
  * Withdrawal of one active enrolment (BP-PROGRESSION-WITHDRAW-001). The reason
@@ -34,6 +37,7 @@ export async function withdrawEnrollmentRow(
     await auditStatus(audit, tx, tenantId, id, 'withdrawn', actorId, {
       reason: input.reason,
       effective_date: input.effective_date,
+      policy_version: WITHDRAW_RULE_SET_VERSION,
     });
     return row;
   });

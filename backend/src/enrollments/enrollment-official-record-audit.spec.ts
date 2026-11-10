@@ -241,7 +241,12 @@ describe('enrolment official-record writes are audited in the same transaction (
       await svc.update(
         TENANT,
         'enr-src',
-        { status: 'withdrawn', withdrawal_reason: 'moved away' } as never,
+        {
+          status: 'withdrawn',
+          withdrawal_reason: 'moved away',
+          withdrawal_date: '2026-01-15',
+          intent_id: '00000000-0000-4000-8000-0000000000bb',
+        } as never,
         ACTOR,
       );
 
@@ -252,7 +257,13 @@ describe('enrolment official-record writes are audited in the same transaction (
           action: 'UPDATE',
           resourceType: 'Enrollment',
           resourceId: 'enr-src',
-          changes: { status: 'withdrawn' },
+          changes: {
+            status: 'withdrawn',
+            reason: 'moved away',
+            effective_date: '2026-01-15',
+            policy_version: 'BP-PROGRESSION-WITHDRAW-001/v1',
+            intent_id: '00000000-0000-4000-8000-0000000000bb',
+          },
         }),
         { tx: prisma },
       );
@@ -344,7 +355,10 @@ describe('enrolment official-record writes are audited in the same transaction (
       const audit = makeAudit();
       const svc = new EnrollmentsBulkService(prisma as never, audit as never);
 
-      await svc.batchWithdraw(TENANT, ['enr-src'], 'moved away', ACTOR);
+      await svc.batchWithdraw(TENANT, ['enr-src'], 'moved away', ACTOR, {
+        effective_date: '2026-01-15',
+        intent_id: '00000000-0000-4000-8000-0000000000bb',
+      });
 
       expect(audit.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -353,7 +367,13 @@ describe('enrolment official-record writes are audited in the same transaction (
           action: 'UPDATE',
           resourceType: 'Enrollment',
           resourceId: 'enr-src',
-          changes: { status: 'withdrawn', reason: 'moved away' },
+          changes: {
+            status: 'withdrawn',
+            reason: 'moved away',
+            effective_date: '2026-01-15',
+            policy_version: 'BP-PROGRESSION-WITHDRAW-001/v1',
+            intent_id: '00000000-0000-4000-8000-0000000000bb',
+          },
         }),
         { tx: prisma },
       );

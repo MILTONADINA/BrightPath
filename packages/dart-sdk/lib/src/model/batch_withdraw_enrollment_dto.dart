@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/date.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -14,6 +15,8 @@ part 'batch_withdraw_enrollment_dto.g.dart';
 /// Properties:
 /// * [enrollmentIds] - List of enrollment IDs to withdraw
 /// * [reason] - Reason for withdrawal
+/// * [effectiveDate] - Date the withdrawals take effect (YYYY-MM-DD, tenant-local calendar day). Required for every item; there is no server default. Must not be after today.
+/// * [intentId] - Client intent id for this batch (UUID v4). Recorded on every withdrawal audit fact.
 @BuiltValue()
 abstract class BatchWithdrawEnrollmentDto
     implements
@@ -25,6 +28,14 @@ abstract class BatchWithdrawEnrollmentDto
   /// Reason for withdrawal
   @BuiltValueField(wireName: r'reason')
   String get reason;
+
+  /// Date the withdrawals take effect (YYYY-MM-DD, tenant-local calendar day). Required for every item; there is no server default. Must not be after today.
+  @BuiltValueField(wireName: r'effective_date')
+  Date get effectiveDate;
+
+  /// Client intent id for this batch (UUID v4). Recorded on every withdrawal audit fact.
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
 
   BatchWithdrawEnrollmentDto._();
 
@@ -64,6 +75,16 @@ class _$BatchWithdrawEnrollmentDtoSerializer
     yield r'reason';
     yield serializers.serialize(
       object.reason,
+      specifiedType: const FullType(String),
+    );
+    yield r'effective_date';
+    yield serializers.serialize(
+      object.effectiveDate,
+      specifiedType: const FullType(Date),
+    );
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
       specifiedType: const FullType(String),
     );
   }
@@ -106,6 +127,20 @@ class _$BatchWithdrawEnrollmentDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.reason = valueDes;
+          break;
+        case r'effective_date':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(Date),
+          ) as Date;
+          result.effectiveDate = valueDes;
+          break;
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
           break;
         default:
           unhandled.add(key);

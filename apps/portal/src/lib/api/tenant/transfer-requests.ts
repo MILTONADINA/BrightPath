@@ -13,6 +13,10 @@ export interface TransferRequest {
   approved_at?: string;
 }
 
+// Names the portal hooks import for the transfer DTO above.
+export type PrincipalTransferRequest = TransferRequest;
+export type TransferStatus = TransferRequest['status'];
+
 export async function fetchCurrentTransferRequest(
   tenantId?: string,
 ): Promise<TransferRequest | null> {

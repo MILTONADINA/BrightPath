@@ -34,7 +34,6 @@ export function usePrincipalDashboard() {
   const {
     data: assessments,
     isLoading: assessmentsLoading,
-    error: assessmentsError,
   } = useAssessments();
 
   const { data: pendingApprovals, error: approvalsError } = useQuery({
@@ -84,19 +83,6 @@ export function usePrincipalDashboard() {
 
   const isLoading =
     studentsLoading || staffLoading || attendanceLoading || feesLoading || assessmentsLoading;
-
-  const _errors = [
-    studentsError,
-    staffError,
-    attendanceError,
-    feesError,
-    assessmentsError,
-    approvalsError,
-    communicationsError,
-    eventsError,
-    alertsError,
-    overdueFeesError,
-  ].filter(Boolean);
 
   const criticalError = studentsError || staffError || feesError;
 

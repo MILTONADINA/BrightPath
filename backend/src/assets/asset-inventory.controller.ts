@@ -18,6 +18,10 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import {
+  AssetJourneyAdmissionGuard,
+  AssetJourneyOperation,
+} from './journeys/asj-admission.guard';
 import { AssetInventoryService } from './asset-inventory.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -75,6 +79,9 @@ export class AssetInventoryController {
     return this.inventoryService.update(id, data, req.user.sub);
   }
 
+  // FR-016 / O-58-5 (O-48-6): legacy writer disabled until the journey is admitted.
+  @UseGuards(AssetJourneyAdmissionGuard)
+  @AssetJourneyOperation('legacy.inventory.delete')
   @Delete('inventory/:id')
   @Roles(UserRole.ADMIN)
   @HttpCode(204)

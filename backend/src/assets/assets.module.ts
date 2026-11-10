@@ -9,11 +9,35 @@ import { AssetCategoriesService } from './asset-categories.service';
 import { AssetsReadsService } from './assets-reads.service';
 import { AssetInventoryService } from './asset-inventory.service';
 import { AssetsStoresService } from './assets-stores.service';
+import { AssetJourneyAcquisitionController } from './journeys/asj-acquisition.controller';
+import { AssetJourneyCustodyController } from './journeys/asj-custody.controller';
+import { AssetJourneyMaintenanceController } from './journeys/asj-maintenance.controller';
+import { AssetJourneyDisposalController } from './journeys/asj-disposal.controller';
+import { AssetJourneyReportsController } from './journeys/asj-reports.controller';
+import { AssetJourneyAdmissionGuard } from './journeys/asj-admission.guard';
+import { AssetJourneyAcquisitionService } from './journeys/asj-acquisition.service';
+import { AssetJourneyAdvisoriesService } from './journeys/asj-advisories.service';
+import { AssetJourneyClassActivationService } from './journeys/asj-class-activation.service';
+import { AssetJourneyHandoverService } from './journeys/asj-handover.service';
+import { AssetJourneyTransitionsService } from './journeys/asj-transitions.service';
+import { AssetJourneyMaintenanceService } from './journeys/asj-maintenance.service';
+import { AssetJourneyDisposalService } from './journeys/asj-disposal.service';
+import { AssetJourneyDisposalCorrectionsService } from './journeys/asj-disposal-corrections.service';
+import { AssetJourneyReportsService } from './journeys/asj-reports.service';
+import { AssetJourneyScanIntentsService } from './journeys/asj-scan-intents.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
   controllers: [
+    // Feature 58 journey controllers carry literal routes (assets/receipts,
+    // assets/handovers, assets/disposals, assets/reports/*, assets/stores/
+    // advisories); register them before the dynamic /assets/:id handlers.
+    AssetJourneyAcquisitionController,
+    AssetJourneyCustodyController,
+    AssetJourneyMaintenanceController,
+    AssetJourneyDisposalController,
+    AssetJourneyReportsController,
     // AssetCategoriesController and AssetInventoryController must be registered
     // before AssetsController so that GET /assets/categories and
     // GET/POST /assets/inventory match their handlers instead of being shadowed
@@ -33,6 +57,17 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetsReadsService,
     AssetInventoryService,
     AssetsStoresService,
+    AssetJourneyAdmissionGuard,
+    AssetJourneyAcquisitionService,
+    AssetJourneyAdvisoriesService,
+    AssetJourneyClassActivationService,
+    AssetJourneyHandoverService,
+    AssetJourneyTransitionsService,
+    AssetJourneyMaintenanceService,
+    AssetJourneyDisposalService,
+    AssetJourneyDisposalCorrectionsService,
+    AssetJourneyReportsService,
+    AssetJourneyScanIntentsService,
   ],
   exports: [AssetsService],
 })

@@ -1,5 +1,57 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { EncryptionService } from '../common/encryption.service';
+import { HealthProfileController } from '../health/health-profile.controller';
+import { HealthProfileService } from '../health/health-profile.service';
+import {
+  HEALTH_CLINICAL_READ_PORT,
+  UnconfiguredHealthClinicalRead,
+} from '../health/health-clinical-read.port';
+import { ClinicalBillingController } from '../clinical-billing/clinical-billing.controller';
+import { ClinicalBillingService } from '../clinical-billing/clinical-billing.service';
+import {
+  CLINICAL_BILLING_CATALOG_PORT,
+  CLINICAL_BILLING_PAYER_PORT,
+  UnconfiguredBillingPayers,
+} from '../clinical-billing/clinical-billing.ports';
+import { CreateClinicalObligationDto } from '../clinical-billing/dto/clinical-billing.dto';
+import { ClinicalEmergencyController } from '../clinical-emergency/clinical-emergency.controller';
+import { ClinicalEmergencyActionService } from '../clinical-emergency/clinical-emergency-action.service';
+import {
+  EMERGENCY_DISPATCH_PORT,
+  EMERGENCY_WINDOW_PORT,
+} from '../clinical-emergency/clinical-emergency.ports';
+import { RecordEmergencyActionDto } from '../clinical-emergency/dto/record-emergency-action.dto';
+import { ClinicalMedicationOrderController } from '../clinical-medication/clinical-medication-orders.controller';
+import { ClinicalMedicationAdministrationController } from '../clinical-medication/clinical-medication-administrations.controller';
+import { ClinicalMedicationOrderService } from '../clinical-medication/medication-order.service';
+import { ClinicalMedicationAdministrationService } from '../clinical-medication/medication-administration.service';
+import {
+  MEDICATION_ADMINISTRATION_POLICY_PORT,
+  MEDICATION_PRESCRIBER_PORT,
+} from '../clinical-medication/clinical-medication.ports';
+import { RecordMedicationOrderDto } from '../clinical-medication/dto/record-medication-order.dto';
+import { RecordMedicationAdministrationDto } from '../clinical-medication/dto/record-medication-administration.dto';
+import { ClinicalReferralController } from '../clinical-referrals/clinical-referral.controller';
+import { ClinicalReferralService } from '../clinical-referrals/clinical-referral.service';
+import {
+  REFERRAL_AUTHORITY_PORT,
+  REFERRAL_DISPATCH_PORT,
+} from '../clinical-referrals/clinical-referral.ports';
+import { IssueClinicalReferralDto } from '../clinical-referrals/dto/clinical-referral.dto';
+import { ClinicalScreeningController } from '../clinical-screening/clinical-screening.controller';
+import { ClinicalScreeningService } from '../clinical-screening/clinical-screening.service';
+import {
+  SCREENING_CONSENT_PORT,
+  SCREENING_PROTOCOL_PORT,
+} from '../clinical-screening/clinical-screening.ports';
+import { RecordScreeningObservationDto } from '../clinical-screening/dto/screening-observation.dto';
 import { Request } from 'express';
 import { ClinicVisitsController } from './clinic-visits.controller';
 import { ClinicVisitsService } from './clinic-visits.service';
@@ -233,5 +285,455 @@ describe('ClinicVisitsController', () => {
         ),
       ).toThrow(ForbiddenException);
     });
+  });
+});
+
+/**
+ * BPA-CLINICAL D4 (features/feature-07-clinical.md): the joined journey through the
+ * real controllers, the real services and the real guards' metadata, with only the
+ * Prisma store and the authority ports faked.
+ */
+describe('BPA-CLINICAL D4', () => {
+  const SCHOOL = 'school-1';
+  const LEARNER = 'stu-1';
+  const DX = 'SENTINEL-DIAGNOSIS-D4';
+  const RX = 'SENTINEL-PRESCRIPTION-D4';
+  const FREE_TEXT = 'SENTINEL-NOTE-D4';
+  const D4_INTENT = '5f0c2a10-0000-4000-8000-0000000000d4';
+  const ORDER_ID = '33333333-3333-4333-8333-333333333333';
+  const learnerRow = { id: LEARNER, organization_id: SCHOOL };
+  const calls = (fn: unknown) => (fn as jest.Mock).mock.calls.length;
+
+  async function compile<C>(
+    controller: new (...args: never[]) => C,
+    providers: object[],
+  ): Promise<C> {
+    const module = await Test.createTestingModule({
+      controllers: [controller],
+      providers,
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    return module.get(controller);
+  }
+
+  it('BP-CLINICAL-CARE-BOUNDARY-AC-001: Care boundary: a general learner profile and clinic billing request cannot reveal diagnosis/medication reason', async () => {
+    const visit = {
+      id: 'cv-d4',
+      tenant_id: 'tenant-1',
+      organization_id: SCHOOL,
+      student_id: LEARNER,
+      version_no: 1,
+      visit_date: new Date('2026-06-04T00:00:00.000Z'),
+      visit_time: new Date('1970-01-01T09:30:00.000Z'),
+      complaint: 'Headache',
+      diagnosis: DX,
+      treatment: DX,
+      prescription: RX,
+      temperature: null,
+      blood_pressure: null,
+      weight: null,
+      referred_to: null,
+      return_to_class: true,
+      attended_by: 'user-1',
+      notes: FREE_TEXT,
+      status: 'observation',
+      deleted_at: null,
+      created_at: new Date('2026-06-04T10:00:00.000Z'),
+      updated_at: new Date('2026-06-04T10:00:00.000Z'),
+    };
+    const prisma = {
+      students: { findFirst: jest.fn().mockResolvedValue(learnerRow) },
+      clinic_visits: {
+        findMany: jest.fn().mockResolvedValue([visit]),
+        count: jest.fn().mockResolvedValue(1),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
+    };
+    const audit = { log: jest.fn(), logAwait: jest.fn() };
+    const controller = await compile(ClinicVisitsController, [
+      ClinicVisitsService,
+      { provide: PrismaService, useValue: prisma },
+      { provide: AuditService, useValue: audit },
+    ]);
+    const res = await controller.findByStudent(
+      '11111111-1111-4111-8111-111111111111',
+      req(),
+      Object.assign(new ClinicVisitPaginationQueryDto(), {}),
+    );
+    // The visit history never carries the diagnosis, treatment or prescription.
+    expect(JSON.stringify(res)).not.toContain(DX);
+    expect(JSON.stringify(res)).not.toContain(RX);
+    // The billing route for the same encounter answers with no clinical field.
+    const billingStore = {
+      students: prisma.students,
+      clinic_visits: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'cv-d4', organization_id: SCHOOL }),
+      },
+      clinical_service_obligations: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(async ({ data }: { data: object }) => ({
+          id: 'obl-d4',
+          obligation_state: 'open',
+          ...data,
+        })),
+      },
+    };
+    const billing = await compile(ClinicalBillingController, [
+      ClinicalBillingService,
+      { provide: PrismaService, useValue: billingStore },
+      {
+        provide: CLINICAL_BILLING_CATALOG_PORT,
+        useValue: { isApprovedItem: jest.fn().mockResolvedValue(true) },
+      },
+      {
+        provide: CLINICAL_BILLING_PAYER_PORT,
+        useValue: { payerHasAuthority: jest.fn().mockResolvedValue(true) },
+      },
+    ]);
+    const obligation = await billing.create(
+      Object.assign(new CreateClinicalObligationDto(), {
+        learner_id: LEARNER,
+        encounter_id: 'cv-d4',
+        intent_id: D4_INTENT,
+        service_item_ref: 'svc-screening-basic',
+        currency_code: 'XOF',
+        amount: '1500.00',
+        payer_ref: 'payer-district-3',
+      }),
+      req(),
+    );
+    expect(JSON.stringify(obligation)).not.toContain(DX);
+    expect(JSON.stringify(obligation)).not.toContain(FREE_TEXT);
+    for (const key of ['diagnosis', 'treatment', 'prescription', 'complaint']) {
+      expect(obligation).not.toHaveProperty(key);
+    }
+  });
+
+  it('BP-HEALTH-BILLING-AC-001: Clinical billing: a health encounter cannot silently charge a payer', async () => {
+    const prisma = {
+      students: { findFirst: jest.fn().mockResolvedValue(learnerRow) },
+      clinic_visits: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'cv-d4', organization_id: SCHOOL }),
+      },
+      clinical_service_obligations: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
+    };
+    const controller = await compile(ClinicalBillingController, [
+      ClinicalBillingService,
+      { provide: PrismaService, useValue: prisma },
+      {
+        provide: CLINICAL_BILLING_CATALOG_PORT,
+        useValue: { isApprovedItem: jest.fn().mockResolvedValue(true) },
+      },
+      {
+        provide: CLINICAL_BILLING_PAYER_PORT,
+        useClass: UnconfiguredBillingPayers,
+      },
+    ]);
+    const dto = Object.assign(new CreateClinicalObligationDto(), {
+      learner_id: LEARNER,
+      encounter_id: 'cv-d4',
+      intent_id: D4_INTENT,
+      service_item_ref: 'svc-screening-basic',
+      currency_code: 'XOF',
+      amount: '1500.00',
+      payer_ref: 'payer-district-3',
+    });
+    // With no payer authority the route refuses and writes no obligation.
+    await expect(controller.create(dto, req())).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(calls(prisma.clinical_service_obligations.create)).toBe(0);
+  });
+
+  it('BP-HEALTH-EMERGENCY-ACTION-AC-001: Emergency action: an app alert neither verifies safety nor authorizes a diagnosis/treatment', async () => {
+    const prisma = {
+      students: { findFirst: jest.fn().mockResolvedValue(learnerRow) },
+      clinical_emergency_actions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        create: jest.fn(async ({ data }: { data: object }) => ({
+          id: 'action-d4',
+          review_state: 'review_required',
+          ...data,
+        })),
+      },
+    };
+    const window = { currentWindow: jest.fn().mockResolvedValue(null) };
+    const controller = await compile(ClinicalEmergencyController, [
+      ClinicalEmergencyActionService,
+      { provide: PrismaService, useValue: prisma },
+      { provide: EMERGENCY_WINDOW_PORT, useValue: window },
+      {
+        provide: EMERGENCY_DISPATCH_PORT,
+        useValue: { dispatch: jest.fn().mockResolvedValue('refused') },
+      },
+    ]);
+    const dto = Object.assign(new RecordEmergencyActionDto(), {
+      learner_id: LEARNER,
+      intent_id: D4_INTENT,
+      reason: 'Fall in playground; manual first aid given',
+      disclosure_scope: 'minimum',
+    });
+    // No current window: refused, nothing recorded.
+    await expect(controller.record(dto, req())).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(calls(prisma.clinical_emergency_actions.create)).toBe(0);
+    // With a window the action is recorded for review and claims nothing about
+    // safety, diagnosis or treatment.
+    window.currentWindow.mockResolvedValue({ windowId: 'w-d4' });
+    const res = await controller.record(dto, req());
+    expect(res.review_state).toBe('review_required');
+    for (const key of ['verified', 'safe', 'diagnosis', 'treatment']) {
+      expect(res).not.toHaveProperty(key);
+    }
+  });
+
+  it('BP-HEALTH-ENCOUNTER-AC-001: Encounter: a general learner profile cannot read diagnoses or clinical free text', async () => {
+    const prisma = {
+      students: { findFirst: jest.fn().mockResolvedValue(learnerRow) },
+      clinic_visits: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'cv-d4',
+            tenant_id: 'tenant-1',
+            organization_id: SCHOOL,
+            student_id: LEARNER,
+            visit_date: new Date('2026-06-04T00:00:00.000Z'),
+            visit_time: new Date('1970-01-01T09:30:00.000Z'),
+            complaint: FREE_TEXT,
+            notes: FREE_TEXT,
+            temperature: null,
+            weight: null,
+            blood_pressure: null,
+            referred_to: null,
+            return_to_class: true,
+            attended_by: 'user-1',
+            status: 'observation',
+            created_at: new Date('2026-06-04T10:00:00.000Z'),
+            updated_at: new Date('2026-06-04T10:00:00.000Z'),
+          },
+        ]),
+      },
+      clinic_visit_items: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { visit_id: 'cv-d4', kind: 'diagnosis', content: DX },
+          ]),
+      },
+      immunization_records: { findMany: jest.fn().mockResolvedValue([]) },
+      student_medical_records: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
+    const controller = await compile(HealthProfileController, [
+      HealthProfileService,
+      { provide: PrismaService, useValue: prisma },
+      { provide: EncryptionService, useValue: { decrypt: (v: string) => v } },
+      {
+        provide: HEALTH_CLINICAL_READ_PORT,
+        useClass: UnconfiguredHealthClinicalRead,
+      },
+      {
+        provide: AuditService,
+        useValue: { log: jest.fn(), logAwait: jest.fn() },
+      },
+    ]);
+    const profile = await controller.getProfile(
+      '11111111-1111-4111-8111-111111111111',
+      req(),
+    );
+    expect(JSON.stringify(profile)).not.toContain(DX);
+    expect(JSON.stringify(profile)).not.toContain(FREE_TEXT);
+    expect(profile.clinical_content_withheld).toBe(true);
+    expect(calls(prisma.clinic_visit_items.findMany)).toBe(0);
+  });
+
+  it('BP-HEALTH-MEDICATION-ADMINISTER-AC-001: Medication administration: an order is not administration', async () => {
+    const prisma = {
+      clinical_medication_orders: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      clinical_medication_administrations: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
+    };
+    const policy = {
+      administrationPolicy: jest.fn().mockResolvedValue({
+        canAdminister: true,
+        requiredChecks: [],
+        safeIntervalMinutes: 60,
+      }),
+    };
+    const controller = await compile(
+      ClinicalMedicationAdministrationController,
+      [
+        ClinicalMedicationAdministrationService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: MEDICATION_ADMINISTRATION_POLICY_PORT, useValue: policy },
+      ],
+    );
+    const dto = Object.assign(new RecordMedicationAdministrationDto(), {
+      learner_id: LEARNER,
+      intent_id: D4_INTENT,
+      order_version: 1,
+      checks: [],
+    });
+    // No order, no administration: the route answers not-found and never records a dose.
+    await expect(
+      controller.record(ORDER_ID, dto, req()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(calls(prisma.clinical_medication_administrations.create)).toBe(0);
+    expect(calls(policy.administrationPolicy)).toBe(0);
+  });
+
+  it('BP-HEALTH-MEDICATION-ORDER-AC-001: Medication order: a nurse visit, parent message or prior administration cannot create an order', async () => {
+    const prisma = {
+      students: { findFirst: jest.fn().mockResolvedValue(learnerRow) },
+      clinical_medication_orders: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
+    };
+    const prescribers = {
+      prescriberHasAuthority: jest.fn().mockResolvedValue(false),
+    };
+    const controller = await compile(ClinicalMedicationOrderController, [
+      ClinicalMedicationOrderService,
+      { provide: PrismaService, useValue: prisma },
+      { provide: MEDICATION_PRESCRIBER_PORT, useValue: prescribers },
+    ]);
+    const dto = Object.assign(new RecordMedicationOrderDto(), {
+      learner_id: LEARNER,
+      intent_id: D4_INTENT,
+      medication_ref: 'med-ref-1',
+      dose_instruction_ref: 'dose-ref-1',
+      safety_review_ref: 'safety-ref-1',
+    });
+    await expect(controller.record(dto, req())).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(calls(prisma.clinical_medication_orders.create)).toBe(0);
+    // A prescriber holding authority creates one order bound to that actor.
+    prescribers.prescriberHasAuthority.mockResolvedValue(true);
+    prisma.clinical_medication_orders.create.mockResolvedValue({
+      id: 'order-d4',
+      order_group_id: 'group-d4',
+      version_no: 1,
+      medication_ref: 'med-ref-1',
+      dose_instruction_ref: 'dose-ref-1',
+      safety_review_ref: 'safety-ref-1',
+    });
+    const res = await controller.record(dto, req());
+    expect(res).toMatchObject({ version_no: 1, replayed: false });
+    expect(prisma.clinical_medication_orders.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: 'tenant-1',
+        organization_id: SCHOOL,
+        prescriber_actor_id: 'user-1',
+      }),
+    });
+  });
+
+  it('BP-HEALTH-REFERRAL-AC-001: Referral: a referral cannot publish the whole health record, claim the external clinician received it or', async () => {
+    const prisma = {
+      students: { findFirst: jest.fn().mockResolvedValue(learnerRow) },
+      clinical_referrals: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(async ({ data }: { data: object }) => ({
+          id: 'ref-d4',
+          version_no: 1,
+          dispatch_state: 'pending',
+          follow_up_state: 'open',
+          ...data,
+        })),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    const dispatch = {
+      isConfigured: jest.fn().mockReturnValue(true),
+      send: jest.fn().mockResolvedValue('sent'),
+    };
+    const controller = await compile(ClinicalReferralController, [
+      ClinicalReferralService,
+      { provide: PrismaService, useValue: prisma },
+      {
+        provide: REFERRAL_AUTHORITY_PORT,
+        useValue: {
+          hasIssuingAuthority: jest.fn().mockResolvedValue(true),
+          recipientHasAuthority: jest.fn().mockResolvedValue(true),
+        },
+      },
+      { provide: REFERRAL_DISPATCH_PORT, useValue: dispatch },
+    ]);
+    const res = await controller.issue(
+      Object.assign(new IssueClinicalReferralDto(), {
+        learner_id: LEARNER,
+        intent_id: D4_INTENT,
+        recipient_ref: 'clinic-ext-7',
+        purpose_code: 'specialist-review',
+        minimum_summary: 'Requests a specialist vision review.',
+      }),
+      req(),
+    );
+    // Only the minimum projection leaves; dispatch outcome and follow-up are
+    // separate states and the answer never claims the clinician received it.
+    const sent = Object.keys(dispatch.send.mock.calls[0][0]);
+    expect(sent).not.toContain('diagnosis');
+    expect(sent).not.toContain('health_record');
+    expect(res).toMatchObject({ dispatch_state: 'sent' });
+    expect(JSON.stringify(res)).not.toMatch(/received/i);
+  });
+
+  it('BP-HEALTH-SCREENING-AC-001: Screening: a screening result is not a diagnosis or automatic exclusion', async () => {
+    const prisma = {
+      students: { findFirst: jest.fn().mockResolvedValue(learnerRow) },
+      clinical_screening_observations: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(async ({ data }: { data: object }) => ({
+          id: 'obs-d4',
+          ...data,
+        })),
+      },
+    };
+    const controller = await compile(ClinicalScreeningController, [
+      ClinicalScreeningService,
+      { provide: PrismaService, useValue: prisma },
+      {
+        provide: SCREENING_CONSENT_PORT,
+        useValue: { hasScreeningConsent: jest.fn().mockResolvedValue(null) },
+      },
+      {
+        provide: SCREENING_PROTOCOL_PORT,
+        useValue: { approvedUnits: jest.fn().mockResolvedValue(['lines']) },
+      },
+    ]);
+    const res = await controller.record(
+      Object.assign(new RecordScreeningObservationDto(), {
+        learner_id: LEARNER,
+        intent_id: D4_INTENT,
+        protocol_id: 'vision-snellen',
+        protocol_version: 2,
+        measured_value: 6,
+        measured_unit: 'lines',
+      }),
+      req(),
+    );
+    // Without consent the result waits for review; it is never a diagnosis or an exclusion.
+    expect(res.review_state).toBe('review_required');
+    expect(res).not.toHaveProperty('diagnosis');
+    expect(res).not.toHaveProperty('excluded');
   });
 });

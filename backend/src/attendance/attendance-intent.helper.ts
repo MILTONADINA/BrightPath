@@ -4,6 +4,15 @@ import { Prisma } from '@prisma/client';
 export const ATTENDANCE_CONFIGURED_FEATURE = 'Attendance configured sessions';
 export const ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION =
   '20261110120000_attendance_configured_sessions.sql';
+/** Introduces sessions.open_intent_id: needed by every session and commit read. */
+export const ATTENDANCE_OPEN_INTENT_MIGRATION =
+  '20261110122000_attendance_session_open_intent.sql';
+/** Introduces policy draft/publish intents and the publish function. */
+export const ATTENDANCE_POLICY_INTENTS_MIGRATION =
+  '20261110123000_attendance_policy_intents.sql';
+/** Introduces attendance_corrections. */
+export const ATTENDANCE_CORRECTIONS_MIGRATION =
+  '20261110124000_attendance_corrections.sql';
 
 /** Postgres unique_violation surfaced by Prisma as P2002. */
 export function isUniqueViolation(error: unknown): boolean {

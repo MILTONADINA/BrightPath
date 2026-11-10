@@ -5,7 +5,7 @@ import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ATTENDANCE_CONFIGURED_FEATURE,
-  ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
+  ATTENDANCE_POLICY_INTENTS_MIGRATION,
   canonicalJson,
   isUniqueViolation,
 } from './attendance-intent.helper';
@@ -42,7 +42,7 @@ export class AttendancePolicyService {
   ): Promise<AttendancePolicyView> {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,
-      ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
+      ATTENDANCE_POLICY_INTENTS_MIGRATION,
       async () => {
         const organizationId = await attendanceSchoolScope(this.prisma, actorId, tenantId);
         const replay = await this.draftByIntent(tenantId, organizationId, dto);
@@ -112,7 +112,7 @@ export class AttendancePolicyService {
   ): Promise<AttendancePolicyView> {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,
-      ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
+      ATTENDANCE_POLICY_INTENTS_MIGRATION,
       async () => {
         const organizationId = await attendanceSchoolScope(this.prisma, actorId, tenantId);
         const row = await findPolicyVersion(this.prisma, tenantId, organizationId, versionId);
@@ -175,7 +175,7 @@ export class AttendancePolicyService {
   current(actorId: string, tenantId: string): Promise<AttendancePolicyView> {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,
-      ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
+      ATTENDANCE_POLICY_INTENTS_MIGRATION,
       () => currentPolicy(this.prisma, actorId, tenantId),
     );
   }
@@ -187,7 +187,7 @@ export class AttendancePolicyService {
   ): Promise<CursorPage<AttendancePolicyView>> {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,
-      ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
+      ATTENDANCE_POLICY_INTENTS_MIGRATION,
       () => listPolicies(this.prisma, actorId, tenantId, query),
     );
   }

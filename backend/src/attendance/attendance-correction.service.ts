@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class-ownership.helper';
 import {
   ATTENDANCE_CONFIGURED_FEATURE,
-  ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
+  ATTENDANCE_CORRECTIONS_MIGRATION,
   isUniqueViolation,
 } from './attendance-intent.helper';
 import { COMMIT_SELECT, CommitRow } from './attendance-configured-commit.helper';
@@ -38,7 +38,7 @@ export class AttendanceCorrectionService {
   ): Promise<CorrectionView> {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,
-      ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
+      ATTENDANCE_CORRECTIONS_MIGRATION,
       async () => {
         const commit = await this.prisma.attendance_commits.findFirst({
           where: { id: commitId, tenant_id: tenantId },

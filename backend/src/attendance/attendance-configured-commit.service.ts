@@ -7,7 +7,7 @@ import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class
 import { runAttendanceSerializableTransaction } from './attendance-serializable-transaction.helper';
 import {
   ATTENDANCE_CONFIGURED_FEATURE,
-  ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
+  ATTENDANCE_OPEN_INTENT_MIGRATION,
   isUniqueViolation,
 } from './attendance-intent.helper';
 import {
@@ -46,7 +46,7 @@ export class AttendanceConfiguredCommitService {
   ): Promise<CommitView> {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,
-      ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
+      ATTENDANCE_OPEN_INTENT_MIGRATION,
       async () => {
         const session = await this.prisma.attendance_sessions.findFirst({
           where: { id: sessionId, tenant_id: tenantId },

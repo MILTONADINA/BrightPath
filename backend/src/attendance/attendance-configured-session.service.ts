@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class-ownership.helper';
 import {
   ATTENDANCE_CONFIGURED_FEATURE,
-  ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
+  ATTENDANCE_OPEN_INTENT_MIGRATION,
 } from './attendance-intent.helper';
 import {
   ConfiguredSessionView,
@@ -46,7 +46,7 @@ export class AttendanceConfiguredSessionService {
   ): Promise<ConfiguredSessionView> {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,
-      ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
+      ATTENDANCE_OPEN_INTENT_MIGRATION,
       async () => {
         const sessionDate = parseSessionDate(dto.session_date);
         // The school is the cohort's own school; only an actor authorized for the
@@ -88,7 +88,7 @@ export class AttendanceConfiguredSessionService {
   ): Promise<CursorPage<ConfiguredSessionView>> {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,
-      ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
+      ATTENDANCE_OPEN_INTENT_MIGRATION,
       () => listConfiguredSessions(this.prisma, actorId, tenantId, roles, query),
     );
   }
@@ -101,7 +101,7 @@ export class AttendanceConfiguredSessionService {
   ): Promise<ConfiguredSessionView> {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,
-      ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
+      ATTENDANCE_OPEN_INTENT_MIGRATION,
       async () =>
         toConfiguredSessionView(
           await readScopedSession(this.prisma, actorId, tenantId, roles, sessionId),
@@ -118,7 +118,7 @@ export class AttendanceConfiguredSessionService {
   ): Promise<CursorPage<{ learner_id: string; status: string }>> {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,
-      ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
+      ATTENDANCE_OPEN_INTENT_MIGRATION,
       () =>
         listSessionRoster(this.prisma, actorId, tenantId, roles, sessionId, query),
     );

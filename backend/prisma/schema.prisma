@@ -8849,3 +8849,26 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+/// Feature 25 (BPA-NATIVE-OFFLINE-JOURNEYS, FR-009): durable offline intent
+/// receipt. One intent_id binds catalogue operation, owner principal, tenant,
+/// ADR-006 leaf school and request digest to a server-issued reconciliation
+/// id and effect id set. Backend-only; browser roles have no grants.
+model native_offline_intent_receipts {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  owner_user_id          String   @db.Uuid
+  intent_id              String   @db.Uuid
+  catalogue_operation_id String   @db.VarChar(120)
+  request_digest         String   @db.Char(64)
+  reconciliation_id      String   @db.Uuid
+  state                  String   @db.VarChar(20)
+  effect_ids             String[] @default([]) @db.Uuid
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "native_offline_intent_receipts_tenant_intent_key")
+  @@index([tenant_id, organization_id, owner_user_id], map: "idx_native_offline_intent_receipts_scope")
+  @@schema("public")
+}

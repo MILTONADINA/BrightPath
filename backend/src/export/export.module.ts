@@ -7,6 +7,8 @@ import { ExportGradesController } from './export-grades.controller';
 import { ExportLifecycleController } from './export-lifecycle.controller';
 import { ExportLifecycleService } from './export-lifecycle.service';
 import { ExportRetrievalService } from './export-retrieval.service';
+import { ExportPhysicalIssueService } from './export-physical-issue.service';
+import { ExportPhysicalIssueController } from './export-physical-issue.controller';
 import { SupabaseModule } from '../supabase/supabase.module';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
 
@@ -17,12 +19,14 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
     ExportFormatsService,
     ExportLifecycleService,
     ExportRetrievalService,
+    ExportPhysicalIssueService,
   ],
   controllers: [
     ExportController,
     ExportStudentsController,
     ExportGradesController,
     ExportLifecycleController,
+    ExportPhysicalIssueController,
   ],
   exports: [DataExportService],
 })

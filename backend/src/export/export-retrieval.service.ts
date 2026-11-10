@@ -16,6 +16,10 @@ import {
   exportRequestScope,
 } from './export-lifecycle-common.helper';
 import { retrievalDeniedError } from './export-retrieval-denial.helper';
+import {
+  buildDeliveryNotice,
+  type DeliveryNotice,
+} from './export-delivery-notice.helper';
 
 /** Provisional accepted expiry of a direct capability (LB-33); the grant states it. */
 export const EXPORT_RETRIEVAL_TTL_MS = 15 * 60 * 1000;
@@ -26,6 +30,8 @@ export interface RetrievalGrantView {
   grant_kind: 'CAPABILITY';
   expires_at: string;
   notice: typeof IRREVERSIBILITY_NOTICE_KEY;
+  /** FR-016: minimum notice plus the exact purpose-bound capability. */
+  delivery_notice: DeliveryNotice;
 }
 
 /**
@@ -47,7 +53,7 @@ export class ExportRetrievalService {
   ): Promise<RetrievalGrantView> {
     const scope = await exportRequestScope(this.prisma, tenantId, userId);
     const expiresAt = new Date(now.getTime() + EXPORT_RETRIEVAL_TTL_MS);
-    const retrievalId = await this.prisma
+    const granted = await this.prisma
       .$transaction(
         async (tx) => {
           const job = await tx.export_jobs.findFirst({
@@ -101,6 +107,9 @@ export class ExportRetrievalService {
               expires_at: expiresAt,
             },
           });
+          const recipient = recipients.find(
+            (r) => r.recipient_id === recipientId,
+          );
           await tx.export_disclosure_receipts.create({
             data: {
               tenant_id: tenantId,
@@ -112,7 +121,13 @@ export class ExportRetrievalService {
               artifact_digest: artifactDigest,
             },
           });
-          return row.id;
+          return {
+            retrievalId: row.id,
+            purpose: job.purpose,
+            recipientConfirmed: Boolean(
+              recipient?.confirmed_at && !recipient.revoked_at,
+            ),
+          };
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       )
@@ -126,10 +141,18 @@ export class ExportRetrievalService {
       });
     return {
       export_id: exportId,
-      retrieval_id: retrievalId,
+      retrieval_id: granted.retrievalId,
       grant_kind: 'CAPABILITY',
       expires_at: expiresAt.toISOString(),
       notice: IRREVERSIBILITY_NOTICE_KEY,
+      delivery_notice: buildDeliveryNotice({
+        purpose: granted.purpose,
+        recipientId,
+        recipientConfirmed: granted.recipientConfirmed,
+        capabilityId: granted.retrievalId,
+        issuedAt: now,
+        expiresAt,
+      }),
     };
   }
 

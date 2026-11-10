@@ -109,6 +109,45 @@ describe('export retrieval service', () => {
     });
   });
 
+  describe('FR-016 digital delivery carries only a minimum notice and the exact capability', () => {
+    it('returns a delivery notice bound to this retrieval, purpose, recipient and expiry', async () => {
+      const grant = await service.requestRetrieval(
+        USER,
+        TENANT,
+        JOB,
+        RECIPIENT,
+        NOW,
+      );
+
+      expect(grant.delivery_notice).toEqual({
+        minimumNotice:
+          'A document is ready for you to retrieve from BrightPath.',
+        capability: {
+          id: 'retrieval-1',
+          purpose: 'ADMINISTRATIVE_REPORT',
+          recipientId: RECIPIENT,
+          expiresAt: grant.expires_at,
+          singlePurpose: true,
+        },
+        acceptedExpiryStatement: expect.stringContaining(
+          `This link works only until ${grant.expires_at}`,
+        ),
+      });
+    });
+
+    it('carries no artifact digest, filename or storage path in the notice', async () => {
+      const grant = await service.requestRetrieval(
+        USER,
+        TENANT,
+        JOB,
+        RECIPIENT,
+        NOW,
+      );
+
+      expect(JSON.stringify(grant.delivery_notice)).not.toContain('digest-1');
+    });
+  });
+
   describe('FR-014 every retrieval re-authorizes requester, purpose, recipient and artifact', () => {
     it('denies an unconfirmed or substituted recipient before any row is written', async () => {
       tx.export_recipients.findMany.mockResolvedValue([

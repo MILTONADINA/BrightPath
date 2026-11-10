@@ -71,13 +71,17 @@ export interface PhysicalIssueInput {
   issuedAt: Date;
 }
 
-/** FR-016: a physical issue, when enabled, retains the recipient and custody receipt. */
-export function buildPhysicalIssueReceipt(input: PhysicalIssueInput): {
+export interface PhysicalIssueReceipt {
   recipientId: string;
   issuedBy: string;
   issuedAt: string;
   custody: 'HANDED_OVER';
-} {
+}
+
+/** FR-016: a physical issue, when enabled, retains the recipient and custody receipt. */
+export function buildPhysicalIssueReceipt(
+  input: PhysicalIssueInput,
+): PhysicalIssueReceipt {
   if (!input.enabled) {
     throw new Error('Physical issue is not enabled in this profile');
   }

@@ -8434,6 +8434,20 @@ model export_retrievals {
   @@schema("public")
 }
 
+model export_physical_issues {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  export_id       String   @db.Uuid
+  recipient_id    String   @db.Uuid
+  issued_by       String   @db.Uuid
+  custody         String   @default("HANDED_OVER")
+  issued_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([export_id, recipient_id], map: "export_physical_issues_once")
+  @@schema("public")
+}
+
 model export_disclosure_receipts {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid

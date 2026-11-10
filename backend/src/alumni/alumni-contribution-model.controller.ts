@@ -24,8 +24,9 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import {
-  CreateContributionOfferDto,
   AcceptContributionDto,
+  CreateContributionOfferDto,
+  LinkFinanceContributionDto,
 } from './dto/alumni-contribution-model.dto';
 import {
   offerContribution,
@@ -35,6 +36,10 @@ import {
   acceptInKindOffer,
   UNCONFIGURED_ACCEPTANCE_PORTS,
 } from './alumni-contribution-acceptance.helper';
+import {
+  linkFinanceContribution,
+  UNCONFIGURED_FINANCE_LINK_PORTS,
+} from './alumni-finance-link.helper';
 
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
@@ -101,6 +106,32 @@ export class AlumniContributionModelController {
         scope: req.organizationScope,
       },
       id,
+      body,
+    );
+  }
+
+  @Post('contributions/finance-links')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary:
+      'Link a monetary contribution to one exact finance settlement (FR-005, US-44.3)',
+  })
+  linkFinance(
+    @Body() body: LinkFinanceContributionDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return linkFinanceContribution(
+      {
+        prisma: this.prisma,
+        audit: this.audit,
+        ports: UNCONFIGURED_FINANCE_LINK_PORTS,
+      },
+      {
+        tenantId: requireTenantId(req.user?.tenant_id),
+        actorUserId: req.user?.sub ?? req.user?.userId ?? null,
+        scope: req.organizationScope,
+      },
       body,
     );
   }

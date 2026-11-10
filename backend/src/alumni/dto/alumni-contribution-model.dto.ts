@@ -10,6 +10,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { IsCanonicalCurrencyCode } from '../../common/canonical-currency.decorator';
 
 /**
  * BPB-ALUMNI-CONTRIBUTION-MODEL D3 - contribution offer request contract.
@@ -75,6 +76,51 @@ export class CreateContributionOfferDto {
   @IsNotEmpty()
   @MaxLength(2000)
   description!: string;
+}
+
+/**
+ * FR-005 / US-44.3 - finance-link request. A monetary contribution is only
+ * ever derived from an exact finance settlement. There is deliberately NO
+ * amount property: the amount is read from the settlement, never typed.
+ */
+export class LinkFinanceContributionDto {
+  @ApiProperty({
+    description: 'Alumnus the contribution belongs to',
+    format: 'uuid',
+  })
+  @IsUUID()
+  alumni_id!: string;
+
+  @ApiProperty({
+    description: 'Current principal-to-alumnus relationship version',
+    format: 'uuid',
+  })
+  @IsUUID()
+  relationship_version_id!: string;
+
+  @ApiProperty({
+    description: 'Exact finance settlement reference (the only money source)',
+    format: 'uuid',
+  })
+  @IsUUID()
+  finance_settlement_id!: string;
+
+  @ApiProperty({
+    description:
+      'Currency the claim reports; must equal the settlement currency',
+    example: 'KES',
+  })
+  @IsCanonicalCurrencyCode()
+  currency!: string;
+
+  @ApiProperty({
+    description: 'Client intent identifier for idempotent replay',
+    maxLength: 128,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(128)
+  intent_id!: string;
 }
 
 /**

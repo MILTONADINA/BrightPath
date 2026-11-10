@@ -37145,6 +37145,123 @@
         ]
       }
     },
+    "/api/v1/grades/award-rules": {
+      "post": {
+        "operationId": "AwardProjectionController_activateRule",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivateAwardRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Activate a versioned award rule with every element stated (idempotent)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/award-projections": {
+      "post": {
+        "operationId": "AwardProjectionController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishAwardProjectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish an award projection from the learner award decision under the rule (idempotent)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/students/{studentId}/award-projections": {
+      "get": {
+        "operationId": "AwardProjectionController_list",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Award projections of the learner, newest first (at most 100; 404 when none)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/grades/gpa-projections/students/{studentId}": {
       "post": {
         "operationId": "GpaProjectionController_publish",
@@ -104488,6 +104605,97 @@
           "reason",
           "notice_issued_at",
           "appeal_deadline"
+        ]
+      },
+      "ActivateAwardRuleDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          },
+          "award_code": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Award identifier"
+          },
+          "eligibility": {
+            "type": "string",
+            "enum": [
+              "approved_award_decision"
+            ]
+          },
+          "exclusions": {
+            "type": "string",
+            "enum": [
+              "withdrawn_or_pending"
+            ]
+          },
+          "ties": {
+            "type": "string",
+            "enum": [
+              "not_ranked"
+            ]
+          },
+          "correction": {
+            "type": "string",
+            "enum": [
+              "linked_correction"
+            ]
+          },
+          "consent": {
+            "type": "string",
+            "enum": [
+              "granted_required"
+            ]
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "issuer_transcript"
+            ]
+          },
+          "publication": {
+            "type": "string",
+            "enum": [
+              "on_approved_decision"
+            ]
+          }
+        },
+        "required": [
+          "intent_id",
+          "award_code",
+          "eligibility",
+          "exclusions",
+          "ties",
+          "correction",
+          "consent",
+          "audience",
+          "publication"
+        ]
+      },
+      "PublishAwardProjectionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "award_code": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id",
+          "award_code"
         ]
       },
       "GpaProjectionDto": {

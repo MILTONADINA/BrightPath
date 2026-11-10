@@ -5606,6 +5606,58 @@ model transcript_disclosure_policies {
   @@schema("public")
 }
 
+/// FR-021 / US-90.11 (BP-BLUEPRINT-0589-001): append-only award rules. Every element is
+/// a closed value; a rule missing an element cannot be stored.
+/// Migration: 20261110162201_transcript_award_rules.sql. Backend-only; RLS deny-all.
+model transcript_award_rules {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  award_code      String
+  rule_version_no Int
+  intent_id       String   @db.Uuid
+  eligibility     String
+  exclusions      String
+  ties            String
+  correction      String
+  consent         String
+  audience        String
+  publication     String
+  approved_by     String   @db.Uuid
+  approved_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_award_rules_intent_unique")
+  @@unique([tenant_id, award_code, rule_version_no], map: "transcript_award_rules_version_unique")
+  @@index([approved_by], map: "transcript_award_rules_approved_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-021 / US-90.11 (BP-BLUEPRINT-0589-001): append-only award projections derived from an
+/// award decision under a rule version. A GPA value is never an input.
+/// Migration: 20261110162201_transcript_award_rules.sql. Backend-only; RLS deny-all.
+model transcript_award_projections {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  student_id      String   @db.Uuid
+  award_code      String
+  projection_no   Int
+  intent_id       String   @db.Uuid
+  rule_version_no Int
+  decision_id     String   @db.Uuid
+  outcome         String
+  withheld_reason String?
+  audience        String
+  published       Boolean
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_award_projections_intent_unique")
+  @@unique([tenant_id, student_id, award_code, projection_no], map: "transcript_award_projections_version_unique")
+  @@index([student_id], map: "transcript_award_projections_student_fk_idx")
+  @@index([decision_id], map: "transcript_award_projections_decision_fk_idx")
+  @@index([created_by], map: "transcript_award_projections_created_by_fk_idx")
+  @@schema("public")
+}
+
 /// FR-008 (BP-BLUEPRINT-0582-001): append-only GPA rule versions. Each row states
 /// every treatment element; incomplete rules are refused before insert. Migration:
 /// 20261110103236_gpa_rule_versions.sql. Backend-only; RLS deny-all.

@@ -1,0 +1,103 @@
+import {
+  ForbiddenException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { sandboxEvidenceSignature } from './payroll-evidence';
+import {
+  APPROVER,
+  createPayrollFixture,
+  createRunDto,
+  PayrollFixture,
+  PREPARER,
+} from './payroll-test-fixture';
+
+const KEY = 'sandbox-test-key';
+const BATCH = 'batch-2026-11-a';
+
+function statement(
+  environment: 'SANDBOX' | 'LIVE',
+  evidenceRef = 'bank-ack-1',
+) {
+  return {
+    batchId: BATCH,
+    evidenceRef,
+    environment,
+    signature: sandboxEvidenceSignature(KEY, {
+      batchId: BATCH,
+      evidenceRef,
+      environment,
+    }),
+  };
+}
+
+describe('payroll provider acceptance is distinct from settlement (FR-030)', () => {
+  let f: PayrollFixture;
+  let runId: string;
+
+  beforeEach(async () => {
+    f = await createPayrollFixture();
+    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    runId = run.runId;
+    f.controller.calculate(f.req(PREPARER), runId);
+    f.controller.approve(f.req(APPROVER), runId);
+    f.controller.createInstructions(f.req(APPROVER), runId);
+  });
+
+  afterEach(() => f.restoreEnv());
+
+  it('FR-030: accepted instructions stay separate from settled value and unsigned or wrong-environment acceptance is refused', () => {
+    const req = f.req(APPROVER);
+    expect(() =>
+      f.controller.acceptBatch(req, runId, {
+        ...statement('SANDBOX'),
+        signature: 'deadbeef',
+      }),
+    ).toThrow(UnprocessableEntityException);
+    expect(() =>
+      f.controller.acceptBatch(req, runId, statement('LIVE')),
+    ).toThrow(UnprocessableEntityException);
+    expect(f.controller.paymentSummary(req, runId).currencies).toEqual([
+      { currency: 'ZAR', instructed: '2690', accepted: '0', settled: '0' },
+    ]);
+
+    const accepted = f.controller.acceptBatch(req, runId, statement('SANDBOX'));
+
+    expect(accepted.currencies).toEqual([
+      { currency: 'ZAR', instructed: '2690', accepted: '2690', settled: '0' },
+    ]);
+    expect(accepted.instructions.every((i) => i.state === 'ACCEPTED')).toBe(
+      true,
+    );
+  });
+
+  it('FR-030: replaying the same signed batch acceptance records nothing new', () => {
+    const req = f.req(APPROVER);
+    const first = f.controller.acceptBatch(req, runId, statement('SANDBOX'));
+    const replay = f.controller.acceptBatch(req, runId, statement('SANDBOX'));
+    expect(replay).toEqual(first);
+    expect(replay.currencies[0].settled).toBe('0');
+  });
+
+  it('FR-030: acceptance is refused when the profile does not admit a sandbox provider environment', async () => {
+    f.restoreEnv();
+    const other = await createPayrollFixture({
+      PAYROLL_ENABLED: 'true',
+      PAYROLL_APPROVED_PROFILE_REF: 'profile:za-sandbox@v1',
+      PAYROLL_SEPARATION_OF_DUTIES: 'true',
+      PAYROLL_PROVIDER_ENVIRONMENT: undefined,
+      PAYROLL_SANDBOX_EVIDENCE_KEY: KEY,
+    });
+    const run = other.controller.createRun(other.req(PREPARER), createRunDto());
+    other.controller.calculate(other.req(PREPARER), run.runId);
+    other.controller.approve(other.req(APPROVER), run.runId);
+    other.controller.createInstructions(other.req(APPROVER), run.runId);
+    expect(() =>
+      other.controller.acceptBatch(
+        other.req(APPROVER),
+        run.runId,
+        statement('SANDBOX'),
+      ),
+    ).toThrow(ForbiddenException);
+    other.restoreEnv();
+  });
+});

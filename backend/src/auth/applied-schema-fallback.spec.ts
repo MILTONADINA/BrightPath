@@ -3,7 +3,6 @@ import {
   ForbiddenException,
   Logger,
   ServiceUnavailableException,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -197,7 +196,7 @@ describe('session-bound re-auth proof survives the unapplied migration [PENDING 
     ).resolves.toBeNull();
   });
 
-  it('RecentReauthGuard admits a fresh proof and refuses the rest with 401, never 500', async () => {
+  it('RecentReauthGuard admits a fresh proof and refuses the rest with the typed 403 step-up, never 500', async () => {
     const guard = new RecentReauthGuard(prisma);
     const context = {
       switchToHttp: () => ({
@@ -207,10 +206,12 @@ describe('session-bound re-auth proof survives the unapplied migration [PENDING 
       }),
     } as unknown as ExecutionContext;
 
-    // No proof yet — a clean 401, not the P2021 that used to escape the guard.
-    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    // No proof yet — the typed 403 step-up (feature 82 FR-007), not the P2021
+    // that used to escape the guard.
+    await expect(guard.canActivate(context)).rejects.toMatchObject({
+      status: 403,
+      response: { code: 'AUTH.REAUTH.REQUIRED' },
+    });
 
     await recordReauth(prisma, TENANT, USER, SESSION, new Date());
     await expect(guard.canActivate(context)).resolves.toBe(true);

@@ -152,12 +152,13 @@ describe('UserRolesController step-up HTTP contract', () => {
       .post('/user-roles')
       .set('x-test-user-id', 'role-no-step-up-admin')
       .send({ user_id: targetUserId, role: 'teacher' })
-      .expect(401);
+      .expect(403);
 
-    expect(res.body).toEqual({
-      statusCode: 401,
+    // Feature 82 FR-007: the typed step-up denial, not a plain 401.
+    expect(res.body).toMatchObject({
+      code: 'AUTH.REAUTH.REQUIRED',
       message: 'Recent re-authentication required',
-      error: 'Unauthorized',
+      details: { stepUp: 'REAUTH_REQUIRED' },
     });
     expect(rolesService.assignRole).not.toHaveBeenCalled();
   });
@@ -226,12 +227,11 @@ describe('UserRolesController step-up HTTP contract', () => {
       .put(`/user-roles/${targetUserId}`)
       .set('x-test-user-id', actor)
       .send({ roles: ['teacher', 'hod'] })
-      .expect(401);
+      .expect(403);
 
-    expect(mutation.body).toEqual({
-      statusCode: 401,
+    expect(mutation.body).toMatchObject({
+      code: 'AUTH.REAUTH.REQUIRED',
       message: 'Recent re-authentication required',
-      error: 'Unauthorized',
     });
     expect(rolesService.setRoles).not.toHaveBeenCalled();
   });
@@ -279,7 +279,7 @@ describe('UserRolesController step-up HTTP contract', () => {
       .set('x-test-user-id', actor)
       .set('x-test-session-id', 'session-a-stolen')
       .send({ user_id: targetUserId, role: 'teacher' })
-      .expect(401);
+      .expect(403);
 
     await request(app.getHttpServer())
       .post('/user-roles')

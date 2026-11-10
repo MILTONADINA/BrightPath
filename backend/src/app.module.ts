@@ -78,6 +78,7 @@ import { ConsentsModule } from './consents/consents.module';
 import { SyncModule } from './sync/sync.module';
 import { EntitlementsModule } from './entitlements/entitlements.module';
 import { LmsModule } from './lms/lms.module';
+import { LmsOfflineExperienceModule } from './lms/lms-offline-experience.module';
 import { OfflineModule } from './offline/offline.module';
 import { AdminModule } from './admin/admin.module';
 import { AuthCalendarBillingModule } from './auth-calendar-billing/auth-calendar-billing.module';
@@ -222,6 +223,7 @@ import { ImportModule } from './import/import.module';
     SyncModule,
     EntitlementsModule,
     LmsModule,
+    LmsOfflineExperienceModule,
     OfflineModule,
     AdminModule,
     AuthCalendarBillingModule,

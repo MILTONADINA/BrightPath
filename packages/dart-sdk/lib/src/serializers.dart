@@ -221,6 +221,7 @@ import 'package:brightpath_api/src/model/conversation_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/conversation_response_dto.dart';
 import 'package:brightpath_api/src/model/convert_to_alumni_dto.dart';
 import 'package:brightpath_api/src/model/correct_in_kind_dto.dart';
+import 'package:brightpath_api/src/model/correct_recruitment_application_dto.dart';
 import 'package:brightpath_api/src/model/counseling_cancel_session_dto.dart';
 import 'package:brightpath_api/src/model/counseling_create_session_dto.dart';
 import 'package:brightpath_api/src/model/counseling_session_counselor_dto.dart';
@@ -434,6 +435,7 @@ import 'package:brightpath_api/src/model/departments_update_department_dto.dart'
 import 'package:brightpath_api/src/model/dev_assign_role_dto.dart';
 import 'package:brightpath_api/src/model/disciplinary_create_incident_dto.dart';
 import 'package:brightpath_api/src/model/dismiss_alert_dto.dart';
+import 'package:brightpath_api/src/model/dispute_recruitment_check_dto.dart';
 import 'package:brightpath_api/src/model/document_access_log_response_dto.dart';
 import 'package:brightpath_api/src/model/document_download_response_dto.dart';
 import 'package:brightpath_api/src/model/document_list_response_dto.dart';
@@ -852,7 +854,9 @@ import 'package:brightpath_api/src/model/record_payment_dto.dart';
 import 'package:brightpath_api/src/model/record_practical_score_dto.dart';
 import 'package:brightpath_api/src/model/record_reading_assessment_dto.dart';
 import 'package:brightpath_api/src/model/record_recruitment_accommodation_dto.dart';
+import 'package:brightpath_api/src/model/record_recruitment_appeal_dto.dart';
 import 'package:brightpath_api/src/model/record_recruitment_assessment_dto.dart';
+import 'package:brightpath_api/src/model/record_recruitment_check_dto.dart';
 import 'package:brightpath_api/src/model/record_recruitment_decision_dto.dart';
 import 'package:brightpath_api/src/model/record_session_attendance_dto.dart';
 import 'package:brightpath_api/src/model/record_subscription_payment_dto.dart';
@@ -890,6 +894,7 @@ import 'package:brightpath_api/src/model/research_projects_page_response_dto.dar
 import 'package:brightpath_api/src/model/resend_verification_dto.dart';
 import 'package:brightpath_api/src/model/resolve_alert_dto.dart';
 import 'package:brightpath_api/src/model/resolve_handover_dto.dart';
+import 'package:brightpath_api/src/model/resolve_recruitment_check_dispute_dto.dart';
 import 'package:brightpath_api/src/model/respond_to_consent_dto.dart';
 import 'package:brightpath_api/src/model/restore_backup_dto.dart';
 import 'package:brightpath_api/src/model/return_submission_dto.dart';
@@ -1288,6 +1293,7 @@ import 'package:brightpath_api/src/model/void_invoice_dto.dart';
 import 'package:brightpath_api/src/model/waive_fine_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_course_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_enrollment_dto.dart';
+import 'package:brightpath_api/src/model/withdraw_recruitment_application_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_subject_combination_dto.dart';
 
 part 'serializers.g.dart';
@@ -1500,6 +1506,7 @@ part 'serializers.g.dart';
   ConversationResponseDto,
   ConvertToAlumniDto,
   CorrectInKindDto,
+  CorrectRecruitmentApplicationDto,
   CounselingCancelSessionDto,
   CounselingCreateSessionDto,
   CounselingSessionCounselorDto,
@@ -1713,6 +1720,7 @@ part 'serializers.g.dart';
   DevAssignRoleDto,
   DisciplinaryCreateIncidentDto,
   DismissAlertDto,
+  DisputeRecruitmentCheckDto,
   DocumentAccessLogResponseDto,
   DocumentDownloadResponseDto,
   DocumentListResponseDto,
@@ -2131,7 +2139,9 @@ part 'serializers.g.dart';
   RecordPracticalScoreDto,
   RecordReadingAssessmentDto,
   RecordRecruitmentAccommodationDto,
+  RecordRecruitmentAppealDto,
   RecordRecruitmentAssessmentDto,
+  RecordRecruitmentCheckDto,
   RecordRecruitmentDecisionDto,
   RecordSessionAttendanceDto,
   RecordSubscriptionPaymentDto,
@@ -2169,6 +2179,7 @@ part 'serializers.g.dart';
   ResendVerificationDto,
   ResolveAlertDto,
   ResolveHandoverDto,
+  ResolveRecruitmentCheckDisputeDto,
   RespondToConsentDto,
   RestoreBackupDto,
   ReturnSubmissionDto,
@@ -2567,6 +2578,7 @@ part 'serializers.g.dart';
   WaiveFineDto,
   WithdrawCourseEnrollmentDto,
   WithdrawEnrollmentDto,
+  WithdrawRecruitmentApplicationDto,
   WithdrawSubjectCombinationDto,
 ])
 Serializers serializers =

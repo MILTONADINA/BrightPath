@@ -14,7 +14,7 @@ part 'issue_recruitment_offer_dto.g.dart';
 /// Properties:
 /// * [intentId] - Client intent id; a replay returns the same offer.
 /// * [requisitionId] - The published requisition this offer is made under.
-/// * [candidateRef] - Opaque staff reference to the candidate; never a contact detail.
+/// * [applicationId] - The application this offer is made for. A new offer after a withdrawal becomes the next version and supersedes the withdrawn one.
 /// * [compensationMin] - Exact decimal string, never a JSON number.
 /// * [compensationMax] - Exact decimal string, never a JSON number.
 /// * [currency] - ISO 4217 currency code.
@@ -32,9 +32,9 @@ abstract class IssueRecruitmentOfferDto
   @BuiltValueField(wireName: r'requisition_id')
   String get requisitionId;
 
-  /// Opaque staff reference to the candidate; never a contact detail.
-  @BuiltValueField(wireName: r'candidate_ref')
-  String get candidateRef;
+  /// The application this offer is made for. A new offer after a withdrawal becomes the next version and supersedes the withdrawn one.
+  @BuiltValueField(wireName: r'application_id')
+  String get applicationId;
 
   /// Exact decimal string, never a JSON number.
   @BuiltValueField(wireName: r'compensation_min')
@@ -95,9 +95,9 @@ class _$IssueRecruitmentOfferDtoSerializer
       object.requisitionId,
       specifiedType: const FullType(String),
     );
-    yield r'candidate_ref';
+    yield r'application_id';
     yield serializers.serialize(
-      object.candidateRef,
+      object.applicationId,
       specifiedType: const FullType(String),
     );
     yield r'compensation_min';
@@ -166,12 +166,12 @@ class _$IssueRecruitmentOfferDtoSerializer
           ) as String;
           result.requisitionId = valueDes;
           break;
-        case r'candidate_ref':
+        case r'application_id':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.candidateRef = valueDes;
+          result.applicationId = valueDes;
           break;
         case r'compensation_min':
           final valueDes = serializers.deserialize(

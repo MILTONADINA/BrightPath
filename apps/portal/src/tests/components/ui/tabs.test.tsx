@@ -167,3 +167,27 @@ describe('TabsContent', () => {
     expect(screen.getByText('Visible Content')).toBeTruthy();
   });
 });
+
+describe('Tabs sx forwarding', () => {
+  it('forwards sx on TabsList to the Tabs root element', () => {
+    const { container } = wrap(
+      <Tabs defaultValue="tab1">
+        <TabsList sx={{ backgroundColor: 'rgb(0, 0, 255)' }}>
+          <TabsTrigger value="tab1">Tab 1</TabsTrigger>
+        </TabsList>
+      </Tabs>
+    );
+    expect(container.querySelector('.MuiTabs-root')).toHaveStyle({ backgroundColor: 'rgb(0, 0, 255)' });
+  });
+
+  it('forwards sx on TabsTrigger to the tab root', () => {
+    wrap(
+      <Tabs defaultValue="tab1">
+        <TabsList>
+          <TabsTrigger value="tab1" sx={{ color: 'rgb(255, 0, 0)' }}>Tab 1</TabsTrigger>
+        </TabsList>
+      </Tabs>
+    );
+    expect(screen.getByRole('tab', { name: 'Tab 1' })).toHaveStyle({ color: 'rgb(255, 0, 0)' });
+  });
+});

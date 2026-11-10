@@ -9,7 +9,6 @@ import { ThemeProvider, CssBaseline } from '@mui/material';
 import { SnackbarProvider } from 'notistack';
 import { createAppTheme, TenantBranding } from '@/theme/muiTheme';
 import { useTheme } from '@/components/theme-provider';
-import { ToastInitializer } from '@/components/ui/sonner';
 
 interface MuiThemeProviderProps {
   children: React.ReactNode;
@@ -57,7 +56,6 @@ export const MuiThemeProvider: React.FC<MuiThemeProviderProps> = ({
         }}
         preventDuplicate
       >
-        <ToastInitializer />
         {children}
       </SnackbarProvider>
     </ThemeProvider>

@@ -17,10 +17,6 @@ vi.mock('@/components/theme-provider', () => ({
   useTheme: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isRunning: false, startTour: vi.fn(), steps: [], currentStep: 0, setCurrentStep: vi.fn(), isActive: false })
 }));
 
-vi.mock('@/components/ui/sonner', () => ({
-  ToastInitializer: ({ children, ...props }: any) => <div data-testid="toastinitializer" {...props}>{children}</div>
-}));
-
 import MuiThemeProvider from '@/components/providers/MuiThemeProvider';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

@@ -20,7 +20,10 @@ import { TVET_DURATION_UNITS } from '../competency/tvet-competency-hours';
 import { TVET_AWARD_DECISIONS } from '../competency/tvet-competency-award';
 
 export class TvetCompetencySchoolQueryDto {
-  @ApiProperty({ format: 'uuid', description: 'Leaf school the request is scoped to' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Leaf school the request is scoped to',
+  })
   @IsUUID()
   organization_id!: string;
 
@@ -48,8 +51,14 @@ export class TvetCompetencyProgressQueryDto extends TvetCompetencySchoolQueryDto
 
 export class TvetCompetencyHoursDto {
   @ApiProperty() @IsString() @Length(1, 100) component_key!: string;
-  @ApiProperty({ minimum: 0 }) @IsNumber() @Min(0) @Max(100000) required!: number;
-  @ApiProperty({ enum: TVET_DURATION_UNITS }) @IsIn([...TVET_DURATION_UNITS]) unit!: (typeof TVET_DURATION_UNITS)[number];
+  @ApiProperty({ minimum: 0 })
+  @IsNumber()
+  @Min(0)
+  @Max(100000)
+  required!: number;
+  @ApiProperty({ enum: TVET_DURATION_UNITS })
+  @IsIn([...TVET_DURATION_UNITS])
+  unit!: (typeof TVET_DURATION_UNITS)[number];
   @ApiProperty({ format: 'uuid' }) @IsUUID() source_rule_version_id!: string;
 }
 
@@ -96,7 +105,11 @@ export class TvetCompetencyCreateUnitVersionDto {
   @Type(() => TvetCompetencyEvidenceDto)
   required_evidence!: TvetCompetencyEvidenceDto[];
 
-  @ApiPropertyOptional({ type: [TvetCompetencyHoursDto], nullable: true, description: 'Omit when no duration rule exists; nothing is defaulted' })
+  @ApiPropertyOptional({
+    type: [TvetCompetencyHoursDto],
+    nullable: true,
+    description: 'Omit when no duration rule exists; nothing is defaulted',
+  })
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(20)
@@ -104,13 +117,20 @@ export class TvetCompetencyCreateUnitVersionDto {
   @Type(() => TvetCompetencyHoursDto)
   hours?: TvetCompetencyHoursDto[] | null;
 
-  @ApiPropertyOptional({ type: TvetCompetencyProvenanceDto, description: 'Required; a missing provenance is refused' })
+  @ApiPropertyOptional({
+    type: TvetCompetencyProvenanceDto,
+    description: 'Required; a missing provenance is refused',
+  })
   @IsOptional()
   @ValidateNested()
   @Type(() => TvetCompetencyProvenanceDto)
   provenance?: TvetCompetencyProvenanceDto;
 
-  @ApiPropertyOptional({ nullable: true, minimum: 1, description: 'Latest version number, or null for the first version' })
+  @ApiPropertyOptional({
+    nullable: true,
+    minimum: 1,
+    description: 'Latest version number, or null for the first version',
+  })
   @IsOptional()
   @IsInt()
   @Min(1)
@@ -127,13 +147,6 @@ export class TvetCompetencyOpenAttemptDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() organization_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() unit_version_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() intent_id!: string;
-
-  @ApiPropertyOptional({ description: 'Settled-cost reference; evaluated only when policy requires cost' })
-  @IsOptional()
-  @IsString()
-  @Length(1, 200)
-  cost_settlement_ref?: string;
-
   @ApiProperty({ type: [String] })
   @IsArray()
   @ArrayMaxSize(50)
@@ -146,7 +159,10 @@ export class TvetCompetencyRecordOutcomeDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() organization_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() intent_id!: string;
   @ApiProperty() @IsString() @Length(1, 100) component_key!: string;
-  @ApiProperty({ description: 'Exact accreditor vocabulary value' }) @IsString() @Length(1, 100) value!: string;
+  @ApiProperty({ description: 'Exact accreditor vocabulary value' })
+  @IsString()
+  @Length(1, 100)
+  value!: string;
   @ApiProperty() @IsString() @Length(1, 100) evidence_form!: string;
 
   @ApiProperty({ type: [String], description: 'Evidence references (ids)' })
@@ -182,10 +198,16 @@ export class TvetCompetencyAwardDecisionDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() intent_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() program_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() rule_version_id!: string;
-  @ApiProperty({ enum: TVET_AWARD_DECISIONS }) @IsIn([...TVET_AWARD_DECISIONS]) decision!: (typeof TVET_AWARD_DECISIONS)[number];
+  @ApiProperty({ enum: TVET_AWARD_DECISIONS })
+  @IsIn([...TVET_AWARD_DECISIONS])
+  decision!: (typeof TVET_AWARD_DECISIONS)[number];
   @ApiProperty() @IsString() @Length(1, 2000) reason!: string;
 
-  @ApiPropertyOptional({ format: 'uuid', nullable: true, description: 'Latest decision id, or null for the first' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description: 'Latest decision id, or null for the first',
+  })
   @IsOptional()
   @IsUUID()
   base_decision_id?: string | null;

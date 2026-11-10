@@ -77,7 +77,11 @@ export function assertTvetOutcomeNotRecorded(
   componentKey: string,
   staffId: string,
 ): void {
-  if (existing.some((o) => o.componentKey === componentKey && o.assessorId === staffId)) {
+  if (
+    existing.some(
+      (o) => o.componentKey === componentKey && o.assessorId === staffId,
+    )
+  ) {
     throw new DomainException(
       ErrorCode.COMPETENCY_OUTCOME_IMMUTABLE,
       'This assessor already recorded this component for the attempt',

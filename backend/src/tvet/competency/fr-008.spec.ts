@@ -10,9 +10,19 @@ import {
 
 describe('FR-008 server-side derivation records the rule version; clients cannot submit results', () => {
   it('the derivation names the rule version and the component outcomes it used', () => {
-    const d = deriveTvetCompetency(tvetRuleFixture(), [o('theory', 'C'), o('practical', 'NYC')]);
-    expect(d).toMatchObject({ state: 'assessed', result: 'NYC', ruleVersionId: 'rule-1' });
-    expect(d.componentOutcomeIds.sort()).toEqual(['practical-NYC-a1', 'theory-C-a1']);
+    const d = deriveTvetCompetency(tvetRuleFixture(), [
+      o('theory', 'C'),
+      o('practical', 'NYC'),
+    ]);
+    expect(d).toMatchObject({
+      state: 'assessed',
+      result: 'NYC',
+      ruleVersionId: 'rule-1',
+    });
+    expect(d.componentOutcomeIds.sort()).toEqual([
+      'practical-NYC-a1',
+      'theory-C-a1',
+    ]);
   });
   it('a client-submitted overall result or assessor identity is rejected by the DTO', () => {
     const body = {
@@ -25,10 +35,16 @@ describe('FR-008 server-side derivation records the rule version; clients cannot
       overall_result: 'competent',
       assessor_staff_id: '00000000-0000-4000-8000-000000000003',
     };
-    const errors = validateSync(plainToInstance(TvetCompetencyRecordOutcomeDto, body), {
-      whitelist: true,
-      forbidNonWhitelisted: true,
-    });
-    expect(errors.map((e) => e.property).sort()).toEqual(['assessor_staff_id', 'overall_result']);
+    const errors = validateSync(
+      plainToInstance(TvetCompetencyRecordOutcomeDto, body),
+      {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      },
+    );
+    expect(errors.map((e) => e.property).sort()).toEqual([
+      'assessor_staff_id',
+      'overall_result',
+    ]);
   });
 });

@@ -10,8 +10,20 @@ describe('FR-004 hours or attendance never prove competence', () => {
         derivationState: d.state,
         derivationClass: d.resultClass,
         durations: [
-          { componentKey: 'theory', required: 40, observed: 400, unit: 'hours', sourceRuleVersionId: 'rule-1' },
-          { componentKey: 'practical', required: 80, observed: 800, unit: 'hours', sourceRuleVersionId: 'rule-1' },
+          {
+            componentKey: 'theory',
+            required: 40,
+            observed: 400,
+            unit: 'hours',
+            sourceRuleVersionId: 'rule-1',
+          },
+          {
+            componentKey: 'practical',
+            required: 80,
+            observed: 800,
+            unit: 'hours',
+            sourceRuleVersionId: 'rule-1',
+          },
         ],
         attendanceRate: 1,
       }),
@@ -19,10 +31,18 @@ describe('FR-004 hours or attendance never prove competence', () => {
   });
   it('only an assessed competent derivation establishes competence', () => {
     expect(
-      tvetCompetenceEstablished({ derivationState: 'assessed', derivationClass: 'competent', attendanceRate: 0 }),
+      tvetCompetenceEstablished({
+        derivationState: 'assessed',
+        derivationClass: 'competent',
+        attendanceRate: 0,
+      }),
     ).toBe(true);
     expect(
-      tvetCompetenceEstablished({ derivationState: 'pending', derivationClass: null, attendanceRate: 1 }),
+      tvetCompetenceEstablished({
+        derivationState: 'pending',
+        derivationClass: null,
+        attendanceRate: 1,
+      }),
     ).toBe(false);
   });
 });

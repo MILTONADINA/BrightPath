@@ -1,7 +1,14 @@
+import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { stripTvetDigest } from './tvet-competency-attempts.helper';
+import { writeTvetCompetencyAudit } from './tvet-competency-audit.helper';
+import type { TvetAwardDecisionPlan } from './tvet-competency-award';
 import type { TvetCompetencyRuleVersion } from './tvet-competency-rule';
 import { parseTvetCompetencyRule } from './tvet-competency-rule-parse';
-import type { TvetCompetencySchool } from './tvet-competency-scope';
+import {
+  tvetCompetencyJson,
+  type TvetCompetencySchool,
+} from './tvet-competency-scope';
 
 /**
  * FR-012: the award rule in force for a programme is the highest approved
@@ -59,3 +66,52 @@ export const TVET_AWARD_DECISION_SELECT = {
   created_at: true,
   request_digest: true,
 } as const;
+
+/** Inserts one immutable award decision and its audit row in the same tx. */
+export async function insertTvetAwardDecision(
+  tx: Prisma.TransactionClient,
+  school: TvetCompetencySchool,
+  userId: string,
+  input: {
+    studentId: string;
+    programId: string;
+    plan: TvetAwardDecisionPlan;
+    reason: string;
+    staffId: string;
+    intentId: string;
+    digest: string;
+  },
+) {
+  const { plan } = input;
+  const row = await tx.competency_award_decisions.create({
+    data: {
+      tenant_id: school.tenantId,
+      organization_id: school.organizationId,
+      student_id: input.studentId,
+      program_id: input.programId,
+      rule_version_id: plan.ruleVersionId,
+      decision: plan.decision,
+      evidence_set: tvetCompetencyJson(plan.evidenceOutcomeIds),
+      reason: input.reason,
+      decided_by: input.staffId,
+      supersedes: plan.supersedes,
+      intent_id: input.intentId,
+      request_digest: input.digest,
+    },
+    select: TVET_AWARD_DECISION_SELECT,
+  });
+  await writeTvetCompetencyAudit(
+    tx,
+    school,
+    userId,
+    'tvet.competency.award.decide',
+    'competency_award_decisions',
+    row.id,
+    {
+      decision: plan.decision,
+      rule_version_id: plan.ruleVersionId,
+      supersedes: plan.supersedes,
+    },
+  );
+  return stripTvetDigest(row);
+}

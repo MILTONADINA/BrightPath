@@ -33,7 +33,9 @@ function bucket(d: TvetCompetencyDerivation): TvetCompetencyCountKey {
  * FR-011 / SC-003: the counts partition the denominator exactly; the
  * percentage follows the stated formula and is absent for an empty programme.
  */
-export function summarizeTvetProgress(rows: TvetUnitProjectionRow[]): TvetProgressSummary {
+export function summarizeTvetProgress(
+  rows: TvetUnitProjectionRow[],
+): TvetProgressSummary {
   const counts = Object.fromEntries(
     TVET_COMPETENCY_COUNT_KEYS.map((k) => [k, 0]),
   ) as Record<TvetCompetencyCountKey, number>;
@@ -41,7 +43,9 @@ export function summarizeTvetProgress(rows: TvetUnitProjectionRow[]): TvetProgre
   const denominator = rows.length;
   return {
     denominator,
-    ruleVersionIds: [...new Set(rows.map((r) => r.derivation.ruleVersionId))].sort(),
+    ruleVersionIds: [
+      ...new Set(rows.map((r) => r.derivation.ruleVersionId)),
+    ].sort(),
     counts,
     percentage:
       denominator === 0

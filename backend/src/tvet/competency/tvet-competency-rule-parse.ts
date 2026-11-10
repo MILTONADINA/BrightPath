@@ -9,14 +9,23 @@ import {
 type Json = Record<string, unknown>;
 
 function bad(path: string): never {
-  throw new DomainException(ErrorCode.COMPETENCY_RULE_INVALID, `Rule definition is invalid at ${path}`);
+  throw new DomainException(
+    ErrorCode.COMPETENCY_RULE_INVALID,
+    `Rule definition is invalid at ${path}`,
+  );
 }
 const obj = (v: unknown, p: string): Json =>
-  v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : bad(p);
+  v !== null && typeof v === 'object' && !Array.isArray(v)
+    ? (v as Json)
+    : bad(p);
 const strs = (v: unknown, p: string): string[] =>
-  Array.isArray(v) && v.every((s) => typeof s === 'string') ? (v as string[]) : bad(p);
-const bool = (v: unknown, p: string): boolean => (typeof v === 'boolean' ? v : bad(p));
-const str = (v: unknown, p: string): string => (typeof v === 'string' && v !== '' ? v : bad(p));
+  Array.isArray(v) && v.every((s) => typeof s === 'string')
+    ? (v as string[])
+    : bad(p);
+const bool = (v: unknown, p: string): boolean =>
+  typeof v === 'boolean' ? v : bad(p);
+const str = (v: unknown, p: string): string =>
+  typeof v === 'string' && v !== '' ? v : bad(p);
 const int = (v: unknown, p: string): number =>
   typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : bad(p);
 
@@ -33,16 +42,23 @@ export function parseTvetCompetencyRule(
   const voc = obj(d.vocabulary, 'vocabulary');
   const comp = obj(d.composition, 'composition');
   const kind = comp.kind;
-  if (kind !== 'all' && kind !== 'any' && kind !== 'at_least') bad('composition.kind');
+  if (kind !== 'all' && kind !== 'any' && kind !== 'at_least')
+    bad('composition.kind');
   const members = strs(comp.components, 'composition.components');
   const composition: TvetCompetencyComposition =
     kind === 'at_least'
-      ? { kind: 'at_least', n: int(comp.n, 'composition.n'), components: members }
+      ? {
+          kind: 'at_least',
+          n: int(comp.n, 'composition.n'),
+          components: members,
+        }
       : { kind: kind === 'all' ? 'all' : 'any', components: members };
   const auth = obj(d.assessorAuthority, 'assessorAuthority');
-  const ap = d.attemptPolicy === null ? null : obj(d.attemptPolicy, 'attemptPolicy');
+  const ap =
+    d.attemptPolicy === null ? null : obj(d.attemptPolicy, 'attemptPolicy');
   const award = d.awardRule === null ? null : obj(d.awardRule, 'awardRule');
-  if (!Array.isArray(d.components) || !Array.isArray(d.accommodations)) bad('components');
+  if (!Array.isArray(d.components) || !Array.isArray(d.accommodations))
+    bad('components');
   const rule: TvetCompetencyRuleVersion = {
     id,
     version,
@@ -52,7 +68,10 @@ export function parseTvetCompetencyRule(
     },
     components: (d.components as unknown[]).map((c, i) => {
       const o = obj(c, `components[${i}]`);
-      return { key: str(o.key, `components[${i}].key`), evidenceForms: strs(o.evidenceForms, `components[${i}].evidenceForms`) };
+      return {
+        key: str(o.key, `components[${i}].key`),
+        evidenceForms: strs(o.evidenceForms, `components[${i}].evidenceForms`),
+      };
     }),
     composition,
     accommodations: (d.accommodations as unknown[]).map((a, i) => {
@@ -64,21 +83,45 @@ export function parseTvetCompetencyRule(
       };
     }),
     assessorAuthority: {
-      requireQualification: bool(auth.requireQualification, 'assessorAuthority.requireQualification'),
-      requireIndependence: bool(auth.requireIndependence, 'assessorAuthority.requireIndependence'),
-      requireSecondAssessor: bool(auth.requireSecondAssessor, 'assessorAuthority.requireSecondAssessor'),
+      requireQualification: bool(
+        auth.requireQualification,
+        'assessorAuthority.requireQualification',
+      ),
+      requireIndependence: bool(
+        auth.requireIndependence,
+        'assessorAuthority.requireIndependence',
+      ),
+      requireSecondAssessor: bool(
+        auth.requireSecondAssessor,
+        'assessorAuthority.requireSecondAssessor',
+      ),
     },
     attemptPolicy: ap && {
       maxAttempts: int(ap.maxAttempts, 'attemptPolicy.maxAttempts'),
-      windowDays: ap.windowDays === null ? null : int(ap.windowDays, 'attemptPolicy.windowDays'),
+      windowDays:
+        ap.windowDays === null
+          ? null
+          : int(ap.windowDays, 'attemptPolicy.windowDays'),
       costRequired: bool(ap.costRequired, 'attemptPolicy.costRequired'),
-      safetyPreconditions: strs(ap.safetyPreconditions, 'attemptPolicy.safetyPreconditions'),
+      safetyPreconditions: strs(
+        ap.safetyPreconditions,
+        'attemptPolicy.safetyPreconditions',
+      ),
       appealRoute: str(ap.appealRoute, 'attemptPolicy.appealRoute'),
-      remedialSupport: ap.remedialSupport === null ? null : str(ap.remedialSupport, 'attemptPolicy.remedialSupport'),
+      remedialSupport:
+        ap.remedialSupport === null
+          ? null
+          : str(ap.remedialSupport, 'attemptPolicy.remedialSupport'),
     },
-    awardRule: award && { requiredUnitKeys: strs(award.requiredUnitKeys, 'awardRule.requiredUnitKeys') },
+    awardRule: award && {
+      requiredUnitKeys: strs(
+        award.requiredUnitKeys,
+        'awardRule.requiredUnitKeys',
+      ),
+    },
   };
-  if (rule.attemptPolicy && rule.attemptPolicy.maxAttempts < 1) bad('attemptPolicy.maxAttempts');
+  if (rule.attemptPolicy && rule.attemptPolicy.maxAttempts < 1)
+    bad('attemptPolicy.maxAttempts');
   assertTvetCompetencyRuleValid(rule);
   return rule;
 }

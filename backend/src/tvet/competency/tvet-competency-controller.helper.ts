@@ -3,7 +3,10 @@ import type { AuthenticatedRequest } from '../../auth/authenticated-request.inte
 import { UserRole } from '../../auth/roles.decorator';
 import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
-import { tvetOrganizationCaller, type TvetOrganizationRequest } from '../tvet-organization-scope.helper';
+import {
+  tvetOrganizationCaller,
+  type TvetOrganizationRequest,
+} from '../tvet-organization-scope.helper';
 import type { TvetCompetencyActor } from './tvet-competency-scope';
 
 /**
@@ -21,14 +24,19 @@ export const TVET_COMPETENCY_ROUTE_ROLES = [
   UserRole.INSTRUCTOR,
 ] as const;
 
-export function tvetCompetencyRequest(req: AuthenticatedRequest): { tenantId: string; actor: TvetCompetencyActor } {
+export function tvetCompetencyRequest(req: AuthenticatedRequest): {
+  tenantId: string;
+  actor: TvetCompetencyActor;
+} {
   const roles = (req.authorizedRoles ?? req.userRoles ?? []) as string[];
   return {
     tenantId: requireTenantId(req.user?.tenant_id),
     actor: {
       userId: requireActorId(req.user?.sub),
       roles,
-      scope: tvetOrganizationCaller(req as AuthenticatedRequest & TvetOrganizationRequest).organizationScope,
+      scope: tvetOrganizationCaller(
+        req as AuthenticatedRequest & TvetOrganizationRequest,
+      ).organizationScope,
     },
   };
 }

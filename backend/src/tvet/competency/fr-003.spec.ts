@@ -7,16 +7,40 @@ describe('FR-003 explicit hours with units and source rule, no fallback', () => 
   const keys = ['theory', 'practical'];
   it('declared requirements carry units and the source rule version', () => {
     const reqs = [
-      { componentKey: 'theory', required: 25, unit: 'hours' as const, sourceRuleVersionId: 'rule-1' },
-      { componentKey: 'practical', required: 110, unit: 'hours' as const, sourceRuleVersionId: 'rule-1' },
+      {
+        componentKey: 'theory',
+        required: 25,
+        unit: 'hours' as const,
+        sourceRuleVersionId: 'rule-1',
+      },
+      {
+        componentKey: 'practical',
+        required: 110,
+        unit: 'hours' as const,
+        sourceRuleVersionId: 'rule-1',
+      },
     ];
-    expect(() => assertTvetDurationRequirements(reqs, keys, 'rule-1')).not.toThrow();
+    expect(() =>
+      assertTvetDurationRequirements(reqs, keys, 'rule-1'),
+    ).not.toThrow();
     const p = tvetDurationProgress(keys, reqs, [
       { componentKey: 'practical', observed: 30, unit: 'hours' },
     ]);
     expect(p).toEqual([
-      { componentKey: 'theory', required: 25, observed: null, unit: 'hours', sourceRuleVersionId: 'rule-1' },
-      { componentKey: 'practical', required: 110, observed: 30, unit: 'hours', sourceRuleVersionId: 'rule-1' },
+      {
+        componentKey: 'theory',
+        required: 25,
+        observed: null,
+        unit: 'hours',
+        sourceRuleVersionId: 'rule-1',
+      },
+      {
+        componentKey: 'practical',
+        required: 110,
+        observed: 30,
+        unit: 'hours',
+        sourceRuleVersionId: 'rule-1',
+      },
     ]);
   });
   it('a missing duration rule yields no value, never 40/80 or 0', () => {
@@ -32,7 +56,15 @@ describe('FR-003 explicit hours with units and source rule, no fallback', () => 
   it('a requirement without a unit, from another rule, or for an unknown component is refused', () => {
     const bad = (over: object) => () =>
       assertTvetDurationRequirements(
-        [{ componentKey: 'theory', required: 1, unit: 'hours', sourceRuleVersionId: 'rule-1', ...over } as never],
+        [
+          {
+            componentKey: 'theory',
+            required: 1,
+            unit: 'hours',
+            sourceRuleVersionId: 'rule-1',
+            ...over,
+          } as never,
+        ],
         keys,
         'rule-1',
       );
@@ -43,7 +75,14 @@ describe('FR-003 explicit hours with units and source rule, no fallback', () => 
   it('observed time in a different unit is not converted', () => {
     const p = tvetDurationProgress(
       ['theory'],
-      [{ componentKey: 'theory', required: 2, unit: 'days', sourceRuleVersionId: 'r' }],
+      [
+        {
+          componentKey: 'theory',
+          required: 2,
+          unit: 'days',
+          sourceRuleVersionId: 'r',
+        },
+      ],
       [{ componentKey: 'theory', observed: 16, unit: 'hours' }],
     );
     expect(p[0].observed).toBeNull();

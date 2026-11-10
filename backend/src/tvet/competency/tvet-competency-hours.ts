@@ -2,7 +2,12 @@ import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 
 /** Explicit duration units; there is no implied unit. */
-export const TVET_DURATION_UNITS = ['hours', 'minutes', 'days', 'weeks'] as const;
+export const TVET_DURATION_UNITS = [
+  'hours',
+  'minutes',
+  'days',
+  'weeks',
+] as const;
 export type TvetDurationUnit = (typeof TVET_DURATION_UNITS)[number];
 
 /**

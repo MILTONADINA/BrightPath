@@ -44,7 +44,12 @@ export function evaluateTvetAwardEligibility(
   };
 }
 
-export const TVET_AWARD_DECISIONS = ['award', 'refuse', 'withdraw', 'correct'] as const;
+export const TVET_AWARD_DECISIONS = [
+  'award',
+  'refuse',
+  'withdraw',
+  'correct',
+] as const;
 export type TvetAwardDecisionKind = (typeof TVET_AWARD_DECISIONS)[number];
 
 export interface TvetAwardDecisionInput {
@@ -63,7 +68,10 @@ export interface TvetAwardDecisionPlan {
 }
 
 function forbidden(message: string): never {
-  throw new DomainException(ErrorCode.COMPETENCY_AWARD_DECISION_FORBIDDEN, message);
+  throw new DomainException(
+    ErrorCode.COMPETENCY_AWARD_DECISION_FORBIDDEN,
+    message,
+  );
 }
 
 /**
@@ -79,7 +87,10 @@ export function planTvetAwardDecision(
   ctx: { latestDecisionId: string | null; assessorIdsOfRecord: string[] },
 ): TvetAwardDecisionPlan {
   if (!rule || eligibility.result === 'no_rule') {
-    throw new DomainException(ErrorCode.COMPETENCY_AWARD_NO_RULE, 'No award rule is in force');
+    throw new DomainException(
+      ErrorCode.COMPETENCY_AWARD_NO_RULE,
+      'No award rule is in force',
+    );
   }
   if (input.ruleVersionId !== rule.id) {
     throw new DomainException(
@@ -103,7 +114,10 @@ export function planTvetAwardDecision(
   if (input.decision === 'award' && eligibility.result !== 'eligible') {
     forbidden('The learner is not eligible under the rule');
   }
-  if ((input.decision === 'withdraw' || input.decision === 'correct') && !ctx.latestDecisionId) {
+  if (
+    (input.decision === 'withdraw' || input.decision === 'correct') &&
+    !ctx.latestDecisionId
+  ) {
     forbidden('There is no decision to withdraw or correct');
   }
   return {

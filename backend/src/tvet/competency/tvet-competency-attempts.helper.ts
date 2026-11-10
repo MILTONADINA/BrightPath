@@ -41,7 +41,11 @@ export async function loadTvetAttemptOutcomes(
   attemptId: string,
 ) {
   return prisma.competency_component_outcomes.findMany({
-    where: { tenant_id: school.tenantId, organization_id: school.organizationId, attempt_id: attemptId },
+    where: {
+      tenant_id: school.tenantId,
+      organization_id: school.organizationId,
+      attempt_id: attemptId,
+    },
     orderBy: { recorded_at: 'asc' },
     take: OUTCOMES_PER_ATTEMPT_CAP,
     select: TVET_OUTCOME_SELECT,
@@ -61,17 +65,31 @@ export async function loadTvetAssessorContext(
 ): Promise<TvetAssessorContext> {
   const [qualifications, trainer] = await Promise.all([
     prisma.competency_assessor_qualifications.findMany({
-      where: { tenant_id: school.tenantId, organization_id: school.organizationId, staff_id: staffId },
+      where: {
+        tenant_id: school.tenantId,
+        organization_id: school.organizationId,
+        staff_id: staffId,
+      },
       orderBy: { valid_from: 'desc' },
       take: 100,
-      select: { rule_version_id: true, unit_key: true, valid_from: true, valid_until: true, external: true },
+      select: {
+        rule_version_id: true,
+        unit_key: true,
+        valid_from: true,
+        valid_until: true,
+        external: true,
+      },
     }),
     prisma.tvet_unit_instructor_assignments.findFirst({
       where: {
         tenant_id: school.tenantId,
         instructor_id: staffId,
         is_active: true,
-        competency_units: { tenant_id: school.tenantId, unit_code: unitKey },
+        competency_units: {
+          tenant_id: school.tenantId,
+          unit_code: unitKey,
+          programs: { organization_id: school.organizationId },
+        },
       },
       select: { id: true },
     }),
@@ -86,6 +104,8 @@ export async function loadTvetAssessorContext(
       external: q.external,
     })),
     trainerOfLearnerForUnit: trainer !== null,
+    // No conflict-of-interest declaration source exists yet (open question):
+    // this is NOT an enforced check until such a record is specified.
     declaredConflict: false,
   };
 }
@@ -133,7 +153,9 @@ export async function loadTvetAccommodations(
   }));
 }
 
-export function stripTvetDigest<T extends { request_digest: string }>(row: T): Omit<T, 'request_digest'> {
+export function stripTvetDigest<T extends { request_digest: string }>(
+  row: T,
+): Omit<T, 'request_digest'> {
   const { request_digest: _d, ...rest } = row;
   void _d;
   return rest;

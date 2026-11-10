@@ -1,5 +1,8 @@
 import { deriveTvetCompetency } from './tvet-competency-derivation';
-import { summarizeTvetProgress, TVET_PROGRESS_FORMULA } from './tvet-competency-progress-summary';
+import {
+  summarizeTvetProgress,
+  TVET_PROGRESS_FORMULA,
+} from './tvet-competency-progress-summary';
 import { TVET_COMPETENCY_COUNT_KEYS } from './tvet-competency-states';
 import {
   tvetOutcomeFixture as o,
@@ -8,7 +11,11 @@ import {
 
 describe('FR-011 exact denominator, rule version, per-state counts and stated formula', () => {
   const rule = tvetRuleFixture();
-  const row = (unitKey: string, outcomes: ReturnType<typeof o>[], awaited = {}) => ({
+  const row = (
+    unitKey: string,
+    outcomes: ReturnType<typeof o>[],
+    awaited = {},
+  ) => ({
     unitKey,
     unitVersionId: `${unitKey}-v1`,
     derivation: deriveTvetCompetency(rule, outcomes, awaited),
@@ -20,7 +27,11 @@ describe('FR-011 exact denominator, rule version, per-state counts and stated fo
       row('u3', []),
       row('u4', [o('theory', 'C')], { practical: 'missing' }),
       row('u5', [o('theory', 'C')], { practical: 'pending' }),
-      row('u6', [o('theory', 'C'), o('theory', 'NYC', { assessorId: 'a2' }), o('practical', 'C')]),
+      row('u6', [
+        o('theory', 'C'),
+        o('theory', 'NYC', { assessorId: 'a2' }),
+        o('practical', 'C'),
+      ]),
       row('u7', [o('theory', 'C'), o('practical', 'C', { invalidated: true })]),
     ]);
     expect(s.denominator).toBe(7);
@@ -48,14 +59,27 @@ describe('FR-011 exact denominator, rule version, per-state counts and stated fo
   });
   it('an empty programme has no percentage and says no competencies are defined', () => {
     const s = summarizeTvetProgress([]);
-    expect(s).toMatchObject({ denominator: 0, percentage: null, emptyReason: 'no_competencies_defined' });
+    expect(s).toMatchObject({
+      denominator: 0,
+      percentage: null,
+      emptyReason: 'no_competencies_defined',
+    });
   });
   it('counts always sum to the denominator (SC-003)', () => {
-    const variants = [[], [o('theory', 'C')], [o('theory', 'C'), o('practical', 'NYC')]];
+    const variants = [
+      [],
+      [o('theory', 'C')],
+      [o('theory', 'C'), o('practical', 'NYC')],
+    ];
     for (let n = 0; n < 30; n += 1) {
-      const rows = Array.from({ length: n }, (_, i) => row(`u${i}`, variants[i % variants.length]));
+      const rows = Array.from({ length: n }, (_, i) =>
+        row(`u${i}`, variants[i % variants.length]),
+      );
       const s = summarizeTvetProgress(rows);
-      const sum = TVET_COMPETENCY_COUNT_KEYS.reduce((acc, k) => acc + s.counts[k], 0);
+      const sum = TVET_COMPETENCY_COUNT_KEYS.reduce(
+        (acc, k) => acc + s.counts[k],
+        0,
+      );
       expect(sum).toBe(s.denominator);
     }
   });

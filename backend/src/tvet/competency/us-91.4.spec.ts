@@ -16,7 +16,11 @@ describe('US-91.4 independent assessor outcomes and rule-versioned derivation', 
       o('theory', 'Refer', { ruleVersionId: 'rule-any' }),
       o('practical', 'Pass', { ruleVersionId: 'rule-any' }),
     ]);
-    expect(d).toMatchObject({ state: 'assessed', result: 'Pass', ruleVersionId: 'rule-any' });
+    expect(d).toMatchObject({
+      state: 'assessed',
+      result: 'Pass',
+      ruleVersionId: 'rule-any',
+    });
   });
   it('Scenario: a non-independent assessor is detected and refused', () => {
     let code = 'none';
@@ -25,7 +29,15 @@ describe('US-91.4 independent assessor outcomes and rule-versioned derivation', 
         tvetRuleFixture(),
         {
           staffId: 't1',
-          qualifications: [{ ruleVersionId: 'rule-1', unitKey: null, validFrom: new Date(0), validUntil: null, external: false }],
+          qualifications: [
+            {
+              ruleVersionId: 'rule-1',
+              unitKey: null,
+              validFrom: new Date(0),
+              validUntil: null,
+              external: false,
+            },
+          ],
           trainerOfLearnerForUnit: true,
           declaredConflict: false,
         },
@@ -39,7 +51,9 @@ describe('US-91.4 independent assessor outcomes and rule-versioned derivation', 
   it('outcomes recorded under another rule version are not silently re-derived', () => {
     let code = 'none';
     try {
-      deriveTvetCompetency(tvetRuleFixture(), [o('theory', 'C', { ruleVersionId: 'rule-0' })]);
+      deriveTvetCompetency(tvetRuleFixture(), [
+        o('theory', 'C', { ruleVersionId: 'rule-0' }),
+      ]);
     } catch (e) {
       code = (e as { code: string }).code;
     }

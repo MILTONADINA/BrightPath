@@ -7,7 +7,10 @@ import { tvetRuleFixture } from './tvet-competency-fixtures.spec-helper';
 
 describe('FR-002 no default-to-failure on creation or enrolment', () => {
   const rule = tvetRuleFixture({
-    vocabulary: { competent: ['competent'], notYetCompetent: ['not_yet_competent'] },
+    vocabulary: {
+      competent: ['competent'],
+      notYetCompetent: ['not_yet_competent'],
+    },
   });
   const row = {
     id: 'r1',
@@ -27,7 +30,9 @@ describe('FR-002 no default-to-failure on creation or enrolment', () => {
 
   it('a new row with nothing recorded is stored unassessed, never a failure value', () => {
     expect(storedTvetOverallResult(rule, row)).toBe('unassessed');
-    expect(legacyTvetStoredOverallResult(undefined, undefined)).toBe('unassessed');
+    expect(legacyTvetStoredOverallResult(undefined, undefined)).toBe(
+      'unassessed',
+    );
     expect(legacyTvetStoredOverallResult(null, '')).toBe('unassessed');
   });
 

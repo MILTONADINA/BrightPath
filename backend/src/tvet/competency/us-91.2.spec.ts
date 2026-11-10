@@ -6,8 +6,18 @@ describe('US-91.2 versioned components, evidence and hours without example defau
   it('Scenario: a plan with different theory and practical hours uses no 40/80 fallback', () => {
     const rule = tvetRuleFixture();
     const hours = [
-      { componentKey: 'theory', required: 12, unit: 'hours' as const, sourceRuleVersionId: 'rule-1' },
-      { componentKey: 'practical', required: 3, unit: 'days' as const, sourceRuleVersionId: 'rule-1' },
+      {
+        componentKey: 'theory',
+        required: 12,
+        unit: 'hours' as const,
+        sourceRuleVersionId: 'rule-1',
+      },
+      {
+        componentKey: 'practical',
+        required: 3,
+        unit: 'days' as const,
+        sourceRuleVersionId: 'rule-1',
+      },
     ];
     expect(
       planTvetUnitVersion(
@@ -33,6 +43,10 @@ describe('US-91.2 versioned components, evidence and hours without example defau
     expect(p.map((r) => r.required)).not.toContain(80);
   });
   it('no duration rule leaves every requirement empty', () => {
-    expect(tvetDurationProgress(['theory'], null, []).every((r) => r.required === null)).toBe(true);
+    expect(
+      tvetDurationProgress(['theory'], null, []).every(
+        (r) => r.required === null,
+      ),
+    ).toBe(true);
   });
 });

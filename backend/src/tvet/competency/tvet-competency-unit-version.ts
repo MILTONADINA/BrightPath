@@ -50,10 +50,19 @@ export function planTvetUnitVersion(
 ): TvetUnitVersionPlan {
   const p = draft.provenance;
   if (!p || p.source.trim() === '' || p.reference.trim() === '') {
-    fail(ErrorCode.COMPETENCY_UNIT_PROVENANCE_MISSING, 'Provenance is required');
+    fail(
+      ErrorCode.COMPETENCY_UNIT_PROVENANCE_MISSING,
+      'Provenance is required',
+    );
   }
-  if (ctx.ruleOrganizationId !== ctx.organizationId || ctx.rule.id !== draft.ruleVersionId) {
-    fail(ErrorCode.COMPETENCY_UNIT_WRONG_SCHOOL_REFERENCE, 'The rule version belongs to another school');
+  if (
+    ctx.ruleOrganizationId !== ctx.organizationId ||
+    ctx.rule.id !== draft.ruleVersionId
+  ) {
+    fail(
+      ErrorCode.COMPETENCY_UNIT_WRONG_SCHOOL_REFERENCE,
+      'The rule version belongs to another school',
+    );
   }
   const ruleKeys = ctx.rule.composition.components;
   const comps = draft.components;
@@ -63,18 +72,32 @@ export function planTvetUnitVersion(
     comps.length === ruleKeys.length &&
     comps.every((k) => ruleKeys.includes(k));
   if (!compatible) {
-    fail(ErrorCode.COMPETENCY_UNIT_INCOMPATIBLE, 'Components must be exactly those the rule composes');
+    fail(
+      ErrorCode.COMPETENCY_UNIT_INCOMPATIBLE,
+      'Components must be exactly those the rule composes',
+    );
   }
   for (const ev of draft.requiredEvidence) {
     const def = ctx.rule.components.find((c) => c.key === ev.componentKey);
-    if (!def || !comps.includes(ev.componentKey) || ev.evidenceForms.length === 0 || ev.evidenceForms.some((f) => !def.evidenceForms.includes(f))) {
-      fail(ErrorCode.COMPETENCY_UNIT_INCOMPATIBLE, `Required evidence for ${ev.componentKey} is not permitted by the rule`);
+    if (
+      !def ||
+      !comps.includes(ev.componentKey) ||
+      ev.evidenceForms.length === 0 ||
+      ev.evidenceForms.some((f) => !def.evidenceForms.includes(f))
+    ) {
+      fail(
+        ErrorCode.COMPETENCY_UNIT_INCOMPATIBLE,
+        `Required evidence for ${ev.componentKey} is not permitted by the rule`,
+      );
     }
   }
   assertTvetDurationRequirements(draft.hours, comps, ctx.rule.id);
   const latestNo = ctx.latest?.versionNo ?? null;
   if (draft.baseVersion !== latestNo) {
-    fail(ErrorCode.COMPETENCY_UNIT_VERSION_STALE_BASE, 'The base version is not the latest version');
+    fail(
+      ErrorCode.COMPETENCY_UNIT_VERSION_STALE_BASE,
+      'The base version is not the latest version',
+    );
   }
   return {
     versionNo: (latestNo ?? 0) + 1,
@@ -98,8 +121,14 @@ export function assertTvetProgrammeReference(
   unitVersion: { organizationId: string },
   programme: { organizationId: string | null },
 ): void {
-  if (programme.organizationId === null || programme.organizationId !== unitVersion.organizationId) {
-    fail(ErrorCode.COMPETENCY_UNIT_WRONG_SCHOOL_REFERENCE, 'The unit version belongs to another school');
+  if (
+    programme.organizationId === null ||
+    programme.organizationId !== unitVersion.organizationId
+  ) {
+    fail(
+      ErrorCode.COMPETENCY_UNIT_WRONG_SCHOOL_REFERENCE,
+      'The unit version belongs to another school',
+    );
   }
 }
 
@@ -112,6 +141,9 @@ export function assertTvetEvidenceBinding(
   projectionUnitVersionId: string,
 ): void {
   if (outcomeUnitVersionId !== projectionUnitVersionId) {
-    fail(ErrorCode.COMPETENCY_UNIT_VERSION_CONFLICT, 'Evidence is bound to another unit version');
+    fail(
+      ErrorCode.COMPETENCY_UNIT_VERSION_CONFLICT,
+      'Evidence is bound to another unit version',
+    );
   }
 }

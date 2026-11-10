@@ -30,7 +30,9 @@ export const TVET_COMPETENCY_GRANTS: Readonly<
 export function tvetCompetencyGranted(
   operation: TvetCompetencyOperation,
   roles: readonly string[] | undefined,
-  grants: Readonly<Record<string, readonly TvetCompetencyOperation[]>> = TVET_COMPETENCY_GRANTS,
+  grants: Readonly<
+    Record<string, readonly TvetCompetencyOperation[]>
+  > = TVET_COMPETENCY_GRANTS,
 ): boolean {
   return (roles ?? []).some((role) => grants[role]?.includes(operation));
 }

@@ -3,7 +3,12 @@ jest.mock('../../common/capabilities/tvet-competency.capabilities', () => ({
 }));
 jest.mock('./tvet-competency-scope', () => ({
   ...jest.requireActual('./tvet-competency-scope'),
-  resolveTvetCompetencySchool: jest.fn(async (_p: unknown, tenantId: string, organizationId: string) => ({ tenantId, organizationId })),
+  resolveTvetCompetencySchool: jest.fn(
+    async (_p: unknown, tenantId: string, organizationId: string) => ({
+      tenantId,
+      organizationId,
+    }),
+  ),
   assertTvetCompetencyStudent: jest.fn(async () => undefined),
   requireTvetCompetencyStaff: jest.fn(async () => 'staff-1'),
 }));
@@ -12,7 +17,9 @@ jest.mock('./tvet-competency-awards.helper', () => ({
   loadTvetAwardRule: jest.fn(async () => null),
   latestTvetAwardDecision: jest.fn(async () => null),
 }));
-jest.mock('./tvet-competency-projection.helper', () => ({ loadTvetProgrammeProjection: jest.fn() }));
+jest.mock('./tvet-competency-projection.helper', () => ({
+  loadTvetProgrammeProjection: jest.fn(),
+}));
 
 import { TvetCompetencyAwardsService } from './tvet-competency-awards.service';
 import { TvetCompetencyProgressService } from './tvet-competency-progress.service';
@@ -21,14 +28,28 @@ describe('US-91.7 awards from exact programme rules, never automatically', () =>
   const create = jest.fn();
   const prisma = {
     programs: { findFirst: jest.fn(async () => ({ id: 'p1' })) },
-    competency_award_decisions: { findFirst: jest.fn(async () => null), create },
+    competency_award_decisions: {
+      findFirst: jest.fn(async () => null),
+      create,
+    },
     $transaction: jest.fn(),
   };
-  const actor = { userId: 'u', roles: ['admin'], scope: { tenantWide: true, organizationIds: [] } };
+  const actor = {
+    userId: 'u',
+    roles: ['admin'],
+    scope: { tenantWide: true, organizationIds: [] },
+  };
 
   it('Scenario: completing an example competency list without an award rule issues nothing', async () => {
     const progress = new TvetCompetencyProgressService(prisma as never);
-    await expect(progress.eligibility('t1', 's1', { organization_id: 'o1', program_id: 'p1' }, actor)).resolves.toEqual({
+    await expect(
+      progress.eligibility(
+        't1',
+        's1',
+        { organization_id: 'o1', program_id: 'p1' },
+        actor,
+      ),
+    ).resolves.toEqual({
       result: 'no_rule',
     });
     expect(create).not.toHaveBeenCalled();

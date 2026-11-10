@@ -36,10 +36,9 @@ export function tvetCompetencyRequestDigest(
  * same digest is returned as-is (no new effect); the same intent bound to a
  * different request is refused with the platform idempotency code.
  */
-export function resolveTvetCompetencyReplay<T extends { request_digest: string }>(
-  stored: T | null,
-  digest: string,
-): T | null {
+export function resolveTvetCompetencyReplay<
+  T extends { request_digest: string },
+>(stored: T | null, digest: string): T | null {
   if (!stored) return null;
   if (stored.request_digest !== digest) {
     throw new ConflictException({

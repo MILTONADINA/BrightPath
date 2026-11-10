@@ -30,6 +30,10 @@ import { TvetCompetencyUnitsService } from './competency/tvet-competency-units.s
 import { TvetCompetencyAttemptsService } from './competency/tvet-competency-attempts.service';
 import { TvetCompetencyProgressService } from './competency/tvet-competency-progress.service';
 import { TvetCompetencyAwardsService } from './competency/tvet-competency-awards.service';
+import { TvetCompetencyOutcomesService } from './competency/tvet-competency-outcomes.service';
+import { TvetCompetencyAccommodationsService } from './competency/tvet-competency-accommodations.service';
+import { TvetCompetencyProgrammeReferencesService } from './competency/tvet-competency-programme-references.service';
+import { TvetCompetencyProgrammesController } from './tvet-competency-programmes.controller';
 
 @Module({
   imports: [PrismaModule],
@@ -48,6 +52,7 @@ import { TvetCompetencyAwardsService } from './competency/tvet-competency-awards
     TvetCompetencyUnitsController,
     TvetCompetencyAttemptsController,
     TvetCompetencyAwardsController,
+    TvetCompetencyProgrammesController,
   ],
   providers: [
     TvetService,
@@ -66,6 +71,9 @@ import { TvetCompetencyAwardsService } from './competency/tvet-competency-awards
     TvetCompetencyAttemptsService,
     TvetCompetencyProgressService,
     TvetCompetencyAwardsService,
+    TvetCompetencyOutcomesService,
+    TvetCompetencyAccommodationsService,
+    TvetCompetencyProgrammeReferencesService,
   ],
   exports: [TvetService],
 })

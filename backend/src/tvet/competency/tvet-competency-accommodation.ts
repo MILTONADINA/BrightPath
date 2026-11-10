@@ -21,9 +21,13 @@ export interface TvetEvidenceUse {
 }
 
 function unapproved(message: string, missing: string): never {
-  throw new DomainException(ErrorCode.COMPETENCY_ACCOMMODATION_UNAPPROVED, message, {
-    missing,
-  });
+  throw new DomainException(
+    ErrorCode.COMPETENCY_ACCOMMODATION_UNAPPROVED,
+    message,
+    {
+      missing,
+    },
+  );
 }
 
 /**
@@ -62,11 +66,23 @@ export function assertTvetEvidenceUse(
     record.approvedBy !== '' &&
     record.approvalReference !== '';
   if (!record || !bound) {
-    unapproved('No approved accommodation matches this learner, unit and rule', 'accommodation_approval');
+    unapproved(
+      'No approved accommodation matches this learner, unit and rule',
+      'accommodation_approval',
+    );
   }
-  const def = rule.accommodations.find((a) => a.key === record.accommodationKey);
-  if (!def || def.componentKey !== use.componentKey || def.evidenceForm !== use.evidenceForm) {
-    unapproved('The accommodation does not cover this component and evidence form', 'accommodation_definition');
+  const def = rule.accommodations.find(
+    (a) => a.key === record.accommodationKey,
+  );
+  if (
+    !def ||
+    def.componentKey !== use.componentKey ||
+    def.evidenceForm !== use.evidenceForm
+  ) {
+    unapproved(
+      'The accommodation does not cover this component and evidence form',
+      'accommodation_definition',
+    );
   }
   return record;
 }
@@ -77,7 +93,10 @@ export function assertTvetAccommodationDefined(
   accommodationKey: string,
 ): void {
   if (!rule.accommodations.some((a) => a.key === accommodationKey)) {
-    unapproved('The rule defines no such accommodation', 'accommodation_definition');
+    unapproved(
+      'The rule defines no such accommodation',
+      'accommodation_definition',
+    );
   }
 }
 

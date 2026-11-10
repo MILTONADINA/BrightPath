@@ -37,8 +37,17 @@ export async function loadTvetRuleForUnit(
   ruleVersionId: string,
 ) {
   const row = await prisma.competency_rule_versions.findFirst({
-    where: { id: ruleVersionId, tenant_id: school.tenantId, approved_at: { not: null } },
-    select: { id: true, version_no: true, definition: true, organization_id: true },
+    where: {
+      id: ruleVersionId,
+      tenant_id: school.tenantId,
+      approved_at: { not: null },
+    },
+    select: {
+      id: true,
+      version_no: true,
+      definition: true,
+      organization_id: true,
+    },
   });
   if (!row) throw new NotFoundException('Not found');
   if (row.organization_id !== school.organizationId) {
@@ -80,13 +89,23 @@ export function toTvetUnitVersionDraft(
   };
 }
 
-type UnitVersionRow = { unit_key: string; version_no: number; request_digest: string } & Record<string, unknown>;
+type UnitVersionRow = {
+  unit_key: string;
+  version_no: number;
+  request_digest: string;
+} & Record<string, unknown>;
 
 /** Public view: derived state, no internal digest. */
-export function toTvetUnitVersionView(row: UnitVersionRow, latestVersionNo: number) {
+export function toTvetUnitVersionView(
+  row: UnitVersionRow,
+  latestVersionNo: number,
+) {
   const { request_digest: _digest, ...rest } = row;
   void _digest;
-  return { ...rest, state: tvetUnitVersionState(row.version_no, latestVersionNo) };
+  return {
+    ...rest,
+    state: tvetUnitVersionState(row.version_no, latestVersionNo),
+  };
 }
 
 /** Latest version number per unit key in one school (bounded by the page). */

@@ -19,10 +19,29 @@ import {
 export class TvetCompetencyProgressService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async progress(tenantId: string, studentId: string, query: TvetCompetencyProgressQueryDto, actor: TvetCompetencyActor) {
-    assertTvetCompetencyCapability('tvet.competency.progress.read', actor.roles);
-    const school = await this.scope(tenantId, studentId, query.organization_id, query.program_id, actor);
-    const { rows } = await loadTvetProgrammeProjection(this.prisma, school, studentId, query.program_id);
+  async progress(
+    tenantId: string,
+    studentId: string,
+    query: TvetCompetencyProgressQueryDto,
+    actor: TvetCompetencyActor,
+  ) {
+    assertTvetCompetencyCapability(
+      'tvet.competency.progress.read',
+      actor.roles,
+    );
+    const school = await this.scope(
+      tenantId,
+      studentId,
+      query.organization_id,
+      query.program_id,
+      actor,
+    );
+    const { rows } = await loadTvetProgrammeProjection(
+      this.prisma,
+      school,
+      studentId,
+      query.program_id,
+    );
     const summary = summarizeTvetProgress(rows);
     const page = query.page ?? 1;
     const limit = Math.min(query.limit ?? 50, 100);
@@ -49,12 +68,31 @@ export class TvetCompetencyProgressService {
     };
   }
 
-  async eligibility(tenantId: string, studentId: string, query: TvetCompetencyProgressQueryDto, actor: TvetCompetencyActor) {
-    assertTvetCompetencyCapability('tvet.competency.award.eligibility.read', actor.roles);
-    const school = await this.scope(tenantId, studentId, query.organization_id, query.program_id, actor);
+  async eligibility(
+    tenantId: string,
+    studentId: string,
+    query: TvetCompetencyProgressQueryDto,
+    actor: TvetCompetencyActor,
+  ) {
+    assertTvetCompetencyCapability(
+      'tvet.competency.award.eligibility.read',
+      actor.roles,
+    );
+    const school = await this.scope(
+      tenantId,
+      studentId,
+      query.organization_id,
+      query.program_id,
+      actor,
+    );
     const rule = await loadTvetAwardRule(this.prisma, school, query.program_id);
     if (!rule) return evaluateTvetAwardEligibility(null, []);
-    const { rows } = await loadTvetProgrammeProjection(this.prisma, school, studentId, query.program_id);
+    const { rows } = await loadTvetProgrammeProjection(
+      this.prisma,
+      school,
+      studentId,
+      query.program_id,
+    );
     return evaluateTvetAwardEligibility(rule, rows);
   }
 
@@ -65,10 +103,19 @@ export class TvetCompetencyProgressService {
     programId: string,
     actor: TvetCompetencyActor,
   ): Promise<TvetCompetencySchool> {
-    const school = await resolveTvetCompetencySchool(this.prisma, tenantId, organizationId, actor);
+    const school = await resolveTvetCompetencySchool(
+      this.prisma,
+      tenantId,
+      organizationId,
+      actor,
+    );
     await assertTvetCompetencyStudent(this.prisma, school, studentId);
     const program = await this.prisma.programs.findFirst({
-      where: { id: programId, tenant_id: tenantId, organization_id: school.organizationId },
+      where: {
+        id: programId,
+        tenant_id: tenantId,
+        organization_id: school.organizationId,
+      },
       select: { id: true },
     });
     if (!program) throw new NotFoundException('Not found');

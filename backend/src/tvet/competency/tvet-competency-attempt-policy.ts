@@ -34,7 +34,11 @@ export interface TvetAttemptOpening {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function precondition(message: string, missing: unknown): never {
-  throw new DomainException(ErrorCode.COMPETENCY_POLICY_PRECONDITION_FAILED, message, { missing });
+  throw new DomainException(
+    ErrorCode.COMPETENCY_POLICY_PRECONDITION_FAILED,
+    message,
+    { missing },
+  );
 }
 
 /**
@@ -51,16 +55,24 @@ export function evaluateTvetAttemptOpening(
 ): TvetAttemptOpening {
   const attemptNo = prior.reduce((m, a) => Math.max(m, a.attemptNo), 0) + 1;
   if (attemptNo > 1 && !policy) {
-    precondition('No approved reassessment policy is in force', 'reassessment_policy');
+    precondition(
+      'No approved reassessment policy is in force',
+      'reassessment_policy',
+    );
   }
   if (policy) {
     const exhausted = (reason: string): never => {
-      throw new DomainException(ErrorCode.COMPETENCY_ATTEMPTS_EXHAUSTED, reason, {
-        appealRoute: policy.appealRoute,
-        remedialSupport: policy.remedialSupport,
-      });
+      throw new DomainException(
+        ErrorCode.COMPETENCY_ATTEMPTS_EXHAUSTED,
+        reason,
+        {
+          appealRoute: policy.appealRoute,
+          remedialSupport: policy.remedialSupport,
+        },
+      );
     };
-    if (prior.length >= policy.maxAttempts) exhausted('The attempt limit is reached');
+    if (prior.length >= policy.maxAttempts)
+      exhausted('The attempt limit is reached');
     const first = prior.reduce<Date | null>(
       (min, a) => (min === null || a.openedAt < min ? a.openedAt : min),
       null,
@@ -73,12 +85,16 @@ export function evaluateTvetAttemptOpening(
       exhausted('The reassessment window has closed');
     }
     if (policy.costRequired && !conditions.costSettlementRef) {
-      precondition('The policy requires a settled reassessment cost', 'cost_settlement');
+      precondition(
+        'The policy requires a settled reassessment cost',
+        'cost_settlement',
+      );
     }
     const unmet = policy.safetyPreconditions.filter(
       (p) => !conditions.safetyConfirmed.includes(p),
     );
-    if (unmet.length > 0) precondition('Safety preconditions are not met', unmet);
+    if (unmet.length > 0)
+      precondition('Safety preconditions are not met', unmet);
   }
   return {
     attemptNo,

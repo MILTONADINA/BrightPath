@@ -528,6 +528,15 @@ describe('canonical controls policy helper input boundary (FR-012)', () => {
 
 // Row-id index for the P5 tracker: each row names the case(s) proving it.
 describe('feature 97 row coverage (FR-002..FR-012, US-97.1, US-97.2, US-97.4, US-97.6)', () => {
+  it('FR-002 retains exactly the nine section 1.1 fields and treats an omitted one as TBD', () => {
+    expect(PROTOCOL_FIELDS).toHaveLength(9);
+    const input = complete();
+    input.fields = PROTOCOL_FIELDS.slice(1).map(definedField);
+    const result = evaluated(input);
+    expect(Object.keys(result.fieldStatus)).toEqual([...PROTOCOL_FIELDS]);
+    expect(result.blockers).toContain(`FIELD_TBD:${PROTOCOL_FIELDS[0]}`);
+  });
+
   it('FR-003 blocks on missing discovery evidence for the journey and the burden', () => {
     const input = complete();
     input.discoveryEvidence = [];

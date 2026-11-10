@@ -677,6 +677,9 @@ const OUTCOME_FIXTURE: VirtualSource = {
 
 describe('controller query and route-registration invariants', () => {
   const scan = scanControllerContracts();
+  // Built once at describe scope, like the real scan, so the second program
+  // build is not charged to a single test's timeout.
+  const fixture = scanControllerContracts(OUTCOME_FIXTURE);
 
   it('scans a non-vacuous share of the backend controller graph', () => {
     expect(scan.controllerFileCount).toBeGreaterThanOrEqual(400);
@@ -707,7 +710,6 @@ describe('controller query and route-registration invariants', () => {
   });
 
   it('detects a synthetic outcome-measurement route', () => {
-    const fixture = scanControllerContracts(OUTCOME_FIXTURE);
     expect(fixture.unsupportedShapes).toEqual([]);
     expect(fixture.registeredRoutes).toHaveLength(2);
     const detected = outcomeMeasurementRoutes(fixture.registeredRoutes);

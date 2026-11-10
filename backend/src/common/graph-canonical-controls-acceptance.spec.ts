@@ -4,8 +4,8 @@
 //
 // The canonical backend battery mounts only backend/, so the governed inputs
 // (register row, release profile, PRODUCT_SPEC section 1.1 and this feature's
-// applicability table) are carried as an extracted snapshot in
-// fixtures/canonical-controls-governed-inputs.json. Whenever the repository
+// applicability table) are carried as the extracted snapshot below (no new
+// fixture file: the graph declares only this spec under new_paths). Whenever the repository
 // files are present (local and CI checkouts) the snapshot is re-extracted from
 // them and must match exactly, so neither side can drift alone.
 import { existsSync, readFileSync } from 'node:fs';
@@ -38,12 +38,28 @@ interface GovernedSnapshot {
   featureSpecApplicability: string;
 }
 
-const snapshot = JSON.parse(
-  readFileSync(
-    join(__dirname, 'fixtures/canonical-controls-governed-inputs.json'),
-    'utf8',
-  ),
-) as GovernedSnapshot;
+const snapshot: GovernedSnapshot = {
+  registerHeader:
+    'schema_version,profile_id,record_kind,requirement_id,acceptance_ids,parent_id,source_class,source_refs,disposition,BP_GLOBAL_AC_001,BP_GLOBAL_AC_002,BP_GLOBAL_AC_003,BP_GLOBAL_AC_004,BP_GLOBAL_AC_005,BP_GLOBAL_AC_006,BP_GLOBAL_AC_007,BP_GLOBAL_AC_008,BP_GLOBAL_AC_009,BP_GLOBAL_AC_010,BP_GLOBAL_AC_011,BP_GLOBAL_AC_012,BP_GLOBAL_AC_013',
+  registerRow:
+    '1,PILOT_TEMPLATE_UNAPPROVED,CONTROL_PREREQUISITE,BP-PILOT-OUTCOME-001,BP-PILOT-OUTCOME-AC-001,NONE,INDEPENDENT_PRODUCT_HYPOTHESIS_PENDING_EVIDENCE,PRODUCT_SPEC.md§1.1,ROADMAP_CANDIDATE,PENDING,PENDING,PENDING,PENDING,PENDING,PENDING,APPLIES,PENDING,PENDING,APPLIES,APPLIES,APPLIES,APPLIES',
+  profileMentions: [
+    'The pilot outcome hypothesis `BP-PILOT-OUTCOME-001` (`ROADMAP_CANDIDATE`) is not referenced, because this release claims no outcome.',
+  ],
+  productSpecFieldLabels: [
+    'Eligible unit and denominator',
+    'Cohort and baseline',
+    'Primary outcome',
+    'Reconciliation outcome',
+    'Human burden',
+    'Record-quality guardrail',
+    'Rights/safety guardrail',
+    'Reliability guardrail',
+    'Decision rule',
+  ],
+  featureSpecApplicability:
+    '| `BP-PILOT-OUTCOME-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |',
+};
 
 // ------------------------------------------------------------- extraction
 
@@ -359,6 +375,29 @@ describe('feature 97 row coverage (FR-001, FR-011, FR-014, FR-015, FR-016, US-97
     const result = evaluate({ ...engineeringInput(), fields: [] });
     expect(result.disposition).toBe('ROADMAP_CANDIDATE');
     expect(result.claimsPermitted).toBe(false);
+  });
+
+  it('FR-011 / US-97.3 the profile names the hypothesis only to record its absence', () => {
+    expect(snapshot.profileMentions.join(' ')).not.toMatch(
+      /efficacy|time-saving|adoption|saves/i,
+    );
+    expect(snapshot.profileMentions[0]).toContain('is not referenced');
+  });
+
+  it('FR-014 a bare N/A is refused and N/A:<receipt> is the only valid N/A form', () => {
+    const cells = registerCells(snapshot.registerHeader, snapshot.registerRow);
+    expect(
+      registerMismatches(
+        { ...cells, BP_GLOBAL_AC_002: 'N/A' },
+        snapshot.featureSpecApplicability,
+      ),
+    ).toEqual(['BP_GLOBAL_AC_002: bare N/A']);
+    expect(
+      registerMismatches(
+        { ...cells, BP_GLOBAL_AC_002: 'N/A:' },
+        snapshot.featureSpecApplicability,
+      ),
+    ).toEqual(['BP_GLOBAL_AC_002: bare N/A']);
   });
 
   it('FR-015 accepts no learner, guardian or staff record in the helper input', () => {

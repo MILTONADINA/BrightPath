@@ -197,7 +197,12 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
       },
       courses: { findFirst: jest.fn() },
       course_offerings: { findFirst: jest.fn() },
-      subjects: { findFirst: jest.fn() },
+      subjects: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'subject-b',
+          departments: { organization_id: 'school-b' },
+        }),
+      },
       classes: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'class-b',
@@ -237,10 +242,16 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
     await expect(
       assignments.create(
         'actor-1',
-        { title: 'Work', description: 'x', class_id: 'class-b' },
+        {
+          title: 'Work',
+          description: 'x',
+          class_id: 'class-b',
+          subject_id: 'subject-b',
+        },
         TEACHER_A,
       ),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+      // FR-001 / US-65.1: a school the caller holds no role in is foreign scope: 404.
+    ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
       materials.create(
         'actor-1',
@@ -468,7 +479,6 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
       description: 'x',
       class_id: 'class-b',
       subject_id: 'subject-b',
-      is_published: true,
     };
 
     await expect(

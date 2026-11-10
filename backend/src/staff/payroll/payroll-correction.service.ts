@@ -5,6 +5,7 @@ import {
   appendCorrection,
   computeHeadroom,
   HeadroomReport,
+  PAYROLL_IDEMPOTENCY_KEY_REUSED,
   PayrollRunVersion,
 } from './payroll-corrections';
 import {
@@ -60,7 +61,12 @@ export class PayrollCorrectionService {
       deltaNet: dto.deltaNet,
       committed,
     });
-    if (!outcome.ok) throw refuse(422, outcome.code);
+    if (!outcome.ok) {
+      throw refuse(
+        outcome.code === PAYROLL_IDEMPOTENCY_KEY_REUSED ? 409 : 422,
+        outcome.code,
+      );
+    }
     if (!outcome.replay) {
       this.store.put({ ...run, versions: [...known, outcome.version] });
     }

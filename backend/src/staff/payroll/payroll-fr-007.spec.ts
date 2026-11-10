@@ -100,6 +100,36 @@ describe('payroll corrections append linked versions (FR-007)', () => {
     ).toThrow(ConflictException);
   });
 
+  it('FR-007: a retry with the same intent id and a different body is refused and changes nothing', () => {
+    const first = f.corrections.correct(f.req(PREPARER), runId, {
+      intentId: 'intent-correction-body-01',
+      kind: 'LATE_RETURN',
+      deltaNet: '-25.00',
+    });
+    expect(() =>
+      f.corrections.correct(f.req(PREPARER), runId, {
+        intentId: 'intent-correction-body-01',
+        kind: 'LATE_RETURN',
+        deltaNet: '-30.00',
+      }),
+    ).toThrow(ConflictException);
+    expect(() =>
+      f.corrections.correct(f.req(PREPARER), runId, {
+        intentId: 'intent-correction-body-01',
+        kind: 'OFF_CYCLE',
+        deltaNet: '-25.00',
+      }),
+    ).toThrow(ConflictException);
+    const again = f.corrections.correct(f.req(PREPARER), runId, {
+      intentId: 'intent-correction-body-01',
+      kind: 'LATE_RETURN',
+      deltaNet: '-25.00',
+    });
+    expect(again.replay).toBe(true);
+    expect(again.version).toEqual(first.version);
+    expect(again.headroom.approvedNet).toBe(first.headroom.approvedNet);
+  });
+
   it('refuses a delta with more decimals than the currency minor units', () => {
     expect(() =>
       f.corrections.correct(f.req(PREPARER), runId, {

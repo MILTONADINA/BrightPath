@@ -10,6 +10,7 @@ import {
   formatMinorUnits,
   PAYROLL_AMOUNT_PATTERN,
 } from './payroll-money';
+import { payrollDigest } from './payroll-digest';
 
 /**
  * Remaining payable headroom and linked correction versions (FR-007, FR-008,
@@ -95,12 +96,18 @@ export interface PayrollRunVersion {
   readonly currency: string;
   /** The correction that produced this version; null for the original. */
   readonly correctionId: string | null;
+  /** Digest of the intent body (kind, deltaNet) that created the version (FR-007). */
+  readonly requestDigest?: string;
 }
+
+/** Same intent id with a different body is refused, never replayed (FR-007). */
+export const PAYROLL_IDEMPOTENCY_KEY_REUSED = 'IDEMPOTENCY_KEY_REUSED';
 
 /**
  * Append a linked correction version. The parent is never edited. Replay is
- * detected by searching the run's known versions for the same correction id,
- * so a retried request returns the existing version and applies nothing twice.
+ * detected by searching the run's known versions for the same correction id.
+ * A retry with the same body returns the existing version; a retry whose body
+ * differs (kind or deltaNet) is refused with IDEMPOTENCY_KEY_REUSED (409).
  */
 export function appendCorrection(input: {
   parent: PayrollRunVersion;
@@ -112,10 +119,17 @@ export function appendCorrection(input: {
 }):
   | { ok: true; version: PayrollRunVersion; replay: boolean }
   | { ok: false; code: string } {
+  const requestDigest = payrollDigest({
+    kind: input.kind,
+    deltaNet: input.deltaNet,
+  });
   const existing = input.known.find(
     (v) => v.correctionId === input.correctionId,
   );
   if (existing) {
+    if (existing.requestDigest !== requestDigest) {
+      return { ok: false, code: PAYROLL_IDEMPOTENCY_KEY_REUSED };
+    }
     return { ok: true, version: existing, replay: true };
   }
   if (
@@ -141,6 +155,7 @@ export function appendCorrection(input: {
       approvedNet: formatMinorUnits(next, input.parent.currency),
       currency: input.parent.currency,
       correctionId: input.correctionId,
+      requestDigest,
     }),
   };
 }

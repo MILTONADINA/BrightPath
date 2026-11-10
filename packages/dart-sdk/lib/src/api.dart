@@ -13,6 +13,7 @@ import 'package:brightpath_api/src/api/ai_api.dart';
 import 'package:brightpath_api/src/api/academic_api.dart';
 import 'package:brightpath_api/src/api/academic_enrollment_api.dart';
 import 'package:brightpath_api/src/api/academic_timetable_api.dart';
+import 'package:brightpath_api/src/api/academic_versions_api.dart';
 import 'package:brightpath_api/src/api/activities_api.dart';
 import 'package:brightpath_api/src/api/admin_api.dart';
 import 'package:brightpath_api/src/api/admin_db_browser_api.dart';
@@ -198,6 +199,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   AcademicTimetableApi getAcademicTimetableApi() {
     return AcademicTimetableApi(dio, serializers);
+  }
+
+  /// Get AcademicVersionsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AcademicVersionsApi getAcademicVersionsApi() {
+    return AcademicVersionsApi(dio, serializers);
   }
 
   /// Get ActivitiesApi instance, base route and serializer can be overridden by a given but be careful,

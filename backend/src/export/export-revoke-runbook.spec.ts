@@ -1,15 +1,15 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import {
-  IRREVERSIBILITY_NOTICE_TEXT,
-  revokeFutureAccess,
-} from '../common/graph-api-cohort-export-policy-helper';
+import { revokeFutureAccess } from '../common/graph-api-cohort-export-policy-helper';
 
 /**
  * FR-013 (BPB-API-COHORT-EXPORT, US-52.3): revocation of a downloaded export
  * stops future access and the runbook states that delivered bytes cannot be
- * recalled. The copy is pinned to the policy notice text so they cannot drift.
+ * recalled. The notice is quoted from FR-012 and SC-005 (the constant it used to
+ * be pinned to had no production caller and was deleted).
  */
+const IRREVERSIBILITY_NOTICE_TEXT =
+  'Once downloaded, this file cannot be recalled. Access can be removed so nobody new can download it.';
 const RUNBOOK = join(
   __dirname,
   '..',

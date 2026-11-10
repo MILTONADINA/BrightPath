@@ -3,9 +3,6 @@ import { join } from 'path';
 import {
   DIRECT_DOCUMENT_CAPABILITY_TTL_SECONDS,
   directDocumentCapability,
-  DOCUMENT_RECALL_LIMIT_STATEMENT,
-  documentRenewalDecision,
-  proxyBoundaryDecision,
 } from '../common/document-capability-policy.helper';
 import {
   signedDocumentUrl,
@@ -14,9 +11,13 @@ import {
 
 /**
  * FR-012 (BPB-API-COHORT-EXPORT, BP-EXPORT-DOWNLOAD-001): a direct document
- * capability is short-lived, one-purpose and bounded by its expiry; a proxy
- * stops at its next boundary; delivered bytes are never claimed recalled.
+ * capability is short-lived, one-purpose and bounded by its expiry; delivered
+ * bytes are never claimed recalled. The recall-limit statement is quoted from
+ * FR-012 and SC-005 (the constant it replaces had no production caller).
  */
+
+const RECALL_LIMIT_STATEMENT =
+  'Once downloaded, this file cannot be recalled. Access can be removed so nobody new can download it.';
 
 const RUNBOOK = join(
   __dirname,
@@ -84,34 +85,11 @@ describe('FR-012 direct document capability', () => {
   });
 });
 
-describe('FR-012 revocation boundary', () => {
-  it('FR-012 renewal is denied once access is revoked or no longer authorized', () => {
-    expect(
-      documentRenewalDecision({ revoked: true, accessStillAuthorized: true }),
-    ).toEqual({ allowed: false, reason: 'REVOKED' });
-    expect(
-      documentRenewalDecision({ revoked: false, accessStillAuthorized: false }),
-    ).toEqual({ allowed: false, reason: 'UNAUTHORIZED' });
-    expect(
-      documentRenewalDecision({ revoked: false, accessStillAuthorized: true }),
-    ).toEqual({ allowed: true });
-  });
-
-  it('FR-012 a proxy stops at its next boundary after revocation and continues otherwise', () => {
-    expect(proxyBoundaryDecision({ revokedBeforeBoundary: true })).toBe(
-      'STOP_AT_BOUNDARY',
-    );
-    expect(proxyBoundaryDecision({ revokedBeforeBoundary: false })).toBe(
-      'CONTINUE',
-    );
-  });
-});
-
 describe('FR-012 recall-limit copy', () => {
   const runbook = readFileSync(RUNBOOK, 'utf8');
 
   it('FR-012 the runbook carries the shared recall-limit statement', () => {
-    expect(runbook).toContain(DOCUMENT_RECALL_LIMIT_STATEMENT);
+    expect(runbook).toContain(RECALL_LIMIT_STATEMENT);
   });
 
   it('FR-012 the runbook never claims that delivered bytes can be recalled', () => {

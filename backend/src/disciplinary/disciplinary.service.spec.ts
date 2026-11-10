@@ -39,6 +39,12 @@ describe('DisciplinaryService', () => {
     conduct_hearing_receipts: {
       findMany: jest.fn(),
     },
+    conduct_allegations: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    conduct_hearing_allegation_decisions: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     disciplinary_hearings: {
       findMany: jest.fn(),
       findFirst: jest.fn(),

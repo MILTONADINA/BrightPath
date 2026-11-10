@@ -47,6 +47,16 @@ export class CreateConductPolicyVersionDto {
   effective_until?: string;
 
   @ApiPropertyOptional({
+    description: 'Approved proof standard for allegation decisions',
+    maxLength: 200,
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  proof_standard?: string;
+
+  @ApiPropertyOptional({
     description: 'Appeal window in days',
     minimum: 1,
     maximum: 365,

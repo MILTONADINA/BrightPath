@@ -11,6 +11,7 @@ export interface ConductPolicyVersionView {
   effective_from: string;
   effective_until: string | null;
   appeal_window_days: number | null;
+  proof_standard: string | null;
 }
 
 /**
@@ -42,6 +43,7 @@ export class ConductPolicyVersionService {
           ? new Date(dto.effective_until)
           : null,
         appeal_window_days: dto.appeal_window_days ?? null,
+        proof_standard: dto.proof_standard ?? null,
         created_by: actorId,
       },
     });
@@ -74,6 +76,7 @@ function toView(row: {
   effective_from: Date;
   effective_until: Date | null;
   appeal_window_days: number | null;
+  proof_standard: string | null;
 }): ConductPolicyVersionView {
   return {
     id: row.id,
@@ -84,5 +87,6 @@ function toView(row: {
       ? row.effective_until.toISOString()
       : null,
     appeal_window_days: row.appeal_window_days,
+    proof_standard: row.proof_standard,
   };
 }

@@ -47827,6 +47827,64 @@
         ]
       }
     },
+    "/api/v1/disciplinary/hearings/{id}/allegation-decisions": {
+      "post": {
+        "operationId": "ConductAllegationDecisionController_recordAllegationDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordAllegationDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Decision recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Hearing or allegation not found"
+          },
+          "409": {
+            "description": "Hearing final, or intent reused"
+          },
+          "422": {
+            "description": "Policy missing, reasons missing or proof standard not met"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a reasoned decision for one allegation",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
     "/api/v1/tvet/competency-units": {
       "post": {
         "operationId": "TvetController_createCompetencyUnit",
@@ -109101,6 +109159,11 @@
             "description": "Instant this version expires",
             "format": "date-time"
           },
+          "proof_standard": {
+            "type": "string",
+            "description": "Approved proof standard for allegation decisions",
+            "maxLength": 200
+          },
           "appeal_window_days": {
             "type": "number",
             "description": "Appeal window in days",
@@ -109167,6 +109230,50 @@
           "intent_id",
           "outcome",
           "reasons"
+        ]
+      },
+      "RecordAllegationDecisionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay yields one decision",
+            "format": "uuid"
+          },
+          "allegation_id": {
+            "type": "string",
+            "description": "The allegation of this hearing's incident",
+            "format": "uuid"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "substantiated",
+              "not_substantiated",
+              "dismissed"
+            ]
+          },
+          "reasons": {
+            "type": "string",
+            "description": "Reasons for this allegation decision",
+            "maxLength": 2000
+          },
+          "proof_standard_met": {
+            "type": "boolean",
+            "description": "Whether the approved proof standard is met for this allegation"
+          },
+          "dissent": {
+            "type": "string",
+            "description": "A recorded dissenting view, if any",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "intent_id",
+          "allegation_id",
+          "decision",
+          "reasons",
+          "proof_standard_met"
         ]
       },
       "CreateCompetencyUnitDto": {

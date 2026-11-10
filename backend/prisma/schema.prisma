@@ -2096,6 +2096,7 @@ model conduct_policy_versions {
   effective_from     DateTime  @db.Timestamptz(6)
   effective_until    DateTime? @db.Timestamptz(6)
   appeal_window_days Int?
+  proof_standard     String?
   created_by         String?   @db.Uuid
   created_at         DateTime  @default(now()) @db.Timestamptz(6)
 
@@ -2124,6 +2125,26 @@ model conduct_appeals {
 
   @@unique([tenant_id, intent_id], map: "conduct_appeals_intent_key")
   @@index([tenant_id, hearing_id], map: "idx_conduct_appeals_hearing")
+  @@schema("public")
+}
+
+model conduct_hearing_allegation_decisions {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  hearing_id         String   @db.Uuid
+  allegation_id      String   @db.Uuid
+  intent_id          String   @db.Uuid
+  request_digest     String
+  policy_version_id  String   @db.Uuid
+  decision           String
+  reasons            String
+  proof_standard_met Boolean
+  dissent            String?
+  decided_by         String   @db.Uuid
+  decided_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "conduct_hearing_allegation_decisions_intent_key")
+  @@unique([tenant_id, hearing_id, allegation_id], map: "conduct_hearing_allegation_decisions_one_per_allegation")
   @@schema("public")
 }
 

@@ -24,6 +24,10 @@ import {
 } from './dto/session-action.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import {
+  CounselingOperation,
+  CounselingProfileGuard,
+} from './counseling-profile.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
 import { COUNSELING_ROLES, auditCounseling } from './counseling.access';
@@ -31,7 +35,8 @@ import { COUNSELING_ROLES, auditCounseling } from './counseling.access';
 @ApiTags('Counseling')
 @ApiBearerAuth('supabase-jwt')
 @Controller('counseling/sessions')
-@UseGuards(SupabaseGuard, RolesGuard)
+@CounselingOperation('counseling.session-actions')
+@UseGuards(CounselingProfileGuard, SupabaseGuard, RolesGuard)
 export class CounselingActionsController {
   constructor(
     private readonly service: CounselingSessionActionsService,

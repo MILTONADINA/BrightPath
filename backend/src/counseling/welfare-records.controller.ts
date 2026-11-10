@@ -23,6 +23,10 @@ import { CreateWelfareRecordDto } from './dto/create-welfare-record.dto';
 import { UpdateWelfareRecordDto } from './dto/update-welfare-record.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import {
+  CounselingOperation,
+  CounselingProfileGuard,
+} from './counseling-profile.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
 import { COUNSELING_ROLES, auditWelfare } from './counseling.access';
@@ -31,7 +35,8 @@ import { WelfareRecordsQueryDto } from './dto/welfare-records-query.dto';
 @ApiTags('Counseling')
 @ApiBearerAuth('supabase-jwt')
 @Controller('counseling/welfare-records')
-@UseGuards(SupabaseGuard, RolesGuard)
+@CounselingOperation('counseling.welfare-records')
+@UseGuards(CounselingProfileGuard, SupabaseGuard, RolesGuard)
 export class WelfareRecordsController {
   constructor(
     private readonly service: WelfareRecordsService,

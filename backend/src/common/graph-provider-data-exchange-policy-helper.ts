@@ -102,3 +102,76 @@ export function resolveAuthoritativeIdentity(
   }
   return exchangeAllow({ internalId: [...internalIds][0] });
 }
+
+// ------------------------------------------------- connection admission (FR-001)
+
+export const EXCHANGE_EVIDENCE_KEYS = [
+  'authoritative_schema_version',
+  'effective_date',
+  'legal_owner',
+  'identifier_provenance_mapping',
+  'correction_rejection_semantics',
+  'minimum_disclosure',
+  'signing_encryption',
+  'sandbox_certification',
+  'mixed_version_migration',
+  'reconciliation',
+] as const;
+export type ExchangeEvidenceKey = (typeof EXCHANGE_EVIDENCE_KEYS)[number];
+
+export type ExchangeConnectionKind =
+  | 'government_exam'
+  | 'government_tax'
+  | 'accounting_gl'
+  | 'lms_lti_scorm'
+  | 'identity_registry';
+
+export interface ExchangeConnectionFact {
+  /** Stable catalogue id, e.g. `knec-results`. */
+  connection: string;
+  kind: ExchangeConnectionKind;
+  /** Evidence key -> retained evidence reference (blank/absent = missing). */
+  evidence: Partial<Record<ExchangeEvidenceKey, string>>;
+}
+
+export interface ExchangeConnectionState {
+  /** `candidate` until every evidence key is present; never self-promoting. */
+  status: 'candidate' | 'supported';
+  missingEvidence: ExchangeEvidenceKey[];
+}
+
+/**
+ * FR-001: a connection stays a BP-INT-REG-001 candidate until all ten evidence
+ * items exist. Naming a partner in a document never makes it supported.
+ */
+export function classifyExchangeConnection(
+  fact: ExchangeConnectionFact,
+): ExchangeConnectionState {
+  const missingEvidence = EXCHANGE_EVIDENCE_KEYS.filter(
+    (k) => (fact.evidence[k] ?? '').trim() === '',
+  );
+  return {
+    status: missingEvidence.length === 0 ? 'supported' : 'candidate',
+    missingEvidence,
+  };
+}
+
+/** Refuses any exchange against a connection that is still a candidate. */
+export function admitExchangeConnection(
+  fact: ExchangeConnectionFact | null,
+): ExchangeVerdict<ExchangeConnectionState> {
+  if (!fact) {
+    return exchangeDeny(
+      ErrorCode.INTEGRATION_CANDIDATE_NOT_ADMITTED,
+      'The connection is not in the catalogue.',
+    );
+  }
+  const state = classifyExchangeConnection(fact);
+  if (state.status !== 'supported') {
+    return exchangeDeny(
+      ErrorCode.INTEGRATION_CANDIDATE_NOT_ADMITTED,
+      `Connection ${fact.connection} is a candidate; missing evidence: ${state.missingEvidence.join(', ')}.`,
+    );
+  }
+  return exchangeAllow(state);
+}

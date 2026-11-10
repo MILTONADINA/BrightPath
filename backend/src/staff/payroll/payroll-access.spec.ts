@@ -125,10 +125,9 @@ describe('payroll access, recovery and privacy', () => {
     });
   });
 
-  it('FR-032: per-principal payroll limits (10 approvals, 10 exports, 5 initiations per hour) are enforced', () => {
+  it('FR-032: per-principal payroll limits (10 approvals and 5 initiations per hour by default) are enforced', () => {
     expect(withinPrincipalLimit('approve', 9)).toBe(true);
     expect(withinPrincipalLimit('approve', 10)).toBe(false);
-    expect(withinPrincipalLimit('export', 10)).toBe(false);
     expect(withinPrincipalLimit('initiate', 5)).toBe(false);
   });
 });

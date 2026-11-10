@@ -11,12 +11,11 @@ export const PAYROLL_STEP_UP_MAX_AGE_MS = 15 * 60 * 1000;
 
 /**
  * Per-principal limits per hour (FR-032, LB-34). Approval and initiation take
- * their values from configuration (payroll-limits.ts); the export entry has no
- * route in Release 1 (OWNER-EXPORT-001), so it stays a spec default.
+ * their values from configuration (payroll-limits.ts). There is no export
+ * entry: Release 1 has no export route (OWNER-EXPORT-001, NA in the FR-032 spec).
  */
 export const PAYROLL_PRINCIPAL_LIMITS = Object.freeze({
   approve: { max: PAYROLL_LIMIT_DEFAULTS.approve, windowMs: 60 * 60 * 1000 },
-  export: { max: 10, windowMs: 60 * 60 * 1000 },
   initiate: { max: PAYROLL_LIMIT_DEFAULTS.initiate, windowMs: 60 * 60 * 1000 },
 } as const);
 

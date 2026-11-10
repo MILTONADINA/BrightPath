@@ -8849,3 +8849,160 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+// ---------------------------------------------------------------------------
+// Feature 74 BPB-PROVIDER-DATA-EXCHANGE (BP-BLUEPRINT-0457/0458-001, BP-CRASH-DIAGNOSTICS-001)
+// Mirrors supabase/migrations/20261110180908_74_provider_data_exchange.sql.
+// exchange_connections, exchange_schema_versions and diagnostics_profiles are
+// control-plane catalogue classes (no tenant_id, no tenant write).
+// ---------------------------------------------------------------------------
+model exchange_connections {
+  connection  String   @id
+  kind        String
+  legal_owner String?
+  evidence    Json     @default("{}")
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model exchange_schema_versions {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  connection           String
+  version              String
+  effective_from       DateTime  @db.Date
+  effective_to         DateTime? @db.Date
+  status               String    @default("draft")
+  legal_owner          String
+  certification_status String    @default("uncertified")
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([connection, version], map: "exchange_schema_versions_key")
+  @@schema("public")
+}
+
+model identifier_mappings {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  connection      String
+  internal_id     String    @db.Uuid
+  external_id     String
+  effective_from  DateTime  @db.Date
+  effective_to    DateTime? @db.Date
+  provenance      String
+  version_no      Int       @default(1)
+  created_by      String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, connection, internal_id], map: "identifier_mappings_scope_idx")
+  @@schema("public")
+}
+
+model external_recipients {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  intent_id             String    @db.Uuid
+  display_name          String
+  channel               String
+  address_hash          String
+  purposes              String[]
+  verification_state    String    @default("pending")
+  verification_evidence String?
+  verified_at           DateTime? @db.Timestamptz(6)
+  verified_by           String?   @db.Uuid
+  expires_at            DateTime? @db.Timestamptz(6)
+  created_by            String    @db.Uuid
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, organization_id], map: "external_recipients_id_scope_key")
+  @@unique([tenant_id, intent_id], map: "external_recipients_intent_key")
+  @@unique([tenant_id, address_hash], map: "external_recipients_address_key")
+  @@schema("public")
+}
+
+model exchange_submissions {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  intent_id              String   @db.Uuid
+  connection             String
+  schema_version_id      String?  @db.Uuid
+  requested_version      String
+  purpose                String
+  status                 String
+  refusal_code           String?
+  corrections            Json     @default("[]")
+  record_count           Int
+  accepted_count         Int
+  is_partial             Boolean  @default(false)
+  payload_digest         String
+  corrects_submission_id String?  @db.Uuid
+  submitted_by           String   @db.Uuid
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, organization_id], map: "exchange_submissions_id_scope_key")
+  @@unique([tenant_id, intent_id], map: "exchange_submissions_intent_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "exchange_submissions_scope_idx")
+  @@schema("public")
+}
+
+model exchange_receipts {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  submission_id      String   @db.Uuid
+  intent_id          String   @db.Uuid
+  kind               String
+  external_reference String?
+  corrections        Json     @default("[]")
+  received_at        DateTime @db.Timestamptz(6)
+  recorded_by        String   @db.Uuid
+  recorded_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "exchange_receipts_intent_key")
+  @@index([tenant_id, organization_id, submission_id, recorded_at], map: "exchange_receipts_submission_idx")
+  @@schema("public")
+}
+
+model export_snapshots {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  dataset         String
+  purpose         String
+  recipient_id    String   @db.Uuid
+  columns         String[]
+  row_count       Int
+  is_partial      Boolean
+  partial_reason  String?
+  expires_at      DateTime @db.Timestamptz(6)
+  acknowledged_at DateTime @db.Timestamptz(6)
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "export_snapshots_intent_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "export_snapshots_scope_idx")
+  @@schema("public")
+}
+
+model diagnostics_profiles {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  environment     String    @unique
+  provider        String    @default("none")
+  enabled         Boolean   @default(false)
+  kill_switch     Boolean   @default(false)
+  field_allowlist String[]  @default([])
+  sampling        Decimal   @default(0) @db.Decimal(4, 3)
+  region          String?
+  retention_days  Int?
+  admission       Json      @default("{}")
+  approved_by     String?   @db.Uuid
+  approved_at     DateTime? @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}

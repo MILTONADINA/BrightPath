@@ -3607,6 +3607,20 @@ def check_zap_workflow() -> None:
         failures.append("zap-scan.yml: scan verdict ignores the scanner's true outcome")
     if "continue-on-error" in workflow:
         failures.append("zap-scan.yml: continue-on-error suppresses the scanner exit")
+    # FR-007 / US-81.3: the verdict script itself must refuse empty, unparsed
+    # and off-allowlist results; run its row-named cases, not just its name.
+    verdict_selftest = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "scripts/test-evaluate-scan-result.py")],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if verdict_selftest.returncode != 0:
+        failures.append(
+            "evaluate-scan-result.py: self-test failed: "
+            + (verdict_selftest.stdout + verdict_selftest.stderr).strip()[-400:]
+        )
 
     if not target_script:
         return

@@ -19,11 +19,10 @@ import { useSubjects, useDeleteSubject, useOptionGroups } from "@/hooks/useSubje
 import Box from "@mui/material/Box";
 
 interface Subject { id: string; code: string; name: string; description?: string; category?: string; is_active?: boolean }
-interface OptionGroup { id: string; category: string; subjects_count: number }
 
 export default function SubjectCatalogManager() {
   const { data: subjects, isLoading, error, } = useSubjects();
-  const { data: optionGroups, } = useOptionGroups();
+  useOptionGroups();
   const deleteSubject = useDeleteSubject();
 
   if (isLoading) {
@@ -42,7 +41,6 @@ export default function SubjectCatalogManager() {
     );
   }
   const typedSubjects = (subjects || []) as Subject[];
-  const _typedGroups = (optionGroups || []) as OptionGroup[];
   const activeSubjects = typedSubjects.filter(s => s.is_active);
   const coreSubjects = typedSubjects.filter(s => s.category === "core");
   const electiveSubjects = typedSubjects.filter(s => s.category === "elective");

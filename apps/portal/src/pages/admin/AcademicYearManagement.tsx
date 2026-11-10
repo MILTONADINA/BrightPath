@@ -37,13 +37,14 @@ import {
   useTerms,
   type AcademicYear,
   type Term,
-  type CreateAcademicYearInput,
 } from "@/hooks/useAcademicData";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
 
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
+
+type CreateAcademicYearInput = Parameters<ReturnType<typeof useCreateAcademicYear>["mutate"]>[0];
 
 export default function AcademicYearManagement() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);

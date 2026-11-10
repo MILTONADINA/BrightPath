@@ -1474,6 +1474,39 @@ model communication_preview_checks {
   @@schema("public")
 }
 
+/// Reviewed communication template for one language (migration 20261110124956).
+/// Append-only; reviewed_by is required, so an unreviewed text is not admissible.
+model communication_locale_templates {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String   @db.Uuid
+  language_code String   @db.Text
+  template_key  String   @db.Text
+  body_text     String   @db.Text
+  author_id     String   @db.Uuid
+  reviewed_by   String   @db.Uuid
+  reviewed_at   DateTime @default(now()) @db.Timestamptz(6)
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, language_code, template_key], map: "communication_locale_templates_key")
+  @@schema("public")
+}
+
+/// Recorded decision to enable a language, made against its reviewed critical and
+/// recovery set (migration 20261110124956). Append-only.
+model communication_language_activations {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  language_code  String   @db.Text
+  direction      String   @db.Text
+  intent_id      String   @db.Uuid
+  request_digest String   @db.Text
+  actor_id       String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "communication_language_activations_intent_key")
+  @@schema("public")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model conversation_participants {

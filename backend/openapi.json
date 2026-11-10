@@ -25315,6 +25315,225 @@
         ]
       }
     },
+    "/api/v1/communication/locales/templates": {
+      "post": {
+        "operationId": "CommunicationLocaleController_recordTemplate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLocaleTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LocaleTemplateResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a reviewed critical or recovery template text",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/locales/activations": {
+      "post": {
+        "operationId": "CommunicationLocaleController_activateLanguage",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivateLanguageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LanguageActivationResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Enable a language once every critical and recovery template has reviewed text (idempotent by intent_id)",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/locales/{languageCode}/templates/{templateKey}": {
+      "get": {
+        "operationId": "CommunicationLocaleController_renderTemplate",
+        "parameters": [
+          {
+            "name": "languageCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "ar",
+              "type": "string"
+            }
+          },
+          {
+            "name": "templateKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "otp_verification",
+                "password_recovery",
+                "account_locked",
+                "emergency_notice",
+                "safeguarding_alert"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RenderedTemplateDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Render a template in a language; missing text returns the approved fallback, never a guess",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/communication/templates/defaults": {
       "post": {
         "operationId": "CommunicationConfigController_setupTemplates",
@@ -98459,6 +98678,156 @@
           "checked_categories",
           "preview_chars",
           "replayed"
+        ]
+      },
+      "CreateLocaleTemplateDto": {
+        "type": "object",
+        "properties": {
+          "language_code": {
+            "type": "string",
+            "example": "ar",
+            "description": "BCP-47 language tag"
+          },
+          "template_key": {
+            "type": "string",
+            "enum": [
+              "otp_verification",
+              "password_recovery",
+              "account_locked",
+              "emergency_notice",
+              "safeguarding_alert"
+            ]
+          },
+          "body_text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "language_code",
+          "template_key",
+          "body_text"
+        ]
+      },
+      "LocaleTemplateResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "language_code": {
+            "type": "string"
+          },
+          "template_key": {
+            "type": "string",
+            "enum": [
+              "otp_verification",
+              "password_recovery",
+              "account_locked",
+              "emergency_notice",
+              "safeguarding_alert"
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "ltr",
+              "rtl"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "language_code",
+          "template_key",
+          "direction"
+        ]
+      },
+      "ActivateLanguageDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency intent id"
+          },
+          "language_code": {
+            "type": "string",
+            "example": "ar"
+          }
+        },
+        "required": [
+          "intent_id",
+          "language_code"
+        ]
+      },
+      "LanguageActivationResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "language_code": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "ltr",
+              "rtl"
+            ]
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when the intent had already been recorded"
+          }
+        },
+        "required": [
+          "id",
+          "language_code",
+          "direction",
+          "replayed"
+        ]
+      },
+      "RenderedTemplateDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "reviewed",
+              "fallback"
+            ]
+          },
+          "language_code": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "ltr",
+              "rtl"
+            ]
+          },
+          "body": {
+            "type": "object",
+            "nullable": true,
+            "description": "Null when no reviewed text exists"
+          },
+          "fallback": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "language_code",
+          "direction",
+          "body",
+          "fallback"
         ]
       },
       "SetupTemplateDto": {

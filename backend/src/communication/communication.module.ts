@@ -17,6 +17,8 @@ import { CommunicationApprovalsController } from './communication-approvals.cont
 import { CommunicationApprovalsService } from './communication-approvals.service';
 import { CommunicationPreviewCheckController } from './communication-preview-check.controller';
 import { CommunicationPreviewCheckService } from './communication-preview-check.service';
+import { CommunicationLocaleController } from './communication-locale.controller';
+import { CommunicationLocaleService } from './communication-locale.service';
 import { CommunicationConfigController } from './communication-config.controller';
 import { CommunicationExtendedMessagesController } from './communication-extended-messages.controller';
 import { CommunicationExtendedMessagesService } from './communication-extended-messages.service';
@@ -55,6 +57,7 @@ import { CommunicationsPagesService } from './communications-pages.service';
     CommunicationRolePermissionsService,
     CommunicationApprovalsService,
     CommunicationPreviewCheckService,
+    CommunicationLocaleService,
     CommunicationTemplatesService,
     CommunicationTemplatesReadService,
     CommunicationDeliveryService,
@@ -77,6 +80,7 @@ import { CommunicationsPagesService } from './communications-pages.service';
     CommunicationSettingsController,
     CommunicationApprovalsController,
     CommunicationPreviewCheckController,
+    CommunicationLocaleController,
     CommunicationConfigController,
     CommunicationExtendedMessagesController,
     CommunicationDeliveryExtendedController,

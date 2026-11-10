@@ -710,7 +710,7 @@ describe('RealTime MessagesService', () => {
   // Branch coverage: sendMessage — attachmentUrl provided
   // =========================================================================
   describe('sendMessage — with attachmentUrl', () => {
-    it('should include attachment URL in message', async () => {
+    it('refuses a public attachment URL that is not a file-lifecycle upload (FR-025)', async () => {
       mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
         user_id: 'user-1',
       });
@@ -745,17 +745,20 @@ describe('RealTime MessagesService', () => {
         full_name: 'User',
       });
 
-      const result = await service.sendMessage(
-        {
-          conversationId: 'conv-1',
-          content: 'Check this',
-          attachmentUrl: 'https://example.com/file.pdf',
-        } as any,
-        'user-1',
-        'tenant-1',
-      );
-
-      expect(result.attachmentUrl).toBe('https://example.com/file.pdf');
+      await expect(
+        service.sendMessage(
+          {
+            conversationId: 'conv-1',
+            content: 'Check this',
+            attachmentUrl: 'https://example.com/file.pdf',
+          } as any,
+          'user-1',
+          'tenant-1',
+        ),
+      ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
+      expect(
+        mockPrismaService.conversation_messages.create,
+      ).not.toHaveBeenCalled();
     });
   });
 

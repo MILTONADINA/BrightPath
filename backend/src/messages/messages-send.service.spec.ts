@@ -129,7 +129,10 @@ describe('MessagesSendService', () => {
       fileId: 'file-1',
       path: 'tenant-1/chat_attachment/2026/file.jpg',
     });
-    expect(result.attachmentUrl).toBe(signedUrl);
+    // FR-025: the caller's provider upload URL is never echoed back.
+    expect(result.attachmentUrl ?? '').not.toContain(
+      '/storage/v1/object/sign/uploads/',
+    );
   });
 
   it('mints a fresh attachment URL when an authorized participant reloads', async () => {
@@ -377,7 +380,7 @@ describe('MessagesSendService', () => {
       expect(result.id).toBe('msg-new');
     });
 
-    it('should include the attachment URL in the created message', async () => {
+    it('refuses a public attachment URL in the created message (FR-025)', async () => {
       mockPrismaService.$transaction.mockImplementation(async (fn) =>
         fn(mockPrismaService),
       );
@@ -391,17 +394,17 @@ describe('MessagesSendService', () => {
       });
       mockPrismaService.conversations.update.mockResolvedValue({});
 
-      const result = await service.sendMessage(
-        {
-          conversationId: 'conv-1',
-          content: 'Check this',
-          attachmentUrl: 'https://example.com/file.pdf',
-        } as any,
-        senderId,
-        tenantId,
-      );
-
-      expect(result.attachmentUrl).toBe('https://example.com/file.pdf');
+      await expect(
+        service.sendMessage(
+          {
+            conversationId: 'conv-1',
+            content: 'Check this',
+            attachmentUrl: 'https://example.com/file.pdf',
+          } as any,
+          senderId,
+          tenantId,
+        ),
+      ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
     });
 
     it('returns successfully even when the notification path rejects (non-fatal)', async () => {

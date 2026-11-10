@@ -27,6 +27,7 @@ export class BatchWithdrawEnrollmentDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(500)
+  @Matches(/\S/, { message: 'reason must not be blank' })
   reason!: string;
 
   // FR-009: every withdrawal path binds an explicit effective period. The

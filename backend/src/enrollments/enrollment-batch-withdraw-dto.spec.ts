@@ -38,6 +38,10 @@ describe('c1r1/c2r2 repro: batch withdraw reason has the same bounds as single w
     expect((await validate(batch('x'.repeat(501)))).length).toBeGreaterThan(0);
   });
 
+  it('batch withdraw refuses a blank (whitespace-only) reason', async () => {
+    expect((await validate(batch('   '))).length).toBeGreaterThan(0);
+  });
+
   it('control: batch withdraw admits a normal reason', async () => {
     expect(await validate(batch('moved to another school'))).toHaveLength(0);
   });

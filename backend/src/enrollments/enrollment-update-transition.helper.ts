@@ -68,7 +68,15 @@ export async function applyEnrollmentUpdate(
           'effective_date and intent_id are required for withdrawal',
         );
       }
-      const reason = updates.withdrawal_reason ?? 'Not specified';
+      if (
+        updates.withdrawal_reason === undefined ||
+        updates.withdrawal_reason.trim() === ''
+      ) {
+        throw new BadRequestException(
+          'withdrawal_reason is required for withdrawal',
+        );
+      }
+      const reason = updates.withdrawal_reason;
       // The PATCH date may still arrive as a dated instant with an offset; the
       // withdrawal records the tenant-local calendar day it names, then applies
       // the same no-future rule as the dedicated withdraw route.

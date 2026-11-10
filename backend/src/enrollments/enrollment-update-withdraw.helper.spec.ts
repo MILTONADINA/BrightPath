@@ -141,6 +141,7 @@ describe('applyEnrollmentUpdate: withdrawal via PATCH', () => {
         {
           status: 'withdrawn',
           withdrawal_date: localDay(1),
+          withdrawal_reason: 'Moved',
           intent_id: INTENT,
         },
         audit as never,
@@ -150,7 +151,35 @@ describe('applyEnrollmentUpdate: withdrawal via PATCH', () => {
     expect(applyActiveTransition).not.toHaveBeenCalled();
   });
 
-  it('defaults the reason to "Not specified" and still audits the day and intent', async () => {
+  // FR-009: the reason is required on every withdrawal path; there is no
+  // "Not specified" default. A withdrawal without a reason touches no row.
+  it.each([undefined, '   '])(
+    'refuses a withdrawal with reason %p and writes nothing',
+    async (reason) => {
+      const { prisma, audit, querySvc } = makeDb();
+
+      await expect(
+        applyEnrollmentUpdate(
+          prisma as never,
+          querySvc as never,
+          TENANT,
+          ID,
+          {
+            status: 'withdrawn',
+            withdrawal_date: '2026-01-15',
+            withdrawal_reason: reason,
+            intent_id: INTENT,
+          },
+          audit as never,
+          ACTOR,
+        ),
+      ).rejects.toThrow('withdrawal_reason is required for withdrawal');
+      expect(applyActiveTransition).not.toHaveBeenCalled();
+      expect(audit.logAwait).not.toHaveBeenCalled();
+    },
+  );
+
+  it('audits the reason the admin gave, with the day and intent', async () => {
     const { prisma, audit, querySvc, tx } = makeDb();
 
     await applyEnrollmentUpdate(
@@ -158,7 +187,12 @@ describe('applyEnrollmentUpdate: withdrawal via PATCH', () => {
       querySvc as never,
       TENANT,
       ID,
-      { status: 'withdrawn', withdrawal_date: '2026-01-15', intent_id: INTENT },
+      {
+        status: 'withdrawn',
+        withdrawal_date: '2026-01-15',
+        withdrawal_reason: 'Moved away',
+        intent_id: INTENT,
+      },
       audit as never,
       ACTOR,
     );
@@ -166,7 +200,7 @@ describe('applyEnrollmentUpdate: withdrawal via PATCH', () => {
     expect(audit.logAwait).toHaveBeenCalledWith(
       expect.objectContaining({
         changes: expect.objectContaining({
-          reason: 'Not specified',
+          reason: 'Moved away',
           effective_date: '2026-01-15',
           intent_id: INTENT,
         }),

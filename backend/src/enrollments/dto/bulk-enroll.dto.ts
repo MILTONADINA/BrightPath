@@ -7,6 +7,8 @@ import {
   IsOptional,
   IsIn,
   IsDateString,
+  IsNotEmpty,
+  Matches,
   MaxLength,
   ValidateIf,
   ValidateNested,
@@ -131,10 +133,18 @@ export class UpdateEnrollmentDto {
   @IsDateString()
   withdrawal_date?: string;
 
+  // FR-009: a withdrawal (status 'withdrawn') requires its reason; there is no
+  // default reason. The reason is validated whenever it is sent or the status
+  // is withdrawn.
   @ApiPropertyOptional({ description: 'Reason for withdrawal' })
-  @IsOptional()
+  @ValidateIf(
+    (o: UpdateEnrollmentDto) =>
+      o.status === 'withdrawn' || o.withdrawal_reason !== undefined,
+  )
   @IsString()
+  @IsNotEmpty()
   @MaxLength(2000)
+  @Matches(/\S/, { message: 'withdrawal_reason must not be blank' })
   withdrawal_reason?: string;
 
   // FR-009: the intent id is required with a withdrawal and is audited with it.

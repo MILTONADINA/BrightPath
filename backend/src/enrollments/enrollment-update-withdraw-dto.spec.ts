@@ -35,6 +35,7 @@ describe('FR-009 PATCH withdrawal: effective date and intent id', () => {
       await dto({
         status: 'withdrawn',
         withdrawal_date: '2026-02-03T00:00:00+03:00',
+        withdrawal_reason: 'Moved',
         intent_id: INTENT_ID,
       }),
     ).toHaveLength(0);
@@ -75,6 +76,27 @@ describe('FR-009 PATCH withdrawal: effective date and intent id', () => {
         intent_id: INTENT_ID,
       }),
     ).toHaveLength(0);
+  });
+
+  it('refuses status withdrawn with no withdrawal_reason (no "Not specified" default)', async () => {
+    expect(
+      await properties({
+        status: 'withdrawn',
+        withdrawal_date: '2026-01-15',
+        intent_id: INTENT_ID,
+      }),
+    ).toContain('withdrawal_reason');
+  });
+
+  it('refuses status withdrawn with a blank withdrawal_reason', async () => {
+    expect(
+      await properties({
+        status: 'withdrawn',
+        withdrawal_date: '2026-01-15',
+        withdrawal_reason: '   ',
+        intent_id: INTENT_ID,
+      }),
+    ).toContain('withdrawal_reason');
   });
 
   it('does not ask for a withdrawal date or intent on a non-withdrawal update', async () => {

@@ -60,4 +60,56 @@ describe('US-52.1 FR-002 grades list totals', () => {
     });
     expect(result.meta.scope_digest).toMatch(/^[a-f0-9]{64}$/);
   });
+
+  it('US-52.1 FR-002 the student grade page (offset) labels page_count and cohort_total from one snapshot', async () => {
+    prisma.grades.findMany.mockResolvedValueOnce([{ id: 'g-1' }]);
+    prisma.grades.count.mockResolvedValueOnce(4);
+
+    const result = await new GradesReadsService(prisma as never).findByStudent(
+      'student-1',
+      TENANT,
+      undefined,
+      false,
+      { page: 2, limit: 1 },
+    );
+
+    expect(prisma.grades.count.mock.calls[0][0].where).toEqual(
+      prisma.grades.findMany.mock.calls[0][0].where,
+    );
+    expect(result.meta).toMatchObject({
+      total: 4,
+      cohort_total: 4,
+      page_count: 1,
+      page: 2,
+      limit: 1,
+      hasMore: true,
+      completeness: 'SNAPSHOT',
+      as_of: AS_OF,
+    });
+  });
+
+  it('US-52.1 FR-002 the student grade page (cursor) labels the cohort count from the same snapshot', async () => {
+    prisma.grades.findMany.mockResolvedValueOnce([{ id: 'g-1' }]);
+    prisma.grades.count.mockResolvedValueOnce(3);
+
+    const result = await new GradesReadsService(prisma as never).findByStudent(
+      'student-1',
+      TENANT,
+      undefined,
+      false,
+      { limit: 5 },
+    );
+
+    expect(result.meta).toMatchObject({
+      total: 3,
+      cohort_total: 3,
+      page_count: 1,
+      completeness: 'SNAPSHOT',
+      as_of: AS_OF,
+    });
+    expect(result.meta).toHaveProperty(
+      'scope_digest',
+      expect.stringMatching(/^[a-f0-9]{64}$/),
+    );
+  });
 });

@@ -25,7 +25,12 @@ const gradeRows = Array.from({ length: 101 }, (_, index) => ({
   assessments: { terms: { id: 'term-2026' } },
 }));
 
-const prisma = {
+const prisma: any = {
+  // US-52.1 / FR-002: rows and count are read in one snapshot.
+  $queryRaw: jest
+    .fn()
+    .mockResolvedValue([{ now: new Date('2026-11-10T07:00:00.000Z') }]),
+  $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
   grades: {
     count: jest.fn().mockResolvedValue(gradeRows.length),
     findMany: jest

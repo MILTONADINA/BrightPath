@@ -333,20 +333,35 @@ describe('grade paging and current-student contracts', () => {
   });
 
   it('supports bounded numbered pages and reports whether another page exists', async () => {
+    const AS_OF = '2026-11-10T07:00:00.000Z';
     const grades = {
       findMany: jest.fn().mockResolvedValue([{ id: 'grade-1' }]),
       count: jest.fn().mockResolvedValue(5),
     };
-    const prisma = { grades } as unknown as PrismaService;
+    // US-52.1 / FR-002: rows and count are read in one snapshot.
+    const prisma: any = {
+      grades,
+      $queryRaw: jest.fn().mockResolvedValue([{ now: new Date(AS_OF) }]),
+      $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
+    };
     await expect(
       listStudentGradesPage(
-        prisma,
+        prisma as unknown as PrismaService,
         { tenant_id: TENANT },
         { page: 2, limit: 2 },
       ),
     ).resolves.toEqual({
       data: [{ id: 'grade-1' }],
-      meta: { total: 5, page: 2, limit: 2, hasMore: true },
+      meta: expect.objectContaining({
+        total: 5,
+        cohort_total: 5,
+        page_count: 1,
+        page: 2,
+        limit: 2,
+        hasMore: true,
+        completeness: 'SNAPSHOT',
+        as_of: AS_OF,
+      }),
     });
     expect(grades.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ skip: 2, take: 2 }),

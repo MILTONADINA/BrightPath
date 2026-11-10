@@ -1434,6 +1434,13 @@ describe('GradesService', () => {
   });
 
   describe('findByStudent', () => {
+    beforeEach(() => {
+      // US-52.1 / FR-002: the page reads `SELECT now()` first (snapshot as_of).
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([
+        { now: new Date('2026-11-10T07:00:00.000Z') },
+      ]);
+    });
+
     it('should return grades for a student', async () => {
       const mockGrades = [{ id: 'g1', student_id: 's1' }];
       mockPrismaService.grades.findMany.mockResolvedValue(mockGrades);
@@ -1443,12 +1450,15 @@ describe('GradesService', () => {
 
       expect(result).toEqual({
         data: mockGrades,
-        meta: {
+        meta: expect.objectContaining({
           total: 1,
+          cohort_total: 1,
+          page_count: 1,
           limit: 100,
           hasMore: false,
           nextCursor: null,
-        },
+          completeness: 'SNAPSHOT',
+        }),
       });
       const call = mockPrismaService.grades.findMany.mock.calls[0][0];
       expect(call.where.student_id).toBe('s1');

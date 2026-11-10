@@ -34,10 +34,16 @@ function scalarKeys(model: string): string[] {
 /** The `include` the page helper really hands to prisma.grades.findMany. */
 async function capturedInclude() {
   const findMany = jest.fn().mockResolvedValue([]);
-  const prisma = {
+  // US-52.1 / FR-002: the page reads rows and count in one snapshot.
+  const prisma: any = {
     grades: { findMany, count: jest.fn().mockResolvedValue(0) },
-  } as unknown as PrismaService;
-  await listStudentGradesPage(prisma, { tenant_id: 't' }, { page: 1 });
+    $queryRaw: jest
+      .fn()
+      .mockResolvedValue([{ now: new Date('2026-11-10T07:00:00.000Z') }]),
+    $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
+  };
+  const asPrisma = prisma as unknown as PrismaService;
+  await listStudentGradesPage(asPrisma, { tenant_id: 't' }, { page: 1 });
   return findMany.mock.calls[0][0].include as {
     subjects: { select: Record<string, true> };
     assessments: {

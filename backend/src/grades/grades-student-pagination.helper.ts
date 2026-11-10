@@ -4,6 +4,11 @@ import {
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
+import {
+  cohortListMeta,
+  readListSnapshot,
+  scopeDigest,
+} from '../common/list-snapshot.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
 
@@ -31,34 +36,60 @@ export async function listStudentGradesPage(
     { id: 'desc' },
   ];
 
+  // US-52.1 / FR-001 / FR-002: rows and cohort count share one snapshot under
+  // the same tenant and learner-visibility predicate.
   if (query.page !== undefined) {
     const page = query.page;
-    const [data, total] = await Promise.all([
-      prisma.grades.findMany({
-        where,
-        include: STUDENT_GRADE_INCLUDE,
-        orderBy,
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      prisma.grades.count({ where }),
-    ]);
+    const { value, as_of } = await readListSnapshot(prisma, async (tx) => {
+      const [data, count] = await Promise.all([
+        tx.grades.findMany({
+          where,
+          include: STUDENT_GRADE_INCLUDE,
+          orderBy,
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+        tx.grades.count({ where }),
+      ]);
+      return { data, count };
+    });
     return {
-      data,
-      meta: { total, page, limit, hasMore: page * limit < total },
+      data: value.data,
+      meta: cohortListMeta({
+        page,
+        limit,
+        cohortTotal: value.count,
+        pageCount: value.data.length,
+        asOf: as_of,
+        scope: { where },
+      }),
     };
   }
 
   const cursor = decodeCreatedAtCursor(query.after);
-  const [rows, total] = await Promise.all([
-    prisma.grades.findMany({
-      where,
-      include: STUDENT_GRADE_INCLUDE,
-      orderBy,
-      ...createdAtCursorArgs(cursor),
-      take: limit + 1,
-    }),
-    prisma.grades.count({ where }),
-  ]);
-  return toCursorPage(rows, limit, total);
+  const { value, as_of } = await readListSnapshot(prisma, async (tx) => {
+    const [rows, count] = await Promise.all([
+      tx.grades.findMany({
+        where,
+        include: STUDENT_GRADE_INCLUDE,
+        orderBy,
+        ...createdAtCursorArgs(cursor),
+        take: limit + 1,
+      }),
+      tx.grades.count({ where }),
+    ]);
+    return { rows, count };
+  });
+  const cursorPage = toCursorPage(value.rows, limit, value.count);
+  return {
+    ...cursorPage,
+    meta: {
+      ...cursorPage.meta,
+      cohort_total: value.count,
+      page_count: cursorPage.data.length,
+      completeness: 'SNAPSHOT' as const,
+      as_of,
+      scope_digest: scopeDigest({ where }),
+    },
+  };
 }

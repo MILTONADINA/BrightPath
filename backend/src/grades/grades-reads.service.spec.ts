@@ -16,10 +16,18 @@ describe('GradesReadsService.findByStudent (F-009 enriched include)', () => {
   beforeEach(async () => {
     findMany.mockReset();
     count.mockReset().mockResolvedValue(0);
+    // US-52.1 / FR-002: rows and count are read in one snapshot.
+    const fake: any = {
+      grades: { findMany, count },
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([{ now: new Date('2026-11-10T07:00:00.000Z') }]),
+      $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(fake)),
+    };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         GradesReadsService,
-        { provide: PrismaService, useValue: { grades: { findMany, count } } },
+        { provide: PrismaService, useValue: fake },
       ],
     }).compile();
     service = module.get(GradesReadsService);

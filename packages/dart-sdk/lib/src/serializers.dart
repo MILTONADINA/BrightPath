@@ -355,6 +355,7 @@ import 'package:brightpath_api/src/model/create_practical_assessment_dto.dart';
 import 'package:brightpath_api/src/model/create_primary_homework_dto.dart';
 import 'package:brightpath_api/src/model/create_program_dto.dart';
 import 'package:brightpath_api/src/model/create_program_enrollment_dto.dart';
+import 'package:brightpath_api/src/model/create_programme_draft_version_dto.dart';
 import 'package:brightpath_api/src/model/create_provisioned_student_dto.dart';
 import 'package:brightpath_api/src/model/create_refund_dto.dart';
 import 'package:brightpath_api/src/model/create_requisition_dto.dart';
@@ -1608,6 +1609,7 @@ part 'serializers.g.dart';
   CreatePrimaryHomeworkDto,
   CreateProgramDto,
   CreateProgramEnrollmentDto,
+  CreateProgrammeDraftVersionDto,
   CreateProvisionedStudentDto,
   CreateRefundDto,
   CreateRequisitionDto,

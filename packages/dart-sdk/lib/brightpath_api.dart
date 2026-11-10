@@ -453,6 +453,7 @@ export 'package:brightpath_api/src/model/create_practical_assessment_dto.dart';
 export 'package:brightpath_api/src/model/create_primary_homework_dto.dart';
 export 'package:brightpath_api/src/model/create_program_dto.dart';
 export 'package:brightpath_api/src/model/create_program_enrollment_dto.dart';
+export 'package:brightpath_api/src/model/create_programme_draft_version_dto.dart';
 export 'package:brightpath_api/src/model/create_provisioned_student_dto.dart';
 export 'package:brightpath_api/src/model/create_refund_dto.dart';
 export 'package:brightpath_api/src/model/create_requisition_dto.dart';

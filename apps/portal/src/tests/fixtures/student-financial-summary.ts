@@ -45,16 +45,16 @@ export function validStudentFinancialSummary(
   options: {
     invoices?: unknown[];
     payments?: unknown[];
-    totalInvoiced?: string;
-    totalPaid?: string;
-    balance?: string;
+    totalInvoiced?: string | null;
+    totalPaid?: string | null;
+    balance?: string | null;
   } = {},
 ) {
   const invoices = options.invoices ?? [];
   const hasInvoices = invoices.length > 0;
-  const totalInvoiced = options.totalInvoiced ?? (hasInvoices ? '10000.00' : '0.00');
-  const totalPaid = options.totalPaid ?? (hasInvoices ? '7000.00' : '0.00');
-  const balance = options.balance ?? (hasInvoices ? '3000.00' : '0.00');
+  const totalInvoiced = options.totalInvoiced ?? (hasInvoices ? '10000.00' : null);
+  const totalPaid = options.totalPaid ?? (hasInvoices ? '7000.00' : null);
+  const balance = options.balance ?? (hasInvoices ? '3000.00' : null);
   return {
     invoices,
     payments: options.payments ?? [],

@@ -94325,15 +94325,18 @@
         "properties": {
           "totalInvoiced": {
             "type": "string",
-            "pattern": "^\\d+\\.\\d{2}$"
+            "pattern": "^\\d+\\.\\d{2}$",
+            "nullable": true
           },
           "totalPaid": {
             "type": "string",
-            "pattern": "^\\d+\\.\\d{2}$"
+            "pattern": "^\\d+\\.\\d{2}$",
+            "nullable": true
           },
           "balance": {
             "type": "string",
-            "pattern": "^\\d+\\.\\d{2}$"
+            "pattern": "^\\d+\\.\\d{2}$",
+            "nullable": true
           },
           "currencies": {
             "type": "array",
@@ -94452,15 +94455,19 @@
         "properties": {
           "totalInvoiced": {
             "type": "string",
-            "pattern": "^\\d+\\.\\d{2}$"
+            "pattern": "^\\d+\\.\\d{2}$",
+            "nullable": true,
+            "description": "Scalar only when exactly one currency; otherwise null (FR-033)"
           },
           "totalPaid": {
             "type": "string",
-            "pattern": "^\\d+\\.\\d{2}$"
+            "pattern": "^\\d+\\.\\d{2}$",
+            "nullable": true
           },
           "totalOutstanding": {
             "type": "string",
-            "pattern": "^\\d+\\.\\d{2}$"
+            "pattern": "^\\d+\\.\\d{2}$",
+            "nullable": true
           },
           "currencies": {
             "type": "array",

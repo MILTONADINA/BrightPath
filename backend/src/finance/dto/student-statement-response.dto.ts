@@ -69,9 +69,18 @@ export class StatementCurrencyTotalResponseDto {
 }
 
 export class StudentStatementSummaryResponseDto {
-  @ApiProperty({ type: String, pattern: FIXED_2 }) totalInvoiced!: string;
-  @ApiProperty({ type: String, pattern: FIXED_2 }) totalPaid!: string;
-  @ApiProperty({ type: String, pattern: FIXED_2 }) totalOutstanding!: string;
+  @ApiProperty({
+    type: String,
+    pattern: FIXED_2,
+    nullable: true,
+    description:
+      'Scalar only when exactly one currency; otherwise null (FR-033)',
+  })
+  totalInvoiced!: string | null;
+  @ApiProperty({ type: String, pattern: FIXED_2, nullable: true })
+  totalPaid!: string | null;
+  @ApiProperty({ type: String, pattern: FIXED_2, nullable: true })
+  totalOutstanding!: string | null;
   @ApiProperty({ type: [String], minLength: 3, maxLength: 3 })
   currencies!: string[];
   @ApiProperty({ type: () => [StatementCurrencyTotalResponseDto] })
@@ -123,9 +132,12 @@ export class StudentStatementResponseDto {
 }
 
 export class StudentFinancialSummaryTotalsResponseDto {
-  @ApiProperty({ type: String, pattern: FIXED_2 }) totalInvoiced!: string;
-  @ApiProperty({ type: String, pattern: FIXED_2 }) totalPaid!: string;
-  @ApiProperty({ type: String, pattern: FIXED_2 }) balance!: string;
+  @ApiProperty({ type: String, pattern: FIXED_2, nullable: true })
+  totalInvoiced!: string | null;
+  @ApiProperty({ type: String, pattern: FIXED_2, nullable: true })
+  totalPaid!: string | null;
+  @ApiProperty({ type: String, pattern: FIXED_2, nullable: true })
+  balance!: string | null;
   @ApiProperty({ type: [String], minLength: 3, maxLength: 3 })
   currencies!: string[];
   @ApiProperty({ type: () => [StatementCurrencyTotalResponseDto] })

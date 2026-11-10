@@ -7,9 +7,19 @@ const O = '22222222-2222-4222-8222-222222222222';
 const I = '33333333-3333-4333-8333-333333333333';
 const cfg = { maxReplayWindowMs: 86_400_000, retentionMs: 172_800_000 };
 const policy = resolveApiReplayPolicy({
-  catalogueOperationId: 'TEST.CREATE', semantic: 'CREATE', schoolScoped: true, digestVersion: 1,
+  catalogueOperationId: 'TEST.CREATE',
+  semantic: 'CREATE',
+  schoolScoped: true,
+  digestVersion: 1,
 });
-const binding = { tenantId: T, organizationId: O, intentId: I, idempotencyKey: 'k1', semanticDigest: 'd1', baseVersions: {} };
+const binding = {
+  tenantId: T,
+  organizationId: O,
+  intentId: I,
+  idempotencyKey: 'k1',
+  semanticDigest: 'd1',
+  baseVersions: {},
+};
 
 describe('FR-004 completion persisted with the effect in one transaction', () => {
   it('kill before commit leaves no business, audit or idempotency state', async () => {
@@ -23,7 +33,13 @@ describe('FR-004 completion persisted with the effect in one transaction', () =>
     expect(db.rows.size).toBe(0);
     expect(db.businessIntents.size).toBe(0);
     expect(db.auditFacts).toBe(0);
-    const retry = await runApiReplayIntent(db as never, cfg, policy, binding, businessEffect(T, I));
+    const retry = await runApiReplayIntent(
+      db as never,
+      cfg,
+      policy,
+      binding,
+      businessEffect(T, I),
+    );
     expect(retry.replayed).toBe(false);
     expect(db.businessIntents.size).toBe(1);
   });
@@ -32,11 +48,23 @@ describe('FR-004 completion persisted with the effect in one transaction', () =>
     const db = new FakeReplayDb();
     db.killAfterCommit = true;
     await expect(
-      runApiReplayIntent(db as never, cfg, policy, binding, businessEffect(T, I)),
+      runApiReplayIntent(
+        db as never,
+        cfg,
+        policy,
+        binding,
+        businessEffect(T, I),
+      ),
     ).rejects.toThrow('process killed after commit');
     const row = db.rows.get(`api-replay:v1:${T}:k1`);
     expect(row?.state).toBe('COMPLETED');
-    const second = await runApiReplayIntent(db as never, cfg, policy, binding, businessEffect(T, I));
+    const second = await runApiReplayIntent(
+      db as never,
+      cfg,
+      policy,
+      binding,
+      businessEffect(T, I),
+    );
     expect(second).toEqual({ replayed: true, body: { id: `${T}:${I}` } });
     expect(db.businessIntents.size).toBe(1);
     expect(db.auditFacts).toBe(1);
@@ -44,10 +72,19 @@ describe('FR-004 completion persisted with the effect in one transaction', () =>
 
   it('the completion row is written before the response is released', async () => {
     const db = new FakeReplayDb();
-    const result = await runApiReplayIntent(db as never, cfg, policy, binding, businessEffect(T, I));
+    const result = await runApiReplayIntent(
+      db as never,
+      cfg,
+      policy,
+      binding,
+      businessEffect(T, I),
+    );
     expect(result.replayed).toBe(false);
     expect(db.rows.get(`api-replay:v1:${T}:k1`)).toMatchObject({
-      state: 'COMPLETED', intent_id: I, catalogue_operation_id: 'TEST.CREATE', organization_id: O,
+      state: 'COMPLETED',
+      intent_id: I,
+      catalogue_operation_id: 'TEST.CREATE',
+      organization_id: O,
     });
   });
 });

@@ -47,7 +47,12 @@ export async function recheckEffectAuthority(
   const [actorActive, profileEnabled] =
     input.mode === 'INITIATE'
       ? await Promise.all([
-          actorStillAuthorized(prisma, input.tenantId, input.organizationId, input.actorId),
+          actorStillAuthorized(
+            prisma,
+            input.tenantId,
+            input.organizationId,
+            input.actorId,
+          ),
           profile.isOperationEnabled(input.catalogueOperationId),
         ])
       : [false, false];

@@ -11,10 +11,7 @@ export type StoredReplayState =
   'PENDING' | 'COMPLETED' | 'INDETERMINATE' | 'RECONCILED';
 
 export type ReplayAction =
-  | 'RETURN_STORED'
-  | 'IN_PROGRESS'
-  | 'RECONCILE'
-  | 'CONFLICT';
+  'RETURN_STORED' | 'IN_PROGRESS' | 'RECONCILE' | 'CONFLICT';
 
 export interface ReplaySemanticPolicy {
   /** Same key + same digest after completion. */

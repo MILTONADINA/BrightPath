@@ -10,10 +10,19 @@ const O = '22222222-2222-4222-8222-222222222222';
 const I = '33333333-3333-4333-8333-333333333333';
 const cfg = { maxReplayWindowMs: 86_400_000, retentionMs: 172_800_000 };
 const policy = resolveApiReplayPolicy({
-  catalogueOperationId: 'TEST.CREATE', semantic: 'CREATE', schoolScoped: true, digestVersion: 1,
+  catalogueOperationId: 'TEST.CREATE',
+  semantic: 'CREATE',
+  schoolScoped: true,
+  digestVersion: 1,
 });
 const bind = (over: Record<string, unknown> = {}) => ({
-  tenantId: T, organizationId: O, intentId: I, idempotencyKey: 'k1', semanticDigest: 'd1', baseVersions: {}, ...over,
+  tenantId: T,
+  organizationId: O,
+  intentId: I,
+  idempotencyKey: 'k1',
+  semanticDigest: 'd1',
+  baseVersions: {},
+  ...over,
 });
 
 function code(err: unknown): string | undefined {
@@ -27,7 +36,13 @@ describe('US-56.1 one intent, one durable result', () => {
       const n = 2 + (seed % 5);
       const results = await Promise.all(
         Array.from({ length: n }, () =>
-          runApiReplayIntent(db as never, cfg, policy, bind(), businessEffect(T, I)),
+          runApiReplayIntent(
+            db as never,
+            cfg,
+            policy,
+            bind(),
+            businessEffect(T, I),
+          ),
         ),
       );
       expect(db.businessIntents.size).toBe(1);
@@ -39,9 +54,20 @@ describe('US-56.1 one intent, one durable result', () => {
 
   it('a different digest under the same key is a typed conflict with no second effect', async () => {
     const db = new FakeReplayDb();
-    await runApiReplayIntent(db as never, cfg, policy, bind(), businessEffect(T, I));
-    const err = await runApiReplayIntent(db as never, cfg, policy, bind({ semanticDigest: 'd2' }), businessEffect(T, I))
-      .catch((e: unknown) => e);
+    await runApiReplayIntent(
+      db as never,
+      cfg,
+      policy,
+      bind(),
+      businessEffect(T, I),
+    );
+    const err = await runApiReplayIntent(
+      db as never,
+      cfg,
+      policy,
+      bind({ semanticDigest: 'd2' }),
+      businessEffect(T, I),
+    ).catch((e: unknown) => e);
     expect(code(err)).toBe(ErrorCode.IDEMPOTENCY_KEY_CONFLICT);
     expect(db.businessIntents.size).toBe(1);
     expect(db.auditFacts).toBe(1);
@@ -49,18 +75,39 @@ describe('US-56.1 one intent, one durable result', () => {
 
   it('a different school under the same key in the same tenant is a conflict', async () => {
     const db = new FakeReplayDb();
-    await runApiReplayIntent(db as never, cfg, policy, bind(), businessEffect(T, I));
+    await runApiReplayIntent(
+      db as never,
+      cfg,
+      policy,
+      bind(),
+      businessEffect(T, I),
+    );
     const err = await runApiReplayIntent(
-      db as never, cfg, policy,
-      bind({ organizationId: '55555555-5555-4555-8555-555555555555' }), businessEffect(T, I),
+      db as never,
+      cfg,
+      policy,
+      bind({ organizationId: '55555555-5555-4555-8555-555555555555' }),
+      businessEffect(T, I),
     ).catch((e: unknown) => e);
     expect(code(err)).toBe(ErrorCode.IDEMPOTENCY_KEY_CONFLICT);
   });
 
   it('another tenant using the same key string sees nothing of the first', async () => {
     const db = new FakeReplayDb();
-    await runApiReplayIntent(db as never, cfg, policy, bind(), businessEffect(T, I));
-    const other = await runApiReplayIntent(db as never, cfg, policy, bind({ tenantId: T2 }), businessEffect(T2, I));
+    await runApiReplayIntent(
+      db as never,
+      cfg,
+      policy,
+      bind(),
+      businessEffect(T, I),
+    );
+    const other = await runApiReplayIntent(
+      db as never,
+      cfg,
+      policy,
+      bind({ tenantId: T2 }),
+      businessEffect(T2, I),
+    );
     expect(other.replayed).toBe(false);
     expect(other.body).toEqual({ id: `${T2}:${I}` });
   });

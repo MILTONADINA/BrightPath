@@ -10,11 +10,15 @@ export interface ApiReplayKeysetCursor {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function encodeApiReplayCursor(c: ApiReplayKeysetCursor): string {
-  return Buffer.from(`${c.createdAt.toISOString()}|${c.id}`).toString('base64url');
+  return Buffer.from(`${c.createdAt.toISOString()}|${c.id}`).toString(
+    'base64url',
+  );
 }
 
 /** Returns null for a malformed cursor (the caller refuses it). */
-export function decodeApiReplayCursor(raw: string): ApiReplayKeysetCursor | null {
+export function decodeApiReplayCursor(
+  raw: string,
+): ApiReplayKeysetCursor | null {
   const [iso, id] = Buffer.from(raw, 'base64url').toString('utf8').split('|');
   const createdAt = new Date(iso ?? '');
   if (!id || !UUID.test(id) || Number.isNaN(createdAt.getTime())) return null;

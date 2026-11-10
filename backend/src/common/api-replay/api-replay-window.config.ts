@@ -22,8 +22,11 @@ export interface ApiReplayAdmittedConfig {
   /** Admitted retention of the semantic identity (> window), if configured. */
   readonly retentionMs?: number;
   /** Why the configuration is not fully admitted, when it is not. */
-  readonly refusal?: 'WINDOW_BELOW_FLOOR' | 'WINDOW_INVALID' |
-    'RETENTION_NOT_CONFIGURED' | 'RETENTION_NOT_BEYOND_WINDOW';
+  readonly refusal?:
+    | 'WINDOW_BELOW_FLOOR'
+    | 'WINDOW_INVALID'
+    | 'RETENTION_NOT_CONFIGURED'
+    | 'RETENTION_NOT_BEYOND_WINDOW';
 }
 
 function parseMs(raw: string | undefined): number | null | undefined {
@@ -47,7 +50,11 @@ export function loadApiReplayConfig(
   if (retention === undefined || retention === null) {
     return { maxReplayWindowMs, refusal: 'RETENTION_NOT_CONFIGURED' };
   }
-  const verdict = retentionVerdict({ maxReplayWindowMs }, retention, new Date(0));
+  const verdict = retentionVerdict(
+    { maxReplayWindowMs },
+    retention,
+    new Date(0),
+  );
   if (!verdict.ok) {
     return { maxReplayWindowMs, refusal: 'RETENTION_NOT_BEYOND_WINDOW' };
   }

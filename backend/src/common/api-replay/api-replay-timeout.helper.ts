@@ -32,7 +32,8 @@ const GATEWAY_STATUSES = new Set([502, 503, 504]);
 /** Is this failure a timeout or gateway loss after which an effect may exist? */
 export function isPossibleEffectTimeout(err: unknown): boolean {
   if (err instanceof DomainException) return false;
-  if (err instanceof HttpException) return GATEWAY_STATUSES.has(err.getStatus());
+  if (err instanceof HttpException)
+    return GATEWAY_STATUSES.has(err.getStatus());
   if (!(err instanceof Error)) return false;
   return (
     err.name === 'TimeoutError' ||

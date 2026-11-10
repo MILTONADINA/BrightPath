@@ -19,12 +19,19 @@ export interface ApiReplayProviderPort {
   /** The effect id is the provider-side idempotency key. */
   initiate(effectId: string, provider: string): Promise<{ reference: string }>;
   /** Authenticated status read; never initiates. */
-  status(effectId: string, reference: string | null): Promise<ProviderEffectStatus>;
+  status(
+    effectId: string,
+    reference: string | null,
+  ): Promise<ProviderEffectStatus>;
 }
 
 export interface ApiReplayHeadroomPort {
   /** Returns an opaque reservation handle, or null when no headroom exists. */
-  reserve(tenantId: string, provider: string, intentId: string): Promise<string | null>;
+  reserve(
+    tenantId: string,
+    provider: string,
+    intentId: string,
+  ): Promise<string | null>;
 }
 
 export interface ApiReplayProfilePort {
@@ -35,7 +42,9 @@ export interface ApiReplayProfilePort {
 @Injectable()
 export class UnconfiguredApiReplayProvider implements ApiReplayProviderPort {
   initiate(): Promise<{ reference: string }> {
-    return Promise.reject(new Error('No external-effect provider is configured'));
+    return Promise.reject(
+      new Error('No external-effect provider is configured'),
+    );
   }
   status(): Promise<ProviderEffectStatus> {
     return Promise.resolve('UNKNOWN');

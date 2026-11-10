@@ -8,7 +8,17 @@
  * Tenant comes from the JWT and the school scope from the route-authorizing
  * role rows; capabilities are deny-by-default (OWNER-GRANT-001 undecided).
  */
-import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
@@ -23,7 +33,10 @@ import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { requireActorId } from '../require-actor-id';
 import { requestSchoolScope } from '../guards/school-scoped-resource.guards';
-import { ApiReplayReconciliationService, type ApiReplayCaller } from './api-replay-reconciliation.service';
+import {
+  ApiReplayReconciliationService,
+  type ApiReplayCaller,
+} from './api-replay-reconciliation.service';
 import {
   ApiReplayIndeterminateListQueryDto,
   ApiReplayIndeterminatePageDto,
@@ -51,7 +64,9 @@ export class ApiReplayReconciliationController {
   constructor(private readonly service: ApiReplayReconciliationService) {}
 
   @Get('intents/:intentId')
-  @ApiOperation({ summary: 'Read the state of one intent by its reconciliation identity' })
+  @ApiOperation({
+    summary: 'Read the state of one intent by its reconciliation identity',
+  })
   @ApiParam({ name: 'intentId', format: 'uuid' })
   @ApiOkResponse({ type: ApiReplayIntentStatusDto })
   intentStatus(
@@ -73,7 +88,10 @@ export class ApiReplayReconciliationController {
 
   @Post('effects/:effectId/reconcile')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Reconcile one indeterminate effect by authenticated provider status' })
+  @ApiOperation({
+    summary:
+      'Reconcile one indeterminate effect by authenticated provider status',
+  })
   @ApiParam({ name: 'effectId', format: 'uuid' })
   @ApiOkResponse({ type: ApiReplayReconcileResultDto })
   reconcile(

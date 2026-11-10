@@ -1,6 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 /** Keyset page over indeterminate effects, at most 100 per page. */
 export class ApiReplayIndeterminateListQueryDto {
@@ -24,7 +32,17 @@ export class ApiReplayIntentStatusDto {
   @ApiProperty({ format: 'uuid' })
   intent_id!: string;
 
-  @ApiProperty({ enum: ['PENDING', 'COMPLETED', 'INDETERMINATE', 'RECONCILED', 'RESERVED', 'CONFIRMED', 'FAILED'] })
+  @ApiProperty({
+    enum: [
+      'PENDING',
+      'COMPLETED',
+      'INDETERMINATE',
+      'RECONCILED',
+      'RESERVED',
+      'CONFIRMED',
+      'FAILED',
+    ],
+  })
   state!: string;
 
   @ApiPropertyOptional({ format: 'uuid', nullable: true })

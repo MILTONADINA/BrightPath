@@ -19,7 +19,10 @@ import { ApiReplayReconciliationService } from './api-replay-reconciliation.serv
   providers: [
     ApiReplayEffectBoundaryService,
     ApiReplayReconciliationService,
-    { provide: API_REPLAY_PROVIDER_PORT, useClass: UnconfiguredApiReplayProvider },
+    {
+      provide: API_REPLAY_PROVIDER_PORT,
+      useClass: UnconfiguredApiReplayProvider,
+    },
     { provide: API_REPLAY_HEADROOM_PORT, useClass: NoApiReplayHeadroom },
     { provide: API_REPLAY_PROFILE_PORT, useClass: NoSignedReleaseProfile },
   ],

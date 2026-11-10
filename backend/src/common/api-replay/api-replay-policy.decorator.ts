@@ -66,7 +66,8 @@ export function ApiReplayPolicy(input: ApiReplayPolicyInput) {
     ApiHeader({
       name: 'Idempotency-Key',
       required: true,
-      description: 'Client-minted key bound to intent_id and the semantic digest',
+      description:
+        'Client-minted key bound to intent_id and the semantic digest',
     }),
   );
 }

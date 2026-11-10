@@ -5796,17 +5796,20 @@ model maintenance_requests {
 }
 
 model facilities {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id   String   @db.Uuid
-  name        String
-  type        String?
-  building    String?
-  floor       String?
-  capacity    Int?
-  status      String   @default("active")
-  description String?
-  created_at  DateTime @default(now()) @db.Timestamptz(6)
-  updated_at  DateTime @default(now()) @db.Timestamptz(6)
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  // Feature 89: the leaf school a room/resource belongs to. NULL is never a wildcard:
+  // a timetable refuses a facility that is not explicitly its own school's.
+  organization_id String?  @db.Uuid
+  name            String
+  type            String?
+  building        String?
+  floor           String?
+  capacity        Int?
+  status          String   @default("active")
+  description     String?
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id], map: "idx_facilities_tenant")
   @@index([tenant_id, status], map: "idx_facilities_status")
@@ -8847,5 +8850,184 @@ model academic_effect_intents {
   organizations   organizations @relation(fields: [organization_id, tenant_id], references: [id, tenant_id], map: "academic_effect_intents_org_fk", onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
+  @@schema("public")
+}
+
+// ---------------------------------------------------------------------------
+// Feature 89 (BPB-TERTIARY-TIMETABLE). Mirrors
+// supabase/migrations/20261110175600_timetable_versions_tables.sql and
+// 20261110175601_timetable_versions_functions.sql. Triggers, the gist exclusion
+// constraint on reservations, check constraints and the plpgsql publish/withdraw
+// functions are DDL-only and not expressed here.
+// ---------------------------------------------------------------------------
+
+model timetable_policy_versions {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  version_no            Int
+  allocation_model      String
+  collision_rule        String
+  margin_before_min     Int
+  margin_after_min      Int
+  notice_minutes        Int
+  custody_minutes       Int
+  accommodation_version Int
+  max_slots_per_version Int
+  max_slots_per_request Int
+  intent_id             String   @db.Uuid
+  created_by            String   @db.Uuid
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "timetable_policy_versions_scope_key")
+  @@unique([tenant_id, organization_id, version_no], map: "timetable_policy_versions_no_key")
+  @@unique([tenant_id, intent_id], map: "timetable_policy_versions_intent_key")
+  @@schema("public")
+}
+
+model timetable_versions {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  organization_id   String    @db.Uuid
+  period_id         String    @db.Uuid
+  version_no        Int?
+  state             String
+  name              String    @db.VarChar(255)
+  school_timezone   String
+  policy_version_id String    @db.Uuid
+  policy_versions   Json      @default("{}")
+  validation_report Json?
+  validated_at      DateTime? @db.Timestamptz(6)
+  validated_by      String?   @db.Uuid
+  revision          Int       @default(1)
+  base_version      Int       @default(0)
+  source_draft_id   String?   @db.Uuid
+  supersedes        String?   @db.Uuid
+  slot_count        Int       @default(0)
+  draft_intent_id   String?   @db.Uuid
+  publish_intent_id String?   @db.Uuid
+  published_at      DateTime? @db.Timestamptz(6)
+  published_by      String?   @db.Uuid
+  withdrawn_at      DateTime? @db.Timestamptz(6)
+  created_by        String    @db.Uuid
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "timetable_versions_scope_key")
+  @@index([tenant_id, organization_id, period_id, state], map: "idx_timetable_versions_school_period")
+  @@schema("public")
+}
+
+model timetable_version_slots {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  version_id          String   @db.Uuid
+  slot_no             Int
+  class_section_id    String   @db.Uuid
+  subject_id          String   @db.Uuid
+  offering_version_id String?  @db.Uuid
+  local_day           Int      @db.SmallInt
+  local_start         DateTime @db.Time(6)
+  local_end           DateTime @db.Time(6)
+  local_date_from     DateTime @db.Date
+  local_date_to       DateTime @db.Date
+  room_id             String?  @db.Uuid
+  staff_ids           String[] @db.Uuid
+  cohort_ids          String[] @db.Uuid
+  resource_ids        String[] @db.Uuid
+  margin_before_min   Int      @default(0)
+  margin_after_min    Int      @default(0)
+
+  @@unique([version_id, slot_no], map: "timetable_version_slots_number_key")
+  @@index([tenant_id, organization_id, version_id, slot_no], map: "idx_timetable_version_slots_version")
+  @@schema("public")
+}
+
+model timetable_publication_pointer {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  period_id       String   @db.Uuid
+  version_id      String?  @db.Uuid
+  pointer_version Int      @default(0)
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, period_id], map: "timetable_publication_pointer_school_period_key")
+  @@schema("public")
+}
+
+model timetable_withdrawals {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  version_id           String   @db.Uuid
+  kind                 String
+  successor_version_id String?  @db.Uuid
+  effective_at         DateTime @db.Timestamptz(6)
+  notice_message       String?
+  reason               String
+  actor_id             String   @db.Uuid
+  intent_id            String   @db.Uuid
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "timetable_withdrawals_intent_key")
+  @@unique([version_id, kind], map: "uq_timetable_withdrawals_one_per_version")
+  @@schema("public")
+}
+
+model timetable_reservations {
+  id                  String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String                   @db.Uuid
+  organization_id     String                   @db.Uuid
+  version_id          String                   @db.Uuid
+  slot_no             Int
+  resource_kind       String
+  resource_id         String                   @db.Uuid
+  during              Unsupported("tstzrange")
+  released_at         DateTime?                @db.Timestamptz(6)
+  released_by_fact_id String?                  @db.Uuid
+  created_at          DateTime                 @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, version_id], map: "idx_timetable_reservations_version")
+  @@schema("public")
+}
+
+model timetable_clash_exceptions {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  version_id            String   @db.Uuid
+  slot_no_a             Int
+  slot_no_b             Int
+  resource_kind         String
+  resource_id           String   @db.Uuid
+  reviewer_id           String   @db.Uuid
+  reason                String
+  offering_versions     Json
+  policy_version_id     String   @db.Uuid
+  accommodation_version Int
+  expires_at            DateTime @db.Timestamptz(6)
+  intent_id             String   @db.Uuid
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "timetable_clash_exceptions_intent_key")
+  @@index([tenant_id, organization_id, version_id], map: "idx_timetable_clash_exceptions_version")
+  @@schema("public")
+}
+
+model timetable_deliveries {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  version_id        String   @db.Uuid
+  recipient_id      String   @db.Uuid
+  state             String   @default("queued")
+  attempt_count     Int      @default(0)
+  last_failure_code String?
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([version_id, recipient_id], map: "timetable_deliveries_recipient_key")
   @@schema("public")
 }

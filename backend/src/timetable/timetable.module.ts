@@ -10,6 +10,25 @@ import { TimetableStudentService } from './timetable-student.service';
 import { TimetableStatsService } from './timetable-stats.service';
 import { TimetableActivationService } from './timetable-activation.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import {
+  TIMETABLE_CAPABILITY_GRANTS_DENY_ALL,
+  TIMETABLE_CAPABILITY_GRANTS_TOKEN,
+} from '../common/capabilities/timetable.capabilities';
+import { TimetableCapabilityGuard } from './timetable-capability.guard';
+import { TimetableVersionDraftController } from './timetable-version-draft.controller';
+import { TimetableVersionDraftService } from './timetable-version-draft.service';
+import { TimetableVersionExceptionController } from './timetable-version-exception.controller';
+import { TimetableVersionExceptionService } from './timetable-version-exception.service';
+import { TimetableVersionPolicyController } from './timetable-version-policy.controller';
+import { TimetableVersionPolicyService } from './timetable-version-policy.service';
+import { TimetableVersionProjectionService } from './timetable-version-projection.service';
+import { TimetableVersionPublishController } from './timetable-version-publish.controller';
+import { TimetableVersionPublishService } from './timetable-version-publish.service';
+import { TimetableVersionUtilizationService } from './timetable-version-utilization.service';
+import { TimetableVersionViewController } from './timetable-version-view.controller';
+import { TimetableVersionViewService } from './timetable-version-view.service';
+import { TimetableVersionWithdrawController } from './timetable-version-withdraw.controller';
+import { TimetableVersionWithdrawService } from './timetable-version-withdraw.service';
 import { TimetableOptionsController } from './timetable-options.controller';
 import { TimetableOptionsService } from './timetable-options.service';
 import { TimetableLifecycleController } from './timetable-lifecycle.controller';
@@ -24,6 +43,14 @@ import { TimetableEntryReplacementService } from './timetable-entry-replacement.
   // `@Get(':id')` — otherwise Express matches `/timetables/entries` against
   // `:id` and ParseUUIDPipe 400s ("uuid is expected").
   controllers: [
+    // Static `timetables/current|utilization|drafts|policies|versions` routes precede
+    // TimetableController's catch-all `:id`.
+    TimetableVersionViewController,
+    TimetableVersionDraftController,
+    TimetableVersionPublishController,
+    TimetableVersionWithdrawController,
+    TimetableVersionExceptionController,
+    TimetableVersionPolicyController,
     TimetableOptionsController,
     TimetableEntryReplacementController,
     TimetableEntryDeletionController,
@@ -34,6 +61,20 @@ import { TimetableEntryReplacementService } from './timetable-entry-replacement.
     TimetableController,
   ],
   providers: [
+    // OWNER-GRANT-001 is undecided: no assignment holds any timetable capability.
+    {
+      provide: TIMETABLE_CAPABILITY_GRANTS_TOKEN,
+      useValue: TIMETABLE_CAPABILITY_GRANTS_DENY_ALL,
+    },
+    TimetableCapabilityGuard,
+    TimetableVersionDraftService,
+    TimetableVersionExceptionService,
+    TimetableVersionPolicyService,
+    TimetableVersionProjectionService,
+    TimetableVersionPublishService,
+    TimetableVersionUtilizationService,
+    TimetableVersionViewService,
+    TimetableVersionWithdrawService,
     TimetableService,
     TimetableEntriesService,
     TimetableSchedulesService,

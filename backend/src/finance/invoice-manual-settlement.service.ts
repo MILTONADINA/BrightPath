@@ -18,14 +18,25 @@ import {
   invoiceSummary,
   manualSettlementReference,
   parseSettlementAmount,
+  recordSettlementAudit,
+  writeSettlementBalance,
 } from './invoice-manual-settlement.helper';
+import {
+  assertNotFutureCapture,
+  assertReferenceUnused,
+  assertReplayMatches,
+  evidenceColumns,
+  parseSettlementEvidence,
+} from './invoice-manual-settlement-evidence.helper';
+import type { SettlementEvidence } from './invoice-manual-settlement-evidence.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
  * BP-INVOICE-SETTLE-001 / INV-MONEY-020: a manual (cash or bank) settlement of
  * an open invoice. Exact Decimal arithmetic, one payment per client key, the
  * payment, balance and audit row committed in one serializable transaction,
- * and reads and writes limited to the caller's schools.
+ * and reads and writes limited to the caller's schools. The receipt or bank
+ * reference, captured date and evidence are required (BP-FIN-MANUAL-SETTLEMENT-001).
  */
 @Injectable()
 export class InvoiceManualSettlementService {
@@ -40,6 +51,7 @@ export class InvoiceManualSettlementService {
     tenantId: string,
   ) {
     const amount = parseSettlementAmount(dto.amount);
+    const evidence = parseSettlementEvidence(dto);
     try {
       return await this.prisma.$transaction(
         (tx) =>
@@ -51,6 +63,7 @@ export class InvoiceManualSettlementService {
             studentId: dto.student_id,
             currency: dto.currency,
             reference: manualSettlementReference(idempotencyKey),
+            evidence,
             scope,
             tenantId,
           }),
@@ -82,12 +95,13 @@ export class InvoiceManualSettlementService {
       studentId: string;
       currency: string;
       reference: string;
+      evidence: SettlementEvidence;
       scope: ActorOrganizationScope | undefined;
       tenantId: string;
     },
   ) {
-    const { userId, invoiceId, amount, method, reference, scope, tenantId } =
-      args;
+    const { userId, invoiceId, amount, method, reference, evidence } = args;
+    const { scope, tenantId } = args;
     const invoice = await tx.invoices.findFirst({
       where: {
         id: invoiceId,
@@ -104,16 +118,12 @@ export class InvoiceManualSettlementService {
       where: { tenant_id: tenantId, payment_reference: reference },
     });
     if (replayed) {
-      if (
-        replayed.deleted_at !== null ||
-        replayed.invoice_id !== invoice.id ||
-        !new Prisma.Decimal(replayed.amount).equals(amount) ||
-        replayed.payment_method !== method
-      ) {
-        throw new ConflictException(
-          'Idempotency key was already used for a different settlement',
-        );
-      }
+      assertReplayMatches(replayed, {
+        invoiceId: invoice.id,
+        amount,
+        method,
+        evidence,
+      });
       return {
         payment: replayed,
         created: false,
@@ -126,11 +136,20 @@ export class InvoiceManualSettlementService {
     ) {
       throw new ConflictException('Invoice is not open for settlement');
     }
+    await assertReferenceUnused(tx, {
+      tenantId,
+      organizationId: invoice.organization_id,
+      method,
+      reference: evidence.reference,
+    });
     const total = new Prisma.Decimal(invoice.total_amount);
     const paid = new Prisma.Decimal(invoice.amount_paid ?? 0);
     const next = applyManualSettlement(outstandingOf(invoice), paid, amount);
 
-    const localDate = await resolveTenantLocalDate(tx, tenantId);
+    assertNotFutureCapture(
+      evidence,
+      await resolveTenantLocalDate(tx, tenantId),
+    );
     const payment = await tx.payments.create({
       data: {
         id: randomUUID(),
@@ -141,7 +160,7 @@ export class InvoiceManualSettlementService {
         amount,
         payment_method: method,
         payment_reference: reference,
-        payment_date: new Date(`${localDate}T00:00:00.000Z`),
+        ...evidenceColumns(evidence),
         processed_by: userId,
         status: 'completed',
         currency: invoice.currency ?? DEFAULT_CURRENCY,
@@ -149,44 +168,15 @@ export class InvoiceManualSettlementService {
       },
     });
 
-    // Optimistic guard: the balance moves only if the row still holds what was read.
-    const written = await tx.invoices.updateMany({
-      where: {
-        id: invoice.id,
-        tenant_id: tenantId,
-        status: invoice.status,
-        amount_paid: invoice.amount_paid === null ? null : paid,
-        balance:
-          invoice.balance === null ? null : new Prisma.Decimal(invoice.balance),
-      },
-      data: {
-        amount_paid: next.amount_paid,
-        balance: next.balance,
-        status: next.status,
-        updated_at: new Date(),
-      },
-    });
-    if (written.count !== 1) {
-      throw new ConflictException('Invoice changed; reload and retry');
-    }
-
-    // INV-MONEY-018: the audit row commits or rolls back with the payment.
-    await tx.audit_logs.create({
-      data: {
-        tenant_id: tenantId,
-        user_id: userId,
-        action: 'CREATE',
-        resource_type: 'Payment',
-        resource_id: payment.id,
-        school_id: invoice.organization_id,
-        changes: {
-          invoice_id: invoice.id,
-          amount: amount.toFixed(2),
-          payment_method: method,
-          balance_after: next.balance.toFixed(2),
-        },
-        status: 'success',
-      },
+    await writeSettlementBalance(tx, { tenantId, invoice, paid, next });
+    await recordSettlementAudit(tx, {
+      tenantId,
+      userId,
+      invoice,
+      paymentId: payment.id,
+      amount,
+      method,
+      balanceAfter: next.balance,
     });
     return {
       payment,

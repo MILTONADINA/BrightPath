@@ -93759,13 +93759,32 @@
             "type": "string",
             "example": "KES",
             "description": "ISO 4217 currency the payer paid in. Must equal the invoice currency, or the settlement is refused."
+          },
+          "receipt_or_bank_reference": {
+            "type": "string",
+            "example": "BANK-REF-88231",
+            "description": "Receipt number (cash) or bank transfer reference (bank_transfer), 3 to 100 letters, digits, \".\", \"_\", \"/\" or \"-\". Unique per school and payment method; a reused reference is refused."
+          },
+          "captured_date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-09",
+            "description": "The date the cash or bank amount was captured (YYYY-MM-DD, not in the future). It is the payment date."
+          },
+          "evidence_reference": {
+            "type": "string",
+            "example": "DEPOSIT-SLIP-0457",
+            "description": "Custody or evidence provenance: the receipt book page, deposit slip or bank statement line the entry was checked against. 3 to 200 characters."
           }
         },
         "required": [
           "amount",
           "payment_method",
           "student_id",
-          "currency"
+          "currency",
+          "receipt_or_bank_reference",
+          "captured_date",
+          "evidence_reference"
         ]
       },
       "RequestInvoiceCorrectionDto": {

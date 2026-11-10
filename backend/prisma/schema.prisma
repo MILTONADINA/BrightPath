@@ -3699,6 +3699,9 @@ model payments {
   updated_at           DateTime               @default(now()) @db.Timestamptz(6)
   currency             String?                @default("KES") @db.VarChar(3)
   organization_id      String?                @db.Uuid
+  source_reference     String?                @db.VarChar(100)
+  captured_date        DateTime?              @db.Date
+  evidence_reference   String?                @db.VarChar(200)
   payment_history      payment_history[]
   guardians            guardians?             @relation(fields: [guardian_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   invoices             invoices?              @relation(fields: [invoice_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
@@ -3712,6 +3715,7 @@ model payments {
 
   @@unique([tenant_id, receipt_number])
   @@unique([tenant_id, payment_reference], map: "uq_payments_tenant_reference")
+  @@unique([tenant_id, organization_id, payment_method, source_reference], map: "payments_source_reference_key")
   @@index([created_at(sort: Desc)], map: "idx_payments_created_at")
   @@index([payment_date], map: "idx_payments_date")
   @@index([guardian_id], map: "idx_payments_guardian_id_fk")

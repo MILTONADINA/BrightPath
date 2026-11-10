@@ -121,6 +121,24 @@ function delegate(db: FakeDb, name: (typeof TABLE_NAMES)[number]) {
           return Promise.reject(
             new Error('unique constraint: payments.payment_reference'),
           );
+        // Mirrors payments_source_reference_key: NULL school or reference is never equal.
+        const sourceClash =
+          args.data.source_reference !== null &&
+          args.data.organization_id !== null &&
+          rows().some(
+            (row) =>
+              row.tenant_id === args.data.tenant_id &&
+              row.organization_id === args.data.organization_id &&
+              row.payment_method === args.data.payment_method &&
+              row.source_reference === args.data.source_reference,
+          );
+        if (sourceClash)
+          return Promise.reject(
+            new Prisma.PrismaClientKnownRequestError(
+              'Unique constraint failed on the fields: (source_reference)',
+              { code: 'P2002', clientVersion: 'test' },
+            ),
+          );
       }
       if (name === 'audit_logs' && db.failAuditInsert) {
         return Promise.reject(new Error('audit insert rejected'));

@@ -1,5 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, IsUUID, Matches } from 'class-validator';
+import {
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+} from 'class-validator';
 
 export const MANUAL_SETTLEMENT_METHODS = ['cash', 'bank_transfer'] as const;
 
@@ -64,4 +71,35 @@ export class ManualInvoiceSettlementDto {
   @IsString()
   @Matches(/^[A-Z]{3}$/)
   currency!: string;
+
+  @ApiProperty({
+    type: String,
+    example: 'BANK-REF-88231',
+    description:
+      'Receipt number (cash) or bank transfer reference (bank_transfer), 3 to 100 letters, digits, ".", "_", "/" or "-". Unique per school and payment method; a reused reference is refused.',
+  })
+  @IsString()
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9._/-]{1,98}[A-Za-z0-9]$/)
+  receipt_or_bank_reference!: string;
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    example: '2026-11-09',
+    description:
+      'The date the cash or bank amount was captured (YYYY-MM-DD, not in the future). It is the payment date.',
+  })
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  captured_date!: string;
+
+  @ApiProperty({
+    type: String,
+    example: 'DEPOSIT-SLIP-0457',
+    description:
+      'Custody or evidence provenance: the receipt book page, deposit slip or bank statement line the entry was checked against. 3 to 200 characters.',
+  })
+  @IsString()
+  @Length(3, 200)
+  evidence_reference!: string;
 }

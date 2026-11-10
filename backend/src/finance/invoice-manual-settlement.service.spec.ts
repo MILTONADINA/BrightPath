@@ -6,6 +6,7 @@ import {
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
+import type { ManualInvoiceSettlementDto } from './dto/fee-policy-invoice.dto';
 import { createFakeDb } from './fee-invoice-fake-db.spec-helper';
 import { InvoiceCorrectionService } from './invoice-correction.service';
 import { InvoiceManualSettlementService } from './invoice-manual-settlement.service';
@@ -114,12 +115,22 @@ function serviceFor(
 const payload = (
   amount: string,
   method: 'cash' | 'bank_transfer' = 'cash',
-  overrides: { student_id?: string; currency?: string } = {},
+  overrides: {
+    student_id?: string;
+    currency?: string;
+    receipt_or_bank_reference?: string;
+    captured_date?: string;
+    evidence_reference?: string;
+  } = {},
 ) => ({
   amount,
   payment_method: method,
   student_id: S_A1,
   currency: 'KES',
+  // A default reference per amount and method keeps unrelated settlements distinct.
+  receipt_or_bank_reference: `RCPT-${method}-${amount}`,
+  captured_date: '2020-01-15',
+  evidence_reference: 'RECEIPT-BOOK-0001',
   ...overrides,
 });
 
@@ -474,6 +485,212 @@ describe('manual settlement after an approved correction (INV-MONEY-020, BP-FIN-
       serviceFor(db).settle(USER, I_OPEN, payload('30.00'), 'key-race-000001', schoolA, TENANT),
     ).rejects.toThrow('Invoice changed; reload and retry');
     expect(db.tables.payments).toHaveLength(0);
+  });
+});
+
+describe('manual settlement references and evidence (BP-FIN-MANUAL-SETTLEMENT-001)', () => {
+  it('refuses a settlement missing its receipt or bank reference, captured date or evidence, before any write', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    const base = payload('100.00');
+    const incomplete: Array<Partial<ManualInvoiceSettlementDto>> = [
+      { ...base, receipt_or_bank_reference: undefined },
+      { ...base, captured_date: undefined },
+      { ...base, evidence_reference: undefined },
+    ];
+
+    for (const [index, dto] of incomplete.entries()) {
+      await expect(
+        service.settle(USER, I_OPEN, dto as ManualInvoiceSettlementDto, `key-missing-${index}0001`, schoolA, TENANT),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    }
+    expect(db.tables.payments).toHaveLength(0);
+    expect(storedInvoice(db, I_OPEN)).toMatchObject({ amount_paid: '0.00', balance: '1000.10' });
+  });
+
+  it('refuses a malformed, impossible or future captured date, and a too-short reference or evidence', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    const invalid: Array<{ overrides: Parameters<typeof payload>[2] }> = [
+      { overrides: { captured_date: '15/01/2020' } },
+      { overrides: { captured_date: '2026-02-30' } },
+      { overrides: { captured_date: '2999-01-01' } },
+      { overrides: { receipt_or_bank_reference: 'x' } },
+      { overrides: { evidence_reference: '  ' } },
+    ];
+
+    for (const [index, { overrides }] of invalid.entries()) {
+      await expect(
+        service.settle(USER, I_OPEN, payload('100.00', 'cash', overrides), `key-invalid-${index}0001`, schoolA, TENANT),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    }
+    expect(db.tables.payments).toHaveLength(0);
+  });
+
+  it('refuses a receipt reference already used for a settlement at the same school and method', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    await service.settle(
+      USER,
+      I_OPEN,
+      payload('100.00', 'cash', { receipt_or_bank_reference: 'RCPT-2026-0001' }),
+      'key-reuse-0000001',
+      schoolA,
+      TENANT,
+    );
+
+    await expect(
+      service.settle(
+        USER,
+        I_SMALL,
+        payload('0.10', 'cash', { receipt_or_bank_reference: 'RCPT-2026-0001' }),
+        'key-reuse-0000002',
+        schoolA,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(db.tables.payments).toHaveLength(1);
+    expect(storedInvoice(db, I_SMALL)).toMatchObject({ amount_paid: '0.00', balance: '0.30' });
+  });
+
+  it('keeps cash and bank references in separate namespaces', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    await service.settle(
+      USER,
+      I_OPEN,
+      payload('100.00', 'cash', { receipt_or_bank_reference: 'REF-SHARED-01' }),
+      'key-ns-00000001',
+      schoolA,
+      TENANT,
+    );
+
+    const bank = await service.settle(
+      USER,
+      I_SMALL,
+      payload('0.10', 'bank_transfer', { receipt_or_bank_reference: 'REF-SHARED-01' }),
+      'key-ns-00000002',
+      schoolA,
+      TENANT,
+    );
+
+    expect(bank.created).toBe(true);
+    expect(db.tables.payments).toHaveLength(2);
+  });
+
+  it('allows the same reference at another school, which keeps its own namespace', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    const schoolB: ActorOrganizationScope = { tenantWide: false, organizationIds: [ORG_B] };
+    await service.settle(
+      USER,
+      I_OPEN,
+      payload('100.00', 'cash', { receipt_or_bank_reference: 'REF-SCHOOL-0001' }),
+      'key-school-000001',
+      schoolA,
+      TENANT,
+    );
+
+    const other = await service.settle(
+      USER,
+      I_OTHER_SCHOOL,
+      payload('10.00', 'cash', { student_id: S_B1, receipt_or_bank_reference: 'REF-SCHOOL-0001' }),
+      'key-school-000002',
+      schoolB,
+      TENANT,
+    );
+
+    expect(other.created).toBe(true);
+    expect(db.tables.payments).toHaveLength(2);
+  });
+
+  it('stores the reference, captured date and evidence, and dates the payment by the captured date', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+
+    await service.settle(
+      USER,
+      I_OPEN,
+      payload('100.00', 'bank_transfer', {
+        receipt_or_bank_reference: 'BANK-REF-88231',
+        captured_date: '2020-01-15',
+        evidence_reference: 'DEPOSIT-SLIP-0457',
+      }),
+      'key-fields-000001',
+      schoolA,
+      TENANT,
+    );
+
+    expect(db.tables.payments[0]).toMatchObject({
+      payment_method: 'bank_transfer',
+      payment_reference: 'manual-settlement:key-fields-000001',
+      source_reference: 'BANK-REF-88231',
+      captured_date: new Date('2020-01-15T00:00:00.000Z'),
+      evidence_reference: 'DEPOSIT-SLIP-0457',
+      payment_date: new Date('2020-01-15T00:00:00.000Z'),
+    });
+  });
+
+  it('refuses a reference that a concurrent settlement committed after the check (unique key)', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    await service.settle(
+      USER,
+      I_OPEN,
+      payload('100.00', 'cash', { receipt_or_bank_reference: 'RCPT-RACE-0001' }),
+      'key-race-ref-0001',
+      schoolA,
+      TENANT,
+    );
+    // The racing settlement's read did not see the committed row, so the
+    // service check finds nothing; the unique key must still refuse the insert.
+    const payments = db.client.payments as {
+      findFirst: (args: { where?: Record<string, unknown> }) => Promise<unknown>;
+    };
+    const readThrough = payments.findFirst;
+    payments.findFirst = (args) =>
+      args.where && 'source_reference' in args.where
+        ? Promise.resolve(null)
+        : readThrough(args);
+
+    await expect(
+      service.settle(
+        USER,
+        I_SMALL,
+        payload('0.10', 'cash', { receipt_or_bank_reference: 'RCPT-RACE-0001' }),
+        'key-race-ref-0002',
+        schoolA,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(db.tables.payments).toHaveLength(1);
+    expect(storedInvoice(db, I_SMALL)).toMatchObject({ amount_paid: '0.00', balance: '0.30' });
+  });
+
+  it('refuses a replay of the key that alters the reference or evidence, and leaves the committed record as it was', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    await service.settle(
+      USER,
+      I_OPEN,
+      payload('100.00', 'cash', { receipt_or_bank_reference: 'RCPT-R-0001', evidence_reference: 'EVIDENCE-0001' }),
+      'key-replay-00001',
+      schoolA,
+      TENANT,
+    );
+
+    await expect(
+      service.settle(
+        USER,
+        I_OPEN,
+        payload('100.00', 'cash', { receipt_or_bank_reference: 'RCPT-R-0001', evidence_reference: 'EVIDENCE-0002' }),
+        'key-replay-00001',
+        schoolA,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(db.tables.payments).toHaveLength(1);
+    expect(db.tables.payments[0]).toMatchObject({ evidence_reference: 'EVIDENCE-0001', source_reference: 'RCPT-R-0001' });
   });
 });
 

@@ -105,3 +105,79 @@ export function invoiceOrganizationWhere(
   if (!scope || scope.tenantWide) return {};
   return { organization_id: { in: scope.organizationIds } };
 }
+
+/**
+ * Moves the invoice balance by one settlement. Compare-and-set on the status,
+ * amount_paid and balance that were read, so a correction or another settlement
+ * that landed in between fails closed.
+ */
+export async function writeSettlementBalance(
+  tx: Prisma.TransactionClient,
+  args: {
+    tenantId: string;
+    invoice: {
+      id: string;
+      status: string;
+      amount_paid: Prisma.Decimal | null;
+      balance: Prisma.Decimal | null;
+    };
+    paid: Prisma.Decimal;
+    next: {
+      amount_paid: Prisma.Decimal;
+      balance: Prisma.Decimal;
+      status: string;
+    };
+  },
+): Promise<void> {
+  const { tenantId, invoice, paid, next } = args;
+  const written = await tx.invoices.updateMany({
+    where: {
+      id: invoice.id,
+      tenant_id: tenantId,
+      status: invoice.status,
+      amount_paid: invoice.amount_paid === null ? null : paid,
+      balance: invoice.balance,
+    },
+    data: {
+      amount_paid: next.amount_paid,
+      balance: next.balance,
+      status: next.status,
+      updated_at: new Date(),
+    },
+  });
+  if (written.count !== 1) {
+    throw new ConflictException('Invoice changed; reload and retry');
+  }
+}
+
+/** INV-MONEY-018: the audit row is written in the settlement transaction, with the payment. */
+export async function recordSettlementAudit(
+  tx: Prisma.TransactionClient,
+  args: {
+    tenantId: string;
+    userId: string;
+    invoice: { id: string; organization_id: string | null };
+    paymentId: string;
+    amount: Prisma.Decimal;
+    method: string;
+    balanceAfter: Prisma.Decimal;
+  },
+): Promise<void> {
+  await tx.audit_logs.create({
+    data: {
+      tenant_id: args.tenantId,
+      user_id: args.userId,
+      action: 'CREATE',
+      resource_type: 'Payment',
+      resource_id: args.paymentId,
+      school_id: args.invoice.organization_id,
+      changes: {
+        invoice_id: args.invoice.id,
+        amount: args.amount.toFixed(2),
+        payment_method: args.method,
+        balance_after: args.balanceAfter.toFixed(2),
+      },
+      status: 'success',
+    },
+  });
+}

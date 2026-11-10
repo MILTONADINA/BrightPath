@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/date.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -16,6 +17,9 @@ part 'manual_invoice_settlement_dto.g.dart';
 /// * [paymentMethod] - How the payer settled the invoice.
 /// * [studentId] - The learner the payment is recorded against. Must be the invoice learner, or the settlement is refused.
 /// * [currency] - ISO 4217 currency the payer paid in. Must equal the invoice currency, or the settlement is refused.
+/// * [receiptOrBankReference] - Receipt number (cash) or bank transfer reference (bank_transfer), 3 to 100 letters, digits, \".\", \"_\", \"/\" or \"-\". Unique per school and payment method; a reused reference is refused.
+/// * [capturedDate] - The date the cash or bank amount was captured (YYYY-MM-DD, not in the future). It is the payment date.
+/// * [evidenceReference] - Custody or evidence provenance: the receipt book page, deposit slip or bank statement line the entry was checked against. 3 to 200 characters.
 @BuiltValue()
 abstract class ManualInvoiceSettlementDto
     implements
@@ -36,6 +40,18 @@ abstract class ManualInvoiceSettlementDto
   /// ISO 4217 currency the payer paid in. Must equal the invoice currency, or the settlement is refused.
   @BuiltValueField(wireName: r'currency')
   String get currency;
+
+  /// Receipt number (cash) or bank transfer reference (bank_transfer), 3 to 100 letters, digits, \".\", \"_\", \"/\" or \"-\". Unique per school and payment method; a reused reference is refused.
+  @BuiltValueField(wireName: r'receipt_or_bank_reference')
+  String get receiptOrBankReference;
+
+  /// The date the cash or bank amount was captured (YYYY-MM-DD, not in the future). It is the payment date.
+  @BuiltValueField(wireName: r'captured_date')
+  Date get capturedDate;
+
+  /// Custody or evidence provenance: the receipt book page, deposit slip or bank statement line the entry was checked against. 3 to 200 characters.
+  @BuiltValueField(wireName: r'evidence_reference')
+  String get evidenceReference;
 
   ManualInvoiceSettlementDto._();
 
@@ -87,6 +103,21 @@ class _$ManualInvoiceSettlementDtoSerializer
     yield r'currency';
     yield serializers.serialize(
       object.currency,
+      specifiedType: const FullType(String),
+    );
+    yield r'receipt_or_bank_reference';
+    yield serializers.serialize(
+      object.receiptOrBankReference,
+      specifiedType: const FullType(String),
+    );
+    yield r'captured_date';
+    yield serializers.serialize(
+      object.capturedDate,
+      specifiedType: const FullType(Date),
+    );
+    yield r'evidence_reference';
+    yield serializers.serialize(
+      object.evidenceReference,
       specifiedType: const FullType(String),
     );
   }
@@ -145,6 +176,27 @@ class _$ManualInvoiceSettlementDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.currency = valueDes;
+          break;
+        case r'receipt_or_bank_reference':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.receiptOrBankReference = valueDes;
+          break;
+        case r'captured_date':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(Date),
+          ) as Date;
+          result.capturedDate = valueDes;
+          break;
+        case r'evidence_reference':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.evidenceReference = valueDes;
           break;
         default:
           unhandled.add(key);

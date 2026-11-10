@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
 import { RecruitmentApplicationsController } from './recruitment-applications.controller';
 import { RecruitmentApplicationsService } from './recruitment-applications.service';
+import { RecruitmentDeliveriesController } from './recruitment-deliveries.controller';
+import { RecruitmentDeliveriesService } from './recruitment-deliveries.service';
 import { RecruitmentDecisionsController } from './recruitment-decisions.controller';
 import { RecruitmentDecisionsService } from './recruitment-decisions.service';
 import { RecruitmentConversionController } from './recruitment-conversion.controller';
@@ -19,6 +21,7 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentApplicationsController,
     RecruitmentDecisionsController,
     RecruitmentOffersController,
+    RecruitmentDeliveriesController,
     RecruitmentConversionController,
   ],
   providers: [
@@ -26,6 +29,7 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentApplicationsService,
     RecruitmentDecisionsService,
     RecruitmentOffersService,
+    RecruitmentDeliveriesService,
     RecruitmentConversionService,
   ],
 })

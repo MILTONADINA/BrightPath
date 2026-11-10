@@ -45947,6 +45947,55 @@
         ]
       }
     },
+    "/api/v1/recruitment/offers/{id}/deliveries": {
+      "post": {
+        "operationId": "RecruitmentDeliveriesController_record",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordOfferDeliveryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a notification delivery result for an issued offer; delivered only with a receipt; the offer state and terms are unchanged (idempotent by intent_id, FR-004)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
     "/api/v1/recruitment/offers/{id}/conversion": {
       "post": {
         "operationId": "RecruitmentConversionController_complete",
@@ -109909,6 +109958,35 @@
         },
         "required": [
           "intent_id"
+        ]
+      },
+      "RecordOfferDeliveryDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same delivery record."
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Notification channel name as configured for the adapter."
+          },
+          "accepted": {
+            "type": "boolean",
+            "description": "Whether the provider accepted the message."
+          },
+          "receipt_id": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Provider receipt id; required for a delivered result."
+          }
+        },
+        "required": [
+          "intent_id",
+          "channel",
+          "accepted"
         ]
       },
       "CreateDormitoryDto": {

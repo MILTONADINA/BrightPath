@@ -109,7 +109,10 @@ export function auditOfferRow(
   audit: AuditService,
   tx: Prisma.TransactionClient,
   actor: RequisitionActor,
-  resourceType: 'recruitment_offer' | 'recruitment_employment_conversion',
+  resourceType:
+    | 'recruitment_offer'
+    | 'recruitment_employment_conversion'
+    | 'recruitment_offer_delivery',
   action: 'CREATE' | 'UPDATE',
   resourceId: string,
 ) {

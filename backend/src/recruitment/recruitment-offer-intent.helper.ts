@@ -13,6 +13,7 @@ export type OfferDb = Pick<
   | 'recruitment_offer_operation_intents'
   | 'recruitment_employment_relationships'
   | 'recruitment_employment_conversions'
+  | 'recruitment_offer_deliveries'
 >;
 
 export interface OfferIntent {

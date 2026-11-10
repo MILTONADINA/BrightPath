@@ -8796,3 +8796,22 @@ model recruitment_decisions {
   @@index([tenant_id], map: "idx_recruitment_decisions_tenant")
   @@schema("public")
 }
+
+/// BPA-RECRUITMENT (FR-004): one notification-delivery result for an issued offer. Separate from the offer state and terms; `delivered` needs a provider receipt.
+model recruitment_offer_deliveries {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  offer_id        String   @db.Uuid
+  channel         String   @db.Text
+  state           String   @db.Text
+  receipt_id      String?  @db.Text
+  intent_id       String   @db.Uuid
+  digest          String   @db.Char(64)
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "recruitment_offer_deliveries_tenant_intent")
+  @@index([tenant_id], map: "idx_recruitment_offer_deliveries_tenant")
+  @@schema("public")
+}
+

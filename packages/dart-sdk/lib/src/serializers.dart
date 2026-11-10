@@ -845,6 +845,7 @@ import 'package:brightpath_api/src/model/record_incident_dto.dart';
 import 'package:brightpath_api/src/model/record_incident_response_dto.dart';
 import 'package:brightpath_api/src/model/record_milestone_progress_dto.dart';
 import 'package:brightpath_api/src/model/record_nap_log_dto.dart';
+import 'package:brightpath_api/src/model/record_offer_delivery_dto.dart';
 import 'package:brightpath_api/src/model/record_payment_dto.dart';
 import 'package:brightpath_api/src/model/record_practical_score_dto.dart';
 import 'package:brightpath_api/src/model/record_reading_assessment_dto.dart';
@@ -2119,6 +2120,7 @@ part 'serializers.g.dart';
   RecordIncidentResponseDto,
   RecordMilestoneProgressDto,
   RecordNapLogDto,
+  RecordOfferDeliveryDto,
   RecordPaymentDto,
   RecordPracticalScoreDto,
   RecordReadingAssessmentDto,

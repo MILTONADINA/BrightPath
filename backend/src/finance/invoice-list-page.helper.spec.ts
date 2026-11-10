@@ -73,7 +73,17 @@ describe('findInvoiceListPage relation identity', () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
     prisma.invoices.findMany.mockResolvedValue([invoiceRow()]);
     prisma.invoices.count.mockResolvedValue(1);
-    prisma.$queryRaw.mockResolvedValue([{ generation: 'a'.repeat(32) }]);
+    // US-52.1 / FR-002: the snapshot as_of is read with `SELECT now()`.
+    prisma.$queryRaw.mockImplementation((query: unknown) => {
+      const text = Array.isArray(query)
+        ? (query as string[]).join('')
+        : String((query as { sql?: string }).sql ?? '');
+      return Promise.resolve(
+        text.includes('now()')
+          ? [{ now: new Date('2026-11-10T12:00:00.000Z') }]
+          : [{ generation: 'a'.repeat(32) }],
+      );
+    });
     prisma.$transaction.mockImplementation(
       (work: (tx: typeof prisma) => unknown) => work(prisma),
     );

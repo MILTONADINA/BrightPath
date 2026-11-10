@@ -16,6 +16,19 @@ export class FinanceGenerationPageMetaDto {
   @ApiProperty({ pattern: '^[a-f0-9]{32}$' }) generation!: string;
 }
 
+/**
+ * US-52.1 / FR-002: `page_count` is this page only; `cohort_total` is the
+ * authoritative count of the scoped set read in the same snapshot as the rows.
+ * Money-bearing totals would also carry `currency`; these lists total counts.
+ */
+export class FinanceCohortPageMetaDto extends FinanceGenerationPageMetaDto {
+  @ApiProperty({ minimum: 0, maximum: 100 }) page_count!: number;
+  @ApiProperty({ minimum: 0 }) cohort_total!: number;
+  @ApiProperty({ enum: ['SNAPSHOT'] }) completeness!: 'SNAPSHOT';
+  @ApiProperty({ type: String, format: 'date-time' }) as_of!: string;
+  @ApiProperty({ pattern: '^[a-f0-9]{64}$' }) scope_digest!: string;
+}
+
 export class FeeReminderRuleResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) tenant_id!: string;

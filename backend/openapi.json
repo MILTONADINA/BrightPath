@@ -94430,6 +94430,66 @@
           "invoiceItems"
         ]
       },
+      "FinanceCohortPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "generation": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "page_count": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "cohort_total": {
+            "type": "number",
+            "minimum": 0
+          },
+          "completeness": {
+            "type": "string",
+            "enum": [
+              "SNAPSHOT"
+            ]
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scope_digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor",
+          "generation",
+          "page_count",
+          "cohort_total",
+          "completeness",
+          "as_of",
+          "scope_digest"
+        ]
+      },
       "InvoiceListPageResponseDto": {
         "type": "object",
         "properties": {
@@ -94440,7 +94500,7 @@
             }
           },
           "meta": {
-            "$ref": "#/components/schemas/FinanceGenerationPageMetaDto"
+            "$ref": "#/components/schemas/FinanceCohortPageMetaDto"
           }
         },
         "required": [
@@ -94677,7 +94737,7 @@
             }
           },
           "meta": {
-            "$ref": "#/components/schemas/FinanceGenerationPageMetaDto"
+            "$ref": "#/components/schemas/FinanceCohortPageMetaDto"
           }
         },
         "required": [

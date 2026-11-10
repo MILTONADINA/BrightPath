@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { INVOICE_STATUSES } from '../invoice-status';
 import {
-  FinanceGenerationPageMetaDto,
+  FinanceCohortPageMetaDto,
   PaymentExportPageItemDto,
 } from './finance-paged-response.dto';
 
@@ -79,13 +79,13 @@ export class InvoiceListPageItemDto {
 export class InvoiceListPageResponseDto {
   @ApiProperty({ type: () => [InvoiceListPageItemDto] })
   data!: InvoiceListPageItemDto[];
-  @ApiProperty({ type: FinanceGenerationPageMetaDto })
-  meta!: FinanceGenerationPageMetaDto;
+  @ApiProperty({ type: FinanceCohortPageMetaDto })
+  meta!: FinanceCohortPageMetaDto;
 }
 
 export class PaymentListPageResponseDto {
   @ApiProperty({ type: () => [PaymentExportPageItemDto] })
   data!: PaymentExportPageItemDto[];
-  @ApiProperty({ type: FinanceGenerationPageMetaDto })
-  meta!: FinanceGenerationPageMetaDto;
+  @ApiProperty({ type: FinanceCohortPageMetaDto })
+  meta!: FinanceCohortPageMetaDto;
 }

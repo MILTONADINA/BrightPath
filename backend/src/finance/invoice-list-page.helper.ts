@@ -14,6 +14,7 @@ import {
   toGenerationBoundPage,
 } from './report-generation-cursor.helper';
 import { assertInvoiceListRelationIdentity } from './invoice-list-relation-identity.helper';
+import { scopeDigest, transactionAsOf } from '../common/list-snapshot.helper';
 
 const EMPTY_INVOICE_GENERATION = '0'.repeat(32);
 
@@ -70,6 +71,7 @@ export async function findInvoiceListPage(
         actorScope,
       });
       assertSameReportGeneration(cursor, generation);
+      const asOf = await transactionAsOf(tx);
       const [rows, total] = await Promise.all([
         tx.invoices.findMany({
           where,
@@ -127,7 +129,30 @@ export async function findInvoiceListPage(
           invoiceItems,
         };
       });
-      return toGenerationBoundPage(safeRows, limit, total, generation);
+      // US-52.1 / FR-002: `total` is the cohort COUNT of invoices taken in this
+      // snapshot (a count, not money, so no currency applies). `page_count` is
+      // this page only; `cohort_total` carries completeness, as_of and scope.
+      const page = toGenerationBoundPage(safeRows, limit, total, generation);
+      return {
+        data: page.data,
+        meta: {
+          ...page.meta,
+          cohort_total: total,
+          page_count: page.data.length,
+          completeness: 'SNAPSHOT' as const,
+          as_of: asOf,
+          scope_digest: scopeDigest({
+            tenant_id: tenantId,
+            scope: actorScope?.tenantWide
+              ? 'TENANT'
+              : [...(actorScope?.organizationIds ?? [])].sort(),
+            student_id: filters.studentId ?? null,
+            status: filters.status ?? null,
+            term_id: filters.termId ?? null,
+            issue_date: issueDate ?? null,
+          }),
+        },
+      };
     },
     {
       isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,

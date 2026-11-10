@@ -12,6 +12,8 @@ export interface AttendanceProjectionCounts {
   late: number;
   excused: number;
   total: number;
+  /** UNMARKED entries: excluded from the denominator, never counted as absence. */
+  unmarked: number;
 }
 
 export interface AttendanceProjection extends AttendanceProjectionCounts {
@@ -20,6 +22,27 @@ export interface AttendanceProjection extends AttendanceProjectionCounts {
   attendanceRate: number;
   rateState: AttendanceRateState;
   rateBasis: 'PRESENT_OVER_COUNTED_MARKS';
+  exclusions: { unmarked: number };
+}
+
+/**
+ * BP-ATTENDANCE-PROJECTION-001 (FR-013): every projection names the period it
+ * covers, the tenant timezone its dates were evaluated in, and the policy
+ * version it is interpreted under. Legacy entries are not bound to a configured
+ * attendance_policy_versions row, so the policy is labelled honestly as
+ * unversioned rather than given an invented version number.
+ */
+export interface AttendanceProjectionLabels {
+  timezone: string;
+  period: { startDate: string | null; endDate: string | null };
+  policy: { source: 'LEGACY_UNVERSIONED'; version: null };
+}
+
+export function labelAttendanceProjection(
+  projection: AttendanceProjection,
+  labels: AttendanceProjectionLabels,
+): AttendanceProjection & AttendanceProjectionLabels {
+  return { ...projection, ...labels };
 }
 
 export function countAttendanceEntries(
@@ -31,9 +54,13 @@ export function countAttendanceEntries(
     late: 0,
     excused: 0,
     total: 0,
+    unmarked: 0,
   };
   entries.forEach((entry) => {
-    if (!entry.status) return;
+    if (!entry.status) {
+      counts.unmarked += entry._count.status;
+      return;
+    }
     const n = entry._count.status;
     counts.total += n;
     if (isCountedStatus(entry.status)) counts[entry.status] += n;
@@ -61,5 +88,6 @@ export function projectAttendanceRate(
     attendanceRate: hasDenominator ? (numerator / denominator) * 100 : 0,
     rateState: hasDenominator ? 'COMPUTED' : 'NO_MARKED_ENTRIES',
     rateBasis: 'PRESENT_OVER_COUNTED_MARKS',
+    exclusions: { unmarked: counts.unmarked },
   };
 }

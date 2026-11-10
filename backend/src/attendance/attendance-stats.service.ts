@@ -10,8 +10,10 @@ import { computeAttendanceTeacherStats } from './attendance-teacher-stats.helper
 import { resolveAttendanceTeacherSchools } from './attendance-teacher-scope.helper';
 import {
   countAttendanceEntries,
+  labelAttendanceProjection,
   projectAttendanceRate,
 } from './attendance-projection-counts.helper';
+import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 const NO_TENANT = 'User not found or no tenant associated';
@@ -32,6 +34,23 @@ export class AttendanceStatsService {
     entries: { status: string | null; _count: { status: number } }[],
   ) {
     return projectAttendanceRate(countAttendanceEntries(entries));
+  }
+
+  /** FR-013: attach timezone, period and policy labels to a projection. */
+  private async labelledStats(
+    entries: { status: string | null; _count: { status: number } }[],
+    tenantId: string,
+    period: { startDate?: Date; endDate?: Date },
+  ) {
+    const timezone = await resolveTenantTimezone(this.prisma, tenantId);
+    return labelAttendanceProjection(this.buildStatsFromGroupBy(entries), {
+      timezone,
+      period: {
+        startDate: period.startDate?.toISOString().slice(0, 10) ?? null,
+        endDate: period.endDate?.toISOString().slice(0, 10) ?? null,
+      },
+      policy: { source: 'LEGACY_UNVERSIONED', version: null },
+    });
   }
 
   async getStudentStats(
@@ -69,7 +88,10 @@ export class AttendanceStatsService {
       _count: { status: true },
     });
 
-    return this.buildStatsFromGroupBy(entries);
+    return this.labelledStats(entries, tenantId, {
+      startDate: startDate,
+      endDate: endDate,
+    });
   }
 
   async getClassStats(
@@ -99,7 +121,10 @@ export class AttendanceStatsService {
       _count: { status: true },
     });
 
-    return this.buildStatsFromGroupBy(entries);
+    return this.labelledStats(entries, tenantId, {
+      startDate: date,
+      endDate: date,
+    });
   }
 
   // INV-TENANCY-003: "school-wide" follows class.organization_id.
@@ -128,7 +153,10 @@ export class AttendanceStatsService {
       _count: { status: true },
     });
 
-    return this.buildStatsFromGroupBy(entries);
+    return this.labelledStats(entries, tenantId, {
+      startDate: date,
+      endDate: date,
+    });
   }
 
   async getTeacherStats(

@@ -8849,3 +8849,182 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+// ---------------------------------------------------------------------------
+// Feature 01 (BPA-ACADEMIC-PUBLICATION): versioned grade lifecycle.
+// Every table carries tenant_id AND the ADR-006 leaf organization_id.
+// RLS + deny-direct policies: supabase/migrations/*_01_academic_publication.sql
+// ---------------------------------------------------------------------------
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model academic_publication_policies {
+  id                       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String    @db.Uuid
+  organization_id          String    @db.Uuid
+  version                  Int
+  moderation_required      Boolean
+  appeal_enabled           Boolean
+  appeal_window_days       Int?
+  appeal_evidence_minimum  Int?
+  bulk_attendance_enabled  Boolean   @default(false)
+  bulk_grade_draft_enabled Boolean   @default(false)
+  policy_document_ref      String?
+  signed_by                String?   @db.Uuid
+  signed_at                DateTime? @db.Timestamptz(6)
+  superseded_at            DateTime? @db.Timestamptz(6)
+  created_at               DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, version], map: "academic_publication_policies_version_key")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model academic_publication_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  operation_id    String
+  actor_id        String   @db.Uuid
+  intent_id       String   @db.Uuid
+  effect_digest   String
+  result_ref      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, operation_id, actor_id, intent_id], map: "academic_publication_intents_key")
+  @@schema("public")
+}
+
+/// Immutable: an UPDATE or DELETE is refused by trigger (FR-010).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model grade_versions {
+  id                       String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String          @db.Uuid
+  organization_id          String          @db.Uuid
+  assessment_id            String          @db.Uuid
+  learner_id               String          @db.Uuid
+  version                  Int
+  state                    String
+  source                   String
+  value                    Decimal?        @db.Decimal(12, 4)
+  max_value                Decimal         @db.Decimal(12, 4)
+  policy_version_id        String?         @db.Uuid
+  base_version             Int?
+  supersedes_version_id    String?         @db.Uuid
+  correction_of_version_id String?         @db.Uuid
+  appeal_id                String?         @db.Uuid
+  reason                   String?
+  acted_by                 String          @db.Uuid
+  acted_at                 DateTime        @default(now()) @db.Timestamptz(6)
+  intent_id                String          @db.Uuid
+  grade_reviews            grade_reviews[]
+
+  @@unique([tenant_id, organization_id, assessment_id, learner_id, version], map: "grade_versions_chain_key")
+  @@index([tenant_id, organization_id, assessment_id, intent_id], map: "grade_versions_intent_idx")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model grade_reviews {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String         @db.Uuid
+  organization_id   String         @db.Uuid
+  grade_version_id  String         @db.Uuid
+  kind              String
+  reviewer_id       String         @db.Uuid
+  outcome           String
+  conflict_declared Boolean
+  note              String?
+  base_version      Int
+  result_version_id String         @db.Uuid
+  decided_at        DateTime       @default(now()) @db.Timestamptz(6)
+  grade_versions    grade_versions @relation(fields: [grade_version_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([grade_version_id, kind], map: "grade_reviews_one_decision_key")
+  @@index([tenant_id, organization_id, reviewer_id], map: "grade_reviews_reviewer_idx")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model grade_publications {
+  id                           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                    String    @db.Uuid
+  organization_id              String    @db.Uuid
+  grade_version_id             String    @unique(map: "grade_publications_version_key") @db.Uuid
+  assessment_id                String    @db.Uuid
+  learner_id                   String    @db.Uuid
+  audience                     String
+  published_by                 String    @db.Uuid
+  published_at                 DateTime  @default(now()) @db.Timestamptz(6)
+  superseded_by_publication_id String?   @db.Uuid
+  withdrawn_at                 DateTime? @db.Timestamptz(6)
+  withdrawn_by                 String?   @db.Uuid
+  withdrawn_reason             String?
+  withdrawal_notice            String?
+
+  @@index([tenant_id, organization_id, assessment_id, learner_id], map: "grade_publications_grade_idx")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model grade_current_projections {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  assessment_id          String   @db.Uuid
+  learner_id             String   @db.Uuid
+  state                  String
+  current_version_id     String   @db.Uuid
+  current_publication_id String?  @db.Uuid
+  projection_version     Int
+  updated_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, assessment_id, learner_id], name: "grade_current_projection_key", map: "grade_current_projections_key")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model grade_conflicts {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  assessment_id      String   @db.Uuid
+  learner_id         String   @db.Uuid
+  operation_id       String
+  actor_id           String   @db.Uuid
+  intent_id          String   @db.Uuid
+  kind               String
+  authored_payload   Json
+  base_version       Int?
+  current_version_id String?  @db.Uuid
+  current_version    Int?
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, assessment_id, learner_id], map: "grade_conflicts_grade_idx")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model grade_appeals {
+  id                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String    @db.Uuid
+  organization_id            String    @db.Uuid
+  published_version_id       String    @db.Uuid
+  assessment_id              String    @db.Uuid
+  learner_id                 String    @db.Uuid
+  appellant_id               String    @db.Uuid
+  grounds                    String
+  evidence_refs              String[]
+  policy_version_id          String    @db.Uuid
+  deadline_at                DateTime  @db.Timestamptz(6)
+  status                     String
+  reviewer_id                String?   @db.Uuid
+  reviewer_conflict_declared Boolean?
+  decision_reason            String?
+  next_review_notice         String?
+  correction_version_id      String?   @db.Uuid
+  filed_at                   DateTime  @default(now()) @db.Timestamptz(6)
+  decided_at                 DateTime? @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, published_version_id], map: "grade_appeals_version_idx")
+  @@schema("public")
+}

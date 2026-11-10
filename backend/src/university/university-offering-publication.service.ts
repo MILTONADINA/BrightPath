@@ -145,7 +145,12 @@ export class UniversityOfferingPublicationService {
         today,
       ),
       lecturers: await lecturerFacts(tx, leaf, dto, loaded.load, today),
-      capacity: dto.capacity,
+      capacity: {
+        physical: dto.capacity.physical,
+        instructional: dto.capacity.instructional,
+        safety: dto.capacity.safety,
+        override: dto.capacity.approved_override,
+      },
     });
     if (verdict.status === 'refused') {
       throw OFFERING_PUBLISH_REFUSALS[verdict.reason]();

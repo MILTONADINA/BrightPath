@@ -215,7 +215,12 @@ describe('FR-016 offering publication (BP-BLUEPRINT-0510-001)', () => {
     const { controller, asCoordinator, body } = await setup();
     const result = await controller.publish(
       body({
-        capacity: { physical: 60, instructional: 40, safety: 50, override: 10 },
+        capacity: {
+          physical: 60,
+          instructional: 40,
+          safety: 50,
+          approved_override: 10,
+        },
       }),
       asCoordinator(),
     );
@@ -231,7 +236,7 @@ describe('FR-016 offering publication (BP-BLUEPRINT-0510-001)', () => {
             physical: 60,
             instructional: 40,
             safety: 50,
-            override: 11,
+            approved_override: 11,
           },
         }),
         asCoordinator(),

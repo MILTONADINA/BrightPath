@@ -48,7 +48,7 @@ export class OfferingCapacityDto {
   @IsInt()
   @Min(0)
   @Max(100000)
-  override?: number;
+  approved_override?: number;
 }
 
 /**

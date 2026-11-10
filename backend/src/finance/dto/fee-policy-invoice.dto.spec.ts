@@ -25,19 +25,23 @@ describe('ManualInvoiceSettlementDto evidence fields (BP-FIN-MANUAL-SETTLEMENT-0
   });
 
   it('requires the receipt or bank reference, the captured date and the evidence', async () => {
-    expect(await failingProperties({ receipt_or_bank_reference: undefined })).toContain(
-      'receipt_or_bank_reference',
+    expect(
+      await failingProperties({ receipt_or_bank_reference: undefined }),
+    ).toContain('receipt_or_bank_reference');
+    expect(await failingProperties({ captured_date: undefined })).toContain(
+      'captured_date',
     );
-    expect(await failingProperties({ captured_date: undefined })).toContain('captured_date');
-    expect(await failingProperties({ evidence_reference: undefined })).toContain(
-      'evidence_reference',
-    );
+    expect(
+      await failingProperties({ evidence_reference: undefined }),
+    ).toContain('evidence_reference');
   });
 
   it('rejects a reference with spaces or a captured date that is not YYYY-MM-DD', async () => {
-    expect(await failingProperties({ receipt_or_bank_reference: 'BANK REF 1' })).toContain(
-      'receipt_or_bank_reference',
+    expect(
+      await failingProperties({ receipt_or_bank_reference: 'BANK REF 1' }),
+    ).toContain('receipt_or_bank_reference');
+    expect(await failingProperties({ captured_date: '09/11/2026' })).toContain(
+      'captured_date',
     );
-    expect(await failingProperties({ captured_date: '09/11/2026' })).toContain('captured_date');
   });
 });

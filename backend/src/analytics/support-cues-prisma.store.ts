@@ -169,6 +169,11 @@ export class SupportCuesPrismaStore implements SupportCueGenerationStore {
     });
   }
 
+  /**
+   * Compare-and-set on the current state. A human review (reviewerId set)
+   * writes its `support_cue.reviewed` audit row in the same transaction as the
+   * state change; a lost compare-and-set writes no audit row.
+   */
   async applyTransition(
     scope: CueScope,
     cueId: string,
@@ -176,14 +181,31 @@ export class SupportCuesPrismaStore implements SupportCueGenerationStore {
     to: SupportCueState,
     reviewerId: string | null,
   ): Promise<boolean> {
-    const result = await this.prisma.support_cues.updateMany({
-      where: { id: cueId, state: from, ...this.leaf(scope) },
-      data: {
-        state: to,
-        reviewed_by: reviewerId,
-        reviewed_at: reviewerId ? new Date() : undefined,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.support_cues.updateMany({
+        where: { id: cueId, state: from, ...this.leaf(scope) },
+        data: {
+          state: to,
+          reviewed_by: reviewerId,
+          reviewed_at: reviewerId ? new Date() : undefined,
+        },
+      });
+      if (result.count !== 1) return false;
+      if (reviewerId) {
+        await tx.audit_logs.create({
+          data: {
+            tenant_id: scope.tenantId,
+            user_id: reviewerId,
+            school_id: scope.organizationId,
+            action: 'support_cue.reviewed',
+            resource_type: 'support_cue',
+            resource_id: cueId,
+            changes: { from, to },
+            status: 'success',
+          },
+        });
+      }
+      return true;
     });
-    return result.count === 1;
   }
 }

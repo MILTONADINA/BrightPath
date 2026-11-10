@@ -6,6 +6,8 @@ import { OrganizationConfigController } from './organization-config.controller';
 import { OrganizationDetailController } from './organization-detail.controller';
 import { OrganizationSchoolController } from './organization-school.controller';
 import { OrganizationSchoolMoveController } from './organization-school-move.controller';
+import { OrganizationStaffTransferController } from './organization-staff-transfer.controller';
+import { OrganizationStaffTransferService } from './organization-staff-transfer.service';
 import { OrganizationBillingController } from './organization-billing.controller';
 import { OrganizationTaxConfigController } from './organization-tax-config.controller';
 import { OrganizationDunningController } from './organization-dunning.controller';
@@ -47,6 +49,7 @@ import { OrganizationPlanCheckoutService } from './organization-plan-checkout.se
     OrganizationDetailController,
     OrganizationSchoolController,
     OrganizationSchoolMoveController,
+    OrganizationStaffTransferController,
     OrganizationBillingController,
     OrganizationTaxConfigController,
     OrganizationDunningController,
@@ -62,6 +65,7 @@ import { OrganizationPlanCheckoutService } from './organization-plan-checkout.se
     OrganizationConfigWriteService,
     OrganizationDetailService,
     OrganizationMetricsService,
+    OrganizationStaffTransferService,
     OrganizationSchoolWriteService,
     OrganizationOnboardingService,
     OrganizationOnboardingReadService,

@@ -55593,6 +55593,54 @@
         ]
       }
     },
+    "/api/v1/organization/staff-transfers": {
+      "post": {
+        "operationId": "OrganizationStaffTransferController_transferStaff",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferStaffSchoolDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Staff transfer recorded (or replayed)"
+          },
+          "400": {
+            "description": "Invalid body or missing tenant context"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Source or destination authority missing"
+          },
+          "404": {
+            "description": "Staff member or destination school not found in the caller tenant"
+          },
+          "409": {
+            "description": "STAFF.TRANSFER.DESTINATION_INVALID, STAFF.TRANSFER.BASE_CONFLICT or STAFF.TRANSFER.INTENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Transfer a staff member between sibling schools of the caller tenant (source and destination authority required)",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
     "/api/v1/organization/plan/upgrade": {
       "post": {
         "operationId": "OrganizationBillingController_upgradePlan",
@@ -111264,6 +111312,38 @@
         "required": [
           "destination_organization_id",
           "expected_parent_organization_id",
+          "intent_id"
+        ]
+      },
+      "TransferStaffSchoolDto": {
+        "type": "object",
+        "properties": {
+          "staff_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Staff member to transfer"
+          },
+          "destination_organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Sibling school (leaf organization) of the same tenant"
+          },
+          "expected_organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Current school of the staff member (compare-and-set base)"
+          },
+          "intent_id": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 200,
+            "description": "Client-generated idempotency intent for this transfer"
+          }
+        },
+        "required": [
+          "staff_id",
+          "destination_organization_id",
+          "expected_organization_id",
           "intent_id"
         ]
       },

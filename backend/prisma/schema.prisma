@@ -4211,6 +4211,21 @@ model school_moves {
   @@schema("public")
 }
 
+model staff_school_transfers {
+  id                   String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String        @db.Uuid
+  staff_id             String        @db.Uuid
+  from_organization_id String        @db.Uuid
+  to_organization_id   String        @db.Uuid
+  intent_id            String
+  actor_id             String?       @db.Uuid
+  created_at           DateTime      @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "staff_school_transfers_intent_key")
+  @@index([tenant_id, staff_id], map: "idx_staff_school_transfers_tenant_staff")
+  @@schema("public")
+}
+
 model schools {
   id                      String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id               String        @db.Uuid

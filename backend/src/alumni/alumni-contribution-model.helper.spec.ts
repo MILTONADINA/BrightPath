@@ -102,6 +102,57 @@ describe('alumni contribution offer helper (FR-004, US-44.1)', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
+  it('FR-004 refuses zero family references before any write and audits the refusal by code only', async () => {
+    const { deps, prisma, audit } = makeDeps();
+    await expect(
+      offerContribution(deps, ctx, body({ in_kind_aggregate_id: undefined })),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(audit.logAwait).toHaveBeenCalledTimes(1);
+    const audited = JSON.stringify(audit.logAwait.mock.calls[0][0]);
+    expect(audited).toContain(
+      'alumni_contribution_refusal:contribution_family_invalid',
+    );
+    expect(audited).not.toContain(ALUMNUS);
+  });
+
+  it('FR-004 refuses a relationship version that belongs to another alumnus as relationship_stale, audited by code only', async () => {
+    const OTHER_ALUMNUS = '44444444-4444-4444-8444-444444444444';
+    const { deps, prisma, audit } = makeDeps({
+      ...readyPorts,
+      relationshipFacts: async () => ({
+        alumnus_id: OTHER_ALUMNUS,
+        status: 'current',
+      }),
+    });
+    await expect(offerContribution(deps, ctx, body())).rejects.toMatchObject({
+      response: { code: 'relationship_stale' },
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    const audited = JSON.stringify(audit.logAwait.mock.calls[0][0]);
+    expect(audited).toContain('alumni_contribution_refusal:relationship_stale');
+    expect(audited).not.toContain(OTHER_ALUMNUS);
+    expect(audited).not.toContain(ALUMNUS);
+  });
+
+  it('US-44.2 a finance settlement plus an engagement reference answers 422 and writes nothing', async () => {
+    const { deps, prisma, audit } = makeDeps();
+    await expect(
+      offerContribution(
+        deps,
+        ctx,
+        body({
+          in_kind_aggregate_id: undefined,
+          engagement_aggregate_id: AGGREGATE,
+          finance_settlement_id: AGGREGATE,
+          family: 'engagement',
+        }),
+      ),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(audit.logAwait).toHaveBeenCalledTimes(1);
+  });
+
   it('FR-004 refuses a finance settlement reference: money is never offered', async () => {
     const { deps, prisma } = makeDeps();
     await expect(

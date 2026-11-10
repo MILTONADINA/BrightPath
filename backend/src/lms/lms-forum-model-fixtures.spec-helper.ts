@@ -109,8 +109,9 @@ export function prismaMock() {
     ...tables,
     $queryRaw: jest.fn(),
     $executeRaw: jest.fn().mockResolvedValue(1),
-    $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
+    $transaction: jest.fn(),
   };
+  prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
   return prisma;
 }
 

@@ -11,6 +11,7 @@ import {
   lockAndAssertPaymentRelations,
 } from './finance-exact-relation-guard.helper';
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
+import { DEFAULT_CURRENCY } from './currency-default';
 import { reverseLockedInvoiceCreditForRefund } from './refund-invoice-reversal.helper';
 import {
   assertNoAllocationLedger,
@@ -115,6 +116,20 @@ export async function decidePaymentReversal(
         context: 'Payment reversal invoice',
         actorScope,
       });
+      // The invoice paid total is held in the invoice's currency; a reversal
+      // must never debit a total in another currency.
+      const invoice = await tx.invoices.findFirst({
+        where: { id: plan.invoiceId, tenant_id: tenantId, deleted_at: null },
+        select: { currency: true },
+      });
+      if (!invoice) throw new NotFoundException('Invoice not found');
+      if (
+        (invoice.currency ?? DEFAULT_CURRENCY).toUpperCase() !== plan.currency
+      ) {
+        throw new ConflictException(
+          'Payment currency does not match the invoice currency; no reversal was applied',
+        );
+      }
       const reversed = await reverseLockedInvoiceCreditForRefund(
         tx,
         tenantId,

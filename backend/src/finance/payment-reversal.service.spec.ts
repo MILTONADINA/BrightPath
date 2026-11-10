@@ -621,4 +621,24 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
     expect(money(h.state().invoices[0].amount_paid)).toBe('1000.00');
     expect(h.state().payment_reversal_allocations).toHaveLength(0);
   });
+
+  it('negative: an invoice in another currency refuses the decision with no balance write (per-currency)', async () => {
+    const h = await makeHarness();
+    const requested = await h.service.request(
+      TENANT_A,
+      PAYMENT,
+      PREPARER,
+      KEY,
+      'Currency',
+    );
+    h.seed({
+      invoices: [{ ...freshDb().invoices[0], currency: 'USD' }],
+    });
+    await expect(
+      h.service.approve(TENANT_A, requested.id, APPROVER, null),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(h.state().payment_reversals[0].status).toBe('requested');
+    expect(money(h.state().invoices[0].amount_paid)).toBe('1234.56');
+    expect(h.state().payment_reversal_allocations).toHaveLength(0);
+  });
 });

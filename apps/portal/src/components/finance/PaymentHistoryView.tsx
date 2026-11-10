@@ -31,12 +31,23 @@ import { Button } from '@/components/ui/button';
 import { usePaymentHistory } from '@/hooks/queries/usePayments';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { buildPaymentHistoryCsv } from './payment-history-csv';
+import { PaymentReversalDialog } from './PaymentReversalDialog';
 import { Box } from "@mui/material";
+import MuiButton from '@mui/material/Button';
+
+// Mirrors backend MANUAL_REVERSAL_METHODS (payment-reversal-core.helper.ts).
+// The backend re-checks method and status; this only decides what to offer.
+const REVERSIBLE_METHODS = ['cash', 'cheque', 'bank_transfer'];
 
 export function PaymentHistoryView() {
   const [filterMethod, setFilterMethod] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [reversalTarget, setReversalTarget] = useState<{
+    id: string;
+    amount: string;
+    currency?: string | null;
+  } | null>(null);
 
   const {
     data: history = [],
@@ -171,12 +182,13 @@ export function PaymentHistoryView() {
                   <TableHead>Status</TableHead>
                   <TableHead>Transaction ID</TableHead>
                   <TableHead>Description</TableHead>
+                  <TableHead>Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredHistory.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} sx={{ textAlign: 'center', color: 'text.secondary' }}>
+                    <TableCell colSpan={8} sx={{ textAlign: 'center', color: 'text.secondary' }}>
                       No payment history found
                     </TableCell>
                   </TableRow>
@@ -200,6 +212,15 @@ export function PaymentHistoryView() {
                       <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary', maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {item.description || '-'}
                       </TableCell>
+                      <TableCell>
+                        {item.status === 'completed' && REVERSIBLE_METHODS.includes(item.payment_method) ? (
+                          <MuiButton size="small" onClick={() => setReversalTarget(item)}>
+                            Request reversal
+                          </MuiButton>
+                        ) : (
+                          '-'
+                        )}
+                      </TableCell>
                     </TableRow>
                   ))
                 )}
@@ -214,6 +235,15 @@ export function PaymentHistoryView() {
           </Box>
         )}
       </CardContent>
+      {reversalTarget ? (
+        <PaymentReversalDialog
+          paymentId={reversalTarget.id}
+          amount={reversalTarget.amount}
+          currency={reversalTarget.currency ?? ''}
+          open
+          onClose={() => setReversalTarget(null)}
+        />
+      ) : null}
     </Card>
   );
 }

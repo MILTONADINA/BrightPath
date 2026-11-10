@@ -37,6 +37,9 @@ const { paymentQuery } = vi.hoisted(() => ({
   },
 }));
 
+vi.mock('@/lib/api/financial/payment-reversals', () => ({
+  requestPaymentReversal: vi.fn(),
+}));
 vi.mock('@/hooks/queries/usePayments', () => ({
   usePaymentHistory: () => paymentQuery,
 }));
@@ -139,6 +142,54 @@ describe('PaymentHistoryView', () => {
     expect(getByText('Tagged payment')).toBeTruthy();
     expect(getByText('Showing 1 of 1 transactions')).toBeTruthy();
     expect(getByRole('button', { name: /Export CSV/i })).not.toBeDisabled();
+  });
+
+  it('offers a reversal action only on completed manual payments, and opens the request dialog', () => {
+    paymentQuery.data = [
+      {
+        id: 'payment-cash-1',
+        amount: 500,
+        currency: 'KES',
+        payment_type: 'tuition',
+        payment_method: 'cash',
+        status: 'completed',
+        transaction_id: 'TX-CASH-1',
+        transaction_ref: null,
+        description: 'Manual cash',
+        created_at: '2026-08-02T10:00:00.000Z',
+      },
+      {
+        id: 'payment-mpesa-1',
+        amount: 300,
+        currency: 'KES',
+        payment_type: 'tuition',
+        payment_method: 'mpesa',
+        status: 'completed',
+        transaction_id: 'TX-MPESA-1',
+        transaction_ref: null,
+        description: 'Provider capture',
+        created_at: '2026-08-03T10:00:00.000Z',
+      },
+      {
+        id: 'payment-cash-pending',
+        amount: 200,
+        currency: 'KES',
+        payment_type: 'tuition',
+        payment_method: 'cash',
+        status: 'pending',
+        transaction_id: 'TX-CASH-P',
+        transaction_ref: null,
+        description: 'Not settled',
+        created_at: '2026-08-04T10:00:00.000Z',
+      },
+    ];
+
+    const { getAllByRole, getByText } = wrap(<PaymentHistoryView />);
+
+    const actions = getAllByRole('button', { name: 'Request reversal' });
+    expect(actions).toHaveLength(1);
+    fireEvent.click(actions[0]);
+    expect(getByText('Request payment reversal')).toBeTruthy();
   });
 
   it('offers only status filters the backend export DTO accepts', () => {

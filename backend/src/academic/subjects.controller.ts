@@ -74,7 +74,7 @@ export class SubjectsController {
       this.prisma,
       req.user.tenant_id,
       query,
-      req.organizationScope ?? { tenantWide: false, organizationIds: [] },
+      req.organizationScope,
     );
   }
 
@@ -143,9 +143,7 @@ export class SubjectsController {
         id,
         tenant_id: tenantId,
         needs_school_assignment: false,
-        ...subjectSchoolScopeWhere(
-          req.organizationScope ?? { tenantWide: false, organizationIds: [] },
-        ),
+        ...subjectSchoolScopeWhere(req.organizationScope),
       },
       omit: SUBJECTS_UNAPPLIED_OMIT,
     });

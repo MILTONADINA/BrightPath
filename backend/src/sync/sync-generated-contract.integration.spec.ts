@@ -10,6 +10,7 @@ import request = require('supertest');
 import { AuditService } from '../audit/audit.service';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { OfflineRecoveryAdmissionGuard } from '../offline/offline-recovery.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncController } from './sync.controller';
 import { SyncUpsertService } from './sync-upsert.service';
@@ -80,6 +81,10 @@ describe('generated sync client contract', () => {
         },
       })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      // Feature 28 admission is proved in the describe block below; this
+      // block proves the generated body contract for an admitted route.
+      .overrideGuard(OfflineRecoveryAdmissionGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -182,5 +187,69 @@ describe('generated sync client contract', () => {
         updated_at: expect.any(Date),
       }),
     });
+  });
+});
+
+describe('FR-003 generated sync replay under FIRST_SCHOOL_PORTAL_V1', () => {
+  let app: INestApplication;
+  const create = jest.fn();
+
+  beforeAll(async () => {
+    const moduleRef: TestingModule = await Test.createTestingModule({
+      controllers: [SyncController],
+      providers: [
+        SyncUpsertService,
+        {
+          provide: PrismaService,
+          useValue: {
+            $transaction: jest.fn(),
+            attendance_records: { create },
+          },
+        },
+        { provide: AuditService, useValue: { log: jest.fn() } },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          const req = context.switchToHttp().getRequest();
+          req.user = { sub: 'user-1', tenant_id: 'tenant-1' };
+          req.userRoles = ['admin'];
+          return true;
+        },
+      })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    app = moduleRef.createNestApplication();
+    app.setGlobalPrefix('api/v1');
+    app.useGlobalPipes(
+      new ValidationPipe({
+        transform: true,
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('answers the typed unavailable outcome before any domain read, ignoring a country header', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/sync/attendance_records')
+      .set('X-Country', 'KE')
+      .set('Accept-Language', 'sw-KE')
+      .send(BODY);
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      code: 'RELEASE.OPERATION.DISABLED',
+      message: 'This operation is not available.',
+      details: null,
+    });
+    expect(create).not.toHaveBeenCalled();
   });
 });

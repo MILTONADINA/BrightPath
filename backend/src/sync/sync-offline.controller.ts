@@ -13,6 +13,7 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { OfflineRecoveryOperationGate } from '../offline/offline-recovery.helper';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { type AppRole } from '../auth/app-roles';
@@ -50,6 +51,7 @@ export class SyncOfflineController {
   constructor(private readonly helper: SyncHelperService) {}
 
   @Post('offline-pack')
+  @OfflineRecoveryOperationGate('sync.offline_pack')
   // SECURITY: explicit @Roles() union of every role that may legitimately pull
   // AT LEAST ONE allowed table — this makes RolesGuard run (validating tenant
   // and attaching req.userRoles) instead of short-circuiting on @SkipRoles().

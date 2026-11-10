@@ -14,6 +14,7 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { OfflineRecoveryOperationGate } from '../offline/offline-recovery.helper';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SYNC_WRITE_ROLES } from '../auth/app-roles';
@@ -58,6 +59,7 @@ export class SyncController {
    * PWA sync: POST /sync/:table (legacy)
    */
   @Post(':table')
+  @OfflineRecoveryOperationGate('sync.replay')
   @ApiOperation({ summary: 'Push offline sync data for a table (PWA)' })
   @ApiSyncPushBody()
   @ApiResponse({ status: 201, description: 'Sync data pushed' })

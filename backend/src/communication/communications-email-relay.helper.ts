@@ -1,6 +1,14 @@
-import { ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { SendEmailDto } from './dto/communications.dto';
 import { EmailService } from './email/email.service';
+import {
+  EMAIL_PREVIEW_SENSITIVE_DETAIL,
+  emailPreviewText,
+  findSensitivePreviewCategories,
+} from './communication-preview-minimisation.helper';
 
 /**
  * Keep the controller's provider response honest: a failed relay must become
@@ -38,6 +46,18 @@ export async function relayCommunicationEmail(
   recipientEmail: string,
   dto: SendEmailDto,
 ) {
+  // BP-COMMS-EMAIL-DISCLOSURE-001 (FR-002): refuse before any provider effect
+  // when the forwardable preview carries sensitive school detail. The refusal
+  // names the category only, never the matched text.
+  const categories = findSensitivePreviewCategories(emailPreviewText(dto));
+  if (categories.length > 0) {
+    throw new BadRequestException({
+      code: EMAIL_PREVIEW_SENSITIVE_DETAIL,
+      message:
+        'The email preview contains sensitive detail. Rewrite the subject and opening text without it.',
+      categories,
+    });
+  }
   const result = await email.sendEmail({
     to: recipientEmail,
     subject: dto.subject,

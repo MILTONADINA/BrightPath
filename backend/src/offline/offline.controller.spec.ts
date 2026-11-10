@@ -52,15 +52,17 @@ describe('OfflineController', () => {
     expect(out).toEqual({ success: true });
   });
 
-  it('logs a PWA install using the JWT user + tenant', async () => {
-    const out = await controller.install(req('t1'), {
-      device_info: { platform: 'android' },
-      install_source: 'browser',
+  it('FR-011: refuses a PWA install with RELEASE.OPERATION.DISABLED while PWA mode is off, writing nothing', async () => {
+    await expect(
+      controller.install(req('t1'), {
+        device_info: { platform: 'android' },
+        install_source: 'browser',
+      }),
+    ).rejects.toMatchObject({
+      status: 404,
+      response: { code: 'RELEASE.OPERATION.DISABLED' },
     });
-    expect(packs.logInstall).toHaveBeenCalledWith('t1', 'u1', {
-      platform: 'android',
-    });
-    expect(out).toEqual({ success: true });
+    expect(packs.logInstall).not.toHaveBeenCalled();
   });
 
   describe('RBAC posture (guard metadata)', () => {

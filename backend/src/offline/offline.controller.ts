@@ -27,6 +27,7 @@ import { OfflinePacksService, OfflinePackView } from './offline-packs.service';
 import { CreateOfflinePackDto } from './dto/create-offline-pack.dto';
 import { RecordDownloadDto } from './dto/record-download.dto';
 import { PwaInstallDto } from './dto/pwa-install.dto';
+import { assertPwaInstallAdmitted } from './offline-boundaries.helper';
 
 interface AuthedRequest extends Request {
   user?: { sub: string; tenant_id?: string | null };
@@ -104,15 +105,19 @@ export class OfflineController {
   @SkipRoles()
   @ApiOperation({ summary: 'Log a PWA installation' })
   @ApiResponse({ status: 201, description: 'Installation logged' })
+  @ApiResponse({
+    status: 404,
+    description: 'RELEASE.OPERATION.DISABLED while PWA mode is off',
+  })
   async install(
     @Request() req: AuthedRequest,
     @Body() dto: PwaInstallDto,
   ): Promise<{ success: true }> {
-    await this.packs.logInstall(
-      this.tenant(req),
-      requireActorId(req.user?.sub),
-      dto.device_info,
-    );
+    const tenantId = this.tenant(req);
+    const actorId = requireActorId(req.user?.sub);
+    // Feature 27 FR-011: typed unavailable, before any write, while PWA mode is off.
+    assertPwaInstallAdmitted();
+    await this.packs.logInstall(tenantId, actorId, dto.device_info);
     return { success: true };
   }
 }

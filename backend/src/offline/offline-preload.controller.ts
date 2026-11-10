@@ -1,5 +1,10 @@
 import { Controller, Get, Req, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiResponse,
+} from '@nestjs/swagger';
 import {
   OfflinePreloadService,
   OfflinePreloadBundle,
@@ -8,6 +13,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { assertPreloadAdmitted } from './offline-boundaries.helper';
 
 /**
  * Offline preload bundle for the portal/PWA sync service. Staff-only: the
@@ -36,7 +42,14 @@ export class OfflinePreloadController {
   @ApiOperation({
     summary: 'Organization-scoped offline data bundle to seed IndexedDB',
   })
+  @ApiResponse({
+    status: 404,
+    description: 'RELEASE.OPERATION.DISABLED while no offline journey is admitted',
+  })
   preload(@Req() req: AuthenticatedRequest): Promise<OfflinePreloadBundle> {
+    // Feature 27 FR-010: preload serves only admitted-journey resources; with
+    // no admitted PWA or native journey it is disabled before any read.
+    assertPreloadAdmitted();
     return this.service.preload(req.user.sub);
   }
 }

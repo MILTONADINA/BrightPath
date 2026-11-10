@@ -20,10 +20,18 @@ describe('OfflinePreloadController', () => {
     controller = new OfflinePreloadController(service as never);
   });
 
-  it('delegates preload using the JWT subject', async () => {
-    const out = await controller.preload(req('user-1'));
-    expect(service.preload).toHaveBeenCalledWith('user-1');
-    expect(out).toBe(bundle);
+  it('FR-010: preload is disabled before any read while no offline journey is admitted', () => {
+    let caught: unknown;
+    try {
+      void controller.preload(req('user-1'));
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toMatchObject({
+      status: 404,
+      response: { code: 'RELEASE.OPERATION.DISABLED' },
+    });
+    expect(service.preload).not.toHaveBeenCalled();
   });
 
   describe('RBAC posture (guard metadata)', () => {

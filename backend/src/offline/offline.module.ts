@@ -4,9 +4,20 @@ import { OfflinePacksService } from './offline-packs.service';
 import { OfflinePreloadController } from './offline-preload.controller';
 import { OfflinePreloadService } from './offline-preload.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { OfflineBoundariesController } from './offline-boundaries.controller';
+import { OfflineBoundariesHelper } from './offline-boundaries.helper';
 
 @Module({
-  controllers: [OfflineController, OfflinePreloadController],
-  providers: [OfflinePacksService, OfflinePreloadService, PrismaService],
+  controllers: [
+    OfflineController,
+    OfflinePreloadController,
+    OfflineBoundariesController,
+  ],
+  providers: [
+    OfflinePacksService,
+    OfflinePreloadService,
+    OfflineBoundariesHelper,
+    PrismaService,
+  ],
 })
 export class OfflineModule {}

@@ -4,9 +4,8 @@ import { INACTIVE_TENANT_STATUSES } from '../auth/tenant-active.guard';
 import { decommissionTenant } from './platform-tenant-decommission.helper';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { listPlatformTenantsPage } from './platform-tenants-pagination.helper';
-import { buildReactivationUpdateData } from './subscription-period.util';
 import {
-  buildSubscriptionTermsUpsert,
+  buildTenantSubscriptionWrites,
   resolveSubscriptionActivation,
   type SubscriptionActivationInput,
 } from './platform-subscription-activation.helper';
@@ -164,57 +163,15 @@ export class PlatformTenantsService {
       now,
     );
     const existing = await this.getTenantSubscription(tenantId);
-    const status = data.status || 'active';
-    const periodEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-    const subscriptionWrite = activation
-      ? this.prisma.tenant_subscription.upsert({
-          where: { tenant_id: tenantId },
-          create: {
-            tenant_id: tenantId,
-            plan_id: activation.planId,
-            status,
-            current_period_start: now,
-            current_period_end: activation.periodEnd,
-            trial_ends_at: null,
-          },
-          update: {
-            plan_id: activation.planId,
-            status,
-            trial_ends_at: null,
-            current_period_start: now,
-            current_period_end: activation.periodEnd,
-            updated_at: now,
-          },
-        })
-      : existing
-        ? this.prisma.tenant_subscription.update({
-            where: { tenant_id: tenantId },
-            data: buildReactivationUpdateData(
-              data.plan_id,
-              status,
-              null,
-              now,
-              periodEnd,
-              existing.current_period_end,
-            ),
-          })
-        : this.prisma.tenant_subscription.create({
-            data: {
-              tenant_id: tenantId,
-              plan_id: data.plan_id,
-              status,
-              current_period_start: now,
-              current_period_end: periodEnd,
-              trial_ends_at: null,
-            },
-          });
     // Activation and its terms row commit together or not at all.
-    const writes = activation
-      ? [
-          subscriptionWrite,
-          buildSubscriptionTermsUpsert(this.prisma, tenantId, activation, now),
-        ]
-      : [subscriptionWrite];
+    const writes = buildTenantSubscriptionWrites(
+      this.prisma,
+      tenantId,
+      data,
+      existing,
+      activation,
+      now,
+    );
     const [result] = await this.prisma.$transaction(writes);
     // Guard caches status for 60s — clear it so the admin change takes effect now.
     await this.subscriptionCache.invalidateTenantCache(tenantId);

@@ -66284,6 +66284,450 @@
         ]
       }
     },
+    "/api/v1/tertiary/lecturer-workload/assignments": {
+      "post": {
+        "operationId": "TertiaryLecturerWorkloadController_assign",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignLecturerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Assigned or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability or school scope refused"
+          },
+          "409": {
+            "description": "Workload limit, not current, already assigned or reused intent"
+          },
+          "422": {
+            "description": "Unknown lecturer or offering, or no workload rule configured"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign a lecturer to an offering within the effective workload rule (FR-017)",
+        "tags": [
+          "Tertiary Offerings"
+        ]
+      }
+    },
+    "/api/v1/tertiary/lecturer-workload/assignments/end": {
+      "post": {
+        "operationId": "TertiaryLecturerWorkloadController_end",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndLecturerAssignmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ended or already ended"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability or school scope refused"
+          },
+          "422": {
+            "description": "Unknown assignment"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "End a lecturer assignment; the row and its historical workload are kept (FR-017)",
+        "tags": [
+          "Tertiary Offerings"
+        ]
+      }
+    },
+    "/api/v1/tertiary/lecturer-workload": {
+      "get": {
+        "operationId": "TertiaryLecturerWorkloadController_project",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "staff_id",
+            "required": true,
+            "in": "query",
+            "description": "Lecturer (staff id)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Projection"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Another school or no view capability: no rows and no totals"
+          },
+          "422": {
+            "description": "No workload rule configured"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Current workload projection of one lecturer with rule and source versions (FR-017)",
+        "tags": [
+          "Tertiary Offerings"
+        ]
+      }
+    },
+    "/api/v1/tertiary/section-allocations": {
+      "post": {
+        "operationId": "TertiarySectionAllocationController_allocate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllocateSectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Allocated or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability, school scope, learner choice denied or wrong authority"
+          },
+          "409": {
+            "description": "Policy changed, section full or reused intent"
+          },
+          "422": {
+            "description": "Unknown learner, section or offering, or no policy configured"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Allocate a learner to one section exactly once under the placement policy (FR-018)",
+        "tags": [
+          "Tertiary Offerings"
+        ]
+      }
+    },
+    "/api/v1/tertiary/offering-browse": {
+      "get": {
+        "operationId": "TertiaryOfferingBrowseController_browse",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "student_id",
+            "required": true,
+            "in": "query",
+            "description": "Learner browsing",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "programme_key",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "name": "period_key",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "name": "categories",
+            "required": false,
+            "in": "query",
+            "description": "Policy-selected categories to filter by (comma separated); only categories in the programme policy are accepted",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from a previous page; a changed query restarts explicitly",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of published offerings"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not delegated, school out of scope or membership revoked"
+          },
+          "409": {
+            "description": "The query changed; restart from the first page"
+          },
+          "422": {
+            "description": "Unknown period or learner, category not selectable, or no browse policy configured"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Browse the published offerings of a learner programme and period by policy categories (FR-022)",
+        "tags": [
+          "Tertiary Offerings"
+        ]
+      }
+    },
+    "/api/v1/tertiary/registration-drafts": {
+      "put": {
+        "operationId": "TertiaryRegistrationDraftController_save",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRegistrationDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Draft saved or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Wrong learner or school, not delegated"
+          },
+          "409": {
+            "description": "Stale draft base, reused intent or concurrent replacement"
+          },
+          "422": {
+            "description": "Forbidden choice mode, unavailable offering or no policy"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create or replace the one server draft; reserves nothing and shows advisory conflicts and load (FR-023)",
+        "tags": [
+          "Tertiary Registration"
+        ]
+      },
+      "get": {
+        "operationId": "TertiaryRegistrationDraftController_read",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "student_id",
+            "required": true,
+            "in": "query",
+            "description": "Learner the draft belongs to",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "programme_key",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "name": "period_key",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The draft, or status none"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Wrong learner or school, not delegated"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the retained draft with advisory conflicts and exact load (FR-023)",
+        "tags": [
+          "Tertiary Registration"
+        ]
+      }
+    },
+    "/api/v1/tertiary/registration-drafts/discard": {
+      "post": {
+        "operationId": "TertiaryRegistrationDraftController_discard",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscardRegistrationDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Draft discarded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Wrong learner or school, not delegated"
+          },
+          "409": {
+            "description": "Stale draft base"
+          },
+          "422": {
+            "description": "No draft exists"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Discard the server draft (FR-023)",
+        "tags": [
+          "Tertiary Registration"
+        ]
+      }
+    },
     "/api/v1/timetables/options/classes": {
       "get": {
         "operationId": "TimetableOptionsController_classes",
@@ -115235,6 +115679,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "slot_starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Published meeting slot start; both slot bounds or neither. Absent means the timetable is unknown, never assumed free"
+          },
+          "slot_ends_at": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
@@ -115250,6 +115703,217 @@
           "category",
           "capacity",
           "lecturer_ids"
+        ]
+      },
+      "AssignLecturerDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this assignment"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school of the offering"
+          },
+          "staff_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Lecturer (staff id)"
+          },
+          "offering_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Offering to teach"
+          },
+          "override_rule_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Workload rule version an authorised override applies to; refused unless it is the effective version"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "staff_id",
+          "offering_id"
+        ]
+      },
+      "EndLecturerAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this change"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignment_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Assignment to end"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "assignment_id"
+        ]
+      },
+      "AllocateSectionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this allocation"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school of the offering"
+          },
+          "offering_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Published offering"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Learner being placed"
+          },
+          "section_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Section of the offering"
+          },
+          "policy_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Placement policy version the caller read; a changed policy refuses"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "offering_id",
+          "student_id",
+          "section_id",
+          "policy_version"
+        ]
+      },
+      "DraftSelectionDto": {
+        "type": "object",
+        "properties": {
+          "offering_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Published offering selected"
+          },
+          "section_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Exact section chosen; retained by the draft but no seat is allocated until the independent commit"
+          }
+        },
+        "required": [
+          "offering_id"
+        ]
+      },
+      "SaveRegistrationDraftDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Learner the draft belongs to"
+          },
+          "programme_key": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "period_key": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this draft change"
+          },
+          "choice_mode": {
+            "type": "string",
+            "enum": [
+              "learner_choice",
+              "administrator_placement"
+            ]
+          },
+          "base_version": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Draft version replaced; 0 when no draft exists yet"
+          },
+          "selections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftSelectionDto"
+            }
+          }
+        },
+        "required": [
+          "organization_id",
+          "student_id",
+          "programme_key",
+          "period_key",
+          "intent_id",
+          "choice_mode",
+          "base_version",
+          "selections"
+        ]
+      },
+      "DiscardRegistrationDraftDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Learner the draft belongs to"
+          },
+          "programme_key": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "period_key": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this discard"
+          },
+          "base_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Draft version discarded"
+          }
+        },
+        "required": [
+          "organization_id",
+          "student_id",
+          "programme_key",
+          "period_key",
+          "intent_id",
+          "base_version"
         ]
       },
       "ReplaceTimetableEntryDto": {

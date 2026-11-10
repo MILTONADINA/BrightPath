@@ -12,6 +12,8 @@ import { StaffHodController } from './staff-hod.controller';
 import { StaffByUserController } from './staff-by-user.controller';
 import { StaffHomeroomController } from './staff-homeroom.controller';
 import { PayrollController } from './payroll.controller';
+import { PayrollRecoveryController } from './payroll.recovery.controller';
+import { PayrollRecoveryService } from './payroll/payroll-recovery.service';
 import { PayrollProfileService } from './payroll/payroll-profile';
 import { PayrollSandboxStore } from './payroll/payroll-run-context';
 import { PayrollRunService } from './payroll/payroll-run.service';
@@ -41,6 +43,7 @@ import { PayrollPayslipService } from './payroll/payroll-payslip.service';
     { provide: PayrollBankFileAdapter, useClass: SandboxBankFileAdapter },
     PayrollPaymentService,
     PayrollPayslipService,
+    PayrollRecoveryService,
   ],
   controllers: [
     // StaffHodController and StaffByUserController are registered first so
@@ -53,6 +56,7 @@ import { PayrollPayslipService } from './payroll/payroll-payslip.service';
     StaffAssignmentsController,
     StaffHomeroomController,
     PayrollController,
+    PayrollRecoveryController,
   ],
   exports: [StaffService],
 })

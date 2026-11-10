@@ -2,6 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';
 import { PayrollController } from '../payroll.controller';
+import { PayrollRecoveryController } from '../payroll.recovery.controller';
+import { PayrollRecoveryService } from './payroll-recovery.service';
 import { PayrollRunCreateDto } from '../dto/payroll.dto';
 import { PayrollProfileService } from './payroll-profile';
 import { PayrollSandboxStore, PayrollActor } from './payroll-run-context';
@@ -25,6 +27,7 @@ export const PREPARER = 'prep-1';
 export const APPROVER = 'appr-1';
 export const EMP1_USER = 'user-emp-1';
 export const EMP2_USER = 'user-emp-2';
+export const RECOVERY = 'recover-1';
 
 const PAYROLL_ENV = {
   PAYROLL_ENABLED: 'true',
@@ -36,6 +39,7 @@ const PAYROLL_ENV = {
 
 export interface PayrollFixture {
   controller: PayrollController;
+  recovery: PayrollRecoveryController;
   exports: PayrollExportService;
   req: (principalId: string, tenantId?: string) => RoleScopedRequest;
   actor: (principalId: string) => PayrollActor;
@@ -53,8 +57,9 @@ export async function createPayrollFixture(
     else process.env[k] = v;
   }
   const module: TestingModule = await Test.createTestingModule({
-    controllers: [PayrollController],
+    controllers: [PayrollController, PayrollRecoveryController],
     providers: [
+      PayrollRecoveryService,
       PayrollProfileService,
       PayrollSandboxStore,
       PayrollRunService,
@@ -78,6 +83,7 @@ export async function createPayrollFixture(
     }) as RoleScopedRequest;
   return {
     controller: module.get(PayrollController),
+    recovery: module.get(PayrollRecoveryController),
     exports: module.get(PayrollExportService),
     req,
     actor: (principalId: string) => ({
@@ -139,6 +145,7 @@ export function createRunDto(): PayrollRunCreateDto {
         principalId: APPROVER,
         capabilities: ['payroll.approve', 'payroll.export'],
       },
+      { principalId: RECOVERY, capabilities: ['payroll.recovery'] },
     ],
   } as PayrollRunCreateDto;
 }

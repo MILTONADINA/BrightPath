@@ -7039,6 +7039,7 @@ model clinic_visits {
   deleted_at      DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
   updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+  consent_policy_version_id String? @db.Uuid
 
   @@index([attended_by], map: "idx_clinic_visits_attended_by")
   @@index([created_at(sort: Desc)], map: "idx_clinic_visits_created_at")

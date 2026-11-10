@@ -40,6 +40,7 @@ const dbRow = (over: Partial<Record<string, unknown>> = {}) => ({
 describe('ClinicVisitsService', () => {
   let service: ClinicVisitsService;
   let prisma: {
+    clinical_consent_policy_versions: { findFirst: jest.Mock };
     $transaction: jest.Mock;
     clinic_visits: {
       create: jest.Mock;
@@ -62,6 +63,14 @@ describe('ClinicVisitsService', () => {
 
   beforeEach(async () => {
     prisma = {
+      clinical_consent_policy_versions: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({
+            id: '66666666-6666-4666-8666-666666666666',
+            version_no: 1,
+          }),
+      },
       $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
         callback(prisma),
       ),

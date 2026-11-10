@@ -21,9 +21,11 @@ import {
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   assertClinicStudentInScope,
+  assertConsentPolicy,
   findLiveClinicVisit,
   requireClinicScope,
   resolveMovedVisitSchool,
+  withConsentPolicy,
 } from './clinic-visit-organization-scope.helper';
 import { getScopedClinicVisitStatistics } from './clinic-visits-statistics.helper';
 
@@ -54,11 +56,11 @@ export class ClinicVisitsService {
       dto.student_id,
       scope,
     );
-    const data = buildClinicVisitCreateData(
+    const data = await withConsentPolicy(
+      this.prisma,
       tenantId,
       organizationId,
-      dto,
-      userId,
+      buildClinicVisitCreateData(tenantId, organizationId, dto, userId),
     );
     // R9-22: honour the client-supplied id for idempotent offline replay so a
     // committed-but-response-lost online POST dedupes instead of double-inserting.
@@ -124,6 +126,7 @@ export class ClinicVisitsService {
       existing.student_id,
       scope,
     );
+    await assertConsentPolicy(this.prisma, tenantId, existing.organization_id);
     // Moving a visit to another learner moves it to that learner's school.
     const movedOrganizationId = await resolveMovedVisitSchool(
       this.prisma,

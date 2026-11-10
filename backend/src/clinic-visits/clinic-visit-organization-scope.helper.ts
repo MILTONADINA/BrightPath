@@ -6,6 +6,34 @@ import {
   assertScopeCoversOrganization,
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
+import { requireCurrentConsentPolicy } from '../clinical-encounters/clinical-consent-policy.helper';
+
+/**
+ * FR-002 / LB-07: a clinic visit is recorded or changed only under the school's
+ * published consent/assent policy. Refuses with CLINICAL.CONSENT_POLICY.MISSING.
+ */
+export async function assertConsentPolicy(
+  prisma: PrismaService,
+  tenantId: string,
+  organizationId: string,
+): Promise<void> {
+  await requireCurrentConsentPolicy(prisma, tenantId, organizationId);
+}
+
+/** Stamps the record with the school policy version it was recorded under. */
+export async function withConsentPolicy<T extends object>(
+  prisma: PrismaService,
+  tenantId: string,
+  organizationId: string,
+  data: T,
+): Promise<T & { consent_policy_version_id: string }> {
+  const policy = await requireCurrentConsentPolicy(
+    prisma,
+    tenantId,
+    organizationId,
+  );
+  return { ...data, consent_policy_version_id: policy.id };
+}
 
 /**
  * Resolve the student's canonical school before reading or writing medical

@@ -36,6 +36,7 @@ describe('clinic-visit-items.helper:CLINIC_VISIT_ITEM_KINDS', () => {
     clinic_visit_items: { updateMany: jest.Mock; create: jest.Mock };
   };
   let prisma: {
+    clinical_consent_policy_versions: { findFirst: jest.Mock };
     students: { findFirst: jest.Mock };
     $transaction: jest.Mock;
   };
@@ -52,6 +53,14 @@ describe('clinic-visit-items.helper:CLINIC_VISIT_ITEM_KINDS', () => {
       },
     };
     prisma = {
+      clinical_consent_policy_versions: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({
+            id: '66666666-6666-4666-8666-666666666666',
+            version_no: 1,
+          }),
+      },
       students: {
         findFirst: jest
           .fn()

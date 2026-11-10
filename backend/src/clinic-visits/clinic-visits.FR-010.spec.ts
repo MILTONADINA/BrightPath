@@ -44,6 +44,7 @@ const visitRow = (over: Record<string, unknown> = {}) => ({
 describe('FR-010 clinic visit organization scope', () => {
   let service: ClinicVisitsService;
   let prisma: {
+    clinical_consent_policy_versions: { findFirst: jest.Mock };
     $transaction: jest.Mock;
     clinic_visits: Record<string, jest.Mock>;
     students: { findFirst: jest.Mock; findMany: jest.Mock };
@@ -57,6 +58,14 @@ describe('FR-010 clinic visit organization scope', () => {
 
   beforeEach(() => {
     prisma = {
+      clinical_consent_policy_versions: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({
+            id: '66666666-6666-4666-8666-666666666666',
+            version_no: 1,
+          }),
+      },
       $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
       clinic_visits: {
         create: jest.fn(async ({ data }) => visitRow({ ...data })),

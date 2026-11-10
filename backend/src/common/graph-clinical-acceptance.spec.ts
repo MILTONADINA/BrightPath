@@ -65,6 +65,12 @@ function fakePrisma() {
   const update = (rows: Row[], where: Where, data: Row) =>
     rows.filter((r) => matches(r, where)).map((r) => Object.assign(r, data));
   const prisma = {
+    clinical_consent_policy_versions: {
+      findFirst: jest.fn(async () => ({
+        id: '66666666-6666-4666-8666-666666666666',
+        version_no: 1,
+      })),
+    },
     students: {
       findFirst: jest.fn(
         async ({ where }: { where: Where }) =>

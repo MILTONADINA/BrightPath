@@ -1,0 +1,125 @@
+import { UnprocessableEntityException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+
+/**
+ * feature-16 employment exit transitions that this build admits. Dismissal,
+ * redundancy and transfer are deliberately absent: their gates (finding,
+ * decision, selection, consent workflows) are not built yet, so no request can
+ * name them (FR-006, FR-007, FR-012, FR-018).
+ */
+export const EMPLOYMENT_TRANSITION_TYPES = [
+  'resignation',
+  'contract_end',
+  'retirement',
+  'death_closure',
+] as const;
+export type EmploymentTransitionType =
+  (typeof EMPLOYMENT_TRANSITION_TYPES)[number];
+
+export const EMPLOYMENT_POLICY_KINDS = EMPLOYMENT_TRANSITION_TYPES;
+export type EmploymentPolicyKind = EmploymentTransitionType;
+
+/** Each transition needs the policy of its own kind (FR-022). */
+export function policyKindFor(
+  type: EmploymentTransitionType,
+): EmploymentPolicyKind {
+  return type;
+}
+
+export interface EmploymentTransitionGateInput {
+  transitionType: EmploymentTransitionType;
+  effectiveDate: string;
+  verifiedIntent: boolean;
+  recordedBy: string;
+  verifiedBy: string | null;
+  staff: { contract_end_date: Date | null };
+  policy: { id: string; rules: Prisma.JsonValue } | null;
+}
+
+function refuse(code: string, message: string): never {
+  throw new UnprocessableEntityException({ code, message });
+}
+
+/**
+ * Fail-closed gates. A missing policy, an unverified intent, an unverified death
+ * report or a contract date mismatch refuses the transition before any write.
+ * No notice period, age or clock value is ever computed or guessed.
+ */
+export function assertEmploymentTransitionAllowed(
+  input: EmploymentTransitionGateInput,
+): void {
+  if (!input.policy) {
+    refuse(
+      'EMPLOYMENT_POLICY_NOT_CONFIGURED',
+      `No ${policyKindFor(input.transitionType)} policy version is configured for this school and jurisdiction`,
+    );
+  }
+
+  switch (input.transitionType) {
+    case 'resignation':
+    case 'retirement':
+      if (!input.verifiedIntent) {
+        refuse(
+          'EMPLOYMENT_INTENT_NOT_VERIFIED',
+          'A verified employee intent is required; a message or absence is not a resignation or retirement',
+        );
+      }
+      return;
+    case 'contract_end': {
+      const contractEnd = input.staff.contract_end_date;
+      if (!contractEnd) {
+        refuse(
+          'CONTRACT_TERMS_MISSING',
+          'The bound contract end date is missing; a clock or missing document cannot end a contract',
+        );
+      }
+      if (toIsoDate(contractEnd) !== input.effectiveDate) {
+        refuse(
+          'CONTRACT_END_DATE_MISMATCH',
+          'The effective date must equal the bound contract end date',
+        );
+      }
+      return;
+    }
+    case 'death_closure':
+      if (!input.verifiedBy || input.verifiedBy === input.recordedBy) {
+        refuse(
+          'DEATH_CLOSURE_UNVERIFIED',
+          'A death closure needs verification by a different authorized person',
+        );
+      }
+      return;
+  }
+}
+
+/**
+ * Only the dated HR columns that match the exit type are written. Salary, bank
+ * and every other compensation field are never touched (FR-019, no implicit
+ * wage hold). Death closure writes no HR column: estate and payroll stay
+ * separately authorized (FR-005).
+ */
+export function staffExitDataFor(
+  type: EmploymentTransitionType,
+  effectiveDate: Date,
+): Prisma.staffUpdateManyMutationInput {
+  switch (type) {
+    case 'resignation':
+      return { resignation_date: effectiveDate };
+    case 'contract_end':
+      return {
+        termination_date: effectiveDate,
+        termination_reason: 'contract_end',
+      };
+    case 'retirement':
+      return {
+        termination_date: effectiveDate,
+        termination_reason: 'retirement',
+      };
+    case 'death_closure':
+      return {};
+  }
+}
+
+export function toIsoDate(value: Date): string {
+  return value.toISOString().slice(0, 10);
+}

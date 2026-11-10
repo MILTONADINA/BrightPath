@@ -4985,6 +4985,99 @@
         ]
       }
     },
+    "/api/v1/staff/employment-policies": {
+      "post": {
+        "operationId": "EmploymentTransitionController_publishPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmploymentPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish an append-only employment policy version for a school and jurisdiction",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{id}/employment-transitions": {
+      "post": {
+        "operationId": "EmploymentTransitionController_recordTransition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmploymentTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or unknown staff"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Intent id reuse conflict"
+          },
+          "422": {
+            "description": "Refused by a gate: missing policy, unverified intent or death report, or contract date mismatch"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an attributable employment exit transition (resignation, contract end, retirement, death closure)",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
     "/api/v1/search": {
       "get": {
         "operationId": "SearchController_globalSearch",
@@ -88584,6 +88677,93 @@
           "subjectId",
           "classId",
           "academicYearId"
+        ]
+      },
+      "CreateEmploymentPolicyDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the policy governs"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "description": "Jurisdiction code (e.g. KE, NG-LA)"
+          },
+          "policy_kind": {
+            "type": "string",
+            "enum": [
+              "resignation",
+              "contract_end",
+              "retirement",
+              "death_closure"
+            ]
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Effective-from date (YYYY-MM-DD)"
+          },
+          "rules": {
+            "type": "object",
+            "description": "Competent-authority rule values as a JSON object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "organization_id",
+          "jurisdiction",
+          "policy_kind",
+          "effective_from",
+          "rules"
+        ]
+      },
+      "CreateEmploymentTransitionDto": {
+        "type": "object",
+        "properties": {
+          "transition_type": {
+            "type": "string",
+            "enum": [
+              "resignation",
+              "contract_end",
+              "retirement",
+              "death_closure"
+            ],
+            "description": "Exit type. Dismissal, redundancy and transfer are not admitted by this endpoint."
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same record"
+          },
+          "effective_date": {
+            "type": "string",
+            "description": "Effective date (YYYY-MM-DD)",
+            "example": "2026-12-31"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "description": "Jurisdiction code selecting the policy version (e.g. KE, NG-LA)",
+            "example": "KE"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "description": "Opaque reference to the evidence record. Evidence text is never accepted.",
+            "maxLength": 200
+          },
+          "verified_intent": {
+            "type": "boolean",
+            "description": "Employee intent was verified (required for resignation and retirement)"
+          },
+          "verified_by": {
+            "type": "string",
+            "description": "Second authorized person verifying a death closure (must differ from the recorder)"
+          }
+        },
+        "required": [
+          "transition_type",
+          "intent_id",
+          "effective_date",
+          "jurisdiction",
+          "evidence_ref"
         ]
       },
       "BulkNotificationItemDto": {

@@ -8341,3 +8341,40 @@ model parent_verifications {
 
   @@schema("public")
 }
+
+/// Versioned employment policy input (feature-16 FR-022). Append-only; no seeded values.
+model employment_policy_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  jurisdiction    String   @db.VarChar(12)
+  policy_kind     String   @db.VarChar(40)
+  version_no      Int
+  rules           Json
+  effective_from  DateTime @db.Date
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, jurisdiction, policy_kind, version_no])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}
+
+/// Append-only attributable employment exit fact (feature-16 FR-013/015/005/004, FR-023).
+model employment_transitions {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  staff_id          String   @db.Uuid
+  transition_type   String   @db.VarChar(40)
+  intent_id         String   @db.Uuid
+  effective_date    DateTime @db.Date
+  policy_version_id String   @db.Uuid
+  evidence_ref      String   @db.VarChar(200)
+  recorded_by       String   @db.Uuid
+  verified_by       String?  @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}

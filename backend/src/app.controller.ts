@@ -89,7 +89,7 @@ export class AppController {
       'Contact form (paused, LB-08 interim): always refused, stores nothing',
   })
   @ApiResponse({
-    status: 410,
+    status: 503,
     description:
       'Contact form paused (CONTACT_FORM_PAUSED); nothing is stored or sent',
     type: ContactPausedErrorResponseDto,
@@ -100,7 +100,7 @@ export class AppController {
     // LB-08 interim (OWNER-LEGAL-001): no persistence and no email. The DTO
     // stays validated so the contract is unchanged while the form is paused.
     // @SkipIdempotency keeps the global interceptor from reserving a row for a
-    // keyed request, so a retry with the same key still receives this 410.
+    // keyed request, so a retry with the same key still receives this 503.
     return Promise.reject(contactFormPausedError());
   }
 }

@@ -115,8 +115,15 @@ export type AcademicRequest = {
   roleRows?: ActorRoleRow[];
 };
 
-/** A refusal carries a working code (feature 53 registers the final names) and a visible message. */
+/**
+ * A refusal carries a working code (feature 53 registers the final names) and a visible message.
+ * Every refusal is raised inside the mutation transaction that owns its effect, before commit, so
+ * the whole transaction rolls back: it is a proven no-effect outcome and releases the Idempotency-Key
+ * reservation (PR #562 finding 1). A refusal must therefore never be raised after a commit.
+ */
 export class AcademicStructureRefusalException extends HttpException {
+  readonly provenNoEffect = true as const;
+
   constructor(public readonly refusal: AcademicStructureRefusal) {
     super(
       { code: refusal, message: REFUSAL_MESSAGE[refusal] },

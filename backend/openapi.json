@@ -37145,6 +37145,92 @@
         ]
       }
     },
+    "/api/v1/grades/gpa-projections/students/{studentId}": {
+      "post": {
+        "operationId": "GpaProjectionController_publish",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GpaProjectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish the GPA projection of a student as the next content-addressed version (refused 422 with the retained projection when the rule, scale or a letter is incomplete)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/gpa-projections/students/{studentId}/current": {
+      "get": {
+        "operationId": "GpaProjectionController_current",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the latest GPA projection of a student (404 when none; never the cumulative_gpa cache)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",
@@ -103961,6 +104047,19 @@
           "reason",
           "notice_issued_at",
           "appeal_deadline"
+        ]
+      },
+      "GpaProjectionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key. A retry returns the same projection version."
+          }
+        },
+        "required": [
+          "intent_id"
         ]
       },
       "CreateLeaveRequestDto": {

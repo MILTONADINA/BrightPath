@@ -74,6 +74,8 @@ import { ResultMappingController } from './result-mapping.controller';
 import { ResultMappingService } from './result-mapping.service';
 import { AcademicStandingDecisionController } from './academic-standing-decision.controller';
 import { AcademicStandingDecisionService } from './academic-standing-decision.service';
+import { GpaProjectionController } from './gpa-projection.controller';
+import { GpaProjectionService } from './gpa-projection.service';
 
 @Module({
   imports: [PrismaModule],
@@ -109,6 +111,7 @@ import { AcademicStandingDecisionService } from './academic-standing-decision.se
     TranscriptReadinessController,
     ResultMappingController,
     AcademicStandingDecisionController,
+    GpaProjectionController,
   ],
   providers: [
     GradesService,
@@ -154,6 +157,7 @@ import { AcademicStandingDecisionService } from './academic-standing-decision.se
     TranscriptReadinessService,
     ResultMappingService,
     AcademicStandingDecisionService,
+    GpaProjectionService,
   ],
   exports: [GradesService],
 })

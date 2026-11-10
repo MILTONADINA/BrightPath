@@ -11,6 +11,11 @@ import { Request, Response } from 'express';
 import { DomainException } from '../errors/domain.exception';
 import { SentryService } from '../monitoring/sentry.service';
 import { mapPrismaError } from './prisma-error.mapper';
+import { correlationIdFor } from '../errors/error-contract.redaction';
+import {
+  errorContractFields,
+  redactedErrorPayload,
+} from './error-envelope.helper';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
 
 /**
@@ -68,6 +73,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
           message = (responseObj.message as string) || 'Validation failed';
           validationErrors = { fields: responseObj.errors as string[] };
           code = 'VALIDATION.FAILED';
+          // Feature 25 FR-008: safe field paths only, never rejected values.
+          details = {
+            fields: (responseObj.errors as Array<{ field?: unknown }>)
+              .map((e) => e?.field)
+              .filter((f): f is string => typeof f === 'string'),
+          };
         } else if (
           typeof responseObj.code === 'string' &&
           responseObj.code.trim() !== ''
@@ -163,6 +174,20 @@ export class HttpExceptionFilter implements ExceptionFilter {
       details = null;
     }
 
+    // Feature 25 (BP-ERROR-CONTRACT-001): registry binding, correlation id and
+    // redaction are added beside the existing shape (rollout step 1).
+    const correlationId = correlationIdFor(
+      (request as Request & { requestId?: string }).requestId,
+      request.headers?.['x-request-id'],
+    );
+    if (typeof response.setHeader === 'function' && !response.headersSent) {
+      response.setHeader('X-Request-Id', correlationId);
+    }
+    const contract = errorContractFields(code, status, correlationId);
+    const redacted = redactedErrorPayload(code, message, details);
+    message = redacted.message;
+    details = redacted.details;
+
     // justified: canonical error-envelope builder — this is the ONE place
     // success:false is correct, paired with the real HTTP status set below.
     const errorResponse = {
@@ -171,6 +196,13 @@ export class HttpExceptionFilter implements ExceptionFilter {
       error: {
         code,
         message,
+        message_key: contract.message_key,
+        correlation_id: contract.correlation_id,
+        envelope_version: contract.envelope_version,
+        retryable: contract.retryable,
+        retryability: contract.retryability,
+        reconciliation: contract.reconciliation,
+        client_transition: contract.client_transition,
         ...(details && { details }),
         ...(validationErrors && { errors: validationErrors }),
       },

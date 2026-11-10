@@ -1,5 +1,11 @@
-import { ExecutionContext, ServiceUnavailableException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ReleaseOperationDisabled } from '../decorators/release-operation-disabled.decorator';
+import { ClinicVisitsController } from '../../clinic-visits/clinic-visits.controller';
 import {
   ReleaseAdmissionGuard,
   isReleaseRestrictedRuntime,
@@ -44,7 +50,55 @@ describe('ReleaseAdmissionGuard (INV-AUTHZ-028)', () => {
     process.env.NODE_ENV = 'test';
 
     expect(guard.canActivate(context)).toBe(true);
-    expect(reflector.getAllAndOverride).not.toHaveBeenCalled();
+    expect(reflector.getAllAndOverride).not.toHaveBeenCalledWith(
+      RELEASE_AUTHORITY_PROBE_KEY,
+      expect.anything(),
+    );
+  });
+
+  describe('FR-009 per-operation disabled gate', () => {
+    const realGuard = () => new ReleaseAdmissionGuard(new Reflector());
+
+    it.each([
+      ['development', { NODE_ENV: 'development' }],
+      ['test', { NODE_ENV: 'test' }],
+      ['production', { NODE_ENV: 'production' }],
+    ])(
+      'FR-009 answers the legacy clinic-visits controller with 404 RELEASE.OPERATION.DISABLED in %s',
+      (_label, environment) => {
+        process.env.NODE_ENV = environment.NODE_ENV;
+        const ctx = {
+          getHandler: () => ClinicVisitsController.prototype.findAll,
+          getClass: () => ClinicVisitsController,
+        } as unknown as ExecutionContext;
+
+        expect(() => realGuard().canActivate(ctx)).toThrow(NotFoundException);
+        try {
+          realGuard().canActivate(ctx);
+        } catch (error) {
+          expect((error as NotFoundException).getResponse()).toMatchObject({
+            statusCode: 404,
+            code: 'RELEASE.OPERATION.DISABLED',
+          });
+        }
+      },
+    );
+
+    it('FR-009 marks a handler-level operation with the disabled key before any other check', () => {
+      process.env.NODE_ENV = 'test';
+      class Marked {
+        @ReleaseOperationDisabled('example')
+        handle() {
+          return undefined;
+        }
+      }
+      const ctx = {
+        getHandler: () => Marked.prototype.handle,
+        getClass: () => Marked,
+      } as unknown as ExecutionContext;
+
+      expect(() => realGuard().canActivate(ctx)).toThrow(NotFoundException);
+    });
   });
 
   it.each([

@@ -1,0 +1,86 @@
+import {
+  createPayrollFixture,
+  createRunDto,
+  PayrollFixture,
+  PREPARER,
+} from './payroll-test-fixture';
+
+describe('payroll calculation result is immutable, content-addressed and provenance-bearing (FR-010)', () => {
+  let f: PayrollFixture;
+
+  beforeEach(async () => {
+    f = await createPayrollFixture();
+  });
+
+  afterEach(() => f.restoreEnv());
+
+  it('FR-010: BP-PAYROLL-EXACT-LINE-AC-001 the result binds cohort version, rule set, effective window and rounding policy through the route', () => {
+    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    const { result } = f.controller.calculate(f.req(PREPARER), run.runId);
+    expect(result).toMatchObject({
+      cohortVersion: 1,
+      ruleSetId: 'rs-za-2026',
+      provenanceRef: 'authority:sandbox-fixture@v1',
+      currency: 'ZAR',
+      policy: {
+        minorUnits: 2,
+        roundingMode: 'HALF_EVEN',
+        effectiveFrom: '2026-01-01',
+        effectiveTo: '2026-12-31',
+      },
+    });
+    for (const line of result.lines) {
+      expect(line.currency).toBe('ZAR');
+      expect(line.amount).toMatch(/^-?\d+\.\d{2}$/);
+      expect(line.sourceRef.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('FR-010: an issued result is frozen; a mutation attempt leaves the content and its digest unchanged', () => {
+    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    const { result } = f.controller.calculate(f.req(PREPARER), run.runId);
+    const digest = result.contentDigest;
+    expect(Object.isFrozen(result)).toBe(true);
+    expect(Object.isFrozen(result.lines)).toBe(true);
+    expect(Object.isFrozen(result.lines[0])).toBe(true);
+    expect(Reflect.set(result, 'contentDigest', 'sha256:forged')).toBe(false);
+    expect(Reflect.set(result.lines[0], 'amount', '0.00')).toBe(false);
+    expect(result.contentDigest).toBe(digest);
+    const replay = f.controller.calculate(f.req(PREPARER), run.runId);
+    expect(replay.result.contentDigest).toBe(digest);
+  });
+
+  it('FR-010: a different rounding policy over the same inputs yields a different content address', () => {
+    const base = createRunDto();
+    const halfEven = f.controller.createRun(f.req(PREPARER), base);
+    const halfUp = f.controller.createRun(f.req(PREPARER), {
+      ...base,
+      ruleSets: [
+        {
+          ...base.ruleSets[0],
+          rounding: { minorUnits: 2, mode: 'HALF_UP' as const },
+        },
+      ],
+    });
+    const a = f.controller.calculate(f.req(PREPARER), halfEven.runId).result;
+    const b = f.controller.calculate(f.req(PREPARER), halfUp.runId).result;
+    expect(b.policy.roundingMode).toBe('HALF_UP');
+    expect(b.contentDigest).not.toBe(a.contentDigest);
+  });
+
+  it('FR-010: a linked source version calculates under its own cohort version and a new digest', () => {
+    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    const before = f.controller.calculate(f.req(PREPARER), run.runId).result;
+    const members = createRunDto().members;
+    members[0].base.amount = '1100.00';
+    const change = f.controller.sourceChange(f.req(PREPARER), run.runId, {
+      members,
+    });
+    const successorId = change.run?.runId;
+    if (!successorId) throw new Error('expected a linked successor version');
+    const after = f.controller.calculate(f.req(PREPARER), successorId).result;
+    expect(before.cohortVersion).toBe(1);
+    expect(after.cohortVersion).toBe(2);
+    expect(after.contentDigest).not.toBe(before.contentDigest);
+  });
+});

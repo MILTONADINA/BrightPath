@@ -2,10 +2,12 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
+  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../decorators/release-authority-probe.decorator';
+import { RELEASE_OPERATION_DISABLED_KEY } from '../decorators/release-operation-disabled.decorator';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
 
 /**
@@ -27,6 +29,23 @@ export class ReleaseAdmissionGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
+    // FR-009: an operation the profile does not admit has no success path in
+    // any runtime. Checked first, so it never reaches a domain read.
+    const disabledOperation = this.reflector.getAllAndOverride<
+      string | undefined
+    >(RELEASE_OPERATION_DISABLED_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (disabledOperation !== undefined) {
+      throw new NotFoundException({
+        statusCode: 404,
+        error: 'Not Found',
+        code: 'RELEASE.OPERATION.DISABLED',
+        message: 'This operation is not available in this release.',
+      });
+    }
+
     if (!isReleaseRestrictedRuntime(process.env)) return true;
 
     const isProbe = this.reflector.getAllAndOverride<boolean>(

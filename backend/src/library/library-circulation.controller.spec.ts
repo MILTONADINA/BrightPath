@@ -3,12 +3,13 @@ import { BorrowBookDto } from './dto/library.dto';
 import { CreateReservationDto } from './dto/library.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryCirculationController } from './library-circulation.controller';
+import { LibraryReturnController } from './library-return.controller';
 import { LibraryService } from './library.service';
 import { LibraryCirculationService } from './library-circulation.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { BadRequestException, ParseEnumPipe } from '@nestjs/common';
-import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import { LibraryBorrowingListQueryDto } from './dto/library-list-query.dto';
 import { DECORATORS } from '@nestjs/swagger';
 import {
   LibraryBorrowerType,
@@ -18,6 +19,7 @@ import { ForbiddenException } from '@nestjs/common';
 
 describe('LibraryCirculationController', () => {
   let controller: LibraryCirculationController;
+  let returnController: LibraryReturnController;
 
   const mockService = {
     borrowBook: jest.fn(),
@@ -41,7 +43,7 @@ describe('LibraryCirculationController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [LibraryCirculationController],
+      controllers: [LibraryCirculationController, LibraryReturnController],
       providers: [
         { provide: LibraryService, useValue: mockService },
         { provide: LibraryCirculationService, useValue: mockCirculation },
@@ -55,6 +57,9 @@ describe('LibraryCirculationController', () => {
 
     controller = module.get<LibraryCirculationController>(
       LibraryCirculationController,
+    );
+    returnController = module.get<LibraryReturnController>(
+      LibraryReturnController,
     );
   });
 
@@ -83,23 +88,40 @@ describe('LibraryCirculationController', () => {
 
     it('should return a book', () => {
       mockService.returnBook.mockResolvedValue({ returned: true });
-      expect(controller.returnBook('br1', req)).resolves.toEqual({
+      expect(returnController.returnBook('br1', req)).resolves.toEqual({
         returned: true,
       });
-      expect(mockService.returnBook).toHaveBeenCalledWith('br1', 't1', 'u1');
+      expect(mockService.returnBook).toHaveBeenCalledWith(
+        'br1',
+        't1',
+        'u1',
+        undefined,
+      );
+    });
+
+    // US-23.6 / BP-LIBRARY-RETURN-001: the disputed-condition flag is a
+    // validated body field forwarded to the service; it is not a fine input.
+    it('forwards a disputed condition flag from the validated body (US-23.6)', async () => {
+      mockService.returnBook.mockResolvedValue({ returned: true });
+      await returnController.returnBook('br1', req, {
+        conditionDisputed: true,
+      });
+      expect(mockService.returnBook).toHaveBeenCalledWith(
+        'br1',
+        't1',
+        'u1',
+        true,
+      );
     });
   });
 
   describe('findBorrowings', () => {
     it('should list borrowings with filters', async () => {
       mockService.findBorrowings.mockResolvedValue([]);
-      const result = await controller.findBorrowings(
-        req,
-        'borrower1',
-        undefined,
-        undefined,
-        'borrowed',
-      );
+      const result = await controller.findBorrowings(req, {
+        borrowerId: 'borrower1',
+        status: 'borrowed',
+      });
       expect(mockService.findBorrowings).toHaveBeenCalledWith('t1', 'u1', {
         borrowerId: 'borrower1',
         bookId: undefined,
@@ -109,42 +131,39 @@ describe('LibraryCirculationController', () => {
       expect(result).toEqual([]);
     });
 
-    const enumPipes = (): ParseEnumPipe[] => {
-      const args = Reflect.getMetadata(
-        ROUTE_ARGS_METADATA,
-        LibraryCirculationController,
-        'findBorrowings',
-      ) as Record<string, { pipes?: unknown[] }> | undefined;
-      return Object.values(args ?? {})
-        .flatMap((entry) => entry.pipes ?? [])
-        .filter((pipe): pipe is ParseEnumPipe => pipe instanceof ParseEnumPipe);
-    };
-
-    it('rejects borrowerType/status values outside the published enums', async () => {
-      const pipes = enumPipes();
-      expect(pipes).toHaveLength(2);
-      for (const pipe of pipes) {
-        await expect(
-          pipe.transform('invented', { type: 'query' }),
-        ).rejects.toBeInstanceOf(BadRequestException);
-        await expect(
-          pipe.transform(undefined, { type: 'query' }),
-        ).resolves.toBeUndefined();
-      }
+    it('rejects borrowerType/status values outside the published enums (FR-002)', async () => {
+      const pipe = new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      });
+      await expect(
+        pipe.transform(
+          { borrowerType: 'invented' },
+          { type: 'query', metatype: LibraryBorrowingListQueryDto },
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        pipe.transform(
+          { status: 'invented' },
+          { type: 'query', metatype: LibraryBorrowingListQueryDto },
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it('publishes the same borrowerType/status enums enforced at runtime', () => {
-      const parameters = Reflect.getMetadata(
-        DECORATORS.API_PARAMETERS,
-        LibraryCirculationController.prototype.findBorrowings,
-      ) as Array<{ name: string; schema?: { enum?: string[] } }>;
-      const byName = new Map(parameters.map((entry) => [entry.name, entry]));
-      expect(byName.get('borrowerType')?.schema?.enum).toEqual(
+      const enumOf = (name: string) =>
+        (
+          Reflect.getMetadata(
+            DECORATORS.API_MODEL_PROPERTIES,
+            LibraryBorrowingListQueryDto.prototype,
+            name,
+          ) as { enum?: string[] } | undefined
+        )?.enum;
+      expect(enumOf('borrowerType')).toEqual(
         Object.values(LibraryBorrowerType),
       );
-      expect(byName.get('status')?.schema?.enum).toEqual(
-        Object.values(LibraryBorrowingStatus),
-      );
+      expect(enumOf('status')).toEqual(Object.values(LibraryBorrowingStatus));
     });
   });
 
@@ -180,7 +199,7 @@ describe('LibraryCirculationController', () => {
       mockService.findReservations.mockResolvedValue([]);
       const result = await controller.findReservations(
         requestFixture({ user: { tenant_id: 't1', sub: 'u1' } }),
-        's1',
+        { studentId: 's1' },
       );
       expect(result).toEqual([]);
       expect(mockService.findReservations).toHaveBeenCalledWith(
@@ -213,7 +232,7 @@ describe('LibraryCirculationController', () => {
   describe('branch: returnBook with no tenant_id', () => {
     it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
       await expect(async () =>
-        controller.returnBook('bor1', noTenantReq()),
+        returnController.returnBook('bor1', noTenantReq()),
       ).rejects.toThrow(ForbiddenException);
       expect(getSvc().returnBook).not.toHaveBeenCalled();
     });
@@ -274,7 +293,7 @@ describe('LibraryCirculationController', () => {
 
   it('returnBook rejects with 403 and never calls the service when req.user is undefined', async () => {
     await expect(async () =>
-      controller.returnBook('bor1', reqNoUser()),
+      returnController.returnBook('bor1', reqNoUser()),
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().returnBook).not.toHaveBeenCalled();
   });
@@ -325,7 +344,12 @@ describe('LibraryCirculationController', () => {
   // branch coverage — findBorrowings with all filters
   it('should pass all filters for findBorrowings', () => {
     getSvc().findBorrowings = jest.fn().mockResolvedValue([]);
-    controller.findBorrowings(req, 'borrower1', 'book1', 'staff', 'borrowed');
+    controller.findBorrowings(req, {
+      borrowerId: 'borrower1',
+      bookId: 'book1',
+      borrowerType: 'staff',
+      status: 'borrowed',
+    });
     expect(getSvc().findBorrowings).toHaveBeenCalledWith('t1', 'u1', {
       borrowerId: 'borrower1',
       bookId: 'book1',
@@ -337,7 +361,7 @@ describe('LibraryCirculationController', () => {
   // branch coverage — findReservations with studentId
   it('should pass studentId when provided', () => {
     getSvc().findReservations = jest.fn().mockResolvedValue([]);
-    controller.findReservations(req, 'stu1');
+    controller.findReservations(req, { studentId: 'stu1' });
     expect(getSvc().findReservations).toHaveBeenCalledWith('t1', 'u1', 'stu1');
   });
 
@@ -357,7 +381,7 @@ describe('LibraryCirculationController', () => {
   });
   it('returnBook — user absent', async () => {
     try {
-      await controller.returnBook(
+      await returnController.returnBook(
         '00000000-0000-0000-0000-000000000001',
         {} as any,
       );
@@ -365,21 +389,27 @@ describe('LibraryCirculationController', () => {
   });
   it('returnBook — falsy tenant/sub', async () => {
     try {
-      await controller.returnBook('00000000-0000-0000-0000-000000000001', {
-        user: { sub: '', tenant_id: '' },
-      } as any);
+      await returnController.returnBook(
+        '00000000-0000-0000-0000-000000000001',
+        {
+          user: { sub: '', tenant_id: '' },
+        } as any,
+      );
     } catch (_) {}
   });
   it('findBorrowings — user absent', async () => {
     try {
-      await controller.findBorrowings({} as any);
+      await controller.findBorrowings({} as any, {});
     } catch (_) {}
   });
   it('findBorrowings — falsy tenant/sub', async () => {
     try {
-      await controller.findBorrowings({
-        user: { sub: '', tenant_id: '' },
-      } as any);
+      await controller.findBorrowings(
+        {
+          user: { sub: '', tenant_id: '' },
+        } as any,
+        {},
+      );
     } catch (_) {}
   });
   it('createReservation — user absent', async () => {
@@ -430,12 +460,12 @@ describe('LibraryCirculationController', () => {
   });
   it('returnBook null', async () => {
     try {
-      await controller.returnBook('id1', {} as any);
+      await returnController.returnBook('id1', {} as any);
     } catch {}
   });
   it('findBorrowings null', async () => {
     try {
-      await controller.findBorrowings({} as any);
+      await controller.findBorrowings({} as any, {});
     } catch {}
   });
   it('createReservation null', async () => {

@@ -13,6 +13,7 @@ part 'create_clinic_visit_dto.g.dart';
 ///
 /// Properties:
 /// * [id] - Client-supplied id (offline idempotency). A device mints one UUID, reuses it for the online POST and the offline-replay op, so a write the server committed but whose response was lost dedupes on replay instead of inserting a second medical record.
+/// * [intentId] - Client intent id (FR-011). Binds this create to one effect: a replay with the same intent returns the same visit, and a reused intent for a different write is refused.
 /// * [studentId] - Student UUID
 /// * [complaint] - Presenting complaint / reason for the visit
 /// * [status] - Visit disposition
@@ -33,6 +34,10 @@ abstract class CreateClinicVisitDto
   /// Client-supplied id (offline idempotency). A device mints one UUID, reuses it for the online POST and the offline-replay op, so a write the server committed but whose response was lost dedupes on replay instead of inserting a second medical record.
   @BuiltValueField(wireName: r'id')
   String? get id;
+
+  /// Client intent id (FR-011). Binds this create to one effect: a replay with the same intent returns the same visit, and a reused intent for a different write is refused.
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
 
   /// Student UUID
   @BuiltValueField(wireName: r'student_id')
@@ -128,6 +133,11 @@ class _$CreateClinicVisitDtoSerializer
         specifiedType: const FullType(String),
       );
     }
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
     yield r'student_id';
     yield serializers.serialize(
       object.studentId,
@@ -253,6 +263,13 @@ class _$CreateClinicVisitDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.id = valueDes;
+          break;
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
           break;
         case r'student_id':
           final valueDes = serializers.deserialize(

@@ -114,7 +114,16 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
           tenant_id: 'tenant-1',
           borrower_id: 'student-a',
           borrower_type: 'student',
-          library_books: { organization_id: 'school-a' },
+          // BP-LIBRARY-LOAN-DUAL-READ-001 (feature-23 FR-017): both the legacy
+          // book branch and the copy-bound branch are pinned to the target
+          // school, so the R123 boundary holds for either loan shape.
+          OR: [
+            { library_books: { organization_id: 'school-a' } },
+            {
+              book_id: null,
+              library_copies: { is: { organization_id: 'school-a' } },
+            },
+          ],
         },
       }),
     );

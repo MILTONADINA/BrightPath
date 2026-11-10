@@ -209,6 +209,7 @@ describe('library.helpers — reservation lifecycle', () => {
     const create = jest.fn().mockResolvedValue({ id: 'fresh-reservation' });
     const tx = {
       library_reservations: { updateMany, findFirst, create },
+      audit_logs: { create: jest.fn() },
       $queryRaw: jest
         .fn()
         .mockResolvedValueOnce([{ id: 'student-1' }])

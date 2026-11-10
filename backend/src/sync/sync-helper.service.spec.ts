@@ -79,7 +79,6 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
     expect(ALLOWED_SYNC_TABLES).toEqual([
       'attendance_records',
       'grades',
-      'clinic_visits',
       'security_rounds',
       'students',
       'classes',
@@ -210,7 +209,7 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
     const sqlOf = (mock: jest.Mock): string =>
       (mock.mock.calls[0][0] as string[]).join(' ');
 
-    it.each([['grades'], ['clinic_visits']] as const)(
+    it.each([['grades']] as const)(
       'soft-deletes %s via UPDATE ... SET deleted_at',
       async (table) => {
         await service.softDeleteSafe(table as SyncableTable, 'id-1', 't-1');

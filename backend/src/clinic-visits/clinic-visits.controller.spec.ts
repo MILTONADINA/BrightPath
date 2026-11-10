@@ -4,6 +4,7 @@ import { Request } from 'express';
 import { ClinicVisitsController } from './clinic-visits.controller';
 import { ClinicVisitsService } from './clinic-visits.service';
 import { AuditService } from '../audit/audit.service';
+import { learnerAuditRef } from './clinic-visits-controller.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { VisitStatus } from './dto/create-clinic-visit.dto';
@@ -25,6 +26,8 @@ const SCHOOL_SCOPE = {
   tenantWide: false,
   organizationIds: ['school-1'],
 };
+
+const CONTROLLER_INTENT = '5f0c2a10-0000-4000-8000-0000000000a1';
 
 describe('ClinicVisitsController', () => {
   let controller: ClinicVisitsController;
@@ -180,7 +183,7 @@ describe('ClinicVisitsController', () => {
       });
       expect(audit.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({
-          resourceId: 'stu-1',
+          resourceId: learnerAuditRef('stu-1'),
           changes: { scope: 'student-history' },
         }),
       );
@@ -188,36 +191,47 @@ describe('ClinicVisitsController', () => {
   });
 
   describe('update', () => {
-    it('delegates to the service with tenant + id', async () => {
+    it('delegates to the service with tenant, id, scope and the actor', async () => {
       await controller.update(
         'cv-1',
-        { status: VisitStatus.DISCHARGED },
+        { intent_id: CONTROLLER_INTENT, status: VisitStatus.DISCHARGED },
         req(),
       );
       expect(service.update).toHaveBeenCalledWith(
         'tenant-1',
         'cv-1',
-        { status: VisitStatus.DISCHARGED },
+        { intent_id: CONTROLLER_INTENT, status: VisitStatus.DISCHARGED },
         SCHOOL_SCOPE,
+        'user-1',
       );
     });
   });
 
   describe('remove', () => {
-    it('delegates to the service with tenant + id', async () => {
-      const res = await controller.remove('cv-1', req());
+    it('delegates to the service with tenant, id, the delete intent, scope and the actor', async () => {
+      const res = await controller.remove(
+        'cv-1',
+        { intent_id: CONTROLLER_INTENT },
+        req(),
+      );
       expect(service.remove).toHaveBeenCalledWith(
         'tenant-1',
         'cv-1',
+        CONTROLLER_INTENT,
         SCHOOL_SCOPE,
+        'user-1',
       );
       expect(res).toEqual({ success: true });
     });
 
     it('throws Forbidden without tenant context', () => {
-      expect(() => controller.remove('cv-1', req({ user: {} }))).toThrow(
-        ForbiddenException,
-      );
+      expect(() =>
+        controller.remove(
+          'cv-1',
+          { intent_id: CONTROLLER_INTENT },
+          req({ user: {} }),
+        ),
+      ).toThrow(ForbiddenException);
     });
   });
 });

@@ -10,7 +10,11 @@ describe('library fine transitions', () => {
   it('marks the fine and linked borrowing paid in the same transaction', async () => {
     const fineFindFirst = jest
       .fn()
-      .mockResolvedValueOnce({ id: 'fine-1', borrowing_id: 'loan-1' })
+      .mockResolvedValueOnce({
+        id: 'fine-1',
+        borrowing_id: 'loan-1',
+        library_borrowings: { library_books: { organization_id: 'org-1' } },
+      })
       .mockResolvedValueOnce({ id: 'fine-1', status: 'paid' });
     const fineUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
     const borrowingUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
@@ -20,6 +24,7 @@ describe('library fine transitions', () => {
         updateMany: fineUpdateMany,
       },
       library_borrowings: { updateMany: borrowingUpdateMany },
+      audit_logs: { create: jest.fn() },
     };
     const prisma = {
       tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
@@ -34,7 +39,11 @@ describe('library fine transitions', () => {
       where: {
         id: 'loan-1',
         tenant_id: 'tenant-1',
-        library_books: {},
+        // Scope is the book school or, for a copy-bound loan with no book, the copy school.
+        OR: [
+          { library_books: {} },
+          { book_id: null, library_copies: { is: {} } },
+        ],
       },
       data: { fine_paid: true, updated_at: expect.any(Date) },
     });
@@ -45,12 +54,15 @@ describe('library fine transitions', () => {
     const borrowingUpdateMany = jest.fn();
     const tx = {
       library_fines: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'fine-1', borrowing_id: 'loan-1' }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'fine-1',
+          borrowing_id: 'loan-1',
+          library_borrowings: { library_books: { organization_id: 'org-1' } },
+        }),
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
       library_borrowings: { updateMany: borrowingUpdateMany },
+      audit_logs: { create: jest.fn() },
     };
     const prisma = {
       tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
@@ -65,14 +77,22 @@ describe('library fine transitions', () => {
 
   it('records the authenticated waiver actor in the guarded transition', async () => {
     const updateMany = jest.fn().mockResolvedValue({ count: 1 });
-    const prisma = {
+    const tx = {
       library_fines: {
         findFirst: jest
           .fn()
-          .mockResolvedValueOnce({ id: 'fine-1' })
+          .mockResolvedValueOnce({
+            id: 'fine-1',
+            library_borrowings: { library_books: { organization_id: 'org-1' } },
+          })
           .mockResolvedValueOnce({ id: 'fine-1', status: 'waived' }),
         updateMany,
       },
+      audit_logs: { create: jest.fn() },
+    };
+    const prisma = {
+      library_fines: tx.library_fines,
+      $transaction: jest.fn(async (callback) => callback(tx)),
     } as unknown as PrismaService;
 
     await markLibraryFineWaived(
@@ -89,7 +109,12 @@ describe('library fine transitions', () => {
         id: 'fine-1',
         tenant_id: 'tenant-1',
         status: 'pending',
-        library_borrowings: { library_books: {} },
+        library_borrowings: {
+          OR: [
+            { library_books: {} },
+            { book_id: null, library_copies: { is: {} } },
+          ],
+        },
       },
       data: {
         status: 'waived',

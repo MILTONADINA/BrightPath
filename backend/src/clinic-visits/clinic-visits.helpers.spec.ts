@@ -9,6 +9,7 @@ const CLIENT_ID = '33333333-3333-4333-8333-333333333333';
 const editedRow = () => ({
   id: CLIENT_ID,
   tenant_id: TENANT,
+  organization_id: 'school-1',
   student_id: 'stu-1',
   complaint: 'Headache',
   diagnosis: 'suspected concussion',
@@ -58,6 +59,7 @@ describe('upsertClinicVisitById', () => {
     const res = await upsertClinicVisitById(
       prisma as unknown as PrismaService,
       TENANT,
+      'school-1',
       CLIENT_ID,
       data,
     );
@@ -77,6 +79,7 @@ describe('upsertClinicVisitById', () => {
     const res = await upsertClinicVisitById(
       prisma as unknown as PrismaService,
       TENANT,
+      'school-1',
       CLIENT_ID,
       createPayload(),
     );

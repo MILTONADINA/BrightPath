@@ -4,6 +4,7 @@ import {
   Param,
   Query,
   Req,
+  UseFilters,
   UseGuards,
   ParseUUIDPipe,
   ForbiddenException,
@@ -20,7 +21,12 @@ import {
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { CounselingSessionsService } from './counseling-sessions.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { CounselingDenialAuditFilter } from './counseling-denial-audit.filter';
 import { RolesGuard } from '../auth/roles.guard';
+import {
+  CounselingOperation,
+  CounselingProfileGuard,
+} from './counseling-profile.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
 import { COUNSELING_ROLES, auditCounseling } from './counseling.access';
@@ -33,7 +39,9 @@ import { requireActorId } from '../common/require-actor-id';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('counseling')
-@UseGuards(SupabaseGuard, RolesGuard)
+@CounselingOperation('counseling.queries')
+@UseGuards(SupabaseGuard, CounselingProfileGuard, RolesGuard)
+@UseFilters(CounselingDenialAuditFilter)
 export class CounselingQueriesController {
   constructor(
     private readonly service: CounselingSessionsService,

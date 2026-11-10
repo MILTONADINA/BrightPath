@@ -8,7 +8,6 @@ import { deleteUnapprovedAttendanceRecord } from './sync-attendance-record-delet
 const ALLOWED_SYNC_TABLES = [
   'attendance_records',
   'grades',
-  'clinic_visits',
   'security_rounds',
   'students',
   'classes',
@@ -106,13 +105,6 @@ export class SyncHelperService {
         // Approved registers are official records: never hard-deleted offline.
         await deleteUnapprovedAttendanceRecord(this.prisma, id, tenantId);
         break;
-      case 'clinic_visits':
-        // BDB-5: medical record — soft delete (tenant-scoped), never hard
-        // DELETE. The deleted_at column was added in migration 20260610184814,
-        // so the native/offline delete path must tombstone like the REST one.
-        await this.prisma
-          .$executeRaw`UPDATE clinic_visits SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid AND deleted_at IS NULL`;
-        break;
       case 'security_rounds':
         await this.prisma
           .$executeRaw`DELETE FROM security_rounds WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
@@ -160,10 +152,6 @@ export class SyncHelperService {
       case 'grades':
         await this.prisma
           .$executeRaw`UPDATE grades SET updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
-        break;
-      case 'clinic_visits':
-        await this.prisma
-          .$executeRaw`UPDATE clinic_visits SET updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
       case 'security_rounds':
         await this.prisma

@@ -2,7 +2,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryBorrowingsService } from './library-borrowings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 
 describe('LibraryBorrowingsService', () => {
   let service: LibraryBorrowingsService;
@@ -73,7 +72,9 @@ describe('LibraryBorrowingsService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           $queryRaw: jest.fn().mockResolvedValue([{ id: 'student-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_books: {
             findFirst: jest.fn().mockResolvedValue({
               id: 'b-1',
@@ -123,7 +124,9 @@ describe('LibraryBorrowingsService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_books: {
             findFirst: jest.fn().mockResolvedValue({
               id: 'b-1',
@@ -164,7 +167,9 @@ describe('LibraryBorrowingsService', () => {
             // The borrower tenant-guard takes a FOR UPDATE row lock inside the
             // transaction; without this the mock throws '$queryRaw is not a function'.
             $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+            audit_logs: { create: jest.fn().mockResolvedValue({}) },
             $queryRaw: jest.fn().mockResolvedValue([{ id: 'student-1' }]),
+            audit_logs: { create: jest.fn().mockResolvedValue({}) },
             library_books: {
               findFirst: jest.fn().mockResolvedValue({
                 id: 'b-1',
@@ -212,7 +217,9 @@ describe('LibraryBorrowingsService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_books: {
             findFirst: jest.fn().mockResolvedValue(null),
           },
@@ -238,7 +245,9 @@ describe('LibraryBorrowingsService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_books: {
             findFirst: jest
               .fn()
@@ -266,7 +275,9 @@ describe('LibraryBorrowingsService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_books: {
             findFirst: jest.fn().mockResolvedValue({
               id: 'b-1',
@@ -296,6 +307,7 @@ describe('LibraryBorrowingsService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_books: {
             findFirst: jest.fn().mockResolvedValue({
               id: 'b-1',
@@ -333,6 +345,7 @@ describe('LibraryBorrowingsService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_books: {
             findFirst: jest.fn().mockResolvedValue({
               id: 'b-1',
@@ -374,6 +387,7 @@ describe('LibraryBorrowingsService', () => {
             // The borrower tenant-guard takes a FOR UPDATE row lock inside the
             // transaction; without this the mock throws '$queryRaw is not a function'.
             $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+            audit_logs: { create: jest.fn().mockResolvedValue({}) },
             $queryRaw: txQueryRaw,
             library_books: {
               findFirst: jest.fn().mockResolvedValue({
@@ -427,6 +441,7 @@ describe('LibraryBorrowingsService', () => {
             // The borrower tenant-guard takes a FOR UPDATE row lock inside the
             // transaction; without this the mock throws '$queryRaw is not a function'.
             $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+            audit_logs: { create: jest.fn().mockResolvedValue({}) },
             library_books: {
               findFirst: jest.fn().mockResolvedValue({
                 id: 'b-1',
@@ -479,6 +494,7 @@ describe('LibraryBorrowingsService', () => {
             // The borrower tenant-guard takes a FOR UPDATE row lock inside the
             // transaction; without this the mock throws '$queryRaw is not a function'.
             $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+            audit_logs: { create: jest.fn().mockResolvedValue({}) },
             library_books: {
               findFirst: jest.fn().mockResolvedValue({
                 id: 'b-1',
@@ -533,7 +549,13 @@ describe('LibraryBorrowingsService', () => {
     // a tx mock and exposes each tx-scoped handle for assertions.
     function mockReturnTransaction(
       borrowing: any,
-      opts?: { transitionCount?: number },
+      opts?: {
+        transitionCount?: number;
+        firstReturn?: {
+          returned_date: Date | string;
+          condition_disputed: boolean;
+        };
+      },
     ) {
       const txFindFirst = jest.fn().mockResolvedValue(borrowing);
       const txUpdateMany = jest
@@ -543,15 +565,27 @@ describe('LibraryBorrowingsService', () => {
       // R74: the available_copies bump is now a raw LEAST(...) UPDATE (capped at
       // total_copies), issued via tx.$executeRaw instead of library_books.update.
       const txExecuteRaw = jest.fn().mockResolvedValue(1);
+      // BP-LIBRARY-RETURN-001: the first return is a stored fact; a duplicate
+      // return replays it. library_fines.create is kept only as a tripwire that
+      // no return path may reach.
       const txFineCreate = jest.fn().mockResolvedValue({ id: 'f-1' });
+      const txFactFindFirst = jest
+        .fn()
+        .mockResolvedValue(opts?.firstReturn ?? null);
+      const txFactCreate = jest.fn().mockResolvedValue({ id: 'rf-1' });
       mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
         const txMock = {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_borrowings: {
             findFirst: txFindFirst,
             updateMany: txUpdateMany,
+          },
+          library_return_facts: {
+            findFirst: txFactFindFirst,
+            create: txFactCreate,
           },
           library_books: {
             update: txBookUpdate,
@@ -569,6 +603,8 @@ describe('LibraryBorrowingsService', () => {
         txBookUpdate,
         txExecuteRaw,
         txFineCreate,
+        txFactFindFirst,
+        txFactCreate,
       };
     }
 
@@ -591,7 +627,8 @@ describe('LibraryBorrowingsService', () => {
       );
 
       expect(result.returned_date).toBeDefined();
-      expect(result.fineAmount).toBe('0.00');
+      expect(result.conditionDisputed).toBe(false);
+      expect(result).not.toHaveProperty('fineAmount');
       expect(result).not.toHaveProperty('fine_amount');
       // R74: the stock bump is a raw LEAST(available+1, total) UPDATE, not the
       // old unbounded library_books.update({ increment: 1 }).
@@ -662,7 +699,7 @@ describe('LibraryBorrowingsService', () => {
     // already won the race the row is no longer un-returned, so updateMany
     // returns count===0. This call must then REJECT and — critically — must
     // NOT increment available_copies (no double-increment of physical stock).
-    it('should reject a concurrent double-return and NOT bump stock when the row already transitioned (count=0)', async () => {
+    it('should replay the first return and NOT bump stock when a concurrent return won the CAS (count=0)', async () => {
       const borrowing = {
         id: 'bor-1',
         book_id: 'b-1',
@@ -672,15 +709,28 @@ describe('LibraryBorrowingsService', () => {
         due_date: new Date('2099-12-31'),
         library_books: { id: 'b-1', organization_id: 'org-1' },
       };
-      const { txBookUpdate, txFineCreate } = mockReturnTransaction(borrowing, {
-        transitionCount: 0,
-      });
+      const { txBookUpdate, txFineCreate, txFactCreate, txExecuteRaw } =
+        mockReturnTransaction(borrowing, {
+          transitionCount: 0,
+          firstReturn: {
+            returned_date: '2026-06-16',
+            condition_disputed: false,
+          },
+        });
 
-      await expect(
-        service.returnBook('bor-1', 'tenant-1', 'librarian-1'),
-      ).rejects.toThrow(BadRequestException);
-      // The loser of the race must not touch inventory or fines.
+      const result = await service.returnBook(
+        'bor-1',
+        'tenant-1',
+        'librarian-1',
+      );
+
+      // BP-LIBRARY-RETURN-001 (US-23.6): the loser replays the stored first
+      // result instead of a 400; it must not touch inventory, fines or facts.
+      expect(result.returned_date).toBe('2026-06-16');
+      expect(result.conditionDisputed).toBe(false);
       expect(txBookUpdate).not.toHaveBeenCalled();
+      expect(txExecuteRaw).not.toHaveBeenCalled();
+      expect(txFactCreate).not.toHaveBeenCalled();
       expect(txFineCreate).not.toHaveBeenCalled();
     });
 
@@ -707,7 +757,12 @@ describe('LibraryBorrowingsService', () => {
           where: expect.objectContaining({
             id: 'bor-1',
             tenant_id: 'tenant-1',
-            library_books: {},
+            // BP-LIBRARY-LOAN-DUAL-READ-001 (feature-23 FR-017): each branch of
+            // the school predicate is explicit; none is an unscoped wildcard.
+            OR: [
+              { library_books: {} },
+              { book_id: null, library_copies: { is: {} } },
+            ],
           }),
         }),
       );
@@ -727,7 +782,7 @@ describe('LibraryBorrowingsService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('should calculate fine for overdue return and create a fine', async () => {
+    it('should not create a fine for an overdue return (BP-LIBRARY-RETURN-001)', async () => {
       const pastDue = new Date('2026-01-01');
       const borrowing = {
         id: 'bor-1',
@@ -738,7 +793,7 @@ describe('LibraryBorrowingsService', () => {
         due_date: pastDue,
         library_books: { id: 'b-1', organization_id: 'org-1' },
       };
-      const { txFineCreate } = mockReturnTransaction(borrowing);
+      const { txFineCreate, txFactCreate } = mockReturnTransaction(borrowing);
 
       const result = await service.returnBook(
         'bor-1',
@@ -746,12 +801,14 @@ describe('LibraryBorrowingsService', () => {
         'librarian-1',
       );
 
-      expect(new Prisma.Decimal(result.fineAmount).isPositive()).toBe(true);
-      expect(txFineCreate).toHaveBeenCalled();
-      const fineData = txFineCreate.mock.calls[0][0].data;
-      expect(fineData.amount).toBeInstanceOf(Prisma.Decimal);
-      expect(fineData.amount.toFixed(2)).toBe(result.fineAmount);
-      expect(Number.isInteger(fineData.days_overdue)).toBe(true);
+      // The return is recorded independently of any fine: no fine field on the
+      // response, no fine row, and the return fact carries no money.
+      expect(result).not.toHaveProperty('fineAmount');
+      expect(txFineCreate).not.toHaveBeenCalled();
+      expect(mockPrismaService.library_fines.create).not.toHaveBeenCalled();
+      expect(txFactCreate).toHaveBeenCalledWith({
+        data: expect.not.objectContaining({ amount: expect.anything() }),
+      });
     });
 
     // R4-20 regression: the overdue fine MUST be created on the same tx handle
@@ -759,7 +816,7 @@ describe('LibraryBorrowingsService', () => {
     // transaction. Before the fix the fine was created after/outside the
     // atomic return, so a fine-create failure silently lost revenue. This test
     // fails if the fine is ever moved back onto the non-transactional client.
-    it('should create the overdue fine INSIDE the same transaction (atomic)', async () => {
+    it('should record the return fact INSIDE the same transaction (atomic)', async () => {
       const pastDue = new Date('2026-01-01');
       const borrowing = {
         id: 'bor-1',
@@ -770,45 +827,45 @@ describe('LibraryBorrowingsService', () => {
         due_date: pastDue,
         library_books: { id: 'b-1', organization_id: 'org-1' },
       };
-      const { txFineCreate } = mockReturnTransaction(borrowing);
+      const { txFactCreate } = mockReturnTransaction(borrowing);
 
-      await service.returnBook('bor-1', 'tenant-1', 'librarian-1');
+      await service.returnBook('bor-1', 'tenant-1', 'librarian-1', true);
 
-      // Fine created via the tx-scoped handle...
-      expect(txFineCreate).toHaveBeenCalledWith(
+      // The return fact is written via the tx-scoped handle, with the disputed
+      // condition recorded as its own boolean...
+      expect(txFactCreate).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            borrowing_id: 'bor-1',
-            student_id: 'student-1',
-            fine_type: 'overdue',
-            status: 'pending',
             tenant_id: 'tenant-1',
+            borrowing_id: 'bor-1',
+            condition_disputed: true,
+            recorded_by: 'librarian-1',
           }),
         }),
       );
-      // ...and NEVER via the non-transactional root prisma client.
+      // ...and never via the non-transactional root prisma client.
       expect(mockPrismaService.library_fines.create).not.toHaveBeenCalled();
     });
 
-    it('should roll back the return when the fine create fails (no lost revenue)', async () => {
-      const pastDue = new Date('2026-01-01');
+    it('should roll back the return when the return fact write fails', async () => {
       const borrowing = {
         id: 'bor-1',
         book_id: 'b-1',
         borrower_id: 'student-1',
         borrower_type: 'student',
         returned_date: null,
-        due_date: pastDue,
+        due_date: new Date('2026-01-01'),
         library_books: { id: 'b-1', organization_id: 'org-1' },
       };
-      // The fine create throws inside the tx; because it shares the transaction,
+      // The fact write throws inside the tx; because it shares the transaction,
       // the whole return must reject (and thus roll back) rather than commit a
-      // returned book with an uncollectible fine.
+      // returned book with no recorded return fact.
       mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
         const txMock = {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_borrowings: {
             findFirst: jest.fn().mockResolvedValue(borrowing),
             updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -817,7 +874,8 @@ describe('LibraryBorrowingsService', () => {
             update: jest.fn().mockResolvedValue({}),
           },
           $executeRaw: jest.fn().mockResolvedValue(1), // R74 stock cap (LEAST)
-          library_fines: {
+          library_return_facts: {
+            findFirst: jest.fn().mockResolvedValue(null),
             create: jest.fn().mockRejectedValue(new Error('constraint')),
           },
         };
@@ -847,7 +905,8 @@ describe('LibraryBorrowingsService', () => {
         'librarian-1',
       );
 
-      expect(result.fineAmount).toBe('0.00');
+      expect(result).not.toHaveProperty('fineAmount');
+      expect(result.conditionDisputed).toBe(false);
       expect(txFineCreate).not.toHaveBeenCalled();
       expect(mockPrismaService.library_fines.create).not.toHaveBeenCalled();
     });
@@ -857,7 +916,7 @@ describe('LibraryBorrowingsService', () => {
     // (fine > 0) but the fine ROW is only persisted for students, so the
     // second && arm is false and no library_fines.create runs. This exercises
     // the false arm of the borrower_type check while fine > 0 is true.
-    it('computes an overdue fine for a STAFF borrower but does NOT create a fine row (line 125 second arm false)', async () => {
+    it('records no fine for a STAFF borrower returning late; stock is still released (BP-LIBRARY-RETURN-001)', async () => {
       const pastDue = new Date('2026-01-01');
       const borrowing = {
         id: 'bor-1',
@@ -876,9 +935,9 @@ describe('LibraryBorrowingsService', () => {
         'librarian-1',
       );
 
-      // The fine is still calculated and stamped on the returned borrowing...
-      expect(new Prisma.Decimal(result.fineAmount).isPositive()).toBe(true);
-      // ...but no student fine row is persisted for a staff borrower.
+      // A late return is not a fine: no fine amount on the response...
+      expect(result).not.toHaveProperty('fineAmount');
+      // ...and no fine row for a staff borrower or any other borrower.
       expect(txFineCreate).not.toHaveBeenCalled();
       // Stock is still returned to inventory (R74: via the capped LEAST UPDATE).
       expect(txExecuteRaw).toHaveBeenCalled();

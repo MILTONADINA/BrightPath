@@ -92,12 +92,6 @@ describe('SyncDeleteAuthzService', () => {
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
-    it('rejects a nurse deleting a clinic visit (NURSE may create not delete)', async () => {
-      await expect(
-        service.assertCanDelete('clinic_visits', 'v1', T, ME, ['nurse']),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-    });
-
     it('rejects a teacher deleting a security round', async () => {
       await expect(
         service.assertCanDelete('security_rounds', 'r1', T, ME, ['teacher']),

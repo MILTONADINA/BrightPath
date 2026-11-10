@@ -1,0 +1,95 @@
+import { createHash } from 'node:crypto';
+import { Prisma } from '@prisma/client';
+import { AuditService } from '../audit/audit.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import {
+  CreateCounselingPolicyDraftDto,
+  PolicyVersionDto,
+  PublishPolicyDraftDto,
+} from './dto/policy.dto';
+
+/** Digest of a draft's effect-defining content; a replay with other content conflicts. */
+export function policyDraftDigest(dto: CreateCounselingPolicyDraftDto): string {
+  return createHash('sha256')
+    .update(
+      JSON.stringify([
+        dto.organization_id,
+        dto.lawful_bases,
+        dto.separation_of_duty_required,
+      ]),
+    )
+    .digest('hex');
+}
+
+/** Digest of a publish request: the draft and the approval reference. */
+export function policyPublishDigest(
+  draftId: string,
+  dto: PublishPolicyDraftDto,
+): string {
+  return createHash('sha256')
+    .update(JSON.stringify([draftId, dto.approved_by_ref]))
+    .digest('hex');
+}
+
+/** A draft the caller may not see or publish: the same 404 as a missing draft. */
+export function policyDraftNotFound(): DomainException {
+  return new DomainException(
+    ErrorCode.COUNSELING_POLICY_DRAFT_NOT_FOUND,
+    'Counseling policy draft not found.',
+  );
+}
+
+/** A caller without the draft capability for the school (LB-08, FR-007). */
+export function policyDraftForbidden(): DomainException {
+  return new DomainException(
+    ErrorCode.OPERATION_NOT_PERMITTED,
+    'The counseling policy draft capability is required for this school.',
+  );
+}
+
+export interface PolicyVersionRow {
+  id: string;
+  version: number;
+  lawful_bases: string[];
+  separation_of_duty_required: boolean;
+  approved_by_ref: string | null;
+}
+
+export function toPolicyVersionDto(row: PolicyVersionRow): PolicyVersionDto {
+  return {
+    id: row.id,
+    version: row.version,
+    lawful_bases: row.lawful_bases,
+    separation_of_duty_required: row.separation_of_duty_required,
+    approved_by_ref: row.approved_by_ref ?? '',
+  };
+}
+
+/** Denial audit: scope and operation only, no policy values or identifiers. */
+export function policyDenied(
+  audit: AuditService,
+  actor: { tenantId: string; actorId: string },
+  operation: string,
+): void {
+  audit.log({
+    tenantId: actor.tenantId,
+    userId: actor.actorId,
+    action: 'READ',
+    resourceType: 'CounselingPolicy',
+    changes: { scope: 'policy_denied', operation },
+  });
+}
+
+/** Next immutable policy version number for a school: highest published + 1. */
+export async function nextPolicyVersion(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  organizationId: string,
+): Promise<number> {
+  const latest = await tx.counseling_policy_versions.aggregate({
+    where: { tenant_id: tenantId, organization_id: organizationId },
+    _max: { version: true },
+  });
+  return (latest._max.version ?? 0) + 1;
+}

@@ -1,101 +1,185 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { libraryBorrowingOrganizationWhere } from './library-organization-scope.helper';
-import { Prisma } from '@prisma/client';
+import { auditLibraryMutation } from './library-audit.helper';
 
-const DAILY_OVERDUE_FINE = new Prisma.Decimal('50.00');
+type BorrowingRow = {
+  id: string;
+  book_id: string | null;
+  copy_id?: string | null;
+  returned_date: Date | string | null;
+  fine_amount?: unknown;
+};
 
-/** Return, stock restoration and overdue fine creation are one scoped CAS. */
+/**
+ * BP-LIBRARY-RETURN-001 (US-23.6 / FR-020). A return never reads or creates
+ * fine, debt or payment state. The first successful return compare-and-sets
+ * the borrowing, releases stock once and writes one return fact. A duplicate
+ * return (sequential or lost in a race) replays that stored fact.
+ */
 export async function returnLibraryBook(
   prisma: PrismaService,
   borrowingId: string,
   tenantId: string,
   scope: ActorOrganizationScope,
+  actorUserId: string,
+  conditionDisputed = false,
 ) {
   const returnedDate = await resolveTenantLocalDate(prisma, tenantId);
-  const { updatedBorrowing, fineAmount } = await prisma.$transaction(
-    async (tx) => {
-      const borrowing = await tx.library_borrowings.findFirst({
-        where: {
-          id: borrowingId,
-          tenant_id: tenantId,
-          ...libraryBorrowingOrganizationWhere(scope),
-        },
-        include: { library_books: true },
-      });
-      if (!borrowing) throw new NotFoundException('Borrowing record not found');
-      if (borrowing.returned_date) {
-        throw new BadRequestException('Book already returned');
-      }
+  return prisma.$transaction(async (tx) => {
+    const borrowing = await tx.library_borrowings.findFirst({
+      where: {
+        id: borrowingId,
+        tenant_id: tenantId,
+        ...libraryBorrowingOrganizationWhere(scope),
+      },
+      include: { library_books: true, library_copies: true },
+    });
+    if (!borrowing) throw new NotFoundException('Borrowing record not found');
+    // A copy-bound loan with no legacy book row reaches its school through its copy.
+    const organizationId =
+      borrowing.library_books?.organization_id ??
+      borrowing.library_copies?.organization_id;
+    if (!organizationId) {
+      throw new NotFoundException('Borrowing record not found');
+    }
+    if (borrowing.returned_date) {
+      return replayFirstReturn(tx, borrowing, tenantId);
+    }
 
-      const dueCal = borrowing.due_date?.toISOString().slice(0, 10) ?? null;
-      const isOverdue = dueCal !== null && returnedDate > dueCal;
-      let daysOverdue = 0;
-      if (isOverdue && dueCal) {
-        daysOverdue = Math.round(
-          (Date.parse(returnedDate + 'T00:00:00Z') -
-            Date.parse(dueCal + 'T00:00:00Z')) /
-            86_400_000,
-        ); // justified: dimensionless whole calendar-day count, never money.
-      }
-      const fine = new Prisma.Decimal(daysOverdue).mul(DAILY_OVERDUE_FINE);
-      const hasFine = fine.greaterThan(0);
-      const fineAmount = fine.toFixed(2);
+    const transitioned = await tx.library_borrowings.updateMany({
+      where: {
+        id: borrowingId,
+        tenant_id: tenantId,
+        book_id: borrowing.book_id,
+        returned_date: null,
+      },
+      data: { returned_date: returnedDate },
+    });
+    // A concurrent first return won the compare-and-set: replay its result.
+    if (transitioned.count === 0) {
+      return replayFirstReturn(tx, borrowing, tenantId);
+    }
 
-      const transitioned = await tx.library_borrowings.updateMany({
-        where: {
-          id: borrowingId,
-          tenant_id: tenantId,
-          book_id: borrowing.book_id,
-          returned_date: null,
-        },
-        data: {
-          returned_date: returnedDate,
-          fine_amount: hasFine ? fine : null,
-        },
-      });
-      if (transitioned.count === 0) {
-        throw new BadRequestException('Book already returned');
-      }
-
+    if (borrowing.copy_id) {
+      // US-23.5: a copy-bound return appends the returned custody event; it
+      // releases no legacy counter unit (the loan wrote none).
+      await appendCopyReturnCustody(
+        tx,
+        borrowing.copy_id,
+        tenantId,
+        organizationId,
+        actorUserId,
+      );
+    } else if (borrowing.book_id) {
       await tx.$executeRaw`
-        UPDATE library_books
-        SET available_copies = LEAST(available_copies + 1, total_copies),
-            updated_at = now()
-        WHERE id = ${borrowing.book_id}::uuid
-          AND tenant_id = ${tenantId}::uuid
-          AND organization_id = ${borrowing.library_books.organization_id}::uuid`;
+      UPDATE library_books
+      SET available_copies = LEAST(available_copies + 1, total_copies),
+          updated_at = now()
+      WHERE id = ${borrowing.book_id}::uuid
+        AND tenant_id = ${tenantId}::uuid
+        AND organization_id = ${organizationId}::uuid`;
+    }
 
-      if (hasFine && borrowing.borrower_type === 'student') {
-        await tx.library_fines.create({
-          data: {
-            borrowing_id: borrowingId,
-            student_id: borrowing.borrower_id,
-            fine_type: 'overdue',
-            amount: fine,
-            days_overdue: daysOverdue,
-            status: 'pending',
-            tenant_id: tenantId,
-          },
-        });
-      }
-      return {
-        updatedBorrowing: {
-          ...borrowing,
-          returned_date: returnedDate,
-          fine_amount: hasFine ? fineAmount : null,
-        },
-        fineAmount,
-      };
+    await tx.library_return_facts.create({
+      data: {
+        tenant_id: tenantId,
+        borrowing_id: borrowingId,
+        returned_date: returnedDate,
+        condition_disputed: conditionDisputed,
+        recorded_by: actorUserId,
+      },
+    });
+    await auditLibraryMutation(tx, {
+      tenantId,
+      actorUserId,
+      schoolId: organizationId,
+      action: 'UPDATE',
+      resourceType: 'LibraryBorrowing',
+      resourceId: borrowingId,
+      changes: { operation: 'return', conditionDisputed },
+    });
+    return toReturnResult(borrowing, returnedDate, conditionDisputed);
+  });
+}
+
+/**
+ * Claims the copy's next custody version by compare-and-set and appends its
+ * `returned` event in the caller's transaction, so the return and its custody
+ * version commit together. A copy changed by a concurrent transition loses 409.
+ */
+async function appendCopyReturnCustody(
+  tx: Prisma.TransactionClient,
+  copyId: string,
+  tenantId: string,
+  organizationId: string,
+  actorUserId: string,
+) {
+  const copy = await tx.library_copies.findFirst({
+    where: { id: copyId, tenant_id: tenantId, organization_id: organizationId },
+  });
+  if (!copy) throw new NotFoundException('Copy not found');
+  const nextVersion = copy.custody_version + 1;
+  const claimed = await tx.library_copies.updateMany({
+    where: {
+      id: copyId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      custody_version: copy.custody_version,
     },
+    data: { custody_version: nextVersion, updated_at: new Date() },
+  });
+  if (claimed.count !== 1) {
+    throw new ConflictException('Copy custody changed; reload and retry');
+  }
+  await tx.library_copy_custody.create({
+    data: {
+      tenant_id: tenantId,
+      copy_id: copyId,
+      version: nextVersion,
+      event: 'returned',
+      condition: copy.condition,
+      recorded_by: actorUserId,
+    },
+  });
+}
+
+async function replayFirstReturn(
+  tx: Prisma.TransactionClient,
+  borrowing: BorrowingRow,
+  tenantId: string,
+) {
+  const fact = await tx.library_return_facts.findFirst({
+    where: { tenant_id: tenantId, borrowing_id: borrowing.id },
+  });
+  // A return recorded before the return-fact table existed has no stored
+  // first result to replay; refuse rather than invent one.
+  if (!fact) throw new BadRequestException('Book already returned');
+  return toReturnResult(
+    borrowing,
+    toDateOnly(fact.returned_date),
+    fact.condition_disputed,
   );
-  // The operation has one canonical response field for its assessed fine.
-  // Omitting the snake-case storage column avoids two JSON properties that
-  // collapse to the same identifier in generated clients.
-  const { fine_amount: storedFineAmount, ...returnedBorrowing } =
-    updatedBorrowing;
+}
+
+function toDateOnly(value: Date | string): string {
+  return typeof value === 'string' ? value : value.toISOString().slice(0, 10);
+}
+
+function toReturnResult<T extends BorrowingRow>(
+  row: T,
+  returnedDate: string,
+  conditionDisputed: boolean,
+) {
+  // Legacy fine_amount storage is never part of the return response.
+  const { fine_amount: storedFineAmount, ...returned } = row;
   void storedFineAmount;
-  return { ...returnedBorrowing, fineAmount };
+  return { ...returned, returned_date: returnedDate, conditionDisputed };
 }

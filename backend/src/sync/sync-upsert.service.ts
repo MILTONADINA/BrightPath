@@ -9,7 +9,6 @@ import { AuditService } from '../audit/audit.service';
 import { SyncableTable } from './sync-helper.service';
 import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
 import { SyncPushGradeDto } from './dto/sync-push-grade.dto';
-import { SyncPushClinicVisitDto } from './dto/sync-push-clinic.dto';
 import { SyncPushSecurityRoundDto } from './dto/sync-push-security-round.dto';
 import { validateSyncDto } from './sync-upsert.helpers';
 import {
@@ -17,7 +16,6 @@ import {
   upsertGrade,
   SyncUpsertResult,
 } from './sync-upsert.runners';
-import { upsertClinicVisit } from './sync-clinic.runner';
 import { upsertSecurityRound } from './sync-security-round.runner';
 import { assertSyncUpsertAuthorized } from './sync-upsert-authz';
 
@@ -66,10 +64,6 @@ export class SyncUpsertService {
     if (table === 'grades') {
       const dto = await validateSyncDto(SyncPushGradeDto, raw);
       return upsertGrade(this.prisma, this.audit, dto, userId, tenantId, roles);
-    }
-    if (table === 'clinic_visits') {
-      const dto = await validateSyncDto(SyncPushClinicVisitDto, raw);
-      return upsertClinicVisit(this.prisma, this.audit, dto, userId, tenantId);
     }
     if (table === 'security_rounds') {
       const dto = await validateSyncDto(SyncPushSecurityRoundDto, raw);

@@ -32,6 +32,12 @@ import { GuardiansModule } from './guardians/guardians.module';
 import { HealthModule } from './health/health.module';
 import { MedicalRecordsModule } from './medical-records/medical-records.module';
 import { ClinicVisitsModule } from './clinic-visits/clinic-visits.module';
+import { ClinicalEncountersModule } from './clinical-encounters/clinical-encounters.module';
+import { ClinicalEmergencyModule } from './clinical-emergency/clinical-emergency.module';
+import { ClinicalScreeningModule } from './clinical-screening/clinical-screening.module';
+import { ClinicalReferralModule } from './clinical-referrals/clinical-referral.module';
+import { ClinicalBillingModule } from './clinical-billing/clinical-billing.module';
+import { ClinicalMedicationModule } from './clinical-medication/clinical-medication.module';
 import { ImmunizationsModule } from './immunizations/immunizations.module';
 import { CounselingModule } from './counseling/counseling.module';
 import { GradesModule } from './grades/grades.module';
@@ -42,6 +48,13 @@ import { ReportCardsModule } from './academic/report-cards/report-cards.module';
 import { IntegrationsModule } from './integrations/integrations.module';
 // New modules for 100% BLUEPRINT coverage
 import { LibraryModule } from './library/library.module';
+import { AdmissionsModule } from './admissions/admissions.module';
+import { AdmissionsEvidenceModule } from './admissions/admissions-evidence.module';
+import { AdmissionsReviewModule } from './admissions/admissions-review.module';
+import { AdmissionsDecisionModule } from './admissions/admissions-decision.module';
+import { AdmissionsOfferModule } from './admissions/admissions-offer.module';
+import { AdmissionsCorrectionModule } from './admissions/admissions-correction.module';
+import { AdmissionsExpiryModule } from './admissions/admissions-expiry.module';
 import { TransportModule } from './transport/transport.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
@@ -172,6 +185,12 @@ import { ImportModule } from './import/import.module';
     GuardiansModule,
     MedicalRecordsModule,
     ClinicVisitsModule,
+    ClinicalEncountersModule,
+    ClinicalEmergencyModule,
+    ClinicalScreeningModule,
+    ClinicalReferralModule,
+    ClinicalBillingModule,
+    ClinicalMedicationModule,
     ImmunizationsModule,
     CounselingModule,
     HealthModule,
@@ -181,6 +200,14 @@ import { ImportModule } from './import/import.module';
     ReportCardsModule,
     // New modules for 100% BLUEPRINT coverage
     LibraryModule,
+    // Admissions: every route release-gated (FR-017, features/feature-04-admissions.md)
+    AdmissionsModule,
+    AdmissionsEvidenceModule,
+    AdmissionsReviewModule,
+    AdmissionsDecisionModule,
+    AdmissionsOfferModule,
+    AdmissionsCorrectionModule,
+    AdmissionsExpiryModule,
     TransportModule,
     MaintenanceModule,
     AlumniModule,

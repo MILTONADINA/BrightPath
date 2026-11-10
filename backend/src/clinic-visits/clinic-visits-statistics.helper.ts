@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { clinicStudentScopeWhere } from './clinic-visit-organization-scope.helper';
 
-/** Aggregate only visits whose student's canonical school is in actor scope. */
+/** Aggregate only visits whose leaf school (organization_id) is in actor scope. */
 export async function getScopedClinicVisitStatistics(
   prisma: PrismaService,
   tenantId: string,
@@ -14,7 +14,7 @@ export async function getScopedClinicVisitStatistics(
   const where: Prisma.clinic_visitsWhereInput = {
     tenant_id: tenantId,
     deleted_at: null,
-    ...(await clinicStudentScopeWhere(prisma, tenantId, scope)),
+    ...clinicStudentScopeWhere(scope),
   };
   if (startDate || endDate) {
     where.visit_date = {

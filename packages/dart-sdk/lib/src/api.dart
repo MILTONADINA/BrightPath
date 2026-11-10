@@ -17,6 +17,7 @@ import 'package:brightpath_api/src/api/academic_timetable_api.dart';
 import 'package:brightpath_api/src/api/activities_api.dart';
 import 'package:brightpath_api/src/api/admin_api.dart';
 import 'package:brightpath_api/src/api/admin_db_browser_api.dart';
+import 'package:brightpath_api/src/api/admissions_api.dart';
 import 'package:brightpath_api/src/api/advanced_analytics_api.dart';
 import 'package:brightpath_api/src/api/alumni_api.dart';
 import 'package:brightpath_api/src/api/analytics_api.dart';
@@ -35,6 +36,12 @@ import 'package:brightpath_api/src/api/boarding_api.dart';
 import 'package:brightpath_api/src/api/calendar_api.dart';
 import 'package:brightpath_api/src/api/classes_api.dart';
 import 'package:brightpath_api/src/api/clinic_visits_api.dart';
+import 'package:brightpath_api/src/api/clinical_billing_api.dart';
+import 'package:brightpath_api/src/api/clinical_emergency_api.dart';
+import 'package:brightpath_api/src/api/clinical_encounters_api.dart';
+import 'package:brightpath_api/src/api/clinical_medication_api.dart';
+import 'package:brightpath_api/src/api/clinical_referrals_api.dart';
+import 'package:brightpath_api/src/api/clinical_screening_api.dart';
 import 'package:brightpath_api/src/api/communication_api.dart';
 import 'package:brightpath_api/src/api/consents_api.dart';
 import 'package:brightpath_api/src/api/conversations_api.dart';
@@ -80,6 +87,7 @@ import 'package:brightpath_api/src/api/organization_api.dart';
 import 'package:brightpath_api/src/api/owner_api.dart';
 import 'package:brightpath_api/src/api/parents_api.dart';
 import 'package:brightpath_api/src/api/passkeys_api.dart';
+import 'package:brightpath_api/src/api/payroll_api.dart';
 import 'package:brightpath_api/src/api/plan_templates_api.dart';
 import 'package:brightpath_api/src/api/platform_admin_api.dart';
 import 'package:brightpath_api/src/api/predictive_analytics_api.dart';
@@ -226,6 +234,12 @@ class BrightpathApi {
     return AdminDBBrowserApi(dio, serializers);
   }
 
+  /// Get AdmissionsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AdmissionsApi getAdmissionsApi() {
+    return AdmissionsApi(dio, serializers);
+  }
+
   /// Get AdvancedAnalyticsApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   AdvancedAnalyticsApi getAdvancedAnalyticsApi() {
@@ -332,6 +346,42 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   ClinicVisitsApi getClinicVisitsApi() {
     return ClinicVisitsApi(dio, serializers);
+  }
+
+  /// Get ClinicalBillingApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  ClinicalBillingApi getClinicalBillingApi() {
+    return ClinicalBillingApi(dio, serializers);
+  }
+
+  /// Get ClinicalEmergencyApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  ClinicalEmergencyApi getClinicalEmergencyApi() {
+    return ClinicalEmergencyApi(dio, serializers);
+  }
+
+  /// Get ClinicalEncountersApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  ClinicalEncountersApi getClinicalEncountersApi() {
+    return ClinicalEncountersApi(dio, serializers);
+  }
+
+  /// Get ClinicalMedicationApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  ClinicalMedicationApi getClinicalMedicationApi() {
+    return ClinicalMedicationApi(dio, serializers);
+  }
+
+  /// Get ClinicalReferralsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  ClinicalReferralsApi getClinicalReferralsApi() {
+    return ClinicalReferralsApi(dio, serializers);
+  }
+
+  /// Get ClinicalScreeningApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  ClinicalScreeningApi getClinicalScreeningApi() {
+    return ClinicalScreeningApi(dio, serializers);
   }
 
   /// Get CommunicationApi instance, base route and serializer can be overridden by a given but be careful,
@@ -602,6 +652,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   PasskeysApi getPasskeysApi() {
     return PasskeysApi(dio, serializers);
+  }
+
+  /// Get PayrollApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  PayrollApi getPayrollApi() {
+    return PayrollApi(dio, serializers);
   }
 
   /// Get PlanTemplatesApi instance, base route and serializer can be overridden by a given but be careful,

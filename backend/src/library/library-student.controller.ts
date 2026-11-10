@@ -16,8 +16,8 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { LibraryService } from './library.service';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
+import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -39,7 +39,7 @@ import { requireActorId } from '../common/require-actor-id';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('library')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(...LIBRARY_ROUTE_GUARDS)
 export class LibraryStudentController {
   constructor(private readonly libraryService: LibraryService) {}
 

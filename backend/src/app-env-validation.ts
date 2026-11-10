@@ -1,6 +1,7 @@
 import * as Joi from 'joi';
 import { supabaseVerificationConfig } from './auth/supabase-verification-config.helper';
 import { bffEnvConfig, loadBffConfig } from './auth/bff-config.helper';
+import { PAYROLL_LIMIT_KEYS } from './staff/payroll/payroll-limits';
 
 const schema = Joi.object<Record<string, unknown>>({
   DATABASE_URL: Joi.string().required(),
@@ -13,6 +14,7 @@ const schema = Joi.object<Record<string, unknown>>({
   // process.env, so a 'development' default turned an unset NODE_ENV into dev mode.
   NODE_ENV: Joi.string().valid('development', 'production', 'test'),
   PORT: Joi.number().default(3000),
+  ...PAYROLL_LIMIT_KEYS,
 });
 
 /**

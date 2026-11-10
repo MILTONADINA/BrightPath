@@ -25,8 +25,7 @@ import {
   ListSharedResourcesQueryDto,
   LogResourceUsageDto,
 } from './dto/library-resources.dto';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { actorIdOf } from './library-request-identity.helper';
@@ -38,7 +37,7 @@ import { actorIdOf } from './library-request-identity.helper';
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
 @Controller('library/resources')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(...LIBRARY_ROUTE_GUARDS)
 export class LibraryResourcesController {
   constructor(private readonly resourcesService: LibraryResourcesService) {}
 

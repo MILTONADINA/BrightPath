@@ -7,6 +7,7 @@ import {
   Param,
   Query,
   Req,
+  UseFilters,
   UseGuards,
   ParseUUIDPipe,
   ForbiddenException,
@@ -22,8 +23,13 @@ import { CounselingSessionsService } from './counseling-sessions.service';
 import { CounselingCreateSessionDto } from './dto/create-counseling-session.dto';
 import { CounselingUpdateSessionDto } from './dto/update-counseling-session.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { CounselingDenialAuditFilter } from './counseling-denial-audit.filter';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import {
+  CounselingOperation,
+  CounselingProfileGuard,
+} from './counseling-profile.guard';
 import { AuditService } from '../audit/audit.service';
 import { COUNSELING_ROLES, auditCounseling } from './counseling.access';
 import { CounselingSessionListQueryDto } from './dto/counseling-page-query.dto';
@@ -32,7 +38,9 @@ import { CounselingSessionListQueryDto } from './dto/counseling-page-query.dto';
 @ApiTags('Counseling')
 @ApiBearerAuth('supabase-jwt')
 @Controller('counseling')
-@UseGuards(SupabaseGuard, RolesGuard)
+@CounselingOperation('counseling.sessions')
+@UseGuards(SupabaseGuard, CounselingProfileGuard, RolesGuard)
+@UseFilters(CounselingDenialAuditFilter)
 export class CounselingController {
   constructor(
     private readonly service: CounselingSessionsService,

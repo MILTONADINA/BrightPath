@@ -17,6 +17,43 @@ import { UniversityService } from './university.service';
 import { UniversityChairSectionsService } from './university-chair-sections.service';
 import { UniversityCoursesReadService } from './university-courses-read.service';
 import { UniversityWriteService } from './university-write.service';
+import { UniversityResearchReviewService } from './university-research-review.service';
+import { UniversityResearchReviewController } from './university-research-review.controller';
+import { UniversityResearchReviewCorrectionService } from './university-research-review-correction.service';
+import { UniversityResearchReviewCorrectionController } from './university-research-review-correction.controller';
+import { UniversityResearchProgressService } from './university-research-progress.service';
+import { UniversityResearchProgressController } from './university-research-progress.controller';
+import { UniversityResearchProgressRuleService } from './university-research-progress-rule.service';
+import { UniversityResearchDraftsService } from './university-research-drafts.service';
+import { UniversityResearchDraftsController } from './university-research-drafts.controller';
+import { UniversityResearchDraftAccessService } from './university-research-draft-access.service';
+import { UniversityResearchGrantsService } from './university-research-grants.service';
+import { UniversityResearchGrantsController } from './university-research-grants.controller';
+import { UniversityResearchPublicationService } from './university-research-publication.service';
+import { UniversityResearchPublicationController } from './university-research-publication.controller';
+import { UniversityResearchReminderService } from './university-research-reminders.service';
+import { UniversityResearchReminderController } from './university-research-reminders.controller';
+import { UniversityResearchReminderRuleService } from './university-research-reminder-rule.service';
+import { UniversityResearchAccessService } from './university-research-access.service';
+import { UniversityResearchAccessController } from './university-research-access.controller';
+import { UniversityResearchCalendarService } from './university-research-calendar.service';
+import { UniversityResearchCalendarController } from './university-research-calendar.controller';
+import { UniversityResearchTimePolicyService } from './university-research-time-policy.service';
+import { UniversityResearchProposalVersionService } from './university-research-proposal-version.service';
+import { UniversityResearchProposalVersionController } from './university-research-proposal-version.controller';
+import { UniversityResearchEthicsService } from './university-research-ethics.service';
+import { UniversityResearchEthicsController } from './university-research-ethics.controller';
+import { UniversityResearchSupervisorService } from './university-research-supervisor.service';
+import { UniversityResearchSupervisorController } from './university-research-supervisor.controller';
+import { UniversityResearchResultService } from './university-research-result.service';
+import { UniversityResearchResultController } from './university-research-result.controller';
+import { UniversityResearchExaminerService } from './university-research-examiner.service';
+import { UniversityResearchExaminerController } from './university-research-examiner.controller';
+import { UniversityResearchCapabilityService } from './university-research-capability.service';
+import {
+  RESEARCH_REMINDER_PROVIDER,
+  SandboxResearchReminderProvider,
+} from './research-reminder-provider';
 import { UniversityFacultyService } from './university-faculty.service';
 import { UniversityFacultyCreateService } from './university-faculty-create.service';
 import { UniversityDepartmentsService } from './university-departments.service';
@@ -39,6 +76,20 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityChairSectionsController,
     UniversityCoursesReadController,
     UniversityWriteController,
+    UniversityResearchReviewController,
+    UniversityResearchReviewCorrectionController,
+    UniversityResearchProgressController,
+    UniversityResearchDraftsController,
+    UniversityResearchGrantsController,
+    UniversityResearchPublicationController,
+    UniversityResearchReminderController,
+    UniversityResearchAccessController,
+    UniversityResearchCalendarController,
+    UniversityResearchProposalVersionController,
+    UniversityResearchEthicsController,
+    UniversityResearchSupervisorController,
+    UniversityResearchResultController,
+    UniversityResearchExaminerController,
     UniversityRegistrarController,
     UniversityExamInvigilatorsReadController,
     UniversityStructurePagesController,
@@ -48,6 +99,29 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityChairSectionsService,
     UniversityCoursesReadService,
     UniversityWriteService,
+    UniversityResearchReviewService,
+    UniversityResearchReviewCorrectionService,
+    UniversityResearchProgressService,
+    UniversityResearchProgressRuleService,
+    UniversityResearchDraftsService,
+    UniversityResearchDraftAccessService,
+    UniversityResearchGrantsService,
+    UniversityResearchPublicationService,
+    UniversityResearchReminderService,
+    UniversityResearchReminderRuleService,
+    UniversityResearchAccessService,
+    UniversityResearchCalendarService,
+    UniversityResearchTimePolicyService,
+    UniversityResearchProposalVersionService,
+    UniversityResearchEthicsService,
+    UniversityResearchSupervisorService,
+    UniversityResearchResultService,
+    UniversityResearchExaminerService,
+    UniversityResearchCapabilityService,
+    {
+      provide: RESEARCH_REMINDER_PROVIDER,
+      useClass: SandboxResearchReminderProvider,
+    },
     UniversityFacultyService,
     UniversityFacultyCreateService,
     UniversityDepartmentsService,

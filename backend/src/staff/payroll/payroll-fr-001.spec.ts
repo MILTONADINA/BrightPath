@@ -1,0 +1,113 @@
+import { HttpException } from '@nestjs/common';
+import {
+  APPROVER,
+  createPayrollFixture,
+  createRunDto,
+  PAYROLL_ENV,
+  PayrollFixture,
+  PREPARER,
+} from './payroll-test-fixture';
+
+/** Returns the stable refusal code and HTTP status carried in an exception. */
+function refusalOf(fn: () => unknown): { status: number; code?: string } {
+  try {
+    fn();
+  } catch (err) {
+    if (err instanceof HttpException) {
+      const body = err.getResponse() as { code?: string };
+      return { status: err.getStatus(), code: body.code };
+    }
+    throw err;
+  }
+  throw new Error('expected a refusal');
+}
+
+/** The preparer also holds payroll.approve, so only the separation policy stops self-approval. */
+function preparerCanApproveDto() {
+  const dto = createRunDto();
+  return {
+    ...dto,
+    grants: [
+      ...dto.grants,
+      { principalId: PREPARER, capabilities: ['payroll.approve'] },
+    ],
+  };
+}
+
+describe('US-29.3: independent approval binds the exact cohort and calculation (FR-001)', () => {
+  let f: PayrollFixture;
+
+  afterEach(() => f?.restoreEnv());
+
+  it('FR-001: the preparer cannot self-approve through the route where the profile forbids it', async () => {
+    f = await createPayrollFixture();
+    const run = f.controller.createRun(
+      f.req(PREPARER),
+      preparerCanApproveDto(),
+    );
+    f.controller.calculate(f.req(PREPARER), run.runId);
+
+    expect(
+      refusalOf(() => f.controller.approve(f.req(PREPARER), run.runId)),
+    ).toEqual({ status: 403, code: 'payroll.self_approval_denied' });
+  });
+
+  it('FR-001: a second authorized approver binds the exact cohort and calculation digests through the route', async () => {
+    f = await createPayrollFixture();
+    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    const calc = f.controller.calculate(f.req(PREPARER), run.runId);
+    const { approval } = f.controller.approve(f.req(APPROVER), run.runId);
+
+    expect(approval).toMatchObject({
+      runId: run.runId,
+      runVersion: 1,
+      approverId: APPROVER,
+      cohortDigest: calc.run.cohortDigest,
+      calculationDigest: calc.run.calculationDigest,
+      status: 'APPROVED',
+    });
+    expect(approval.cohortDigest).toMatch(/^sha256:/);
+    expect(approval.calculationDigest).toMatch(/^sha256:/);
+  });
+
+  it('FR-001: where the profile permits it, the preparer may approve their own run', async () => {
+    f = await createPayrollFixture({
+      ...PAYROLL_ENV,
+      PAYROLL_SEPARATION_OF_DUTIES: 'false',
+    });
+    const run = f.controller.createRun(
+      f.req(PREPARER),
+      preparerCanApproveDto(),
+    );
+    f.controller.calculate(f.req(PREPARER), run.runId);
+
+    const { approval } = f.controller.approve(f.req(PREPARER), run.runId);
+    expect(approval).toMatchObject({
+      approverId: PREPARER,
+      status: 'APPROVED',
+    });
+  });
+
+  it('FR-001: an approver without payroll.approve is refused through the route; a role label is not enough', async () => {
+    f = await createPayrollFixture();
+    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    f.controller.calculate(f.req(PREPARER), run.runId);
+
+    expect(
+      refusalOf(() => f.controller.approve(f.req('unlisted-1'), run.runId)),
+    ).toEqual({ status: 403, code: 'payroll.capability_missing' });
+  });
+
+  it('FR-001: a missing separation policy refuses approval instead of assuming a default', async () => {
+    f = await createPayrollFixture({
+      ...PAYROLL_ENV,
+      PAYROLL_SEPARATION_OF_DUTIES: undefined,
+    });
+    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    f.controller.calculate(f.req(PREPARER), run.runId);
+
+    expect(
+      refusalOf(() => f.controller.approve(f.req(APPROVER), run.runId)),
+    ).toEqual({ status: 422, code: 'payroll.approval_policy_missing' });
+  });
+});

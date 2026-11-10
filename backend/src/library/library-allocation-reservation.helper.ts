@@ -1,0 +1,137 @@
+import { ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import type { PrismaService } from '../prisma/prisma.service';
+import { auditLibraryMutation } from './library-audit.helper';
+import {
+  assertBorrowerInBookOrganization,
+  resolveLibraryActorScope,
+} from './library-organization-scope.helper';
+import { libraryIntentDigest, runLibraryIntent } from './library-intent.helper';
+import { lockLiveLibraryBorrower } from './library.helpers';
+import {
+  ALLOCATION_ROLES,
+  type AllocationActor,
+  assertCopyReservable,
+  assertLicenceCapacity,
+  lockAllocationTarget,
+  readReservation,
+  releaseExpiredAllocations,
+  type AllocationKind,
+} from './library-allocation-capacity.helper';
+
+/**
+ * US-23.4 / BP-LIBRARY-RESERVE-001 (FR-019). A reservation claims one eligible
+ * copy or one licence allocation. It never records a loan or a physical
+ * handover: no copy custody version, borrowing or seat row is written.
+ *  - capacity is protected in the transaction: a copy takes one active
+ *    reservation (partial unique index), a licence takes one reservation per
+ *    free seat (seats held plus active reservations stay within the limit);
+ *  - an active reservation whose expiry has passed is released by a
+ *    compare-and-set from `active` to `expired`, so capacity is released once.
+ * FR-003: the claim takes an intent_id; a replay returns the first reservation.
+ */
+export async function reserveLibraryAllocation(
+  prisma: PrismaService,
+  args: AllocationActor & {
+    kind: AllocationKind;
+    resourceId: string;
+    borrowerId: string;
+    borrowerType: 'student' | 'staff';
+    expiresAt: Date;
+    intentId: string;
+  },
+) {
+  const { tenantId, actorUserId, kind, resourceId } = args;
+  const scope = await resolveLibraryActorScope(prisma, tenantId, actorUserId, [
+    ...ALLOCATION_ROLES,
+  ]);
+  return prisma
+    .$transaction(async (tx) => {
+      const target = await lockAllocationTarget(
+        tx,
+        kind,
+        resourceId,
+        tenantId,
+        scope,
+      );
+      return runLibraryIntent(
+        tx,
+        {
+          tenantId,
+          organizationId: target.organizationId,
+          operation: 'allocation.reserve',
+          intentId: args.intentId,
+        },
+        libraryIntentDigest('allocation.reserve', {
+          kind,
+          resource_id: resourceId,
+          borrower_id: args.borrowerId,
+          borrower_type: args.borrowerType,
+          expires_at: args.expiresAt.toISOString(),
+        }),
+        async () => {
+          const now = new Date();
+          await releaseExpiredAllocations(tx, kind, resourceId, tenantId, now);
+          await assertBorrowerInBookOrganization(
+            tx,
+            args.borrowerId,
+            tenantId,
+            args.borrowerType,
+            target.organizationId,
+          );
+          await lockLiveLibraryBorrower(
+            tx,
+            args.borrowerId,
+            tenantId,
+            args.borrowerType,
+            target.organizationId,
+          );
+          if (target.kind === 'copy') {
+            await assertCopyReservable(
+              tx,
+              resourceId,
+              tenantId,
+              target.organizationId,
+            );
+          } else {
+            await assertLicenceCapacity(tx, resourceId, tenantId, target, now);
+          }
+          const reservation = await tx.library_reservations.create({
+            data: {
+              tenant_id: tenantId,
+              organization_id: target.organizationId,
+              copy_id: kind === 'copy' ? resourceId : null,
+              licence_id: kind === 'licence' ? resourceId : null,
+              student_id:
+                args.borrowerType === 'student' ? args.borrowerId : null,
+              staff_id: args.borrowerType === 'staff' ? args.borrowerId : null,
+              expiry_date: args.expiresAt,
+              status: 'active',
+            },
+          });
+          await auditLibraryMutation(tx, {
+            tenantId,
+            actorUserId,
+            schoolId: target.organizationId,
+            action: 'CREATE',
+            resourceType: 'LibraryReservation',
+            resourceId: reservation.id,
+            changes: { operation: 'allocation.reserve', kind },
+          });
+          return reservation;
+        },
+        (id) => readReservation(tx, id, tenantId),
+      );
+    })
+    .catch((err: unknown) => {
+      // The partial unique index on active copy reservations decides a race that
+      // passed the capacity read; the loser is a conflict, not a 500.
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new ConflictException('Copy is already reserved');
+      }
+      throw err;
+    });
+}

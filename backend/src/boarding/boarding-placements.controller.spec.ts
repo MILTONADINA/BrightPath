@@ -6,6 +6,7 @@ import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY } from '../auth/roles.decorator';
+import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 import { Request } from 'express';
 
 describe('US-06.2 placements contract (BP-BOARDING-PLACE-001)', () => {
@@ -73,16 +74,17 @@ describe('US-06.2 placements contract (BP-BOARDING-PLACE-001)', () => {
     expect(mockBoardingService.allocateBed).not.toHaveBeenCalled();
   });
 
-  it('POST placements allows admin, principal, warden and matron only', () => {
+  it('POST placements carries no role list: BOARDING_PLACE for the dormitory is the authority (BP-BOARDING-PLACE-001)', () => {
     const roles = new Reflector().get<string[]>(
       ROLES_KEY,
       BoardingPlacementsController.prototype.placeLearner,
     );
-    expect(roles).toEqual(
-      expect.arrayContaining(['admin', 'principal', 'warden', 'matron']),
+    const skipped = new Reflector().get<boolean>(
+      SKIP_ROLES_KEY,
+      BoardingPlacementsController.prototype.placeLearner,
     );
-    expect(roles).not.toContain('teacher');
-    expect(roles).not.toContain('parent');
+    expect(roles).toBeUndefined();
+    expect(skipped).toBe(true);
   });
 
   it('POST placements/:id/end ends the placement and keeps its history', () => {

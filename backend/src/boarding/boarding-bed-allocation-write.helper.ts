@@ -8,6 +8,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { lockCurrentBoardingAcademicYear } from './boarding-academic-year-lock.helper';
 import { lockLiveBoardingStudent } from './boarding-student-lock.helper';
 import {
+  hasPlacementCapability,
+  placementCapabilityRequired,
+} from './boarding-placement-capability.helper';
+import {
   assertPlacementReview,
   requirePlacementPolicy,
 } from './boarding-placement-policy.helper';
@@ -94,9 +98,11 @@ export async function allocateBedAtomic(
           // Serialize allocation against room capacity/activity changes and
           // room/dormitory deletion. Re-read every policy field after locking;
           // the service preflight is deliberately not authoritative.
-          const [lockedRoom] = await tx.$queryRaw<Array<{ id: string }>>(
+          const [lockedRoom] = await tx.$queryRaw<
+            Array<{ id: string; dormitory_id: string; organization_id: string }>
+          >(
             Prisma.sql`
-              SELECT r.id
+              SELECT r.id, r.dormitory_id, d.organization_id
               FROM public.dormitory_rooms r
               JOIN public.dormitories d ON d.id = r.dormitory_id
               WHERE r.id = ${data.roomId}::uuid
@@ -106,6 +112,17 @@ export async function allocateBedAtomic(
             `,
           );
           if (!lockedRoom) throw new NotFoundException('Room not found');
+          // BP-BOARDING-PLACE-001: the BOARDING_PLACE capability for this
+          // dormitory decides who may place, before any placement is read back.
+          const capable = await hasPlacementCapability(
+            tx,
+            data.tenantId,
+            data.actorId,
+            lockedRoom.dormitory_id,
+            lockedRoom.organization_id,
+            scope,
+          );
+          if (!capable) throw placementCapabilityRequired();
           const replay = await findPlacementReplay(
             tx,
             data.tenantId,

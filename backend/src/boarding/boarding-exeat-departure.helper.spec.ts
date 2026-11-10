@@ -119,6 +119,9 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
       boarding_occupancy_observations,
       students: studentTable,
       student_guardians,
+      boarding_leave_policy_versions: {
+        findFirst: jest.fn(async () => ({ version: 1 })),
+      },
       boarding_placement_policy_versions: {
         findFirst: jest.fn(async () => ({ version: 1 })),
       },

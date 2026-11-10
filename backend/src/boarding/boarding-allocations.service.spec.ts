@@ -31,6 +31,10 @@ describe('BoardingAllocationsService', () => {
     boarding_placement_policy_versions: {
       findFirst: jest.fn(),
     },
+    // BP-BOARDING-PLACE-001: the BOARDING_PLACE grant for the room's dormitory.
+    boarding_placement_assignments: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'grant-1' }),
+    },
     // US-06.3: the placement list projects the latest physical observation.
     boarding_occupancy_observations: {
       findMany: jest.fn().mockResolvedValue([]),
@@ -88,7 +92,9 @@ describe('BoardingAllocationsService', () => {
     });
     mockPrismaService.$queryRaw
       .mockReset()
-      .mockResolvedValue([{ id: 'locked' }]);
+      .mockResolvedValue([
+        { id: 'locked', dormitory_id: 'd1', organization_id: 'organization-1' },
+      ]);
     // BP-BOARDING-PLACE-001: a configured policy (no review required) is the
     // default for the happy-path placement tests; policy-specific cases override it.
     mockPrismaService.boarding_placement_policy_versions.findFirst.mockResolvedValue(

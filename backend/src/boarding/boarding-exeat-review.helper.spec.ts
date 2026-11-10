@@ -79,7 +79,7 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
       students: {
         findFirst: jest.fn(async () => ({ organization_id: 'school-1' })),
       },
-      boarding_placement_policy_versions: {
+      boarding_leave_policy_versions: {
         findFirst: jest.fn(async () =>
           initial.policy_in_force === null
             ? null

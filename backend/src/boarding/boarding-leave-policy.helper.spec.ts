@@ -65,7 +65,7 @@ describe('FR-005 policy snapshot (BP-BOARDING-LEAVE-APPROVE-001)', () => {
       students: {
         findFirst: jest.fn(async () => ({ organization_id: 'school-1' })),
       },
-      boarding_placement_policy_versions: {
+      boarding_leave_policy_versions: {
         findFirst: jest.fn(async () =>
           policy.inForce === null ? null : { version: policy.inForce },
         ),

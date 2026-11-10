@@ -3,14 +3,15 @@ import type { Prisma } from '@prisma/client';
 
 type LeavePolicyReader = Pick<
   Prisma.TransactionClient,
-  'students' | 'boarding_placement_policy_versions'
+  'students' | 'boarding_leave_policy_versions'
 >;
 
 /**
- * The school policy version a leave decision is judged under (BP-BOARDING-
- * LEAVE-APPROVE-001, FR-005). The version is the latest configured version for
- * the learner's school in the same tenant. There is no default (LB-07): a school
- * with no configured policy refuses with POLICY_NOT_CONFIGURED.
+ * The school LEAVE policy version a leave decision is judged under (BP-BOARDING-
+ * LEAVE-APPROVE-001, FR-005). The version is the latest published leave version
+ * for the learner's school in the same tenant. It is a separate record from the
+ * placement policy (CTO review 2026-11-10). There is no default (LB-07): a
+ * school with no published leave policy refuses with POLICY_NOT_CONFIGURED.
  */
 export async function currentLeavePolicyVersion(
   tx: LeavePolicyReader,
@@ -22,7 +23,7 @@ export async function currentLeavePolicyVersion(
     select: { organization_id: true },
   });
   const policy = student
-    ? await tx.boarding_placement_policy_versions.findFirst({
+    ? await tx.boarding_leave_policy_versions.findFirst({
         where: {
           tenant_id: tenantId,
           organization_id: student.organization_id,

@@ -45665,6 +45665,48 @@
         ]
       }
     },
+    "/api/v1/boarding/leave-policies": {
+      "post": {
+        "operationId": "BoardingLeavePolicyController_publishLeavePolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigureLeavePolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Leave policy version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "INTENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a new leave policy version for a school (idempotent by intent_id)",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
     "/api/v1/boarding/mess-bills": {
       "post": {
         "operationId": "BoardingMessController_createMessBill",
@@ -46086,7 +46128,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "BOARDING_CAPABILITY_REQUIRED: no BOARDING_PLACE grant"
           },
           "409": {
             "description": "BED_TAKEN, CAPACITY_EXCEEDED or PLACEMENT_POLICY_NOT_CONFIGURED"
@@ -46100,7 +46142,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Place a learner in a bed under the school placement policy (idempotent by intent_id)",
+        "summary": "Place a learner in a bed under the school placement policy (idempotent by intent_id); requires BOARDING_PLACE for the dormitory",
         "tags": [
           "Boarding"
         ]
@@ -108652,6 +108694,31 @@
           "intent_id",
           "inclusive_placement_review",
           "safeguarding_review_required"
+        ]
+      },
+      "ConfigureLeavePolicyDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the leave policy applies to",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key",
+            "format": "uuid"
+          },
+          "policy_reference": {
+            "type": "string",
+            "description": "Reference to the school's signed leave policy document (LB-07); the platform stores the reference, not policy text",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "organization_id",
+          "intent_id",
+          "policy_reference"
         ]
       },
       "CreateMessBillDto": {

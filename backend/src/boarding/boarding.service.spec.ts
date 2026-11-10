@@ -85,6 +85,19 @@ describe('BoardingService', () => {
         safeguarding_review_required: false,
       }),
     },
+    // BP-BOARDING-LEAVE-APPROVE-001: a published leave policy (approval reads it).
+    boarding_leave_policy_versions: {
+      findFirst: jest.fn().mockResolvedValue({ version: 1 }),
+    },
+    // BP-BOARDING-PLACE-001: the BOARDING_PLACE grant for the room's dormitory.
+    boarding_placement_assignments: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'grant-1' }),
+    },
+    // US-06.3 / FR-008: a returned learner's observed arrival is written here.
+    boarding_occupancy_observations: {
+      create: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     hostel_allocations: {
       findFirst: jest.fn(),
     },
@@ -93,7 +106,11 @@ describe('BoardingService', () => {
     },
     // R7-24: allocateBed wraps its capacity check + create in a $transaction;
     // run the callback against the same mock so tx.* resolves the mocked rows.
-    $queryRaw: jest.fn().mockResolvedValue([{ id: 's1' }]),
+    $queryRaw: jest
+      .fn()
+      .mockResolvedValue([
+        { id: 's1', dormitory_id: 'd1', organization_id: 'organization-1' },
+      ]),
     $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
       cb(mockPrismaService),
@@ -407,6 +424,9 @@ describe('BoardingService', () => {
       bedNumber: 'B1',
       startDate: new Date(),
       tenantId: 'tenant-1',
+      intentId: 'intent-allocate-bed-01',
+      placementReason: 'House placement',
+      actorId: 'actor-1',
     };
     const ownedRoom = (capacity = 4) => ({
       id: 'r1',
@@ -1545,19 +1565,28 @@ describe('BoardingService', () => {
   // ====================================================================
   describe('allocateBed — room at full capacity', () => {
     it('should throw when room is at capacity with null capacity (L169)', async () => {
-      (mockPrismaService as any).boarding_rooms = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'r1',
-          capacity: null,
-          _count: { bed_allocations: 0 },
-        }),
-      };
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: null,
+        is_active: true,
+        dormitories: {
+          gender_restriction: null,
+          organization_id: 'organization-1',
+        },
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
       await expect(
         service.allocateBed({
           tenantId: 'tn1',
           roomId: 'r1',
           studentId: 's1',
-        } as any),
+          bedNumber: 'B1',
+          startDate: new Date('2026-01-15'),
+          placementReason: 'House placement',
+          intentId: 'intent-null-capacity-01',
+          actorId: 'actor-1',
+        }),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
   });

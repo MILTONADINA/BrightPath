@@ -192,6 +192,9 @@ describe('R123 boarding organization isolation', () => {
       boarding_placement_policy_versions: {
         findFirst: jest.fn().mockResolvedValue({ version: 1 }),
       },
+      boarding_leave_policy_versions: {
+        findFirst: jest.fn().mockResolvedValue({ version: 1 }),
+      },
       student_guardians: { findMany: jest.fn().mockResolvedValue([]) },
       $queryRaw: jest.fn().mockResolvedValue([{ id: 'student-a' }]),
       $transaction: jest.fn((run: (tx: unknown) => unknown) =>

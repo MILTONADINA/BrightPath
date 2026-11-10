@@ -18,6 +18,7 @@ import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { EndPlacementDto, PlaceLearnerDto } from './dto/boarding-placement.dto';
 import {
   type BoardingRequest,
@@ -38,10 +39,12 @@ export class BoardingPlacementsController {
   constructor(private readonly boardingService: BoardingService) {}
 
   @Post('placements')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.WARDEN, UserRole.MATRON)
+  // BP-BOARDING-PLACE-001: no role list. The BOARDING_PLACE capability for the
+  // dormitory is the only authority; a role label never assigns a bed.
+  @SkipRoles()
   @ApiOperation({
     summary:
-      'Place a learner in a bed under the school placement policy (idempotent by intent_id)',
+      'Place a learner in a bed under the school placement policy (idempotent by intent_id); requires BOARDING_PLACE for the dormitory',
   })
   @ApiResponse({ status: 201, description: 'Placement recorded' })
   @ApiConflictResponse({
@@ -49,6 +52,10 @@ export class BoardingPlacementsController {
       'BED_TAKEN, CAPACITY_EXCEEDED or PLACEMENT_POLICY_NOT_CONFIGURED',
   })
   @ApiResponse({ status: 400, description: 'NOT_ELIGIBLE' })
+  @ApiResponse({
+    status: 403,
+    description: 'BOARDING_CAPABILITY_REQUIRED: no BOARDING_PLACE grant',
+  })
   placeLearner(@Body() data: PlaceLearnerDto, @Req() req: BoardingRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const actorId = requireActorId(req.user?.sub);

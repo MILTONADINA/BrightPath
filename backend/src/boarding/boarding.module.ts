@@ -8,6 +8,7 @@ import { BoardingReturnReconciliationController } from './boarding-return-reconc
 import { BoardingHandoverController } from './boarding-handover.controller';
 import { BoardingWelfareEventController } from './boarding-welfare-event.controller';
 import { BoardingPlacementPolicyController } from './boarding-placement-policy.controller';
+import { BoardingLeavePolicyController } from './boarding-leave-policy.controller';
 import { BoardingDashboardController } from './boarding-dashboard.controller';
 import { BoardingOccupancyController } from './boarding-occupancy.controller';
 import { BoardingRollCallController } from './boarding-roll-call.controller';
@@ -40,6 +41,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     BoardingHandoverController,
     BoardingWelfareEventController,
     BoardingPlacementPolicyController,
+    BoardingLeavePolicyController,
     BoardingMessController,
     BoardingAllocationsController,
     BoardingPlacementsController,

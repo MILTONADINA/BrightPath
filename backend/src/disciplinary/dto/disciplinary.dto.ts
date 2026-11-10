@@ -87,12 +87,6 @@ export class DisciplinaryCreateIncidentDto {
   @IsDateString()
   incident_date!: string;
 
-  @ApiPropertyOptional({ description: 'Incident status', example: 'reported' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  status?: string;
-
   @ApiPropertyOptional({ description: 'Location of incident' })
   @IsOptional()
   @IsString()

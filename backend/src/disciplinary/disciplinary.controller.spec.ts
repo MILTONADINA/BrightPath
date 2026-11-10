@@ -195,10 +195,12 @@ describe('DisciplinaryController', () => {
       } as any;
       mockDisciplinaryService.createIncident.mockResolvedValue({ id: 'i1' });
       controller.createIncident(data, mockReq());
+      // FR-001 (feature 60): the server sets the learner status to "allegation".
       expect(mockDisciplinaryService.createIncident).toHaveBeenCalledWith({
         ...data,
         tenant_id: 'tenant-1',
         reported_by: 'user-1',
+        status: 'allegation',
       });
     });
 

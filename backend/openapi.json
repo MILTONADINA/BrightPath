@@ -47172,6 +47172,51 @@
         ]
       }
     },
+    "/api/v1/disciplinary/allegations": {
+      "post": {
+        "operationId": "ConductIntakeController_recordAllegation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConductAllegationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Allegation recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "intent_id reused for another request"
+          },
+          "422": {
+            "description": "A conduct gate refused the intake"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a conduct allegation (intake, never a finding)",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
     "/api/v1/tvet/competency-units": {
       "post": {
         "operationId": "TvetController_createCompetencyUnit",
@@ -108196,6 +108241,82 @@
             "description": "Status"
           }
         }
+      },
+      "CreateConductAllegationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay with it yields one intake",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "description": "Learner named in the report",
+            "format": "uuid"
+          },
+          "incident_type": {
+            "type": "string",
+            "description": "Type of alleged incident",
+            "example": "fighting"
+          },
+          "severity": {
+            "type": "string",
+            "description": "Reported severity band",
+            "example": "major"
+          },
+          "narrative": {
+            "type": "string",
+            "description": "Reporter narrative, stored as reported"
+          },
+          "occurred_at": {
+            "type": "string",
+            "description": "Instant the event occurred (ISO 8601)"
+          },
+          "reported_at": {
+            "type": "string",
+            "description": "Instant the event was reported (ISO 8601)"
+          },
+          "school_time_zone": {
+            "type": "string",
+            "description": "IANA school time zone",
+            "example": "Africa/Nairobi"
+          },
+          "vocabulary_version": {
+            "type": "string",
+            "description": "Vocabulary version in force at intake"
+          },
+          "policy_version": {
+            "type": "string",
+            "description": "Conduct policy version in force at intake"
+          },
+          "reporter_contact_permitted": {
+            "type": "boolean",
+            "description": "Whether the reporter permits contact"
+          },
+          "immediate_danger": {
+            "type": "boolean",
+            "description": "Reporter flags immediate danger to a person"
+          },
+          "label": {
+            "type": "string",
+            "description": "Reporter label; criminal or external labels are refused at intake"
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id",
+          "incident_type",
+          "severity",
+          "narrative",
+          "occurred_at",
+          "reported_at",
+          "school_time_zone",
+          "vocabulary_version",
+          "policy_version",
+          "reporter_contact_permitted",
+          "immediate_danger"
+        ]
       },
       "CreateCompetencyUnitDto": {
         "type": "object",

@@ -10,7 +10,7 @@ import type { CommitTertiaryRegistrationDto } from './dto/tertiary-registration-
  * FR-007 / BP-BLUEPRINT-0507-001 pure checks for a registration commit. No I/O:
  * the service loads rows under lock and passes them here before any write.
  */
-export const REGISTRATION_COMMIT_REFUSALS = [
+const REGISTRATION_COMMIT_REFUSALS = [
   'offering_not_found',
   'offering_scope_missing',
   'mixed_school_scope',

@@ -5,7 +5,6 @@ import {
   RegistrationCoverageProposal,
   RegistrationMembership,
   RegistrationTransitionRequest,
-  registrationTransitionId,
 } from './tertiary-registration.helper';
 
 /*
@@ -332,13 +331,38 @@ describe('FR-010 .. FR-014 / US-88.6 registration transitions (BP-BLUEPRINT-0508
   });
 
   describe('US-88.6 retry identity', () => {
-    it('transition identity is the same for the same learner, kind and intent', () => {
-      expect(registrationTransitionId('learner-1', 'drop', 'i1')).toBe(
-        registrationTransitionId('learner-1', 'drop', 'i1'),
+    it('a retry with the same intent replays the same transition identity', () => {
+      const drop = applied(
+        applyRegistrationTransition(
+          base(),
+          req({ kind: 'drop', offeringId: 'off-A', intentId: 'i1' }),
+        ),
       );
-      expect(registrationTransitionId('learner-1', 'drop', 'i1')).not.toBe(
-        registrationTransitionId('learner-1', 'withdraw', 'i1'),
+      const retry = applyRegistrationTransition(
+        drop.membership,
+        req({ kind: 'drop', offeringId: 'off-A', intentId: 'i1' }),
       );
+      expect(retry).toEqual({
+        status: 'replayed',
+        transitionId: drop.transitionId,
+        membership: drop.membership,
+      });
+    });
+
+    it('the same intent under a different kind gets a different transition identity', () => {
+      const drop = applied(
+        applyRegistrationTransition(
+          base(),
+          req({ kind: 'drop', offeringId: 'off-A', intentId: 'i1' }),
+        ),
+      );
+      const withdraw = applied(
+        applyRegistrationTransition(
+          base(),
+          req({ kind: 'withdraw', offeringId: 'off-A', intentId: 'i1' }),
+        ),
+      );
+      expect(withdraw.transitionId).not.toBe(drop.transitionId);
     });
   });
 });

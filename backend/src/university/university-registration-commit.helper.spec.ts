@@ -5,22 +5,30 @@ import {
 import {
   checkOfferingScope,
   registrationScopeError,
-  REGISTRATION_COMMIT_REFUSALS,
   type CommitOfferingRow,
   type RegistrationCommitRefusal,
 } from './university-registration-commit.helper';
 
 /*
  * university-registration-commit.helper:REGISTRATION_COMMIT_REFUSALS
- * The refusal vocabulary is the type the scope check returns and the error
- * mapper accepts. Every listed refusal must map to a coded HTTP error, and the
- * checker must only ever emit listed refusals.
+ * The refusal vocabulary is module-private and reached through the exported
+ * scope check and error mapper. The literal list below pins the contract: every
+ * listed refusal must map to a coded HTTP error, and the checker must only ever
+ * emit listed refusals.
  */
+const LISTED_COMMIT_REFUSALS: RegistrationCommitRefusal[] = [
+  'offering_not_found',
+  'offering_scope_missing',
+  'mixed_school_scope',
+  'school_scope_refused',
+  'capacity_undefined',
+];
+
 describe('university-registration-commit.helper:REGISTRATION_COMMIT_REFUSALS', () => {
   const tenantWide = { tenantWide: true, organizationIds: [] };
 
   it('maps every listed refusal to a coded error with its own code', () => {
-    for (const refusal of REGISTRATION_COMMIT_REFUSALS) {
+    for (const refusal of LISTED_COMMIT_REFUSALS) {
       const error = registrationScopeError(refusal);
       const isForbidden = refusal === 'school_scope_refused';
       expect(error).toBeInstanceOf(
@@ -71,9 +79,9 @@ describe('university-registration-commit.helper:REGISTRATION_COMMIT_REFUSALS', (
       const result = checkOfferingScope(c.rows, c.requested, c.scope);
       if (!result.ok) seen.add(result.refusal);
     }
-    expect([...seen].sort()).toEqual([...REGISTRATION_COMMIT_REFUSALS].sort());
+    expect([...seen].sort()).toEqual([...LISTED_COMMIT_REFUSALS].sort());
     for (const refusal of seen) {
-      expect(REGISTRATION_COMMIT_REFUSALS).toContain(refusal);
+      expect(LISTED_COMMIT_REFUSALS).toContain(refusal);
     }
   });
 });

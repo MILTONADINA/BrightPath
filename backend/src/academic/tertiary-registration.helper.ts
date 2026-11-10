@@ -144,7 +144,7 @@ export type RegistrationTransitionOutcome =
   | { status: 'refused'; reason: RegistrationTransitionRefusal };
 
 /** Transition identity is a pure function of the intent, so retries return the same id. */
-export function registrationTransitionId(
+function registrationTransitionId(
   learnerId: string,
   kind: RegistrationTransitionKind,
   intentId: string,

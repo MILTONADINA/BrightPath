@@ -8849,3 +8849,214 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+/// BPB-LMS-DISCUSSION-UNLOCKING (feature 67). Mirrors
+/// supabase/migrations/20261110184452_67_lms_discussion_unlocking.sql. Append-only
+/// discussion transitions (publish, reply, report, quarantine, block,
+/// escalate, correct, appeal, pin, lock/unlock, endorse); partial unique
+/// indexes and the append-only trigger live in the migration.
+model lms_discussion_transitions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  operation       String   @db.VarChar(20)
+  object_kind     String   @db.VarChar(20)
+  object_id       String   @db.Uuid
+  scope_ref       String?  @db.Uuid
+  base_version    Int
+  result_version  Int
+  state_changing  Boolean
+  actor_id        String   @db.Uuid
+  capability      String   @db.VarChar(64)
+  reason          String?  @db.VarChar(500)
+  evidence_ref    String?  @db.VarChar(200)
+  outcome         Json     @default("{}")
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_discussion_transitions_intent_key")
+  @@index([tenant_id, organization_id, object_kind, object_id, result_version], map: "lms_discussion_transitions_object_idx")
+  @@index([tenant_id, organization_id, scope_ref, operation], map: "lms_discussion_transitions_scope_idx")
+  @@schema("public")
+}
+
+/// Feature 67: sealed safeguarding partition. Never joined into ordinary
+/// reads, counters or exports; its own RLS and no ordinary read route.
+model lms_safeguarding_evidence {
+  id                   String   @id @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  contribution_id      String   @db.Uuid
+  contribution_version Int
+  transition_id        String   @db.Uuid
+  reason               String   @db.VarChar(500)
+  evidence_ref         String?  @db.VarChar(200)
+  note                 String   @db.VarChar(5000)
+  created_by           String   @db.Uuid
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, transition_id], map: "lms_safeguarding_evidence_transition_key")
+  @@index([tenant_id, organization_id, contribution_id], map: "lms_safeguarding_evidence_contribution_idx")
+  @@schema("public")
+}
+
+/// Feature 67: author correction versions; earlier versions are retained.
+model lms_discussion_corrections {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  contribution_id    String   @db.Uuid
+  version            Int
+  supersedes_version Int
+  transition_id      String   @db.Uuid
+  body               String   @db.VarChar(5000)
+  created_by         String   @db.Uuid
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, contribution_id, version], map: "lms_discussion_corrections_version_key")
+  @@schema("public")
+}
+
+/// Feature 67: the school's signed discussion policy (LB-07 Option A). No
+/// value is defaulted; an unsigned or absent value refuses the operation.
+model lms_discussion_policy_versions {
+  id                           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                    String    @db.Uuid
+  organization_id              String    @db.Uuid
+  version                      Int
+  appeal_window_days           Int?
+  quarantine_hides_descendants Boolean?
+  signed_by                    String?   @db.Uuid
+  signed_at                    DateTime? @db.Timestamptz(6)
+  created_at                   DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, version], map: "lms_discussion_policy_versions_version_key")
+  @@schema("public")
+}
+
+/// Feature 67: lawful holds on discussion content (holds always win).
+model lms_discussion_holds {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  contribution_id String    @db.Uuid
+  hold_ref        String    @db.VarChar(200)
+  created_by      String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  released_at     DateTime? @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, contribution_id], map: "lms_discussion_holds_contribution_idx")
+  @@schema("public")
+}
+
+/// Feature 67: an approved content/evidence retention plan (LB-08 matrix).
+model lms_discussion_retention_plans {
+  id              String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                               @db.Uuid
+  organization_id String                               @db.Uuid
+  purpose         String                               @db.VarChar(40)
+  policy_ref      String?                              @db.VarChar(200)
+  status          String                               @default("draft") @db.VarChar(20)
+  approved_by     String?                              @db.Uuid
+  approved_at     DateTime?                            @db.Timestamptz(6)
+  executed_at     DateTime?                            @db.Timestamptz(6)
+  created_at      DateTime                             @default(now()) @db.Timestamptz(6)
+  items           lms_discussion_retention_plan_items[]
+
+  @@unique([tenant_id, organization_id, id], map: "lms_discussion_retention_plans_scope_key")
+  @@schema("public")
+}
+
+/// Feature 67: the copies an approved plan names.
+model lms_discussion_retention_plan_items {
+  id              String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                         @db.Uuid
+  organization_id String                         @db.Uuid
+  plan_id         String                         @db.Uuid
+  item_kind       String                         @db.VarChar(30)
+  contribution_id String                         @db.Uuid
+  plan            lms_discussion_retention_plans @relation(fields: [plan_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  outcomes        lms_retention_outcomes[]
+
+  @@index([tenant_id, organization_id, plan_id], map: "lms_discussion_retention_plan_items_plan_idx")
+  @@schema("public")
+}
+
+/// Feature 67: one completed or excepted outcome per plan item.
+model lms_retention_outcomes {
+  id               String                              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String                              @db.Uuid
+  organization_id  String                              @db.Uuid
+  plan_id          String                              @db.Uuid
+  plan_item_id     String                              @db.Uuid
+  contribution_id  String                              @db.Uuid
+  outcome          String                              @db.VarChar(20)
+  exception_reason String?                             @db.VarChar(40)
+  executed_by      String                              @db.Uuid
+  intent_id        String                              @db.Uuid
+  created_at       DateTime                            @default(now()) @db.Timestamptz(6)
+  item             lms_discussion_retention_plan_items @relation(fields: [plan_item_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, plan_item_id], map: "lms_retention_outcomes_item_key")
+  @@index([tenant_id, organization_id, contribution_id], map: "lms_retention_outcomes_contribution_idx")
+  @@schema("public")
+}
+
+/// Feature 67: immutable prerequisite graph versions (contract level until
+/// the module-aggregate ADR, O-67-2). Modules are course_units ids.
+model lms_prerequisite_graph_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  course_id       String   @db.Uuid
+  version         Int
+  edges           Json
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, course_id, version], map: "lms_prerequisite_graph_versions_version_key")
+  @@unique([tenant_id, intent_id], map: "lms_prerequisite_graph_versions_intent_key")
+  @@schema("public")
+}
+
+/// Feature 67: authoritative completion evidence per learner and module.
+model lms_completion_evidence {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  course_id        String    @db.Uuid
+  module_id        String    @db.Uuid
+  learner_id       String    @db.Uuid
+  evidence_version Int
+  source           String    @db.VarChar(40)
+  revoked_at       DateTime? @db.Timestamptz(6)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, course_id, learner_id, module_id, evidence_version], map: "lms_completion_evidence_version_key")
+  @@schema("public")
+}
+
+/// Feature 67: reasoned unlock overrides; history is append-only.
+model lms_unlock_overrides {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  course_id         String   @db.Uuid
+  module_id         String   @db.Uuid
+  learner_id        String?  @db.Uuid
+  kind              String   @db.VarChar(20)
+  corrected_version Int
+  reason            String   @db.VarChar(500)
+  actor_id          String   @db.Uuid
+  supersedes_id     String?  @db.Uuid
+  intent_id         String   @db.Uuid
+  request_digest    String   @db.VarChar(64)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_unlock_overrides_intent_key")
+  @@index([tenant_id, organization_id, course_id, module_id], map: "lms_unlock_overrides_module_idx")
+  @@schema("public")
+}

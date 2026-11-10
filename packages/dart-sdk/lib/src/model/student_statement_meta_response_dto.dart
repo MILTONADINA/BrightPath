@@ -3,6 +3,9 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/statement_coverage_response_dto.dart';
+import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/statement_authorization_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -14,6 +17,11 @@ part 'student_statement_meta_response_dto.g.dart';
 /// * [invoiceCount]
 /// * [paymentCount]
 /// * [complete]
+/// * [generatedAt]
+/// * [sourceVersion] - SHA-256 digest of the exact invoice and payment rows read
+/// * [currencies]
+/// * [coverage]
+/// * [authorization]
 @BuiltValue()
 abstract class StudentStatementMetaResponseDto
     implements
@@ -29,6 +37,22 @@ abstract class StudentStatementMetaResponseDto
 
   @BuiltValueField(wireName: r'complete')
   bool get complete;
+
+  @BuiltValueField(wireName: r'generatedAt')
+  DateTime get generatedAt;
+
+  /// SHA-256 digest of the exact invoice and payment rows read
+  @BuiltValueField(wireName: r'sourceVersion')
+  String get sourceVersion;
+
+  @BuiltValueField(wireName: r'currencies')
+  BuiltList<String> get currencies;
+
+  @BuiltValueField(wireName: r'coverage')
+  StatementCoverageResponseDto get coverage;
+
+  @BuiltValueField(wireName: r'authorization')
+  StatementAuthorizationResponseDto get authorization;
 
   StudentStatementMetaResponseDto._();
 
@@ -74,6 +98,31 @@ class _$StudentStatementMetaResponseDtoSerializer
     yield serializers.serialize(
       object.complete,
       specifiedType: const FullType(bool),
+    );
+    yield r'generatedAt';
+    yield serializers.serialize(
+      object.generatedAt,
+      specifiedType: const FullType(DateTime),
+    );
+    yield r'sourceVersion';
+    yield serializers.serialize(
+      object.sourceVersion,
+      specifiedType: const FullType(String),
+    );
+    yield r'currencies';
+    yield serializers.serialize(
+      object.currencies,
+      specifiedType: const FullType(BuiltList, [FullType(String)]),
+    );
+    yield r'coverage';
+    yield serializers.serialize(
+      object.coverage,
+      specifiedType: const FullType(StatementCoverageResponseDto),
+    );
+    yield r'authorization';
+    yield serializers.serialize(
+      object.authorization,
+      specifiedType: const FullType(StatementAuthorizationResponseDto),
     );
   }
 
@@ -122,6 +171,41 @@ class _$StudentStatementMetaResponseDtoSerializer
             specifiedType: const FullType(bool),
           ) as bool;
           result.complete = valueDes;
+          break;
+        case r'generatedAt':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
+          result.generatedAt = valueDes;
+          break;
+        case r'sourceVersion':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.sourceVersion = valueDes;
+          break;
+        case r'currencies':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.currencies.replace(valueDes);
+          break;
+        case r'coverage':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(StatementCoverageResponseDto),
+          ) as StatementCoverageResponseDto;
+          result.coverage.replace(valueDes);
+          break;
+        case r'authorization':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(StatementAuthorizationResponseDto),
+          ) as StatementAuthorizationResponseDto;
+          result.authorization.replace(valueDes);
           break;
         default:
           unhandled.add(key);

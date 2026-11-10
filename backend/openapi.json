@@ -36212,6 +36212,94 @@
         ]
       }
     },
+    "/api/v1/grades/transcript-requests/{id}/fee-obligations": {
+      "post": {
+        "operationId": "TranscriptFeeController_recordObligation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordTranscriptFeeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a transcript fee obligation (exact money; supersedes only with a higher schedule_version)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/transcript-requests/{id}/fee-obligations/current": {
+      "get": {
+        "operationId": "TranscriptFeeController_currentObligation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the fee obligation in force for a transcript request",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",
@@ -102523,6 +102611,44 @@
           "student_id",
           "issuer_id",
           "requested_fields"
+        ]
+      },
+      "RecordTranscriptFeeDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          },
+          "amount": {
+            "type": "string",
+            "example": "500.00",
+            "description": "Exact non-negative decimal string within the currency minor unit"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES",
+            "description": "ISO 4217 alphabetic currency code"
+          },
+          "minor_unit_exponent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Minor-unit decimal places from the approved schedule"
+          },
+          "schedule_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Approved fee schedule version; must exceed the superseded version"
+          }
+        },
+        "required": [
+          "intent_id",
+          "amount",
+          "currency",
+          "minor_unit_exponent",
+          "schedule_version"
         ]
       },
       "CreateLeaveRequestDto": {

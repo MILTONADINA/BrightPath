@@ -30,6 +30,17 @@ export interface PayrollRunMember extends PayrollCohortMember {
   adjustments: PayrollMemberInput['adjustments'];
 }
 
+export interface StoredBankExport {
+  exportId: string;
+  runId: string;
+  runVersion: number;
+  purpose: string;
+  currency: string;
+  employeeCount: number;
+  contentDigest: string;
+  bytes: string;
+}
+
 export interface StoredPayrollRun {
   id: string;
   tenantId: string;
@@ -45,6 +56,7 @@ export interface StoredPayrollRun {
   calculation: PayrollCalculationResult | null;
   approvals: PayrollApproval[];
   ledgers: PaymentLedger[];
+  exports: StoredBankExport[];
 }
 
 export interface PayrollActor {

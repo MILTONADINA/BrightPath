@@ -42,18 +42,18 @@ describe('approval binds the exact version and is invalidated before export (FR-
       invalidatedReason: null,
     });
     expect(Date.parse(approval.approvedAt)).not.toBeNaN();
-    expect(f.exports.bankFile(f.actor(APPROVER), run.runId).employeeCount).toBe(
-      2,
-    );
+    expect(
+      f.exports.generateBankFile(f.actor(APPROVER), run.runId).employeeCount,
+    ).toBe(2);
 
     // No change: the approval stands.
     const same = f.controller.sourceChange(f.req(PREPARER), run.runId, {
       members: createRunDto().members,
     });
     expect(same).toMatchObject({ changed: false, invalidatedApprovals: 0 });
-    expect(f.exports.bankFile(f.actor(APPROVER), run.runId).employeeCount).toBe(
-      2,
-    );
+    expect(
+      f.exports.generateBankFile(f.actor(APPROVER), run.runId).employeeCount,
+    ).toBe(2);
 
     // A changed compensation invalidates the approval before export.
     const changedMembers = createRunDto().members.map((m) =>
@@ -70,9 +70,9 @@ describe('approval binds the exact version and is invalidated before export (FR-
       invalidatedApprovals: 1,
       supersededRunId: run.runId,
     });
-    expect(codeOf(() => f.exports.bankFile(f.actor(APPROVER), run.runId))).toBe(
-      'payroll.approval_stale',
-    );
+    expect(
+      codeOf(() => f.exports.generateBankFile(f.actor(APPROVER), run.runId)),
+    ).toBe('payroll.approval_stale');
     // The superseded version cannot be re-approved or forked again.
     expect(codeOf(() => f.controller.approve(f.req(APPROVER), run.runId))).toBe(
       'payroll.run_state_invalid',
@@ -97,7 +97,7 @@ describe('approval binds the exact version and is invalidated before export (FR-
       approverId: APPROVER,
     });
     expect(
-      f.exports.bankFile(f.actor(APPROVER), successorId).employeeCount,
+      f.exports.generateBankFile(f.actor(APPROVER), successorId).employeeCount,
     ).toBe(2);
   });
 });

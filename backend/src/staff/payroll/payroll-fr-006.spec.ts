@@ -74,9 +74,9 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
     expect(
       codeOf(() => f.controller.calculate(f.req(PREPARER), run.runId)),
     ).toBe('payroll.run_state_invalid');
-    expect(codeOf(() => f.exports.bankFile(f.actor(APPROVER), run.runId))).toBe(
-      'payroll.approval_stale',
-    );
+    expect(
+      codeOf(() => f.exports.generateBankFile(f.actor(APPROVER), run.runId)),
+    ).toBe('payroll.approval_stale');
 
     // The linked version is the only place the late hire can be calculated.
     const successorId = changed.run?.runId ?? '';
@@ -99,9 +99,9 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
       members: dto.members,
     });
     expect(same).toMatchObject({ changed: false, supersededRunId: null });
-    expect(f.exports.bankFile(f.actor(APPROVER), run.runId).employeeCount).toBe(
-      2,
-    );
+    expect(
+      f.exports.generateBankFile(f.actor(APPROVER), run.runId).employeeCount,
+    ).toBe(2);
   });
 
   it('FR-006: a removed employee leaves the linked version and the payee scope change is detected', () => {

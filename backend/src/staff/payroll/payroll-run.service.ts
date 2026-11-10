@@ -87,6 +87,7 @@ export class PayrollRunService {
       calculation: null,
       approvals: [],
       ledgers: [],
+      exports: [],
     };
     this.store.put(run);
     return summarizeRun(run);
@@ -167,6 +168,7 @@ export class PayrollRunService {
       calculation: null,
       approvals: [],
       ledgers: [],
+      exports: [],
     };
     this.store.put(successor);
     return {

@@ -17,6 +17,10 @@ import { PayrollSandboxStore } from './payroll/payroll-run-context';
 import { PayrollRunService } from './payroll/payroll-run.service';
 import { PayrollApprovalService } from './payroll/payroll-approval.service';
 import { PayrollExportService } from './payroll/payroll-export.service';
+import {
+  PayrollBankFileAdapter,
+  SandboxBankFileAdapter,
+} from './payroll/payroll-bank-file.adapter';
 import { PayrollPaymentService } from './payroll/payroll-payment.service';
 import { PayrollPayslipService } from './payroll/payroll-payslip.service';
 
@@ -34,6 +38,7 @@ import { PayrollPayslipService } from './payroll/payroll-payslip.service';
     PayrollRunService,
     PayrollApprovalService,
     PayrollExportService,
+    { provide: PayrollBankFileAdapter, useClass: SandboxBankFileAdapter },
     PayrollPaymentService,
     PayrollPayslipService,
   ],

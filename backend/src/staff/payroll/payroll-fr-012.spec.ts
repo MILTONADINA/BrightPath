@@ -35,9 +35,9 @@ describe('payroll calculation non-effects (FR-012)', () => {
     expect(() =>
       f.controller.payslip(f.req(EMP1_USER), run.runId, 'emp-1'),
     ).toThrow(NotFoundException);
-    expect(() => f.exports.bankFile(f.actor(APPROVER), run.runId)).toThrow(
-      ConflictException,
-    );
+    expect(() =>
+      f.exports.generateBankFile(f.actor(APPROVER), run.runId),
+    ).toThrow(ConflictException);
     expect(() =>
       f.controller.createInstructions(f.req(APPROVER), run.runId),
     ).toThrow(ConflictException);

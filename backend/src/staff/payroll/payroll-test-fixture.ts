@@ -9,6 +9,10 @@ import { PayrollRuleSet } from './payroll-policy';
 import { PayrollRunService } from './payroll-run.service';
 import { PayrollApprovalService } from './payroll-approval.service';
 import { PayrollExportService } from './payroll-export.service';
+import {
+  PayrollBankFileAdapter,
+  SandboxBankFileAdapter,
+} from './payroll-bank-file.adapter';
 import { PayrollPaymentService } from './payroll-payment.service';
 import { PayrollPayslipService } from './payroll-payslip.service';
 import { PAYROLL_SANDBOX_EVIDENCE_KEY } from './payroll-evidence';
@@ -56,6 +60,7 @@ export async function createPayrollFixture(
       PayrollRunService,
       PayrollApprovalService,
       PayrollExportService,
+      { provide: PayrollBankFileAdapter, useClass: SandboxBankFileAdapter },
       PayrollPaymentService,
       PayrollPayslipService,
     ],
@@ -129,6 +134,11 @@ export function createRunDto(): PayrollRunCreateDto {
       member('emp-1', EMP1_USER, '1000.00'),
       member('emp-2', EMP2_USER, '2000.00'),
     ],
-    grants: [{ principalId: APPROVER, capabilities: ['payroll.approve'] }],
+    grants: [
+      {
+        principalId: APPROVER,
+        capabilities: ['payroll.approve', 'payroll.export'],
+      },
+    ],
   } as PayrollRunCreateDto;
 }

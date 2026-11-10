@@ -8361,3 +8361,22 @@ model sync_retained_reports {
   @@index([tenant_id, principal_id, organization_id], map: "idx_sync_retained_reports_principal")
   @@schema("public")
 }
+
+/// BP-OFFLINE-SEND-001 (FR-011). Mirrors
+/// supabase/migrations/20261110150708_sync_operation_intents.sql. Checks, the
+/// tenant+intent uniqueness and RLS live in the migration.
+model sync_operation_intents {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  intent_id       String    @db.Uuid
+  operation_id    String
+  record_id       String    @db.Uuid
+  semantic_digest String
+  idempotency_key String
+  status          String
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "sync_operation_intents_tenant_intent_key")
+  @@schema("public")
+}

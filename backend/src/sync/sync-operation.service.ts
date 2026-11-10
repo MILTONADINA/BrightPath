@@ -18,6 +18,13 @@ import {
 import { OfflineJourneyDescriptor } from '../offline/offline-journey-descriptor';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { assertOperationBaseCurrent } from './sync-operation-base.helper';
+import {
+  assertDependenciesCommitted,
+  assertIntentMatches,
+  claimOperationIntent,
+  findOperationIntent,
+  markOperationIntentCommitted,
+} from './sync-operation-intent.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   SYNC_OFFLINE_RELEASE_PROFILE,
@@ -91,16 +98,60 @@ export class SyncOperationService {
         'Semantic digest does not match the operation payload',
       );
     }
-    // FR-007: a stale base is refused before any write, for upserts and deletes.
-    if (dto.base_version !== undefined) {
-      await assertOperationBaseCurrent(
+    const stored = await findOperationIntent(
+      this.prisma,
+      tenantId,
+      dto.intent_id,
+    );
+    if (stored) {
+      assertIntentMatches(stored, dto);
+      // A committed intent is a replay: answer success, never a second effect.
+      if (stored.status === 'COMMITTED') return { success: true };
+    } else {
+      await assertDependenciesCommitted(
         this.prisma,
-        descriptor.table,
-        dto.record_id,
         tenantId,
-        dto.base_version,
+        dto.dependencies,
       );
+      // FR-007: a stale base is refused before any write, for upserts and deletes.
+      if (dto.base_version !== undefined) {
+        await assertOperationBaseCurrent(
+          this.prisma,
+          descriptor.table,
+          dto.record_id,
+          tenantId,
+          dto.base_version,
+        );
+      }
+      const claimed = await claimOperationIntent(this.prisma, tenantId, dto);
+      if (!claimed) {
+        throw new DomainException(
+          ErrorCode.SYNC_INTENT_CONFLICT,
+          'Intent was claimed by a concurrent request',
+        );
+      }
     }
+    const result = await this.dispatch(
+      descriptor,
+      dto,
+      payload,
+      userId,
+      tenantId,
+      roles,
+    );
+    // Commit only after the write; a failed write leaves the intent PENDING.
+    await markOperationIntentCommitted(this.prisma, tenantId, dto.intent_id);
+    return result;
+  }
+
+  private async dispatch(
+    descriptor: SyncOperationDescriptor,
+    dto: SyncOperationRecordDto,
+    payload: ReturnType<typeof definedSyncPushPayload>,
+    userId: string,
+    tenantId: string,
+    roles?: string[],
+  ): Promise<SyncOperationResult> {
     if (descriptor.action === 'delete') {
       await this.deleteAuthz.assertCanDelete(
         descriptor.table,

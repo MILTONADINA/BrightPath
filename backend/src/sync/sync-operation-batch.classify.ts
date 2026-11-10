@@ -46,6 +46,7 @@ function classifyByDomainCode(code: ErrorCode): SyncBatchItemStatus | null {
   switch (code) {
     case ErrorCode.SYNC_CONFLICT:
     case ErrorCode.SYNC_BASE_VERSION_STALE:
+    case ErrorCode.SYNC_INTENT_CONFLICT:
       return 'CONFLICTED';
     case ErrorCode.SYNC_DEPENDENCY_MISSING:
     case ErrorCode.SYNC_QUEUE_FULL:

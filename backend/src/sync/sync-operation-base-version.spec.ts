@@ -6,7 +6,6 @@ import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncOperationService } from './sync-operation.service';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { semanticDigest } from './sync-operation-digest.helper';
-import { PrismaService } from '../prisma/prisma.service';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const INTENT_ID = '33333333-3333-4333-8333-333333333333';
@@ -44,7 +43,15 @@ describe('SyncOperationService base version (FR-007 stale-base refusal)', () => 
   const mockHelper = { softDeleteSafe: jest.fn() };
   const mockAuthz = { assertCanDelete: jest.fn() };
   const mockFindFirst = jest.fn();
-  const mockPrisma = { attendance_records: { findFirst: mockFindFirst } };
+  const mockPrisma = {
+    attendance_records: { findFirst: mockFindFirst },
+    sync_operation_intents: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      createMany: jest.fn().mockResolvedValue({ count: 1 }),
+      count: jest.fn().mockResolvedValue(0),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -53,7 +60,7 @@ describe('SyncOperationService base version (FR-007 stale-base refusal)', () => 
       mockHelper as unknown as SyncHelperService,
       mockUpsert as unknown as SyncUpsertService,
       mockAuthz as unknown as SyncDeleteAuthzService,
-      mockPrisma as unknown as PrismaService,
+      mockPrisma,
     );
   });
 

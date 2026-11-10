@@ -14,6 +14,9 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { AlumniCollectionPagesController } from './alumni-collection-pages.controller';
 import { AlumniCollectionPagesService } from './alumni-collection-pages.service';
 
+import { AlumniOnboardingEventsContributionController } from './alumni-onboarding-events-contribution.controller';
+import { ALUMNI_OEC_PROVIDERS } from './alumni-oec.providers';
+
 @Module({
   imports: [PrismaModule],
   controllers: [
@@ -21,6 +24,8 @@ import { AlumniCollectionPagesService } from './alumni-collection-pages.service'
     // @Get(':id') otherwise shadows /alumni/events, /alumni/contributions/all,
     // etc. (the literal segment hits ParseUUIDPipe → 400 "uuid is expected").
     AlumniCollectionPagesController,
+    // Feature 48 static routes (invitations, me/...) before AlumniController's :id.
+    AlumniOnboardingEventsContributionController,
     AlumniContributionsController,
     AlumniContributionModelController,
     AlumniContributionIndexController,
@@ -30,6 +35,7 @@ import { AlumniCollectionPagesService } from './alumni-collection-pages.service'
     AlumniController,
   ],
   providers: [
+    ...ALUMNI_OEC_PROVIDERS,
     AlumniService,
     AlumniStatsService,
     AlumniRecordsService,

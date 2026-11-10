@@ -33,6 +33,7 @@ import { AlumniListQueryDto } from './dto/alumni-list-query.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { alumniRouteScopeArgs } from './alumni-route-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { legacyRouteDisabled } from './alumni-onboarding-events-contribution.helper';
 
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
@@ -127,20 +128,15 @@ export class AlumniController {
   }
   @Post('convert/:studentId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Convert a student to alumni' })
+  @ApiOperation({
+    summary: 'Disabled (FR-002): replaced by eligibility and invitation; RELEASE.OPERATION.DISABLED',
+  })
   @ApiParam({ name: 'studentId', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Student converted to alumni' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
   convertToAlumni(
-    @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Body() data: ConvertToAlumniDto,
-    @Req() req: RoleScopedRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.alumniService.convertToAlumni(
-      studentId,
-      tenantId,
-      data.graduationYear,
-      ...alumniRouteScopeArgs(req),
-    );
+    @Param('studentId', ParseUUIDPipe) _studentId: string,
+    @Body() _data: ConvertToAlumniDto,
+  ): never {
+    throw legacyRouteDisabled();
   }
 }

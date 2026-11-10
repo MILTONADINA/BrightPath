@@ -98,10 +98,17 @@ export function deriveTvetCompetency(
     classes.set(o.componentKey, set);
   }
   if ([...classes.values()].some((s) => s.size > 1)) return done('conflicted');
-  const unresolved = keys.filter((k) => !classes.has(k));
+  // A key the caller still awaits (e.g. a required second assessor) stays
+  // unresolved even when one opinion exists.
+  const unresolved = keys.filter(
+    (k) => !classes.has(k) || awaited[k] !== undefined,
+  );
   if (unresolved.length > 0) {
     const hadInvalid = outcomes.some(
-      (o) => o.invalidated && unresolved.includes(o.componentKey),
+      (o) =>
+        o.invalidated &&
+        unresolved.includes(o.componentKey) &&
+        !classes.has(o.componentKey),
     );
     if (hadInvalid) return done('invalidated');
     if (unresolved.some((k) => awaited[k] === 'missing')) {

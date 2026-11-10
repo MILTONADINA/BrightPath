@@ -8,10 +8,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import {
-  gradeStaffSchoolWhere,
-  type GradeReadCaller,
-} from './grades-read-authorization.helper';
+import type { GradeReadCaller } from './grades-read-authorization.helper';
 import { IssueTranscriptDto } from './dto/transcript-issuance.dto';
 import { TranscriptDocumentService } from './transcript-document.service';
 import { TranscriptIssuerKeyService } from './transcript-issuer-key.service';
@@ -24,6 +21,7 @@ import {
   assertSameIssuance,
   persistIssuance,
 } from './transcript-issuance-write.helper';
+import { assertRequestStudentInScope } from './transcript-issuance-scope.helper';
 import {
   TRANSCRIPT_SIGNER,
   type TranscriptSigner,
@@ -64,7 +62,8 @@ export class TranscriptIssuanceService {
       where: { id: requestId, tenant_id: tenantId },
     });
     if (!request) throw new NotFoundException('Transcript request not found');
-    await this.assertStudentInScope(
+    await assertRequestStudentInScope(
+      this.prisma,
       tenantId,
       caller.userId,
       request.student_id,
@@ -144,23 +143,5 @@ export class TranscriptIssuanceService {
       trail,
       issuedAt,
     });
-  }
-
-  /** Staff read scope (ADR-006): a student outside the caller's schools is not found. */
-  private async assertStudentInScope(
-    tenantId: string,
-    userId: string,
-    studentId: string,
-  ): Promise<void> {
-    const scope = await gradeStaffSchoolWhere(this.prisma, tenantId, userId);
-    const enrolled = await this.prisma.student_program_enrollments.findFirst({
-      where: {
-        tenant_id: tenantId,
-        student_id: studentId,
-        students: scope.students,
-      },
-      select: { id: true },
-    });
-    if (!enrolled) throw new NotFoundException('Transcript request not found');
   }
 }

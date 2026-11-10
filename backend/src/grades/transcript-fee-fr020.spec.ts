@@ -216,7 +216,8 @@ describe('FR-020 transcript fee is an exact-money obligation', () => {
     const current = jest
       .spyOn(service, 'getCurrentObligation')
       .mockResolvedValue({ id: 'f1' } as never);
-    const controller = new TranscriptFeeController(service);
+    // The two routes under test call only the fee service; feeAccess is not reached here.
+    const controller = new TranscriptFeeController(service, {} as never);
     const req = { user: { tenant_id: TENANT, sub: USER } };
     await controller.recordObligation(REQUEST, dto(), req as never);
     await controller.currentObligation(REQUEST, req as never);

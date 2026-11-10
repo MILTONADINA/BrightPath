@@ -37451,6 +37451,140 @@
         ]
       }
     },
+    "/api/v1/grades/transcript-issuances/{id}/capabilities": {
+      "post": {
+        "operationId": "TranscriptRetrievalController_mint",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MintRetrievalCapabilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mint a short-lived (5 minutes, never past retention) download capability for one issuance; the token is returned once, and the notice carries no transcript",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/transcript-issuances/{id}/download": {
+      "get": {
+        "operationId": "TranscriptRetrievalController_download",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Download the exact issued bytes through the X-Transcript-Capability header; 404 for any non-matching token, 410 after retention",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/transcript-issuances/{id}/custody": {
+      "post": {
+        "operationId": "TranscriptRetrievalController_recordCustody",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordTranscriptCustodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the physical handover of an issued transcript (append-only custody and receipt row)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",
@@ -104393,6 +104527,44 @@
           "intent_id",
           "issuer_id",
           "requested_fields"
+        ]
+      },
+      "MintRetrievalCapabilityDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "RecordTranscriptCustodyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          },
+          "recipient_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Opaque recipient or receipt reference"
+          },
+          "receipt_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the receipt was signed"
+          }
+        },
+        "required": [
+          "intent_id",
+          "recipient_ref",
+          "receipt_at"
         ]
       },
       "CreateLeaveRequestDto": {

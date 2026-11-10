@@ -36846,6 +36846,90 @@
         ]
       }
     },
+    "/api/v1/grades/result-mappings/{gradeId}": {
+      "post": {
+        "operationId": "ResultMappingController_mapResult",
+        "parameters": [
+          {
+            "name": "gradeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResultMappingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Map a verified result under the scale in force; appends a superseding version when the result or scale changed",
+        "tags": [
+          "Grades"
+        ]
+      },
+      "get": {
+        "operationId": "ResultMappingController_listMappings",
+        "parameters": [
+          {
+            "name": "gradeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mapping history for one result, newest first (at most 100)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",
@@ -103445,6 +103529,24 @@
           "domain_min",
           "domain_max",
           "bands"
+        ]
+      },
+      "ResultMappingDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key. A retry returns the same mapping version."
+          },
+          "expected_scale_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Scale version the client expects to map under. A different scale in force is refused (409 GRADING.SCALE.STALE)."
+          }
+        },
+        "required": [
+          "intent_id"
         ]
       },
       "CreateLeaveRequestDto": {

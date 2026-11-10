@@ -506,6 +506,7 @@ export 'package:brightpath_api/src/model/custody_event_dto.dart';
 export 'package:brightpath_api/src/model/dashboard_stats_response_dto.dart';
 export 'package:brightpath_api/src/model/decide_grade_revision_dto.dart';
 export 'package:brightpath_api/src/model/decide_transfer_dto.dart';
+export 'package:brightpath_api/src/model/declare_exam_conflict_dto.dart';
 export 'package:brightpath_api/src/model/dedup_guardian_dto.dart';
 export 'package:brightpath_api/src/model/dedup_staff_dto.dart';
 export 'package:brightpath_api/src/model/dedup_student_dto.dart';

@@ -8883,3 +8883,20 @@ model university_exam_result_decisions {
   @@index([tenant_id, registration_id])
   @@schema("public")
 }
+
+model university_exam_conflict_declarations {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  registration_id  String   @db.Uuid
+  declared_user_id String
+  conflict_kind    String
+  reason           String
+  recorded_by      String
+  intent_id        String   @db.Uuid
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, registration_id, declared_user_id])
+  @@schema("public")
+}

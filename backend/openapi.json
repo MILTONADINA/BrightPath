@@ -86603,6 +86603,57 @@
         ]
       }
     },
+    "/api/v1/university/exams/registrations/{id}/conflict-declarations": {
+      "post": {
+        "operationId": "UniversityExamConflictsController_declareConflict",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclareExamConflictDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Declaration recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Intent reused with other content"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a reviewer conflict against one registration (append-only)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/exams/timetable/slots": {
       "get": {
         "operationId": "ExamTimetableSlotsController_listSlots",
@@ -126127,6 +126178,45 @@
           "decision_kind",
           "reason",
           "notice_ref"
+        ]
+      },
+      "DeclareExamConflictDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School the declaration is under"
+          },
+          "declared_user_id": {
+            "type": "string",
+            "description": "The reviewer who holds the conflict"
+          },
+          "conflict_kind": {
+            "type": "string",
+            "enum": [
+              "candidate",
+              "supervisor",
+              "examiner",
+              "other"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the reviewer is conflicted (1-500)"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "declared_user_id",
+          "conflict_kind",
+          "reason"
         ]
       },
       "CreateExamSlotDto": {

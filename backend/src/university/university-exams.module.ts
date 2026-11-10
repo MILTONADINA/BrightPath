@@ -53,6 +53,8 @@ import { UniversityExamResultsService } from './university-exam-results.service'
 import { UniversityExamResultMarksService } from './university-exam-result-marks.service';
 import { UniversityExamResultsPublishService } from './university-exam-results-publish.service';
 import { UniversityExamResultDecisionsService } from './university-exam-result-decisions.service';
+import { UniversityExamConflictsController } from './university-exam-conflicts.controller';
+import { UniversityExamConflictsService } from './university-exam-conflicts.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import {
   DenyAllExamCapabilityGrants,
@@ -89,6 +91,7 @@ import {
     UniversityExamViewsController,
     UniversityExamResultsController,
     UniversityExamResultsPublicationController,
+    UniversityExamConflictsController,
   ],
   providers: [
     { provide: ExamCapabilityGrants, useClass: DenyAllExamCapabilityGrants },
@@ -124,6 +127,7 @@ import {
     UniversityExamResultMarksService,
     UniversityExamResultsPublishService,
     UniversityExamResultDecisionsService,
+    UniversityExamConflictsService,
   ],
 })
 export class UniversityExamsModule {}

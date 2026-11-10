@@ -42,6 +42,8 @@ describe('FR-017 moderated immutable results and separate decisions', () => {
     $transaction: jest.fn(),
     security_audit_log: { create: jest.fn() },
     university_exam_registrations: { findFirst: jest.fn() },
+    university_exam_conflict_declarations: { findFirst: jest.fn() },
+    students: { findFirst: jest.fn() },
     university_exam_grading_policies: {
       findFirst: jest.fn(),
       create: jest.fn(),

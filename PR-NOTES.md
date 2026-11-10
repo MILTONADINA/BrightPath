@@ -11,7 +11,7 @@
 
 ## Rows not yet built on this branch
 
-- FR-017 moderated immutable results: built (6bdc3f7d2). Blocked on owner items: grading, moderation and board policy values (no default; publication refuses POLICY_MISSING until configured); conflict source (conflict attestation is self-declared 'clear').
+- FR-017 moderated immutable results: built (6bdc3f7d2). Blocked on owner items: grading, moderation and board policy values (no default; publication refuses POLICY_MISSING until configured).
 - FR-020 reports: built for registration and venue-utilisation (REPORT_KINDS). NOT BUILT, blocked on source: sitting-attendance report (no attendance source for tertiary sittings) and grading-version report (no grading-version source). The minimum cohort size is unset, so every report refuses until configured (owner item, logged).
 - FR-022 adverse-case suite: partial. Built (university-exam-adverse-cases.spec.ts, university-exam-results.service.spec.ts): window boundary, venue race, accommodation disclosure and stale decision, result supersession, reviewer conflict, script separation. Not built, source missing in this repo:
   - duplicate or swapped applicant identity (no applicant identity source)
@@ -31,3 +31,5 @@
 - RLS: 20261110150519_tertiary_exam_explicit_deny_policies.sql (19 tables).
 - FR-016 digital and take_home modes: 20261110150558_tertiary_exam_digital_take_home_modes.sql.
 - CUSTODY_REF_FIELDS wired into the FR-016 custody service.
+
+- FR-017 conflict source (CTO 10:20): 20261110163128_tertiary_exam_conflict_declarations.sql adds an append-only declaration table (tenant + school + registration). approveMark refuses a reviewer with a recorded declaration or who is the candidate (students.profile_id). Spec gap: fuller reviewer/learner relations (own supervisor/examiner pairs beyond a recorded declaration) have no source; the self-declared 'clear' field stays in the DTO but no longer authorises anything.

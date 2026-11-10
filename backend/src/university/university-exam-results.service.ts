@@ -8,6 +8,7 @@ import {
   ConfigureGradingPolicyDto,
   ApproveResultMarkDto,
 } from './dto/university-exam-results.dto';
+import { assertNoReviewerConflict } from './university-exam-conflict.helper';
 import {
   ApprovalKind,
   assertApprovalSeparation,
@@ -115,11 +116,17 @@ export class UniversityExamResultsService {
     assertPolicyConfigured(policy);
     const mark = await this.prisma.university_exam_mark_entries.findFirst({
       where: { id: markId, tenant_id: tenantId },
-      select: { id: true, grader_user_id: true },
+      select: { id: true, grader_user_id: true, registration_id: true },
     });
     if (!mark) {
       throw new NotFoundException('Exam mark not found for this tenant');
     }
+    await assertNoReviewerConflict(
+      this.prisma,
+      tenantId,
+      mark.registration_id,
+      userId,
+    );
     const moderation =
       await this.prisma.university_exam_result_approvals.findFirst({
         where: {

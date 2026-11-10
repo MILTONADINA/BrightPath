@@ -102,7 +102,7 @@ describe('BP-GRADE-DRAFT-001 base_version is required on draft save (PATCH)', ()
 describe('BP-GRADE-CORRECT-001 base_version is required on correction and withdrawal', () => {
   const request = {
     action: 'WITHDRAW',
-    client_key: '9d2c1f0e-7a6b-4c5d-8e4f-3a2b1c0d9e8f',
+    client_key: '00000000-0000-4000-8000-000000000105',
     reason: 'entered against the wrong learner',
   };
 

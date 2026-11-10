@@ -12,7 +12,7 @@ jest.mock('./grade-audit.helper', () => ({
 const T = new Date('2026-11-09T10:00:00.000Z');
 const OLDER = new Date(T.getTime() - 60_000);
 const GRADE_ID = '6f1c2a7e-9b1d-4c6e-8a2f-3d4e5f607182';
-const KEY = '9d2c1f0e-7a6b-4c5d-8e4f-3a2b1c0d9e8f';
+const KEY = '00000000-0000-4000-8000-000000000015';
 
 function setup(gradeTenant = 't1', updatedAt: Date = T) {
   const grade = {

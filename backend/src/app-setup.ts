@@ -157,6 +157,18 @@ export function configureApp(
   app.setGlobalPrefix('api/v1');
 
   // Body parsing
+  // Feature 55 FR-002: provider callbacks are verified over their exact raw
+  // bytes, so this prefix (and only this prefix) keeps the body as a Buffer.
+  // Mounted before express.json so the JSON parser never re-serialises it.
+  // Operator routes under .../callbacks/receipts keep ordinary JSON parsing.
+  const rawCallbackBody = express.raw({ type: () => true, limit: '64kb' });
+  app.use(
+    '/api/v1/integrations/callbacks',
+    (req: express.Request, res: express.Response, next: express.NextFunction) =>
+      req.path.startsWith('/receipts/')
+        ? next()
+        : rawCallbackBody(req, res, next),
+  );
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 

@@ -40,7 +40,11 @@ export class InstitutionModelConsentService {
         });
         const row = existing
           ? await tx.institution_message_consents.update({
-              where: { id: existing.id },
+              where: {
+                id: existing.id,
+                tenant_id: ctx.tenantId,
+                organization_id: ctx.organizationId,
+              },
               data: { ...data, updated_at: new Date() },
             })
           : await tx.institution_message_consents.create({

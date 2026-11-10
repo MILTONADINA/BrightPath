@@ -5,6 +5,7 @@
 
 import Collapse from "@mui/material/Collapse";
 import Box from "@mui/material/Box";
+import type { SxProps, Theme } from "@mui/material/styles";
 import * as React from "react";
 
 interface CollapsibleContextType {
@@ -22,6 +23,7 @@ export interface CollapsibleProps {
   onOpenChange?: (open: boolean) => void;
   children: React.ReactNode;
   defaultOpen?: boolean;
+  sx?: SxProps<Theme>;
 }
 
 export const Collapsible: React.FC<CollapsibleProps> = ({
@@ -29,6 +31,7 @@ export const Collapsible: React.FC<CollapsibleProps> = ({
   onOpenChange,
   children,
   defaultOpen = false,
+  sx,
 }) => {
   const [internalOpen, setInternalOpen] = React.useState(defaultOpen);
   
@@ -44,15 +47,16 @@ export const Collapsible: React.FC<CollapsibleProps> = ({
 
   return (
     <CollapsibleContext.Provider value={{ isOpen, toggle }}>
-      <Box>{children}</Box>
+      <Box sx={sx}>{children}</Box>
     </CollapsibleContext.Provider>
   );
 };
 
-export const CollapsibleTrigger: React.FC<{ children: React.ReactNode; asChild?: boolean; className?: string }> = ({ 
+export const CollapsibleTrigger: React.FC<{ children: React.ReactNode; asChild?: boolean; className?: string; sx?: SxProps<Theme> }> = ({ 
   children, 
   asChild,
   className,
+  sx,
   ...props 
 }) => {
   const { toggle } = React.useContext(CollapsibleContext);
@@ -69,6 +73,7 @@ export const CollapsibleTrigger: React.FC<{ children: React.ReactNode; asChild?:
       type="button"
       onClick={toggle}
       className={className}
+      sx={sx}
       {...props}
     >
       {children}
@@ -76,15 +81,16 @@ export const CollapsibleTrigger: React.FC<{ children: React.ReactNode; asChild?:
   );
 };
 
-export const CollapsibleContent: React.FC<{ children: React.ReactNode; className?: string }> = ({ 
+export const CollapsibleContent: React.FC<{ children: React.ReactNode; className?: string; sx?: SxProps<Theme> }> = ({ 
   children,
   className,
+  sx,
   ...props 
 }) => {
   const { isOpen } = React.useContext(CollapsibleContext);
   
   return (
-    <Collapse in={isOpen} className={className} {...props}>
+    <Collapse in={isOpen} className={className} sx={sx} {...props}>
       {children}
     </Collapse>
   );

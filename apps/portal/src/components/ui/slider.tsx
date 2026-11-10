@@ -4,6 +4,7 @@
  */
 
 import MuiSlider from "@mui/material/Slider";
+import type { SxProps, Theme } from "@mui/material/styles";
 import * as React from "react";
 
 export interface SliderProps {
@@ -16,10 +17,11 @@ export interface SliderProps {
   onValueChange?: (value: number[]) => void;
   className?: string;
   disabled?: boolean;
+  sx?: SxProps<Theme>;
 }
 
 export const Slider = React.forwardRef<HTMLSpanElement, SliderProps>(
-  ({ value, defaultValue, onChange, onValueChange, min = 0, max = 100, step = 1, className, ...props }, ref) => {
+  ({ value, defaultValue, onChange, onValueChange, min = 0, max = 100, step = 1, className, sx, ...props }, ref) => {
     const handleChange = (_event: Event, newValue: number | number[]) => {
       const valueArray = Array.isArray(newValue) ? newValue : [newValue];
       onChange?.(valueArray);
@@ -39,6 +41,7 @@ export const Slider = React.forwardRef<HTMLSpanElement, SliderProps>(
         max={max}
         step={step}
         className={className}
+        sx={sx}
         {...props}
       />
     );

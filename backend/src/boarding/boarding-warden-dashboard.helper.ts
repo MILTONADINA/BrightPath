@@ -1,4 +1,3 @@
-import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
@@ -135,46 +134,5 @@ export function listWardenAttendance(
       ORDER BY a.marked_at DESC
       LIMIT ${take}
     `),
-  );
-}
-
-export function markWardenAttendance(
-  prisma: PrismaService,
-  tenantId: string,
-  data: { student_id: string; date: string; status: string },
-  scope: ActorOrganizationScope,
-) {
-  return requireAppliedSchema('Boarding attendance', WARDEN_MIGRATION, () =>
-    prisma.$transaction(async (tx) => {
-      // INV-CONC-030: lock and recheck the live, scoped student in the same
-      // transaction as the upsert. A soft-delete that wins first is observed;
-      // one that waits behind us cannot commit until this write commits.
-      const [student] = await tx.$queryRaw<
-        Array<{ id: string; organization_id: string }>
-      >(Prisma.sql`
-        SELECT id, organization_id FROM public.students
-        WHERE id = ${data.student_id}::uuid
-          AND tenant_id = ${tenantId}::uuid
-          ${boardingOrganizationScopeSql(Prisma.sql`organization_id`, scope)}
-          AND deleted_at IS NULL
-        FOR UPDATE
-      `);
-      if (!student) throw new NotFoundException('Student not found');
-
-      const [row] = await tx.$queryRaw<
-        Array<Record<string, unknown>>
-      >(Prisma.sql`
-        INSERT INTO public.hostel_attendance
-          (tenant_id, organization_id, student_id, date, status)
-        VALUES
-          (${tenantId}::uuid, ${student.organization_id}::uuid,
-           ${data.student_id}::uuid, ${data.date}::date, ${data.status})
-        ON CONFLICT (tenant_id, student_id, date)
-        DO UPDATE SET status = EXCLUDED.status,
-          organization_id = EXCLUDED.organization_id, marked_at = now()
-        RETURNING *
-      `);
-      return row;
-    }),
   );
 }

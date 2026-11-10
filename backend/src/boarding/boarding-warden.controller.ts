@@ -20,7 +20,6 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
-  MarkHostelAttendanceDto,
   CreateBoardingAllocationDto,
   UpdateBoardingAllocationStatusDto,
 } from './dto/warden.dto';
@@ -70,21 +69,6 @@ export class BoardingWardenController {
     return this.service.listAttendance(
       requireTenantId(req.user?.tenant_id),
       limit,
-      boardingRequestScope(req),
-    );
-  }
-  @Post('attendance')
-  @Roles(...BOARDING_WARDEN_DASHBOARD_ROLES)
-  @ApiOperation({ summary: 'Mark hostel attendance' })
-  @ApiResponse({ status: 201, description: 'Attendance recorded' })
-  markAttendance(
-    @Body() data: MarkHostelAttendanceDto,
-    @Req() req: BoardingRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.service.markAttendance(
-      tenantId,
-      data,
       boardingRequestScope(req),
     );
   }

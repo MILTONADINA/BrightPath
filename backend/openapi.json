@@ -46575,43 +46575,6 @@
         "tags": [
           "Boarding"
         ]
-      },
-      "post": {
-        "operationId": "BoardingWardenController_markAttendance",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarkHostelAttendanceDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Attendance recorded"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Mark hostel attendance",
-        "tags": [
-          "Boarding"
-        ]
       }
     },
     "/api/v1/boarding/warden/allocations": {
@@ -109316,37 +109279,6 @@
           "date",
           "meal_type",
           "main_course"
-        ]
-      },
-      "MarkHostelAttendanceDto": {
-        "type": "object",
-        "properties": {
-          "student_id": {
-            "type": "string",
-            "description": "Student ID",
-            "format": "uuid"
-          },
-          "date": {
-            "type": "string",
-            "description": "Attendance date",
-            "example": "2026-06-12"
-          },
-          "status": {
-            "type": "string",
-            "description": "Attendance status",
-            "enum": [
-              "present",
-              "absent",
-              "late",
-              "excused"
-            ],
-            "example": "present"
-          }
-        },
-        "required": [
-          "student_id",
-          "date",
-          "status"
         ]
       },
       "CreateBoardingAllocationDto": {

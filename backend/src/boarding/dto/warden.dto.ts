@@ -1,30 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsUUID,
-  IsDateString,
-  IsIn,
-  IsOptional,
-  IsString,
-  MaxLength,
-} from 'class-validator';
-
-export class MarkHostelAttendanceDto {
-  @ApiProperty({ description: 'Student ID', format: 'uuid' })
-  @IsUUID()
-  student_id!: string;
-
-  @ApiProperty({ description: 'Attendance date', example: '2026-06-12' })
-  @IsDateString()
-  date!: string;
-
-  @ApiProperty({
-    description: 'Attendance status',
-    enum: ['present', 'absent', 'late', 'excused'],
-    example: 'present',
-  })
-  @IsIn(['present', 'absent', 'late', 'excused'])
-  status!: 'present' | 'absent' | 'late' | 'excused';
-}
+import { IsUUID, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 
 /**
  * Create a warden-subsystem boarding-house allocation request

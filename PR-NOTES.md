@@ -24,7 +24,7 @@
 
 ## Not done this round (open rows)
 
-- FR-001 school application, offer and settlement aggregate: not started (L).
+- FR-001 school application, offer and settlement aggregate: application, decision, offer, capacity reservation and outbox exist as separate tables with their own ids, and fr-001-admission-aggregates.spec.ts plus admission_aggregates.test.mjs prove they point at no enrolment, student, guardian, invoice, payment or account. Not closed: the settlement aggregate belongs to finance collection (feature 19) and application submission to feature 05, so neither is built here.
 
 ## Spec gaps recorded (do not invent values)
 

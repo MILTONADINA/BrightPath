@@ -239,6 +239,31 @@
       "table": "webauthn_challenges",
       "class": "IDENTITY_CONTROL_PLANE",
       "reason": "Passkey ceremony challenges keyed by user_id with short expiry."
+    },
+    {
+      "table": "encryption_key_versions",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 80 key version metadata by purpose (key id, state, 12-hex fingerprint); no material; platform-operator capability only."
+    },
+    {
+      "table": "key_rotation_requests",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 80 two-person key rotation requests; platform-operator capability only."
+    },
+    {
+      "table": "release_evidence",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 80 append-only release evidence (scan, provenance, SBOM, deployment) owned by the release authority; tenants cannot read it."
+    },
+    {
+      "table": "secret_inventory",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 80 secret inventory (purpose, owner, consumers, procedures, fingerprint prefix); never values; platform-operator only."
+    },
+    {
+      "table": "security_exceptions",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 80 time-bound supply-chain exceptions with owner and expiry; release-authority control plane."
     }
   ]
 }

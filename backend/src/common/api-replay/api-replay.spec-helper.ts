@@ -8,10 +8,13 @@ import { Prisma } from '@prisma/client';
 
 type Row = Record<string, unknown> & { key: string; tenant_id: string };
 
-export function uniqueViolation(): Prisma.PrismaClientKnownRequestError {
+export function uniqueViolation(
+  target?: string[],
+): Prisma.PrismaClientKnownRequestError {
   return new Prisma.PrismaClientKnownRequestError('unique', {
     code: 'P2002',
     clientVersion: 'test',
+    ...(target ? { meta: { target } } : {}),
   });
 }
 
@@ -49,7 +52,13 @@ export class FakeReplayDb {
           });
           staged.set(data.key, { ...data, response: null, status_code: null });
         },
-        update: async ({ where, data }: { where: { key: string }; data: Row }) => {
+        update: async ({
+          where,
+          data,
+        }: {
+          where: { key: string };
+          data: Row;
+        }) => {
           staged.set(where.key, { ...(staged.get(where.key) as Row), ...data });
         },
       },
@@ -57,7 +66,7 @@ export class FakeReplayDb {
         insert: async (tenantId: string, intentId: string) => {
           const id = `${tenantId}:${intentId}`;
           if (this.businessIntents.has(id) || stagedIntents.includes(id)) {
-            throw uniqueViolation();
+            throw uniqueViolation(['tenant_id', 'intent_id']);
           }
           stagedIntents.push(id);
           stagedAudit += 1;
@@ -84,6 +93,9 @@ export class FakeReplayDb {
 /** The business effect a test operation commits through the intent primitive. */
 export function businessEffect(tenantId: string, intentId: string) {
   return async (tx: unknown) =>
-    (tx as { business: { insert: (t: string, i: string) => Promise<{ id: string }> } })
-      .business.insert(tenantId, intentId);
+    (
+      tx as {
+        business: { insert: (t: string, i: string) => Promise<{ id: string }> };
+      }
+    ).business.insert(tenantId, intentId);
 }

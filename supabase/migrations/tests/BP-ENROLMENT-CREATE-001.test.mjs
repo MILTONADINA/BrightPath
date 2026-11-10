@@ -53,8 +53,8 @@ const parents = `
 
 const migrations = [
   '20261110122500_enrolment_create_boundaries.sql',
-  '20261110084144_enrolment_policy_intents.sql',
-  '20261110091524_enrolment_prerequisite_intents.sql',
+  '20261110122600_enrolment_policy_intents.sql',
+  '20261110122700_enrolment_prerequisite_intents.sql',
 ];
 
 const db = new PGlite();

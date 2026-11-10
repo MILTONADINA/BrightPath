@@ -72,6 +72,43 @@ Re-audit round 2 (CTO 10:07 and 10:12; acceptance text checked against tests):
   branch or on origin/dev, so the existing release gate is the control
   (fr-001-release-gate.spec.ts). Jest: "Tests:       3 passed, 3 total".
 
+Round 3 (CTO 2026-11-10; merge with origin/dev, then the next four rows smallest first):
+- Merge: origin/dev merged into the branch (commit e46a75836). The two Dart SDK
+  conflicts were resolved by regenerating with the repo's own script,
+  packages/dart-sdk/tool/regenerate_contract_apis.sh --write (pinned OpenAPI
+  Generator 7.20.0), not by hand-merging generated files. backend/openapi.json
+  was regenerated with swagger:export using the placeholder env from
+  scripts/check-openapi-freshness.mjs; it matched the merged file.
+- FR-003: DONE. Gap: the contest insert and the reviewer outcome wrote no audit
+  row, but features/feature-63 lines 191 and 428 require it atomically. Fixed in
+  participation-contest-prisma.store.ts (commit 2effc4e0d). Spec:
+  fr-003-contest-audit.spec.ts.
+- FR-005: DONE. Gap: a human review (CONFIRM, DISMISS, NEEDS_INFO) wrote no
+  support_cue.reviewed audit row. Fixed in support-cues-prisma.store.ts (commit
+  928eef51e). Spec: fr-005-review-audit.spec.ts. A contest reopen has no human
+  reviewer and writes no reviewed row.
+- FR-007: PARTIAL. Backend: the students-at-risk and calculate routes return the
+  review-cue projection (advanced-analytics.controller.ts:66-85,
+  analytics-risk.controller.ts:79,95; no riskScore/riskLevel). Open: the portal
+  still uses the legacy shape. apps/portal/src/types/analytics.ts:60-71
+  StudentAtRisk has riskScore/riskLevel, and StudentAtRiskCard.tsx:95-96 renders
+  student.riskLevel, which the API no longer returns. The card and
+  AtRiskStudentsTab still say "At Risk". Relabelling the portal is not done.
+- FR-008: DONE for the definition approval path. Gap: approval audit action was
+  recognition.definition.approve, but line 191 names
+  recognition.definition.approved. Renamed (commit 340d80558). Spec:
+  fr-008-approval-audit.spec.ts. See open question on legacy is_public.
+- FR-009, FR-011, US-63.1, US-63.2, US-63.3: not re-audited in this round (next
+  rows in list order). Their named specs still pass on HEAD (see below).
+
+Round 3 re-run on HEAD (after the merge and the fixes above):
+- backend, all row specs (fr-0*.spec.ts, fr-011-*.spec.ts, us-63-*.spec.ts, the
+  shared specs), run with npx jest --maxWorkers=3:
+  "Test Suites: 28 passed, 28 total" / "Tests:       163 passed, 163 total"
+- portal FR-012: npx vitest run src/tests/security/lms-analytics-offline-fr-012.test.ts
+  --maxWorkers=3 -> " Tests  3 passed (3)". --minWorkers is rejected by this
+  vitest build (CACError: Unknown option `--minWorkers`), so it was not used.
+
 Open items:
 - The row specs are not evidence that the full canonical verification passes; that
   is the CTO milestone run.

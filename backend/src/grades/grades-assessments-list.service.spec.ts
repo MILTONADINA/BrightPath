@@ -5,12 +5,17 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('GradesAssessmentsListService', () => {
   let service: GradesAssessmentsListService;
 
-  const prisma = {
+  const prisma: any = {
     assessments: {
       findMany: jest.fn(),
       count: jest.fn(),
       groupBy: jest.fn(),
     },
+    // US-52.1 / FR-002: the list reads rows and count in one snapshot.
+    $queryRaw: jest
+      .fn()
+      .mockResolvedValue([{ now: new Date('2026-11-10T07:00:00.000Z') }]),
+    $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
     grades: {
       groupBy: jest.fn(),
     },
@@ -60,7 +65,14 @@ describe('GradesAssessmentsListService', () => {
       );
       expect(result).toEqual({
         data: [{ id: 'a101' }],
-        meta: { total: 101, page: 2, limit: 100, hasMore: false },
+        meta: expect.objectContaining({
+          total: 101,
+          cohort_total: 101,
+          page_count: 1,
+          page: 2,
+          limit: 100,
+          hasMore: false,
+        }),
       });
     });
 
@@ -70,7 +82,14 @@ describe('GradesAssessmentsListService', () => {
       const result = await service.listForPortal('t1');
       expect(result).toEqual({
         data: [{ id: 'a1' }],
-        meta: { total: 1, page: 1, limit: 25, hasMore: false },
+        meta: expect.objectContaining({
+          total: 1,
+          cohort_total: 1,
+          page_count: 1,
+          page: 1,
+          limit: 25,
+          hasMore: false,
+        }),
       });
       expect(prisma.assessments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({

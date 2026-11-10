@@ -110,7 +110,14 @@ describe('SubjectsController', () => {
       },
       // F0530: dependents are counted by raw SQL, not count delegates.
       $queryRaw: jest.fn((q: unknown) =>
-        Promise.resolve(isLockQuery(q) ? [{ id: 's1' }] : subjectCountRows),
+        Promise.resolve(
+          isLockQuery(q)
+            ? [{ id: 's1' }]
+            : // US-52.1 / FR-002: the list snapshot reads `SELECT now()`.
+              subjectRawSql(q).includes('now()')
+              ? [{ now: new Date('2026-11-10T07:00:00.000Z') }]
+              : subjectCountRows,
+        ),
       ),
       $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(mockPrisma)),
       // R16-01: enrollStudent FK-guards the body studentId. Default to an
@@ -178,9 +185,38 @@ describe('SubjectsController', () => {
       );
       expect(result).toEqual({
         data: [{ id: 's1', name: 'Math' }],
-        meta: { total: 1, page: 1, limit: 50, hasMore: false },
+        meta: expect.objectContaining({
+          total: 1,
+          cohort_total: 1,
+          page_count: 1,
+          page: 1,
+          limit: 50,
+          hasMore: false,
+          completeness: 'SNAPSHOT',
+          as_of: '2026-11-10T07:00:00.000Z',
+        }),
         categoryCounts: [{ category: 'core', count: 1 }],
       });
+    });
+
+    it('US-52.1 FR-002 subject list labels page_count and cohort_total from one snapshot', async () => {
+      mockPrisma.subjects.findMany.mockResolvedValueOnce([
+        { id: 's1', name: 'Math' },
+      ]);
+      mockPrisma.subjects.count.mockResolvedValueOnce(3);
+
+      const result = await ctrl.findAll(req, { page: 1, limit: 1 });
+
+      expect(result.meta).toMatchObject({
+        total: 3,
+        cohort_total: 3,
+        page_count: 1,
+        hasMore: true,
+      });
+      expect(result.meta).toHaveProperty(
+        'scope_digest',
+        expect.stringMatching(/^[a-f0-9]{64}$/),
+      );
     });
 
     it('returns a stable page and authoritative total beyond the old 200-row ceiling', async () => {
@@ -201,8 +237,10 @@ describe('SubjectsController', () => {
           orderBy: [{ name: 'asc' }, { id: 'asc' }],
         }),
       );
-      expect(result.meta).toEqual({
+      expect(result.meta).toMatchObject({
         total: 201,
+        cohort_total: 201,
+        page_count: 1,
         page: 3,
         limit: 100,
         hasMore: false,

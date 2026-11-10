@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  cohortListMeta,
+  readListSnapshot,
+} from '../common/list-snapshot.helper';
 import { currentStudentGradeWhere } from './grades-learner-visibility.helper';
 import { exhaustIdCursorPages } from './grades-complete-read.helper';
 import {
@@ -37,24 +41,36 @@ export class GradesAssessmentsListService {
     }
     if (parentClassId) where.class_section_id = parentClassId;
     if (termId) where.term_id = termId;
-    const [data, total] = await Promise.all([
-      this.prisma.assessments.findMany({
-        where,
-        include: {
-          classes: { select: { name: true } },
-          courses: { select: { course_name: true, course_code: true } },
-          subjects: { select: { name: true } },
-          terms: { select: { name: true } },
-        },
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      this.prisma.assessments.count({ where }),
-    ]);
+    // US-52.1 / FR-001 / FR-002: page rows and cohort count share one snapshot
+    // under the same scope predicate.
+    const { value, as_of } = await readListSnapshot(this.prisma, async (tx) => {
+      const [rows, count] = await Promise.all([
+        tx.assessments.findMany({
+          where,
+          include: {
+            classes: { select: { name: true } },
+            courses: { select: { course_name: true, course_code: true } },
+            subjects: { select: { name: true } },
+            terms: { select: { name: true } },
+          },
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+        tx.assessments.count({ where }),
+      ]);
+      return { rows, count };
+    });
     return {
-      data,
-      meta: { total, page, limit, hasMore: page * limit < total },
+      data: value.rows,
+      meta: cohortListMeta({
+        page,
+        limit,
+        cohortTotal: value.count,
+        pageCount: value.rows.length,
+        asOf: as_of,
+        scope: { where },
+      }),
     };
   }
 

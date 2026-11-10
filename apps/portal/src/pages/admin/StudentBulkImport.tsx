@@ -18,6 +18,7 @@ import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { parseCSV } from "@/lib/csvParser";
 import { tenantToday } from "@/lib/date/tenant-day";
 import { rowToStudentInput } from "@/pages/admin/student-bulk-import-row";
+import type { CreateStudentInput } from "@/hooks/queries/useStudentServices";
 
 import Box from "@mui/material/Box";
 export default function StudentBulkImport() {

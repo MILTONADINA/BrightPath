@@ -5458,6 +5458,8 @@ model tenants {
   assessment_definition_versions assessment_definition_versions[]
   academic_effect_intents        academic_effect_intents[]
 
+  privacy_incident_scopes                privacy_incident_scopes[]
+  privacy_incident_access_grants         privacy_incident_access_grants[]
   @@index([country_preset_id], map: "idx_tenants_country_preset_id")
   @@index([created_at(sort: Desc)], map: "idx_tenants_created_at")
   @@schema("public")
@@ -8847,5 +8849,89 @@ model academic_effect_intents {
   organizations   organizations @relation(fields: [organization_id, tenant_id], references: [id, tenant_id], map: "academic_effect_intents_org_fk", onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
+  @@schema("public")
+}
+
+/// Feature 81 privacy/security incident register (control-plane class: no
+/// tenant_id by design; tenant scope lives in privacy_incident_scopes).
+model privacy_incidents {
+  id                     String                           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  intent_id              String                           @unique @db.Uuid
+  state                  String                           @default("REPORTED")
+  suspected_or_confirmed String                           @default("SUSPECTED")
+  account_verified       Boolean                          @default(false)
+  scope_uncertain        Boolean                          @default(true)
+  harm                   String                           @default("UNCERTAIN")
+  clock_origin_at        DateTime?                        @db.Timestamptz(6)
+  deadline_basis         String                           @default("UNDECIDED")
+  tracked_items          Json
+  item_exceptions        Json                             @default("{}")
+  notification_decision  Json?
+  summary                String
+  reported_by            String                           @db.Uuid
+  version                Int                              @default(1)
+  created_at             DateTime                         @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime                         @default(now()) @db.Timestamptz(6)
+  privacy_incident_scopes        privacy_incident_scopes[]
+  privacy_incident_events        privacy_incident_events[]
+  privacy_incident_access_grants privacy_incident_access_grants[]
+
+  @@schema("public")
+}
+
+model privacy_incident_scopes {
+  id                   String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  incident_id          String            @db.Uuid
+  tenant_id            String            @db.Uuid
+  organization_id      String?           @db.Uuid
+  data_classes         String[]          @default([])
+  subject_count_bucket String?
+  created_at           DateTime          @default(now()) @db.Timestamptz(6)
+  privacy_incidents    privacy_incidents @relation(fields: [incident_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  tenants              tenants           @relation(fields: [tenant_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([tenant_id], map: "privacy_incident_scopes_tenant_idx")
+  @@schema("public")
+}
+
+/// Append-only (trigger-enforced) lifecycle, decision, grant and refusal facts.
+model privacy_incident_events {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  incident_id       String            @db.Uuid
+  kind              String
+  from_state        String?
+  to_state          String?
+  outcome           String
+  refusal_code      String?
+  actor_id          String            @db.Uuid
+  reason            String?
+  evidence_digest   String?
+  idempotency_key   String?
+  request_digest    String?
+  created_at        DateTime          @default(now()) @db.Timestamptz(6)
+  privacy_incidents privacy_incidents @relation(fields: [incident_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([incident_id, created_at], map: "privacy_incident_events_incident_created_idx")
+  @@schema("public")
+}
+
+/// Time-bounded, purpose-bound incident access grant (FR-013).
+model privacy_incident_access_grants {
+  id                      String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  intent_id               String            @unique @db.Uuid
+  incident_id             String            @db.Uuid
+  grantee_id              String            @db.Uuid
+  granted_by              String            @db.Uuid
+  purposes                String[]
+  content_tenant_id       String?           @db.Uuid
+  content_organization_id String?           @db.Uuid
+  reason                  String
+  expires_at              DateTime          @db.Timestamptz(6)
+  revoked_at              DateTime?         @db.Timestamptz(6)
+  created_at              DateTime          @default(now()) @db.Timestamptz(6)
+  privacy_incidents       privacy_incidents @relation(fields: [incident_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  tenants                 tenants?          @relation(fields: [content_tenant_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([grantee_id, incident_id], map: "privacy_incident_access_grants_grantee_idx")
   @@schema("public")
 }

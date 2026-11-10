@@ -2,15 +2,21 @@ import { createHash } from 'node:crypto';
 
 /**
  * Content addressing for payroll snapshots, calculations and exports.
- * Canonical JSON refuses JavaScript numbers: money must already be a decimal
- * string, so no binary floating point can take part in a digest (FR-011).
+ * Money must already be a decimal string; canonical JSON refuses any
+ * non-integer JavaScript number, so no binary floating point can enter a
+ * digest (FR-011). Safe integers are allowed only for counters such as versions.
  */
 export function canonicalJson(value: unknown): string {
   if (value === null) return 'null';
   if (typeof value === 'string') return JSON.stringify(value);
   if (typeof value === 'boolean') return value ? 'true' : 'false';
   if (typeof value === 'number') {
-    throw new TypeError('payroll canonical JSON refuses JavaScript numbers');
+    if (!Number.isSafeInteger(value)) {
+      throw new TypeError(
+        'payroll canonical JSON refuses non-integer JavaScript numbers',
+      );
+    }
+    return String(value);
   }
   if (Array.isArray(value)) {
     return `[${value.map((item) => canonicalJson(item)).join(',')}]`;
@@ -28,7 +34,10 @@ export function canonicalJson(value: unknown): string {
 }
 
 export function payrollDigest(value: unknown): string {
-  return `sha256:${createHash('sha256')
-    .update(canonicalJson(value), 'utf8')
-    .digest('hex')}`;
+  return sha256Text(canonicalJson(value));
+}
+
+/** Content address of exact bytes (exports, payslip documents). */
+export function sha256Text(text: string): string {
+  return `sha256:${createHash('sha256').update(text, 'utf8').digest('hex')}`;
 }

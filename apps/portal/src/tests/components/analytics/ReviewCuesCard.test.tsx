@@ -49,7 +49,7 @@ describe('ReviewCuesCard', () => {
     expect(container).toBeTruthy();
   });
 
-  it('shows a suggested cue with reasons, sources and limits, and no score or risk label', () => {
+  it('FR-007 shows a suggested cue with reasons, sources and limits, and no score or risk label', () => {
     navigate.mockClear();
     riskState.isLoading = false;
     riskState.error = null;

@@ -70,7 +70,7 @@ describe('AttendanceAlertsCard', () => {
     expect(container).toBeTruthy();
   });
 
-  it('renders the queried review cues with real ids, reasons and limits, and no severity or score', async () => {
+  it('FR-007 renders the queried review cues with real ids, reasons and limits, and no severity or score', async () => {
     fetchReviewCues.mockResolvedValue([
       {
         studentId: 'real-student-uuid',

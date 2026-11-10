@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 /**
  * Database Browser
  * Platform Admin - View database tables and records (read-only)
@@ -60,6 +61,7 @@ export default function DatabaseBrowser() {
   });
 
   const handleExportCsv = () => {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
     if (!tableData?.rows || tableData.rows.length === 0) {
       toast({ title: "No data to export", variant: "destructive" });
       return;
@@ -168,10 +170,12 @@ export default function DatabaseBrowser() {
                     <RefreshIcon />
                   </IconButton>
                 </Tooltip>
+                {CLIENT_ROW_EXPORT_ADMITTED && (
                 <Button variant="outline" onClick={handleExportCsv}>
                   <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
                   Export CSV
                 </Button>
+                )}
               </Box>
             </Box>
           </CardHeader>

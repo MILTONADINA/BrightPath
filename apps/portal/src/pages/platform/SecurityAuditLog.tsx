@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 /**
  * Security Audit Log
  * Platform Admin - Track admin actions, login attempts, suspicious activity
@@ -77,6 +78,7 @@ export default function SecurityAuditLog() {
   const csvCell = (v: unknown) => '"' + String(neutralizeSpreadsheetValue(v ?? "")).replace(/"/g, '""') + '"';
 
   const exportLogs = () => {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
     const csv = [
       ["Timestamp", "Type", "Severity", "User", "IP", "Details"].join(","),
       ...(filteredEvents || []).map(e => [
@@ -124,10 +126,12 @@ export default function SecurityAuditLog() {
               Track logins, admin actions, and suspicious activity
             </Box>
           </div>
+          {CLIENT_ROW_EXPORT_ADMITTED && (
           <Button onClick={exportLogs}>
             <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Export CSV
           </Button>
+          )}
         </Box>
 
         {/* Alerts */}

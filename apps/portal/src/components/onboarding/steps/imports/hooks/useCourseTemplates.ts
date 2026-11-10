@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useToast } from "@/hooks/useToast";
 import {
   getCourseImportContext,
@@ -87,6 +88,7 @@ export function useCourseTemplates() {
   };
 
   const downloadPrograms = async () => {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
     try {
       const { profile } = await getCourseImportContext();
       const programs = await getProgramsForImport(profile.tenant_id);

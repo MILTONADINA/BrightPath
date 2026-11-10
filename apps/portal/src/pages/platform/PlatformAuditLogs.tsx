@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 /**
  * Platform Admin Audit Log Viewer
  * Comprehensive audit log viewer with filtering, search, and export
@@ -80,10 +81,12 @@ export default function PlatformAuditLogs() {
               </Badge>
             )}
           </Button>
+          {CLIENT_ROW_EXPORT_ADMITTED && (
           <Button onClick={() => { void handleExport(); /* handleExport catches its own errors */ }} disabled={!logs || logs.length === 0}>
             <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Export
           </Button>
+          )}
         </Box>
       </Box>
 

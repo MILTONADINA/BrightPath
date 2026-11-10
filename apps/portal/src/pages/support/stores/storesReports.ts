@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 /**
  * Stores inventory report generators.
  *
@@ -42,6 +43,7 @@ export function exportStockValuationReport(
   inventory: StoreItem[],
   currencyValue: unknown,
 ): void {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
   const currency = normalizeCurrencyCode(currencyValue);
   if (!currency || currency === 'XXX') {
     throw new Error('Inventory valuation currency is unavailable');
@@ -85,6 +87,7 @@ export function exportStockValuationReport(
 
 /** Movement Report: chronological list of stock-in/out transactions. */
 export function exportMovementReport(transactions: StoreTransaction[]): void {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
   const rows = transactions.map((t) => [
     format(new Date(t.created_at), "yyyy-MM-dd HH:mm"),
     t.store_item?.name ?? "",
@@ -102,6 +105,7 @@ export function exportMovementReport(transactions: StoreTransaction[]): void {
 
 /** Reorder Report: items at or below their minimum stock level. */
 export function exportReorderReport(inventory: StoreItem[]): void {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
   const rows: Array<Array<unknown>> = [];
   for (const i of inventory) {
     const min = i.min_stock_level ?? '10.00';

@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
@@ -125,10 +126,12 @@ const InvoiceDetail = () => {
                 Void Invoice
               </Button>
             )}
+            {CLIENT_ROW_EXPORT_ADMITTED && (
             <Button variant="outline" onClick={() => { void handleDownloadPdf(); }} disabled={isDownloadingPdf}>
               <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Download PDF
             </Button>
+            )}
           </Box>
         </Box>
 

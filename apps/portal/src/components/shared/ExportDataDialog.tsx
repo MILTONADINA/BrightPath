@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import Box from "@mui/material/Box";
 
@@ -47,6 +48,7 @@ export function ExportDataDialog({
   };
 
   const handleExport = async () => {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
     setIsExporting(true);
 
     try {

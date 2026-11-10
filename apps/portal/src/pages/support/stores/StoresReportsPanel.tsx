@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from '@/lib/release/clientRowExport';
 import BarChartIcon from '@mui/icons-material/BarChart';
 import SwapVertIcon from '@mui/icons-material/SwapVert';
 import WarningIcon from '@mui/icons-material/Warning';
@@ -64,15 +65,19 @@ export function StoresReportsPanel({ inventory, isLoading, error }: StoresReport
             </Alert>
           )}
           <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' }, display: 'grid', gap: 2 }}>
+            {CLIENT_ROW_EXPORT_ADMITTED && (
             <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} disabled={!hasInventory || !hasValuationCurrency} onClick={exportValuation}>
               <BarChartIcon sx={{ height: 24, width: 24, mb: 1 }} />Stock Valuation
             </Button>
+            )}
             <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} disabled title="Complete movement export is not available yet">
               <SwapVertIcon sx={{ height: 24, width: 24, mb: 1 }} />Movement Report
             </Button>
+            {CLIENT_ROW_EXPORT_ADMITTED && (
             <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} disabled={!hasInventory} onClick={exportReorder}>
               <WarningIcon sx={{ height: 24, width: 24, mb: 1 }} />Reorder Report
             </Button>
+            )}
           </Box>
         </CardContent>
       </Card>

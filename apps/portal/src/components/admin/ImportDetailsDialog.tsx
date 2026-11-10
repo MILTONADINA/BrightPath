@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -63,6 +64,7 @@ export function ImportDetailsDialog({ importId, open, onOpenChange }: ImportDeta
   };
 
   const handleDownloadFailedRows = async () => {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
     if (!importDetails || errors.length === 0) {
       toast.error("No failed rows to download");
       return;

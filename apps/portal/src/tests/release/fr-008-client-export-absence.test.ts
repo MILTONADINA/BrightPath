@@ -10,7 +10,8 @@ import { describe, expect, it } from 'vitest';
  *
  * The scan is a ratchet. KNOWN_UNGATED lists the export-control files not yet
  * gated; it may only shrink. A new ungated file fails the suite, and a file that
- * is gated must be removed from the list (stale entries also fail).
+ * is gated must be removed from the list (stale entries also fail). The list is
+ * empty: an ungated export control of any surface fails the suite.
  */
 
 // Portal tests run from apps/portal (pnpm --filter @brightpath/portal test).
@@ -61,24 +62,13 @@ const NON_ROW_TEMPLATE_FILES = new Set([
   'components/admin/DeploymentReadinessPanel.tsx',
 ]);
 
-/** Export controls that the V1 gate does not yet cover. May only shrink. */
-const KNOWN_UNGATED = new Set<string>([
-  'components/admin/ImportDetailsDialog.tsx',
-  'components/onboarding/steps/imports/hooks/useCourseTemplates.ts',
-  'components/onboarding/steps/imports/hooks/useStudentImportTemplates.ts',
-  'components/shared/ExportDataDialog.tsx',
-  'pages/InvoiceDetail.tsx',
-  'pages/analytics/ReportCardGenerator.tsx',
-  'pages/owner/NetworkAnalytics.tsx',
-  'pages/parent/useReportCardGenerator.ts',
-  'pages/platform/BackupRestoreConsole.tsx',
-  'pages/platform/CustomReportBuilder.tsx',
-  'pages/platform/DatabaseBrowser.tsx',
-  'pages/platform/PlatformAuditLogs.tsx',
-  'pages/platform/SecurityAuditLog.tsx',
-  'pages/support/bursar/Dashboard.tsx',
-  'pages/support/stores/storesReports.ts',
-]);
+/**
+ * Export controls the V1 gate does not yet cover. Ratchet closed at zero: every
+ * export control (platform, owner, support, parent, billing, onboarding template
+ * references) references CLIENT_ROW_EXPORT_ADMITTED. Any entry added here fails
+ * the suite unless it is also listed as a non-row template download above.
+ */
+const KNOWN_UNGATED = new Set<string>([]);
 
 export interface SourceFile {
   path: string;

@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 ﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
@@ -61,6 +62,7 @@ export default function BursarDashboard() {
     stats?.currency ? formatMoneyByCode(amount, stats.currency) : formatTenantMoney(amount);
 
   const handleExport = async () => {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
     setIsExporting(true);
     try {
       const payments = await fetchPaymentsForExport();
@@ -114,7 +116,7 @@ export default function BursarDashboard() {
     <Box sx={{ maxWidth: 'lg', mx: 'auto', p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div><Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Bursar Dashboard</Box><Box component="p" sx={{ color: 'text.secondary' }}>Fee collection, financial reporting, and account management</Box></div>
-        <Box sx={{ display: 'flex', gap: 1 }}><Button variant="outline" onClick={() => void handleExport()} disabled={isExporting}><DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />{isExporting ? "Exporting…" : "Export"}</Button><Button onClick={() => void navigate("/finance/payments-receipts")}><CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />Record Payment</Button></Box>
+        <Box sx={{ display: 'flex', gap: 1 }}>{CLIENT_ROW_EXPORT_ADMITTED && <Button variant="outline" onClick={() => void handleExport()} disabled={isExporting}><DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />{isExporting ? "Exporting…" : "Export"}</Button>}<Button onClick={() => void navigate("/finance/payments-receipts")}><CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />Record Payment</Button></Box>
       </Box>
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } }}>{statCards.map((stat) => (<Card key={stat.label}><CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle><stat.icon sx={{ fontSize: 16, color: stat.color }} /></CardHeader><CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{isLoading ? "..." : stat.value}</Box>{stat.trend && (<Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', display: 'flex', alignItems: 'center' }}><CallMadeIcon sx={{ height: 12, width: 12, color: 'success.main', mr: 0.5 }} />{stat.trend.percent}% collection rate</Box>)}</CardContent></Card>))}</Box>

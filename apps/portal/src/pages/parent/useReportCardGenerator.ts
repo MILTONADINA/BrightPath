@@ -1,9 +1,11 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { toast } from "sonner";
 import { generateReportCard as fetchReportCardPdf } from "@/lib/api/grades/core";
 import { downloadFile } from "@/lib/utils/download";
 
 export function useReportCardGenerator() {
   const generateReportCard = async (selectedChildId: string | undefined, selectedTermId: string | undefined) => {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
     if (!selectedChildId || !selectedTermId) {
       toast.error("Please select a child and term");
       return;

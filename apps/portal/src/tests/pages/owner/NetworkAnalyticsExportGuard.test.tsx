@@ -1,3 +1,4 @@
+vi.mock('@/lib/release/clientRowExport', () => ({ CLIENT_ROW_EXPORT_ADMITTED: true }));
 /**
  * INV-TRUTH-001: Export must refuse to write a workbook from data that failed
  * to load. The transient "Failed to load" toast is long gone by the time an

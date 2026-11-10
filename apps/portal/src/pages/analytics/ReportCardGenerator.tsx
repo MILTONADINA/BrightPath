@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import DescriptionIcon from "@mui/icons-material/Description";
@@ -75,6 +76,7 @@ export default function ReportCardGenerator() {
   });
 
   const handleGenerateReports = async () => {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
     if (!selectedClass || !selectedTerm) {
       toast({
         title: "Missing Information",

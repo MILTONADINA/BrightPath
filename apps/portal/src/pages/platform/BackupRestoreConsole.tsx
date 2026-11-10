@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 /**
  * Backup & Restore Console
  * Platform Admin - View and manage database backups
@@ -38,6 +39,7 @@ import {
 } from "./BackupRestoreConsole.parts";
 
 function downloadJson(data: unknown, filename: string) {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

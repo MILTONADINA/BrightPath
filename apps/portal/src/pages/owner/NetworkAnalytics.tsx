@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 /**
  * Network-Wide Analytics for Owner/Group Tenants
  * Inter-school comparison, aggregated reporting, and shared resources
@@ -34,6 +35,7 @@ export default function NetworkAnalytics() {
   } = useNetworkAnalyticsPage();
 
   const handleExport = async (type: "comparison" | "report") => {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
     try {
       // INV-TRUTH-001: never write a workbook from data that failed to load —
       // the toast is gone long before the operator opens the file.

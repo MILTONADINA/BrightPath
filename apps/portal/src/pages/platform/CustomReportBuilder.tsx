@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 /**
  * Custom Report Builder
  * Platform Admin - Create custom reports with drag-and-drop
@@ -100,6 +101,7 @@ export default function CustomReportBuilder() {
   };
 
   const exportPreview = () => {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
     if (!previewData || previewData.length === 0) return;
 
     const headers = Object.keys(previewData[0]);
@@ -224,9 +226,11 @@ export default function CustomReportBuilder() {
             <CardHeader>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <CardTitle>Report Results ({previewData.length} rows)</CardTitle>
+                {CLIENT_ROW_EXPORT_ADMITTED && (
                 <Button size="sm" onClick={exportPreview}>
                   <DownloadIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Export CSV
                 </Button>
+                )}
               </Box>
             </CardHeader>
             <CardContent>

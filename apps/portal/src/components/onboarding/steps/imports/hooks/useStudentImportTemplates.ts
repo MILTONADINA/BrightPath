@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import {
   getStudentImportContext,
   getClassSectionsForStudentImport,
@@ -99,6 +100,7 @@ export function useStudentImportTemplates() {
   };
 
   const downloadReferenceData = async () => {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
     try {
       const { profile } = await getStudentImportContext();
       const classes = await getClassesWithPrograms(profile.tenant_id);

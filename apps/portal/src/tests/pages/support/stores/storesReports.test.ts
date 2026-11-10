@@ -1,3 +1,4 @@
+vi.mock('@/lib/release/clientRowExport', () => ({ CLIENT_ROW_EXPORT_ADMITTED: true }));
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const downloadText = vi.fn();

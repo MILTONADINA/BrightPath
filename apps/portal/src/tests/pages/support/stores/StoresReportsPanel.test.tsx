@@ -1,3 +1,4 @@
+vi.mock('@/lib/release/clientRowExport', () => ({ CLIENT_ROW_EXPORT_ADMITTED: true }));
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { StoresReportsPanel } from '@/pages/support/stores/StoresReportsPanel';

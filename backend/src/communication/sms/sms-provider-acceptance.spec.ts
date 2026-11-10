@@ -104,6 +104,8 @@ describe('FR-014 BP-COMMS-READ-ACK-AC-001: delivered is reported only from provi
         channel: 'sms',
         provider: 'africastalking',
         provider_reference: PROVIDER_REFERENCE,
+        // FR-017: the acceptance records the segments the accepted message used.
+        segments: 1,
       },
     });
     expect(prisma.broadcast_logs.create).toHaveBeenCalledWith({

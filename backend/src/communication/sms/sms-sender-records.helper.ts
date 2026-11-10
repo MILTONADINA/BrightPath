@@ -11,7 +11,12 @@ import type { PrismaService } from '../../prisma/prisma.service';
  */
 export async function recordProviderAcceptance(
   prisma: Pick<PrismaService, 'communication_provider_acceptances'>,
-  args: { tenantId: string; provider: string; providerReference: string },
+  args: {
+    tenantId: string;
+    provider: string;
+    providerReference: string;
+    segments: number;
+  },
 ): Promise<boolean> {
   try {
     await prisma.communication_provider_acceptances.create({
@@ -20,6 +25,7 @@ export async function recordProviderAcceptance(
         channel: 'sms',
         provider: args.provider,
         provider_reference: args.providerReference,
+        segments: args.segments,
       },
     });
     return true;

@@ -4,36 +4,18 @@ import { EntitlementsService } from '../../entitlements/entitlements.service';
 import { SmsRecipient } from './sms-recipients.service';
 import { authorizeSmsDispatch } from './sms-dispatch-governance.helper';
 import type { SmsDispatchContext } from './sms-dispatch-governance.helper';
+import { logSmsBroadcast } from './sms-sender-records.helper';
 import {
-  logSmsBroadcast,
-  recordProviderAcceptance,
-} from './sms-sender-records.helper';
+  AfricasTalkingSmsAdapter,
+  dispatchThroughAdapter,
+} from './sms-provider-adapter';
+import type { AfricasTalkingClient } from './sms-provider-adapter';
 import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
 export interface SendSmsResult {
   success: boolean;
   messageId?: string;
   cost?: string;
   error?: string;
-}
-interface AfricasTalkingRecipient {
-  number?: string;
-  status?: string;
-  messageId?: string;
-  cost?: string;
-}
-interface AfricasTalkingClient {
-  SMS: {
-    send: (options: {
-      to: string[];
-      message: string;
-      from?: string;
-    }) => Promise<{
-      SMSMessageData: {
-        Message: string;
-        Recipients?: AfricasTalkingRecipient[];
-      };
-    }>;
-  };
 }
 
 @Injectable()
@@ -87,37 +69,25 @@ export class SmsSenderService {
     for (const recipient of recipients) {
       try {
         if (this.africastalking) {
-          const sms = this.africastalking.SMS;
-          const result = await sms.send({
-            to: [recipient.phone],
-            message,
-            from: senderId || process.env.AFRICASTALKING_SENDER_ID,
-          });
-
-          const providerRecipient = result.SMSMessageData.Recipients?.find(
-            (r) => r.number === recipient.phone,
+          const outcome = await dispatchThroughAdapter(
+            this.prisma,
+            new AfricasTalkingSmsAdapter(this.africastalking),
+            {
+              tenantId,
+              phone: recipient.phone,
+              message,
+              from: senderId || process.env.AFRICASTALKING_SENDER_ID,
+            },
           );
-          const delivered = providerRecipient?.status === 'Success';
-          const providerReference =
-            providerRecipient?.messageId ?? result.SMSMessageData.Message;
           // FR-014: 'delivered' is only ever recorded from committed acceptance.
-          const accepted =
-            delivered && tenantId
-              ? await recordProviderAcceptance(this.prisma, {
-                  tenantId,
-                  provider: 'africastalking',
-                  providerReference,
-                })
-              : false;
-
           results.push({
-            success: delivered,
-            messageId: providerReference,
-            cost: providerRecipient?.cost,
-            error: delivered
+            success: outcome.accepted,
+            messageId: outcome.providerReference,
+            cost: outcome.cost,
+            error: outcome.accepted
               ? undefined
-              : providerRecipient?.status
-                ? `Provider status: ${providerRecipient.status}`
+              : outcome.statusText
+                ? `Provider status: ${outcome.statusText}`
                 : 'Provider omitted per-recipient delivery status',
           });
 
@@ -126,9 +96,9 @@ export class SmsSenderService {
               tenantId,
               recipient.phone,
               message,
-              delivered ? 'sent' : 'failed',
+              outcome.accepted ? 'sent' : 'failed',
               undefined,
-              accepted,
+              outcome.recorded,
             );
           }
           continue;

@@ -123,6 +123,9 @@ function harness(options: Options = {}) {
           options.staffInSchool === false ? null : { id: 'staff-1' },
         ),
     },
+    counseling_support_actions: {
+      updateMany: jest.fn().mockResolvedValue({ count: 2 }),
+    },
   };
   const prisma = { ...tx, $transaction: jest.fn((cb) => cb(tx)) };
   const audit = {
@@ -302,6 +305,26 @@ describe('counseling case open and reassignment (features/feature-10-counseling.
       validateSync(reassignBody({ to_principal_id: 'not-a-uuid' })),
     ).not.toHaveLength(0);
     expect(validateSync(reassignBody())).toHaveLength(0);
+  });
+
+  it("FR-006: reassigning withdraws the outgoing assignee's live shares in the same transaction and records the count", async () => {
+    const h = harness();
+    await h.reassign.reassign(opener, CASE_ID, reassignBody());
+    expect(h.tx.counseling_support_actions.updateMany).toHaveBeenCalledWith({
+      where: {
+        tenant_id: TENANT,
+        case_id: CASE_ID,
+        shared_by: CURRENT,
+        revoked_at: null,
+      },
+      data: { revoked_at: expect.any(Date) },
+    });
+    expect(h.audit.logAwait).toHaveBeenCalledWith(
+      expect.objectContaining({
+        changes: expect.objectContaining({ shares_withdrawn: 2 }),
+      }),
+      { tx: h.tx },
+    );
   });
 
   it('FR-004 and FR-007: opening and reassignment are guarded by the idempotency key', () => {

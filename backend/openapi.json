@@ -33733,6 +33733,201 @@
         ]
       }
     },
+    "/api/v1/counseling/cases/{caseId}/support-plan": {
+      "put": {
+        "operationId": "CounselingSupportPlanController_upsertPlan",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertSupportPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Save a support plan version against a base",
+        "tags": [
+          "Counseling"
+        ]
+      }
+    },
+    "/api/v1/counseling/cases/{caseId}/support-plan/actions": {
+      "post": {
+        "operationId": "CounselingSupportPlanController_share",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareSupportActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Share one action with one recipient (no case detail returned)",
+        "tags": [
+          "Counseling"
+        ]
+      }
+    },
+    "/api/v1/counseling/cases/{caseId}/support-plan/actions/{actionId}/share": {
+      "delete": {
+        "operationId": "CounselingSupportPlanController_withdraw",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "actionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Withdraw a shared action from its recipient",
+        "tags": [
+          "Counseling"
+        ]
+      }
+    },
+    "/api/v1/counseling/cases/{caseId}/safety-actions": {
+      "post": {
+        "operationId": "CounselingSafetyActionController_record",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SafetyActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an authorized safety action",
+        "tags": [
+          "Counseling"
+        ]
+      }
+    },
     "/api/v1/health/students/{studentId}/profile": {
       "get": {
         "description": "Clinic visits, immunization records, and medical record for one student.",
@@ -103076,6 +103271,89 @@
           "from_principal_id",
           "to_principal_id",
           "reason_code",
+          "intent_id"
+        ]
+      },
+      "UpsertSupportPlanDto": {
+        "type": "object",
+        "properties": {
+          "goals": {
+            "minItems": 1,
+            "maxItems": 10,
+            "description": "Plan goals; each at most 280 characters",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "base_version": {
+            "type": "number",
+            "description": "Version the caller edited; stale base returns 409"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Request intent"
+          }
+        },
+        "required": [
+          "goals",
+          "intent_id"
+        ]
+      },
+      "ShareSupportActionDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "maxLength": 280,
+            "description": "Action the recipient may see; not copied from a note"
+          },
+          "recipient_principal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Recipient principal (a class teacher of the learner)"
+          },
+          "consent_ref": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Reference to the recorded consent for this share"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Request intent"
+          }
+        },
+        "required": [
+          "action",
+          "recipient_principal_id",
+          "consent_ref",
+          "intent_id"
+        ]
+      },
+      "SafetyActionDto": {
+        "type": "object",
+        "properties": {
+          "action_code": {
+            "type": "string",
+            "example": "WELFARE_CHECK",
+            "description": "Closed action code"
+          },
+          "recipient_principal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Recipient principal"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Request intent"
+          }
+        },
+        "required": [
+          "action_code",
+          "recipient_principal_id",
           "intent_id"
         ]
       },

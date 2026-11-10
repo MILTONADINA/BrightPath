@@ -15,6 +15,8 @@ export const COUNSELING_CAPABILITY = {
   POLICY_PUBLISH: 'counseling.policy.publish',
   CASE_OPEN: 'counseling.case.open',
   CASE_REASSIGN: 'counseling.case.reassign',
+  PLAN_WRITE: 'counseling.plan.write',
+  SAFETY_ACT: 'counseling.safety.act',
 } as const;
 
 /**

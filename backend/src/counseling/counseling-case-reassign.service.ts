@@ -19,6 +19,7 @@ import {
   versionConflict,
 } from './counseling-case-notes.helper';
 import { CaseAssignmentDto, ReassignCaseDto } from './dto/case-open.dto';
+import { withdrawSupportShares } from './counseling-support-plan.helper';
 
 const RESOURCE = 'CounselingCase';
 
@@ -110,6 +111,14 @@ export class CounselingCaseReassignService {
         data: { effective_to: now },
       });
       if (closed.count !== 1) throw versionConflict();
+      // The outgoing assignee's live shares end with their interval (FR-006).
+      const withdrawn = await withdrawSupportShares(
+        tx,
+        actor.tenantId,
+        found.id,
+        dto.from_principal_id,
+        now,
+      );
       const row = await tx.counseling_case_assignments.create({
         data: {
           tenant_id: actor.tenantId,
@@ -128,7 +137,11 @@ export class CounselingCaseReassignService {
           userId: actor.actorId,
           action: 'UPDATE',
           resourceType: RESOURCE,
-          changes: { scope: 'case.reassigned', reason_code: dto.reason_code },
+          changes: {
+            scope: 'case.reassigned',
+            reason_code: dto.reason_code,
+            shares_withdrawn: withdrawn,
+          },
         },
         { tx },
       );

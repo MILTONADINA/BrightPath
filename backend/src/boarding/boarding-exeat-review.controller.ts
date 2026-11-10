@@ -7,14 +7,11 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
+import { BoardingApiController } from './boarding-api-controller.decorator';
 import {
-  ApiTags,
   ApiOperation,
   ApiResponse,
   ApiParam,
-  ApiBearerAuth,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
   ApiConflictResponse,
 } from '@nestjs/swagger';
 import { BoardingExeatService } from './boarding-exeat.service';
@@ -34,10 +31,7 @@ import { requireActorId } from '../common/require-actor-id';
  * Human leave decisions (BP-BOARDING-LEAVE-APPROVE-001). Only the manage roles
  * reach these routes; a parent request or a requested time never grants leave.
  */
-@ApiTags('Boarding')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@BoardingApiController()
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingExeatReviewController {

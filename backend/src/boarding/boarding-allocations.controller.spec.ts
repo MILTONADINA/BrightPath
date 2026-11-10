@@ -73,6 +73,8 @@ describe('BoardingAllocationsController', () => {
         ...data,
         startDate: new Date('2024-01-15'),
         tenantId: 'tenant-1',
+        // FR-012: the actor is passed so the placement records allocated_by.
+        actorId: 'user-1',
         organizationScope: schoolAScope,
       });
     });

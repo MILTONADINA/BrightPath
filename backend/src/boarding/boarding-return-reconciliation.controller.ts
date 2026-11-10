@@ -10,15 +10,12 @@ import {
   ParseUUIDPipe,
   ParseIntPipe,
 } from '@nestjs/common';
+import { BoardingApiController } from './boarding-api-controller.decorator';
 import {
-  ApiTags,
   ApiOperation,
   ApiResponse,
   ApiParam,
   ApiQuery,
-  ApiBearerAuth,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
   ApiConflictResponse,
 } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
@@ -43,10 +40,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 
 /** Return discrepancies kept for human reconciliation (BP-BOARDING-RETURN-001). */
-@ApiTags('Boarding')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@BoardingApiController()
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingReturnReconciliationController {

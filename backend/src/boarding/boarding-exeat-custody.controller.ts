@@ -7,14 +7,11 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
+import { BoardingApiController } from './boarding-api-controller.decorator';
 import {
-  ApiTags,
   ApiOperation,
   ApiResponse,
   ApiParam,
-  ApiBearerAuth,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
   ApiConflictResponse,
 } from '@nestjs/swagger';
 import { BoardingExeatService } from './boarding-exeat.service';
@@ -31,10 +28,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 
 /** Custody transitions at the gate (BP-BOARDING-DEPART-001). Approval never implies departure. */
-@ApiTags('Boarding')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@BoardingApiController()
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingExeatCustodyController {

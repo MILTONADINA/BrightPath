@@ -1,13 +1,6 @@
 import { Controller, Get, Query, UseGuards, Req } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiQuery,
-  ApiBearerAuth,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
-} from '@nestjs/swagger';
+import { BoardingApiController } from './boarding-api-controller.decorator';
+import { ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { BoardingHostelsService } from './boarding-hostels.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -21,10 +14,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 /**
  * BoardingHostelsController — university hostels listing (tertiary boarding).
  */
-@ApiTags('Boarding')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@BoardingApiController()
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingHostelsController {

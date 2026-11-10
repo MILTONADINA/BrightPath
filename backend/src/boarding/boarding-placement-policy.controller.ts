@@ -1,11 +1,8 @@
 import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
+import { BoardingApiController } from './boarding-api-controller.decorator';
 import {
-  ApiTags,
   ApiOperation,
   ApiResponse,
-  ApiBearerAuth,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
   ApiConflictResponse,
 } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
@@ -23,10 +20,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 
 /** A school configures its placement policy; there is no default (BP-BOARDING-PLACE-001). */
-@ApiTags('Boarding')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@BoardingApiController()
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingPlacementPolicyController {

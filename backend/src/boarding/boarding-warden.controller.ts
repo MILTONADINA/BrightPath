@@ -12,16 +12,8 @@ import {
   DefaultValuePipe,
   ParseIntPipe,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-  ApiQuery,
-  ApiBearerAuth,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
-} from '@nestjs/swagger';
+import { BoardingApiController } from './boarding-api-controller.decorator';
+import { ApiOperation, ApiResponse, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { BoardingWardenService } from './boarding-warden.service';
 import { BoardingWardenAllocationsService } from './boarding-warden-allocations.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -38,10 +30,7 @@ import {
 } from './boarding-request-scope.helper';
 import { BOARDING_WARDEN_DASHBOARD_ROLES } from './boarding-welfare.access';
 import { requireTenantId } from '../common/require-tenant-id';
-@ApiTags('Boarding')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@BoardingApiController()
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingWardenController {

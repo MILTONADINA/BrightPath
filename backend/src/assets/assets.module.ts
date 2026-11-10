@@ -13,6 +13,10 @@ import { AssetCustodyService } from './asset-custody.service';
 import { AssetCustodyController } from './asset-custody.controller';
 import { AssetOwnershipService } from './asset-ownership.service';
 import { AssetOwnershipController } from './asset-ownership.controller';
+import { AssetStockLedgerService } from './asset-stock-ledger.service';
+import { AssetStockLedgerController } from './asset-stock-ledger.controller';
+import { AssetStockCountsService } from './asset-stock-counts.service';
+import { AssetStockCountsController } from './asset-stock-counts.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -28,6 +32,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     // GET/POST/PATCH /assets/stores/* match their handlers instead of being
     // shadowed by AssetsController's GET /assets/:id (ParseUUIDPipe → 400).
     AssetsStoresController,
+    // FR-009/FR-011: ledger, reservations, balance, counts, corrections.
+    AssetStockLedgerController,
+    AssetStockCountsController,
     // FR-007: POST /assets/custody-handovers, before AssetsController's /:id routes.
     AssetCustodyController,
     // FR-008: POST /assets/ownership-transfers and its approval route.
@@ -43,6 +50,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetsStoresService,
     AssetCustodyService,
     AssetOwnershipService,
+    AssetStockLedgerService,
+    AssetStockCountsService,
   ],
   exports: [AssetsService],
 })

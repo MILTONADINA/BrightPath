@@ -147,10 +147,8 @@ export async function updateScopedAsset(
 export function withoutDerivedAssetFields(
   data: Prisma.assetsUpdateInput,
 ): Prisma.assetsUpdateInput {
-  const writable: Record<string, unknown> = { ...data };
-  delete writable.current_value;
-  delete writable.photo_url;
-  return writable as Prisma.assetsUpdateInput;
+  const { current_value: _value, photo_url: _photo, ...writable } = data;
+  return writable;
 }
 
 export async function removeScopedAsset(

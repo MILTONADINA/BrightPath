@@ -13,6 +13,7 @@ import {
 } from './maintenance-scope.helper';
 import { completionDigest } from './maintenance-completion-digest.helper';
 import { UpdateMaintenanceRequestDto } from './dto/maintenance.dto';
+import { intentReusedWithDifferentRequest } from '../assets/asset-intent-conflict.helper';
 
 /**
  * FR-006: a PATCH may not set a work order to completed. Completion is only the
@@ -76,9 +77,7 @@ export async function completeWorkOrderAtomic(
     });
     if (prior) {
       if (prior.intent_digest !== digest) {
-        throw new ConflictException(
-          'intent already used for a different completion',
-        );
+        throw intentReusedWithDifferentRequest('completion');
       }
       return prior;
     }

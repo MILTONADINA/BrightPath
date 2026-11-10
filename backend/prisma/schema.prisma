@@ -8717,3 +8717,111 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+/// FR-009 (BP-BLUEPRINT-0754-001): append-only signed stock ledger. UPDATE,
+/// DELETE and TRUNCATE are refused by trigger and revoked from service_role.
+model stock_movements {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  item_id         String    @db.Uuid
+  intent_id       String    @db.Uuid
+  intent_digest   String
+  movement_type   String
+  bucket          String    @default("ON_HAND")
+  quantity        Decimal   @db.Decimal(18, 6)
+  unit            String
+  lot             String?
+  serial          String?
+  expiry          DateTime? @db.Date
+  source_ref      String?
+  destination_ref String?
+  approved_by     String?   @db.Uuid
+  reason          String
+  occurred_at     DateTime  @default(now()) @db.Timestamptz(6)
+  created_by      String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "stock_movements_tenant_intent_key")
+  @@index([tenant_id, organization_id, item_id, bucket], map: "idx_stock_movements_item")
+  @@schema("public")
+}
+
+/// FR-017: HELD -> RELEASED | CONSUMED only, by state_version compare-and-set.
+model stock_reservations {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String    @db.Uuid
+  item_id              String    @db.Uuid
+  intent_id            String    @db.Uuid
+  intent_digest        String
+  quantity             Decimal   @db.Decimal(18, 6)
+  unit                 String
+  reason               String
+  state                String    @default("HELD")
+  state_version        Int       @default(1)
+  created_by           String    @db.Uuid
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  resolution_intent_id String?   @db.Uuid
+  resolution_digest    String?
+  resolved_by          String?   @db.Uuid
+  resolved_at          DateTime? @db.Timestamptz(6)
+  consumed_movement_id String?   @db.Uuid
+
+  @@unique([tenant_id, intent_id], map: "stock_reservations_tenant_intent_key")
+  @@unique([tenant_id, resolution_intent_id], map: "stock_reservations_resolution_intent_key")
+  @@index([tenant_id, organization_id, item_id, state], map: "idx_stock_reservations_item")
+  @@schema("public")
+}
+
+/// FR-011: a physical count; never changes on-hand. Append-only.
+model stock_counts {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  item_id          String   @db.Uuid
+  intent_id        String   @db.Uuid
+  intent_digest    String
+  counted_quantity Decimal  @db.Decimal(18, 6)
+  expected_on_hand Decimal  @db.Decimal(18, 6)
+  unit             String
+  counted_by       String   @db.Uuid
+  counted_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "stock_counts_tenant_intent_key")
+  @@schema("public")
+}
+
+/// FR-011: the difference a count found; one per count. Append-only.
+model stock_variances {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  item_id           String   @db.Uuid
+  count_id          String   @unique @db.Uuid
+  variance_quantity Decimal  @db.Decimal(18, 6)
+  unit              String
+  opened_by         String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// FR-011: the authorized correction of one variance; approver != requester.
+model stock_corrections {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  item_id         String   @db.Uuid
+  variance_id     String   @unique @db.Uuid
+  movement_id     String   @db.Uuid
+  intent_id       String   @db.Uuid
+  intent_digest   String
+  requested_by    String   @db.Uuid
+  approved_by     String   @db.Uuid
+  reason          String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "stock_corrections_tenant_intent_key")
+  @@schema("public")
+}

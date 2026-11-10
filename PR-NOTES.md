@@ -59,6 +59,29 @@ Remediate: the school's store keeper names the owning school for each row
 then re-run the migration. Legacy maintenance_requests rows left with a NULL
 organization_id are visible to tenant-wide grants only; assign them the same way.
 
+## Stock ledger (round 3): FR-009, FR-011, FR-012, FR-017
+
+- Migration 20261110172217_stock_ledger.sql: stock_movements, stock_reservations,
+  stock_counts, stock_variances, stock_corrections (RLS on, tenant_id and school
+  leaf, service_role only). Append-only by BEFORE UPDATE OR DELETE and BEFORE
+  TRUNCATE triggers plus REVOKE of UPDATE/DELETE/TRUNCATE from service_role; a
+  reservation moves only HELD -> RELEASED | CONSUMED by state_version.
+  store_items gains asset_class_code (NULL = unclassified, fails closed).
+- Routes under /assets/stores: POST movements, POST reservations, GET
+  items/:id/balance, PUT items/:id/class, POST counts, POST
+  variances/:id/corrections. store_items.current_quantity is not written by any
+  of them.
+- Known gap: PATCH /assets/stores/items/:id (updateItemQuantity) still overwrites
+  current_quantity directly. Spec FR-011 says a count must not overwrite it; the
+  portal still calls that route, so it is not removed here. CTO decision needed.
+- Items need a class before they can carry a ledger. Only ORDINARY_FURNITURE is
+  enabled, so every existing consumable (stationery, cleaning stock) is refused
+  until the owner defines an enabled class for it. Open question below.
+- Capabilities: backend/src/common/capabilities/asset-stock.capabilities.ts.
+  OWNER-GRANT-001 has no grant store, so assets/asset-capability.helper.ts maps
+  each capability to school-scoped role rows as a transitional grant source; a
+  capability with no mapping is refused.
+
 ## Not done in this round (honest list)
 
 - Duplicate barcode/serial pre-check migration. Not done. The unique index
@@ -90,6 +113,9 @@ None of the rows in this round touch applicant, guardian, student or payer
 surfaces. The custody, ownership and completion routes are staff-facing.
 
 ## Open questions for the CTO
+
+0. Which asset class do ordinary consumables (stationery, cleaning stock) belong
+   to? Only ORDINARY_FURNITURE is enabled, so they cannot carry a ledger yet.
 
 1. Approver capability for ownership: reuse ASSET_ADMIN_ROLES, or add an
    ownership capability to RBAC.md? (FR-008 needs separation from custody.)

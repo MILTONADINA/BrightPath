@@ -1,13 +1,10 @@
 import { createHash } from 'node:crypto';
-import {
-  BadRequestException,
-  ConflictException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { type ActorOrganizationScope } from '../common/organization-scope.helper';
 import { storeWriteScopeSql } from './assets-stores-scope.helper';
+import { intentReusedWithDifferentRequest } from './asset-intent-conflict.helper';
 
 export interface StoreTransactionInput {
   /** Stable client operation id (FR-010); one movement per (tenant, intent). */
@@ -85,9 +82,7 @@ export async function createStoreTransactionAtomic(
       // The digest covers the item, so a match means this exact movement on an
       // item the actor is already scoped to; it is returned without re-adjusting.
       if (prior.intent_digest !== digest) {
-        throw new ConflictException(
-          'intent already used for a different movement',
-        );
+        throw intentReusedWithDifferentRequest('movement');
       }
       return prior;
     }

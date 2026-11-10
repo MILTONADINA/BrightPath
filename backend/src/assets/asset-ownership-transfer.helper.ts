@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { OwnershipRequestDto } from './dto/asset-ownership.dto';
 import { ownershipRequestDigest } from './asset-intent-digest.helper';
+import { intentReusedWithDifferentRequest } from './asset-intent-conflict.helper';
 
 /**
  * FR-008 (BP-BLUEPRINT-0753-001), request leg. The owner is read from the asset
@@ -28,9 +29,7 @@ export async function executeOwnershipRequest(
     });
     if (prior) {
       if (prior.intent_digest !== digest) {
-        throw new ConflictException(
-          'intent already used for a different ownership request',
-        );
+        throw intentReusedWithDifferentRequest('ownership request');
       }
       return { request: prior, replayed: true };
     }
@@ -96,9 +95,7 @@ export async function executeOwnershipApproval(
     });
     if (prior) {
       if (prior.request_id !== requestId) {
-        throw new ConflictException(
-          'intent already used for a different ownership approval',
-        );
+        throw intentReusedWithDifferentRequest('ownership approval');
       }
       return { transaction: prior, replayed: true };
     }

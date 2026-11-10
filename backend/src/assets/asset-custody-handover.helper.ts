@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CustodyHandoverDto } from './dto/asset-custody.dto';
 import { custodyHandoverDigest } from './asset-intent-digest.helper';
 import { assertAssetIdentityAvailable } from './assets-identity.helper';
+import { intentReusedWithDifferentRequest } from './asset-intent-conflict.helper';
 
 /** Typed stale refusal: the caller's base version or source leaf no longer holds. */
 function staleCustody(): ConflictException {
@@ -41,9 +42,7 @@ export async function executeCustodyHandover(
     });
     if (prior) {
       if (prior.intent_digest !== digest) {
-        throw new ConflictException(
-          'intent already used for a different custody handover',
-        );
+        throw intentReusedWithDifferentRequest('custody handover');
       }
       return { handover: prior, replayed: true };
     }

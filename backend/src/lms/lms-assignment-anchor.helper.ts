@@ -76,13 +76,26 @@ export async function resolveLmsAssignmentAnchorScope(
   capabilityRoles: readonly string[],
 ): Promise<LmsAnchorScope> {
   const organizationId = await anchorOrganization(prisma, tenantId, anchor);
+  const effectiveRoles = effectiveRolesInSchool(
+    roleRows,
+    capabilityRoles,
+    organizationId,
+  );
+  if (effectiveRoles.length === 0) throw anchorNotFound();
+  return { anchor, organizationId, effectiveRoles };
+}
+
+/** The route-authorizing roles that apply in one school (null: a tenant-wide target). */
+export function effectiveRolesInSchool(
+  roleRows: readonly ActorRoleRow[],
+  capabilityRoles: readonly string[],
+  organizationId: string | null,
+): string[] {
   const routeRows = roleRowsAuthorizingCapabilities(roleRows, capabilityRoles);
   const normalized = rolesEffectiveInOrganization(routeRows, organizationId)
     .map((role) => normalizeRole(role))
     .filter((role): role is NonNullable<typeof role> => role !== null);
-  const effectiveRoles = [...new Set(expandRoleImplications(normalized))];
-  if (effectiveRoles.length === 0) throw anchorNotFound();
-  return { anchor, organizationId, effectiveRoles };
+  return [...new Set(expandRoleImplications(normalized))];
 }
 
 function anchorNotFound(): NotFoundException {

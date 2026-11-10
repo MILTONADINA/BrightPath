@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import type { LmsAssignmentAnchor } from './lms-assignment-anchor.helper';
+import { resolveActorRoleRows } from '../common/organization-scope.helper';
+import { LMS_ASSIGNMENT_AUTHOR_ROLES } from './lms-access-roles';
+import {
+  effectiveRolesInSchool,
+  type LmsAssignmentAnchor,
+} from './lms-assignment-anchor.helper';
 
 /**
  * The creator's staff-assignment version (US-65.1, FR-003): a digest of the current
@@ -45,4 +50,49 @@ export async function resolveCreatorAssignmentVersion(
   }
   const digest = createHash('sha256').update(parts.join('|')).digest('hex');
   return `staff:${digest.slice(0, 32)}`;
+}
+
+/**
+ * Recompute the version for the assignment's creator from live data, to compare with the
+ * stored one at publication. A creator whose role rows were revoked or whose teaching row
+ * moved yields a different value, so the draft stays a draft (ASSIGNMENT_CREATOR_STALE).
+ */
+export async function currentCreatorAssignmentVersion(
+  prisma: PrismaService,
+  tenantId: string,
+  assignment: {
+    created_by: string;
+    organization_id: string | null;
+    course_offering_id: string | null;
+    class_id: string | null;
+    subject_id: string | null;
+  },
+): Promise<string> {
+  const anchor: LmsAssignmentAnchor =
+    assignment.class_id && assignment.subject_id
+      ? {
+          kind: 'class_subject',
+          class_id: assignment.class_id,
+          subject_id: assignment.subject_id,
+        }
+      : {
+          kind: 'course_offering',
+          course_offering_id: assignment.course_offering_id ?? '',
+        };
+  const rows = await resolveActorRoleRows(
+    prisma,
+    tenantId,
+    assignment.created_by,
+  );
+  return resolveCreatorAssignmentVersion(
+    prisma,
+    tenantId,
+    assignment.created_by,
+    anchor,
+    effectiveRolesInSchool(
+      rows,
+      LMS_ASSIGNMENT_AUTHOR_ROLES,
+      assignment.organization_id,
+    ),
+  );
 }

@@ -1,0 +1,119 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import { LMS_ASSIGNMENT_MODEL_CAPABILITIES as CAP } from '../common/capabilities/lms-assignment-model.capabilities';
+import {
+  LmsAssignmentModelConsequenceDto,
+  LmsAssignmentModelPageQueryDto,
+} from './dto/lms-assignment-model.dto';
+import { LMS_ASSIGNMENT_AUTHOR_ROLES } from './lms-access-roles';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
+import { LmsAssignmentAuditService } from './lms-assignment-audit.service';
+import { LmsLatenessConsequenceService } from './lms-lateness-consequence.service';
+import { requireIdempotencyKey } from './lms-idempotency-header.helper';
+
+/**
+ * Audit reads and lateness: the retained attempt versions, lateness facts and the separate
+ * consequence decision. Each route needs its exact capability (deny-by-default) on top of
+ * an authoring role row in the assignment's school.
+ */
+@ApiTags('LMS')
+@ApiBearerAuth('supabase-jwt')
+@Controller('lms')
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
+@Roles(...LMS_ASSIGNMENT_AUTHOR_ROLES)
+export class LmsAssignmentAuditController {
+  constructor(
+    private readonly auditService: LmsAssignmentAuditService,
+    private readonly consequenceService: LmsLatenessConsequenceService,
+  ) {}
+
+  @Get('assignments/:id/attempts/:attemptId/versions')
+  @RequireLmsCapability(CAP.ATTEMPT_AUDIT_READ)
+  @ApiOperation({
+    summary: 'Audit read of the retained versions of an attempt',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiParam({ name: 'attemptId', format: 'uuid' })
+  versions(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('attemptId', ParseUUIDPipe) attemptId: string,
+    @Query() query: LmsAssignmentModelPageQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.auditService.versions(
+      req.user.sub,
+      id,
+      attemptId,
+      query,
+      req.authorizedRoleRows ?? [],
+    );
+  }
+
+  @Get('assignments/:id/lateness')
+  @RequireLmsCapability(CAP.LATENESS_READ)
+  @ApiOperation({
+    summary: 'Lateness facts (facts only; consequences are separate)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  lateness(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: LmsAssignmentModelPageQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.auditService.lateness(
+      req.user.sub,
+      id,
+      query,
+      req.authorizedRoleRows ?? [],
+    );
+  }
+
+  @Post('assignments/:id/lateness/:factId/consequence')
+  @HttpCode(HttpStatus.OK)
+  @RequireLmsCapability(CAP.LATENESS_DECIDE)
+  @Throttle({ long: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Record an authorized late-work consequence decision',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiParam({ name: 'factId', format: 'uuid' })
+  decide(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('factId', ParseUUIDPipe) factId: string,
+    @Body() dto: LmsAssignmentModelConsequenceDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    requireIdempotencyKey(req.headers);
+    return this.consequenceService.decide(
+      req.user.sub,
+      id,
+      factId,
+      dto,
+      req.authorizedRoleRows ?? [],
+    );
+  }
+}

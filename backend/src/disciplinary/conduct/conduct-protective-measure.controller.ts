@@ -50,7 +50,14 @@ export class ConductProtectiveMeasureController {
   @ApiOperation({ summary: 'Record an emergency protective measure' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Measure recorded or replayed' })
-  @ApiResponse({ status: 404, description: 'Incident not found' })
+  @ApiResponse({
+    status: 403,
+    description: 'Actor holds no safety capability for the learner school',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Incident not found, or learner is outside the actor school',
+  })
   @ApiResponse({
     status: 409,
     description: 'intent reused for another request',

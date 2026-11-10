@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -23,7 +24,7 @@ import { RolesGuard } from '../../auth/roles.guard';
  * service against a Prisma stub; the stub has no finding or sanction delegate.
  */
 const INCIDENT_ID = '33333333-3333-4333-8333-333333333333';
-const AUTHORITY_ID = '44444444-4444-4444-8444-444444444444';
+const CLIENT_AUTHORITY_ID = '44444444-4444-4444-8444-444444444444';
 const INTENT_ID = '55555555-5555-4555-8555-555555555555';
 const ACTOR = 'user-1';
 
@@ -34,7 +35,6 @@ const validDto = (): CreateProtectiveMeasureDto =>
   Object.assign(new CreateProtectiveMeasureDto(), {
     intent_id: INTENT_ID,
     action: 'supervised_contact',
-    safety_authority_id: AUTHORITY_ID,
     reason_code: 'safety_interim',
     review_by: hoursFromNow(24),
     expires_at: hoursFromNow(48),
@@ -50,7 +50,10 @@ function prismaWith(opts: {
   student?: object | null;
   replay?: object | null;
   rows?: object[];
+  /** FR-002 safety capability: held for this school, elsewhere, or not at all. */
+  safety?: 'same' | 'elsewhere' | 'none';
 }) {
+  const safety = opts.safety ?? 'same';
   const prisma = {
     behavior_incidents: {
       findFirst: jest
@@ -75,6 +78,16 @@ function prismaWith(opts: {
         id: 'pm-1',
         ...data,
       })),
+    },
+    conduct_safety_assignments: {
+      findFirst: jest.fn(
+        async ({ where }: { where: { organization_id?: string } }) => {
+          if (where.organization_id !== undefined) {
+            return safety === 'same' ? { id: 'sa-1' } : null;
+          }
+          return safety === 'none' ? null : { id: 'sa-2' };
+        },
+      ),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(prisma)),
@@ -118,7 +131,7 @@ describe('FR-002 emergency protective measure is not punishment (route level)', 
           tenant_id: 'tenant-1',
           organization_id: 'org-1',
           behavior_incident_id: INCIDENT_ID,
-          safety_authority_id: AUTHORITY_ID,
+          safety_authority_id: ACTOR,
           created_by: ACTOR,
         }),
       }),
@@ -167,14 +180,64 @@ describe('FR-002 emergency protective measure is not punishment (route level)', 
     expect(prisma.conduct_protective_measures.create).not.toHaveBeenCalled();
   });
 
-  it('refuses a measure with no named safety authority', async () => {
-    const prisma = prismaWith({});
+  it('FR-002 refuses a client-supplied safety authority UUID at validation (400)', async () => {
+    const forged = { ...validDto(), safety_authority_id: CLIENT_AUTHORITY_ID };
+    const bad = plainToInstance(CreateProtectiveMeasureDto, forged);
+    const errors = await validate(bad, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+
+    expect(errors.map((e) => e.property)).toContain('safety_authority_id');
+  });
+
+  it('FR-002 derives the safety authority from the authenticated actor and checks the school capability', async () => {
+    const prisma = prismaWith({ safety: 'same' });
     const controller = await build(prisma);
-    const bad = Object.assign(validDto(), { safety_authority_id: ' ' });
+
+    const result = await controller.record(
+      INCIDENT_ID,
+      validDto(),
+      requestFor('tenant-1', ACTOR),
+    );
+
+    expect(result.safety_authority_id).toBe(ACTOR);
+    expect(prisma.conduct_safety_assignments.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          user_id: ACTOR,
+          organization_id: 'org-1',
+          capability: 'conduct_safety_authority',
+          revoked_at: null,
+        }),
+      }),
+    );
+    expect(prisma.conduct_protective_measures.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ safety_authority_id: ACTOR }),
+      }),
+    );
+  });
+
+  it('FR-002 refuses an actor with no safety capability with 403 and no write', async () => {
+    const prisma = prismaWith({ safety: 'none' });
+    const controller = await build(prisma);
 
     await expect(
-      controller.record(INCIDENT_ID, bad, requestFor('tenant-1', ACTOR)),
-    ).rejects.toThrow(UnprocessableEntityException);
+      controller.record(INCIDENT_ID, validDto(), requestFor('tenant-1', ACTOR)),
+    ).rejects.toThrow(ForbiddenException);
+    expect(prisma.conduct_protective_measures.create).not.toHaveBeenCalled();
+    expect(prisma.audit_logs.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-002 treats a learner in another school as not found (404) with no write', async () => {
+    const prisma = prismaWith({ safety: 'elsewhere' });
+    const controller = await build(prisma);
+
+    await expect(
+      controller.record(INCIDENT_ID, validDto(), requestFor('tenant-1', ACTOR)),
+    ).rejects.toThrow(NotFoundException);
     expect(prisma.conduct_protective_measures.create).not.toHaveBeenCalled();
   });
 
@@ -200,7 +263,7 @@ describe('FR-002 emergency protective measure is not punishment (route level)', 
       intent_id: INTENT_ID,
       request_digest: digest,
       action: 'supervised_contact',
-      safety_authority_id: AUTHORITY_ID,
+      safety_authority_id: ACTOR,
       created_at: new Date(),
       review_by: new Date(dto.review_by),
       expires_at: new Date(dto.expires_at),
@@ -225,7 +288,7 @@ describe('FR-002 emergency protective measure is not punishment (route level)', 
       intent_id: INTENT_ID,
       request_digest: 'f'.repeat(64),
       action: 'monitoring',
-      safety_authority_id: AUTHORITY_ID,
+      safety_authority_id: ACTOR,
       created_at: new Date(),
       review_by: new Date(hoursFromNow(24)),
       expires_at: new Date(hoursFromNow(48)),
@@ -243,7 +306,7 @@ describe('FR-002 emergency protective measure is not punishment (route level)', 
         {
           id: 'pm-1',
           action: 'monitoring',
-          safety_authority_id: AUTHORITY_ID,
+          safety_authority_id: ACTOR,
           created_at: new Date(Date.now() - 3600_000),
           review_by: new Date(hoursFromNow(24)),
           expires_at: new Date(hoursFromNow(48)),
@@ -270,7 +333,7 @@ describe('US-60.2 overdue or expired measures escalate for independent review', 
     const overdue = {
       id: 'pm-overdue',
       action: 'temporary_separation',
-      safety_authority_id: AUTHORITY_ID,
+      safety_authority_id: ACTOR,
       created_at: new Date(Date.now() - 48 * 3600_000),
       review_by: new Date(Date.now() - 3600_000),
       expires_at: new Date(hoursFromNow(12)),
@@ -278,7 +341,7 @@ describe('US-60.2 overdue or expired measures escalate for independent review', 
     const expired = {
       id: 'pm-expired',
       action: 'monitoring',
-      safety_authority_id: AUTHORITY_ID,
+      safety_authority_id: ACTOR,
       created_at: new Date(Date.now() - 72 * 3600_000),
       review_by: new Date(Date.now() - 48 * 3600_000),
       expires_at: new Date(Date.now() - 3600_000),

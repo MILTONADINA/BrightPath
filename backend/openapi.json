@@ -47525,10 +47525,10 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Actor holds no safety capability for the learner school"
           },
           "404": {
-            "description": "Incident not found"
+            "description": "Incident not found, or learner is outside the actor school"
           },
           "409": {
             "description": "intent reused for another request"
@@ -108854,11 +108854,6 @@
               "temporary_separation"
             ]
           },
-          "safety_authority_id": {
-            "type": "string",
-            "description": "Named safety authority accountable for the measure",
-            "format": "uuid"
-          },
           "reason_code": {
             "type": "string",
             "description": "Closed reason code (lowercase, underscores)",
@@ -108878,7 +108873,6 @@
         "required": [
           "intent_id",
           "action",
-          "safety_authority_id",
           "reason_code",
           "review_by",
           "expires_at"

@@ -11,8 +11,10 @@ import { PROTECTIVE_ACTIONS } from '../conduct/conduct-protective-measure.policy
 
 /**
  * FR-002 / US-60.2: one emergency protective measure. The global ValidationPipe
- * runs with whitelist and forbidNonWhitelisted, so a finding, sanction, status
- * or tenant field is refused with 400. The creation instant is server-derived.
+ * runs with whitelist and forbidNonWhitelisted, so a finding, sanction, status,
+ * tenant or safety-authority field is refused with 400. The safety authority is
+ * the authenticated actor (checked against the school's safety capability), and
+ * the creation instant is server-derived.
  */
 export class CreateProtectiveMeasureDto {
   @ApiProperty({
@@ -29,13 +31,6 @@ export class CreateProtectiveMeasureDto {
   })
   @IsIn(PROTECTIVE_ACTIONS)
   action!: (typeof PROTECTIVE_ACTIONS)[number];
-
-  @ApiProperty({
-    description: 'Named safety authority accountable for the measure',
-    format: 'uuid',
-  })
-  @IsUUID()
-  safety_authority_id!: string;
 
   @ApiProperty({
     description: 'Closed reason code (lowercase, underscores)',

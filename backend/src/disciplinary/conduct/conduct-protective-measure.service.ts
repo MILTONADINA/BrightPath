@@ -6,6 +6,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateProtectiveMeasureDto } from '../dto/conduct-protective-measure.dto';
+import { assertSafetyAuthority } from './conduct-safety-authority.helper';
 import { intakeRequestDigest, runConductGate } from './conduct-intake.helper';
 import {
   assertProtectiveMeasure,
@@ -49,6 +50,14 @@ export class ConductProtectiveMeasureService {
     now: Date = new Date(),
   ): Promise<ProtectiveMeasureView & { replayed: boolean }> {
     const student = await this.incidentSchool(tenantId, incidentId);
+    // FR-002: the authority is derived from the actor and must hold the safety
+    // capability for this learner's school (403 without it, 404 cross-school).
+    const safetyAuthorityId = await assertSafetyAuthority(
+      this.prisma,
+      tenantId,
+      actorId,
+      student.organization_id,
+    );
     const digest = intakeRequestDigest({
       ...dto,
       incident_id: incidentId,
@@ -62,7 +71,7 @@ export class ConductProtectiveMeasureService {
       assertProtectiveMeasure({
         id: dto.intent_id,
         action: dto.action,
-        safetyAuthorityId: dto.safety_authority_id,
+        safetyAuthorityId,
         createdAt: now.toISOString(),
         expiresAt: dto.expires_at,
         reviewBy: dto.review_by,
@@ -80,7 +89,7 @@ export class ConductProtectiveMeasureService {
             intent_id: dto.intent_id,
             request_digest: digest,
             action: dto.action,
-            safety_authority_id: dto.safety_authority_id,
+            safety_authority_id: safetyAuthorityId,
             reason_code: dto.reason_code,
             created_by: actorId,
             created_at: now,

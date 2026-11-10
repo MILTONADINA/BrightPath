@@ -68,8 +68,10 @@ export class DisciplinarySanctionsController {
         humanApprovalId: approvalReference,
       }),
     );
+    // FR-016 / US-60.5: the approval reference is stored with the sanction.
     return this.disciplinaryService.createSanction({
       ...sanction,
+      approval_reference: approvalReference,
       tenant_id: tenantId,
       imposed_by: imposedBy,
     });

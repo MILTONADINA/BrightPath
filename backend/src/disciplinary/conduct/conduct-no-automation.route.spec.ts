@@ -169,7 +169,7 @@ describe('FR-016 no automatic conduct effect (route level)', () => {
       expect(createSanction).not.toHaveBeenCalled();
     });
 
-    it('permits a sanction only with a named human approval reference', async () => {
+    it('FR-016 stores the sanction approval reference with the sanction it authorises', async () => {
       const createSanction = jest.fn().mockReturnValue({ id: 'sanc-1' });
       const controller = await build(createSanction);
 
@@ -179,7 +179,8 @@ describe('FR-016 no automatic conduct effect (route level)', () => {
       );
       expect(createSanction).toHaveBeenCalledTimes(1);
       const persisted = createSanction.mock.calls[0][0];
-      expect(persisted).not.toHaveProperty('approval_reference');
+      // Validated and persisted, not discarded: the column carries the reference.
+      expect(persisted.approval_reference).toBe('approval-7');
       expect(persisted.imposed_by).toBe('user-1');
       expect(persisted.tenant_id).toBe('tenant-1');
     });

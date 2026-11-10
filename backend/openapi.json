@@ -5407,6 +5407,54 @@
         ]
       }
     },
+    "/api/v1/payroll/runs/{runId}/payment-settlements": {
+      "post": {
+        "operationId": "PayrollSettlementController_recordSettlement",
+        "parameters": [
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollSettlementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Unauthenticated, wrong-environment or unknown-instruction result"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an authenticated per-instruction settlement result; partial, wrong-currency or duplicate results stay UNRESOLVED (FR-021, FR-022)",
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
     "/api/v1/search": {
       "get": {
         "operationId": "SearchController_globalSearch",
@@ -89233,6 +89281,51 @@
         "required": [
           "returnId",
           "instructionId",
+          "evidenceRef",
+          "environment",
+          "signature"
+        ]
+      },
+      "PayrollSettlementDto": {
+        "type": "object",
+        "properties": {
+          "settlementId": {
+            "type": "string",
+            "description": "Replay key: the same settlement result is recorded once"
+          },
+          "instructionId": {
+            "type": "string",
+            "description": "Instruction the provider reported on"
+          },
+          "amount": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Exact non-negative decimal"
+          },
+          "currency": {
+            "type": "string",
+            "example": "ZAR"
+          },
+          "evidenceRef": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "SANDBOX",
+              "LIVE"
+            ]
+          },
+          "signature": {
+            "type": "string",
+            "description": "HMAC-SHA256 over settlement|settlementId|instructionId|amount|currency|evidenceRef|environment"
+          }
+        },
+        "required": [
+          "settlementId",
+          "instructionId",
+          "amount",
+          "currency",
           "evidenceRef",
           "environment",
           "signature"

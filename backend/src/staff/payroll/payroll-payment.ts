@@ -132,7 +132,8 @@ function nextPaymentState(
         ? 'ACCEPTED'
         : state;
     case 'SETTLEMENT':
-      if (state === 'RETURNED') return 'UNRESOLVED';
+      // A second settlement (duplicate or contradictory) is never folded into the first (FR-022).
+      if (state === 'RETURNED' || state === 'SETTLED') return 'UNRESOLVED';
       return exact ? 'SETTLED' : 'UNRESOLVED';
     case 'RETURN':
       return state === 'SETTLED' ||

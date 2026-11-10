@@ -4,6 +4,8 @@ import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';
 import { PayrollController } from '../payroll.controller';
 import { PayrollRecoveryController } from '../payroll.recovery.controller';
 import { PayrollReturnController } from '../payroll.return.controller';
+import { PayrollSettlementController } from '../payroll.settlement.controller';
+import { PayrollSettlementService } from './payroll-settlement.service';
 import { PayrollRecoveryService } from './payroll-recovery.service';
 import { PayrollRunCreateDto } from '../dto/payroll.dto';
 import { PayrollProfileService } from './payroll-profile';
@@ -42,6 +44,7 @@ export interface PayrollFixture {
   controller: PayrollController;
   recovery: PayrollRecoveryController;
   returns: PayrollReturnController;
+  settlements: PayrollSettlementController;
   exports: PayrollExportService;
   req: (principalId: string, tenantId?: string) => RoleScopedRequest;
   actor: (principalId: string) => PayrollActor;
@@ -63,6 +66,7 @@ export async function createPayrollFixture(
       PayrollController,
       PayrollRecoveryController,
       PayrollReturnController,
+      PayrollSettlementController,
     ],
     providers: [
       PayrollRecoveryService,
@@ -73,6 +77,7 @@ export async function createPayrollFixture(
       PayrollExportService,
       { provide: PayrollBankFileAdapter, useClass: SandboxBankFileAdapter },
       PayrollPaymentService,
+      PayrollSettlementService,
       PayrollPayslipService,
     ],
   })
@@ -91,6 +96,7 @@ export async function createPayrollFixture(
     controller: module.get(PayrollController),
     recovery: module.get(PayrollRecoveryController),
     returns: module.get(PayrollReturnController),
+    settlements: module.get(PayrollSettlementController),
     exports: module.get(PayrollExportService),
     req,
     actor: (principalId: string) => ({

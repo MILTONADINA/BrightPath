@@ -2,12 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PayrollAcceptanceDto, PayrollReturnDto } from '../dto/payroll.dto';
 import {
-  appendPaymentFact,
   derivePaymentState,
   employeeSafeRecovery,
   PaymentLedger,
   recordBatchAcceptance,
 } from './payroll-payment';
+import { recordEvidencedFact } from './payroll-payment-record';
+import { formatMinorUnits } from './payroll-money';
 import { PAYROLL_APPROVAL_STALE } from './payroll-approval';
 import { PayrollProfileService } from './payroll-profile';
 import { verifySandboxEvidence } from './payroll-evidence';
@@ -89,46 +90,33 @@ export class PayrollPaymentService {
       throw refuse(403, 'payroll.provider_environment_not_admitted');
     }
     const run = findVisibleRun(this.store, actor, runId);
-    const index = run.ledgers.findIndex(
+    const known = run.ledgers.find(
       (l) => l.instruction.id === dto.instructionId,
     );
-    if (index < 0) throw refuse(422, 'payroll.instruction_unknown');
-    const ledger = run.ledgers[index];
-    const evidence = verifySandboxEvidence(
+    if (!known) throw refuse(422, 'payroll.instruction_unknown');
+    // A return always carries the instruction's own amount and currency.
+    const { ledger, replay } = recordEvidencedFact(
+      this.store,
+      run,
+      profile,
+      dto.instructionId,
       {
-        batchId: `return:${dto.returnId}`,
+        factId: dto.returnId,
+        kind: 'RETURN',
+        amount: known.instruction.amount,
+        currency: known.instruction.currency,
+        statementBatchId: `return:${dto.returnId}`,
         evidenceRef: dto.evidenceRef,
         environment: dto.environment,
         signature: dto.signature,
       },
-      process.env,
     );
-    const outcome = appendPaymentFact(
-      ledger,
-      {
-        id: dto.returnId,
-        kind: 'RETURN',
-        instructionId: ledger.instruction.id,
-        employeeId: ledger.instruction.employeeId,
-        amount: ledger.instruction.amount,
-        currency: ledger.instruction.currency,
-        evidence,
-      },
-      profile.providerEnvironment,
-    );
-    if (!outcome.ok) throw refuse(422, outcome.code);
-    if (!outcome.replay) {
-      this.store.put({
-        ...run,
-        ledgers: run.ledgers.map((l, i) => (i === index ? outcome.ledger : l)),
-      });
-    }
     return {
       instructionId: ledger.instruction.id,
-      replay: outcome.replay,
-      state: derivePaymentState(outcome.ledger),
-      facts: outcome.ledger.facts.length,
-      recovery: employeeSafeRecovery(outcome.ledger),
+      replay,
+      state: derivePaymentState(ledger),
+      facts: ledger.facts.length,
+      recovery: employeeSafeRecovery(ledger),
     };
   }
 
@@ -144,6 +132,7 @@ export class PayrollPaymentService {
         settled: Prisma.Decimal;
       }
     >();
+    const unresolved = new Map<string, Prisma.Decimal>();
     const instructions = run.ledgers.map((ledger) => {
       const state = derivePaymentState(ledger);
       const { currency, amount, employeeId } = ledger.instruction;
@@ -156,6 +145,13 @@ export class PayrollPaymentService {
       t.instructed = t.instructed.plus(value);
       if (state === 'ACCEPTED') t.accepted = t.accepted.plus(value);
       if (state === 'SETTLED') t.settled = t.settled.plus(value);
+      // FR-022: an instruction whose results conflict stays visible as unresolved value.
+      if (state === 'UNRESOLVED') {
+        unresolved.set(
+          currency,
+          (unresolved.get(currency) ?? new Prisma.Decimal(0)).plus(value),
+        );
+      }
       totals.set(currency, t);
       return { employeeId, state, amount, currency };
     });
@@ -165,6 +161,10 @@ export class PayrollPaymentService {
         instructed: t.instructed.toFixed(),
         accepted: t.accepted.toFixed(),
         settled: t.settled.toFixed(),
+      })),
+      unresolved: [...unresolved.entries()].map(([currency, amount]) => ({
+        currency,
+        amount: formatMinorUnits(amount, currency),
       })),
       instructions,
     };

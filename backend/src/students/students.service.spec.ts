@@ -26,6 +26,11 @@ const ALL_SCHOOLS = {
   authorizedRoleRows: [{ role: 'admin', organization_id: null }],
 };
 
+/** US-52.1: the list snapshot's as-of read (`SELECT now()`), at a fixed instant. */
+const isAsOfQuery = (query: unknown) =>
+  Array.isArray(query) && query.join('').includes('now()');
+const AS_OF_ROW = [{ now: new Date('2026-11-10T08:00:00.000Z') }];
+
 describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments]', () => {
   let service: StudentsService;
   let consent: {
@@ -74,7 +79,9 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
     transport_trip_assignments: {
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
-    $queryRaw: jest.fn().mockResolvedValue([{ present: true }]),
+    $queryRaw: jest.fn(async (query: unknown) =>
+      isAsOfQuery(query) ? AS_OF_ROW : [{ present: true }],
+    ),
     $executeRaw: jest.fn().mockResolvedValue(0),
     // Official-record mutations write their audit row in the same transaction.
     audit_logs: { create: jest.fn().mockResolvedValue({}) },

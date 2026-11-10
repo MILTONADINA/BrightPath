@@ -47,9 +47,14 @@ export class AlumniStatsService {
     year: number | undefined,
     scope?: ActorOrganizationScope,
   ) {
+    // Only a finance-proved, settled record counts (FR-006, US-44.3). Typed,
+    // legacy LEGACY_UNVERIFIED and unreconciled claims raise no total.
     const where: Prisma.alumni_contributionsWhereInput = {
       tenant_id: tenantId,
       ...contributionAlumniScopeWhere(scope),
+      alumni_contribution_families: {
+        is: { family: 'finance', state: 'RECEIVED_SETTLED' },
+      },
     };
     if (year) {
       // contribution_date, NOT created_at. `contribution_date` is

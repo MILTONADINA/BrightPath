@@ -62,11 +62,22 @@ export class ConductAppealDecisionService {
       where: { id: actorId, tenant_id: tenantId, deleted_at: null },
       select: { id: true },
     });
+    // FR-009 / FR-013: the conflict status is the latest register entry for this
+    // reviewer and case, never a default. No entry means "not checked".
+    const latestCheck = await this.prisma.conduct_conflict_checks.findFirst({
+      where: {
+        tenant_id: tenantId,
+        behavior_incident_id: appeal.behavior_incident_id,
+        person_user_id: actorId,
+        role: 'appeal_reviewer',
+      },
+      orderBy: { checked_at: 'desc' },
+      select: { conflict_declared: true },
+    });
     const reviewer: AppealReviewer = {
       id: actorId,
-      // No conflict register exists yet (see open questions): conflicts are the
-      // presider, appellant and reporter checks below.
-      conflicted: false,
+      conflictChecked: latestCheck !== null,
+      conflicted: latestCheck?.conflict_declared === true,
       current: reviewerUser !== null,
       decidedFirstInstance: hearing.presided_by === actorId,
       participatedInCase:

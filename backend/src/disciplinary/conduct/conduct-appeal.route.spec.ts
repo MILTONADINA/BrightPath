@@ -73,8 +73,18 @@ function prismaWith(opts: {
   decision?: object | null;
   reviewerActive?: boolean;
   school?: object | null;
+  conflictCheck?: object | null;
 }) {
   const prisma = {
+    conduct_conflict_checks: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(
+          opts.conflictCheck === undefined
+            ? { conflict_declared: false }
+            : opts.conflictCheck,
+        ),
+    },
     disciplinary_hearings: {
       findFirst: jest
         .fn()
@@ -418,6 +428,75 @@ describe('FR-013 appeal of a substantiated finding (route level)', () => {
       ),
     ).rejects.toThrow(UnprocessableEntityException);
     expect(prisma.conduct_appeal_decisions.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-009 / FR-013 CONFLICT_UNDECLARED: a reviewer with no conflict-register check cannot decide', async () => {
+    const prisma = prismaWith({ conflictCheck: null });
+    const controller = await build(prisma);
+
+    await expect(
+      controller.decideAppeal(
+        APPEAL_ID,
+        {
+          intent_id: INTENT_ID,
+          outcome: 'upheld',
+          reasons: 'Reviewed.',
+        } as never,
+        requestFor('tenant-1', REVIEWER),
+      ),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect(prisma.conduct_conflict_checks.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          behavior_incident_id: INCIDENT_ID,
+          person_user_id: REVIEWER,
+          role: 'appeal_reviewer',
+        }),
+      }),
+    );
+    expect(prisma.conduct_appeal_decisions.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-009 / FR-013 REVIEWER_CONFLICT: a recorded declared conflict refuses the decision', async () => {
+    const prisma = prismaWith({
+      conflictCheck: { conflict_declared: true },
+    });
+    const controller = await build(prisma);
+
+    await expect(
+      controller.decideAppeal(
+        APPEAL_ID,
+        {
+          intent_id: INTENT_ID,
+          outcome: 'upheld',
+          reasons: 'Reviewed.',
+        } as never,
+        requestFor('tenant-1', REVIEWER),
+      ),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect(prisma.conduct_appeal_decisions.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-009 / FR-013 a reviewer with a current clear conflict check decides the appeal', async () => {
+    const prisma = prismaWith({ conflictCheck: { conflict_declared: false } });
+    const controller = await build(prisma);
+
+    await controller.decideAppeal(
+      APPEAL_ID,
+      {
+        intent_id: INTENT_ID,
+        outcome: 'upheld',
+        reasons: 'Reviewed.',
+      } as never,
+      requestFor('tenant-1', REVIEWER),
+    );
+
+    expect(prisma.conduct_appeal_decisions.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ reviewer_user_id: REVIEWER }),
+      }),
+    );
   });
 
   it('FR-013 an appeal decided once is refused on a second decision with 409', async () => {

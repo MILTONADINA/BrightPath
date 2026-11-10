@@ -8,6 +8,9 @@ import { ConductGateError } from './conduct-errors';
  */
 export interface AppealReviewer {
   id: string;
+  /** A current conflict-register check exists for this reviewer and case. */
+  conflictChecked: boolean;
+  /** The latest recorded check declares a conflict. Only meaningful when checked. */
   conflicted: boolean;
   current: boolean;
   decidedFirstInstance: boolean;
@@ -36,6 +39,14 @@ export function assertAppealTimely(input: {
 }
 
 export function assertReviewerEligible(reviewer: AppealReviewer): void {
+  // FR-009 / FR-013: no recorded check means the conflict status is unknown,
+  // so the reviewer is refused rather than treated as unconflicted.
+  if (!reviewer.conflictChecked) {
+    throw new ConductGateError(
+      'CONFLICT_UNDECLARED',
+      'The appeal reviewer has no recorded conflict check for this case',
+    );
+  }
   if (
     reviewer.conflicted ||
     !reviewer.current ||

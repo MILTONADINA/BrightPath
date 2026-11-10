@@ -47885,6 +47885,51 @@
         ]
       }
     },
+    "/api/v1/disciplinary/conduct/conflict-checks": {
+      "post": {
+        "operationId": "ConductConflictCheckController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordConflictCheckDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Conflict check recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Case or person not found"
+          },
+          "409": {
+            "description": "intent_id reused for another check"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a conduct conflict-register check",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
     "/api/v1/tvet/competency-units": {
       "post": {
         "operationId": "TvetController_createCompetencyUnit",
@@ -109280,6 +109325,47 @@
           "decision",
           "reasons",
           "proof_standard_met"
+        ]
+      },
+      "RecordConflictCheckDto": {
+        "type": "object",
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "description": "Behavior incident (case) id",
+            "format": "uuid"
+          },
+          "person_user_id": {
+            "type": "string",
+            "description": "Person being checked (a current user of the same school)",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "description": "Role the check covers",
+            "enum": [
+              "investigator",
+              "decision_maker",
+              "appeal_reviewer",
+              "executor"
+            ]
+          },
+          "conflict_declared": {
+            "type": "boolean",
+            "description": "True when the person declares a conflict for this case"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent identity; a replay returns the first check",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "incident_id",
+          "person_user_id",
+          "role",
+          "conflict_declared",
+          "intent_id"
         ]
       },
       "CreateCompetencyUnitDto": {

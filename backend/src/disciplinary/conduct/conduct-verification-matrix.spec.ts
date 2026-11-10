@@ -216,6 +216,7 @@ describe('FR-019 due-process verification matrix', () => {
       codeOf(() =>
         assertReviewerEligible({
           id: 'rev',
+          conflictChecked: true,
           conflicted: false,
           current: false,
           decidedFirstInstance: false,

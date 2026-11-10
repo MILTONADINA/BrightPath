@@ -18,6 +18,7 @@ function codeOf(fn: () => unknown): string | undefined {
 
 const reviewerOk = {
   id: 'rev-1',
+  conflictChecked: true,
   conflicted: false,
   current: true,
   decidedFirstInstance: false,
@@ -73,6 +74,14 @@ describe('FR-013 appeal window, reviewer independence and restoration', () => {
     expect(
       codeOf(() => assertReviewerEligible({ ...reviewerOk, ...override })),
     ).toBe('REVIEWER_CONFLICT');
+  });
+
+  it('FR-009 / FR-013 CONFLICT_UNDECLARED: a reviewer with no recorded conflict check is refused, not treated as unconflicted', () => {
+    expect(
+      codeOf(() =>
+        assertReviewerEligible({ ...reviewerOk, conflictChecked: false }),
+      ),
+    ).toBe('CONFLICT_UNDECLARED');
   });
 
   it('allows an unconflicted, current, independent reviewer', () => {

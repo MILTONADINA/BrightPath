@@ -60,6 +60,7 @@ export async function fetchSecurityAuditLogPage(
         resolved: true,
         resolved_at: true,
         resolved_by: true,
+        assertion_class: true,
       },
     }),
   ]);

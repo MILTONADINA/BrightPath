@@ -1058,6 +1058,20 @@ model audit_logs {
   error_message String?
   created_at    DateTime      @default(now()) @db.Timestamptz(6)
   updated_at    DateTime?     @default(now()) @db.Timestamptz(6)
+  /// Feature 78 (BP-AUDIT-EXPORT-001): per-scope hash chain and FR-007 binding.
+  chain_scope            String?
+  sequence               BigInt?
+  prev_hash              String?
+  event_hash             String?
+  chain_origin           String?
+  sealed_at              DateTime?     @db.Timestamptz(6)
+  fact_class             String        @default("AUTHORITATIVE")
+  catalogue_operation_id String?
+  intent_id              String?       @db.Uuid
+  outcome_version        Int?
+  correction_of          String?       @db.Uuid
+  ip_pseudonym           String?
+  ua_class               String?
   tenants       tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users         public_users? @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
@@ -6711,6 +6725,8 @@ model security_audit_events {
   resolved_by                                    String?     @db.Uuid
   created_at                                     DateTime?   @default(now()) @db.Timestamptz(6)
   updated_at                                     DateTime?   @default(now()) @db.Timestamptz(6)
+  /// Feature 78 FR-011: client-asserted unless a server-side producer wrote it.
+  assertion_class                                String      @default("CLIENT_ASSERTED")
   users_security_audit_events_resolved_byTousers auth_users? @relation("security_audit_events_resolved_byTousers", fields: [resolved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants                                        tenants     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users_security_audit_events_user_idTousers     auth_users? @relation("security_audit_events_user_idTousers", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -8847,5 +8863,136 @@ model academic_effect_intents {
   organizations   organizations @relation(fields: [organization_id, tenant_id], references: [id, tenant_id], map: "academic_effect_intents_org_fk", onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
+  @@schema("public")
+}
+
+// Feature 78 (BPB-SECURITY-AUDIT): audit evidence export and tamper detection.
+model audit_chain_heads {
+  chain_scope   String   @id
+  tenant_id     String?  @db.Uuid
+  last_sequence BigInt   @default(0)
+  last_hash     String
+  updated_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model audit_chain_checkpoints {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chain_scope      String
+  tenant_id        String?  @db.Uuid
+  through_sequence BigInt
+  head_hash        String
+  signature        String
+  key_ref          String
+  mirror_ref       String
+  created_at       DateTime @db.Timestamptz(6)
+
+  @@unique([chain_scope, through_sequence], map: "audit_chain_checkpoints_scope_seq_key")
+  @@schema("public")
+}
+
+model audit_export_snapshots {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String?  @db.Uuid
+  scope_kind          String
+  requested_by        String   @db.Uuid
+  purpose             String
+  purpose_reference   String
+  recipient           String
+  destination         String
+  irreversible_ack_at DateTime @db.Timestamptz(6)
+  window_start        DateTime @db.Timestamptz(6)
+  window_end          DateTime @db.Timestamptz(6)
+  chain_scope         String
+  first_sequence      BigInt?
+  upper_sequence      BigInt
+  declared_total      BigInt
+  completeness        String
+  policy_version      String
+  manifest            Json
+  manifest_digest     String
+  intent_id           String   @db.Uuid
+  request_digest      String
+  expires_at          DateTime @db.Timestamptz(6)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "audit_export_snapshots_intent_key")
+  @@unique([id, tenant_id], map: "audit_export_snapshots_id_tenant_key")
+  @@index([tenant_id, created_at(sort: Desc)], map: "idx_audit_export_snapshots_tenant_created")
+  @@schema("public")
+}
+
+model audit_exceptional_grants {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  grantee_id        String    @db.Uuid
+  requester_id      String    @db.Uuid
+  approver_id       String?   @db.Uuid
+  purpose           String
+  purpose_reference String
+  intent_id         String    @db.Uuid
+  requested_at      DateTime  @default(now()) @db.Timestamptz(6)
+  approved_at       DateTime? @db.Timestamptz(6)
+  expires_at        DateTime  @db.Timestamptz(6)
+  revoked_at        DateTime? @db.Timestamptz(6)
+  revoked_by        String?   @db.Uuid
+
+  @@unique([tenant_id, intent_id], map: "audit_exceptional_grants_intent_key")
+  @@unique([id, tenant_id], map: "audit_exceptional_grants_id_tenant_key")
+  @@index([tenant_id, grantee_id, expires_at(sort: Desc)], map: "idx_audit_exceptional_grants_grantee")
+  @@schema("public")
+}
+
+model audit_disclosure_receipts {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String?   @db.Uuid
+  actor_id              String    @db.Uuid
+  actor_kind            String
+  kind                  String
+  route                 String
+  purpose               String?
+  snapshot_id           String?   @db.Uuid
+  grant_id              String?   @db.Uuid
+  capability_hash       String?
+  capability_expires_at DateTime? @db.Timestamptz(6)
+  correlation_id        String?
+  granted_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, kind, granted_at(sort: Desc)], map: "idx_audit_disclosure_receipts_tenant_kind")
+  @@schema("public")
+}
+
+model audit_tombstones {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chain_scope   String
+  tenant_id     String?  @db.Uuid
+  from_sequence BigInt
+  to_sequence   BigInt
+  last_hash     String
+  reason        String
+  policy_ref    String
+  signature     String
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model audit_verification_runs {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chain_scope      String
+  tenant_id        String?   @db.Uuid
+  mode             String
+  from_sequence    BigInt
+  through_sequence BigInt
+  result           String
+  break_class      String?
+  break_sequence   BigInt?
+  alerted_at       DateTime? @db.Timestamptz(6)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([chain_scope, created_at(sort: Desc)], map: "idx_audit_verification_runs_scope")
   @@schema("public")
 }

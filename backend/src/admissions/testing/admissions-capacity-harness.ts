@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { later } from './admissions-later';
 import { Request } from 'express';
 import { AuditService } from '../../audit/audit.service';
 import { UserRole } from '../../auth/roles.decorator';
@@ -81,23 +82,28 @@ function createDouble(seed: Seed) {
     admission_outbox: seed.outboxFails
       ? {
           ...outboxDelegate(() => tables.admission_outbox),
-          create: async () => {
-            throw new Error('outbox unavailable');
-          },
+          create: () => Promise.reject(new Error('outbox unavailable')),
         }
       : outboxDelegate(() => tables.admission_outbox),
     user_roles: userRolesDouble(TENANT, [
       { role: UserRole.REGISTRAR, organization_id: SCHOOL },
     ]),
     admission_offers: {
-      findFirst: async (args: { where?: Row }) =>
-        tables.admission_offers.find((row) => matches(row, args.where)) ?? null,
+      findFirst: (args: { where?: Row }) =>
+        later(
+          () =>
+            tables.admission_offers.find((row) => matches(row, args.where)) ??
+            null,
+        ),
     },
     admission_capacity_versions: {
-      findFirst: async (args: { where?: Row }) =>
-        tables.admission_capacity_versions
-          .filter((row) => matches(row, args.where))
-          .sort((a, b) => Number(b.version) - Number(a.version))[0] ?? null,
+      findFirst: (args: { where?: Row }) =>
+        later(
+          () =>
+            tables.admission_capacity_versions
+              .filter((row) => matches(row, args.where))
+              .sort((a, b) => Number(b.version) - Number(a.version))[0] ?? null,
+        ),
     },
     admission_capacity_reservations: capacityReservationsDelegate(
       () => tables.admission_capacity_reservations,

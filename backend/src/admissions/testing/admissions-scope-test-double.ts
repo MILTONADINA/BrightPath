@@ -1,4 +1,5 @@
 import { AdmissionsCapability } from '../../common/capabilities/admissions.capabilities';
+import { later } from './admissions-later';
 import {
   ActorOrganizationScope,
   roleRowsAuthorizingCapabilities,
@@ -21,10 +22,10 @@ export function userRolesDouble(
   rows: ReadonlyArray<{ role: string; organization_id: string | null }>,
 ) {
   return {
-    findMany: async (args: {
+    findMany: (args: {
       where?: { tenant_id?: string; user_id?: string };
       take?: number;
-    }) => (args.where?.tenant_id === tenantId ? [...rows] : []),
+    }) => later(() => (args.where?.tenant_id === tenantId ? [...rows] : [])),
   };
 }
 

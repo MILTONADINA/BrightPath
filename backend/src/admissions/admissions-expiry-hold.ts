@@ -23,8 +23,8 @@ export interface AccommodationStatePort {
  * fails closed: nothing expires until a reviewed source is bound to the token.
  */
 export class UnevaluatedAccommodationState implements AccommodationStatePort {
-  async evaluate(): Promise<AccommodationState> {
-    return 'UNEVALUATED';
+  evaluate(): Promise<AccommodationState> {
+    return Promise.resolve('UNEVALUATED');
   }
 }
 

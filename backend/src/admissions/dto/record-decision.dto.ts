@@ -8,7 +8,6 @@ import {
   IsNotEmpty,
   IsString,
   IsUUID,
-  Max,
   MaxLength,
   Min,
   ValidateNested,

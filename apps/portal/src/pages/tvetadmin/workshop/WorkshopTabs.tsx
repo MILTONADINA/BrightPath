@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import type { Equipment } from "@/hooks/useTvet";
 import Box from "@mui/material/Box";
+import {  } from "@mui/material";
 
 interface MaintenanceTabProps {
   maintenanceDue: Equipment[] | undefined;
@@ -141,7 +142,7 @@ export function MaintenanceDialog({ open, onOpenChange, equipmentName, notes, on
         </DialogHeader>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div>
-            <label htmlFor="maintenance-notes" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Maintenance Notes</label>
+            <Box component="label" htmlFor="maintenance-notes" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Maintenance Notes</Box>
             <Textarea
               id="maintenance-notes"
               value={notes}

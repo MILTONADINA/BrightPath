@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Box from "@mui/material/Box";
 import type { EmailTemplate } from "./TemplatesTable";
+import {  } from "@mui/material";
 
 interface EditTemplateDialogProps {
   open: boolean;
@@ -109,7 +110,7 @@ export function EditTemplateDialog({
                 </Select>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pt: 3 }}>
-                <input
+                <Box component="input"
                   type="checkbox"
                   id="is_active"
                   checked={template.is_active}

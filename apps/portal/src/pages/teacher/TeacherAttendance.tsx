@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import Box from "@mui/material/Box";
+import {  } from "@mui/material";
 
 const TeacherAttendance = () => {
   const navigate = useNavigate();
@@ -123,7 +124,7 @@ const TeacherAttendance = () => {
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date</label>
+              <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date</Box>
               <Input
                 type="date"
                 value={selectedDate}
@@ -133,7 +134,7 @@ const TeacherAttendance = () => {
             </Box>
             {uniqueClasses.length > 0 && (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Class</label>
+                <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Class</Box>
                 <Select value={selectedClassId || ""} onValueChange={setSelectedClassId}>
                   <SelectTrigger sx={{ minHeight: '44px' }}>
                     <SelectValue placeholder="Select a class" />

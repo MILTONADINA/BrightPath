@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { Student } from "@/hooks/useUniversity";
+import { TableCell } from "@mui/material";
 
 /**
  * Extracted out of Dashboard.tsx so the search wiring fits under the 300-line
@@ -54,24 +55,24 @@ export function RecentStudentsCard({ students, searchTerm }: RecentStudentsCardP
       <CardContent>
         {visibleStudents.length > 0 ? (
           <Box sx={{ overflowX: 'auto' }}>
-            <table sx={{ width: '100%' }}>
+            <Box component="table" sx={{ width: '100%' }}>
               <thead>
-                <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                  <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Name</th>
-                  <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Admission No.</th>
-                  <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Status</th>
-                  <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Registered</th>
-                  <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Actions</th>
-                </tr>
+                <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                  <TableCell component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Name</TableCell>
+                  <TableCell component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Admission No.</TableCell>
+                  <TableCell component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Status</TableCell>
+                  <TableCell component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Registered</TableCell>
+                  <TableCell component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Actions</TableCell>
+                </Box>
               </thead>
               <tbody>
                 {visibleStudents.map((student: Student) => (
-                  <tr key={student.id} sx={{ borderBottom: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
-                    <td sx={{ py: 1, px: 2, fontWeight: 500 }}>
+                  <Box component="tr" key={student.id} sx={{ borderBottom: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
+                    <TableCell sx={{ py: 1, px: 2, fontWeight: 500 }}>
                       {student.first_name} {student.last_name}
-                    </td>
-                    <td sx={{ py: 1, px: 2 }}>{student.admission_number}</td>
-                    <td sx={{ py: 1, px: 2 }}>
+                    </TableCell>
+                    <TableCell sx={{ py: 1, px: 2 }}>{student.admission_number}</TableCell>
+                    <TableCell sx={{ py: 1, px: 2 }}>
                       <Badge
                         variant={
                           student.status === "active"
@@ -83,17 +84,17 @@ export function RecentStudentsCard({ students, searchTerm }: RecentStudentsCardP
                       >
                         {student.status}
                       </Badge>
-                    </td>
-                    <td sx={{ py: 1, px: 2 }}>
+                    </TableCell>
+                    <TableCell sx={{ py: 1, px: 2 }}>
                       {format(new Date(student.created_at), "PP")}
-                    </td>
-                    <td sx={{ py: 1, px: 2 }}>
+                    </TableCell>
+                    <TableCell sx={{ py: 1, px: 2 }}>
                       <Button variant="ghost" size="sm" disabled title="Student details coming soon" aria-label="View student (coming soon)">View</Button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </Box>
                 ))}
               </tbody>
-            </table>
+            </Box>
           </Box>
         ) : (
           <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>

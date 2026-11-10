@@ -23,6 +23,7 @@ import { useMatronStats, useMatronDormitories, useWelfareRecords, useBoardingStu
 
 import Box from "@mui/material/Box";
 import { ErrorState } from "@/components/shared/ErrorState";
+import {  } from "@mui/material";
 
 export default function MatronDashboard() {
 
@@ -117,7 +118,7 @@ export default function MatronDashboard() {
         <DialogContent><DialogHeader><DialogTitle>Report Welfare Issue</DialogTitle><DialogDescription>Record a student welfare concern</DialogDescription></DialogHeader>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Student</label>
+              <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Student</Box>
               {newIncident.studentId ? (
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 0.5, p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                   <Box component="span" sx={{ fontWeight: 500 }}>{selectedStudentName || "Selected student"}</Box>
@@ -140,8 +141,8 @@ export default function MatronDashboard() {
                 </>
               )}
             </div>
-            <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Issue Type</label><Select value={newIncident.type} onValueChange={(value) => setNewIncident({ ...newIncident, type: value })}><SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="health">Health Concern</SelectItem><SelectItem value="behavioral">Behavioral Issue</SelectItem><SelectItem value="emotional">Emotional Support</SelectItem><SelectItem value="academic">Academic Stress</SelectItem><SelectItem value="social">Social Issue</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent></Select></div>
-            <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Description</label><Textarea value={newIncident.description} onChange={(e) => setNewIncident({ ...newIncident, description: e.target.value })} placeholder="Describe the issue..." sx={{ mt: 0.5 }} /></div>
+            <div><Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Issue Type</Box><Select value={newIncident.type} onValueChange={(value) => setNewIncident({ ...newIncident, type: value })}><SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="health">Health Concern</SelectItem><SelectItem value="behavioral">Behavioral Issue</SelectItem><SelectItem value="emotional">Emotional Support</SelectItem><SelectItem value="academic">Academic Stress</SelectItem><SelectItem value="social">Social Issue</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent></Select></div>
+            <div><Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Description</Box><Textarea value={newIncident.description} onChange={(e) => setNewIncident({ ...newIncident, description: e.target.value })} placeholder="Describe the issue..." sx={{ mt: 0.5 }} /></div>
           </Box>
           <DialogFooter><Button variant="outline" onClick={closeIncidentDialog}>Cancel</Button><Button onClick={handleCreate} disabled={createWelfareMutation.isPending || !newIncident.studentId || !newIncident.type || !newIncident.description}>{createWelfareMutation.isPending ? "Saving..." : "Submit Report"}</Button></DialogFooter>
         </DialogContent>

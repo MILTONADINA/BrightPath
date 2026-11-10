@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { StoreItem } from "@/hooks/useStores";
 import Box from "@mui/material/Box";
+import {  } from "@mui/material";
 
 interface StockEntry {
   itemId: string;
@@ -60,7 +61,7 @@ export function StockAdjustmentDialog({
         </DialogHeader>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Item</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Item</Box>
             <Select
               value={stockEntry.itemId}
               onValueChange={(value) => setStockEntry({ ...stockEntry, itemId: value })}
@@ -78,7 +79,7 @@ export function StockAdjustmentDialog({
             </Select>
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Quantity</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Quantity</Box>
             <Input
               type="number"
               value={stockEntry.quantity}
@@ -88,7 +89,7 @@ export function StockAdjustmentDialog({
             />
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Reason</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Reason</Box>
             <Select
               value={stockEntry.reason}
               onValueChange={(value) => setStockEntry({ ...stockEntry, reason: value })}
@@ -117,7 +118,7 @@ export function StockAdjustmentDialog({
             </Select>
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Reference (Optional)</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Reference (Optional)</Box>
             <Input
               value={stockEntry.reference}
               onChange={(e) => setStockEntry({ ...stockEntry, reference: e.target.value })}

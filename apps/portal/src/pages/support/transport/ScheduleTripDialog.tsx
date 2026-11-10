@@ -22,6 +22,7 @@ import {
 import type { Vehicle, TransportRoute } from "@/hooks/useTransport";
 import { SCHEDULABLE_VEHICLE_STATUSES } from "./vehicle-statuses";
 import Box from "@mui/material/Box";
+import {  } from "@mui/material";
 
 interface NewTripData {
   vehicle_id: string;
@@ -61,7 +62,7 @@ export function ScheduleTripDialog({
         </DialogHeader>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Vehicle</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Vehicle</Box>
             <Select
               value={newTrip.vehicle_id}
               onValueChange={(value) => setNewTrip({ ...newTrip, vehicle_id: value })}
@@ -79,7 +80,7 @@ export function ScheduleTripDialog({
             </Select>
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Route</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Route</Box>
             <Select
               value={newTrip.route_id}
               onValueChange={(value) => setNewTrip({ ...newTrip, route_id: value })}
@@ -97,7 +98,7 @@ export function ScheduleTripDialog({
             </Select>
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date</Box>
             <Input
               type="date"
               value={newTrip.trip_date}
@@ -106,7 +107,7 @@ export function ScheduleTripDialog({
             />
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Purpose</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Purpose</Box>
             <Textarea
               value={newTrip.purpose}
               onChange={(e) => setNewTrip({ ...newTrip, purpose: e.target.value })}

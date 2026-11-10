@@ -5,6 +5,7 @@
 
 import { Input } from "@/components/ui/input";
 import Box from "@mui/material/Box";
+import {  } from "@mui/material";
 
 interface GradeEntry {
     student_id: string;
@@ -33,9 +34,9 @@ export function GradeEntryStudentRow({ entry, maxMarks, onScoreChange, onRemarks
             </Box>
 
             <Box sx={{ gridColumn: { md: 'span 3' } }}>
-                <label sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5, display: 'block' }}>
+                <Box component="label" sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5, display: 'block' }}>
                     Marks (Max {maxMarks})
-                </label>
+                </Box>
                 <Input
                     type="number"
                     min="0"
@@ -54,9 +55,9 @@ export function GradeEntryStudentRow({ entry, maxMarks, onScoreChange, onRemarks
             </Box>
 
             <Box sx={{ gridColumn: { md: 'span 5' } }}>
-                <label sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5, display: 'block' }}>
+                <Box component="label" sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5, display: 'block' }}>
                     Grade (e.g. A, B+) — optional
-                </label>
+                </Box>
                 {/* Maps to SaveGradesDto.grade -> grades.letter_grade, which is
                     @db.VarChar(5). The cap here (and the DTO's) was 8, so a
                     6-8 character grade was accepted by the form AND by

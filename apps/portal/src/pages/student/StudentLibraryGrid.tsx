@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
 import type { BookWithDetails } from "./hooks/useStudentLibrary";
+import {  } from "@mui/material";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -68,7 +69,7 @@ export function PhysicalBookGrid({
               <CardHeader sx={{ pb: 1 }}>
                 {book.cover_url ? (
                   <Box sx={{ width: '100%', bgcolor: 'action.hover', borderRadius: '6px', overflow: 'hidden', mb: 1.5 }}>
-                    <img
+                    <Box component="img"
                       src={book.cover_url}
                       alt={book.title}
                       sx={{ width: '100%', height: '100%', objectFit: 'cover' }}

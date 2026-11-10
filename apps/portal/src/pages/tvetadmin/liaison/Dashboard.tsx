@@ -23,6 +23,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
 import { AddPartnerDialog } from "./AddPartnerDialog";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { TableCell } from "@mui/material";
 
 export default function LiaisonDashboard() {
   const tenantId = useAuth().getCurrentTenantId() ?? undefined;
@@ -210,30 +211,30 @@ export default function LiaisonDashboard() {
             <CardContent>
               {placements && placements.length > 0 ? (
                 <Box sx={{ overflowX: 'auto' }}>
-                  <table sx={{ width: '100%' }}>
+                  <Box component="table" sx={{ width: '100%' }}>
                     <thead>
-                      <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Trainee</th>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Company</th>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Period</th>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Status</th>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Actions</th>
-                      </tr>
+                      <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                        <TableCell component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Trainee</TableCell>
+                        <TableCell component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Company</TableCell>
+                        <TableCell component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Period</TableCell>
+                        <TableCell component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Status</TableCell>
+                        <TableCell component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Actions</TableCell>
+                      </Box>
                     </thead>
                     <tbody>
                       {placements.map((placement: Placement) => (
-                        <tr key={placement.id} sx={{ borderBottom: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
-                          <td sx={{ py: 1, px: 2 }}>
+                        <Box component="tr" key={placement.id} sx={{ borderBottom: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
+                          <TableCell sx={{ py: 1, px: 2 }}>
                             {placement.students?.first_name} {placement.students?.last_name}
-                          </td>
-                          <td sx={{ py: 1, px: 2 }}>
+                          </TableCell>
+                          <TableCell sx={{ py: 1, px: 2 }}>
                             {placement.industry_partners?.company_name || "N/A"}
-                          </td>
-                          <td sx={{ py: 1, px: 2, fontSize: '0.875rem' }}>
+                          </TableCell>
+                          <TableCell sx={{ py: 1, px: 2, fontSize: '0.875rem' }}>
                             {placement.start_date && formatDbDate(placement.start_date, "PP")} -
                             {placement.end_date && formatDbDate(placement.end_date, "PP")}
-                          </td>
-                          <td sx={{ py: 1, px: 2 }}>
+                          </TableCell>
+                          <TableCell sx={{ py: 1, px: 2 }}>
                             <Badge
                               variant={
                                 placement.status === "active"
@@ -245,14 +246,14 @@ export default function LiaisonDashboard() {
                             >
                               {placement.status}
                             </Badge>
-                          </td>
-                          <td sx={{ py: 1, px: 2 }}>
+                          </TableCell>
+                          <TableCell sx={{ py: 1, px: 2 }}>
                             <Button variant="ghost" size="sm" disabled title="Placement details coming soon" aria-label="View placement (coming soon)">View</Button>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </Box>
                       ))}
                     </tbody>
-                  </table>
+                  </Box>
                 </Box>
               ) : (
                 <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>

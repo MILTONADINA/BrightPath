@@ -18,6 +18,7 @@ import {
 import type { UnmatchedPayment } from "@/lib/api/finance";
 import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
+import {  } from "@mui/material";
 
 interface MatchPaymentDialogProps {
   open: boolean;
@@ -82,7 +83,7 @@ export function MatchPaymentDialog({
             <ArrowForwardIcon sx={{ mx: 'auto', height: 24, width: 24, color: 'text.secondary' }} />
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Select Invoice</label>
+              <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Select Invoice</Box>
               <Select value={selectedInvoiceId} onValueChange={setSelectedInvoiceId}>
                 <SelectTrigger>
                   <SelectValue placeholder="Choose an invoice to match" />

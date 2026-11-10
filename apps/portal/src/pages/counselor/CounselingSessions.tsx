@@ -18,6 +18,7 @@ import { formatWallClockTime } from "@/lib/format-wall-clock-time";
 import { useStudents } from "@/hooks/useStudents";
 import Box from "@mui/material/Box";
 import { ErrorState } from "@/components/shared/ErrorState";
+import {  } from "@mui/material";
 
 type SessionType = 'academic' | 'behavioral' | 'career' | 'personal';
 
@@ -125,7 +126,7 @@ export default function CounselingSessions() {
                             <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
                                 <Box sx={{ display: 'grid', gap: 1 }}>
                                     <Label>Student</Label>
-                                    <select
+                                    <Box component="select"
                                         sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                                         onChange={(e) => setNewSession({ ...newSession, studentId: e.target.value })}
                                         value={newSession.studentId}
@@ -134,7 +135,7 @@ export default function CounselingSessions() {
                                         {students?.map(s => (
                                             <option key={s.id} value={s.id}>{s.first_name} {s.last_name}</option>
                                         ))}
-                                    </select>
+                                    </Box>
                                 </Box>
                                 <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                                     <Box sx={{ display: 'grid', gap: 1 }}>
@@ -148,7 +149,7 @@ export default function CounselingSessions() {
                                 </Box>
                                 <Box sx={{ display: 'grid', gap: 1 }}>
                                     <Label>Type</Label>
-                                    <select
+                                    <Box component="select"
                                         sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                                         onChange={(e) => setNewSession({ ...newSession, type: e.target.value as SessionType })}
                                         value={newSession.type}
@@ -157,7 +158,7 @@ export default function CounselingSessions() {
                                         <option value="behavioral">Behavioral / Disciplinary</option>
                                         <option value="career">Career Counseling</option>
                                         <option value="personal">Personal / Welfare</option>
-                                    </select>
+                                    </Box>
                                 </Box>
                                 <Box sx={{ display: 'grid', gap: 1 }}>
                                     <Label>Notes</Label>

@@ -6,6 +6,7 @@ import { alpha } from "@mui/material/styles";
 import SchoolIcon from "@mui/icons-material/School";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import {  } from "@mui/material";
 
 const GraduationCap = SchoolIcon;
 const ArrowRight = ArrowForwardIcon;
@@ -78,25 +79,25 @@ export const IndexCTA = ({ pricingRef }: IndexCTAProps) => {
             <Box>
               <Box component="h4" sx={{ mb: 2, fontSize: '0.875rem', fontWeight: 600 }}>Product</Box>
               <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>
-                <li><a href="#features" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Features</a></li>
-                <li><a href="#pricing" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Pricing</a></li>
-                <li><a href="/contact?type=demo" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Demo</a></li>
+                <li><Box component="a" href="#features" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Features</Box></li>
+                <li><Box component="a" href="#pricing" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Pricing</Box></li>
+                <li><Box component="a" href="/contact?type=demo" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Demo</Box></li>
               </Box>
             </Box>
             <Box>
               <Box component="h4" sx={{ mb: 2, fontSize: '0.875rem', fontWeight: 600 }}>Company</Box>
               <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>
-                <li><a href="/contact?type=about" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>About</a></li>
-                <li><a href="/contact" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Contact</a></li>
-                <li><a href="/contact?type=careers" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Careers</a></li>
+                <li><Box component="a" href="/contact?type=about" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>About</Box></li>
+                <li><Box component="a" href="/contact" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Contact</Box></li>
+                <li><Box component="a" href="/contact?type=careers" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Careers</Box></li>
               </Box>
             </Box>
             <Box>
               <Box component="h4" sx={{ mb: 2, fontSize: '0.875rem', fontWeight: 600 }}>Legal</Box>
               <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>
-                <li><a href="/privacy" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Privacy</a></li>
-                <li><a href="/terms" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Terms</a></li>
-                <li><a href="/security-info" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Security</a></li>
+                <li><Box component="a" href="/privacy" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Privacy</Box></li>
+                <li><Box component="a" href="/terms" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Terms</Box></li>
+                <li><Box component="a" href="/security-info" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Security</Box></li>
               </Box>
             </Box>
           </Box>

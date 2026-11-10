@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import Box from "@mui/material/Box";
 import { formatDbTime } from './invigilator-schedule-helper';
 import type { ExamTimetableEntry, InvigilatorAssignment, InvigilatorRole } from './invigilator-schedule-helper';
+import {  } from "@mui/material";
 
 export type { ExamTimetableEntry, InvigilatorAssignment, InvigilatorRole } from './invigilator-schedule-helper';
 
@@ -259,7 +260,7 @@ export function AssignInvigilatorDialog({
                     </Box>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Role *</Label>
-                        <select
+                        <Box component="select"
                             sx={{ width: '100%', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}
                             value={formData.role}
                             onChange={(e) => setFormData({ ...formData, role: e.target.value as InvigilatorRole })}
@@ -267,7 +268,7 @@ export function AssignInvigilatorDialog({
                             <option value="invigilator">Invigilator</option>
                             <option value="chief_invigilator">Chief Invigilator</option>
                             <option value="relief">Relief</option>
-                        </select>
+                        </Box>
                     </Box>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Room *</Label>

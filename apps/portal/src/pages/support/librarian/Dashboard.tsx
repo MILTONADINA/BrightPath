@@ -29,6 +29,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 
 import { CatalogTab } from "./CatalogTab";
 import { CirculationTab, OverdueTab } from "./CirculationTab";
+import {  } from "@mui/material";
 
 export default function LibrarianDashboard() {
   const [activeTab, setActiveTab] = useState("catalog");
@@ -164,7 +165,7 @@ export default function LibrarianDashboard() {
           </DialogHeader>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Borrower (Student)</label>
+              <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Borrower (Student)</Box>
               <Select value={borrowerInfo.studentId} onValueChange={(value) => setBorrowerInfo({ ...borrowerInfo, studentId: value })}>
                 <SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select student" /></SelectTrigger>
                 <SelectContent>
@@ -178,7 +179,7 @@ export default function LibrarianDashboard() {
               </Select>
             </div>
             <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Loan Period</label>
+              <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Loan Period</Box>
               <Select value={borrowerInfo.dueInDays} onValueChange={(value) => setBorrowerInfo({ ...borrowerInfo, dueInDays: value })}>
                 <SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select loan period" /></SelectTrigger>
                 <SelectContent>

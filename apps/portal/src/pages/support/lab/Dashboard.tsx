@@ -27,6 +27,7 @@ import {
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
 import { ErrorState } from "@/components/shared/ErrorState";
+import {  } from "@mui/material";
 
 export default function LabTechnicianDashboard() {
 
@@ -107,10 +108,10 @@ export default function LabTechnicianDashboard() {
       <Dialog open={isMaintenanceDialogOpen} onOpenChange={setIsMaintenanceDialogOpen}>
         <DialogContent><DialogHeader><DialogTitle>Schedule Maintenance</DialogTitle><DialogDescription>Plan maintenance for laboratory equipment</DialogDescription></DialogHeader>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Equipment</label><Select value={newMaintenance.equipmentId} onValueChange={(value) => setNewMaintenance({ ...newMaintenance, equipmentId: value })}><SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select equipment" /></SelectTrigger><SelectContent>{equipment?.map((item: LabEquipment) => (<SelectItem key={item.id} value={item.id}>{item.name} ({item.asset_code})</SelectItem>))}</SelectContent></Select></div>
-            <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Maintenance Type</label><Select value={newMaintenance.type} onValueChange={(value) => setNewMaintenance({ ...newMaintenance, type: value })}><SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="routine">Routine Check</SelectItem><SelectItem value="calibration">Calibration</SelectItem><SelectItem value="repair">Repair</SelectItem><SelectItem value="replacement">Part Replacement</SelectItem><SelectItem value="cleaning">Deep Cleaning</SelectItem></SelectContent></Select></div>
-            <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Scheduled Date</label><Input type="date" value={newMaintenance.scheduledDate} onChange={(e) => setNewMaintenance({ ...newMaintenance, scheduledDate: e.target.value })} sx={{ mt: 0.5 }} /></div>
-            <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Description</label><Textarea value={newMaintenance.description} onChange={(e) => setNewMaintenance({ ...newMaintenance, description: e.target.value })} placeholder="Maintenance details..." sx={{ mt: 0.5 }} /></div>
+            <div><Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Equipment</Box><Select value={newMaintenance.equipmentId} onValueChange={(value) => setNewMaintenance({ ...newMaintenance, equipmentId: value })}><SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select equipment" /></SelectTrigger><SelectContent>{equipment?.map((item: LabEquipment) => (<SelectItem key={item.id} value={item.id}>{item.name} ({item.asset_code})</SelectItem>))}</SelectContent></Select></div>
+            <div><Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Maintenance Type</Box><Select value={newMaintenance.type} onValueChange={(value) => setNewMaintenance({ ...newMaintenance, type: value })}><SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="routine">Routine Check</SelectItem><SelectItem value="calibration">Calibration</SelectItem><SelectItem value="repair">Repair</SelectItem><SelectItem value="replacement">Part Replacement</SelectItem><SelectItem value="cleaning">Deep Cleaning</SelectItem></SelectContent></Select></div>
+            <div><Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Scheduled Date</Box><Input type="date" value={newMaintenance.scheduledDate} onChange={(e) => setNewMaintenance({ ...newMaintenance, scheduledDate: e.target.value })} sx={{ mt: 0.5 }} /></div>
+            <div><Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Description</Box><Textarea value={newMaintenance.description} onChange={(e) => setNewMaintenance({ ...newMaintenance, description: e.target.value })} placeholder="Maintenance details..." sx={{ mt: 0.5 }} /></div>
           </Box>
           <DialogFooter><Button variant="outline" onClick={() => setIsMaintenanceDialogOpen(false)}>Cancel</Button><Button onClick={handleSchedule} disabled={scheduleMutation.isPending || !newMaintenance.equipmentId || !newMaintenance.scheduledDate}>{scheduleMutation.isPending ? "Scheduling..." : "Schedule"}</Button></DialogFooter>
         </DialogContent>

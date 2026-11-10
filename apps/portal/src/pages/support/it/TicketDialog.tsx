@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import type { CreateITTicketInput } from "@/hooks/useITSupport";
 import Box from "@mui/material/Box";
+import {  } from "@mui/material";
 
 interface TicketDialogProps {
   open: boolean;
@@ -45,7 +46,7 @@ export function TicketDialog({
         </DialogHeader>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Title</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Title</Box>
             <Input
               value={newTicket.title}
               onChange={(e) => setNewTicket({ ...newTicket, title: e.target.value })}
@@ -54,7 +55,7 @@ export function TicketDialog({
             />
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Category</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Category</Box>
             <Select
               value={newTicket.category}
               onValueChange={(value) => setNewTicket({ ...newTicket, category: value })}
@@ -74,7 +75,7 @@ export function TicketDialog({
             </Select>
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Priority</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Priority</Box>
             <Select
               value={newTicket.priority}
               onValueChange={(value) => setNewTicket({ ...newTicket, priority: value as CreateITTicketInput['priority'] })}
@@ -91,7 +92,7 @@ export function TicketDialog({
             </Select>
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Description</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Description</Box>
             <Textarea
               value={newTicket.description}
               onChange={(e) => setNewTicket({ ...newTicket, description: e.target.value })}

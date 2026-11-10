@@ -10,6 +10,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import MenuIcon from "@mui/icons-material/Menu";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import {  } from "@mui/material";
 
 const GraduationCap = SchoolIcon;
 const X = CloseIcon;
@@ -44,15 +45,15 @@ export const IndexHero = ({ scrolled, mobileMenuOpen, setMobileMenuOpen }: Index
 
             {/* Desktop Navigation */}
             <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: { xs: 2.5, lg: 3 } }}>
-              <a href="#features" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', transition: 'all 150ms', minHeight: '44px', display: 'flex', alignItems: 'center', '&:hover': { color: 'text.primary' } }}>
+              <Box component="a" href="#features" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', transition: 'all 150ms', minHeight: '44px', display: 'flex', alignItems: 'center', '&:hover': { color: 'text.primary' } }}>
                 Features
-              </a>
-              <a href="#pricing" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', transition: 'all 150ms', minHeight: '44px', display: 'flex', alignItems: 'center', '&:hover': { color: 'text.primary' } }}>
+              </Box>
+              <Box component="a" href="#pricing" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', transition: 'all 150ms', minHeight: '44px', display: 'flex', alignItems: 'center', '&:hover': { color: 'text.primary' } }}>
                 Pricing
-              </a>
-              <a href="#about" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', transition: 'all 150ms', minHeight: '44px', display: 'flex', alignItems: 'center', '&:hover': { color: 'text.primary' } }}>
+              </Box>
+              <Box component="a" href="#about" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', transition: 'all 150ms', minHeight: '44px', display: 'flex', alignItems: 'center', '&:hover': { color: 'text.primary' } }}>
                 About
-              </a>
+              </Box>
               <Button variant="ghost" size="sm" onClick={() => { void navigate("/auth"); }} sx={{ minHeight: { sm: '44px' } }}>
                 Sign in
               </Button>
@@ -62,13 +63,13 @@ export const IndexHero = ({ scrolled, mobileMenuOpen, setMobileMenuOpen }: Index
             </Box>
 
             {/* Mobile Menu Button */}
-            <button
+            <Box component="button"
               sx={{ display: 'flex', minHeight: '48px', minWidth: '48px', alignItems: 'center', justifyContent: 'center' }}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle menu"
             >
               {mobileMenuOpen ? <X sx={{ height: { sm: 20 }, width: { sm: 20 } }} /> : <Menu sx={{ height: { sm: 20 }, width: { sm: 20 } }} />}
-            </button>
+            </Box>
           </Box>
         </Box>
 
@@ -76,9 +77,9 @@ export const IndexHero = ({ scrolled, mobileMenuOpen, setMobileMenuOpen }: Index
         {mobileMenuOpen && (
           <Box sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'background.default', p: { xs: 2.5, sm: 2 }, position: 'relative', zIndex: 50, display: { md: 'none' } }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
-              <a href="#features" sx={{ fontSize: { sm: '0.875rem' }, py: { sm: 1.5 }, minHeight: { sm: '44px' }, display: 'flex', alignItems: 'center' }} onClick={() => setMobileMenuOpen(false)}>Features</a>
-              <a href="#pricing" sx={{ fontSize: { sm: '0.875rem' }, py: { sm: 1.5 }, minHeight: { sm: '44px' }, display: 'flex', alignItems: 'center' }} onClick={() => setMobileMenuOpen(false)}>Pricing</a>
-              <a href="#about" sx={{ fontSize: { sm: '0.875rem' }, py: { sm: 1.5 }, minHeight: { sm: '44px' }, display: 'flex', alignItems: 'center' }} onClick={() => setMobileMenuOpen(false)}>About</a>
+              <Box component="a" href="#features" sx={{ fontSize: { sm: '0.875rem' }, py: { sm: 1.5 }, minHeight: { sm: '44px' }, display: 'flex', alignItems: 'center' }} onClick={() => setMobileMenuOpen(false)}>Features</Box>
+              <Box component="a" href="#pricing" sx={{ fontSize: { sm: '0.875rem' }, py: { sm: 1.5 }, minHeight: { sm: '44px' }, display: 'flex', alignItems: 'center' }} onClick={() => setMobileMenuOpen(false)}>Pricing</Box>
+              <Box component="a" href="#about" sx={{ fontSize: { sm: '0.875rem' }, py: { sm: 1.5 }, minHeight: { sm: '44px' }, display: 'flex', alignItems: 'center' }} onClick={() => setMobileMenuOpen(false)}>About</Box>
               <Button variant="ghost" size="sm" sx={{ width: '100%', justifyContent: 'flex-start', minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }} onClick={() => { void navigate("/auth"); setMobileMenuOpen(false); }}>
                 Sign in
               </Button>
@@ -98,7 +99,7 @@ export const IndexHero = ({ scrolled, mobileMenuOpen, setMobileMenuOpen }: Index
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 4 }, alignItems: 'center' }}>
               <Box component="h1" sx={{ fontSize: { sm: '2.25rem', md: '3rem', lg: '4.5rem', xl: '6rem' }, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.2 }}>
                 Modern School
-                <br sx={{ display: { sm: 'block' } }} />
+                <Box component="br" sx={{ display: { sm: 'block' } }} />
                 <Box component="span" sx={{ display: { sm: 'inline' } }}> </Box>management for
                 <br />
                 <Box component="span" sx={{ background: (theme) => `linear-gradient(to right, ${theme.palette.primary.main}, ${theme.palette.action.selected}, ${theme.palette.primary.main})`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>

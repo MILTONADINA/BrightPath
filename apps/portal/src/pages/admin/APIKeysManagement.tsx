@@ -136,9 +136,9 @@ export default function APIKeysManagement() {
                   <TableRow key={key.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{key.name}</TableCell>
                     <TableCell>
-                      <code sx={{ px: 1, py: 0.5, bgcolor: 'grey.100', borderRadius: 1, fontSize: '0.875rem' }}>
+                      <Box component="code" sx={{ px: 1, py: 0.5, bgcolor: 'grey.100', borderRadius: 1, fontSize: '0.875rem' }}>
                         {key.key_prefix}...
-                      </code>
+                      </Box>
                     </TableCell>
                     <TableCell>
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, maxWidth: '150px' }}>

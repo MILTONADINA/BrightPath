@@ -25,6 +25,7 @@ import {
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
 import type { BookWithDetails } from "./hooks/useStudentLibrary";
+import {  } from "@mui/material";
 
 // ─── Book Detail Dialog ──────────────────────────────────────────────────────
 
@@ -58,7 +59,7 @@ export function BookDetailDialog({
               <div>
                 {book.cover_url ? (
                   <Box sx={{ width: '100%', bgcolor: 'action.hover', borderRadius: '8px', overflow: 'hidden' }}>
-                    <img
+                    <Box component="img"
                       src={book.cover_url}
                       alt={book.title}
                       sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
@@ -180,7 +181,7 @@ export function ResourceViewerDialog({
               {resource.resource_type === "pdf" ||
               resource.resource_type === "ebook" ? (
                 resource.resource_url ? (
-                  <iframe
+                  <Box component="iframe"
                     src={resource.resource_url}
                     sx={{ width: '100%', height: '60vh', border: 1, borderColor: 'divider', borderRadius: 2 }}
                     title={resource.title}

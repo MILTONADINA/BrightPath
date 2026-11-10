@@ -1,5 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import Box from "@mui/material/Box";
+import { TableCell } from "@mui/material";
 
 export function ReportCardTemplatePreview() {
   return (
@@ -36,27 +37,27 @@ export function ReportCardTemplatePreview() {
 
           <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}>
             <Box component="h4" sx={{ fontWeight: 600, mb: 1 }}>Academic Performance</Box>
-            <table sx={{ width: '100%', fontSize: '0.875rem' }}>
+            <Box component="table" sx={{ width: '100%', fontSize: '0.875rem' }}>
               <thead>
-                <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                  <th sx={{ textAlign: 'left', py: 1 }}>Subject</th>
-                  <th sx={{ textAlign: 'center' }}>Score</th>
-                  <th sx={{ textAlign: 'center' }}>Grade</th>
-                </tr>
+                <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                  <TableCell component="th" sx={{ textAlign: 'left', py: 1 }}>Subject</TableCell>
+                  <TableCell component="th" sx={{ textAlign: 'center' }}>Score</TableCell>
+                  <TableCell component="th" sx={{ textAlign: 'center' }}>Grade</TableCell>
+                </Box>
               </thead>
               <tbody>
-                <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                  <td sx={{ py: 1 }}>Mathematics</td>
-                  <td sx={{ textAlign: 'center' }}>85</td>
-                  <td sx={{ textAlign: 'center' }}>A</td>
-                </tr>
+                <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                  <TableCell sx={{ py: 1 }}>Mathematics</TableCell>
+                  <TableCell sx={{ textAlign: 'center' }}>85</TableCell>
+                  <TableCell sx={{ textAlign: 'center' }}>A</TableCell>
+                </Box>
                 <tr>
-                  <td sx={{ py: 1 }}>Science</td>
-                  <td sx={{ textAlign: 'center' }}>78</td>
-                  <td sx={{ textAlign: 'center' }}>B+</td>
+                  <TableCell sx={{ py: 1 }}>Science</TableCell>
+                  <TableCell sx={{ textAlign: 'center' }}>78</TableCell>
+                  <TableCell sx={{ textAlign: 'center' }}>B+</TableCell>
                 </tr>
               </tbody>
-            </table>
+            </Box>
           </Box>
 
           <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>

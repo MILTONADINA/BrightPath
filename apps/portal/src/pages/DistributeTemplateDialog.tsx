@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import Box from "@mui/material/Box";
+import {  } from "@mui/material";
 
 interface Tenant {
   id: string;
@@ -46,7 +47,7 @@ export function DistributeTemplateDialog({
           {tenants && tenants.length > 0 && (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               {tenants.map((tenant) => (
-                <label
+                <Box component="label"
                   key={tenant.id}
                   sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1, p: 1, borderRadius: 1, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
                 >
@@ -56,7 +57,7 @@ export function DistributeTemplateDialog({
                     aria-label={`Select tenant ${tenant.name}`}
                   />
                   <span>{tenant.name}</span>
-                </label>
+                </Box>
               ))}
             </Box>
           )}

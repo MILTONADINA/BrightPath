@@ -3,6 +3,7 @@
  * Allows users to manage their communication preferences
  */
 
+import type { SvgIconComponent } from "@mui/icons-material";
 import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
 import ChatIcon from "@mui/icons-material/Chat";
 import MailIcon from "@mui/icons-material/Mail";
@@ -19,7 +20,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 
 const channelConfig: Record<
   MessageChannel,
-  { label: string; description: string; icon: React.ComponentType<{ className?: string }> }
+  { label: string; description: string; icon: SvgIconComponent }
 > = {
   in_app: {
     label: "In-App Notifications",

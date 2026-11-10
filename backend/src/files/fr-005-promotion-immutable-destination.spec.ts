@@ -8,30 +8,9 @@ import {
   OVERWRITE_BYTES,
   PDF_BYTES,
   scope,
-  SCHOOL,
-  TENANT,
+  seedQuarantined,
 } from './file-lifecycle.spec-helper';
 import type { PrismaService } from '../prisma/prisma.service';
-
-export async function seedQuarantined(
-  prisma: ReturnType<typeof fakePrisma>,
-  store: InMemoryObjectStore,
-  overrides: Record<string, unknown> = {},
-) {
-  const row = await prisma.file_records.create({
-    data: {
-      tenant_id: TENANT,
-      organization_id: SCHOOL,
-      path: 'opaque/staging-key',
-      file_name: 'r.pdf',
-      mime_type: 'application/pdf',
-      verified_digest: sha256Hex(PDF_BYTES),
-      ...overrides,
-    },
-  });
-  store.put(STAGING_BUCKET, row.path as string, PDF_BYTES);
-  return row;
-}
 
 describe('FR-005 promotion to an immutable destination the staging capability cannot write', () => {
   let prisma: ReturnType<typeof fakePrisma>;

@@ -7,6 +7,8 @@ import type {
   WriteOnceOutcome,
 } from './file-object-store.port';
 import type { FileLifecycleScope } from './file-lifecycle.types';
+import { sha256Hex } from './file-byte-verification.helper';
+import { STAGING_BUCKET } from './file-object-store.port';
 
 export const TENANT = '11111111-1111-4111-8111-111111111111';
 export const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -181,3 +183,25 @@ export async function seedIntent(
     },
   });
 }
+
+/** A confirmed, verified, still-quarantined row with its staging bytes. */
+export async function seedQuarantined(
+  prisma: ReturnType<typeof fakePrisma>,
+  store: InMemoryObjectStore,
+  overrides: Record<string, unknown> = {},
+) {
+  const row = await prisma.file_records.create({
+    data: {
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      path: 'opaque/staging-key',
+      file_name: 'r.pdf',
+      mime_type: 'application/pdf',
+      verified_digest: sha256Hex(PDF_BYTES),
+      ...overrides,
+    },
+  });
+  store.put(STAGING_BUCKET, row.path as string, PDF_BYTES);
+  return row;
+}
+

@@ -4,6 +4,7 @@ import {
   isStaleGradeBaseVersion,
   STALE_GRADE_BASE_VERSION_CODE,
 } from '@/lib/api/grades/grade-base-version';
+import { GradeWriteBatchError } from '@/lib/api/grades/grade-write-chunks';
 
 // BP-GRADE-DRAFT-001: a grade write refused as stale is recognised whether the
 // backend envelope is flat ({ code }) or nested ({ error: { code } }), and nothing
@@ -52,5 +53,19 @@ describe('isStaleGradeBaseVersion', () => {
     expect(isStaleGradeBaseVersion(new Error('GRADE.STALE_BASE_VERSION'))).toBe(false);
     expect(isStaleGradeBaseVersion(httpError(409, undefined))).toBe(false);
     expect(isStaleGradeBaseVersion(null)).toBe(false);
+  });
+
+  it('recognises a stale refusal wrapped by a chunked grade write (GradeWriteBatchError.cause)', () => {
+    const wrapped = new GradeWriteBatchError(
+      0,
+      150,
+      httpError(409, { error: { code: 'GRADE.STALE_BASE_VERSION' } }),
+    );
+    expect(isStaleGradeBaseVersion(wrapped)).toBe(true);
+  });
+
+  it('does not treat a wrapped non-stale failure as stale', () => {
+    const wrapped = new GradeWriteBatchError(100, 150, httpError(500, undefined));
+    expect(isStaleGradeBaseVersion(wrapped)).toBe(false);
   });
 });

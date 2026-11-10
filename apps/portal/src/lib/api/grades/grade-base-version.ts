@@ -28,6 +28,14 @@ function codeOf(value: unknown): unknown {
 
 /** True when the backend refused a grade write as stale against its base version. */
 export function isStaleGradeBaseVersion(error: unknown): boolean {
+  // Chunked writes (writeGradeRowsInChunks) wrap the transport error in a batch
+  // error that keeps it on `cause`; a stale refusal there is still a stale refusal.
+  const cause =
+    typeof error === 'object' && error !== null && 'cause' in error ? error.cause : undefined;
+  return isStaleHttpError(error) || isStaleHttpError(cause);
+}
+
+function isStaleHttpError(error: unknown): boolean {
   if (!axios.isAxiosError(error) || error.response?.status !== 409) return false;
   return codeOf(error.response.data) === STALE_GRADE_BASE_VERSION_CODE;
 }

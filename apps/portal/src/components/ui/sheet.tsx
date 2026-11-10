@@ -9,6 +9,7 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import IconButton from "@mui/material/IconButton";
 import CloseIcon from "@mui/icons-material/Close";
+import type { SxProps, Theme } from "@mui/material/styles";
 import * as React from "react";
 
 interface SheetContextType {
@@ -106,12 +107,14 @@ interface SheetContentProps {
   children: React.ReactNode;
   side?: "left" | "right" | "top" | "bottom";
   className?: string;
+  sx?: SxProps<Theme>;
 }
 
 export function SheetContent({ 
   children, 
   side = "right",
   className,
+  sx,
 }: SheetContentProps) {
   const { open, setOpen } = React.useContext(SheetContext);
 
@@ -124,12 +127,15 @@ export function SheetContent({
       open={open}
       onClose={() => setOpen(false)}
       PaperProps={{
-        sx: {
-          ...width,
-          ...height,
-          p: 3,
-          backgroundColor: 'background.default',
-        }
+        sx: [
+          {
+            ...width,
+            ...height,
+            p: 3,
+            backgroundColor: 'background.default',
+          },
+          ...(Array.isArray(sx) ? sx : [sx]),
+        ],
       }}
     >
       <Box sx={{ position: 'relative' }}>

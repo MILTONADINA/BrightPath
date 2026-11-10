@@ -1,4 +1,6 @@
 import MuiAvatar, { AvatarProps as MuiAvatarProps } from "@mui/material/Avatar";
+import Box from "@mui/material/Box";
+import type { SxProps, Theme } from "@mui/material/styles";
 import * as React from "react";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -46,6 +48,7 @@ export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
     let src: string | undefined;
     let alt: string | undefined;
     let fallbackContent: React.ReactNode;
+    let fallbackSx: SxProps<Theme> | undefined;
 
     React.Children.forEach(children, (child) => {
       if (!React.isValidElement(child)) return;
@@ -55,7 +58,9 @@ export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
         alt = p.alt;
       }
       if (child.type === AvatarFallback) {
-        fallbackContent = (child.props as AvatarFallbackProps).children;
+        const fallbackProps = child.props as AvatarFallbackProps;
+        fallbackContent = fallbackProps.children;
+        fallbackSx = fallbackProps.sx;
       }
     });
 
@@ -72,10 +77,17 @@ export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
           src={imgError ? undefined : src}
           alt={alt}
           className={className}
-          sx={bgColor ? { bgcolor: bgColor, ...sx } : sx}
+          sx={[{ bgcolor: bgColor }, ...(Array.isArray(sx) ? sx : [sx])]}
           {...props}
         >
-          {(imgError || !src) && fallbackContent}
+          {(imgError || !src) &&
+            (fallbackSx ? (
+              <Box component="span" sx={fallbackSx}>
+                {fallbackContent}
+              </Box>
+            ) : (
+              fallbackContent
+            ))}
         </MuiAvatar>
       </AvatarContext.Provider>
     );
@@ -104,6 +116,7 @@ export interface AvatarFallbackProps {
   children?: React.ReactNode;
   className?: string;
   delayMs?: number;
+  sx?: SxProps<Theme>;
 }
 
 export const AvatarFallback: React.FC<AvatarFallbackProps> = () => null;

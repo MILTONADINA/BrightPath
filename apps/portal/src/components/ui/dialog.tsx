@@ -205,16 +205,18 @@ export const DialogTitle = ({ children, className, sx }: DialogTitleProps) => (
 export interface DialogDescriptionProps {
   children: React.ReactNode;
   className?: string;
+  sx?: SxProps<Theme>;
 }
 
 export const DialogDescription = ({
   children,
   className,
+  sx,
 }: DialogDescriptionProps) => (
   <Typography
     variant="body2"
     className={className}
-    sx={{ color: "text.secondary", mt: 0.5 }}
+    sx={[{ color: "text.secondary", mt: 0.5 }, ...(Array.isArray(sx) ? sx : [sx])]}
   >
     {children}
   </Typography>

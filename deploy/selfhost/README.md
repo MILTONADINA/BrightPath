@@ -123,6 +123,19 @@ to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypa
   then published with its checksum (sidecar first). restore-drill only picks brightpath-*.tar.enc, so a
   partial file is never restored. Temp files and work dirs older than a day are pruned.
 
+## Nightly backup and backup drill
+
+- backup/nightly-backup.sh runs pg-dump-hourly.sh once and keeps the newest 7 archives (BP_NIGHTLY_KEEP,
+  default 7; pruning happens only after a successful backup). A failure exits non-zero and writes a
+  "nightly backup FAILED" line to the log. The offsite rules of pg-dump-hourly.sh still apply. Schedule:
+  backup/crontab.nightly.example, which reads its environment from an env file, as crontab.example does.
+  [U] Not installed on any host.
+- backup-drill.sh seeds synthetic rows (drill_* tables, known counts) into a throwaway container, runs
+  pg-dump-hourly.sh against it, restores into a second, fresh container with restore.sh --force, and compares
+  per-table row counts with the seed. It prints the table and a PASS or FAIL line, and exits non-zero on any
+  mismatch. It uses a throwaway key and no real key, remote or secret, and it does not touch the running
+  stack. Run it as: ./backup-drill.sh (BP_DRILL_IMAGE defaults to the image pinned in docker-compose.yml).
+
 ## Restore drill [U]
 
 Run monthly. It restores the newest archive into a throwaway container on no network, with a

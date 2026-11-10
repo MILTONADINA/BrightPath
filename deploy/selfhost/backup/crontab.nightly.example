@@ -1,0 +1,24 @@
+# BrightPath self-host: nightly local backup (backup/nightly-backup.sh).
+#
+# One line: a nightly pg_dump of the self-hosted database, with the last 7 archives kept. Install it as the
+# service user that owns the backup key file: crontab -e
+#
+# Environment comes from an env file (shell syntax, KEY=value lines), never from this file. The file is owned
+# by the service user with mode 0600, as crontab.example describes. It holds BP_BACKUP_KEY_FILE (a path to the
+# key, not the key), BP_BACKUP_DIR, and the offsite settings (BP_REMOTES, RCLONE_CONFIG). Create it like this:
+#   sudo install -o bpsvc -g bpsvc -m 0600 /secure/source/backup.env /etc/brightpath/backup.env
+# Replace bpsvc with the service user.
+#
+# A failed run exits non-zero and writes a "nightly backup FAILED" line to the log. Check that log daily.
+# Times are the cron host's local time; set TZ in this crontab if the host is not on UTC.
+#
+# flock(1) stops a slow run from overlapping the next night's run (Linux util-linux).
+
+SHELL=/bin/sh
+PATH=/usr/local/bin:/usr/bin:/bin
+BP_ENV=/etc/brightpath/backup.env
+BP_SELFHOST=/opt/brightpath/deploy/selfhost
+BP_LOG=/var/log/brightpath
+
+# Nightly at 02:17: local dump, retention of the newest 7 archives, offsite copy per BP_REMOTES.
+17 2 * * * flock -n /var/lock/bp-nightly-backup.lock sh -c 'set -a && . "$BP_ENV" && set +a && "$BP_SELFHOST/backup/nightly-backup.sh"' >>"$BP_LOG/nightly-backup.log" 2>&1

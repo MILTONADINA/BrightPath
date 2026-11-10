@@ -3,6 +3,13 @@ import { TranscriptRecognitionService } from './transcript-recognition.service';
 import { TranscriptRecognitionReadService } from './transcript-recognition-read.service';
 import { RecordAwardDecisionDto } from './dto/transcript-recognition.dto';
 
+jest.mock('./transcript-student-scope.helper', () => ({
+  transcriptStudentSchoolWhere: async () => ({ tenant_id: 'tenant-A' }),
+}));
+jest.mock('./transcript-request-scope.helper', () => ({
+  transcriptRequestSchoolWhere: async () => ({ tenant_id: 'tenant-A' }),
+}));
+
 /**
  * FR-022 / US-90.13 (BP-BLUEPRINT-0589-001). A correction is a new linked row; the original
  * is never altered; a withdrawn correction stops recognition at the read path.
@@ -136,15 +143,13 @@ describe('FR-022 a withdrawn correction stops new recognition at the read path',
       },
       // distinct award_code, latest first: the correction (withdrawn) is the current row.
       transcript_award_decisions: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            {
-              award_code: 'HONOURS-1',
-              status: 'withdrawn',
-              consent: 'withdrawn',
-            },
-          ]),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            award_code: 'HONOURS-1',
+            status: 'withdrawn',
+            consent: 'withdrawn',
+          },
+        ]),
       },
       transcript_disclosure_policies: {
         findFirst: jest.fn().mockResolvedValue({

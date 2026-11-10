@@ -10,6 +10,7 @@ import {
   ApproveDisclosurePolicyDto,
   RecordAwardDecisionDto,
 } from './dto/transcript-recognition.dto';
+import { transcriptStudentSchoolWhere } from './transcript-student-scope.helper';
 
 /**
  * FR-025 / US-90.13 (BP-BLUEPRINT-0591-001): records award decisions and issuer
@@ -33,10 +34,16 @@ export class TranscriptRecognitionService {
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
     if (replay) return assertSameDecision(replay, dto);
+    // ADR-006: the learner must be in one of the caller's schools.
+    const schoolWhere = await transcriptStudentSchoolWhere(
+      this.prisma,
+      tenantId,
+      userId,
+    );
     try {
       return await this.prisma.$transaction(async (tx) => {
         const student = await tx.students.findFirst({
-          where: { id: dto.student_id, tenant_id: tenantId },
+          where: { id: dto.student_id, ...schoolWhere },
           select: { id: true },
         });
         if (!student) throw new NotFoundException('Student not found');
@@ -157,16 +164,15 @@ export class TranscriptRecognitionService {
   }
 }
 
-function assertSameDecision(
-  existing: {
+function assertSameDecision<
+  T extends {
     student_id: string;
     award_code: string;
     status: string;
     consent: string;
     corrects_decision_id?: string | null;
   },
-  dto: RecordAwardDecisionDto,
-) {
+>(existing: T, dto: RecordAwardDecisionDto): T {
   if (
     existing.student_id !== dto.student_id ||
     existing.award_code !== dto.award_code ||

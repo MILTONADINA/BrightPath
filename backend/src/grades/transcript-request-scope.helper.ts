@@ -20,6 +20,20 @@ export async function transcriptRequestSchoolWhere(
   tenantId: string,
   userId: string,
 ): Promise<Prisma.transcript_requestsWhereInput> {
+  const schools = await transcriptActorSchoolIds(prisma, tenantId, userId);
+  if (schools === null) return { tenant_id: tenantId };
+  return { tenant_id: tenantId, organization_id: { in: schools } };
+}
+
+/**
+ * The schools the caller's staff role rows cover; `null` for a tenant-wide row. Fails
+ * closed: no staff role is a 403, and an empty list matches nothing.
+ */
+export async function transcriptActorSchoolIds(
+  prisma: UserRoleScopeReader,
+  tenantId: string,
+  userId: string,
+): Promise<string[] | null> {
   const staffRows = (
     await resolveActorRoleRows(prisma, tenantId, userId)
   ).filter(
@@ -32,9 +46,5 @@ export async function transcriptRequestSchoolWhere(
     );
   }
   const scope = scopeFromRoleRows(staffRows);
-  if (scope.tenantWide) return { tenant_id: tenantId };
-  return {
-    tenant_id: tenantId,
-    organization_id: { in: scope.organizationIds },
-  };
+  return scope.tenantWide ? null : scope.organizationIds;
 }

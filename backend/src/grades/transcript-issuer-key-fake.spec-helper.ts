@@ -42,14 +42,28 @@ function pick(rows: Row[], where: Row, orderBy?: Row) {
 export function makeTable(
   rows: Row[],
   uniques: ((r: Row, d: Row) => boolean)[] = [],
+  /** Stamp database-generated columns (a sequence) onto a new row before it is stored. */
+  stamp: (row: Row, existing: Row[]) => void = () => undefined,
 ) {
   return {
     rows,
     findFirst: jest.fn(
       async ({ where, orderBy }) => pick(rows, where, orderBy)[0] ?? null,
     ),
-    findMany: jest.fn(async ({ where, orderBy, take }) => {
-      const found = pick(rows, where, orderBy);
+    findMany: jest.fn(async ({ where, orderBy, take, distinct }) => {
+      let found = pick(rows, where, orderBy);
+      if (distinct) {
+        // Prisma `distinct` keeps the first row of each key in the ordered result.
+        const seen = new Set<string>();
+        found = found.filter((row) => {
+          const key = JSON.stringify(
+            (distinct as string[]).map((field) => row[field]),
+          );
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      }
       return take ? found.slice(0, take) : found;
     }),
     updateMany: jest.fn(async ({ where, data }) => {
@@ -61,6 +75,7 @@ export function makeTable(
       if (uniques.some((check) => rows.some((r) => check(r, data))))
         throw p2002();
       const row = { id: randomUUID(), created_at: new Date(), ...data };
+      stamp(row, rows);
       rows.push(row);
       return row;
     }),

@@ -12,10 +12,13 @@ import {
   ActivateAwardRuleDto,
   PublishAwardProjectionDto,
 } from './dto/award-projection.dto';
-import { assertStudentGradeAccess } from './grades-read-authorization.helper';
+import { assertStudentInActorSchool } from './transcript-student-scope.helper';
 
 jest.mock('./grades-read-authorization.helper', () => ({
   assertStudentGradeAccess: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('./transcript-student-scope.helper', () => ({
+  assertStudentInActorSchool: jest.fn().mockResolvedValue(undefined),
 }));
 
 /**
@@ -282,7 +285,7 @@ describe('FR-021 / US-90.11 an award projection follows the decision, never a GP
 
   it('FR-021 a learner outside the caller school is not found and nothing is written', async () => {
     const { service, tx } = setup();
-    (assertStudentGradeAccess as jest.Mock).mockRejectedValueOnce(
+    (assertStudentInActorSchool as jest.Mock).mockRejectedValueOnce(
       new NotFoundException('Student not found'),
     );
     await expect(

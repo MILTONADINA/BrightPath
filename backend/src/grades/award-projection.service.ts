@@ -11,6 +11,7 @@ import {
   assertStudentGradeAccess,
   type GradeReadCaller,
 } from './grades-read-authorization.helper';
+import { assertStudentInActorSchool } from './transcript-student-scope.helper';
 import {
   ActivateAwardRuleDto,
   PublishAwardProjectionDto,
@@ -104,11 +105,12 @@ export class AwardProjectionService {
     caller: GradeReadCaller,
     dto: PublishAwardProjectionDto,
   ) {
-    await assertStudentGradeAccess(
+    // ADR-006: publishing is a staff decision on a learner in the caller's school.
+    await assertStudentInActorSchool(
       this.prisma,
       tenantId,
+      caller.userId,
       dto.student_id,
-      caller,
     );
     const replay = await this.prisma.transcript_award_projections.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
@@ -218,10 +220,9 @@ export class AwardProjectionService {
   }
 }
 
-function assertSameRule(
-  existing: { award_code: string; eligibility: string; audience: string },
-  dto: ActivateAwardRuleDto,
-) {
+function assertSameRule<
+  T extends { award_code: string; eligibility: string; audience: string },
+>(existing: T, dto: ActivateAwardRuleDto): T {
   if (
     existing.award_code !== dto.award_code ||
     existing.eligibility !== dto.eligibility ||
@@ -234,10 +235,9 @@ function assertSameRule(
   return existing;
 }
 
-function assertSameProjection(
-  existing: { student_id: string; award_code: string },
-  dto: PublishAwardProjectionDto,
-) {
+function assertSameProjection<
+  T extends { student_id: string; award_code: string },
+>(existing: T, dto: PublishAwardProjectionDto): T {
   if (
     existing.student_id !== dto.student_id ||
     existing.award_code !== dto.award_code

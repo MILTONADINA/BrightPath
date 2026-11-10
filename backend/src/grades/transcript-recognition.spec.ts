@@ -7,6 +7,13 @@ import {
   RecordAwardDecisionDto,
 } from './dto/transcript-recognition.dto';
 
+jest.mock('./transcript-student-scope.helper', () => ({
+  transcriptStudentSchoolWhere: async () => ({ tenant_id: 'tenant-A' }),
+}));
+jest.mock('./transcript-request-scope.helper', () => ({
+  transcriptRequestSchoolWhere: async () => ({ tenant_id: 'tenant-A' }),
+}));
+
 /**
  * FR-025 / US-90.13 (BP-BLUEPRINT-0591-001). A recognition field reaches a transcript
  * only with an approved award, granted consent and an issuer policy naming it. Exercised

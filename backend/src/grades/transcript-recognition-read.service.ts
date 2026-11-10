@@ -7,6 +7,7 @@ import {
   type IssuerDisclosurePolicy,
   type RecognitionDecision,
 } from './recognition-disclosure.helper';
+import { transcriptRequestSchoolWhere } from './transcript-request-scope.helper';
 
 export type RecognitionFieldsResult = RecognitionDecision & {
   issuer_id: string;
@@ -33,7 +34,10 @@ export class TranscriptRecognitionReadService {
     userId: string,
   ): Promise<RecognitionFieldsResult> {
     const request = await this.prisma.transcript_requests.findFirst({
-      where: { id: requestId, tenant_id: tenantId },
+      where: {
+        id: requestId,
+        ...(await transcriptRequestSchoolWhere(this.prisma, tenantId, userId)),
+      },
       select: { student_id: true },
     });
     if (!request) throw new NotFoundException('Transcript request not found');

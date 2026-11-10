@@ -1,5 +1,4 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException } from '@nestjs/common';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
@@ -71,24 +70,29 @@ describe('PlatformTenantsService create/delete', () => {
     expect(res.id).toBe('t-1');
   });
 
-  it('suffixes the slug when the base slug is taken', async () => {
-    prisma.tenants.findUnique
-      .mockResolvedValueOnce({ id: 'existing' })
-      .mockResolvedValueOnce(null);
-    prisma.tenants.create.mockImplementation(({ data }) => data);
+  it('FR-024: suffixes a name-derived slug only after the unique constraint rejects the base', async () => {
+    // The unique constraint, not a findUnique pre-check, decides the collision.
+    prisma.tenants.create
+      .mockRejectedValueOnce(
+        Object.assign(new Error('unique'), { code: 'P2002' }),
+      )
+      .mockImplementationOnce(({ data }) => data);
 
     const res = await service.createTenant({
       name: 'Acme',
       country_code: 'KE',
     });
     expect(res.slug).toBe('acme-1');
+    expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
   });
 
-  it('throws when no unique slug can be derived', async () => {
-    prisma.tenants.findUnique.mockResolvedValue({ id: 'always-taken' });
+  it('FR-024: a derived slug that stays taken reports a typed conflict, not a 500', async () => {
+    prisma.tenants.create.mockRejectedValue(
+      Object.assign(new Error('unique'), { code: 'P2002' }),
+    );
     await expect(
       service.createTenant({ name: 'Dup', country_code: 'KE' }),
-    ).rejects.toBeInstanceOf(ConflictException);
+    ).rejects.toMatchObject({ code: 'TENANT.SLUG.CONFLICT' });
   });
 
   it('REGRESSION: reactivating a tenant clears is_active, not just status', async () => {

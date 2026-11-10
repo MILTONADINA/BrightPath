@@ -294,8 +294,11 @@ describe('OwnerNetworkService', () => {
 
     it('should reject a slug collision with a clean ConflictException (not a raw P2002 500)', async () => {
       // tenants.slug is unique platform-wide; a colliding name must surface as
-      // a 409 instead of an opaque Prisma error.
-      mockPrisma.tenants.findUnique.mockResolvedValue({ id: 'existing' });
+      // a 409 instead of an opaque Prisma error. feature-36 FR-024: the unique
+      // constraint on the insert decides the collision, not a findUnique pre-check.
+      mockPrisma.tenants.create.mockRejectedValue(
+        Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }),
+      );
 
       await expect(
         service.createInstitution(
@@ -308,10 +311,12 @@ describe('OwnerNetworkService', () => {
         ),
       ).rejects.toThrow('An institution with this name already exists');
 
-      expect(mockPrisma.tenants.findUnique).toHaveBeenCalledWith({
-        where: { slug: 'sunrise-academy' },
-      });
-      expect(mockPrisma.tenants.create).not.toHaveBeenCalled();
+      expect(mockPrisma.tenants.findUnique).not.toHaveBeenCalled();
+      expect(mockPrisma.tenants.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ slug: 'sunrise-academy' }),
+        }),
+      );
     });
 
     it('should reject a missing tenant context', async () => {

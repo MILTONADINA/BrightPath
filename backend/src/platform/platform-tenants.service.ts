@@ -1,7 +1,8 @@
-import { Injectable, ConflictException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { INACTIVE_TENANT_STATUSES } from '../auth/tenant-active.guard';
 import { decommissionTenant } from './platform-tenant-decommission.helper';
+import { claimTenantSlug } from './platform-tenant-slug.helper';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { listPlatformTenantsPage } from './platform-tenants-pagination.helper';
 import {
@@ -30,39 +31,24 @@ export class PlatformTenantsService {
     private readonly subscriptionCache: SubscriptionCacheService,
   ) {}
 
-  private slugify(value: string): string {
-    return value
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
-  }
-
   async createTenant(input: CreateTenantInput) {
-    const baseSlug = this.slugify(input.slug || input.name) || 'tenant';
-    // Guarantee slug uniqueness (model has @unique on slug) without racing.
-    let slug = baseSlug;
-    let suffix = 1;
-    while (await this.prisma.tenants.findUnique({ where: { slug } })) {
-      slug = `${baseSlug}-${suffix++}`;
-      if (suffix > 50) {
-        throw new ConflictException('Unable to derive a unique tenant slug');
-      }
-    }
-
-    return this.prisma.tenants.create({
-      data: {
-        name: input.name,
-        type: input.type || input.institution_level || 'k12',
-        slug,
-        country_code: input.country_code.toUpperCase(),
-        currency: input.currency || 'KES',
-        subscription_tier: input.tier || 'trial',
-        domain: input.custom_domain || null,
-        status: 'active',
-        is_active: input.active ?? true,
-      },
-    });
+    // feature-36 FR-024: the slug is bound by the unique constraint on
+    // tenants.slug, never by a find-then-suffix pre-check that two requests race.
+    return claimTenantSlug({ slug: input.slug, name: input.name }, (slug) =>
+      this.prisma.tenants.create({
+        data: {
+          name: input.name,
+          type: input.type || input.institution_level || 'k12',
+          slug,
+          country_code: input.country_code.toUpperCase(),
+          currency: input.currency || 'KES',
+          subscription_tier: input.tier || 'trial',
+          domain: input.custom_domain || null,
+          status: 'active',
+          is_active: input.active ?? true,
+        },
+      }),
+    );
   }
 
   /** See platform-tenant-decommission.helper.ts for why this is not a delete. */

@@ -85,73 +85,74 @@ export class OwnerNetworkService {
     // pending administrator contact, and — when a plan was chosen — the
     // subscription row. A failure on any step rolls the whole thing back so we
     // never leave an orphaned/half-provisioned tenant behind.
-    // `tenants.slug` is unique platform-wide. Compute it once so the
-    // collision pre-check and the insert agree, and surface a duplicate as a
-    // clean 409 instead of an opaque Prisma P2002 (raw 500) — mirroring the
-    // plan_id NotFoundException guard below.
+    // `tenants.slug` is unique platform-wide. feature-36 FR-024: the unique
+    // constraint decides a collision (no find-then-insert race); a duplicate
+    // surfaces as a clean 409 instead of an opaque Prisma P2002 (raw 500).
     const slug = data.slug ?? data.name.toLowerCase().replace(/\s+/g, '-');
 
-    return this.prisma.$transaction(async (tx) => {
-      const existing = await tx.tenants.findUnique({ where: { slug } });
-      if (existing)
-        throw new ConflictException(
-          'An institution with this name already exists',
-        );
-
-      const tenant = await tx.tenants.create({
-        data: {
-          name: data.name,
-          slug,
-          type: 'k12',
-          country_code: 'KE',
-          status: 'active',
-          // settings is the migration-free linkage store: parent_tenant_id
-          // makes this a discoverable child of the owner's tenant, and
-          // pending_admin carries the administrator the owner must onboard.
-          settings: {
-            parent_tenant_id: parentTenantId,
-            pending_admin: {
-              email: data.admin_email,
-              name: data.admin_name,
+    return this.prisma
+      .$transaction(async (tx) => {
+        const tenant = await tx.tenants.create({
+          data: {
+            name: data.name,
+            slug,
+            type: 'k12',
+            country_code: 'KE',
+            status: 'active',
+            // settings is the migration-free linkage store: parent_tenant_id
+            // makes this a discoverable child of the owner's tenant, and
+            // pending_admin carries the administrator the owner must onboard.
+            settings: {
+              parent_tenant_id: parentTenantId,
+              pending_admin: {
+                email: data.admin_email,
+                name: data.admin_name,
+              },
             },
           },
-        },
+        });
+
+        if (data.plan_id) {
+          // Validate the plan exists inside the same transaction so a stale or
+          // bogus plan_id from the client surfaces as a clean 404 instead of a
+          // raw FK-violation 500 from tenant_subscription's plan_catalog FK.
+          const plan = await tx.plan_catalog.findUnique({
+            where: { id: data.plan_id },
+          });
+          // Retired/null-state catalog entries are excluded from the canonical
+          // active-plan picker and must not be provisioned through a stale UUID.
+          if (!plan || plan.is_active !== true)
+            throw new NotFoundException('Plan not found');
+          const isPaidPlan = plan.monthly_price_cents > 0;
+          // Choosing a paid plan is not proof of payment or a parent group-plan
+          // allocation. Keep it non-access-granting until the verified billing
+          // or platform-admin path activates it and starts its billing period.
+          // Zero-cost plans can start immediately without creating free paid
+          // access; they still need a period for the active→past_due lifecycle.
+          const periodStart = new Date();
+          const periodEnd = new Date(periodStart);
+          periodEnd.setMonth(periodEnd.getMonth() + 1);
+          await tx.tenant_subscription.create({
+            data: {
+              tenant_id: tenant.id,
+              plan_id: data.plan_id,
+              status: isPaidPlan ? 'pending' : 'active',
+              ...(!isPaidPlan && {
+                current_period_start: periodStart,
+                current_period_end: periodEnd,
+              }),
+            },
+          });
+        }
+
+        return tenant;
+      })
+      .catch((err: unknown) => {
+        if ((err as { code?: unknown } | null)?.code === 'P2002')
+          throw new ConflictException(
+            'An institution with this name already exists',
+          );
+        throw err;
       });
-
-      if (data.plan_id) {
-        // Validate the plan exists inside the same transaction so a stale or
-        // bogus plan_id from the client surfaces as a clean 404 instead of a
-        // raw FK-violation 500 from tenant_subscription's plan_catalog FK.
-        const plan = await tx.plan_catalog.findUnique({
-          where: { id: data.plan_id },
-        });
-        // Retired/null-state catalog entries are excluded from the canonical
-        // active-plan picker and must not be provisioned through a stale UUID.
-        if (!plan || plan.is_active !== true)
-          throw new NotFoundException('Plan not found');
-        const isPaidPlan = plan.monthly_price_cents > 0;
-        // Choosing a paid plan is not proof of payment or a parent group-plan
-        // allocation. Keep it non-access-granting until the verified billing
-        // or platform-admin path activates it and starts its billing period.
-        // Zero-cost plans can start immediately without creating free paid
-        // access; they still need a period for the active→past_due lifecycle.
-        const periodStart = new Date();
-        const periodEnd = new Date(periodStart);
-        periodEnd.setMonth(periodEnd.getMonth() + 1);
-        await tx.tenant_subscription.create({
-          data: {
-            tenant_id: tenant.id,
-            plan_id: data.plan_id,
-            status: isPaidPlan ? 'pending' : 'active',
-            ...(!isPaidPlan && {
-              current_period_start: periodStart,
-              current_period_end: periodEnd,
-            }),
-          },
-        });
-      }
-
-      return tenant;
-    });
   }
 }

@@ -72,7 +72,7 @@ const payees: PayeeProjection[] = [
   { employeeId: 'emp-b', payeeAccountId: 'pa-b', accountMask: '****2222' },
 ];
 
-describe('payroll documents are scoped, content-addressed and never a payment claim', () => {
+describe('US-29.4: payroll documents are scoped, content-addressed and never a payment claim', () => {
   it('FR-003: bank export bytes bind the approved cohort and calculation and carry the protected payee projection', () => {
     const outcome = generateBankExport({
       run,

@@ -172,13 +172,13 @@ export function validateCancellationEffectiveAt(
   return null;
 }
 
-export interface CurrencyConsequence {
+export type CurrencyConsequence = {
   currency: string;
   settled: string;
   outstanding: string;
   refunded: string;
   forgiven: string;
-}
+};
 
 /**
  * FR-011/FR-012 exact money: one entry per currency (never summed across

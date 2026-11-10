@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../../audit/audit.service';
 import { DomainException } from '../../common/errors/domain.exception';
@@ -132,9 +133,9 @@ export class SaasCancellationService {
           actor_user_id: actor.userId,
           actor_kind: actor.kind,
           consequences: {
-            currencies: consequences,
+            currencies: consequences.map((c) => ({ ...c })),
             refund_row: 'BP-PAYMENT-REFUND-001 disabled',
-          },
+          } satisfies Prisma.InputJsonObject,
         },
       });
       await recordTransition(tx, this.audit, sub, actor, {

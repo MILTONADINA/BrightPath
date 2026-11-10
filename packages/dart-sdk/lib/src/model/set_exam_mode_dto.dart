@@ -23,7 +23,7 @@ abstract class SetExamModeDto
   /// Examination mode
   @BuiltValueField(wireName: r'exam_mode')
   SetExamModeDtoExamModeEnum get examMode;
-  // enum examModeEnum {  written,  practical,  oral,  competency,  external,  };
+  // enum examModeEnum {  written,  practical,  oral,  competency,  external,  digital,  take_home,  };
 
   /// Activation decision for this mode only
   @BuiltValueField(wireName: r'decision')
@@ -209,6 +209,16 @@ class SetExamModeDtoExamModeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'external')
   static const SetExamModeDtoExamModeEnum external_ =
       _$setExamModeDtoExamModeEnum_external_;
+
+  /// Examination mode
+  @BuiltValueEnumConst(wireName: r'digital')
+  static const SetExamModeDtoExamModeEnum digital =
+      _$setExamModeDtoExamModeEnum_digital;
+
+  /// Examination mode
+  @BuiltValueEnumConst(wireName: r'take_home')
+  static const SetExamModeDtoExamModeEnum takeHome =
+      _$setExamModeDtoExamModeEnum_takeHome;
 
   static Serializer<SetExamModeDtoExamModeEnum> get serializer =>
       _$setExamModeDtoExamModeEnumSerializer;

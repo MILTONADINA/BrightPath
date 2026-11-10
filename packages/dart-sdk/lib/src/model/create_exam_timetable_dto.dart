@@ -42,7 +42,7 @@ abstract class CreateExamTimetableDto
   /// Examination mode (FR-001); omitted means written
   @BuiltValueField(wireName: r'exam_mode')
   CreateExamTimetableDtoExamModeEnum? get examMode;
-  // enum examModeEnum {  written,  practical,  oral,  competency,  external,  };
+  // enum examModeEnum {  written,  practical,  oral,  competency,  external,  digital,  take_home,  };
 
   /// Exam date (YYYY-MM-DD)
   @BuiltValueField(wireName: r'exam_date')
@@ -269,6 +269,16 @@ class CreateExamTimetableDtoExamModeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'external')
   static const CreateExamTimetableDtoExamModeEnum external_ =
       _$createExamTimetableDtoExamModeEnum_external_;
+
+  /// Examination mode (FR-001); omitted means written
+  @BuiltValueEnumConst(wireName: r'digital')
+  static const CreateExamTimetableDtoExamModeEnum digital =
+      _$createExamTimetableDtoExamModeEnum_digital;
+
+  /// Examination mode (FR-001); omitted means written
+  @BuiltValueEnumConst(wireName: r'take_home')
+  static const CreateExamTimetableDtoExamModeEnum takeHome =
+      _$createExamTimetableDtoExamModeEnum_takeHome;
 
   static Serializer<CreateExamTimetableDtoExamModeEnum> get serializer =>
       _$createExamTimetableDtoExamModeEnumSerializer;

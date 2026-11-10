@@ -13,11 +13,15 @@ import {
   assertStudentGradeAccess,
   type GradeReadCaller,
 } from './grades-read-authorization.helper';
+import {
+  assertCurrentStaffAtStudentSchool,
+  hasStandingStaffRole,
+} from './transcript-student-scope.helper';
 
 /**
  * FR-023 / US-90.12: records academic standing decisions. Each decision is appended
  * with the next decision_no for the learner, in the same transaction as its audit row.
- * The school predicate is applied through assertStudentGradeAccess before any write.
+ * The actor must be current staff at the learner's own school (US-90.12) before any write.
  */
 @Injectable()
 export class AcademicStandingDecisionService {
@@ -39,11 +43,11 @@ export class AcademicStandingDecisionService {
         message: 'the appeal deadline must fall after notice is issued',
       });
     }
-    await assertStudentGradeAccess(
+    await assertCurrentStaffAtStudentSchool(
       this.prisma,
       tenantId,
-      dto.student_id,
       caller,
+      dto.student_id,
     );
     const replay = await this.findByIntent(tenantId, dto.intent_id);
     if (replay)
@@ -103,7 +107,18 @@ export class AcademicStandingDecisionService {
     caller: GradeReadCaller,
     studentId: string,
   ) {
-    await assertStudentGradeAccess(this.prisma, tenantId, studentId, caller);
+    // Deciding staff are checked at the learner's school; a teacher, parent or student
+    // keeps the relationship check.
+    if (hasStandingStaffRole(caller)) {
+      await assertCurrentStaffAtStudentSchool(
+        this.prisma,
+        tenantId,
+        caller,
+        studentId,
+      );
+    } else {
+      await assertStudentGradeAccess(this.prisma, tenantId, studentId, caller);
+    }
     const row = await this.prisma.academic_standing_decisions.findFirst({
       where: { tenant_id: tenantId, student_id: studentId },
       orderBy: { decision_no: 'desc' },
@@ -123,8 +138,8 @@ export class AcademicStandingDecisionService {
     });
   }
 
-  private assertSameDecision(
-    existing: {
+  private assertSameDecision<
+    T extends {
       student_id: string;
       standing_code: string;
       programme_rule_ref: string;
@@ -133,10 +148,12 @@ export class AcademicStandingDecisionService {
       notice_issued_at: Date;
       appeal_deadline: Date;
     },
+  >(
+    existing: T,
     dto: CreateStandingDecisionDto,
     noticeAt: Date,
     appealDeadline: Date,
-  ) {
+  ): T {
     if (
       existing.student_id !== dto.student_id ||
       existing.standing_code !== dto.standing_code ||

@@ -9,7 +9,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { AcademicStandingDecisionService } from './academic-standing-decision.service';
 import { CreateStandingDecisionDto } from './dto/academic-standing-decision.dto';
-import { assertStudentGradeAccess } from './grades-read-authorization.helper';
+import { assertCurrentStaffAtStudentSchool } from './transcript-student-scope.helper';
 
 /**
  * FR-023 / US-90.12 (BP-BLUEPRINT-0590-001): academic standing is a reasoned, versioned,
@@ -19,6 +19,10 @@ import { assertStudentGradeAccess } from './grades-read-authorization.helper';
 
 jest.mock('./grades-read-authorization.helper', () => ({
   assertStudentGradeAccess: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('./transcript-student-scope.helper', () => ({
+  ...jest.requireActual('./transcript-student-scope.helper'),
+  assertCurrentStaffAtStudentSchool: jest.fn().mockResolvedValue(undefined),
 }));
 
 const TENANT = 'tenant-A';
@@ -88,7 +92,7 @@ function setup(opts: { last?: number | null; replay?: object | null } = {}) {
 
 describe('FR-023 academic standing decisions are reasoned, versioned and never GPA-derived', () => {
   beforeEach(() => {
-    jest.mocked(assertStudentGradeAccess).mockResolvedValue(undefined);
+    jest.mocked(assertCurrentStaffAtStudentSchool).mockResolvedValue(undefined);
   });
 
   it('FR-023 records a decision with rule, evidence, reason, notice and appeal deadline in the write transaction', async () => {
@@ -136,16 +140,16 @@ describe('FR-023 academic standing decisions are reasoned, versioned and never G
   it('FR-023 applies the school predicate before any decision is written', async () => {
     const { service, created } = setup();
     jest
-      .mocked(assertStudentGradeAccess)
+      .mocked(assertCurrentStaffAtStudentSchool)
       .mockRejectedValueOnce(new ForbiddenException('out of school scope'));
     await expect(
       service.decide(TENANT, caller, decisionDto()),
     ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(assertStudentGradeAccess).toHaveBeenCalledWith(
+    expect(assertCurrentStaffAtStudentSchool).toHaveBeenCalledWith(
       expect.anything(),
       TENANT,
-      STUDENT,
       caller,
+      STUDENT,
     );
     expect(created).not.toHaveBeenCalled();
   });

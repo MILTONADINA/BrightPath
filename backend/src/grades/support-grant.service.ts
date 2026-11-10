@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateSupportGrantDto } from './dto/support-grant.dto';
+import { assertStudentInActorSchool } from './transcript-student-scope.helper';
 
 /**
  * FR-024 / US-90.12: issues and revokes minimum-purpose support grants. A grant is
@@ -30,6 +31,13 @@ export class SupportGrantService {
         message: 'a support grant must expire after the time it is issued',
       });
     }
+    // ADR-006: a grant is issued only for a learner in the issuer's school.
+    await assertStudentInActorSchool(
+      this.prisma,
+      tenantId,
+      userId,
+      dto.student_id,
+    );
     const replay = await this.prisma.support_grants.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
@@ -84,6 +92,15 @@ export class SupportGrantService {
       where: { id: grantId, tenant_id: tenantId },
     });
     if (!current) throw new NotFoundException('Support grant not found');
+    // ADR-006: a sibling school's grant is the same 404 as a missing one.
+    await assertStudentInActorSchool(
+      this.prisma,
+      tenantId,
+      userId,
+      current.student_id,
+    ).catch(() => {
+      throw new NotFoundException('Support grant not found');
+    });
     if (current.revoked_at) return current;
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.support_grants.updateMany({
@@ -109,16 +126,14 @@ export class SupportGrantService {
     });
   }
 
-  private assertSameGrant(
-    existing: {
+  private assertSameGrant<
+    T extends {
       student_id: string;
       grantee_id: string;
       purpose: string;
       expires_at: Date;
     },
-    dto: CreateSupportGrantDto,
-    expiresAt: Date,
-  ) {
+  >(existing: T, dto: CreateSupportGrantDto, expiresAt: Date): T {
     if (
       existing.student_id !== dto.student_id ||
       existing.grantee_id !== dto.grantee_id ||

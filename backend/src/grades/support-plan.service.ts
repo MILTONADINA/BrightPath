@@ -9,6 +9,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { RecordSupportPlanDto } from './dto/support-grant.dto';
+import { assertStudentInActorSchool } from './transcript-student-scope.helper';
 import {
   SUPPORT_PURPOSE,
   canReadSupportData,
@@ -34,6 +35,13 @@ export class SupportPlanService {
     userId: string,
     dto: RecordSupportPlanDto,
   ) {
+    // ADR-006: a plan is recorded only for a learner in the author's school.
+    await assertStudentInActorSchool(
+      this.prisma,
+      tenantId,
+      userId,
+      dto.student_id,
+    );
     const replay = await this.prisma.support_plans.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
@@ -94,7 +102,20 @@ export class SupportPlanService {
         purpose: SUPPORT_PURPOSE,
         now: new Date(),
       });
-    if (!grant || !allowed) {
+    // ADR-006: the grantee must also be staff in the learner's school; the refusal is
+    // the same as a missing grant so a sibling school learns nothing.
+    const inSchool =
+      grant !== null &&
+      (await assertStudentInActorSchool(
+        this.prisma,
+        tenantId,
+        callerId,
+        grant.student_id,
+      ).then(
+        () => true,
+        () => false,
+      ));
+    if (!grant || !allowed || !inSchool) {
       this.logger.warn('Support plan read denied: no valid grant for caller');
       throw new ForbiddenException('Support plan access is not granted');
     }

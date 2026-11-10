@@ -13,6 +13,10 @@ import {
   RecordSupportPlanDto,
 } from './dto/support-grant.dto';
 
+jest.mock('./transcript-student-scope.helper', () => ({
+  assertStudentInActorSchool: jest.fn().mockResolvedValue(undefined),
+}));
+
 /**
  * FR-024 / US-90.12 (BP-BLUEPRINT-0590-001). Support-plan data is read only under a
  * separate minimum-purpose grant held by the grantee; the grant is tenant-scoped,

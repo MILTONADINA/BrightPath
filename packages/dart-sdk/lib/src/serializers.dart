@@ -416,6 +416,7 @@ import 'package:brightpath_api/src/model/departments_update_department_dto.dart'
 import 'package:brightpath_api/src/model/dev_assign_role_dto.dart';
 import 'package:brightpath_api/src/model/disciplinary_create_incident_dto.dart';
 import 'package:brightpath_api/src/model/dismiss_alert_dto.dart';
+import 'package:brightpath_api/src/model/dispatch_thank_you_dto.dart';
 import 'package:brightpath_api/src/model/document_access_log_response_dto.dart';
 import 'package:brightpath_api/src/model/document_download_response_dto.dart';
 import 'package:brightpath_api/src/model/document_list_response_dto.dart';
@@ -802,6 +803,7 @@ import 'package:brightpath_api/src/model/publish_bulk_grades_dto.dart';
 import 'package:brightpath_api/src/model/publish_fee_policy_dto.dart';
 import 'package:brightpath_api/src/model/publish_route_dto.dart';
 import 'package:brightpath_api/src/model/pwa_install_dto.dart';
+import 'package:brightpath_api/src/model/queue_thank_you_dto.dart';
 import 'package:brightpath_api/src/model/rate_limit_check_dto.dart';
 import 'package:brightpath_api/src/model/rate_limit_config_dto.dart';
 import 'package:brightpath_api/src/model/real_time_messages_controller_list_messages200_response.dart';
@@ -821,10 +823,12 @@ import 'package:brightpath_api/src/model/record_incident_dto.dart';
 import 'package:brightpath_api/src/model/record_incident_response_dto.dart';
 import 'package:brightpath_api/src/model/record_milestone_progress_dto.dart';
 import 'package:brightpath_api/src/model/record_nap_log_dto.dart';
+import 'package:brightpath_api/src/model/record_outcome_approval_dto.dart';
 import 'package:brightpath_api/src/model/record_payment_dto.dart';
 import 'package:brightpath_api/src/model/record_practical_score_dto.dart';
 import 'package:brightpath_api/src/model/record_reading_assessment_dto.dart';
 import 'package:brightpath_api/src/model/record_session_attendance_dto.dart';
+import 'package:brightpath_api/src/model/record_source_claim_dto.dart';
 import 'package:brightpath_api/src/model/record_subscription_payment_dto.dart';
 import 'package:brightpath_api/src/model/record_toilet_log_dto.dart';
 import 'package:brightpath_api/src/model/record_usage_dto.dart';
@@ -908,6 +912,7 @@ import 'package:brightpath_api/src/model/session_list_item_dto.dart';
 import 'package:brightpath_api/src/model/session_page_info_dto.dart';
 import 'package:brightpath_api/src/model/session_page_response_dto.dart';
 import 'package:brightpath_api/src/model/session_with_details_dto.dart';
+import 'package:brightpath_api/src/model/set_message_consent_dto.dart';
 import 'package:brightpath_api/src/model/set_tenant_override_dto.dart';
 import 'package:brightpath_api/src/model/set_user_roles_dto.dart';
 import 'package:brightpath_api/src/model/set_username_dto.dart';
@@ -1662,6 +1667,7 @@ part 'serializers.g.dart';
   DevAssignRoleDto,
   DisciplinaryCreateIncidentDto,
   DismissAlertDto,
+  DispatchThankYouDto,
   DocumentAccessLogResponseDto,
   DocumentDownloadResponseDto,
   DocumentListResponseDto,
@@ -2048,6 +2054,7 @@ part 'serializers.g.dart';
   PublishFeePolicyDto,
   PublishRouteDto,
   PwaInstallDto,
+  QueueThankYouDto,
   RateLimitCheckDto,
   RateLimitConfigDto,
   RealTimeMessagesControllerListMessages200Response,
@@ -2067,10 +2074,12 @@ part 'serializers.g.dart';
   RecordIncidentResponseDto,
   RecordMilestoneProgressDto,
   RecordNapLogDto,
+  RecordOutcomeApprovalDto,
   RecordPaymentDto,
   RecordPracticalScoreDto,
   RecordReadingAssessmentDto,
   RecordSessionAttendanceDto,
+  RecordSourceClaimDto,
   RecordSubscriptionPaymentDto,
   RecordToiletLogDto,
   RecordUsageDto,
@@ -2154,6 +2163,7 @@ part 'serializers.g.dart';
   SessionPageInfoDto,
   SessionPageResponseDto,
   SessionWithDetailsDto,
+  SetMessageConsentDto,
   SetTenantOverrideDto,
   SetUserRolesDto,
   SetUsernameDto,

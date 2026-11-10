@@ -28624,6 +28624,51 @@
         ]
       }
     },
+    "/api/v1/enrolment-prerequisites": {
+      "post": {
+        "operationId": "EnrolmentPrerequisiteController_authorize",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEnrolmentPrerequisiteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The authorized record. A replay of the same intent_id returns the same record with no second authorization."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Learner not found at this school"
+          },
+          "409": {
+            "description": "Coded refusal: ENROLMENT_PREREQUISITE_NOT_CONFIGURED, ENROLMENT_PREREQUISITE_KIND_NOT_CONFIGURED or ENROLMENT_INTENT_REUSED."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Authorize one prerequisite record for a learner at a school, against its published policy (idempotent by intent_id)",
+        "tags": [
+          "Enrolment"
+        ]
+      }
+    },
     "/api/v1/attendance/configured-sessions": {
       "post": {
         "operationId": "AttendanceConfiguredSessionController_open",
@@ -99942,6 +99987,37 @@
         },
         "required": [
           "organization_id",
+          "intent_id"
+        ]
+      },
+      "CreateEnrolmentPrerequisiteDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the prerequisite is authorized for",
+            "format": "uuid"
+          },
+          "learner_id": {
+            "type": "string",
+            "description": "Learner (student) id",
+            "format": "uuid"
+          },
+          "prerequisite_kind": {
+            "type": "string",
+            "description": "Prerequisite kind; must be one of the kinds in the school published policy",
+            "example": "ACCEPTED_OFFER"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id. A retry with the same intent returns the same record with no second authorization.",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "organization_id",
+          "learner_id",
+          "prerequisite_kind",
           "intent_id"
         ]
       },

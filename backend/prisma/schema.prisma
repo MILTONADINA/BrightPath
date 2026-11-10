@@ -8567,6 +8567,8 @@ model enrolment_prerequisite_records {
   authorized_at             DateTime  @default(now()) @db.Timestamptz(6)
   consumed_at               DateTime? @db.Timestamptz(6)
   consumed_by_membership_id String?   @db.Uuid
+  intent_id                 String?   @db.Uuid
+  request_digest            String?   @db.VarChar(64)
 
   @@unique([tenant_id, organization_id, id], map: "enrolment_prereq_record_scope_key")
   @@schema("public")

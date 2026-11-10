@@ -59,8 +59,18 @@ function seed() {
       { id: ORG_B, tenant_id: TENANT, settings: {} },
     ],
     user_roles: [
-      { user_id: PREPARER, tenant_id: TENANT, organization_id: ORG_A, role: 'clerk' },
-      { user_id: BURSAR, tenant_id: TENANT, organization_id: ORG_A, role: 'bursar' },
+      {
+        user_id: PREPARER,
+        tenant_id: TENANT,
+        organization_id: ORG_A,
+        role: 'clerk',
+      },
+      {
+        user_id: BURSAR,
+        tenant_id: TENANT,
+        organization_id: ORG_A,
+        role: 'bursar',
+      },
     ],
     students: [
       { id: S_A1, tenant_id: TENANT, organization_id: ORG_A, deleted_at: null },
@@ -391,7 +401,10 @@ describe('manual settlement of an invoice (INV-MONEY-020)', () => {
       ),
     ).rejects.toThrow('Payer does not match the invoice learner');
     expect(db.tables.payments).toHaveLength(0);
-    expect(storedInvoice(db, I_OPEN)).toMatchObject({ amount_paid: '0.00', balance: '1000.10' });
+    expect(storedInvoice(db, I_OPEN)).toMatchObject({
+      amount_paid: '0.00',
+      balance: '1000.10',
+    });
   });
 
   it('refuses a settlement in a currency other than the invoice currency, before any write', async () => {
@@ -406,9 +419,14 @@ describe('manual settlement of an invoice (INV-MONEY-020)', () => {
         schoolA,
         TENANT,
       ),
-    ).rejects.toThrow('Settlement currency does not match the invoice currency');
+    ).rejects.toThrow(
+      'Settlement currency does not match the invoice currency',
+    );
     expect(db.tables.payments).toHaveLength(0);
-    expect(storedInvoice(db, I_OPEN)).toMatchObject({ amount_paid: '0.00', balance: '1000.10' });
+    expect(storedInvoice(db, I_OPEN)).toMatchObject({
+      amount_paid: '0.00',
+      balance: '1000.10',
+    });
   });
 });
 
@@ -435,33 +453,87 @@ async function applyApprovedCorrection(
 describe('manual settlement after an approved correction (INV-MONEY-020, BP-FIN-CORRECTION-001)', () => {
   it('refuses to settle the original 100.00 once an approved 40.00 correction leaves 60.00 owed', async () => {
     const db = seed();
-    await applyApprovedCorrection(db, I_CORRECTED, '40.00', '100.00', 'corr-settle-0001');
+    await applyApprovedCorrection(
+      db,
+      I_CORRECTED,
+      '40.00',
+      '100.00',
+      'corr-settle-0001',
+    );
 
     await expect(
-      serviceFor(db).settle(USER, I_CORRECTED, payload('100.00'), 'key-corr-over-01', schoolA, TENANT),
+      serviceFor(db).settle(
+        USER,
+        I_CORRECTED,
+        payload('100.00'),
+        'key-corr-over-01',
+        schoolA,
+        TENANT,
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(db.tables.payments).toHaveLength(0);
-    expect(storedInvoice(db, I_CORRECTED)).toMatchObject({ amount_paid: '0.00', balance: '60.00', status: 'pending' });
+    expect(storedInvoice(db, I_CORRECTED)).toMatchObject({
+      amount_paid: '0.00',
+      balance: '60.00',
+      status: 'pending',
+    });
   });
 
   it('settling 30.00 after the correction leaves 30.00 owed, not a balance rebuilt from total minus paid', async () => {
     const db = seed();
-    await applyApprovedCorrection(db, I_CORRECTED, '40.00', '100.00', 'corr-settle-0002');
+    await applyApprovedCorrection(
+      db,
+      I_CORRECTED,
+      '40.00',
+      '100.00',
+      'corr-settle-0002',
+    );
 
-    const result = await serviceFor(db).settle(USER, I_CORRECTED, payload('30.00'), 'key-corr-part-01', schoolA, TENANT);
+    const result = await serviceFor(db).settle(
+      USER,
+      I_CORRECTED,
+      payload('30.00'),
+      'key-corr-part-01',
+      schoolA,
+      TENANT,
+    );
 
-    expect(result.invoice).toMatchObject({ amount_paid: '30.00', balance: '30.00', status: 'partial' });
-    expect(storedInvoice(db, I_CORRECTED)).toMatchObject({ amount_paid: '30.00', balance: '30.00', status: 'partial' });
+    expect(result.invoice).toMatchObject({
+      amount_paid: '30.00',
+      balance: '30.00',
+      status: 'partial',
+    });
+    expect(storedInvoice(db, I_CORRECTED)).toMatchObject({
+      amount_paid: '30.00',
+      balance: '30.00',
+      status: 'partial',
+    });
   });
 
   it('settling exactly the corrected 60.00 marks the invoice paid', async () => {
     const db = seed();
-    await applyApprovedCorrection(db, I_CORRECTED, '40.00', '100.00', 'corr-settle-0003');
+    await applyApprovedCorrection(
+      db,
+      I_CORRECTED,
+      '40.00',
+      '100.00',
+      'corr-settle-0003',
+    );
 
-    const result = await serviceFor(db).settle(USER, I_CORRECTED, payload('60.00'), 'key-corr-full-01', schoolA, TENANT);
+    const result = await serviceFor(db).settle(
+      USER,
+      I_CORRECTED,
+      payload('60.00'),
+      'key-corr-full-01',
+      schoolA,
+      TENANT,
+    );
 
     expect(result.invoice).toMatchObject({ balance: '0.00', status: 'paid' });
-    expect(storedInvoice(db, I_CORRECTED)).toMatchObject({ balance: '0.00', status: 'paid' });
+    expect(storedInvoice(db, I_CORRECTED)).toMatchObject({
+      balance: '0.00',
+      status: 'paid',
+    });
   });
 
   it('fails closed when a correction lands between the settlement read and its write', async () => {
@@ -475,14 +547,23 @@ describe('manual settlement after an approved correction (INV-MONEY-020, BP-FIN-
       const row = await readThrough(args);
       if (!raced && row !== null) {
         raced = true;
-        const stored = db.tables.invoices.find((candidate) => candidate.id === I_OPEN);
+        const stored = db.tables.invoices.find(
+          (candidate) => candidate.id === I_OPEN,
+        );
         if (stored) stored.balance = new Prisma.Decimal('700.10');
       }
       return row;
     };
 
     await expect(
-      serviceFor(db).settle(USER, I_OPEN, payload('30.00'), 'key-race-000001', schoolA, TENANT),
+      serviceFor(db).settle(
+        USER,
+        I_OPEN,
+        payload('30.00'),
+        'key-race-000001',
+        schoolA,
+        TENANT,
+      ),
     ).rejects.toThrow('Invoice changed; reload and retry');
     expect(db.tables.payments).toHaveLength(0);
   });
@@ -501,11 +582,21 @@ describe('manual settlement references and evidence (BP-FIN-MANUAL-SETTLEMENT-00
 
     for (const [index, dto] of incomplete.entries()) {
       await expect(
-        service.settle(USER, I_OPEN, dto as ManualInvoiceSettlementDto, `key-missing-${index}0001`, schoolA, TENANT),
+        service.settle(
+          USER,
+          I_OPEN,
+          dto as ManualInvoiceSettlementDto,
+          `key-missing-${index}0001`,
+          schoolA,
+          TENANT,
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
     }
     expect(db.tables.payments).toHaveLength(0);
-    expect(storedInvoice(db, I_OPEN)).toMatchObject({ amount_paid: '0.00', balance: '1000.10' });
+    expect(storedInvoice(db, I_OPEN)).toMatchObject({
+      amount_paid: '0.00',
+      balance: '1000.10',
+    });
   });
 
   it('refuses a malformed, impossible or future captured date, and a too-short reference or evidence', async () => {
@@ -521,7 +612,14 @@ describe('manual settlement references and evidence (BP-FIN-MANUAL-SETTLEMENT-00
 
     for (const [index, { overrides }] of invalid.entries()) {
       await expect(
-        service.settle(USER, I_OPEN, payload('100.00', 'cash', overrides), `key-invalid-${index}0001`, schoolA, TENANT),
+        service.settle(
+          USER,
+          I_OPEN,
+          payload('100.00', 'cash', overrides),
+          `key-invalid-${index}0001`,
+          schoolA,
+          TENANT,
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
     }
     expect(db.tables.payments).toHaveLength(0);
@@ -533,7 +631,9 @@ describe('manual settlement references and evidence (BP-FIN-MANUAL-SETTLEMENT-00
     await service.settle(
       USER,
       I_OPEN,
-      payload('100.00', 'cash', { receipt_or_bank_reference: 'RCPT-2026-0001' }),
+      payload('100.00', 'cash', {
+        receipt_or_bank_reference: 'RCPT-2026-0001',
+      }),
       'key-reuse-0000001',
       schoolA,
       TENANT,
@@ -543,14 +643,19 @@ describe('manual settlement references and evidence (BP-FIN-MANUAL-SETTLEMENT-00
       service.settle(
         USER,
         I_SMALL,
-        payload('0.10', 'cash', { receipt_or_bank_reference: 'RCPT-2026-0001' }),
+        payload('0.10', 'cash', {
+          receipt_or_bank_reference: 'RCPT-2026-0001',
+        }),
         'key-reuse-0000002',
         schoolA,
         TENANT,
       ),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(db.tables.payments).toHaveLength(1);
-    expect(storedInvoice(db, I_SMALL)).toMatchObject({ amount_paid: '0.00', balance: '0.30' });
+    expect(storedInvoice(db, I_SMALL)).toMatchObject({
+      amount_paid: '0.00',
+      balance: '0.30',
+    });
   });
 
   it('keeps cash and bank references in separate namespaces', async () => {
@@ -568,7 +673,9 @@ describe('manual settlement references and evidence (BP-FIN-MANUAL-SETTLEMENT-00
     const bank = await service.settle(
       USER,
       I_SMALL,
-      payload('0.10', 'bank_transfer', { receipt_or_bank_reference: 'REF-SHARED-01' }),
+      payload('0.10', 'bank_transfer', {
+        receipt_or_bank_reference: 'REF-SHARED-01',
+      }),
       'key-ns-00000002',
       schoolA,
       TENANT,
@@ -581,11 +688,16 @@ describe('manual settlement references and evidence (BP-FIN-MANUAL-SETTLEMENT-00
   it('allows the same reference at another school, which keeps its own namespace', async () => {
     const db = seed();
     const service = serviceFor(db);
-    const schoolB: ActorOrganizationScope = { tenantWide: false, organizationIds: [ORG_B] };
+    const schoolB: ActorOrganizationScope = {
+      tenantWide: false,
+      organizationIds: [ORG_B],
+    };
     await service.settle(
       USER,
       I_OPEN,
-      payload('100.00', 'cash', { receipt_or_bank_reference: 'REF-SCHOOL-0001' }),
+      payload('100.00', 'cash', {
+        receipt_or_bank_reference: 'REF-SCHOOL-0001',
+      }),
       'key-school-000001',
       schoolA,
       TENANT,
@@ -594,7 +706,10 @@ describe('manual settlement references and evidence (BP-FIN-MANUAL-SETTLEMENT-00
     const other = await service.settle(
       USER,
       I_OTHER_SCHOOL,
-      payload('10.00', 'cash', { student_id: S_B1, receipt_or_bank_reference: 'REF-SCHOOL-0001' }),
+      payload('10.00', 'cash', {
+        student_id: S_B1,
+        receipt_or_bank_reference: 'REF-SCHOOL-0001',
+      }),
       'key-school-000002',
       schoolB,
       TENANT,
@@ -637,7 +752,9 @@ describe('manual settlement references and evidence (BP-FIN-MANUAL-SETTLEMENT-00
     await service.settle(
       USER,
       I_OPEN,
-      payload('100.00', 'cash', { receipt_or_bank_reference: 'RCPT-RACE-0001' }),
+      payload('100.00', 'cash', {
+        receipt_or_bank_reference: 'RCPT-RACE-0001',
+      }),
       'key-race-ref-0001',
       schoolA,
       TENANT,
@@ -645,7 +762,9 @@ describe('manual settlement references and evidence (BP-FIN-MANUAL-SETTLEMENT-00
     // The racing settlement's read did not see the committed row, so the
     // service check finds nothing; the unique key must still refuse the insert.
     const payments = db.client.payments as {
-      findFirst: (args: { where?: Record<string, unknown> }) => Promise<unknown>;
+      findFirst: (args: {
+        where?: Record<string, unknown>;
+      }) => Promise<unknown>;
     };
     const readThrough = payments.findFirst;
     payments.findFirst = (args) =>
@@ -657,14 +776,19 @@ describe('manual settlement references and evidence (BP-FIN-MANUAL-SETTLEMENT-00
       service.settle(
         USER,
         I_SMALL,
-        payload('0.10', 'cash', { receipt_or_bank_reference: 'RCPT-RACE-0001' }),
+        payload('0.10', 'cash', {
+          receipt_or_bank_reference: 'RCPT-RACE-0001',
+        }),
         'key-race-ref-0002',
         schoolA,
         TENANT,
       ),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(db.tables.payments).toHaveLength(1);
-    expect(storedInvoice(db, I_SMALL)).toMatchObject({ amount_paid: '0.00', balance: '0.30' });
+    expect(storedInvoice(db, I_SMALL)).toMatchObject({
+      amount_paid: '0.00',
+      balance: '0.30',
+    });
   });
 
   it('refuses a replay of the key that alters the reference or evidence, and leaves the committed record as it was', async () => {
@@ -673,7 +797,10 @@ describe('manual settlement references and evidence (BP-FIN-MANUAL-SETTLEMENT-00
     await service.settle(
       USER,
       I_OPEN,
-      payload('100.00', 'cash', { receipt_or_bank_reference: 'RCPT-R-0001', evidence_reference: 'EVIDENCE-0001' }),
+      payload('100.00', 'cash', {
+        receipt_or_bank_reference: 'RCPT-R-0001',
+        evidence_reference: 'EVIDENCE-0001',
+      }),
       'key-replay-00001',
       schoolA,
       TENANT,
@@ -683,14 +810,19 @@ describe('manual settlement references and evidence (BP-FIN-MANUAL-SETTLEMENT-00
       service.settle(
         USER,
         I_OPEN,
-        payload('100.00', 'cash', { receipt_or_bank_reference: 'RCPT-R-0001', evidence_reference: 'EVIDENCE-0002' }),
+        payload('100.00', 'cash', {
+          receipt_or_bank_reference: 'RCPT-R-0001',
+          evidence_reference: 'EVIDENCE-0002',
+        }),
         'key-replay-00001',
         schoolA,
         TENANT,
       ),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(db.tables.payments).toHaveLength(1);
-    expect(db.tables.payments[0]).toMatchObject({ evidence_reference: 'EVIDENCE-0001', source_reference: 'RCPT-R-0001' });
+    expect(db.tables.payments[0]).toMatchObject({
+      evidence_reference: 'EVIDENCE-0001',
+      source_reference: 'RCPT-R-0001',
+    });
   });
 });
-

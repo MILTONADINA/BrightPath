@@ -300,7 +300,13 @@ describe('issuing invoices from a published fee policy version (INV-MONEY-019)',
     };
 
     await expect(
-      service.issue(USER, V_PUBLISHED, { student_id: S_B1 }, bothSchools, TENANT),
+      service.issue(
+        USER,
+        V_PUBLISHED,
+        { student_id: S_B1 },
+        bothSchools,
+        TENANT,
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(db.tables.invoices).toHaveLength(0);
     expect(db.tables.invoice_items).toHaveLength(0);

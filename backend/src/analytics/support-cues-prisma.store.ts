@@ -1,0 +1,189 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { SupportCueState } from './lms-analytics-recognition.helper';
+import {
+  StoredIndicatorValue,
+  SupportCueGenerationStore,
+} from './support-cue-generation.service';
+import { CueScope, SupportCueRow } from './support-cues.service';
+
+/** Roles that may review or generate support cues (FR-005 reviewer). */
+export const SUPPORT_CUE_REVIEW_ROLES = [
+  'admin',
+  'school_admin',
+  'principal',
+  'teacher',
+] as const;
+
+const OPEN_STATES: SupportCueState[] = ['SUGGESTED', 'UNDER_REVIEW'];
+
+type CueRecord = {
+  id: string;
+  student_id: string;
+  reason_codes: string[];
+  sources: Prisma.JsonValue;
+  missing_sources: Prisma.JsonValue;
+  limits: string;
+  state: string;
+  reviewed_by: string | null;
+  reviewed_at: Date | null;
+  intent_id: string | null;
+  source_value_id: string | null;
+};
+
+function stringList(value: Prisma.JsonValue): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
+}
+
+function toCueRow(record: CueRecord): SupportCueRow {
+  return {
+    id: record.id,
+    studentId: record.student_id,
+    reasonCodes: [...record.reason_codes],
+    sources: stringList(record.sources),
+    missingSources: stringList(record.missing_sources),
+    limits: record.limits,
+    state: record.state as SupportCueState,
+    reviewedBy: record.reviewed_by,
+    reviewedAt: record.reviewed_at,
+    intentId: record.intent_id,
+    sourceValueId: record.source_value_id,
+  };
+}
+
+/**
+ * Prisma persistence for support cues and generation. service_role bypasses
+ * RLS, so every query predicates tenant_id and organization_id (the leaf).
+ */
+@Injectable()
+export class SupportCuesPrismaStore implements SupportCueGenerationStore {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private leaf(scope: CueScope) {
+    return { tenant_id: scope.tenantId, organization_id: scope.organizationId };
+  }
+
+  async insertCue(scope: CueScope, row: SupportCueRow): Promise<void> {
+    try {
+      await this.prisma.support_cues.create({
+        data: {
+          id: row.id,
+          ...this.leaf(scope),
+          student_id: row.studentId,
+          reason_codes: row.reasonCodes,
+          sources: row.sources,
+          missing_sources: row.missingSources,
+          limits: row.limits,
+          state: row.state,
+          intent_id: row.intentId ?? null,
+          source_value_id: row.sourceValueId ?? null,
+        },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new Error('INTENT_ALREADY_RECORDED');
+      }
+      throw error;
+    }
+  }
+
+  async findCue(scope: CueScope, cueId: string): Promise<SupportCueRow | null> {
+    const row = await this.prisma.support_cues.findFirst({
+      where: { id: cueId, ...this.leaf(scope) },
+    });
+    return row ? toCueRow(row) : null;
+  }
+
+  async findByIntent(
+    scope: CueScope,
+    intentId: string,
+  ): Promise<SupportCueRow | null> {
+    const row = await this.prisma.support_cues.findFirst({
+      where: { intent_id: intentId, ...this.leaf(scope) },
+    });
+    return row ? toCueRow(row) : null;
+  }
+
+  async findIndicatorValue(
+    scope: CueScope,
+    valueId: string,
+  ): Promise<StoredIndicatorValue | null> {
+    const row = await this.prisma.participation_indicator_values.findFirst({
+      where: { id: valueId, ...this.leaf(scope) },
+      select: { student_id: true, completeness: true },
+    });
+    if (!row) return null;
+    const c = row.completeness as Record<string, unknown>;
+    return {
+      studentId: row.student_id,
+      completeness: {
+        present: stringList(c.present as Prisma.JsonValue),
+        missing: stringList(c.missing as Prisma.JsonValue),
+        stale: stringList(c.stale as Prisma.JsonValue),
+      },
+    };
+  }
+
+  async isReviewerForLeaf(scope: CueScope, actorId: string): Promise<boolean> {
+    const row = await this.prisma.user_roles.findFirst({
+      where: {
+        user_id: actorId,
+        role: { in: [...SUPPORT_CUE_REVIEW_ROLES] },
+        tenant_id: scope.tenantId,
+        OR: [
+          { organization_id: scope.organizationId },
+          { organization_id: null },
+        ],
+      },
+      select: { id: true },
+    });
+    return row !== null;
+  }
+
+  async findReviewQueue(
+    scope: CueScope,
+    cursor: string | null,
+    limit: number,
+  ): Promise<SupportCueRow[]> {
+    const rows = await this.prisma.support_cues.findMany({
+      where: {
+        ...this.leaf(scope),
+        state: { in: OPEN_STATES },
+        ...(cursor ? { id: { gt: cursor } } : {}),
+      },
+      orderBy: { id: 'asc' },
+      take: limit,
+    });
+    return rows.map(toCueRow);
+  }
+
+  async countOpen(scope: CueScope): Promise<number> {
+    return this.prisma.support_cues.count({
+      where: { ...this.leaf(scope), state: { in: OPEN_STATES } },
+    });
+  }
+
+  async applyTransition(
+    scope: CueScope,
+    cueId: string,
+    from: SupportCueState,
+    to: SupportCueState,
+    reviewerId: string | null,
+  ): Promise<boolean> {
+    const result = await this.prisma.support_cues.updateMany({
+      where: { id: cueId, state: from, ...this.leaf(scope) },
+      data: {
+        state: to,
+        reviewed_by: reviewerId,
+        reviewed_at: reviewerId ? new Date() : undefined,
+      },
+    });
+    return result.count === 1;
+  }
+}

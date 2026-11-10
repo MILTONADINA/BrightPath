@@ -30916,6 +30916,179 @@
         ]
       }
     },
+    "/api/v1/analytics/support-cues/indicator-values/{valueId}/cues": {
+      "post": {
+        "operationId": "SupportCuesController_generateFromValue",
+        "parameters": [
+          {
+            "name": "valueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateSupportCueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "SUGGESTED cue created or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller not scoped to the school"
+          },
+          "404": {
+            "description": "Indicator value not found in scope"
+          },
+          "409": {
+            "description": "Intent reused for another value"
+          },
+          "422": {
+            "description": "Value is complete or has no data; no cue is generated"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Generate a SUGGESTED support cue from a partial indicator value",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/support-cues/review-queue": {
+      "get": {
+        "operationId": "SupportCuesReviewController_reviewQueue",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "School leaf the queue is read for",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Review queue page"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller not scoped to the school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Open support cues awaiting human review (<= 100)",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/support-cues/{cueId}/review": {
+      "post": {
+        "operationId": "SupportCuesReviewController_reviewCue",
+        "parameters": [
+          {
+            "name": "cueId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewSupportCueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Review recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller not scoped to the school"
+          },
+          "404": {
+            "description": "Cue not found in scope"
+          },
+          "409": {
+            "description": "Cue already closed by another review"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a human review outcome for a support cue",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
     "/api/v1/medical-records": {
       "get": {
         "operationId": "MedicalRecordsReadController_findAll",
@@ -99865,6 +100038,35 @@
         "required": [
           "intent_id",
           "reason"
+        ]
+      },
+      "GenerateSupportCueDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency key for this generation"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "ReviewSupportCueDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "CONFIRM",
+              "DISMISS",
+              "NEEDS_INFO"
+            ]
+          }
+        },
+        "required": [
+          "outcome"
         ]
       },
       "ImmunizationRecord": {

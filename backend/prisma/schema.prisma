@@ -8350,6 +8350,45 @@ model recognition_audience_history {
   @@schema("public")
 }
 
+/// FR-001: stored indicator value with its completeness block. Mirrors supabase migration 20261110085400.
+model participation_indicator_values {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  definition_id   String   @db.Uuid
+  student_id      String   @db.Uuid
+  window_start    DateTime @db.Timestamptz(6)
+  window_end      DateTime @db.Timestamptz(6)
+  value           Decimal  @db.Decimal
+  completeness    Json
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id], map: "participation_indicator_values_id_tenant_key")
+  @@schema("public")
+}
+
+/// FR-005: human-reviewed support cue. Mirrors supabase migrations 20261110085400 and 20261110102411.
+model support_cues {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String    @db.Uuid
+  student_id           String    @db.Uuid
+  reason_codes         String[]
+  sources              Json
+  missing_sources      Json      @default("[]")
+  limits               String
+  state                String    @default("SUGGESTED")
+  reviewed_by          String?   @db.Uuid
+  reviewed_at          DateTime? @db.Timestamptz(6)
+  intent_id            String?   @db.Uuid
+  source_value_id      String?   @db.Uuid
+  legacy_risk_alert_id String?   @db.Uuid
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id], map: "support_cues_id_tenant_key")
+  @@schema("public")
+}
+
 model risk_alerts {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String    @db.Uuid

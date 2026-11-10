@@ -48,6 +48,11 @@ import { RecognitionController } from './recognition.controller';
 import { RecognitionAwardsService } from './recognition-awards.service';
 import { RecognitionPrismaStore } from './recognition-prisma.store';
 import { RECOGNITION_STORE } from './lms-analytics-recognition.helper';
+import { SupportCuesController } from './support-cues.controller';
+import { SupportCuesReviewController } from './support-cues-review.controller';
+import { SupportCuesService, SUPPORT_CUE_STORE } from './support-cues.service';
+import { SupportCueGenerationService } from './support-cue-generation.service';
+import { SupportCuesPrismaStore } from './support-cues-prisma.store';
 
 @Module({
   imports: [PrismaModule, EntitlementsModule],
@@ -68,6 +73,8 @@ import { RECOGNITION_STORE } from './lms-analytics-recognition.helper';
     AnalyticsPredictiveController,
     ReportDatasetsController,
     RecognitionController,
+    SupportCuesController,
+    SupportCuesReviewController,
   ],
   providers: [
     ActivityFeedService,
@@ -100,6 +107,9 @@ import { RECOGNITION_STORE } from './lms-analytics-recognition.helper';
     ReportDatasetsService,
     RecognitionAwardsService,
     { provide: RECOGNITION_STORE, useClass: RecognitionPrismaStore },
+    SupportCuesService,
+    SupportCueGenerationService,
+    { provide: SUPPORT_CUE_STORE, useClass: SupportCuesPrismaStore },
   ],
 })
 export class AnalyticsModule {}

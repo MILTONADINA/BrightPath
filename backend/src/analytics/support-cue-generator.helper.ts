@@ -28,7 +28,7 @@ export function incompleteSourceReasonCode(
  * nothing to review (COMPLETE, or NO_DATA: no activity is never a cue).
  */
 export function draftSupportCueFromIndicator(
-  value: IndicatorValue,
+  value: Pick<IndicatorValue, 'status' | 'completeness'>,
 ): SupportCueDraft | null {
   if (value.status !== 'PARTIAL') return null;
   const { present, missing, stale } = value.completeness;

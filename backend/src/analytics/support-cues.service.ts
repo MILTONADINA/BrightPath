@@ -30,6 +30,9 @@ export interface SupportCueRow {
   state: SupportCueState;
   reviewedBy: string | null;
   reviewedAt: Date | null;
+  /** Set only for cues created by an idempotent generation request. */
+  intentId?: string | null;
+  sourceValueId?: string | null;
 }
 
 export const SUPPORT_CUE_PAGE_MAX = 100;

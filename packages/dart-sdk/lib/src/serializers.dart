@@ -191,6 +191,14 @@ import 'package:brightpath_api/src/model/comm_message_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/comm_message_person_dto.dart';
 import 'package:brightpath_api/src/model/comm_message_recipient_dto.dart';
 import 'package:brightpath_api/src/model/comm_message_stats_response_dto.dart';
+import 'package:brightpath_api/src/model/comm_moderation_appeal_dto.dart';
+import 'package:brightpath_api/src/model/comm_moderation_appeal_outcome_dto.dart';
+import 'package:brightpath_api/src/model/comm_moderation_case_response_dto.dart';
+import 'package:brightpath_api/src/model/comm_moderation_controller_triage200_response.dart';
+import 'package:brightpath_api/src/model/comm_moderation_controller_view200_response.dart';
+import 'package:brightpath_api/src/model/comm_moderation_decision_dto.dart';
+import 'package:brightpath_api/src/model/comm_moderation_step_response_dto.dart';
+import 'package:brightpath_api/src/model/comm_moderation_triage_dto.dart';
 import 'package:brightpath_api/src/model/comm_outbox_controller_enqueue200_response.dart';
 import 'package:brightpath_api/src/model/comm_outbox_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/comm_outbox_enqueue_dto.dart';
@@ -1479,6 +1487,14 @@ part 'serializers.g.dart';
   CommMessagePersonDto,
   CommMessageRecipientDto,
   CommMessageStatsResponseDto,
+  CommModerationAppealDto,
+  CommModerationAppealOutcomeDto,
+  CommModerationCaseResponseDto,
+  CommModerationControllerTriage200Response,
+  CommModerationControllerView200Response,
+  CommModerationDecisionDto,
+  CommModerationStepResponseDto,
+  CommModerationTriageDto,
   CommOutboxControllerEnqueue200Response,
   CommOutboxControllerList200Response,
   CommOutboxEnqueueDto,

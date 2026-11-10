@@ -4564,6 +4564,40 @@ model research_results {
   @@schema("public")
 }
 
+model examiner_rules {
+  id                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String    @db.Uuid
+  organization_id            String    @db.Uuid
+  programme_id               String    @db.Uuid
+  version                    Int
+  external_examiner_required Boolean?
+  viva_required              Boolean?
+  valid_from                 DateTime  @db.Timestamptz(6)
+  valid_to                   DateTime? @db.Timestamptz(6)
+  created_at                 DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, programme_id, version], map: "examiner_rules_version_key")
+  @@schema("public")
+}
+
+model examiner_appointments {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  project_id      String   @db.Uuid
+  examiner_id     String   @db.Uuid
+  external        Boolean
+  rule_version    Int
+  appointed_by    String   @db.Uuid
+  intent_id       String   @db.Uuid
+  intent_digest   String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "examiner_appointments_intent_key")
+  @@index([tenant_id, project_id, created_at], map: "examiner_appointments_project_idx")
+  @@schema("public")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model route_stops {

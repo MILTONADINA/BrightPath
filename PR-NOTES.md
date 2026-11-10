@@ -56,3 +56,37 @@ Spec: features/feature-77-research-supervision.md (API Requirements table, lines
   research-result-publication.helper (2), supervisor bindSupervisionApproval
   wired; admitCapacityRequests is the reference model and has no caller.
 - FR-006 through US-77.12 rows beyond the helper wiring are not re-verified here.
+
+## Round 2 (CTO 09:27 and later)
+
+- FR-016 / US-77.9 done: POST /university/research/:id/results (Graduate board
+  capability research.result.issue). Migration 20261110152951_research_results.
+  Spec gaps:
+  a. No graduation rule table is named in the data model. The award projection
+     reads a null rule, so every result records award_projection
+     "rule_not_configured" and grants no award.
+  b. The decision the result issues against is read as an approved row in
+     research_proposal_versions. The spec does not name the examined decision that
+     a result consumes (open question for the CTO).
+  c. research.result.issue and research.examiner.appoint are added to the
+     capability vocabulary. No grant route exists (OWNER-GRANT-001).
+- FR-012 / FR-013 done: POST /university/research/:id/examiners (Registrar
+  capability research.examiner.appoint). Migration 20261110160155_research_examiner_appointments.
+  Spec gaps:
+  a. examiner_rules is versioned with NULL (undecided) fields and no default. No
+     spec'd operation writes it, so every appointment refuses with
+     RESEARCH.RULE.NOT_CONFIGURED until a rule row is configured (owner/LB-07).
+  b. The spec names no source for detected related persons. The check uses declared
+     relations from supervisor_conflict_declarations only.
+  c. examiner_appointments carries no submission_version: the spec lists it but does
+     not say how a submission version is selected at appointment time.
+  d. The examiner's external flag is taken from the request body. The spec does not
+     say how externality is derived from the person.
+- admitCapacityRequests (FR-018): the serial-order oracle moved into the spec file;
+  the production arbitration is the service's FOR UPDATE lock.
+- Still unwired helpers (no non-test caller): research-authority.helper (6 exports, in
+  src/common), research-capstone.helper (5, in src/common), research-examination.helper
+  (evaluateDefenceRecord, evaluateDefenceDecision, evaluateReviewState,
+  evaluateCorrectionResubmission, DEFENCE_ATTENDANCE), and the spec API table has no
+  capstone route (spec gap: capstone progression and award contribution have no
+  operation; FR-020/021/US-77.12 remain open).

@@ -102,6 +102,8 @@ function harness(options: { rows?: Row[]; learnerInScope?: boolean } = {}) {
     ),
   };
   const tx = {
+    // FR-015: establish takes the learner row lock (FOR UPDATE) first.
+    $queryRaw: jest.fn(async () => [{ id: LEARNER }]),
     comm_recipient_relationships: comm,
     audit_logs: { create: jest.fn() },
   };

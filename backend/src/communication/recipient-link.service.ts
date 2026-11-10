@@ -17,8 +17,8 @@ import {
   establishDigest,
   nextRecipientLinkEnd,
   nextRecipientLinkState,
-  OPEN_STATES,
 } from './recipient-link-rules.helper';
+import { establishRecipientLinkTx } from './recipient-link-establish.helper';
 
 /**
  * features/feature-09 FR-015 (BP-COMMS-RECIPIENT-LINK-001, BP-COMMS-RECIPIENT-LINK-AC-001).
@@ -68,52 +68,12 @@ export class RecipientLinkService {
 
     const from = new Date(dto.effective_from);
     const digest = establishDigest(dto, from);
-
-    return this.prisma.$transaction(async (tx) => {
-      const replay = await tx.comm_recipient_relationships.findFirst({
-        where: { tenant_id: tenantId, intent_id: dto.intent_id },
-      });
-      if (replay) {
-        if (replay.request_digest !== digest) {
-          throw new ConflictException('RECIPIENT_LINK_INTENT_REUSED');
-        }
-        return replay;
-      }
-      const overlap = await tx.comm_recipient_relationships.findFirst({
-        where: {
-          tenant_id: tenantId,
-          learner_ref: dto.learner_ref,
-          person_ref: dto.person_ref,
-          purpose: dto.purpose,
-          state: { in: OPEN_STATES },
-          OR: [{ effective_to: null }, { effective_to: { gt: from } }],
-        },
-        select: { id: true },
-      });
-      if (overlap) throw new ConflictException('RECIPIENT_LINK_OVERLAP');
-
-      const row = await tx.comm_recipient_relationships.create({
-        data: {
-          tenant_id: tenantId,
-          learner_ref: dto.learner_ref,
-          person_ref: dto.person_ref,
-          purpose: dto.purpose,
-          state: 'established',
-          effective_from: from,
-          version: 1,
-          intent_id: dto.intent_id,
-          request_digest: digest,
-          actor_id: actorId,
-        },
-      });
-      await auditRecipientLink(tx, {
-        tenantId,
-        actorId,
-        action: 'CREATE',
-        resourceId: row.id,
-        changes: { purpose: row.purpose, state: row.state },
-      });
-      return row;
+    return establishRecipientLinkTx(this.prisma, {
+      tenantId,
+      actorId,
+      dto,
+      from,
+      digest,
     });
   }
 

@@ -10,6 +10,7 @@ import { SubmitAssignmentDto } from './dto/submit-assignment.dto';
 import { mapSubmission, type LmsSubmissionView } from './lms-assignment.helper';
 import { assertLmsSubmitAllowed } from './lms-submit-policy.helper';
 import { atTimestampVersion } from '../common/timestamp-version';
+import { assertNoLegacyFileUrls } from '../assignments/journey/lms-assignment-journey-admission.guard';
 
 /**
  * LmsSubmissionsService — the student-facing "submit my work" path for an LMS
@@ -63,7 +64,9 @@ export class LmsSubmissionsService {
       now,
     });
 
-    const fileUrls = (dto.file_urls ?? []) as Prisma.InputJsonValue;
+    // FR-007 (feature 64): free-form file URLs are denied; only opaque file ids attach.
+    assertNoLegacyFileUrls(dto.file_urls);
+    const fileUrls = [] as Prisma.InputJsonValue;
     const existing = await this.prisma.assignment_submissions.findFirst({
       where: {
         tenant_id: tenantId,

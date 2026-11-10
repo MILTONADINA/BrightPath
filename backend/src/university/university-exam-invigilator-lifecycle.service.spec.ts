@@ -34,6 +34,11 @@ describe('FR-011 invigilator lifecycle, replacement and policy', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
     },
+    university_exam_invigilator_acknowledgments: {
+      findFirst: jest.fn(),
+      create: jest.fn(),
+    },
+    university_exam_timetable: { findFirst: jest.fn() },
     $transaction: jest.fn(),
   };
   const db = prisma as unknown as PrismaService;
@@ -84,6 +89,9 @@ describe('FR-011 invigilator lifecycle, replacement and policy', () => {
       acknowledgment_required: true,
     });
     prisma.staff.findFirst.mockResolvedValue({ id: REPLACEMENT });
+    prisma.university_exam_invigilator_acknowledgments.findFirst.mockResolvedValue(
+      { id: 'ack-1' },
+    );
     prisma.university_exam_invigilators.create.mockResolvedValue({
       id: 'new-row',
     });
@@ -360,7 +368,7 @@ describe('FR-011 invigilator lifecycle, replacement and policy', () => {
       expect(prisma.university_exam_invigilators.create).not.toHaveBeenCalled();
     });
 
-    it('FR-011: replacement retires the old assignment, records the transition and starts the new one offered under an acknowledgment policy', async () => {
+    it('FR-011: replacement retires the old assignment, records the transition and starts the acknowledged replacement assigned', async () => {
       const result = await replacement.replace(context, INV, replaceBody);
 
       expect(
@@ -385,7 +393,7 @@ describe('FR-011 invigilator lifecycle, replacement and policy', () => {
           tertiary_exam_timetable_id: SLOT,
           staff_id: REPLACEMENT,
           exam_venue_id: null,
-          lifecycle_status: 'offered',
+          lifecycle_status: 'assigned',
           lifecycle_version: 1,
           replaces_invigilator_id: INV,
         },
@@ -393,11 +401,34 @@ describe('FR-011 invigilator lifecycle, replacement and policy', () => {
       expect(result).toMatchObject({ replacement: { id: 'new-row' } });
     });
 
-    it('FR-011: with the acknowledgment flag off the replacement starts assigned', async () => {
+    it('FR-011: a replacement under the acknowledgment policy with no recorded acknowledgment is refused and the history is kept', async () => {
+      prisma.university_exam_invigilator_acknowledgments.findFirst.mockResolvedValue(
+        null,
+      );
+
+      await expect(
+        replacement.replace(context, INV, replaceBody),
+      ).rejects.toThrow(
+        'Replacement invigilator has no acknowledgment under the policy; replacement refused',
+      );
+      expect(
+        prisma.university_exam_invigilators.updateMany,
+      ).not.toHaveBeenCalled();
+      expect(
+        prisma.university_exam_invigilator_transitions.create,
+      ).not.toHaveBeenCalled();
+      expect(prisma.university_exam_invigilators.create).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('FR-011: with the acknowledgment flag off the replacement starts assigned without an acknowledgment', async () => {
       prisma.university_exam_invigilator_policies.findFirst.mockResolvedValue({
         policy_version: 2,
         acknowledgment_required: false,
       });
+      prisma.university_exam_invigilator_acknowledgments.findFirst.mockResolvedValue(
+        null,
+      );
 
       await replacement.replace(context, INV, replaceBody);
 

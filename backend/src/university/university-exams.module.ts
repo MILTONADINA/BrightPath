@@ -20,6 +20,7 @@ import { UniversityExamInvigilatorLifecycleController } from './university-exam-
 import { UniversityExamInvigilatorLifecycleService } from './university-exam-invigilator-lifecycle.service';
 import { UniversityExamInvigilatorReplaceService } from './university-exam-invigilator-replace.service';
 import { UniversityExamInvigilatorPolicyService } from './university-exam-invigilator-policy.service';
+import { UniversityExamInvigilatorAcknowledgmentService } from './university-exam-invigilator-acknowledgment.service';
 import { UniversityExamScheduleService } from './university-exam-schedule.service';
 import { UniversityExamModesService } from './university-exam-modes.service';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -57,6 +58,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityExamInvigilatorLifecycleService,
     UniversityExamInvigilatorReplaceService,
     UniversityExamInvigilatorPolicyService,
+    UniversityExamInvigilatorAcknowledgmentService,
   ],
 })
 export class UniversityExamsModule {}

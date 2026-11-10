@@ -26,7 +26,12 @@ const TRANSITIONS: Record<string, readonly RegistrationDecisionStatus[]> = {
   expired: ['corrected'],
 };
 
-export function normalizeRegistrationStatus(status: string): string {
+/**
+ * Legacy 'registered' rows are non-approved; they are normalized to 'pending'
+ * inside the transition check, which is the only place the write path reads a
+ * registration's from-state.
+ */
+function normalizeRegistrationStatus(status: string): string {
   return status === 'registered' ? 'pending' : status;
 }
 

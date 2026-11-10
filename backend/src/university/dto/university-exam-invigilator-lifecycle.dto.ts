@@ -99,7 +99,8 @@ export class ReplaceInvigilatorDto {
 /** POST /university/exams/invigilators/policy (FR-011 acknowledgment policy). */
 export class SetInvigilatorPolicyDto {
   @ApiProperty({
-    description: 'Whether a replacement must be acknowledged before it counts',
+    description:
+      'When true, a replacement is refused unless the replacement invigilator has a recorded acknowledgment for the slot',
   })
   @IsBoolean()
   acknowledgment_required!: boolean;
@@ -109,6 +110,21 @@ export class SetInvigilatorPolicyDto {
   @IsNotEmpty()
   @MaxLength(500)
   reason!: string;
+
+  @ApiProperty({ description: 'Client idempotency key', format: 'uuid' })
+  @IsUUID()
+  intent_id!: string;
+}
+
+/** POST /university/exams/invigilators/acknowledgments (FR-011). */
+export class RecordInvigilatorAcknowledgmentDto {
+  @ApiProperty({ description: 'Timetable slot', format: 'uuid' })
+  @IsUUID()
+  tertiary_exam_timetable_id!: string;
+
+  @ApiProperty({ description: 'Acknowledging staff member', format: 'uuid' })
+  @IsUUID()
+  staff_id!: string;
 
   @ApiProperty({ description: 'Client idempotency key', format: 'uuid' })
   @IsUUID()

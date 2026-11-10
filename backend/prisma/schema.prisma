@@ -7952,6 +7952,23 @@ model university_exam_invigilator_transitions {
   @@schema("public")
 }
 
+model university_exam_invigilator_acknowledgments {
+  id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String   @db.Uuid
+  tertiary_exam_timetable_id String   @db.Uuid
+  staff_id                   String   @db.Uuid
+  acknowledged_by            String
+  intent_id                  String   @db.Uuid
+  local_time                 DateTime @db.Timestamp(6)
+  clock_timezone             String   @db.VarChar(100)
+  acknowledged_instant       DateTime @db.Timestamptz(6)
+  created_at                 DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, tertiary_exam_timetable_id, staff_id])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
 model practice_test_results {
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String   @db.Uuid

@@ -11,7 +11,6 @@ import { ReplaceInvigilatorDto } from './dto/university-exam-invigilator-lifecyc
 import {
   assertReplaceable,
   currentStaffAuthorityWhere,
-  replacementInitialStatus,
 } from './university-exam-invigilator-lifecycle.helper';
 import {
   appendInvigilatorTransition,
@@ -104,10 +103,28 @@ export class UniversityExamInvigilatorReplaceService {
       );
     }
 
+    if (policy.acknowledgment_required) {
+      const slotId = row.tertiary_exam_timetable_id;
+      const acknowledged = slotId
+        ? await this.prisma.university_exam_invigilator_acknowledgments.findFirst(
+            {
+              where: {
+                tenant_id: tenantId,
+                tertiary_exam_timetable_id: slotId,
+                staff_id: dto.replacement_staff_id,
+              },
+              select: { id: true },
+            },
+          )
+        : null;
+      if (!acknowledged) {
+        throw new ConflictException(
+          'Replacement invigilator has no acknowledgment under the policy; replacement refused',
+        );
+      }
+    }
+
     const clock = await examClockFor(this.prisma, tenantId, now);
-    const initialStatus = replacementInitialStatus(
-      policy.acknowledgment_required,
-    );
     return this.prisma
       .$transaction(async (tx) => {
         await casInvigilatorStatus(tx, tenantId, row, 'replaced');
@@ -130,7 +147,7 @@ export class UniversityExamInvigilatorReplaceService {
             tertiary_exam_timetable_id: row.tertiary_exam_timetable_id,
             staff_id: dto.replacement_staff_id,
             exam_venue_id: row.exam_venue_id,
-            lifecycle_status: initialStatus,
+            lifecycle_status: 'assigned',
             lifecycle_version: 1,
             replaces_invigilator_id: row.id,
           },

@@ -85054,6 +85054,48 @@
         ]
       }
     },
+    "/api/v1/university/exams/invigilators/acknowledgments": {
+      "post": {
+        "operationId": "UniversityExamInvigilatorLifecycleController_recordAcknowledgment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordInvigilatorAcknowledgmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Acknowledgment recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Authority lapsed or conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a staff acknowledgment for a timetable slot (FR-011)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/exams/invigilators/{id}/transitions": {
       "post": {
         "operationId": "UniversityExamInvigilatorLifecycleController_transition",
@@ -123930,7 +123972,7 @@
         "properties": {
           "acknowledgment_required": {
             "type": "boolean",
-            "description": "Whether a replacement must be acknowledged before it counts"
+            "description": "When true, a replacement is refused unless the replacement invigilator has a recorded acknowledgment for the slot"
           },
           "reason": {
             "type": "string",
@@ -123946,6 +123988,31 @@
         "required": [
           "acknowledgment_required",
           "reason",
+          "intent_id"
+        ]
+      },
+      "RecordInvigilatorAcknowledgmentDto": {
+        "type": "object",
+        "properties": {
+          "tertiary_exam_timetable_id": {
+            "type": "string",
+            "description": "Timetable slot",
+            "format": "uuid"
+          },
+          "staff_id": {
+            "type": "string",
+            "description": "Acknowledging staff member",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "tertiary_exam_timetable_id",
+          "staff_id",
           "intent_id"
         ]
       },

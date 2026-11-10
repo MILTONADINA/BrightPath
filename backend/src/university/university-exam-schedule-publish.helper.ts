@@ -6,13 +6,7 @@ import {
   localWallTimeToInstant,
 } from './university-exam-venue-safety.helper';
 import { tenantTimezone } from './university-exam-schedule.helper';
-
-/** Staff whose authority still covers an invigilation (not ended or lapsed). */
-export const INVIGILATOR_STAFF_STATUSES = [
-  'active',
-  'probation',
-  'on_leave',
-] as const;
+import { INVIGILATOR_STAFF_STATUSES } from './university-exam-invigilator-lifecycle.helper';
 
 export interface PublishableSlot {
   id: string;

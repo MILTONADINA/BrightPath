@@ -41,10 +41,22 @@ const REPLACEABLE: readonly string[] = [
   'declined',
 ];
 
+/** Staff whose authority still covers an invigilation (not ended or lapsed). */
+export const INVIGILATOR_STAFF_STATUSES = [
+  'active',
+  'probation',
+  'on_leave',
+] as const;
+
 export function assertInvigilatorTransition(
   fromStatus: string,
   toStatus: InvigilatorState,
 ): void {
+  if (!(INVIGILATOR_STATES as readonly string[]).includes(fromStatus)) {
+    throw new ConflictException(
+      `Invigilator assignment is in an unknown state ${fromStatus}`,
+    );
+  }
   const allowed = TRANSITIONS[fromStatus as InvigilatorState] ?? [];
   if (!allowed.includes(toStatus)) {
     throw new ConflictException(
@@ -63,17 +75,13 @@ export function assertReplaceable(fromStatus: string): void {
 
 /**
  * Staff authority that a current invigilation requires: an employed, not
- * deleted member whose contract (if dated) has not ended.
+ * deleted member whose contract (if dated) has not ended. Applied to both
+ * assignment and replacement (FR-011).
  */
 export function currentStaffAuthorityWhere(now: Date) {
   return {
     deleted_at: null,
-    employment_status: { in: ['active', 'probation', 'on_leave'] },
+    employment_status: { in: [...INVIGILATOR_STAFF_STATUSES] },
     OR: [{ contract_end_date: null }, { contract_end_date: { gte: now } }],
   };
-}
-
-/** The initial lifecycle state a replacement starts in under the policy. */
-export function replacementInitialStatus(acknowledgmentRequired: boolean) {
-  return acknowledgmentRequired ? 'offered' : 'assigned';
 }

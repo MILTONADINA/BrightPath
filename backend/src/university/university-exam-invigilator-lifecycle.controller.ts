@@ -24,8 +24,10 @@ import { universityAuthorizationContext } from './university-authorization-conte
 import { UniversityExamInvigilatorLifecycleService } from './university-exam-invigilator-lifecycle.service';
 import { UniversityExamInvigilatorReplaceService } from './university-exam-invigilator-replace.service';
 import { UniversityExamInvigilatorPolicyService } from './university-exam-invigilator-policy.service';
+import { UniversityExamInvigilatorAcknowledgmentService } from './university-exam-invigilator-acknowledgment.service';
 import {
   CorrectInvigilatorDto,
+  RecordInvigilatorAcknowledgmentDto,
   ReplaceInvigilatorDto,
   SetInvigilatorPolicyDto,
   TransitionInvigilatorDto,
@@ -41,6 +43,7 @@ export class UniversityExamInvigilatorLifecycleController {
     private readonly lifecycle: UniversityExamInvigilatorLifecycleService,
     private readonly replacement: UniversityExamInvigilatorReplaceService,
     private readonly policy: UniversityExamInvigilatorPolicyService,
+    private readonly acknowledgment: UniversityExamInvigilatorAcknowledgmentService,
   ) {}
 
   @Post('policy')
@@ -55,6 +58,21 @@ export class UniversityExamInvigilatorLifecycleController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.policy.setPolicy(universityAuthorizationContext(req), dto);
+  }
+
+  @Post('acknowledgments')
+  @Roles(...EXAM_ADMIN_ROLES)
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Record a staff acknowledgment for a timetable slot (FR-011)',
+  })
+  @ApiResponse({ status: 201, description: 'Acknowledgment recorded' })
+  @ApiResponse({ status: 409, description: 'Authority lapsed or conflict' })
+  recordAcknowledgment(
+    @Body() dto: RecordInvigilatorAcknowledgmentDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.acknowledgment.record(universityAuthorizationContext(req), dto);
   }
 
   @Post(':id/transitions')

@@ -8416,3 +8416,25 @@ model employment_restorations {
   @@unique([appeal_id])
   @@schema("public")
 }
+
+/// Resumable exit custody work item tied to one exit transition (feature-16 US-16.6,
+/// FR-008, FR-019). Completes once; never holds wages or touches payroll.
+model employment_exit_work_items {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  staff_id           String    @db.Uuid
+  exit_transition_id String    @db.Uuid
+  item_kind          String    @db.VarChar(40)
+  intent_id          String    @db.Uuid
+  evidence_ref       String?   @db.VarChar(200)
+  status             String    @default("open") @db.VarChar(10)
+  opened_by          String    @db.Uuid
+  completed_by       String?   @db.Uuid
+  completed_at       DateTime? @db.Timestamptz(6)
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}

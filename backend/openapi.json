@@ -5195,6 +5195,109 @@
         ]
       }
     },
+    "/api/v1/staff/{id}/employment-transitions/{transitionId}/custody-items": {
+      "post": {
+        "operationId": "EmploymentExitCustodyController_openItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transitionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExitCustodyItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or unknown record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Intent id reuse conflict"
+          },
+          "422": {
+            "description": "The exit is not yet effective"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Open one resumable custody work item for an effective exit; record-only, never a wage hold",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/employment-exit-items/{itemId}/completion": {
+      "post": {
+        "operationId": "EmploymentExitCustodyController_completeItem",
+        "parameters": [
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Unknown work item"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Concurrent completion"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Complete one custody work item; completion is recorded once",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
     "/api/v1/search": {
       "get": {
         "operationId": "SearchController_globalSearch",
@@ -88494,6 +88597,36 @@
         },
         "required": [
           "intent_id"
+        ]
+      },
+      "CreateExitCustodyItemDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same item"
+          },
+          "item_kind": {
+            "type": "string",
+            "enum": [
+              "asset_return",
+              "handover",
+              "retention",
+              "payslip_access",
+              "disputed_debt",
+              "missing_asset"
+            ],
+            "description": "One work item kind. Disputed debt and missing asset are records and never hold wages."
+          },
+          "evidence_ref": {
+            "type": "string",
+            "description": "Opaque reference to the custody record. Evidence text is never accepted.",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "intent_id",
+          "item_kind"
         ]
       },
       "BulkNotificationItemDto": {

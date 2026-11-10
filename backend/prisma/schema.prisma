@@ -8849,3 +8849,136 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+/// BPB-API-COHORT-EXPORT (feature 52): durable export job (FR-004).
+model export_jobs {
+  id                     String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String                       @db.Uuid
+  organization_id        String                       @db.Uuid
+  requester_id           String                       @db.Uuid
+  purpose                String
+  catalogue_operation_id String
+  intent_id              String                       @db.Uuid
+  request_digest         String
+  state                  String                       @default("REQUESTED")
+  failure_reason         String?
+  official_document      Boolean                      @default(false)
+  format                 String
+  locale                 String
+  filters                Json
+  cohort_row_count       Int?
+  cohort_digest          String?
+  as_of                  DateTime?                    @db.Timestamptz(6)
+  row_limit              Int
+  byte_limit             Int
+  completeness           String?
+  truncation_evidence    Json?
+  artifact_row_count     Int?
+  template_id            String?
+  template_version       String?
+  artifact_digest        String?
+  issuer_key_id          String?
+  supersedes_id          String?                      @db.Uuid
+  expires_at             DateTime?                    @db.Timestamptz(6)
+  retain_until           DateTime?                    @db.Timestamptz(6)
+  state_changed_at       DateTime                     @default(now()) @db.Timestamptz(6)
+  created_at             DateTime                     @default(now()) @db.Timestamptz(6)
+  export_recipients      export_recipients[]
+  export_retrievals      export_retrievals[]
+  export_snapshot_members export_snapshot_members[]
+  export_disclosure_receipts export_disclosure_receipts[]
+
+  @@unique([tenant_id, intent_id], map: "export_jobs_tenant_intent_key")
+  @@unique([id, tenant_id, organization_id], map: "export_jobs_scope_key")
+  @@index([tenant_id, organization_id, requester_id, id], map: "export_jobs_requester_idx")
+  @@index([state, state_changed_at], map: "export_jobs_state_age_idx")
+  @@schema("public")
+}
+
+/// Content-addressed, immutable artifact bytes reference (private bucket).
+model export_artifacts {
+  tenant_id       String   @db.Uuid
+  digest          String
+  organization_id String   @db.Uuid
+  object_ref      String
+  size_bytes      Int
+  format          String
+  row_count       Int
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, digest])
+  @@schema("public")
+}
+
+/// Recipients authorized for one export (FR-015).
+model export_recipients {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String      @db.Uuid
+  organization_id String      @db.Uuid
+  export_id       String      @db.Uuid
+  recipient_id    String      @db.Uuid
+  confirmed_at    DateTime?   @db.Timestamptz(6)
+  revoked_at      DateTime?   @db.Timestamptz(6)
+  created_at      DateTime    @default(now()) @db.Timestamptz(6)
+  export_jobs     export_jobs @relation(fields: [export_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Cascade, onUpdate: NoAction, map: "export_recipients_job_fk")
+
+  @@unique([tenant_id, export_id, recipient_id], map: "export_recipients_unique")
+  @@index([tenant_id, recipient_id], map: "export_recipients_recipient_idx")
+  @@schema("public")
+}
+
+/// Retrieval grants (FR-014): one purpose, bounded expiry, proxy cutoff.
+model export_retrievals {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String      @db.Uuid
+  organization_id String      @db.Uuid
+  export_id       String      @db.Uuid
+  requester_id    String      @db.Uuid
+  purpose         String
+  intent_id       String?     @db.Uuid
+  request_digest  String
+  grant_kind      String
+  artifact_digest String
+  issued_at       DateTime    @default(now()) @db.Timestamptz(6)
+  expires_at      DateTime    @db.Timestamptz(6)
+  cutoff_boundary String
+  revoked_at      DateTime?   @db.Timestamptz(6)
+  export_jobs     export_jobs @relation(fields: [export_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Cascade, onUpdate: NoAction, map: "export_retrievals_job_fk")
+
+  @@unique([tenant_id, organization_id, intent_id], map: "export_retrievals_intent_key")
+  @@index([tenant_id, organization_id, export_id], map: "export_retrievals_export_idx")
+  @@schema("public")
+}
+
+/// Append-only disclosure receipts, committed before or with the grant (FR-011).
+model export_disclosure_receipts {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String      @db.Uuid
+  organization_id String      @db.Uuid
+  export_id       String      @db.Uuid
+  retrieval_id    String      @db.Uuid
+  requester_id    String      @db.Uuid
+  purpose         String
+  artifact_digest String
+  committed_at    DateTime    @default(now()) @db.Timestamptz(6)
+  export_jobs     export_jobs @relation(fields: [export_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction, map: "export_disclosure_receipts_job_fk")
+
+  @@index([tenant_id, organization_id, export_id], map: "export_disclosure_receipts_export_idx")
+  @@schema("public")
+}
+
+/// Frozen cohort identifier set (FR-006/FR-007), purged with the job.
+model export_snapshot_members {
+  tenant_id              String      @db.Uuid
+  organization_id        String      @db.Uuid
+  export_id              String      @db.Uuid
+  ordinal                Int
+  source_id              String      @db.Uuid
+  source_version         String
+  member_organization_id String      @db.Uuid
+  export_jobs            export_jobs @relation(fields: [export_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Cascade, onUpdate: NoAction, map: "export_snapshot_members_job_fk")
+
+  @@id([export_id, ordinal])
+  @@unique([export_id, source_id], map: "export_snapshot_members_source_key")
+  @@schema("public")
+}

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
-import 'package:uuid/uuid.dart';
 
+import '../api/error_envelope_contract.dart';
+import 'sync_attention_state.dart';
 import 'sync_queue.dart';
 import 'sync_rate_limit_bucket.dart';
 import 'sync_retry_policy.dart';
@@ -67,23 +68,13 @@ Future<bool> handleSyncDioFailure(
     return false;
   }
   if (status == 409 && _isIndeterminateIdempotencyOutcome(error)) {
-    if (op.indeterminateReconciliation) {
-      // Even the one safe fresh-key domain reconciliation lost its outcome.
-      // Never reuse that poisoned key or silently loop; retain for review.
-      await queue.markFailed(
-        op.id,
-        'Outcome remains indeterminate after domain reconciliation',
-        permanent: true,
-      );
-      return false;
-    }
-    // The domain mutations carried by this queue use a stable entity UUID (or,
-    // for uploads, a stable storage path) and their handlers are idempotent on
-    // that identity. Rotate only the request key; the next attempt therefore
-    // returns the committed effect or applies the still-missing effect.
-    await queue.beginIndeterminateReconciliation(
+    // Feature 25 FR-009: the effect may already exist. Keep the same intent
+    // and request key (a new key is prohibited) and retain the work as
+    // attention until an authenticated status read by intent resolves it.
+    await queue.markFailed(
       op.id,
-      const Uuid().v4(),
+      attentionMarkerIndeterminate,
+      permanent: true,
     );
     return false;
   }
@@ -91,7 +82,7 @@ Future<bool> handleSyncDioFailure(
     final tombstoneToken = _tombstoneToken(error);
     await queue.markConflicted(
       op.id,
-      'Server value newer — conflict auto-resolved',
+      'Server value newer — review the conflict',
       dataPatch: {
         if (tombstoneToken != null) '_tombstone_token': tombstoneToken,
       },
@@ -112,8 +103,7 @@ Future<bool> handleSyncDioFailure(
     );
     return true;
   }
-  await queue.markFailed(op.id, error.toString());
-  return false;
+  return handleTypedSyncOutcome(queue, op, decodeDioFailure(error));
 }
 
 String? _tombstoneToken(DioException error) {

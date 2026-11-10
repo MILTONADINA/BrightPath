@@ -8849,3 +8849,347 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+// ---------------------------------------------------------------------------
+// BPB-TERTIARY-ATTENDANCE-DECISIONS (features/feature-86-tertiary-attendance-decisions.md)
+// Mirrors supabase/migrations/20261110181247_86_tertiary_attendance_decisions.sql.
+// Every table carries tenant_id AND the ADR-006 leaf organization_id; composite
+// same-leaf keys, CHECKs and append-only triggers are DDL-only. Relation fields
+// are intentionally omitted (scope is enforced by the migration's foreign keys).
+// ---------------------------------------------------------------------------
+
+model tertiary_attendance_capability_grants {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  user_id         String    @db.Uuid
+  capability      String
+  granted_by      String    @db.Uuid
+  granted_at      DateTime  @default(now()) @db.Timestamptz(6)
+  expires_at      DateTime? @db.Timestamptz(6)
+  revoked_at      DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, user_id, capability], map: "idx_tertiary_att_grants_lookup")
+  @@schema("public")
+}
+
+model tertiary_attendance_policy_rules {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  kind            String
+  scope_ref       String?
+  version_no      Int
+  status          String
+  rule            Json
+  approved_by     String?   @db.Uuid
+  approved_at     DateTime? @db.Timestamptz(6)
+  effective_from  DateTime? @db.Timestamptz(6)
+  effective_to    DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "tertiary_att_policy_rules_scope_key")
+  @@unique([tenant_id, organization_id, kind, scope_ref, version_no], map: "tertiary_att_policy_rules_version_key")
+  @@schema("public")
+}
+
+model attendance_late_policies {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  policy_version_id      String   @db.Uuid
+  version_no             Int
+  status                 String
+  grace_interval_minutes Int?
+  late_state_meaning     String?
+  aggregate_consequence  String?
+  supersedes_id          String?  @db.Uuid
+  intent_id              String   @db.Uuid
+  request_digest         String
+  created_by             String   @db.Uuid
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "attendance_late_policies_scope_key")
+  @@unique([tenant_id, intent_id], map: "attendance_late_policies_intent_key")
+  @@unique([tenant_id, organization_id, policy_version_id, version_no], map: "attendance_late_policies_version_key")
+  @@schema("public")
+}
+
+model attendance_eligibility_decisions {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  learner_id         String    @db.Uuid
+  cohort_id          String    @db.Uuid
+  exam_ref           String    @db.Uuid
+  exam_version       Int
+  rule_id            String    @db.Uuid
+  projection_version String
+  numerator          Int?
+  denominator        Int
+  base_version       Int
+  version_no         Int
+  state              String
+  kind               String
+  reason             String
+  notice_reference   String?
+  appeal_window_ends DateTime? @db.Timestamptz(6)
+  override_expires   DateTime? @db.Timestamptz(6)
+  supersedes_id      String?   @db.Uuid
+  decided_by         String    @db.Uuid
+  intent_id          String    @db.Uuid
+  request_digest     String
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "attendance_eligibility_decisions_scope_key")
+  @@unique([tenant_id, intent_id], map: "attendance_eligibility_decisions_intent_key")
+  @@unique([tenant_id, organization_id, learner_id, exam_ref, exam_version, rule_id, base_version], map: "attendance_eligibility_decisions_chain_key")
+  @@index([tenant_id, organization_id, learner_id, exam_ref], map: "idx_att_elig_decisions_learner_exam")
+  @@schema("public")
+}
+
+model attendance_decision_appeals {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  target_kind      String
+  target_id        String   @db.Uuid
+  target_decided_by String  @db.Uuid
+  learner_id       String   @db.Uuid
+  filed_by         String   @db.Uuid
+  reasons          String
+  base_version     Int
+  status           String
+  intent_id        String   @db.Uuid
+  request_digest   String
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "attendance_decision_appeals_scope_key")
+  @@unique([tenant_id, intent_id], map: "attendance_decision_appeals_intent_key")
+  @@index([tenant_id, organization_id, target_kind, target_id], map: "idx_att_appeals_target")
+  @@schema("public")
+}
+
+model attendance_decision_appeal_outcomes {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  appeal_id         String   @db.Uuid
+  version_no        Int
+  outcome           String
+  reasons           String
+  reviewer_id       String   @db.Uuid
+  target_decided_by String   @db.Uuid
+  intent_id         String   @db.Uuid
+  request_digest    String
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "attendance_appeal_outcomes_intent_key")
+  @@unique([tenant_id, organization_id, appeal_id, version_no], map: "attendance_appeal_outcomes_version_key")
+  @@schema("public")
+}
+
+model attendance_notices {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  learner_id         String    @db.Uuid
+  cohort_id          String    @db.Uuid
+  projection_version String
+  policy_rule_id     String    @db.Uuid
+  wording_key        String
+  locale             String
+  carries_sensitive_percentage Boolean
+  state              String
+  corrects_id        String?   @db.Uuid
+  withdrawn_at       DateTime? @db.Timestamptz(6)
+  withdrawn_by       String?   @db.Uuid
+  withdrawal_reason  String?
+  issued_by          String    @db.Uuid
+  intent_id          String    @db.Uuid
+  request_digest     String
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "attendance_notices_scope_key")
+  @@unique([tenant_id, intent_id], map: "attendance_notices_intent_key")
+  @@schema("public")
+}
+
+model attendance_notice_deliveries {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  notice_id       String    @db.Uuid
+  channel         String
+  audience        String
+  recipient_ref   String?   @db.Uuid
+  state           String
+  denial_code     String?
+  attempted_at    DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, notice_id], map: "idx_att_notice_deliveries_notice")
+  @@schema("public")
+}
+
+model attendance_excuses {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  session_id         String   @db.Uuid
+  learner_id         String   @db.Uuid
+  reason_category    String
+  minimum_evidence   String?
+  policy_rule_id     String   @db.Uuid
+  requested_by       String   @db.Uuid
+  outcome            String
+  denominator_effect String?
+  intent_id          String   @db.Uuid
+  request_digest     String
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "attendance_excuses_scope_key")
+  @@unique([tenant_id, intent_id], map: "attendance_excuses_intent_key")
+  @@schema("public")
+}
+
+model attendance_excuse_decisions {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  excuse_id          String   @db.Uuid
+  version_no         Int
+  outcome            String
+  denominator_effect String?
+  reason             String
+  decided_by         String   @db.Uuid
+  intent_id          String   @db.Uuid
+  request_digest     String
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "attendance_excuse_decisions_intent_key")
+  @@unique([tenant_id, organization_id, excuse_id, version_no], map: "attendance_excuse_decisions_version_key")
+  @@schema("public")
+}
+
+model attendance_excuse_evidence {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  excuse_id       String   @db.Uuid
+  evidence_ref    String
+  scan_state      String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, excuse_id], map: "idx_att_excuse_evidence_excuse")
+  @@schema("public")
+}
+
+model engagement_indicators {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  model_rule_id       String   @db.Uuid
+  cohort_key          String
+  cohort_size         Int
+  source_complete     Boolean
+  indicator           Json
+  interpretation      String
+  contestation_state  String
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, model_rule_id], map: "idx_engagement_indicators_model")
+  @@schema("public")
+}
+
+model academic_exceptions {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  learner_id         String    @db.Uuid
+  exam_ref           String    @db.Uuid
+  exam_version       Int
+  rule_id            String    @db.Uuid
+  exception_policy_id String   @db.Uuid
+  reason             String
+  evidence_refs      String[]
+  requested_by       String    @db.Uuid
+  approved_by        String?   @db.Uuid
+  state              String
+  expires_at         DateTime  @db.Timestamptz(6)
+  decided_at         DateTime? @db.Timestamptz(6)
+  decision_reason    String?
+  supersedes_id      String?   @db.Uuid
+  intent_id          String    @db.Uuid
+  request_digest     String
+  decision_intent_id String?   @db.Uuid
+  decision_digest    String?
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "academic_exceptions_scope_key")
+  @@unique([tenant_id, intent_id], map: "academic_exceptions_intent_key")
+  @@unique([tenant_id, decision_intent_id], map: "academic_exceptions_decision_intent_key")
+  @@schema("public")
+}
+
+model feature_phone_checkins {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  channel              String
+  provider             String
+  provider_account_ref String
+  identity_binding_ref String?
+  session_ref          String?
+  replay_key           String
+  outcome              String
+  denial_code          String?
+  received_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, provider, replay_key], map: "feature_phone_checkins_replay_key")
+  @@schema("public")
+}
+
+model capture_method_activation_evidence {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  method          String
+  evidence_kind   String
+  measured        Boolean
+  measurement     Json
+  evidence_ref    String
+  measured_at     DateTime @db.Timestamptz(6)
+  expires_at      DateTime @db.Timestamptz(6)
+  recorded_by     String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "capture_method_evidence_intent_key")
+  @@index([tenant_id, organization_id, method], map: "idx_capture_method_evidence_method")
+  @@schema("public")
+}
+
+model boundary_case_records {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  operation       String
+  case_name       String
+  passed          Boolean
+  expected_result String
+  safe_signal     String
+  containment     String
+  recovery        String
+  evidence_ref    String
+  recorded_by     String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "boundary_case_records_intent_key")
+  @@index([tenant_id, organization_id, operation], map: "idx_boundary_case_records_operation")
+  @@schema("public")
+}

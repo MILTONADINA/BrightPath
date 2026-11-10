@@ -5921,6 +5921,26 @@ model transport_handover_authorities {
   @@schema("public")
 }
 
+/// BP-BOARDING-DEPART-001: one departure transition per leave; deny-all to client roles, backend-only.
+model boarding_departures {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  exeat_id               String   @unique(map: "boarding_departures_exeat_key") @db.Uuid
+  student_id             String   @db.Uuid
+  intent_id              String   @db.Uuid
+  intent_digest          String   @db.VarChar(64)
+  departed_at            DateTime @db.Timestamptz(6)
+  recorded_by            String   @db.Uuid
+  recipient_name         String   @db.VarChar(255)
+  recipient_relationship String   @db.VarChar(100)
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "boarding_departures_intent_key")
+  @@index([tenant_id, organization_id, student_id], map: "boarding_departures_scope_idx")
+  @@schema("public")
+}
+
 /// BPA-TRANSPORT: append-only custody transitions. id is the client-generated uuid; uncertain is a state, never deleted.
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.

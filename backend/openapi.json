@@ -45213,6 +45213,58 @@
         ]
       }
     },
+    "/api/v1/boarding/exeats/{id}/departures": {
+      "post": {
+        "operationId": "BoardingExeatCustodyController_recordDeparture",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordDepartureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Departure recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "TRANSITION_OUT_OF_ORDER, ALREADY_DEPARTED, INTENT_CONFLICT or CUSTODY_CHANGED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the actual departure of a learner on an approved leave (idempotent by intent_id)",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
     "/api/v1/boarding/mess-bills": {
       "post": {
         "operationId": "BoardingMessController_createMessBill",
@@ -107621,6 +107673,37 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "RecordDepartureDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this departure",
+            "format": "uuid"
+          },
+          "departed_at": {
+            "type": "string",
+            "description": "Observed departure time (ISO 8601)",
+            "example": "2026-03-25T08:05:00Z"
+          },
+          "recipient_name": {
+            "type": "string",
+            "description": "Name of the person who received the learner",
+            "maxLength": 255
+          },
+          "recipient_relationship": {
+            "type": "string",
+            "description": "Relationship of the recipient to the learner",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "intent_id",
+          "departed_at",
+          "recipient_name",
+          "recipient_relationship"
         ]
       },
       "CreateMessBillDto": {

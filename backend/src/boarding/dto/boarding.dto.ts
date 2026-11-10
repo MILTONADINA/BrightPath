@@ -563,3 +563,38 @@ export class ExeatReasonDto {
   @MaxLength(1000)
   reason!: string;
 }
+
+/** Observed departure of a learner on an approved leave (BP-BOARDING-DEPART-001). */
+export class RecordDepartureDto {
+  @ApiProperty({
+    description: 'Client-generated idempotency key for this departure',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
+    description: 'Observed departure time (ISO 8601)',
+    example: '2026-03-25T08:05:00Z',
+  })
+  @IsDateString()
+  departed_at!: string;
+
+  @ApiProperty({
+    description: 'Name of the person who received the learner',
+    maxLength: 255,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  recipient_name!: string;
+
+  @ApiProperty({
+    description: 'Relationship of the recipient to the learner',
+    maxLength: 100,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  recipient_relationship!: string;
+}

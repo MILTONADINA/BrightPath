@@ -1,0 +1,327 @@
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { recordDeparture } from './boarding-exeat-departure.helper';
+import { recordExeatReturnTransition } from './boarding-exeat-return.helper';
+import { approveExeatWithCustodyCheck } from './boarding-exeat-review.helper';
+import { computeLeaveCustodyFingerprint } from './boarding-custody-fingerprint.helper';
+
+/**
+ * BP-BOARDING-DEPART-001 (US-06.6 / FR-006). Behaviour proof against a small
+ * in-memory fake of the exeat, student, guardian-link and departure rows, so
+ * approval, departure, replay, custody recheck and return interact as they do
+ * in the transaction.
+ */
+describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
+  const TENANT = 'tenant-1';
+  const STUDENT = 'student-1';
+  const ORG = 'school-a';
+  const LEAVE = 'e1';
+  const actor = 'house-parent-1';
+  const SCOPE = { tenantWide: false, organizationIds: [ORG] };
+  const OTHER_SCOPE = { tenantWide: false, organizationIds: ['school-b'] };
+  const APPROVED_AT = new Date('2026-03-25T07:00:00Z');
+  const DEPARTED = '2026-03-25T08:05:00.000Z';
+
+  type Row = Record<string, unknown>;
+
+  function matches(
+    row: Row,
+    where: Record<string, unknown> | undefined,
+    students: Row[],
+  ): boolean {
+    if (!where) return true;
+    return Object.entries(where).every(([key, value]) => {
+      if (key === 'students') {
+        const student = students.find((s) => s.id === row.student_id);
+        return !!student && matches(student, value as Row, []);
+      }
+      if (value && typeof value === 'object' && 'in' in value) {
+        return (value as { in: unknown[] }).in.includes(row[key]);
+      }
+      if (value === null) return row[key] === null || row[key] === undefined;
+      return row[key] === value;
+    });
+  }
+
+  function table(rows: Row[], students: Row[]) {
+    return {
+      rows,
+      findFirst: jest.fn(async ({ where }: { where?: Row } = {}) => {
+        const hit = rows.find((r) => matches(r, where, students));
+        return hit ? { ...hit } : null;
+      }),
+      findMany: jest.fn(async ({ where }: { where?: Row } = {}) =>
+        rows.filter((r) => matches(r, where, students)).map((r) => ({ ...r })),
+      ),
+      updateMany: jest.fn(
+        async ({ where, data }: { where: Row; data: Row }) => {
+          const hits = rows.filter((r) => matches(r, where, students));
+          hits.forEach((r) => Object.assign(r, data));
+          return { count: hits.length };
+        },
+      ),
+      create: jest.fn(async ({ data }: { data: Row }) => {
+        const created = { id: `row-${rows.length + 1}`, ...data };
+        rows.push(created);
+        return { ...created };
+      }),
+    };
+  }
+
+  function makeDb(opts: {
+    status?: string;
+    custody: string | null;
+    links?: Row[];
+    studentOrg?: string;
+  }) {
+    const students: Row[] = [
+      {
+        id: STUDENT,
+        tenant_id: TENANT,
+        organization_id: opts.studentOrg ?? ORG,
+        deleted_at: null,
+      },
+    ];
+    const exeats: Row[] = [
+      {
+        id: LEAVE,
+        tenant_id: TENANT,
+        student_id: STUDENT,
+        status: opts.status ?? 'pending',
+        custody_fingerprint: opts.custody,
+        approved_at: null,
+        approved_by: null,
+        sign_out_time: null,
+        sign_out_by: null,
+        sign_in_time: null,
+      },
+    ];
+    const departures: Row[] = [];
+    const guardianLinks = opts.links ?? [];
+    const exeat_requests = table(exeats, students);
+    const boarding_departures = table(departures, students);
+    const studentTable = table(students, []);
+    const student_guardians = {
+      findMany: jest.fn(async () => guardianLinks.map((l) => ({ ...l }))),
+    };
+    const tx = {
+      exeat_requests,
+      boarding_departures,
+      students: studentTable,
+      student_guardians,
+      $queryRaw: jest.fn(async () => [{ id: STUDENT }]),
+    };
+    const prisma = {
+      ...tx,
+      $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
+    } as unknown as PrismaService;
+    return { prisma, exeats, departures, exeat_requests, boarding_departures };
+  }
+
+  const guardian: Row[] = [
+    {
+      guardian_id: 'g1',
+      relationship: 'mother',
+      can_pickup: true,
+      custody_rights: 'full',
+    },
+  ];
+
+  async function digestOf(links: Row[]) {
+    const tx = { student_guardians: { findMany: async () => links } } as never;
+    return computeLeaveCustodyFingerprint(tx, TENANT, STUDENT, SCOPE);
+  }
+
+  const input = (over: Partial<Record<string, string>> = {}) => ({
+    intent_id: '6f1f8c9e-1d2a-4b3c-8d4e-5f6a7b8c9d0e',
+    departed_at: DEPARTED,
+    recipient_name: 'Mary Adina',
+    recipient_relationship: 'mother',
+    ...over,
+  });
+
+  it('BP-BOARDING-DEPART-AC-001: approved leave does not mean the learner departed; only a recorded departure does', async () => {
+    const custody = await digestOf(guardian);
+    const db = makeDb({ custody, links: guardian });
+    await approveExeatWithCustodyCheck(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      'admin-1',
+      SCOPE,
+    );
+    expect(db.exeats[0].status).toBe('approved');
+    expect(db.exeats[0].sign_out_time).toBeNull();
+    expect(db.departures).toHaveLength(0);
+
+    const departedAt = new Date(Date.now() + 60_000).toISOString();
+    await recordDeparture(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input({ departed_at: departedAt }),
+      SCOPE,
+    );
+    expect(db.exeats[0].status).toBe('departed');
+    expect(db.exeats[0].sign_out_time).toEqual(new Date(departedAt));
+    expect(db.departures).toHaveLength(1);
+    expect(db.departures[0]).toMatchObject({
+      exeat_id: LEAVE,
+      organization_id: ORG,
+      recorded_by: actor,
+      recipient_name: 'Mary Adina',
+      recipient_relationship: 'mother',
+    });
+  });
+
+  it('BP-BOARDING-DEPART-AC-001: a duplicate response with the same intent returns the same transition and writes nothing new', async () => {
+    const custody = await digestOf(guardian);
+    const db = makeDb({ status: 'approved', custody, links: guardian });
+    db.exeats[0].approved_at = APPROVED_AT;
+
+    const first = await recordDeparture(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input(),
+      SCOPE,
+    );
+    const replay = await recordDeparture(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input(),
+      SCOPE,
+    );
+
+    expect(replay).toMatchObject({ id: first.id, intent_id: first.intent_id });
+    expect(db.departures).toHaveLength(1);
+  });
+
+  it('BP-BOARDING-DEPART-AC-001: the same intent with a different recipient is an INTENT_CONFLICT', async () => {
+    const custody = await digestOf(guardian);
+    const db = makeDb({ status: 'approved', custody, links: guardian });
+    db.exeats[0].approved_at = APPROVED_AT;
+    await recordDeparture(db.prisma, LEAVE, TENANT, actor, input(), SCOPE);
+
+    const err = await recordDeparture(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input({ recipient_name: 'Someone Else' }),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((err as ConflictException).getResponse()).toMatchObject({
+      code: 'INTENT_CONFLICT',
+    });
+    expect(db.departures).toHaveLength(1);
+  });
+
+  it('BP-BOARDING-DEPART-AC-001: a new intent for a leave already departed is ALREADY_DEPARTED', async () => {
+    const custody = await digestOf(guardian);
+    const db = makeDb({ status: 'approved', custody, links: guardian });
+    db.exeats[0].approved_at = APPROVED_AT;
+    await recordDeparture(db.prisma, LEAVE, TENANT, actor, input(), SCOPE);
+
+    const err = await recordDeparture(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input({ intent_id: '11111111-2222-4333-8444-555555555555' }),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((err as ConflictException).getResponse()).toMatchObject({
+      code: 'ALREADY_DEPARTED',
+    });
+    expect(db.departures).toHaveLength(1);
+  });
+
+  it('BP-BOARDING-DEPART-AC-001: a departure on a leave that is still pending is refused as TRANSITION_OUT_OF_ORDER', async () => {
+    const custody = await digestOf(guardian);
+    const db = makeDb({ status: 'pending', custody, links: guardian });
+
+    const err = await recordDeparture(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input(),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((err as ConflictException).getResponse()).toMatchObject({
+      code: 'TRANSITION_OUT_OF_ORDER',
+    });
+    expect(db.exeats[0].status).toBe('pending');
+    expect(db.departures).toHaveLength(0);
+  });
+
+  it('BP-BOARDING-DEPART-AC-001: a departure time before the approval is refused as TRANSITION_OUT_OF_ORDER', async () => {
+    const custody = await digestOf(guardian);
+    const db = makeDb({ status: 'approved', custody, links: guardian });
+    db.exeats[0].approved_at = new Date('2026-03-25T09:00:00Z');
+
+    const err = await recordDeparture(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input(),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((err as ConflictException).getResponse()).toMatchObject({
+      code: 'TRANSITION_OUT_OF_ORDER',
+    });
+    expect(db.departures).toHaveLength(0);
+  });
+
+  it('BP-BOARDING-DEPART-AC-001: custody changed between approval and departure refuses the departure (CUSTODY_CHANGED)', async () => {
+    const custody = await digestOf(guardian);
+    const db = makeDb({ status: 'approved', custody, links: [] });
+    db.exeats[0].approved_at = APPROVED_AT;
+
+    const err = await recordDeparture(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input(),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((err as ConflictException).getResponse()).toMatchObject({
+      code: 'CUSTODY_CHANGED',
+    });
+    expect(db.exeats[0].status).toBe('approved');
+    expect(db.departures).toHaveLength(0);
+  });
+
+  it('BP-BOARDING-DEPART-AC-001: a learner outside the actor school scope is answered as not found', async () => {
+    const custody = await digestOf(guardian);
+    const db = makeDb({ status: 'approved', custody, links: guardian });
+    db.exeats[0].approved_at = APPROVED_AT;
+
+    await expect(
+      recordDeparture(db.prisma, LEAVE, TENANT, actor, input(), OTHER_SCOPE),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.departures).toHaveLength(0);
+  });
+
+  it('BP-BOARDING-DEPART-AC-001: a return is accepted only after a recorded departure, and sets the sign-in', async () => {
+    const custody = await digestOf(guardian);
+    const db = makeDb({ status: 'approved', custody, links: guardian });
+    db.exeats[0].approved_at = APPROVED_AT;
+
+    await expect(
+      recordExeatReturnTransition(db.prisma, LEAVE, TENANT, SCOPE),
+    ).rejects.toMatchObject({
+      response: { code: 'TRANSITION_OUT_OF_ORDER' },
+    });
+    await recordDeparture(db.prisma, LEAVE, TENANT, actor, input(), SCOPE);
+    await recordExeatReturnTransition(db.prisma, LEAVE, TENANT, SCOPE);
+    expect(db.exeats[0].status).toBe('returned');
+  });
+});

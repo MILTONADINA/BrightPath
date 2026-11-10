@@ -7,6 +7,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertMessBillBounds } from './boarding-range-validation';
 import { createExeatRequest } from './boarding-exeat-create.helper';
+import { recordExeatReturnTransition } from './boarding-exeat-return.helper';
+import {
+  DepartureInput,
+  recordDeparture,
+} from './boarding-exeat-departure.helper';
 import {
   appealRejectedExeat,
   approveExeatWithCustodyCheck,
@@ -73,6 +78,16 @@ export class BoardingExeatService {
     );
   }
 
+  async recordDeparture(
+    id: string,
+    tenantId: string,
+    actorId: string,
+    input: DepartureInput,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+  ) {
+    return recordDeparture(this.prisma, id, tenantId, actorId, input, scope);
+  }
+
   async recordCustodyReview(
     id: string,
     tenantId: string,
@@ -123,20 +138,7 @@ export class BoardingExeatService {
     tenantId: string,
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
-    const students = boardingStudentWhere(tenantId, scope);
-    const request = await this.prisma.exeat_requests.findFirst({
-      where: { id, tenant_id: tenantId, students },
-    });
-    if (!request) throw new NotFoundException('Exeat request not found');
-    const transitioned = await this.prisma.exeat_requests.updateMany({
-      where: { id, tenant_id: tenantId, status: 'approved', students },
-      data: { status: 'returned', sign_in_time: new Date() },
-    });
-    if (transitioned.count === 0)
-      throw new ConflictException('Exeat was not approved');
-    return this.prisma.exeat_requests.findFirst({
-      where: { id, tenant_id: tenantId, students },
-    });
+    return recordExeatReturnTransition(this.prisma, id, tenantId, scope);
   }
 
   // ========== MESS BILLS ==========

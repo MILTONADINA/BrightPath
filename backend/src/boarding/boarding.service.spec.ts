@@ -995,14 +995,14 @@ describe('BoardingService', () => {
   // recordExeatReturn
   // =========================================================================
   describe('recordExeatReturn', () => {
-    it('should record return for an approved exeat', async () => {
+    it('BP-BOARDING-DEPART-AC-001: should record return for a departed exeat', async () => {
       const returned = {
         id: 'e1',
         status: 'returned',
         sign_in_time: new Date(),
       };
       mockPrismaService.exeat_requests.findFirst
-        .mockResolvedValueOnce({ id: 'e1', status: 'approved' })
+        .mockResolvedValueOnce({ id: 'e1', status: 'departed' })
         .mockResolvedValueOnce(returned);
       mockPrismaService.exeat_requests.updateMany.mockResolvedValue({
         count: 1,
@@ -1016,7 +1016,7 @@ describe('BoardingService', () => {
           where: {
             id: 'e1',
             tenant_id: 'tenant-1',
-            status: 'approved',
+            status: 'departed',
             students: { tenant_id: 'tenant-1', deleted_at: null },
           },
           data: expect.objectContaining({
@@ -1035,17 +1035,17 @@ describe('BoardingService', () => {
       ).rejects.toThrow('Exeat request not found');
     });
 
-    it('should throw ConflictException when exeat was not approved', async () => {
+    it('BP-BOARDING-DEPART-AC-001: a return with no recorded departure is refused as TRANSITION_OUT_OF_ORDER', async () => {
       mockPrismaService.exeat_requests.findFirst.mockResolvedValue({
         id: 'e1',
-        status: 'pending',
+        status: 'approved',
       });
       mockPrismaService.exeat_requests.updateMany.mockResolvedValue({
         count: 0,
       });
 
       await expect(service.recordExeatReturn('e1', 'tenant-1')).rejects.toThrow(
-        'Exeat was not approved',
+        'Return requires a recorded departure',
       );
     });
   });

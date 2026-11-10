@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SecurityService } from '../security/security.service';
 import { Prisma } from '@prisma/client';
+import { revokeBffSessionsForScope } from './web-credentials/bff-revocation.helper';
 
 export const ALL_SESSIONS_REVOKED_TOKEN = '__brightpath_revoke_all__';
 
@@ -206,6 +207,13 @@ export async function revokeAllUserSessions(
       },
       data: { is_active: false, ended_at: now, updated_at: now },
     });
+    // Feature 42 FR-015/016/017: the portal BFF sessions of the same scope
+    // are revoked in this transaction; a BFF failure rolls everything back.
+    await revokeBffSessionsForScope(
+      tx as Partial<Pick<PrismaService, '$queryRaw' | '$executeRaw'>>,
+      userId,
+      options.tenantId,
+    );
     await lockSessionKey(tx, userId, cutoffToken);
     const refreshed = await tx.user_sessions.updateMany({
       where: { user_id: userId, session_token: cutoffToken },

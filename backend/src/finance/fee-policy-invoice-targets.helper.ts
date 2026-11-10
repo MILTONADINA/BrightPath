@@ -21,11 +21,16 @@ export interface IssueTargets {
 
 type VersionCohort = {
   academic_year_id: string;
+  organization_id: string | null;
   cohort_all_grades: boolean;
   cohort_grade_level_id: string | null;
 };
 
-/** The one student named by the request: in scope, enrolled in the year, inside the cohort. */
+/**
+ * The one student named by the request: in scope, enrolled in the year, inside
+ * the cohort, and in the school that owns the fee policy version. A student of
+ * another school is not found (a version is never billed across schools).
+ */
 export async function resolveSingleStudentTarget(
   tx: Prisma.TransactionClient,
   tenantId: string,
@@ -43,6 +48,12 @@ export async function resolveSingleStudentTarget(
     select: { id: true, organization_id: true },
   });
   if (!student) throw new NotFoundException('Student not found');
+  if (
+    version.organization_id !== null &&
+    student.organization_id !== version.organization_id
+  ) {
+    throw new NotFoundException('Student not found');
+  }
   const enrolment = await tx.student_enrollments.findFirst({
     where: {
       tenant_id: tenantId,
@@ -103,6 +114,16 @@ export async function resolveSectionTargets(
   }
   const targets: IssueTargets = { eligible: [], skipped: [] };
   for (const row of rows) {
+    if (
+      version.organization_id !== null &&
+      row.students.organization_id !== version.organization_id
+    ) {
+      targets.skipped.push({
+        student_id: row.student_id,
+        reason: 'outside_version_school',
+      });
+      continue;
+    }
     if (!cohortIncludes(version, row.grade_level_id)) {
       targets.skipped.push({
         student_id: row.student_id,

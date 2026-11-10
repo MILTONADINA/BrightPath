@@ -289,4 +289,42 @@ describe('issuing invoices from a published fee policy version (INV-MONEY-019)',
     expect(sectionOfB.issued).toHaveLength(0);
     expect(db.tables.invoices).toHaveLength(0);
   });
+
+  it('never bills a student of another school with this school\u2019s fee policy, even for a caller in both schools', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    const bothSchools: ActorOrganizationScope = {
+      tenantWide: false,
+      organizationIds: [ORG_A, ORG_B],
+    };
+
+    await expect(
+      service.issue(USER, V_PUBLISHED, { student_id: S_B1 }, bothSchools, TENANT),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.tables.invoices).toHaveLength(0);
+    expect(db.tables.invoice_items).toHaveLength(0);
+  });
+
+  it('skips the students of another school in a section, with a reason, and bills none of them', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    const bothSchools: ActorOrganizationScope = {
+      tenantWide: false,
+      organizationIds: [ORG_A, ORG_B],
+    };
+
+    const result = await service.issue(
+      USER,
+      V_PUBLISHED,
+      { class_section_id: SECTION_B },
+      bothSchools,
+      TENANT,
+    );
+
+    expect(result.issued).toHaveLength(0);
+    expect(result.skipped).toEqual([
+      { student_id: S_B1, reason: 'outside_version_school' },
+    ]);
+    expect(db.tables.invoices).toHaveLength(0);
+  });
 });

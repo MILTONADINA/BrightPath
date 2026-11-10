@@ -1,7 +1,6 @@
 import { BadGatewayException } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
-
-const SIGNED_DOWNLOAD_TTL_SECONDS = 3600;
+import { directDocumentCapability } from '../common/document-capability-policy.helper';
 
 function storageObject(fileUrl: string): { bucket: string; path: string } {
   try {
@@ -20,17 +19,36 @@ function storageObject(fileUrl: string): { bucket: string; path: string } {
   }
 }
 
+/** The one storage call this helper makes; SupabaseService satisfies it structurally. */
+export interface DocumentSigningClient {
+  getClient(): {
+    storage: {
+      from(bucket: string): {
+        createSignedUrl(
+          path: string,
+          expiresIn: number,
+        ): Promise<{
+          data: { signedUrl: string } | null;
+          error: { message: string } | null;
+        }>;
+      };
+    };
+  };
+}
+
 /** Mint a non-empty signed URL or surface the storage dependency failure. */
 export async function signedDocumentUrl(
-  supabase: SupabaseService,
+  supabase: DocumentSigningClient,
   fileUrl: string,
 ): Promise<string> {
   const object = storageObject(fileUrl);
+  // FR-012: the minted lifetime is the one-purpose capability the policy accepts.
+  const capability = directDocumentCapability();
   try {
     const { data, error } = await supabase
       .getClient()
       .storage.from(object.bucket)
-      .createSignedUrl(object.path, SIGNED_DOWNLOAD_TTL_SECONDS);
+      .createSignedUrl(object.path, capability.ttlSeconds);
     if (error || !data?.signedUrl) {
       throw new Error(error?.message ?? 'provider returned no signed URL');
     }

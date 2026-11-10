@@ -10,6 +10,10 @@ import {
   SchoolBasic,
 } from './organization-metrics.service';
 import { renameSchoolVersioned } from './organization-school-name.helper';
+import {
+  moveSchoolLeaf,
+  type SchoolMoveResult,
+} from './organization-school-move.helper';
 import { DomainException, ErrorCode } from '../common/errors';
 
 // `name` is not an in-place column: a rename appends a versioned row (FR-016).
@@ -169,5 +173,31 @@ export class OrganizationSchoolWriteService {
     }
 
     return this.metrics.getSchoolBasic(tenantId, schoolId, actorScope);
+  }
+
+  /** FR-015: reparent a leaf school within the tenant; null when not found. */
+  async moveSchool(
+    tenantId: string,
+    schoolId: string,
+    input: {
+      destinationOrganizationId: string;
+      expectedParentOrganizationId: string | null;
+      intentId: string;
+      actorId: string | null;
+    },
+    actorScope: ActorOrganizationScope | undefined,
+  ): Promise<SchoolMoveResult | null> {
+    if (!actorScope) {
+      throw new ForbiddenException('School authorization scope is required');
+    }
+    return moveSchoolLeaf(this.prisma, {
+      tenantId,
+      organizationId: schoolId,
+      destinationOrganizationId: input.destinationOrganizationId,
+      expectedParentOrganizationId: input.expectedParentOrganizationId,
+      intentId: input.intentId,
+      actorId: input.actorId,
+      actorScope,
+    });
   }
 }

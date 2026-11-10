@@ -55507,6 +55507,63 @@
         ]
       }
     },
+    "/api/v1/organization/schools/{id}/move": {
+      "post": {
+        "operationId": "OrganizationSchoolMoveController_moveSchool",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveOrgSchoolDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "School moved (or replayed)"
+          },
+          "400": {
+            "description": "Malformed id, invalid body or missing tenant context"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Source or destination authority missing"
+          },
+          "404": {
+            "description": "School or destination not found in the caller tenant"
+          },
+          "409": {
+            "description": "SCHOOL.MOVE.DESTINATION_INVALID, SCHOOL.MOVE.BASE_CONFLICT or SCHOOL.MOVE.INTENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Move a leaf school under a group of the caller tenant (source and destination authority required)",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
     "/api/v1/organization/plan/upgrade": {
       "post": {
         "operationId": "OrganizationBillingController_upgradePlan",
@@ -111073,6 +111130,33 @@
             "description": "Suspension audit metadata stored in settings"
           }
         }
+      },
+      "MoveOrgSchoolDto": {
+        "type": "object",
+        "properties": {
+          "destination_organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Group organization of the same tenant to move the school under"
+          },
+          "expected_parent_organization_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Current parent organization id (compare-and-set base)"
+          },
+          "intent_id": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 200,
+            "description": "Client-generated idempotency intent for this move"
+          }
+        },
+        "required": [
+          "destination_organization_id",
+          "expected_parent_organization_id",
+          "intent_id"
+        ]
       },
       "ChangePlanDto": {
         "type": "object",

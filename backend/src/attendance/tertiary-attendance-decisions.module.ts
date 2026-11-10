@@ -1,0 +1,49 @@
+import { Module } from '@nestjs/common';
+import { TertiaryAttendanceDecisionsController } from './tertiary-attendance-decisions.controller';
+import { TertiaryAttendancePolicyController } from './tertiary-attendance-policy.controller';
+import { TertiaryAttendanceActivationController } from './tertiary-attendance-activation.controller';
+import { TertiaryAttendanceExceptionsController } from './tertiary-attendance-exceptions.controller';
+import { TertiaryAttendanceNoticesController } from './tertiary-attendance-notices.controller';
+import { TertiaryFeaturePhoneController } from './tertiary-feature-phone.controller';
+import { TertiaryEligibilityService } from './tertiary-eligibility.service';
+import { TertiaryExamEligibilityService } from './tertiary-exam-eligibility.service';
+import { TertiaryLatePolicyService } from './tertiary-late-policy.service';
+import { TertiaryEngagementService } from './tertiary-engagement.service';
+import { TertiaryActivationEvidenceService } from './tertiary-activation-evidence.service';
+import { TertiaryExceptionsService } from './tertiary-exceptions.service';
+import { TertiaryAppealsService } from './tertiary-appeals.service';
+import { TertiaryNoticesService } from './tertiary-notices.service';
+import { TertiaryExcusesService } from './tertiary-excuses.service';
+import { TertiaryFeaturePhoneService } from './tertiary-feature-phone.service';
+import { FEATURE_PHONE_PROVIDER_ADAPTERS } from './tertiary-feature-phone.adapter';
+
+/**
+ * BPB-TERTIARY-ATTENDANCE-DECISIONS (feature 86). Lives beside the school
+ * AttendanceModule and the configured-session layer and shares none of their
+ * write paths. No operation is in the FIRST_SCHOOL_PORTAL_V1 manifest; grants
+ * are deny-by-default and no SMS/USSD provider adapter is registered.
+ */
+@Module({
+  controllers: [
+    TertiaryAttendanceDecisionsController,
+    TertiaryAttendancePolicyController,
+    TertiaryAttendanceActivationController,
+    TertiaryAttendanceExceptionsController,
+    TertiaryAttendanceNoticesController,
+    TertiaryFeaturePhoneController,
+  ],
+  providers: [
+    TertiaryEligibilityService,
+    TertiaryExamEligibilityService,
+    TertiaryLatePolicyService,
+    TertiaryEngagementService,
+    TertiaryActivationEvidenceService,
+    TertiaryExceptionsService,
+    TertiaryAppealsService,
+    TertiaryNoticesService,
+    TertiaryExcusesService,
+    TertiaryFeaturePhoneService,
+    { provide: FEATURE_PHONE_PROVIDER_ADAPTERS, useValue: [] },
+  ],
+})
+export class TertiaryAttendanceDecisionsModule {}

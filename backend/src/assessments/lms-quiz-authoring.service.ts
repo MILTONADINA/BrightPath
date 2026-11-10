@@ -10,6 +10,8 @@ import {
   type LmsQuizCapabilityGrantPort,
 } from './lms-quiz-model-ports';
 import {
+  intentReused,
+  isUniqueViolation,
   loadScopedQuiz,
   quizView,
   resolveQuizAnchor,
@@ -18,6 +20,7 @@ import {
 } from './lms-quiz-model.helper';
 import { authorizeAuthorForAnchor, authorizeAuthorForQuiz, type QuizAuthorDeps } from './lms-quiz-authority.helper';
 import { policyCreateData, policyView } from './lms-quiz-policy.helper';
+import { decimalPlaces } from './lms-quiz-exact-decimal.helper';
 import type { LmsQuizCreateDto, LmsQuizPolicyBindDto, LmsQuizUpdateDto } from './dto/lms-quiz-model.dto';
 
 /**
@@ -57,25 +60,34 @@ export class LmsQuizAuthoringService {
       where: { tenant_id: tenantId, organization_id: scope.organizationId, intent_id: dto.intent_id },
     });
     if (replay) return this.replayCreate(replay, userId, dto);
-    const created = await this.prisma.$transaction(async (tx) => {
-      const quiz = await tx.lms_quizzes.create({
-        data: {
-          tenant_id: tenantId,
-          organization_id: scope.organizationId,
-          class_id: ref.classId,
-          subject_id: ref.subjectId,
-          offering_id: null,
-          title: dto.title,
-          assessment_category_version: dto.assessment_category_version,
-          creator_principal_id: userId,
-          creator_assignment_version: creatorAssignmentVersion,
-          intent_id: dto.intent_id,
-        },
+    const created = await this.prisma
+      .$transaction(async (tx) => {
+        const quiz = await tx.lms_quizzes.create({
+          data: {
+            tenant_id: tenantId,
+            organization_id: scope.organizationId,
+            class_id: ref.classId,
+            subject_id: ref.subjectId,
+            offering_id: null,
+            title: dto.title,
+            assessment_category_version: dto.assessment_category_version,
+            creator_principal_id: userId,
+            creator_assignment_version: creatorAssignmentVersion,
+            intent_id: dto.intent_id,
+          },
+        });
+        await writeQuizAudit(tx, scope, 'quiz.created', 'lms_quiz', quiz.id);
+        return quiz;
+      })
+      .catch(async (error: unknown) => {
+        if (!isUniqueViolation(error)) throw error;
+        const winner = await this.prisma.lms_quizzes.findFirst({
+          where: { tenant_id: tenantId, organization_id: scope.organizationId, intent_id: dto.intent_id },
+        });
+        if (!winner) throw error;
+        return winner;
       });
-      await writeQuizAudit(tx, scope, 'quiz.created', 'lms_quiz', quiz.id);
-      return quiz;
-    });
-    return quizView(created);
+    return this.replayCreate(created, userId, dto);
   }
 
   private replayCreate(
@@ -89,7 +101,7 @@ export class LmsQuizAuthoringService {
       existing.subject_id === (dto.subject_id ?? null) &&
       existing.title === dto.title &&
       existing.assessment_category_version === dto.assessment_category_version;
-    if (!same) throw new DomainException(ErrorCode.QUIZ_INTENT_CONFLICT, 'Intent reused with a different request');
+    if (!same) intentReused();
     return quizView(existing);
   }
 
@@ -131,13 +143,17 @@ export class LmsQuizAuthoringService {
         missing: ['AVAILABILITY_INTERVAL'],
       });
     }
+    const places = decimalPlaces(dto.max_score);
+    if (places === null || places > dto.score_precision) {
+      throw new DomainException(ErrorCode.QUIZ_PUBLICATION_REFUSED, 'Score exceeds its bound precision', {
+        missing: ['SCORE_PRECISION'],
+      });
+    }
     const replay = await this.prisma.lms_quiz_policy_versions.findFirst({
       where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, intent_id: dto.intent_id },
     });
     if (replay) {
-      if (replay.quiz_id !== quiz.id) {
-        throw new DomainException(ErrorCode.QUIZ_INTENT_CONFLICT, 'Intent reused with a different request');
-      }
+      if (replay.quiz_id !== quiz.id) intentReused();
       return policyView(replay);
     }
     try {

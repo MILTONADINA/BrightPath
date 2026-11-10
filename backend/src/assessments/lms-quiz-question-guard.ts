@@ -8,7 +8,7 @@ import {
   type LmsQuestionType,
   type SchemaVerdict,
 } from './lms-quiz-question-schema.helper';
-import { decimalToWire, parseExactDecimal, sumExactDecimals } from './lms-quiz-exact-decimal.helper';
+import { decimalPlaces, decimalToWire, parseExactDecimal, sumExactDecimals } from './lms-quiz-exact-decimal.helper';
 import type { QuizScope, QuizTx } from './lms-quiz-model.helper';
 import type { LmsQuizQuestionCreateDto } from './dto/lms-quiz-model.dto';
 
@@ -45,9 +45,13 @@ export async function assertQuestionAuthorable(
   const policy = await tx.lms_quiz_policy_versions.findFirst({
     where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, quiz_id: quizId },
     orderBy: { version_no: 'desc' },
-    select: { max_score: true },
+    select: { max_score: true, score_precision: true },
   });
   if (!policy) return;
+  const places = decimalPlaces(dto.points);
+  if (places === null || places > policy.score_precision) {
+    refuse(logger, dto.question_type, { ok: false, code: 'QUESTION_SCHEMA_INVALID', path: 'points', reason: 'PRECISION_EXCEEDED' });
+  }
   const total = sumExactDecimals([...existing.map((q) => decimalToWire(q.points)), dto.points]);
   const max = parseExactDecimal(decimalToWire(policy.max_score));
   if (total === null || max === null || total > max) {

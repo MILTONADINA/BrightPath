@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { ConflictException, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -149,6 +149,17 @@ export async function writeQuizAudit(
       subject_id: subjectId,
       purpose: purpose ?? null,
     },
+  });
+}
+
+/**
+ * A body intent_id reused with different content: the same registered code the
+ * shared IdempotencyInterceptor answers for a reused Idempotency-Key.
+ */
+export function intentReused(): never {
+  throw new ConflictException({
+    code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+    message: 'This intent is already bound to different request content.',
   });
 }
 

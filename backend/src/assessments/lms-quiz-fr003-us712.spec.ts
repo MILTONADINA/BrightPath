@@ -88,7 +88,7 @@ describe('US-71.2 exact points and accessible, semantics-preserving variants', (
 
   it('US-71.2: the question guard refuses zero points, type confusion and a total above the maximum', async () => {
     const tx = {
-      lms_quiz_policy_versions: { findFirst: jest.fn().mockResolvedValue({ max_score: '10.0000' }) },
+      lms_quiz_policy_versions: { findFirst: jest.fn().mockResolvedValue({ max_score: '10.0000', score_precision: 2 }) },
     };
     const scope = { tenantId: 't', organizationId: 'o', userId: 'u' };
     const logger = new Logger('test');

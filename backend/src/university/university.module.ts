@@ -35,6 +35,8 @@ import { TertiaryLecturerWorkloadController } from './tertiary-lecturer-workload
 import { TertiarySectionAllocationController } from './tertiary-section-allocation.controller';
 import { TertiaryOfferingBrowseController } from './tertiary-offering-browse.controller';
 import { TertiaryRegistrationDraftController } from './tertiary-registration-draft.controller';
+import { TertiaryPrerequisiteEvaluationController } from './tertiary-prerequisite-evaluation.controller';
+import { UniversityPrerequisiteEvaluationService } from './university-prerequisite-evaluation.service';
 import { UniversityRegistrationDraftService } from './university-registration-draft.service';
 import { UniversityRegistrationDraftDiscardService } from './university-registration-draft-discard.service';
 import { UniversityRegistrationDraftReadService } from './university-registration-draft-read.service';
@@ -92,6 +94,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TertiarySectionAllocationController,
     TertiaryOfferingBrowseController,
     TertiaryRegistrationDraftController,
+    TertiaryPrerequisiteEvaluationController,
   ],
   providers: [
     UniversityService,
@@ -124,6 +127,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityRegistrationDraftService,
     UniversityRegistrationDraftDiscardService,
     UniversityRegistrationDraftReadService,
+    UniversityPrerequisiteEvaluationService,
     {
       provide: TertiaryCapabilityGrants,
       useClass: DenyAllTertiaryCapabilityGrants,

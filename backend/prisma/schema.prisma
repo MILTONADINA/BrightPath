@@ -8726,3 +8726,55 @@ model tertiary_registration_drafts {
   @@unique([tenant_id, last_intent_id], map: "tertiary_registration_drafts_intent_key")
   @@schema("public")
 }
+
+/// BP-BLUEPRINT-0506-001 (FR-006): immutable learner achievement versions.
+model tertiary_achievement_evidence {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String   @db.Uuid
+  organization_id         String   @db.Uuid
+  student_id              String   @db.Uuid
+  course_key              String   @db.VarChar(64)
+  achievement_version     Int
+  grade_state             String   @db.VarChar(16)
+  passed                  Boolean
+  transfer_equivalency_id String?  @db.VarChar(64)
+  transfer_corrected      Boolean  @default(false)
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, student_id, course_key, achievement_version], map: "tertiary_achievement_evidence_version_key")
+  @@schema("public")
+}
+
+model tertiary_prerequisite_waivers {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  student_id      String   @db.Uuid
+  course_key      String   @db.VarChar(64)
+  rule_version    Int
+  approved        Boolean
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, student_id, course_key, rule_version], map: "tertiary_prerequisite_waivers_key")
+  @@schema("public")
+}
+
+/// FR-006: one explainable decision record per evaluation.
+model tertiary_prerequisite_decisions {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  student_id             String   @db.Uuid
+  course_key             String   @db.VarChar(64)
+  course_version         Int
+  catalogue_version      Int
+  live_catalogue_version Int
+  outcome                String   @db.VarChar(24)
+  decisions              Json
+  intent_id              String   @db.VarChar(128)
+  actor_id               String   @db.Uuid
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "tertiary_prerequisite_decisions_intent_key")
+  @@schema("public")
+}

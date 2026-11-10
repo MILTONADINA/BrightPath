@@ -8341,3 +8341,83 @@ model parent_verifications {
 
   @@schema("public")
 }
+
+model institution_source_claims {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  claim_id            String
+  source_class        String
+  source_trace        String[]
+  requested_status    String?
+  matrix_evidence_ref String?
+  intent_id           String   @db.Uuid
+  intent_digest       String
+  created_by          String   @db.Uuid
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "institution_source_claims_intent_key")
+  @@unique([tenant_id, organization_id, claim_id], map: "institution_source_claims_claim_key")
+  @@schema("public")
+}
+
+model institution_outcome_approvals {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  outcome         String
+  scope           String
+  status          String
+  intent_id       String   @db.Uuid
+  intent_digest   String
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "institution_outcome_approvals_intent_key")
+  @@index([tenant_id, organization_id, outcome], map: "institution_outcome_approvals_scope_idx")
+  @@schema("public")
+}
+
+model institution_message_consents {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  subject_id           String   @db.Uuid
+  purpose_id           String
+  channel              String
+  consent_granted      Boolean
+  purpose_enabled      Boolean
+  channel_enabled      Boolean
+  current_recipient_id String?  @db.Uuid
+  created_by           String   @db.Uuid
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, subject_id, purpose_id, channel], map: "institution_message_consents_subject_key")
+  @@schema("public")
+}
+
+model institution_thank_you_messages {
+  id                           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                    String    @db.Uuid
+  organization_id              String    @db.Uuid
+  subject_id                   String    @db.Uuid
+  queued_recipient_id          String    @db.Uuid
+  purpose_id                   String
+  channel                      String
+  body_fields                  String[]
+  necessity_approved           Boolean   @default(false)
+  delivery_mode                String
+  claims_provider_confirmation Boolean   @default(false)
+  status                       String    @default("queued")
+  refusal                      String?
+  sandbox_receipt_ref          String?
+  intent_id                    String    @db.Uuid
+  intent_digest                String
+  created_by                   String    @db.Uuid
+  created_at                   DateTime  @default(now()) @db.Timestamptz(6)
+  dispatched_at                DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "institution_thank_you_messages_intent_key")
+  @@schema("public")
+}

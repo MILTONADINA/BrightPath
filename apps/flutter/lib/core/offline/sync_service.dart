@@ -14,6 +14,7 @@ import '../services/file_upload_service.dart'
         fileUploadServiceProvider;
 import 'sync_dio_failure_helper.dart';
 import 'sync_create_preflight.dart';
+import 'offline_approval_draft.dart' show isApprovalDraft;
 import 'sync_queue.dart';
 import 'sync_replay_scope.dart';
 import 'sync_read_model_handoff.dart';
@@ -107,6 +108,7 @@ class SyncService {
       if (tenantFencing && sessionTenant == null) return processed;
 
       for (final op in pending) {
+        if (isApprovalDraft(op)) continue; // FR-022: drafts are never replayed
         if (fencing &&
             ((op.userId.isEmpty && !_allowLegacyUnownedOperations) ||
                 (op.userId.isNotEmpty && op.userId != sessionUser))) {

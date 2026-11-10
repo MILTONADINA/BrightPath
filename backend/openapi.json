@@ -85052,6 +85052,503 @@
           "Communication"
         ]
       }
+    },
+    "/api/v1/academic-versions/calendars": {
+      "post": {
+        "operationId": "AcademicCalendarVersionController_createDraft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCalendarDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Draft calendar version with its terms"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Intent reuse conflict or term overlap"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a calendar draft (new version) for a school year",
+        "tags": [
+          "Academic Versions"
+        ]
+      },
+      "get": {
+        "operationId": "AcademicCalendarVersionController_list",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "academic_year_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated calendar version history"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List calendar versions for a school year (max 100 per page)",
+        "tags": [
+          "Academic Versions"
+        ]
+      }
+    },
+    "/api/v1/academic-versions/calendars/{id}/publish": {
+      "post": {
+        "operationId": "AcademicCalendarVersionController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishCalendarDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Published calendar version"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Calendar not found in this school"
+          },
+          "409": {
+            "description": "Not a draft, no terms, or intent conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a calendar draft and supersede the published calendar",
+        "tags": [
+          "Academic Versions"
+        ]
+      }
+    },
+    "/api/v1/academic-versions/cohorts": {
+      "post": {
+        "operationId": "AcademicCohortVersionController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortVersionBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Published cohort version"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Period not found in this school"
+          },
+          "409": {
+            "description": "Period not published, or intent conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a cohort in one published academic period",
+        "tags": [
+          "Academic Versions"
+        ]
+      }
+    },
+    "/api/v1/academic-versions/cohorts/{cohort_key}/versions": {
+      "post": {
+        "operationId": "AcademicCohortVersionController_supersede",
+        "parameters": [
+          {
+            "name": "cohort_key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortVersionBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New published cohort version"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "No current cohort version"
+          },
+          "409": {
+            "description": "Concurrent supersession or intent conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Supersede the current cohort version with a new one",
+        "tags": [
+          "Academic Versions"
+        ]
+      }
+    },
+    "/api/v1/academic-versions/cohorts/{cohort_key}/history": {
+      "get": {
+        "operationId": "AcademicCohortVersionController_history",
+        "parameters": [
+          {
+            "name": "cohort_key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated cohort version history"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List every version of one cohort (max 100 per page)",
+        "tags": [
+          "Academic Versions"
+        ]
+      }
+    },
+    "/api/v1/academic-versions/assignments": {
+      "post": {
+        "operationId": "AcademicAssignmentVersionController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentVersionBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Published assignment version"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Staff or cohort not found in this school"
+          },
+          "409": {
+            "description": "Overlap, superseded cohort version, or intent conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign a staff member to a subject and cohort",
+        "tags": [
+          "Academic Versions"
+        ]
+      }
+    },
+    "/api/v1/academic-versions/assignments/{assignment_key}/versions": {
+      "post": {
+        "operationId": "AcademicAssignmentVersionController_supersede",
+        "parameters": [
+          {
+            "name": "assignment_key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentVersionBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New published assignment version"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "No current assignment version"
+          },
+          "409": {
+            "description": "Concurrent supersession, overlap, or intent conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a new version of an assignment, superseding the current one",
+        "tags": [
+          "Academic Versions"
+        ]
+      }
+    },
+    "/api/v1/academic-versions/assignments/{assignment_key}/history": {
+      "get": {
+        "operationId": "AcademicAssignmentVersionController_history",
+        "parameters": [
+          {
+            "name": "assignment_key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated assignment version history"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List every version of one assignment (max 100 per page)",
+        "tags": [
+          "Academic Versions"
+        ]
+      }
     }
   },
   "info": {
@@ -123087,6 +123584,184 @@
         },
         "required": [
           "enabled"
+        ]
+      },
+      "CalendarTermDto": {
+        "type": "object",
+        "properties": {
+          "term_no": {
+            "type": "number",
+            "description": "Term number within the calendar",
+            "minimum": 1
+          },
+          "label": {
+            "type": "string",
+            "description": "Term label",
+            "maxLength": 120
+          },
+          "starts_on": {
+            "type": "string",
+            "description": "Local start date (YYYY-MM-DD)",
+            "example": "2026-01-12"
+          },
+          "ends_on": {
+            "type": "string",
+            "description": "Local end date (YYYY-MM-DD)",
+            "example": "2026-04-03"
+          }
+        },
+        "required": [
+          "term_no",
+          "label",
+          "starts_on",
+          "ends_on"
+        ]
+      },
+      "CreateCalendarDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id; a retry with the same id is idempotent",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the calendar belongs to",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "description": "Academic year the calendar covers",
+            "format": "uuid"
+          },
+          "terms": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarTermDto"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "academic_year_id",
+          "terms"
+        ]
+      },
+      "PublishCalendarDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the calendar belongs to",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id"
+        ]
+      },
+      "CohortVersionBodyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id; a retry with the same id is idempotent",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the cohort belongs to",
+            "format": "uuid"
+          },
+          "calendar_version_id": {
+            "type": "string",
+            "description": "Published calendar version (the single academic period)",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Cohort name",
+            "maxLength": 120
+          },
+          "level_code": {
+            "type": "string",
+            "description": "Level code (letters, digits, _ or -)",
+            "maxLength": 32,
+            "example": "G7"
+          },
+          "capacity": {
+            "type": "number",
+            "description": "Seat capacity",
+            "minimum": 1,
+            "maximum": 5000
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "calendar_version_id",
+          "name",
+          "level_code",
+          "capacity"
+        ]
+      },
+      "AssignmentVersionBodyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id; a retry with the same id is idempotent",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) of the assignment",
+            "format": "uuid"
+          },
+          "staff_id": {
+            "type": "string",
+            "description": "Staff member assigned",
+            "format": "uuid"
+          },
+          "cohort_version_id": {
+            "type": "string",
+            "description": "Published cohort version taught",
+            "format": "uuid"
+          },
+          "subject_code": {
+            "type": "string",
+            "description": "Subject code",
+            "maxLength": 32,
+            "example": "MTH"
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "First local day of the assignment (YYYY-MM-DD)",
+            "example": "2026-01-12"
+          },
+          "effective_to": {
+            "type": "string",
+            "description": "Last local day (YYYY-MM-DD); absent = open-ended",
+            "example": "2026-12-11"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "staff_id",
+          "cohort_version_id",
+          "subject_code",
+          "effective_from"
         ]
       },
       "BrightPathResponseMeta": {

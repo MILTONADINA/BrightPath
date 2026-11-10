@@ -33382,6 +33382,171 @@
         ]
       }
     },
+    "/api/v1/counseling/cases/{caseId}/safeguarding-holds": {
+      "get": {
+        "operationId": "CounselingSafeguardingController_listHolds",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Last hold id from the prior page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List safeguarding holds for a case",
+        "tags": [
+          "Counseling"
+        ]
+      },
+      "post": {
+        "operationId": "CounselingSafeguardingController_placeHold",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceHoldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Place a safeguarding evidence hold",
+        "tags": [
+          "Counseling"
+        ]
+      }
+    },
+    "/api/v1/counseling/cases/{caseId}/safeguarding-holds/{holdId}/release": {
+      "post": {
+        "operationId": "CounselingSafeguardingController_releaseHold",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "holdId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseHoldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Release a safeguarding hold (refused under legal hold)",
+        "tags": [
+          "Counseling"
+        ]
+      }
+    },
     "/api/v1/health/students/{studentId}/profile": {
       "get": {
         "description": "Clinic visits, immunization records, and medical record for one student.",
@@ -102581,6 +102746,48 @@
           "decision",
           "policy_reason_code",
           "intent_id"
+        ]
+      },
+      "PlaceHoldDto": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "child_protection"
+          },
+          "retention_authority_ref": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Reference to the retention authority that governs the hold"
+          },
+          "legal_hold": {
+            "type": "boolean",
+            "default": false,
+            "description": "A legal hold blocks release. The spec names the hold but not who sets it; see PR notes."
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Placement intent"
+          }
+        },
+        "required": [
+          "purpose",
+          "retention_authority_ref",
+          "intent_id"
+        ]
+      },
+      "ReleaseHoldDto": {
+        "type": "object",
+        "properties": {
+          "authority_ref": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "authority_ref"
         ]
       },
       "StudentGradeSubjectDto": {

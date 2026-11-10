@@ -18,6 +18,7 @@ const MIGRATIONS = [
   '20261110145311_counseling_case_notes.sql',
   '20261110151134_counseling_referral_minimum.sql',
   '20261110151701_counseling_disclosure.sql',
+  '20261110152441_counseling_safeguarding_hold.sql',
 ];
 
 const TENANT = '10000000-0000-0000-0000-000000000d01';
@@ -122,6 +123,40 @@ test('FR-003: a policy version with no lawful basis cannot be published (no defa
       INSERT INTO counseling_policy_versions (tenant_id, organization_id, version,
         lawful_bases, separation_of_duty_required, published_by)
       VALUES ('${TENANT}', '${SCHOOL}', 1, ARRAY[]::text[], false, '${PROFESSIONAL}');
+    `),
+  );
+});
+
+test('FR-005: a safeguarding hold is released once, is never deleted, and a legal hold blocks release', async () => {
+  const database = await setupDatabase();
+  const HOLD = '81000000-0000-0000-0000-000000000d01';
+  const LEGAL_HOLD = '81000000-0000-0000-0000-000000000d02';
+  await database.exec(`
+    INSERT INTO counseling_referrals (id, tenant_id, organization_id, referrer_principal_id,
+      learner_id, category_code, intent_id, request_digest)
+    VALUES ('${REFERRAL}', '${TENANT}', '${SCHOOL}', '${PROFESSIONAL}', '${LEARNER}',
+      'wellbeing', '60000000-0000-0000-0000-000000000d05', '${DIGEST}');
+    INSERT INTO counseling_cases (id, tenant_id, organization_id, referral_id)
+    VALUES ('${CASE_ID}', '${TENANT}', '${SCHOOL}', '${REFERRAL}');
+    INSERT INTO counseling_safeguarding_holds (id, tenant_id, organization_id, case_id,
+      purpose, retention_authority_ref, legal_hold, placed_by, intent_id, request_digest)
+    VALUES ('${HOLD}', '${TENANT}', '${SCHOOL}', '${CASE_ID}', 'child_protection',
+      'RET-2026-0041', false, '${PROFESSIONAL}', '60000000-0000-0000-0000-000000000d06', '${DIGEST}'),
+      ('${LEGAL_HOLD}', '${TENANT}', '${SCHOOL}', '${CASE_ID}', 'legal_claim',
+      'RET-2026-0042', true, '${PROFESSIONAL}', '60000000-0000-0000-0000-000000000d07', '${DIGEST}');
+  `);
+  await database.exec(`
+    UPDATE counseling_safeguarding_holds SET state = 'RELEASED', released_at = now(),
+      release_authority_ref = 'RET-REL-7' WHERE id = '${HOLD}';
+  `);
+  await refused(
+    database.exec(`UPDATE counseling_safeguarding_holds SET state = 'ACTIVE' WHERE id = '${HOLD}';`),
+  );
+  await refused(database.exec(`DELETE FROM counseling_safeguarding_holds WHERE id = '${HOLD}';`));
+  await refused(
+    database.exec(`
+      UPDATE counseling_safeguarding_holds SET state = 'RELEASED', released_at = now(),
+        release_authority_ref = 'RET-REL-8' WHERE id = '${LEGAL_HOLD}';
     `),
   );
 });

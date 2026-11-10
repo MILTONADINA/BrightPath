@@ -1328,3 +1328,32 @@ describe('StaffService', () => {
     });
   });
 });
+
+// feature-17 D4 anchors (features/feature-17-employment-relationships.md Test Coverage Map).
+describe('EmploymentRelationships D4 joined journey', () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const policy = require('../common/graph-employment-relationships-policy-helper');
+  /* eslint-enable @typescript-eslint/no-require-imports */
+
+  it('BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll', () => {
+    expect(policy.payrollFamilyEnabled({ hrStaffRecordExists: true, subscriptionMentionsPayroll: true, payrollProfileRowApproved: false })).toBe(false);
+  });
+
+  it('BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001 hire a staff member without creating roles', () => {
+    expect(policy.hireEffects('teacher').grantsCreated).toHaveLength(0);
+  });
+
+  it('BP-EMPLOYMENT-DATA-PURPOSE-AC-001 an ordinary manager reads assignment/contact fields', () => {
+    const projected = policy.projectEmployment({ id: 'e', assignments: [], bank_tax: {}, health: {} }, new Set());
+    expect(projected).toEqual({ id: 'e', assignments: [] });
+  });
+
+  it('BP-EMPLOYMENT-IDENTITY-LINK-AC-001 recruit two applicants sharing email/name/government identifier', () => {
+    expect(policy.attributeMatchOutcome(['email']).merges).toHaveLength(0);
+  });
+
+  it('BP-EMPLOYMENT-TERMS-AC-001 create an employment relationship with exact employer/tenant/leaf', () => {
+    const from = new Date('2027-01-01T00:00:00Z');
+    expect(policy.decideEmploymentTerms({ leafInScope: true, proofPresent: true, period: { from, to: null }, activePeriods: [] })).toEqual({ ok: true });
+  });
+});

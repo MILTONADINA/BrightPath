@@ -31784,6 +31784,48 @@
         ]
       }
     },
+    "/api/v1/clinical/obligations": {
+      "post": {
+        "operationId": "ClinicalBillingController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClinicalObligationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Learner or encounter not found"
+          },
+          "409": {
+            "description": "Item or payer not approved, or intent conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a financial obligation from an approved clinical service",
+        "tags": [
+          "Clinical Billing"
+        ]
+      }
+    },
     "/api/v1/immunizations": {
       "post": {
         "operationId": "ImmunizationsController_create",
@@ -100782,6 +100824,55 @@
           "purpose_code",
           "minimum_summary",
           "base_version_no"
+        ]
+      },
+      "CreateClinicalObligationDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Learner UUID"
+          },
+          "encounter_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Completed clinic encounter for this learner"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id for replay"
+          },
+          "service_item_ref": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Approved clinical service item reference"
+          },
+          "currency_code": {
+            "type": "string",
+            "example": "XOF",
+            "description": "ISO 4217 currency code"
+          },
+          "amount": {
+            "type": "string",
+            "example": "1500.00",
+            "description": "Positive amount, up to two decimals"
+          },
+          "payer_ref": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Payer reference (registry)"
+          }
+        },
+        "required": [
+          "learner_id",
+          "encounter_id",
+          "intent_id",
+          "service_item_ref",
+          "currency_code",
+          "amount",
+          "payer_ref"
         ]
       },
       "CreateImmunizationDto": {

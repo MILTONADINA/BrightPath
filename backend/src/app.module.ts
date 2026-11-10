@@ -34,6 +34,7 @@ import { ClinicalEncountersModule } from './clinical-encounters/clinical-encount
 import { ClinicalEmergencyModule } from './clinical-emergency/clinical-emergency.module';
 import { ClinicalScreeningModule } from './clinical-screening/clinical-screening.module';
 import { ClinicalReferralModule } from './clinical-referrals/clinical-referral.module';
+import { ClinicalBillingModule } from './clinical-billing/clinical-billing.module';
 import { ImmunizationsModule } from './immunizations/immunizations.module';
 import { CounselingModule } from './counseling/counseling.module';
 import { GradesModule } from './grades/grades.module';
@@ -176,6 +177,7 @@ import { ImportModule } from './import/import.module';
     ClinicalEmergencyModule,
     ClinicalScreeningModule,
     ClinicalReferralModule,
+    ClinicalBillingModule,
     ImmunizationsModule,
     CounselingModule,
     HealthModule,

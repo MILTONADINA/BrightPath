@@ -103667,6 +103667,10 @@
           "max_marks": {
             "type": "number"
           },
+          "max_marks_exact": {
+            "type": "string",
+            "description": "Decimal(12,4) serialized as a JSON string."
+          },
           "due_date": {
             "type": "string",
             "nullable": true,
@@ -103692,6 +103696,11 @@
             "format": "date-time"
           },
           "class_section_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "organization_id": {
             "type": "string",
             "format": "uuid",
             "nullable": true
@@ -103736,6 +103745,7 @@
           "name",
           "type",
           "max_marks",
+          "max_marks_exact",
           "is_published",
           "created_at",
           "updated_at"

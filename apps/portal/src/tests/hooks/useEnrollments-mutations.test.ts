@@ -28,6 +28,7 @@ vi.mock('@/lib/api/enrollments', () => ({
     class_section_id: 'cs1', grade_level_id: 'gl1', academic_year_id: 'ay1',
   }),
   updateEnrollmentById: vi.fn().mockResolvedValue({ id: 'enr1', status: 'withdrawn' }),
+  withdrawEnrollment: vi.fn().mockResolvedValue(undefined),
   completeEnrollment: vi.fn().mockResolvedValue(undefined),
   createTransferEnrollment: vi.fn().mockResolvedValue({ id: 'enr2', status: 'enrolled' }),
   deleteEnrollmentById: vi.fn().mockResolvedValue(undefined),
@@ -203,6 +204,30 @@ describe('useEnrollments Extended Mutation Tests', () => {
 
       await waitFor(() => expect(result.current.isError).toBe(true));
       expect(result.current.error?.message).toContain('Failed to create new enrollment');
+    });
+  });
+
+  // ========== useWithdrawEnrollment (FR-009 reason and day, FR-003 intent) ==========
+
+  describe('useWithdrawEnrollment', () => {
+    it('posts the reason, the effective day and a fresh intent id', async () => {
+      const { result } = renderHook(() => useWithdrawEnrollment(), { wrapper });
+
+      await act(async () => {
+        result.current.mutate({
+          enrollmentId: 'enr1',
+          reason: 'Moved away',
+          effectiveDate: '2026-11-09',
+        });
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(enrollmentsApi.withdrawEnrollment).toHaveBeenCalledWith(
+        'enr1',
+        'Moved away',
+        '2026-11-09',
+        expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/),
+      );
     });
   });
 

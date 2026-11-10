@@ -66,13 +66,15 @@ export function useTransferStudent() {
 }
 
 /**
- * Withdraw student from class
+ * Withdraw student from class. POST /enrollments/:id/withdraw: the reason and
+ * the effective day are required (FR-009) and the intent id (FR-003) names this
+ * one decision, so the caller passes the reason and day the admin entered.
  */
 export function useWithdrawEnrollment() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (enrollmentId: string) => {
+    mutationFn: async ({ enrollmentId, reason, effectiveDate }: { enrollmentId: string; reason: string; effectiveDate: string }) => {
       const user = await authApi.getCurrentUser();
       if (!user) throw new Error("Not authenticated");
 
@@ -86,7 +88,7 @@ export function useWithdrawEnrollment() {
       // Get enrollment data for audit
       const enrollment = await enrollmentsApi.getEnrollmentById(enrollmentId, profile.tenant_id);
 
-      await enrollmentsApi.updateEnrollmentById(enrollmentId, profile.tenant_id, { status: 'withdrawn' });
+      await enrollmentsApi.withdrawEnrollment(enrollmentId, reason, effectiveDate, crypto.randomUUID());
 
       // Log audit event
       const { logAuditEvent } = await import("@/lib/audit/auditLogger");

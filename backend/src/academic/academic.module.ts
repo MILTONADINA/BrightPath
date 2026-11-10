@@ -30,6 +30,13 @@ import { AcademicEnrollmentCreateController } from './academic-enrollment-create
 import { AcademicEnrollmentCreateService } from './academic-enrollment-create.service';
 import { ProgramPagesController } from './program-pages.controller';
 import { ProgramPagesService } from './program-pages.service';
+import { AcademicLevelStructuresController } from './academic-level-structures.controller';
+import { AcademicLevelStructuresService } from './academic-level-structures.service';
+import { AcademicLevelStructureQueryService } from './academic-level-structure-query.service';
+import { SubjectDefinitionsController } from './subject-definitions.controller';
+import { SubjectQuarantineController } from './subject-quarantine.controller';
+import { SubjectDefinitionsService } from './subject-definitions.service';
+import { SubjectQuarantineService } from './subject-quarantine.service';
 
 @Module({
   controllers: [
@@ -50,6 +57,9 @@ import { ProgramPagesService } from './program-pages.service';
     AcademicTimetableInitController,
     AcademicEnrollmentCreateController,
     ProgramPagesController,
+    AcademicLevelStructuresController,
+    SubjectDefinitionsController,
+    SubjectQuarantineController,
   ],
   providers: [
     AcademicTimetableInitService,
@@ -66,6 +76,10 @@ import { ProgramPagesService } from './program-pages.service';
     LmsMaterialsQueryService,
     SubjectsEnrollmentsService,
     SubjectOptionGroupsService,
+    AcademicLevelStructuresService,
+    AcademicLevelStructureQueryService,
+    SubjectDefinitionsService,
+    SubjectQuarantineService,
   ],
   exports: [
     AcademicYearsService,

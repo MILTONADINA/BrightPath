@@ -130,7 +130,8 @@ export class SubjectsController {
     // missing one: 404, never 200 with a null body.
     if (!tenantId) throw new NotFoundException('Subject not found');
     const subject = await this.prisma.subjects.findFirst({
-      where: { id, tenant_id: tenantId },
+      // FR-013: a quarantined subject (no school) is not a school read.
+      where: { id, tenant_id: tenantId, needs_school_assignment: false },
       omit: SUBJECTS_UNAPPLIED_OMIT,
     });
     if (!subject) throw new NotFoundException('Subject not found');

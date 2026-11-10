@@ -24,14 +24,15 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateSubjectDto, UpdateSubjectDto } from './dto/subject.dto';
-import {
-  subjectCreateData,
-  subjectUpdateData,
-} from './subject-department-write.helper';
+import { UpdateSubjectDto } from './dto/subject.dto';
+import { CreateSubjectDefinitionDto } from './dto/subject-definition.dto';
+import { SubjectDefinitionsService } from './subject-definitions.service';
+import { mapUniqueViolation } from './academic-version-intent.helper';
+import { SUBJECT_CODE_TAKEN } from './subject-definition.helper';
+import { subjectUpdateData } from './subject-department-write.helper';
 import { deleteSubjectSafely } from './subject-delete-guard.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
-import { SUBJECTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
+import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 
 /**
@@ -45,35 +46,36 @@ import { requireTenantId } from '../common/require-tenant-id';
 @Controller('academic/subjects')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SubjectsAdminController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly definitions: SubjectDefinitionsService,
+  ) {}
 
   /**
-   * Create a subject
+   * Create a subject in one school (BP-ACADEMIC-SUBJECT-001, FR-013). The school
+   * and intent come from the body; the actor's scope must cover the school.
    */
   @Post()
-  @ApiOperation({ summary: 'Create a subject' })
+  @ApiOperation({ summary: 'Create a subject in one school (ZERO_OR_ONE by intent_id)' })
   @ApiResponse({ status: 201, description: 'Subject created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — admin only' })
+  @ApiResponse({ status: 404, description: 'School not found' })
+  @ApiResponse({ status: 409, description: 'Code already in use in the school' })
   @Roles(UserRole.ADMIN)
   async create(
     @Request() req: RoleScopedRequest,
-    @Body() data: CreateSubjectDto,
+    @Body() data: CreateSubjectDefinitionDto,
   ) {
-    assertTenantWideOrganizationScope(req.organizationScope);
-    // Explicit allowlist (no `{ ...dto } as unknown as Prisma` spread) so a DTO
-    // field that drifts from a real subjects column fails tsc instead of being
-    // silently spread into the create.
-    const create = await subjectCreateData(
-      this.prisma,
-      requireTenantId(req.user.tenant_id),
+    return this.definitions.create(
+      {
+        tenantId: requireTenantId(req.user.tenant_id),
+        actorUserId: requireActorId(req.user.sub),
+        scope: req.organizationScope ?? { tenantWide: false, organizationIds: [] },
+      },
       data,
     );
-    return this.prisma.subjects.create({
-      data: create,
-      omit: SUBJECTS_UNAPPLIED_OMIT,
-    });
   }
 
   /**
@@ -104,10 +106,13 @@ export class SubjectsAdminController {
     const update = await subjectUpdateData(this.prisma, tenantId, data);
     // A missing or other-tenant id matches no row. INV-TENANCY-013: that must
     // be indistinguishable from "not found" — 404, never 200 {count:0}.
-    const result = await this.prisma.subjects.updateMany({
-      where: { id, tenant_id: tenantId },
-      data: update,
-    });
+    const result = await mapUniqueViolation(
+      this.prisma.subjects.updateMany({
+        where: { id, tenant_id: tenantId },
+        data: update,
+      }),
+      SUBJECT_CODE_TAKEN,
+    );
     if (result.count === 0) throw new NotFoundException('Subject not found');
     return result;
   }

@@ -21,6 +21,8 @@ export async function listSubjectsPage(
   const term = query.search?.trim();
   const where: Prisma.subjectsWhereInput = {
     tenant_id: tenantId,
+    // FR-013: quarantined subjects (no school) are excluded from school reads.
+    needs_school_assignment: false,
     ...(query.isActive === undefined ? {} : { is_active: query.isActive }),
     ...(query.category ? { category: query.category } : {}),
     ...(term

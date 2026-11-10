@@ -13019,7 +13019,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateSubjectDto"
+                "$ref": "#/components/schemas/CreateSubjectDefinitionDto"
               }
             }
           }
@@ -13037,6 +13037,12 @@
           "403": {
             "description": "Forbidden — admin only"
           },
+          "404": {
+            "description": "School not found"
+          },
+          "409": {
+            "description": "Code already in use in the school"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -13046,7 +13052,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Create a subject",
+        "summary": "Create a subject in one school (ZERO_OR_ONE by intent_id)",
         "tags": [
           "Subjects"
         ]
@@ -14199,6 +14205,477 @@
         "summary": "List a complete, numbered page of programs",
         "tags": [
           "Academic"
+        ]
+      }
+    },
+    "/api/v1/academic/level-structures": {
+      "post": {
+        "operationId": "AcademicLevelStructuresController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLevelStructureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Level structure version 1 created"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "School not found"
+          },
+          "409": {
+            "description": "School already has a structure, or intent reused for another request"
+          },
+          "422": {
+            "description": "Institution type or schema variant not admitted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create the first level structure of a school (ZERO_OR_ONE by intent_id)",
+        "tags": [
+          "Academic"
+        ]
+      },
+      "get": {
+        "operationId": "AcademicLevelStructuresController_list",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Keyset cursor: id of the last row of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1 to 100, default 25)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of level structure versions"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List level structure versions in the caller scope (keyset, max 100)",
+        "tags": [
+          "Academic"
+        ]
+      }
+    },
+    "/api/v1/academic/level-structures/in-force": {
+      "get": {
+        "operationId": "AcademicLevelStructuresController_inForce",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "The school whose structure is resolved",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "on",
+            "required": true,
+            "in": "query",
+            "description": "Calendar date to resolve (YYYY-MM-DD)",
+            "schema": {
+              "example": "2026-11-10",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The version in force on that date"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "No version in force, or school not visible"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resolve the level structure version in force for a school on a date",
+        "tags": [
+          "Academic"
+        ]
+      }
+    },
+    "/api/v1/academic/level-structures/{id}": {
+      "get": {
+        "operationId": "AcademicLevelStructuresController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Level structure version"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Level structure not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read one level structure version with its levels",
+        "tags": [
+          "Academic"
+        ]
+      }
+    },
+    "/api/v1/academic/level-structures/{id}/supersede": {
+      "post": {
+        "operationId": "AcademicLevelStructuresController_supersede",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupersedeLevelStructureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "New version created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Level structure not found"
+          },
+          "409": {
+            "description": "Already superseded, or effective date not after the version in force"
+          },
+          "422": {
+            "description": "Institution type change refused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append the next effective-dated version; prior versions are not changed",
+        "tags": [
+          "Academic"
+        ]
+      }
+    },
+    "/api/v1/academic/subjects/{id}/supersede": {
+      "post": {
+        "operationId": "SubjectDefinitionsController_supersede",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupersedeSubjectDefinitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "New active version created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Subject not found"
+          },
+          "409": {
+            "description": "Not active, or code already in use in the school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Supersede a subject with a new curriculum version (prior row kept)",
+        "tags": [
+          "Subjects"
+        ]
+      }
+    },
+    "/api/v1/academic/subjects/{id}/archive": {
+      "post": {
+        "operationId": "SubjectDefinitionsController_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArchiveSubjectDefinitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Subject archived"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Subject not found"
+          },
+          "409": {
+            "description": "Subject already archived"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Archive a subject; references stay readable",
+        "tags": [
+          "Subjects"
+        ]
+      }
+    },
+    "/api/v1/academic/subject-quarantine": {
+      "get": {
+        "operationId": "SubjectQuarantineController_list",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Keyset cursor: id of the last row of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size (1 to 100, default 25)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of quarantined subjects"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Tenant-wide authority required"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List subjects needing a school assignment (keyset, max 100)",
+        "tags": [
+          "Subjects"
+        ]
+      }
+    },
+    "/api/v1/academic/subject-quarantine/{id}/assign-school": {
+      "post": {
+        "operationId": "SubjectQuarantineController_assign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignSubjectSchoolDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Subject assigned to the school"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Tenant-wide authority required"
+          },
+          "404": {
+            "description": "Subject not in quarantine"
+          },
+          "409": {
+            "description": "Code already in use in the target school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign a quarantined subject to one school",
+        "tags": [
+          "Subjects"
         ]
       }
     },
@@ -91660,46 +92137,51 @@
           "applicable_levels"
         ]
       },
-      "CreateSubjectDto": {
+      "CreateSubjectDefinitionDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id (ZERO_OR_ONE replay key)",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "The school (ADR-006 leaf) that owns the subject",
+            "format": "uuid"
+          },
           "name": {
             "type": "string",
             "description": "Subject name",
-            "example": "Mathematics",
             "maxLength": 255
           },
           "code": {
             "type": "string",
-            "description": "Subject code",
-            "example": "MATH101",
+            "description": "Subject code; compared after NFC, trim, whitespace collapse and case folding",
             "maxLength": 50
           },
           "description": {
             "type": "string",
-            "description": "Subject description"
+            "description": "Subject description",
+            "maxLength": 2000
           },
           "category": {
             "type": "string",
-            "description": "Subject category",
             "enum": [
               "core",
               "elective",
               "co-curricular"
-            ],
-            "example": "core"
+            ]
           },
-          "department_id": {
+          "curriculum_version": {
             "type": "string",
-            "description": "Owning academic department UUID"
-          },
-          "is_active": {
-            "type": "boolean",
-            "description": "Whether the subject is active",
-            "default": true
+            "description": "Curriculum version this definition belongs to (free label, school-chosen)",
+            "maxLength": 50
           }
         },
         "required": [
+          "intent_id",
+          "organization_id",
           "name",
           "code"
         ]
@@ -92332,6 +92814,185 @@
         "required": [
           "student_id",
           "class_id"
+        ]
+      },
+      "LevelRowDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Level code, unique within the structure",
+            "example": "P1",
+            "maxLength": 20
+          },
+          "name": {
+            "type": "string",
+            "description": "Level display name",
+            "example": "Primary one",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "CreateLevelStructureDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id (ZERO_OR_ONE replay key)",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "The school (ADR-006 leaf) that owns the structure",
+            "format": "uuid"
+          },
+          "institution_type": {
+            "type": "string",
+            "enum": [
+              "PRE_PRIMARY",
+              "PRIMARY",
+              "SECONDARY",
+              "TERTIARY",
+              "TVET"
+            ],
+            "description": "Closed institution type vocabulary"
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Date the structure takes effect (YYYY-MM-DD, school calendar)",
+            "example": "2027-01-15"
+          },
+          "schema_variant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Explicitly selected schema variant. Refused (422) until the catalogue admits one."
+          },
+          "levels": {
+            "description": "Levels in order (1 to 100)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LevelRowDto"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "institution_type",
+          "effective_from",
+          "levels"
+        ]
+      },
+      "SupersedeLevelStructureDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id (ZERO_OR_ONE replay key)",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Date the new version takes effect; must be after the version in force",
+            "example": "2027-06-01"
+          },
+          "institution_type": {
+            "type": "string",
+            "enum": [
+              "PRE_PRIMARY",
+              "PRIMARY",
+              "SECONDARY",
+              "TERTIARY",
+              "TVET"
+            ],
+            "description": "Must equal the current institution type"
+          },
+          "levels": {
+            "description": "Levels of the new version (1 to 100)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LevelRowDto"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "effective_from",
+          "levels"
+        ]
+      },
+      "SupersedeSubjectDefinitionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id (ZERO_OR_ONE replay key)",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the new version",
+            "maxLength": 255
+          },
+          "curriculum_version": {
+            "type": "string",
+            "description": "Curriculum version of the new version",
+            "maxLength": 50
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the new version",
+            "maxLength": 2000
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "core",
+              "elective",
+              "co-curricular"
+            ]
+          }
+        },
+        "required": [
+          "intent_id",
+          "name",
+          "curriculum_version"
+        ]
+      },
+      "ArchiveSubjectDefinitionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "AssignSubjectSchoolDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "The school that the quarantined subject belongs to",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id"
         ]
       },
       "FinanceStudentSummaryDto": {

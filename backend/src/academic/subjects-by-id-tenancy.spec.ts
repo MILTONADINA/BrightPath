@@ -51,7 +51,8 @@ describe('subject by-id read: missing or out-of-tenant is 404 (INV-TENANCY-013)'
     await expect(controller.findOne(SUBJECT_ID, req)).resolves.toEqual(row);
     expect(prisma.subjects.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: SUBJECT_ID, tenant_id: TENANT },
+        // FR-013: a quarantined subject (no school) is not a school read.
+        where: { id: SUBJECT_ID, tenant_id: TENANT, needs_school_assignment: false },
       }),
     );
   });

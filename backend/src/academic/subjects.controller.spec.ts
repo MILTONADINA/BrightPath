@@ -9,6 +9,7 @@ import { SubjectsAdminController } from './subjects-admin.controller';
 import { SubjectsEnrollmentsController } from './subjects-enrollments.controller';
 import { SubjectsEnrollmentsService } from './subjects-enrollments.service';
 import { SubjectOptionGroupsService } from './subject-option-groups.service';
+import { SubjectDefinitionsService } from './subject-definitions.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const makeOptionGroupsMock = () => ({
@@ -68,6 +69,7 @@ describe('SubjectsController', () => {
       ],
       providers: [
         { provide: PrismaService, useValue: {} },
+        SubjectDefinitionsService,
         { provide: SubjectsEnrollmentsService, useValue: makeEnrollMock() },
         {
           provide: SubjectOptionGroupsService,
@@ -97,6 +99,8 @@ describe('SubjectsController', () => {
       SubjectsAdminController &
       SubjectsEnrollmentsController;
     const mockPrisma = {
+      organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'school-a' }) },
+      audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
       subjects: {
         findMany: jest.fn().mockResolvedValue([{ id: 's1', name: 'Math' }]),
         count: jest.fn().mockResolvedValue(1),
@@ -152,6 +156,7 @@ describe('SubjectsController', () => {
         ],
         providers: [
           { provide: PrismaService, useValue: mockPrisma },
+          SubjectDefinitionsService,
           { provide: SubjectsEnrollmentsService, useValue: mockEnroll },
           { provide: SubjectOptionGroupsService, useValue: mockOptionGroups },
         ],
@@ -171,10 +176,12 @@ describe('SubjectsController', () => {
       subjectCountRows = [{ total: BigInt(0) }];
     });
 
-    it('findAll should return subjects scoped to tenant', async () => {
+    it('findAll should return subjects scoped to tenant and to a school (FR-013 quarantine excluded)', async () => {
       const result = await ctrl.findAll(req);
       expect(mockPrisma.subjects.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 't1' } }),
+        expect.objectContaining({
+          where: { tenant_id: 't1', needs_school_assignment: false },
+        }),
       );
       expect(result).toEqual({
         data: [{ id: 's1', name: 'Math' }],
@@ -210,18 +217,33 @@ describe('SubjectsController', () => {
       expect(result.categoryCounts).toEqual([{ category: 'core', count: 201 }]);
     });
 
-    it('findOne should return subject by id and tenant', async () => {
+    it('findOne should return subject by id and tenant, and not a quarantined subject (FR-013)', async () => {
       await ctrl.findOne('s1', req);
       expect(mockPrisma.subjects.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 's1', tenant_id: 't1' } }),
+        expect.objectContaining({
+          where: { id: 's1', tenant_id: 't1', needs_school_assignment: false },
+        }),
       );
     });
 
-    it('create should include tenant_id from request', async () => {
-      await ctrl.create(req, { name: 'Science' } as any);
+    it('create writes the subject into one school and tenant (FR-013, BP-ACADEMIC-SUBJECT-001)', async () => {
+      // No prior intent and no active code holder: the create is a first effect.
+      mockPrisma.subjects.findFirst.mockResolvedValueOnce(null);
+      mockPrisma.subjects.findMany.mockResolvedValueOnce([]);
+      await ctrl.create(req, {
+        intent_id: '66666666-6666-4666-8666-666666666666',
+        organization_id: 'school-a',
+        name: 'Science',
+        code: 'SCI1',
+      });
       expect(mockPrisma.subjects.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ name: 'Science', tenant_id: 't1' }),
+          data: expect.objectContaining({
+            name: 'Science',
+            tenant_id: 't1',
+            organization_id: 'school-a',
+            code_normalized: 'SCI1',
+          }),
         }),
       );
     });
@@ -391,6 +413,7 @@ describe('SubjectsController', () => {
         ],
         providers: [
           { provide: PrismaService, useValue: mockPrisma2 },
+          SubjectDefinitionsService,
           { provide: SubjectsEnrollmentsService, useValue: mockEnroll2 },
           {
             provide: SubjectOptionGroupsService,

@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { SubjectsAdminController } from './subjects-admin.controller';
+import { SubjectDefinitionsService } from './subject-definitions.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -62,10 +63,26 @@ describe('SubjectsAdminController', () => {
 
   const mockPrisma = {
     subjects: {
-      create: jest.fn().mockResolvedValue({ id: 's2', name: 'Science' }),
+      create: jest.fn().mockResolvedValue({
+        id: 's2',
+        name: 'Science',
+        code: 'SCI1',
+        organization_id: 'school-a',
+        status: 'active',
+        version: 1,
+        curriculum_version: null,
+        description: null,
+        category: null,
+        prior_version_id: null,
+        created_at: new Date(0),
+      }),
+      findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'school-a' }) },
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
     $queryRaw: jest.fn(),
     $transaction: jest.fn(),
   };
@@ -87,7 +104,10 @@ describe('SubjectsAdminController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SubjectsAdminController],
-      providers: [{ provide: PrismaService, useValue: mockPrisma }],
+      providers: [
+        { provide: PrismaService, useValue: mockPrisma },
+        SubjectDefinitionsService,
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -120,25 +140,40 @@ describe('SubjectsAdminController', () => {
     expect(controller).toBeDefined();
   });
 
-  it('create should include tenant_id from request', async () => {
-    await controller.create(req, { name: 'Science' } as any);
+  it('create writes the subject into the requested school and tenant (FR-013, BP-ACADEMIC-SUBJECT-001)', async () => {
+    await controller.create(req, {
+      intent_id: '66666666-6666-4666-8666-666666666666',
+      organization_id: 'school-a',
+      name: 'Science',
+      code: 'sci1',
+    });
     expect(mockPrisma.subjects.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ name: 'Science', tenant_id: 't1' }),
-        omit: { department_id: true },
+        data: expect.objectContaining({
+          name: 'Science',
+          tenant_id: 't1',
+          organization_id: 'school-a',
+          code_normalized: 'SCI1',
+          needs_school_assignment: false,
+        }),
       }),
     );
   });
 
-  it('rejects a school-scoped admin changing the tenant-global catalog', async () => {
+  it('rejects a school-scoped admin creating a subject in a school outside their scope (FR-001, FR-013)', async () => {
     const scopedReq = {
-      user: { sub: 'u1', tenant_id: 't1' },
+      ...req,
       organizationScope: { tenantWide: false, organizationIds: ['school-a'] },
-    } as any;
+    };
 
     await expect(
-      controller.create(scopedReq, { name: 'Science' } as any),
-    ).rejects.toThrow('Tenant-wide authority is required');
+      controller.create(scopedReq, {
+        intent_id: '66666666-6666-4666-8666-666666666666',
+        organization_id: 'school-b',
+        name: 'Science',
+        code: 'SCI1',
+      }),
+    ).rejects.toThrow('School not found');
     expect(mockPrisma.subjects.create).not.toHaveBeenCalled();
   });
 

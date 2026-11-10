@@ -29,8 +29,10 @@ export function normalizeSubjectCode(code: string): string {
 }
 
 /**
- * Refuses a code already used by a non-archived subject of the same leaf.
- * Rows from a sibling leaf are ignored: the same code is independent per school.
+ * Refuses a code already used by an ACTIVE subject of the same leaf. Superseded
+ * and archived rows are history and no longer hold a code, so the superseding
+ * version can keep the code. Rows from a sibling leaf are ignored: the same code
+ * is independent per school (BP-ACADEMIC-SUBJECT-AC-001).
  */
 export function assertSubjectCodeAvailable(
   existing: readonly SubjectVersionRef[],
@@ -40,7 +42,7 @@ export function assertSubjectCodeAvailable(
   const clash = existing.some(
     (subject) =>
       subject.organization_id === input.organization_id &&
-      subject.status !== 'archived' &&
+      subject.status === 'active' &&
       normalizeSubjectCode(subject.code) === wanted,
   );
   if (clash) {

@@ -2378,6 +2378,45 @@ model grade_levels {
   @@schema("public")
 }
 
+model academic_level_structures {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  institution_type  String   @db.VarChar(20)
+  schema_variant_id String?  @db.Uuid
+  version           Int
+  effective_from    DateTime @db.Date
+  supersedes_id     String?  @db.Uuid
+  is_legacy         Boolean  @default(false)
+  intent_id         String   @db.Uuid
+  request_digest    String
+  created_by        String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  academic_levels   academic_levels[]
+
+  @@unique([tenant_id, organization_id, version])
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id, organization_id])
+  @@index([tenant_id, organization_id, version(sort: Desc)], map: "idx_academic_level_structures_school")
+  @@schema("public")
+}
+
+model academic_levels {
+  id                String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String                      @db.Uuid
+  organization_id   String                      @db.Uuid
+  structure_id      String                      @db.Uuid
+  ordinal           Int
+  code              String                      @db.VarChar(20)
+  code_normalized   String                      @db.VarChar(20)
+  name              String                      @db.VarChar(100)
+  academic_level_structures academic_level_structures @relation(fields: [structure_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([structure_id, code_normalized])
+  @@unique([structure_id, ordinal])
+  @@schema("public")
+}
+
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model grades {
@@ -5003,6 +5042,15 @@ model subjects {
   code                    String                      @db.VarChar(50)
   description             String?
   category                String?                     @db.VarChar(50)
+  organization_id         String?                     @db.Uuid
+  needs_school_assignment Boolean                     @default(true)
+  code_normalized         String                      @db.VarChar(50)
+  status                  String                      @default("active") @db.VarChar(20)
+  curriculum_version      String?                     @db.VarChar(50)
+  version                 Int                         @default(1)
+  prior_version_id        String?                     @db.Uuid
+  intent_id               String?                     @db.Uuid
+  request_digest          String?
   department_id           String?                     @db.Uuid
   is_active               Boolean                     @default(true)
   created_at              DateTime                    @default(now()) @db.Timestamptz(6)
@@ -5019,7 +5067,8 @@ model subjects {
   timetable_entries       timetable_entries[]
   staffSubjectAssignments staff_subject_assignments[]
 
-  @@unique([tenant_id, code])
+  @@index([tenant_id, organization_id, status], map: "idx_subjects_school_status")
+  @@index([tenant_id, code_normalized], map: "idx_subjects_tenant_code_normalized")
   @@index([created_at(sort: Desc)], map: "idx_subjects_created_at")
   @@index([tenant_id], map: "idx_subjects_tenant")
   @@index([tenant_id, department_id], map: "idx_subjects_tenant_department")

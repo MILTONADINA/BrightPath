@@ -2,6 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSubjectDto, UpdateSubjectDto } from './dto/subject.dto';
+import { normalizeSubjectCode } from './academic-subject-version.helper';
 
 async function assertDepartment(
   prisma: PrismaService,
@@ -26,6 +27,9 @@ export async function subjectCreateData(
     tenant_id: tenantId,
     name: data.name,
     code: data.code,
+    // No school is set here, so the row is quarantined (needs_school_assignment)
+    // rather than defaulted to a tenant-wide scope (FR-013).
+    code_normalized: normalizeSubjectCode(data.code),
     description: data.description,
     category: data.category,
     department_id: data.department_id,
@@ -42,6 +46,9 @@ export async function subjectUpdateData(
   return {
     name: data.name,
     code: data.code,
+    // Keep the per-school uniqueness key in step with the stored code (FR-013).
+    code_normalized:
+      data.code === undefined ? undefined : normalizeSubjectCode(data.code),
     description: data.description,
     category: data.category,
     department_id: data.department_id,

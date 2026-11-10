@@ -108,6 +108,8 @@ describe('SupabaseStrategy', () => {
               email: 'target@example.test',
               status: 'active',
               target_organization_id: null,
+              // Feature 82 FR-011: an active elevation always carries an expiry.
+              expires_at: new Date(Date.now() + 30 * 60_000),
             },
           ],
     );

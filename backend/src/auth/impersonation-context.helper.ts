@@ -1,6 +1,7 @@
 import { UnauthorizedException } from '@nestjs/common';
 import type { Request } from 'express';
 import type { PrismaService } from '../prisma/prisma.service';
+import { assertSupportElevationNotExpired } from './security-principal-threat.helper';
 import { APP_ROLES, normalizeRole } from './app-roles';
 import { UNAVAILABLE_TARGET_STATUSES } from './impersonation-authority.helper';
 
@@ -99,10 +100,13 @@ export async function resolveEffectiveImpersonation(
       email: string | null;
       status: string | null;
       target_organization_id: string | null;
+      started_at: Date | null;
+      expires_at: Date | null;
     }>
   >`
     SELECT il.target_user_id, il.tenant_id, target.email, target.status,
-           COALESCE(target.organization_id, target.school_id) AS target_organization_id
+           COALESCE(target.organization_id, target.school_id) AS target_organization_id,
+           il.started_at, il.expires_at
     FROM impersonation_logs il
     JOIN profiles target
       ON target.id = il.target_user_id
@@ -110,15 +114,15 @@ export async function resolveEffectiveImpersonation(
     WHERE il.id = ${sessionId}::uuid
       AND il.admin_id = ${actorUserId}::uuid
       AND il.ended_at IS NULL
-      -- Feature 82 FR-011: a NULL expiry is never non-expiring.
-      AND il.expires_at IS NOT NULL
-      AND il.expires_at > NOW()
     LIMIT 1
   `;
   const row = rows[0];
   if (!row || UNAVAILABLE_TARGET_STATUSES.includes(row.status ?? '')) {
     throw new UnauthorizedException(INACTIVE_SESSION_MESSAGE);
   }
+  // Feature 82 FR-011: expired or NULL expiry -> 403 SUPPORT_ELEVATION_EXPIRED
+  // (a NULL expiry is never non-expiring), evaluated on server time.
+  assertSupportElevationNotExpired(row, new Date());
   await assertActorStillAuthorized(
     prisma,
     actorUserId,

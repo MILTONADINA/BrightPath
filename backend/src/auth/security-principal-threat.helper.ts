@@ -10,10 +10,7 @@
 import { Logger } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import {
-  SUPPORT_ELEVATION_MAX_MINUTES,
-  supportElevationValid,
-} from '../common/graph-security-principal-threat-policy-helper';
+import { SUPPORT_ELEVATION_MAX_MINUTES } from '../common/graph-security-principal-threat-policy-helper';
 
 /** Env var that may LOWER (never raise) the 60-minute support ceiling. */
 export const SUPPORT_ELEVATION_MAX_MINUTES_ENV = 'SUPPORT_ELEVATION_MAX_MINUTES';
@@ -57,29 +54,16 @@ export function supportElevationExpiredException(): DomainException {
 /**
  * FR-011: throw the distinct SUPPORT_ELEVATION_EXPIRED code for an expired or
  * expiry-less elevation. A null `expires_at` is NOT non-expiring: it fails
- * closed. When `started_at` is known the 60-minute ceiling is also enforced.
+ * closed. The 60-minute ceiling is enforced where the expiry is written
+ * (computeSupportElevationExpiry); re-deriving it here
+ * from a DB-clocked `started_at` would turn clock skew into false denials.
  */
 export function assertSupportElevationNotExpired(
   row: SupportElevationRow,
   now: Date,
 ): void {
-  if (!row.expires_at) throw supportElevationExpiredException();
-  const expiresAt = new Date(row.expires_at);
-  if (Number.isNaN(expiresAt.getTime())) throw supportElevationExpiredException();
-  if (row.started_at) {
-    const verdict = supportElevationValid(
-      {
-        operatorId: 'support',
-        reason: 'recorded',
-        startedAt: new Date(row.started_at),
-        expiresAt,
-      },
-      now,
-    );
-    if (!verdict.valid) throw supportElevationExpiredException();
-    return;
-  }
-  if (expiresAt.getTime() <= now.getTime()) {
+  const expiresAt = row.expires_at ? new Date(row.expires_at).getTime() : NaN;
+  if (!Number.isFinite(expiresAt) || expiresAt <= now.getTime()) {
     throw supportElevationExpiredException();
   }
 }

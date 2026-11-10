@@ -15,22 +15,23 @@ UPDATE public.impersonation_logs
    SET started_at = COALESCE(created_at, NOW())
  WHERE started_at IS NULL;
 
--- 2. Backfill missing expiries with the decided 60-minute ceiling (O-05-2).
+-- 2. End every still-open elevation that never had an expiry, so no formerly
+--    "non-expiring" session survives as active. Rows that carry their own
+--    expiry are untouched (they lapse naturally).
+UPDATE public.impersonation_logs
+   SET ended_at = NOW()
+ WHERE ended_at IS NULL
+   AND expires_at IS NULL;
+
+-- 3. Backfill missing expiries with the decided 60-minute ceiling (O-05-2).
 UPDATE public.impersonation_logs
    SET expires_at = started_at + INTERVAL '60 minutes'
  WHERE expires_at IS NULL;
 
--- 3. Repair any expiry that does not follow its start (cannot pass the check).
+-- 4. Repair any expiry that does not follow its start (cannot pass the check).
 UPDATE public.impersonation_logs
    SET expires_at = started_at + INTERVAL '1 second'
  WHERE expires_at <= started_at;
-
--- 4. End every still-open backfilled elevation whose window has passed, so no
---    formerly non-expiring session survives as active.
-UPDATE public.impersonation_logs
-   SET ended_at = LEAST(expires_at, NOW())
- WHERE ended_at IS NULL
-   AND expires_at <= NOW();
 
 -- 5. Enforce.
 ALTER TABLE public.impersonation_logs

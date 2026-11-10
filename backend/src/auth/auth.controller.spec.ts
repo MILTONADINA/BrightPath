@@ -1082,7 +1082,7 @@ describe('AuthController', () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('should throw ForbiddenException when session expired', async () => {
+    it('FR-011 should throw 403 SUPPORT_ELEVATION_EXPIRED when session expired', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
         {
           expires_at: new Date(Date.now() - 1000),
@@ -1094,7 +1094,10 @@ describe('AuthController', () => {
         controller.logImpersonationAction(mockReq() as any, 'session-1', {
           action: 'view.profile',
         }),
-      ).rejects.toThrow(ForbiddenException);
+      ).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
+      });
     });
 
     it('should log action successfully for active session', async () => {

@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { AttendanceConfiguredSessionController } from './attendance-configured-session.controller';
 import { AttendanceConfiguredSessionService } from './attendance-configured-session.service';
+import { AttendanceConfiguredCommitController } from './attendance-configured-commit.controller';
+import { AttendanceConfiguredCommitService } from './attendance-configured-commit.service';
 
 /**
  * Record-boundary attendance layer (features/feature-31-record-boundaries.md):
@@ -8,7 +10,10 @@ import { AttendanceConfiguredSessionService } from './attendance-configured-sess
  * AttendanceModule and shares none of its write paths.
  */
 @Module({
-  controllers: [AttendanceConfiguredSessionController],
-  providers: [AttendanceConfiguredSessionService],
+  controllers: [
+    AttendanceConfiguredSessionController,
+    AttendanceConfiguredCommitController,
+  ],
+  providers: [AttendanceConfiguredSessionService, AttendanceConfiguredCommitService],
 })
 export class AttendanceConfiguredModule {}

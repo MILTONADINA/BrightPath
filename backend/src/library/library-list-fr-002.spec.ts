@@ -153,4 +153,45 @@ describe('FR-002 library lists are cursor-paginated with a page cap of 100', () 
     expect(page.meta).toMatchObject({ hasMore: false, nextCursor: null });
     expect(page.data).toHaveLength(2);
   });
+
+  it('library-list-pages.helper:libraryPageLimit clamps a bypassing caller into 1..100 on every list service', async () => {
+    findMany.mockResolvedValue([]);
+    const copies = new LibraryCopiesService(prisma as unknown as PrismaService);
+    const licences = new LibraryLicencesService(
+      prisma as unknown as PrismaService,
+    );
+
+    await copies.listCopies(TENANT, ACTOR, { limit: 0 });
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ take: 2 }),
+    );
+    await licences.listLicences(TENANT, ACTOR, { limit: 100000 });
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ take: 101 }),
+    );
+  });
+
+  it('library-list-pages.helper:libraryPageCursor resumes at the cursor row inside the tenant and school scope', async () => {
+    findMany.mockResolvedValue(rowsOf('copy', 3));
+    const service = new LibraryCopiesService(
+      prisma as unknown as PrismaService,
+    );
+    const first = await service.listCopies(TENANT, ACTOR, { limit: 2 });
+
+    findMany.mockResolvedValue([]);
+    await service.listCopies(TENANT, ACTOR, {
+      limit: 2,
+      cursor: first.meta.nextCursor as string,
+    });
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        cursor: { id: 'copy-3' },
+        skip: 0,
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          organization_id: { in: ['org-fr002'] },
+        }),
+      }),
+    );
+  });
 });

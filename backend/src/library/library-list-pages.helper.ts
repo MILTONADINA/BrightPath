@@ -21,12 +21,12 @@ import {
  * helpers can request an unbounded result set. Each page reads one row more
  * than the limit to learn whether a next page exists, and declares the total.
  */
-export function libraryPageLimit(query: LibraryCursorListQueryDto): number {
+function libraryPageLimit(query: LibraryCursorListQueryDto): number {
   const requested = query.limit ?? LIBRARY_LIST_DEFAULT_LIMIT;
   return Math.min(Math.max(1, requested), LIBRARY_LIST_MAX_LIMIT);
 }
 
-export function libraryPageCursor(query: LibraryCursorListQueryDto) {
+function libraryPageCursor(query: LibraryCursorListQueryDto) {
   return createdAtCursorArgs(decodeCreatedAtCursor(query.cursor));
 }
 

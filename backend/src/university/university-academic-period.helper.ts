@@ -34,7 +34,7 @@ export interface PeriodVersionRow {
   effective_from: Date;
 }
 
-export function isoDay(value: Date): string {
+function isoDay(value: Date): string {
   return value.toISOString().slice(0, 10);
 }
 

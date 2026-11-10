@@ -85,6 +85,7 @@ describe('FeePolicyService (BP-FEE-POLICY-DRAFT-001)', () => {
       create: jest.fn(),
       updateMany: jest.fn(),
     },
+    audit_logs: { create: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -106,7 +107,9 @@ describe('FeePolicyService (BP-FEE-POLICY-DRAFT-001)', () => {
     prisma.fee_policy_versions.create.mockImplementation(async ({ data }) => ({
       ...data,
     }));
-    prisma.$transaction.mockImplementation(async (ops) => Promise.all(ops));
+    prisma.$transaction.mockImplementation(async (ops) =>
+      typeof ops === 'function' ? ops(prisma) : Promise.all(ops),
+    );
     const moduleRef = await Test.createTestingModule({
       providers: [
         FeePolicyService,
@@ -142,6 +145,34 @@ describe('FeePolicyService (BP-FEE-POLICY-DRAFT-001)', () => {
       await expect(
         service.create(USER, createDto(), tenantWide, TENANT),
       ).resolves.toBeDefined();
+    });
+
+    it('writes one attributed CREATE audit row for the draft in the same transaction', async () => {
+      await service.create(USER, createDto(), tenantWide, TENANT);
+
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.audit_logs.create).toHaveBeenCalledTimes(1);
+      expect(prisma.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: TENANT,
+          user_id: USER,
+          action: 'CREATE',
+          resource_type: 'FeePolicyVersion',
+          status: 'success',
+          changes: expect.objectContaining({
+            action: 'create-fee-policy-draft',
+            revision: 1,
+            status: 'draft',
+          }),
+        }),
+      });
+    });
+
+    it('fails the create when the audit row cannot be written (no unaudited draft)', async () => {
+      prisma.audit_logs.create.mockRejectedValueOnce(new Error('audit down'));
+      await expect(
+        service.create(USER, createDto(), tenantWide, TENANT),
+      ).rejects.toThrow('audit down');
     });
 
     it('denies a school-scoped caller creating a policy for another school (cross-school)', async () => {
@@ -280,6 +311,55 @@ describe('FeePolicyService (BP-FEE-POLICY-DRAFT-001)', () => {
           updated_by: USER,
         }),
       });
+    });
+
+    it('writes an UPDATE audit row that names the changed fields but no amounts', async () => {
+      prisma.fee_policy_versions.findFirst.mockResolvedValueOnce(draftRow());
+      prisma.fee_policy_versions.updateMany.mockResolvedValue({ count: 1 });
+      prisma.fee_policy_versions.findFirst.mockResolvedValueOnce(
+        draftRow({ revision: 3 }),
+      );
+
+      await service.update(
+        USER,
+        DRAFT_ID,
+        { expected_revision: 2, currency: 'KES' },
+        tenantWide,
+        TENANT,
+      );
+
+      expect(prisma.audit_logs.create).toHaveBeenCalledTimes(1);
+      expect(prisma.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: TENANT,
+          user_id: USER,
+          action: 'UPDATE',
+          resource_id: DRAFT_ID,
+          changes: {
+            action: 'update-fee-policy-draft',
+            policy_id: DRAFT_ID,
+            revision: 3,
+            status: 'draft',
+            fields: ['currency'],
+          },
+        }),
+      });
+    });
+
+    it('writes no audit row when the revision guard rejects the edit', async () => {
+      prisma.fee_policy_versions.findFirst.mockResolvedValueOnce(draftRow());
+      prisma.fee_policy_versions.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        service.update(
+          USER,
+          DRAFT_ID,
+          { expected_revision: 2, currency: 'KES' },
+          tenantWide,
+          TENANT,
+        ),
+      ).rejects.toThrow(ConflictException);
+      expect(prisma.audit_logs.create).not.toHaveBeenCalled();
     });
 
     it('cannot change a published version: the draft read matches status draft only', async () => {

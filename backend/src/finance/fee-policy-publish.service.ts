@@ -7,6 +7,7 @@ import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { PublishFeePolicyDto } from './dto/fee-policy.dto';
+import { writeFeePolicyAudit } from './fee-policy-audit.helper';
 import {
   assertSeparationOfDuties,
   snapshotFeeLines,
@@ -138,7 +139,7 @@ export class FeePolicyPublishService {
       _max: { version_no: true },
     });
 
-    return tx.fee_policy_versions.create({
+    const version = await tx.fee_policy_versions.create({
       data: {
         tenant_id: draft.tenant_id,
         policy_id: draft.policy_id,
@@ -162,5 +163,12 @@ export class FeePolicyPublishService {
         published_at: new Date(),
       },
     });
+    await writeFeePolicyAudit(tx, {
+      action: 'CREATE',
+      operation: 'publish-fee-policy',
+      userId,
+      row: version,
+    });
+    return version;
   }
 }

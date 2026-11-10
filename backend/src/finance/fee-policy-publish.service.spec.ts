@@ -88,6 +88,7 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
       delete: jest.Mock;
     };
     fee_structures: { findMany: jest.Mock };
+    audit_logs: { create: jest.Mock };
   };
   let prisma: {
     $transaction: jest.Mock;
@@ -117,6 +118,7 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
           },
         ]),
       },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
     prisma = {
       $transaction: jest.fn((cb) => cb(tx)),
@@ -180,6 +182,34 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
     expect(version).toEqual(
       expect.objectContaining({ status: 'published', version_no: 1 }),
     );
+  });
+
+  it('writes one attributed publish audit row in the same transaction as the frozen version', async () => {
+    const version = await publish();
+
+    expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);
+    expect(tx.audit_logs.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: TENANT,
+        user_id: APPROVER,
+        action: 'CREATE',
+        resource_type: 'FeePolicyVersion',
+        resource_id: version.id,
+        status: 'success',
+        changes: {
+          action: 'publish-fee-policy',
+          policy_id: DRAFT_ID,
+          revision: 3,
+          status: 'published',
+        },
+      }),
+    });
+  });
+
+  it('propagates an audit failure so the frozen version is never committed unaudited', async () => {
+    tx.audit_logs.create.mockRejectedValue(new Error('audit down'));
+    await expect(publish()).rejects.toThrow('audit down');
+    expect(tx.fee_policy_versions.create).toHaveBeenCalledTimes(1);
   });
 
   it('numbers the next version after the latest published version of the same policy', async () => {

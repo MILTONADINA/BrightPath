@@ -21,6 +21,7 @@ const StudentFinancialSummary = lazyWithRetry(() => import("@/pages/finance/Stud
 const BillingDashboard = lazyWithRetry(() => import("@/pages/finance/BillingDashboard"), "BillingDashboard");
 const BankAccountsPage = lazyWithRetry(() => import("@/pages/finance/BankAccountsPage"), "BankAccountsPage");
 const FeeStructuresPage = lazyWithRetry(() => import("@/pages/finance/FeeStructuresPage"), "FeeStructuresPage");
+const FeePoliciesPage = lazyWithRetry(() => import("@/pages/finance/FeePoliciesPage"), "FeePoliciesPage");
 const SubscriptionBillingPage = lazyWithRetry(() => import("@/pages/finance/SubscriptionBillingPage"), "SubscriptionBillingPage");
 const AirtelMoneyPayments = lazyWithRetry(() => import("@/pages/finance/AirtelMoneyPayments"), "AirtelMoneyPayments");
 const MpesaPayments = lazyWithRetry(() => import("@/pages/finance/MpesaPayments"), "MpesaPayments");
@@ -55,6 +56,7 @@ export const financeRoutes: RouteObject[] = [
   rbacRoute("/finance/billing-dashboard", BillingDashboard),
   rbacRoute("/finance/bank-accounts", BankAccountsPage),
   rbacRoute("/finance/fee-structures", FeeStructuresPage),
+  rbacRoute("/finance/fee-policies", FeePoliciesPage),
   rbacRoute("/finance/subscription-billing", SubscriptionBillingPage),
   rbacRoute("/finance/airtel-money", AirtelMoneyPayments),
   rbacRoute("/finance/mpesa", MpesaPayments),

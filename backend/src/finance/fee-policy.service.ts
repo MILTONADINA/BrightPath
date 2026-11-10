@@ -12,6 +12,8 @@ import {
   FeePolicyListQueryDto,
   UpdateFeePolicyDto,
 } from './dto/fee-policy.dto';
+import { writeFeePolicyAudit } from './fee-policy-audit.helper';
+import { persistFeePolicyDraftUpdate } from './fee-policy-draft-write.helper';
 import { listFeePolicyPage } from './fee-policy-list.helper';
 import {
   assertFeePolicyDraftShape,
@@ -72,20 +74,29 @@ export class FeePolicyService {
     });
 
     const id = randomUUID();
-    return this.prisma.fee_policy_versions.create({
-      data: {
-        id,
-        tenant_id: tenantId,
-        policy_id: id,
-        status: 'draft',
-        revision: 1,
-        organization_id: organizationId,
-        academic_year_id: dto.academic_year_id,
-        name: dto.name,
-        ...shape,
-        created_by: userId,
-        updated_by: userId,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const row = await tx.fee_policy_versions.create({
+        data: {
+          id,
+          tenant_id: tenantId,
+          policy_id: id,
+          status: 'draft',
+          revision: 1,
+          organization_id: organizationId,
+          academic_year_id: dto.academic_year_id,
+          name: dto.name,
+          ...shape,
+          created_by: userId,
+          updated_by: userId,
+        },
+      });
+      await writeFeePolicyAudit(tx, {
+        action: 'CREATE',
+        operation: 'create-fee-policy-draft',
+        userId,
+        row,
+      });
+      return row;
     });
   }
 
@@ -160,26 +171,14 @@ export class FeePolicyService {
       });
     }
 
-    const written = await this.prisma.fee_policy_versions.updateMany({
-      where: {
-        id,
-        tenant_id: tenantId,
-        status: 'draft',
-        revision: draft.revision,
-        ...feePolicyWriteScopeWhere(scope),
-      },
-      data: {
-        ...patch,
-        revision: { increment: 1 },
-        updated_by: userId,
-        // The column has no Prisma @updatedAt (schema parity with the migration),
-        // so the write sets it explicitly.
-        updated_at: new Date(),
-      },
+    await persistFeePolicyDraftUpdate(this.prisma, {
+      id,
+      tenantId,
+      userId,
+      scope,
+      draft,
+      patch,
     });
-    if (written.count !== 1) {
-      throw new ConflictException('Fee policy draft changed; reload and retry');
-    }
     return this.findOne(id, scope, tenantId);
   }
 }

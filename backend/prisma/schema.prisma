@@ -1453,6 +1453,27 @@ model conversation_message_versions {
   @@schema("public")
 }
 
+/// Append-only record of a preview-minimisation decision for an outbound email
+/// or SMS (migration 20261110121508). Category names only, never matched text.
+/// Idempotent per (tenant_id, intent_id). Enforced append-only by trigger.
+model communication_preview_checks {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.Text
+  channel         String   @db.Text
+  decision        String   @db.Text
+  categories      String[] @default([]) @db.Text
+  preview_chars   Int
+  actor_id        String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "communication_preview_checks_intent_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "idx_communication_preview_checks_tenant_org")
+  @@schema("public")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model conversation_participants {

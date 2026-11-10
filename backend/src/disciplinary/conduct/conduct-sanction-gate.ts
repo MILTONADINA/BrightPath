@@ -84,9 +84,14 @@ export async function assertApproverActive(
  * US-60.5 / FR-012: a sanction applies only to a final, substantiated finding
  * that no appeal has overturned, and a filed appeal without a decision stays the
  * sanction until it is decided. Reads are predicated on the caller's tenant.
+ * Creation and completion (execution, FR-012) both run it: a stay or overturn
+ * that arrives after creation still blocks the effect.
  */
 export async function assertSanctionFindingValid(
-  prisma: PrismaService,
+  prisma: Pick<
+    PrismaService,
+    'disciplinary_hearings' | 'conduct_appeals' | 'conduct_appeal_decisions'
+  >,
   tenantId: string,
   hearingId: string,
 ): Promise<void> {

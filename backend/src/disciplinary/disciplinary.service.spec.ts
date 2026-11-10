@@ -41,6 +41,9 @@ describe('DisciplinaryService', () => {
     conduct_appeals: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    conduct_appeal_decisions: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     conduct_conflict_checks: {
       findFirst: jest.fn(),
     },
@@ -807,6 +810,13 @@ describe('DisciplinaryService', () => {
       mockPrismaService.conduct_hearing_allegation_decisions.findFirst.mockResolvedValue(
         null,
       );
+      // FR-012: the finding is final and substantiated, with no appeal filed.
+      mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValue({
+        is_final: true,
+        decision: 'substantiated',
+      });
+      mockPrismaService.conduct_appeals.findMany.mockResolvedValue([]);
+      mockPrismaService.conduct_appeal_decisions.findMany.mockResolvedValue([]);
     });
 
     // Captures a rejected service call so the refusal class and code can be asserted.
@@ -985,6 +995,74 @@ describe('DisciplinaryService', () => {
       expect(
         (error as UnprocessableEntityException).getResponse(),
       ).toMatchObject({ code: 'SEPARATION_VIOLATION' });
+      expect(
+        mockPrismaService.disciplinary_sanctions.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('FR-012: refuses completion with 422 FINDING_OVERTURNED and no effect when an appeal overturned the finding after the sanction was created', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValueOnce(
+        completable,
+      );
+      mockPrismaService.conduct_appeals.findMany.mockResolvedValue([
+        { id: 'appeal-1' },
+      ]);
+      mockPrismaService.conduct_appeal_decisions.findMany.mockResolvedValue([
+        { outcome: 'overturned' },
+      ]);
+
+      const error = await captureRefusal(
+        service.completeSanction('s-1', 'tenant-1', executorId),
+      );
+
+      expect(error).toBeInstanceOf(UnprocessableEntityException);
+      expect(
+        (error as UnprocessableEntityException).getResponse(),
+      ).toMatchObject({ code: 'FINDING_OVERTURNED' });
+      expect(
+        mockPrismaService.disciplinary_sanctions.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('FR-012: refuses completion with 422 STAY_ACTIVE and no effect while a filed appeal is undecided', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValueOnce(
+        completable,
+      );
+      mockPrismaService.conduct_appeals.findMany.mockResolvedValue([
+        { id: 'appeal-1' },
+      ]);
+      mockPrismaService.conduct_appeal_decisions.findMany.mockResolvedValue([]);
+
+      const error = await captureRefusal(
+        service.completeSanction('s-1', 'tenant-1', executorId),
+      );
+
+      expect(error).toBeInstanceOf(UnprocessableEntityException);
+      expect(
+        (error as UnprocessableEntityException).getResponse(),
+      ).toMatchObject({ code: 'STAY_ACTIVE' });
+      expect(
+        mockPrismaService.disciplinary_sanctions.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('FR-012: refuses completion with 422 FINDING_NOT_VALID and no effect when the hearing is no longer a final substantiated finding', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValueOnce(
+        completable,
+      );
+      mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValue({
+        is_final: true,
+        decision: 'dismissed',
+      });
+
+      const error = await captureRefusal(
+        service.completeSanction('s-1', 'tenant-1', executorId),
+      );
+
+      expect(error).toBeInstanceOf(UnprocessableEntityException);
+      expect(
+        (error as UnprocessableEntityException).getResponse(),
+      ).toMatchObject({ code: 'FINDING_NOT_VALID' });
       expect(
         mockPrismaService.disciplinary_sanctions.updateMany,
       ).not.toHaveBeenCalled();

@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import {
   assertExecutorNotDecisionMaker,
+  assertSanctionFindingValid,
   assertSanctionHasHearing,
 } from './conduct/conduct-sanction-gate';
 import { assertExecutorCompletionCleared } from './conduct/conduct-conflict-gate';
@@ -22,8 +23,9 @@ import { assertExecutorCompletionCleared } from './conduct/conduct-conflict-gate
  *
  * FR-012 / US-60.5: completing a sanction is its execution. The actor (executor)
  * must hold a current conflict check and must not be the decision maker of the
- * sanction's finding. These gates and the CAS run in one transaction, so a
- * refused completion has no effect.
+ * sanction's finding, and the finding must still be final and substantiated with
+ * no overturning appeal and no undecided appeal staying it. These gates and the
+ * CAS run in one transaction, so a refused completion has no effect.
  */
 export async function completeSanction(
   prisma: PrismaService,
@@ -42,6 +44,7 @@ export async function completeSanction(
   const endDate = new Date(await resolveTenantLocalDate(prisma, tenantId));
   return prisma.$transaction(async (tx) => {
     assertSanctionHasHearing(sanction.hearing_id);
+    await assertSanctionFindingValid(tx, tenantId, sanction.hearing_id);
     await assertExecutorCompletionCleared(
       tx,
       tenantId,

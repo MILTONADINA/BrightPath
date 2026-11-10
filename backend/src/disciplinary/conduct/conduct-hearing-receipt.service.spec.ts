@@ -52,6 +52,8 @@ describe('FR-006 hearing receipts wired through the service and finalization', (
     },
     behavior_incidents: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
+    // FR-011: an incident with no allegations has nothing to decide per allegation.
+    conduct_allegations: { findMany: jest.fn().mockResolvedValue([]) },
     conduct_hearing_receipts: {
       findFirst: jest.fn(),
       findMany: jest.fn(),

@@ -7884,6 +7884,22 @@ model university_exam_timetable {
   @@schema("public")
 }
 
+model university_exam_seat_reservations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  timetable_id    String   @db.Uuid
+  registration_id String   @db.Uuid
+  seat_number     Int
+  recorded_by     String
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, timetable_id, registration_id])
+  @@unique([tenant_id, timetable_id, seat_number])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
 model university_exam_invigilators {
   id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                  String   @db.Uuid

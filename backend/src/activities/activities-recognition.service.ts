@@ -12,7 +12,7 @@ import {
   isUniqueViolation,
   writeActivityAudit,
 } from './activities-leaf.helper';
-
+import { replayRecognitionRecord } from './activities-result-replay.helper';
 export interface PublishRecognitionInput {
   audience: string;
   intent_id: string;

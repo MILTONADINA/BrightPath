@@ -7,6 +7,8 @@ import type { LeafScope } from './activities-facts.port';
 import {
   parseEventWindow,
   replayEventVersion,
+  type ChangeScheduleInput,
+  type ScheduleInput,
 } from './activities-event-window.helper';
 import {
   findActivityInScope,

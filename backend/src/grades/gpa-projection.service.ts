@@ -7,7 +7,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { calculateGpaSummary } from './grades-academic.helper';
+import { applyGpaRule, type GpaSummary } from './gpa-rule-apply.helper';
 import { loadCompleteGpaRows } from './grades-complete-read.helper';
 import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
 import { loadGradeRanges } from './grades-scale.helper';
@@ -61,7 +61,14 @@ export class GpaProjectionService {
     const rows = await loadCompleteGpaRows(this.prisma, tenantId, studentId, {
       publishedOnly: true,
     });
-    const { frozen, unmapped } = freezeSourceRows(rows, scale);
+    const treatments = rule.treatments as Record<string, unknown>;
+    // FR-007 / US-90.4: the named rule selects and weights the results.
+    const { selected, summary } = applyGpaRule(rows, treatments, scale);
+    const { frozen, unmapped } = freezeSourceRows(
+      selected,
+      scale,
+      treatments.attempted_vs_earned,
+    );
     if (unmapped.length > 0) {
       return this.refuse(tenantId, studentId, {
         code: 'GPA.SCALE.UNMAPPED_GRADE',
@@ -69,8 +76,6 @@ export class GpaProjectionService {
         missing: unmapped,
       });
     }
-    const summary = calculateGpaSummary(rows, undefined, scale);
-    const treatments = rule.treatments as Record<string, unknown>;
     const address = gpaContentAddress({
       ruleVersionNo: rule.version_no,
       rule: treatments,
@@ -102,7 +107,7 @@ export class GpaProjectionService {
       ruleVersionNo: number;
       address: string;
       sourceCount: number;
-      summary: ReturnType<typeof calculateGpaSummary>;
+      summary: GpaSummary;
     },
   ) {
     try {

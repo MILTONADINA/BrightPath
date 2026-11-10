@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import type { calculateGpaSummary } from './grades-academic.helper';
+import type { GpaSummary } from './gpa-rule-apply.helper';
 
 export interface GpaProjectionAppend {
   tenantId: string;
@@ -11,7 +11,7 @@ export interface GpaProjectionAppend {
   ruleVersionNo: number;
   address: string;
   sourceCount: number;
-  summary: ReturnType<typeof calculateGpaSummary>;
+  summary: GpaSummary;
 }
 
 /**

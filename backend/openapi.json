@@ -104020,7 +104020,7 @@
           "treatments": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Treatment elements keyed by name: publication_states, periods, attempted_vs_earned, transfer, failed, withdrawn, incomplete, repeats, amnesty, programme_change, rounding. Every element is required."
+            "description": "Treatment elements keyed by name. Every element is required; each value must be one of the closed set: publication_states=published; periods=all_terms; attempted_vs_earned=earned_credits|attempted_credits; transfer=include|exclude; failed=include_zero; withdrawn=include|exclude; incomplete=exclude; repeats=latest_attempt|all_attempts; amnesty=none; programme_change=carry_forward; rounding=half_up_2dp. Unknown keys and out-of-set values are refused (422 GPA.RULE.INVALID_VALUE)."
           }
         },
         "required": [

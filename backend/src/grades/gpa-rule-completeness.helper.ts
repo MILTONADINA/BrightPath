@@ -31,7 +31,29 @@ export interface GpaRuleVersion {
   treatments: Partial<Record<GpaRuleElement, unknown>>;
 }
 
-export type GpaRuleErrorCode = 'GPA.RULE.MISSING' | 'GPA.RULE.INCOMPLETE';
+/**
+ * Closed vocabulary per element (FR-007). Only the values the stored grade data
+ * can express are accepted; a value outside the list is refused at activation
+ * and on read, never approximated. Elements the data carries no marker for
+ * (transfer, incomplete, amnesty, programme change) accept only the value that
+ * matches the data as stored; see PR-NOTES.md.
+ */
+export const GPA_RULE_VALUES: Record<GpaRuleElement, readonly string[]> = {
+  publication_states: ['published'],
+  periods: ['all_terms'],
+  attempted_vs_earned: ['earned_credits', 'attempted_credits'],
+  transfer: ['include', 'exclude'],
+  failed: ['include_zero'],
+  withdrawn: ['include', 'exclude'],
+  incomplete: ['exclude'],
+  repeats: ['latest_attempt', 'all_attempts'],
+  amnesty: ['none'],
+  programme_change: ['carry_forward'],
+  rounding: ['half_up_2dp'],
+};
+
+export type GpaRuleErrorCode =
+  'GPA.RULE.MISSING' | 'GPA.RULE.INCOMPLETE' | 'GPA.RULE.INVALID_VALUE';
 
 export class GpaRuleError extends Error {
   constructor(
@@ -41,7 +63,9 @@ export class GpaRuleError extends Error {
     super(
       code === 'GPA.RULE.MISSING'
         ? 'GPA.RULE.MISSING: no GPA rule version is in force'
-        : `GPA.RULE.INCOMPLETE: missing ${missing.join(', ')}`,
+        : code === 'GPA.RULE.INCOMPLETE'
+          ? `GPA.RULE.INCOMPLETE: missing ${missing.join(', ')}`
+          : `GPA.RULE.INVALID_VALUE: ${missing.join(', ')}`,
     );
   }
 }
@@ -52,8 +76,9 @@ const isStated = (value: unknown): boolean =>
   !(typeof value === 'string' && value.trim() === '');
 
 /**
- * Refuse a missing rule or any rule that does not state every element. Returns
- * the rule unchanged when complete; never fills a missing element in.
+ * Refuse a missing rule, a rule that does not state every element, or a stated
+ * value outside the closed vocabulary. Returns the rule unchanged when complete;
+ * never fills a missing element in.
  */
 export function assertGpaRuleComplete(
   rule: GpaRuleVersion | null | undefined,
@@ -64,5 +89,11 @@ export function assertGpaRuleComplete(
   );
   if (missing.length > 0)
     throw new GpaRuleError('GPA.RULE.INCOMPLETE', missing);
+  const invalid = GPA_RULE_REQUIRED_ELEMENTS.filter(
+    (element) =>
+      !GPA_RULE_VALUES[element].includes(rule.treatments[element] as string),
+  );
+  if (invalid.length > 0)
+    throw new GpaRuleError('GPA.RULE.INVALID_VALUE', invalid);
   return rule;
 }

@@ -19,17 +19,17 @@ const TENANT = 'tenant-A';
 const USER = 'admin-1';
 
 const COMPLETE = {
-  publication_states: 'verified_only',
-  periods: 'term',
+  publication_states: 'published',
+  periods: 'all_terms',
   attempted_vs_earned: 'earned_credits',
-  transfer: 'accept_with_credit',
+  transfer: 'include',
   failed: 'include_zero',
   withdrawn: 'exclude',
   incomplete: 'exclude',
   repeats: 'latest_attempt',
   amnesty: 'none',
   programme_change: 'carry_forward',
-  rounding: 'two_dp_after_weighting',
+  rounding: 'half_up_2dp',
 };
 
 const dto = (treatments: Record<string, unknown>): ActivateGpaRuleDto =>

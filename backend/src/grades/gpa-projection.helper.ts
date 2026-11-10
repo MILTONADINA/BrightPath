@@ -50,6 +50,7 @@ export function stableStringify(value: unknown): string {
 export function freezeSourceRows(
   rows: GpaSourceRow[],
   scale: GradeRange[],
+  creditBasis: unknown = 'earned_credits',
 ): { frozen: GpaFrozenSourceRow[]; unmapped: string[] } {
   const unmapped = new Set<string>();
   const frozen: GpaFrozenSourceRow[] = [];
@@ -61,7 +62,9 @@ export function freezeSourceRows(
       continue;
     }
     const credits = new Prisma.Decimal(
-      row.credits_earned ?? row.courses?.credit_hours ?? 0,
+      creditBasis === 'attempted_credits'
+        ? (row.courses?.credit_hours ?? 0)
+        : (row.credits_earned ?? row.courses?.credit_hours ?? 0),
     );
     frozen.push({
       id: row.id,

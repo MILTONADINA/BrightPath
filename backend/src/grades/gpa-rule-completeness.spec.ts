@@ -11,17 +11,17 @@ import {
  */
 describe('FR-008 incomplete GPA rule refusal', () => {
   const completeTreatments = {
-    publication_states: ['published'],
-    periods: ['2026-S1', '2026-S2'],
-    attempted_vs_earned: 'earned',
+    publication_states: 'published',
+    periods: 'all_terms',
+    attempted_vs_earned: 'earned_credits',
     transfer: 'exclude',
     failed: 'include_zero',
     withdrawn: 'exclude',
     incomplete: 'exclude',
-    repeats: 'replace',
+    repeats: 'latest_attempt',
     amnesty: 'none',
     programme_change: 'carry_forward',
-    rounding: { places: 2, mode: 'half_up' },
+    rounding: 'half_up_2dp',
   };
 
   const rule = (

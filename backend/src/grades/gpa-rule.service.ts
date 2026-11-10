@@ -132,16 +132,20 @@ function pickKnownTreatments(
   return input as Partial<Record<GpaRuleElement, unknown>>;
 }
 
-/** Map a helper refusal to a coded 422 that names the missing elements. */
+/** Map a helper refusal to a coded 422 that names the missing or invalid elements. */
 function requireCompleteRule(rule: GpaRuleVersion | null): GpaRuleVersion {
   try {
     return assertGpaRuleComplete(rule);
   } catch (error) {
     if (error instanceof GpaRuleError) {
+      const names =
+        error.code === 'GPA.RULE.INVALID_VALUE'
+          ? { invalid: error.missing }
+          : { missing: error.missing };
       throw new UnprocessableEntityException({
         code: error.code,
         message: error.message,
-        missing: error.missing,
+        ...names,
       });
     }
     throw error;

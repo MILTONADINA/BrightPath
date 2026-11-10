@@ -240,3 +240,76 @@ export function maskDiagnosticsEvent(
   }
   return out;
 }
+
+// --------------------------------------------- admission evaluation (FR-008)
+
+export interface DiagnosticsAdmissionResult {
+  admitted: boolean;
+  missing: DiagnosticsAdmissionItem[];
+  blockers: string[];
+}
+
+/**
+ * FR-008: the nine inspection items, an approver, a region, retention and a
+ * bounded field allowlist (no free-form or sensitive field names) must all be
+ * evidenced before a profile can be admitted. A symbol-upload command or a
+ * library default is never evidence.
+ */
+export function evaluateDiagnosticsAdmission(
+  profile: DiagnosticsProfile,
+): ExchangeVerdict<DiagnosticsAdmissionResult> {
+  const missing = DIAGNOSTICS_ADMISSION_ITEMS.filter(
+    (k) => (profile.admission[k] ?? '').trim() === '',
+  );
+  const blockers: string[] = [];
+  if (!profile.approvedBy || profile.approvedBy.trim() === '') {
+    blockers.push('approver_missing');
+  }
+  if (!profile.region) blockers.push('region_missing');
+  if (!profile.retentionDays || profile.retentionDays <= 0) {
+    blockers.push('retention_missing');
+  }
+  if (profile.sampling < 0 || profile.sampling > 1) {
+    blockers.push('sampling_out_of_range');
+  }
+  const forbidden = profile.fieldAllowlist.filter((f) =>
+    /body|header|cookie|breadcrumb|screenshot|attachment|password|token|message|grade|fingerprint|source_?map/i.test(
+      f,
+    ),
+  );
+  if (forbidden.length > 0)
+    blockers.push(`forbidden_fields:${forbidden.join(',')}`);
+  const result = {
+    admitted: missing.length === 0 && blockers.length === 0,
+    missing,
+    blockers,
+  };
+  if (!result.admitted) {
+    return exchangeDeny(
+      ErrorCode.DIAGNOSTICS_NOT_ADMITTED,
+      'The diagnostics profile does not satisfy the admission checklist.',
+    );
+  }
+  return exchangeAllow(result);
+}
+
+/** Same evaluation but always returns the itemised result for the operator UI. */
+export function describeDiagnosticsAdmission(
+  profile: DiagnosticsProfile,
+): DiagnosticsAdmissionResult {
+  const v = evaluateDiagnosticsAdmission(profile);
+  if (v.allowed) return v.value;
+  const missing = DIAGNOSTICS_ADMISSION_ITEMS.filter(
+    (k) => (profile.admission[k] ?? '').trim() === '',
+  );
+  const blockers: string[] = [];
+  if (!profile.approvedBy) blockers.push('approver_missing');
+  if (!profile.region) blockers.push('region_missing');
+  if (!profile.retentionDays || profile.retentionDays <= 0) {
+    blockers.push('retention_missing');
+  }
+  if (profile.sampling < 0 || profile.sampling > 1) {
+    blockers.push('sampling_out_of_range');
+  }
+  return { admitted: false, missing, blockers };
+}

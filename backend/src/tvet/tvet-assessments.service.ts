@@ -12,6 +12,7 @@ import {
 } from './tvet-instructor-scope.helper';
 import { loadCompleteCompetencyProgressUnits } from './tvet-competency-progress.helper';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import { legacyTvetStoredOverallResult } from './competency/tvet-competency-legacy-projection';
 import { UserRole } from '../auth/roles.decorator';
 import {
   CompetencyAssessmentFilters,
@@ -32,11 +33,10 @@ export class TvetAssessmentsService {
     caller?: CompetencyAssessmentCaller,
   ) {
     await assertCompetencyAssessmentTarget(this.prisma, data, caller);
-    const overallResult =
-      data.theory_result === 'competent' &&
-      data.practical_result === 'competent'
-        ? 'competent'
-        : 'not_yet_competent';
+    const overallResult = legacyTvetStoredOverallResult(
+      data.theory_result,
+      data.practical_result,
+    );
     return withNaturalKeyLock(
       this.prisma,
       'competency-assessment',
@@ -105,10 +105,10 @@ export class TvetAssessmentsService {
         (data.theory_result as string) || existing.theory_result;
       const practicalResult =
         (data.practical_result as string) || existing.practical_result;
-      overallResult =
-        theoryResult === 'competent' && practicalResult === 'competent'
-          ? 'competent'
-          : 'not_yet_competent';
+      overallResult = legacyTvetStoredOverallResult(
+        theoryResult,
+        practicalResult,
+      );
     }
     return this.prisma.competency_assessments.update({
       where: { id, tenant_id: tenantId },

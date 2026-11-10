@@ -235,7 +235,9 @@ describe('US-06.3 / FR-003 physical occupancy (BP-BOARDING-OCCUPANCY-001)', () =
     });
 
     expect(contested.status).toBe(409);
-    expect(contested.body.error).toMatchObject({ code: 'UNCERTAIN_STATE' });
+    expect(contested.body.error).toMatchObject({
+      code: 'BOARDING.OCCUPANCY.UNCERTAIN_STATE',
+    });
     expect(fake.observations.filter((r) => r.uncertain === true)).toHaveLength(
       1,
     );

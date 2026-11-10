@@ -1,5 +1,7 @@
 import { createHash } from 'crypto';
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -207,12 +209,11 @@ export async function recordOccupancy(
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   );
   if (result.uncertain) {
-    throw new ConflictException({
-      code: 'UNCERTAIN_STATE',
-      message:
-        'The observation contradicts the learner’s latest observation and is listed for reconciliation',
-      observation_id: result.observation.id,
-    });
+    throw new DomainException(
+      ErrorCode.BOARDING_OCCUPANCY_UNCERTAIN_STATE,
+      'The observation contradicts the latest observation and is listed for reconciliation',
+      { observation_id: result.observation.id },
+    );
   }
   return result.observation;
 }

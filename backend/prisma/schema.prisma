@@ -6009,6 +6009,55 @@ model boarding_occupancy_observations {
   @@schema("public")
 }
 
+/// BP-BOARDING-ROLL-CALL-001 (US-06.4): one roll per dormitory and date, versioned.
+model boarding_roll_calls {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  dormitory_id    String   @db.Uuid
+  roll_date       DateTime @db.Date
+  version         Int      @default(1)
+  opened_by       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, dormitory_id, roll_date], map: "boarding_roll_calls_day_key")
+  @@schema("public")
+}
+
+/// BP-BOARDING-ROLL-CALL-001: current status per learner; UNMARKED until marked.
+model boarding_roll_call_entries {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  roll_call_id    String    @db.Uuid
+  student_id      String    @db.Uuid
+  status          String    @default("UNMARKED") @db.VarChar(30)
+  marked_by       String?   @db.Uuid
+  marked_at       DateTime? @db.Timestamptz(6)
+
+  @@unique([roll_call_id, student_id], map: "boarding_roll_call_entries_learner_key")
+  @@schema("public")
+}
+
+/// BP-BOARDING-ROLL-CALL-001: append-only record of every submission, applied or stale.
+model boarding_roll_call_submissions {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  roll_call_id      String   @db.Uuid
+  base_version      Int
+  resulting_version Int?
+  outcome           String   @db.VarChar(20)
+  entries           Json
+  submitted_by      String   @db.Uuid
+  submitted_at      DateTime @default(now()) @db.Timestamptz(6)
+  intent_id         String   @db.Uuid
+  effect_digest     String   @db.VarChar(64)
+
+  @@unique([tenant_id, intent_id], map: "boarding_roll_call_submissions_intent_key")
+  @@schema("public")
+}
+
 /// BPA-TRANSPORT: append-only custody transitions. id is the client-generated uuid; uncertain is a state, never deleted.
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.

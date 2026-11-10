@@ -46437,6 +46437,151 @@
         ]
       }
     },
+    "/api/v1/boarding/roll-calls": {
+      "post": {
+        "operationId": "BoardingRollCallController_open",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenRollCallDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Roll call open"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Open the roll for a dormitory and day; every placed learner starts UNMARKED",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/roll-calls/{id}": {
+      "put": {
+        "operationId": "BoardingRollCallController_submit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitRollCallDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Marks applied"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "STALE_ROSTER or INTENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Submit marks against a roll version; a stale base version is STALE_ROSTER and both versions are kept",
+        "tags": [
+          "Boarding"
+        ]
+      },
+      "get": {
+        "operationId": "BoardingRollCallController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Learner id cursor",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1 to 100",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Roll call"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Roll call not in actor scope"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Current roll version, its entries, and every conflicting stale submission with author and time",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
     "/api/v1/disciplinary/incidents": {
       "post": {
         "operationId": "DisciplinaryController_createIncident",
@@ -108358,6 +108503,73 @@
           "location",
           "physical_state",
           "observed_at",
+          "intent_id"
+        ]
+      },
+      "OpenRollCallDto": {
+        "type": "object",
+        "properties": {
+          "dormitory_id": {
+            "type": "string",
+            "description": "Dormitory to roll",
+            "format": "uuid"
+          },
+          "roll_date": {
+            "type": "string",
+            "description": "Roll date (YYYY-MM-DD)",
+            "format": "date"
+          }
+        },
+        "required": [
+          "dormitory_id",
+          "roll_date"
+        ]
+      },
+      "RollCallEntryDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "description": "Learner on the roster",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "UNMARKED",
+              "PRESENT_OBSERVED",
+              "NOT_SEEN"
+            ]
+          }
+        },
+        "required": [
+          "learner_id",
+          "status"
+        ]
+      },
+      "SubmitRollCallDto": {
+        "type": "object",
+        "properties": {
+          "base_version": {
+            "type": "number",
+            "description": "Roll version the submitter based the marks on",
+            "minimum": 1
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RollCallEntryDto"
+            }
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this submission",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "base_version",
+          "entries",
           "intent_id"
         ]
       },

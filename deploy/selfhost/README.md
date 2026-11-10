@@ -14,9 +14,10 @@ Status labels: [V] = run locally in this repository state (see Verified below). 
 - .env.example and generate-secrets.sh: the secrets. generate-secrets.sh writes .env (mode 600),
   refuses to overwrite it, and never prints values.
 - Caddyfile: path routing and the Helmet-equivalent security headers.
-- volumes/: upstream Supabase files for Envoy and the database roles, vendored unchanged.
+- volumes/: upstream Supabase files for Envoy and the database roles, vendored unchanged. volumes/db/bp-selfhost-init.sql is ours, not vendored (see volumes/VENDORED.md).
   See volumes/VENDORED.md for source and checksums.
 - migrate.sh: applies supabase/migrations in filename order. It refuses a non-empty target.
+- seed.sh and seed/: synthetic local test data (see Synthetic seed). seed.sh writes seed-credentials.local.env, which is git-ignored.
 - backup/: hourly pg_dump, offsite copy, restore, restore drill, and WAL-G template (not wired in).
 - tests/regression.sh: regression checks for the config and backup fixes. It runs with docker and stubs
   rclone and docker for the backup script. Run it as: bash tests/regression.sh all
@@ -137,7 +138,41 @@ Restore into the live database only with a deliberate --force:
 
 Record the elapsed time the drill prints. It is the measured RTO.
 
+## Synthetic seed [V]
+
+seed.sh loads synthetic data for local testing: one school (code SYN-DS-001), one academic year (2027), three
+classes (7A, 7B, 7C) with class sections, 60 learners, 60 guardian records with no login, one published fee
+version with two fee structures, and one staff account per V1 role. Run it after migrate.sh, with db and auth healthy:
+
+  ./seed.sh
+
+Each password is generated at seed time (32 hex characters). They go only to seed-credentials.local.env
+(mode 600, git-ignored). seed.sh never prints them and never puts them on a command line: psql reads them from
+stdin. A failed run rolls back and writes no file. A rerun updates the same rows and rotates the passwords.
+Names are invented. Addresses use example.org and phone numbers use 555.
+
+Accounts, with the role label the backend reads today:
+- synthetic.operator@example.org: platform_admin (global grant, no school)
+- synthetic.admin@example.org: admin
+- synthetic.teacher@example.org: teacher (class teacher of 7A)
+- synthetic.preparer@example.org: finance (drafts fee policies)
+- synthetic.approver@example.org: bursar (publishes fee policies; the backend publish gate is admin or bursar)
+
+Those labels follow the backend's current gates, not a confirmed V1 contract. See Open items.
+
+Bring-up notes found while running this seed on a clean first boot (all in the repo now):
+- The image runs init scripts with ON_ERROR_STOP. The vendored roles.sql referenced supabase_functions_admin, which
+  the image creates only with pg_net. The init aborted there, which left GoTrue and storage broken.
+  volumes/db/bp-selfhost-init.sql creates that role first.
+- migrate.sh pins search_path to "$user", public, extensions (the hosted default). With the image's default path,
+  migration 20260822132000 fails its own RLS assertion, because Postgres writes auth.uid() as uid() in stored policies.
+
 ## Verified locally [V]
+
+- Clean stack (compose project bp-par-v1synth, scratch data): db, auth, rest, storage and api-gw healthy;
+  migrate.sh applied 246 migrations; seed.sh succeeded; each of the five accounts received a GoTrue token and the
+  backend (NODE_ENV=development, local override) answered 200 on GET /api/v1/auth/roles with its role.
+  tests/regression.sh all: 30 passed, 0 failed.
 
 Run on the Mac, with the commands and results below. The database checks used throwaway
 supabase/postgres:17.6.1.136 containers, removed afterwards.
@@ -174,3 +209,13 @@ supabase/postgres:17.6.1.136 containers, removed afterwards.
   (final-strategy §4.3). [U]
 - Kenya Reg 26(2) and other data-residency questions are open in final-strategy §4.3. This
   directory does not answer them.
+- The backend in NODE_ENV=production refuses every product route with 503 RELEASE_AUTHORITY_UNAVAILABLE
+  (backend/src/common/guards/release-admission.guard.ts). This compose runs production, so the stack cannot serve
+  business routes until a release profile is approved. The sign-in proof ran the same image with NODE_ENV=development,
+  through a local-only override that is not committed. Development mode also needs a MEILISEARCH_HOST.
+- Backend BFF login (/api/v1/auth/web-session/login) needs an https SUPABASE_URL (backend/src/auth/bff-provider-exchange.helper.ts).
+  The local stack has none, so the seed proof did not exercise the BFF. It used GoTrue's token endpoint and the backend's Bearer check.
+- Role labels for the finance preparer (finance) and approver (bursar) come from the backend's current gates. They are not
+  yet confirmed against the V1 role contract (OWNER-GRANT-001).
+- Fee policy discount_precedence needs one entry to publish. The seed uses the placeholder 'none'. V1 discounts are disabled,
+  so the owner should confirm the real vocabulary.

@@ -35,6 +35,8 @@ services:
       # Upstream init scripts (volumes/VENDORED.md). Only roles and JWT settings are needed here.
       - ./volumes/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:Z
       - ./volumes/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:Z
+      # BrightPath's own init prerequisite (supabase_functions_admin before roles.sql). Not vendored.
+      - ./volumes/db/bp-selfhost-init.sql:/docker-entrypoint-initdb.d/init-scripts/99-aa-bp-selfhost.sql:Z
       - ./volumes/db/data:/var/lib/postgresql/data:Z
       - db-config:/etc/postgresql-custom
     environment:

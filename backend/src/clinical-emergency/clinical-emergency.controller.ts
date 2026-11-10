@@ -14,6 +14,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
+import {
+  ClinicalEffectCardinality,
+  ZERO_OR_ONE,
+} from '../clinical-effects/clinical-effect.contract';
 
 type EmergencyRequest = Request & RoleScopedRequest;
 
@@ -29,6 +33,7 @@ export class ClinicalEmergencyController {
   @Post()
   // Role rank grants nothing: the emergency window is checked in the service.
   @Roles(UserRole.ADMIN, UserRole.NURSE)
+  @ClinicalEffectCardinality(ZERO_OR_ONE)
   @ApiOperation({ summary: 'Record an emergency or break-glass care action' })
   @ApiResponse({ status: 403, description: 'No current emergency window' })
   @ApiResponse({ status: 404, description: 'Learner not found' })

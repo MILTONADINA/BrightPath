@@ -25,6 +25,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
+import {
+  ClinicalEffectCardinality,
+  ZERO_OR_ONE,
+} from '../clinical-effects/clinical-effect.contract';
 
 type ScreeningRequest = Request & RoleScopedRequest;
 
@@ -40,6 +44,7 @@ export class ClinicalScreeningController {
   @Post()
   // Role rank grants nothing: consent and protocol approval are checked in the service.
   @Roles(UserRole.ADMIN, UserRole.NURSE)
+  @ClinicalEffectCardinality(ZERO_OR_ONE)
   @ApiOperation({ summary: 'Record a consented screening observation' })
   @ApiResponse({ status: 404, description: 'Learner not found' })
   @ApiResponse({
@@ -60,6 +65,7 @@ export class ClinicalScreeningController {
 
   @Post(':observation_group_id/corrections')
   @Roles(UserRole.ADMIN, UserRole.NURSE)
+  @ClinicalEffectCardinality(ZERO_OR_ONE)
   @ApiOperation({
     summary: 'Append a corrected version of a screening observation',
   })

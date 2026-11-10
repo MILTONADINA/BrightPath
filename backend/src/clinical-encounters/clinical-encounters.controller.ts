@@ -23,6 +23,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
+import {
+  ClinicalEffectCardinality,
+  ZERO_OR_ONE,
+} from '../clinical-effects/clinical-effect.contract';
 
 type EncounterRequest = Request & RoleScopedRequest;
 
@@ -40,6 +44,7 @@ export class ClinicalEncountersController {
   @Post(':id/corrections')
   // Role rank grants nothing: the clinical capability is checked in the service.
   @Roles(UserRole.ADMIN, UserRole.NURSE)
+  @ClinicalEffectCardinality(ZERO_OR_ONE)
   @ApiOperation({ summary: 'Correct a clinical encounter as a new version' })
   @ApiParam({ name: 'id', description: 'Encounter UUID' })
   @ApiResponse({

@@ -145,8 +145,15 @@ export class LibraryBorrowingsService {
       borrower_id: target.id,
       borrower_type: 'student',
       // Retain the authorized school on the terminal read. The polymorphic
-      // borrower_id has no FK, so the required book relation is the boundary.
-      library_books: { organization_id: target.organizationId },
+      // borrower_id has no FK, so the school is read through the book, or through
+      // the copy for a copy-bound loan with no legacy book (dual-read).
+      OR: [
+        { library_books: { organization_id: target.organizationId } },
+        {
+          book_id: null,
+          library_copies: { is: { organization_id: target.organizationId } },
+        },
+      ],
     });
     return attachLibraryBorrowerIdentities(this.prisma, tenantId, rows);
   }

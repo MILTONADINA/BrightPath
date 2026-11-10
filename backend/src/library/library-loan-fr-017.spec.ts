@@ -315,13 +315,20 @@ describe('FR-017 a loan binds one copy at its custody version (BP-LIBRARY-LOAN-A
     expect(db.rows.custody).toHaveLength(1);
   });
 
-  it('FR-017 a copy with no circulating title row is refused with no claim', async () => {
+  it('US-23.5 a copy whose title has no legacy book row is loaned by copy, with no book id on the loan (dual-read)', async () => {
     db.rows.books.length = 0;
 
-    await expect(commit(loanBody())).rejects.toThrow(NotFoundException);
-    expect(db.rows.copies[0]).toEqual(
-      expect.objectContaining({ custody_version: 1 }),
+    const loan = await commit(loanBody());
+
+    expect(loan).toEqual(
+      expect.objectContaining({ copy_id: 'copy-fr017', book_id: null }),
     );
+    expect(db.rows.copies[0]).toEqual(
+      expect.objectContaining({ custody_version: 2, status: 'available' }),
+    );
+    expect(db.rows.custody).toEqual([
+      expect.objectContaining({ version: 2, event: 'loaned' }),
+    ]);
   });
 
   it('FR-017 the loan DTO requires a copy, a borrower, a calendar due date, a version and an intent', () => {
@@ -437,5 +444,66 @@ describe('FR-017 a loan binds one copy at its custody version (BP-LIBRARY-LOAN-A
       expect.objectContaining({ custody_version: 1 }),
     );
     expect(db.rows.loans).toHaveLength(0);
+  });
+
+  it('FR-017 a loan naming a licence allocation is refused LICENCE_MISMATCH and never consumes a seat or claims the copy', async () => {
+    // A licence allocation is school-bound by organization_id (reservations CHECK).
+    seatReservation({
+      book_id: null,
+      licence_id: 'licence-fr017',
+      organization_id: SCHOOL,
+    });
+
+    const refused = commit(loanBody({ reservation_id: 'res-fr017' }));
+    await expect(refused).rejects.toThrow(ConflictException);
+    await expect(refused).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'LICENCE_MISMATCH' }),
+    });
+    expect(db.rows.copies[0]).toEqual(
+      expect.objectContaining({ custody_version: 1 }),
+    );
+    expect(db.rows.reservations[0]).toEqual(
+      expect.objectContaining({ status: 'active' }),
+    );
+    expect(db.rows.loans).toHaveLength(0);
+  });
+
+  it('FR-017 a loan naming a title reservation for another title is refused LICENCE_MISMATCH with no claim', async () => {
+    db.rows.books.push({
+      id: 'book-other-title',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      title_id: 'title-other',
+      is_active: true,
+      available_copies: 0,
+    });
+    seatReservation({ book_id: 'book-other-title' });
+
+    const refused = commit(loanBody({ reservation_id: 'res-fr017' }));
+    await expect(refused).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'LICENCE_MISMATCH' }),
+    });
+    expect(db.rows.copies[0]).toEqual(
+      expect.objectContaining({ custody_version: 1 }),
+    );
+    expect(db.rows.reservations[0]).toEqual(
+      expect.objectContaining({ status: 'active' }),
+    );
+  });
+
+  it('FR-017 a loan naming a copy reservation of this copy is committed and closes it as fulfilled (dual-read claim by copy)', async () => {
+    db.rows.books.length = 0;
+    seatReservation({
+      book_id: null,
+      copy_id: 'copy-fr017',
+      organization_id: SCHOOL,
+    });
+
+    const loan = await commit(loanBody({ reservation_id: 'res-fr017' }));
+
+    expect(loan).toEqual(expect.objectContaining({ copy_id: 'copy-fr017' }));
+    expect(db.rows.reservations[0]).toEqual(
+      expect.objectContaining({ status: 'fulfilled' }),
+    );
   });
 });

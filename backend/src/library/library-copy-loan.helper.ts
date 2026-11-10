@@ -82,6 +82,9 @@ export async function commitLibraryCopyLoan(
               'Copy custody changed; reload and retry',
             );
           }
+          // BP-LIBRARY-LOAN-DUAL-READ-001: the copy is the loanable unit and its
+          // title is derived through title_id. A legacy book row is linked when one
+          // circulates for the title, for dual-read; it is not required.
           const book = await tx.library_books.findFirst({
             where: {
               tenant_id: tenantId,
@@ -91,9 +94,6 @@ export async function commitLibraryCopyLoan(
             },
             select: { id: true },
           });
-          if (!book) {
-            throw new NotFoundException('No circulating title for this copy');
-          }
           await assertBorrowerInBookOrganization(
             tx,
             borrowerId,
@@ -111,7 +111,7 @@ export async function commitLibraryCopyLoan(
           if (args.reservationId) {
             await claimLoanReservation(tx, {
               reservationId: args.reservationId,
-              bookId: book.id,
+              copy,
               tenantId,
               borrowerId,
               borrowerType,
@@ -137,7 +137,7 @@ export async function commitLibraryCopyLoan(
           const loan = await createAuditedLibraryLoan(
             tx,
             {
-              book_id: book.id,
+              book_id: book?.id ?? null,
               borrower_id: borrowerId,
               borrower_type: borrowerType,
               borrowed_date: args.borrowedDate,

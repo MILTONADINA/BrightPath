@@ -21,16 +21,41 @@ export function libraryBookOrganizationWhere(
   return requiredOrganizationRecordScopeWhere(scope);
 }
 
+/**
+ * A legacy loan or reservation reaches the school through its book. A copy-bound
+ * one with no legacy book (BP-LIBRARY-LOAN-DUAL-READ-001) reaches it through its
+ * own organization column, so every branch carries an explicit school predicate.
+ */
 export function libraryBorrowingOrganizationWhere(
   scope: ActorOrganizationScope,
 ): Prisma.library_borrowingsWhereInput {
-  return { library_books: libraryBookOrganizationWhere(scope) };
+  return {
+    OR: [
+      { library_books: libraryBookOrganizationWhere(scope) },
+      {
+        book_id: null,
+        library_copies: {
+          is: requiredOrganizationRecordScopeWhere(
+            scope,
+          ) as Prisma.library_copiesWhereInput,
+        },
+      },
+    ],
+  };
 }
 
 export function libraryReservationOrganizationWhere(
   scope: ActorOrganizationScope,
 ): Prisma.library_reservationsWhereInput {
-  return { library_books: libraryBookOrganizationWhere(scope) };
+  return {
+    OR: [
+      { library_books: libraryBookOrganizationWhere(scope) },
+      {
+        book_id: null,
+        ...requiredOrganizationRecordScopeWhere(scope),
+      } as Prisma.library_reservationsWhereInput,
+    ],
+  };
 }
 
 export function libraryFineOrganizationWhere(

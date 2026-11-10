@@ -12,7 +12,7 @@ import { auditLibraryMutation } from './library-audit.helper';
 
 type BorrowingRow = {
   id: string;
-  book_id: string;
+  book_id: string | null;
   copy_id?: string | null;
   returned_date: Date | string | null;
   fine_amount?: unknown;
@@ -40,9 +40,16 @@ export async function returnLibraryBook(
         tenant_id: tenantId,
         ...libraryBorrowingOrganizationWhere(scope),
       },
-      include: { library_books: true },
+      include: { library_books: true, library_copies: true },
     });
     if (!borrowing) throw new NotFoundException('Borrowing record not found');
+    // A copy-bound loan with no legacy book row reaches its school through its copy.
+    const organizationId =
+      borrowing.library_books?.organization_id ??
+      borrowing.library_copies?.organization_id;
+    if (!organizationId) {
+      throw new NotFoundException('Borrowing record not found');
+    }
     if (borrowing.returned_date) {
       return replayFirstReturn(tx, borrowing, tenantId);
     }
@@ -68,17 +75,17 @@ export async function returnLibraryBook(
         tx,
         borrowing.copy_id,
         tenantId,
-        borrowing.library_books.organization_id,
+        organizationId,
         actorUserId,
       );
-    } else {
+    } else if (borrowing.book_id) {
       await tx.$executeRaw`
       UPDATE library_books
       SET available_copies = LEAST(available_copies + 1, total_copies),
           updated_at = now()
       WHERE id = ${borrowing.book_id}::uuid
         AND tenant_id = ${tenantId}::uuid
-        AND organization_id = ${borrowing.library_books.organization_id}::uuid`;
+        AND organization_id = ${organizationId}::uuid`;
     }
 
     await tx.library_return_facts.create({
@@ -93,7 +100,7 @@ export async function returnLibraryBook(
     await auditLibraryMutation(tx, {
       tenantId,
       actorUserId,
-      schoolId: borrowing.library_books.organization_id,
+      schoolId: organizationId,
       action: 'UPDATE',
       resourceType: 'LibraryBorrowing',
       resourceId: borrowingId,

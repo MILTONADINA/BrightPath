@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertAssetClassEnabled } from './asset-class-enablement.helper';
+import { policyInForce } from './asset-policy-in-force.helper';
 
 /**
  * FR-003 (BP-BLUEPRINT-0750-001): the category fields an operation depends on.
@@ -63,9 +64,13 @@ export function missingCategoryPolicyFields(
  * missing fields only; no default is substituted.
  */
 export async function assertCategoryOperable(
-  prisma: Pick<PrismaService, 'asset_categories'>,
+  prisma: Pick<
+    PrismaService,
+    'asset_categories' | 'asset_class_policy_versions'
+  >,
   tenantId: string,
   categoryId: string,
+  organizationId: string,
   asOf: Date = new Date(),
 ): Promise<void> {
   const category = await prisma.asset_categories.findFirst({
@@ -82,7 +87,20 @@ export async function assertCategoryOperable(
   });
   if (!category) throw new NotFoundException('Asset category not found');
   assertAssetClassEnabled(category.asset_class_code);
-  const missing = missingCategoryPolicyFields(category, asOf);
+  // FR-002: published versions govern; the mutable columns are only the
+  // transitional check for a category that has never been versioned.
+  const governing = await policyInForce(
+    prisma,
+    tenantId,
+    categoryId,
+    organizationId,
+    asOf,
+  );
+  if (governing.state === 'IN_FORCE') return;
+  const missing =
+    governing.state === 'NO_VERSION_IN_FORCE'
+      ? ['effective_window']
+      : missingCategoryPolicyFields(category, asOf);
   if (missing.length > 0) {
     throw new UnprocessableEntityException({
       code: 'ASSET.POLICY.INCOMPLETE',

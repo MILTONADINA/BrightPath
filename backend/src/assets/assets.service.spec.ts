@@ -75,6 +75,10 @@ describe('AssetsService', () => {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       deleteMany: jest.fn(),
     },
+    // FR-002: no published policy version, so the transitional column check runs.
+    asset_class_policy_versions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     organizations: {
       findFirst: jest.fn(),
     },

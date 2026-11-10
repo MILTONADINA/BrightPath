@@ -25,6 +25,13 @@ const COMPLETE: CategoryPolicyRow = {
   effective_to: null,
 };
 const AS_OF = new Date('2026-11-10T00:00:00Z');
+const SCHOOL = 'school-a';
+
+/** A client with no policy versions (the transitional, unversioned category). */
+const unversioned = (findFirst: jest.Mock) => ({
+  asset_categories: { findFirst },
+  asset_class_policy_versions: { findFirst: jest.fn().mockResolvedValue(null) },
+});
 
 describe('FR-003 BP-BLUEPRINT-0750-001: category policy completeness', () => {
   it('reports no missing field for a complete, in-window category', () => {
@@ -66,11 +73,12 @@ describe('FR-003 BP-BLUEPRINT-0750-001: category policy completeness', () => {
       measure_unit: null,
       valuation_currency: null,
     });
-    const client = { asset_categories: { findFirst } };
+    const client = unversioned(findFirst);
     const denial = await assertCategoryOperable(
       client,
       'tenant-1',
       'cat-chairs',
+      SCHOOL,
       AS_OF,
     ).catch((err: unknown) => err);
     expect(denial).toBeInstanceOf(UnprocessableEntityException);
@@ -86,9 +94,10 @@ describe('FR-003 BP-BLUEPRINT-0750-001: category policy completeness', () => {
     const findFirst = jest.fn().mockResolvedValue(COMPLETE);
     await expect(
       assertCategoryOperable(
-        { asset_categories: { findFirst } },
+        unversioned(findFirst),
         'tenant-1',
         'cat-chairs',
+        SCHOOL,
         AS_OF,
       ),
     ).resolves.toBeUndefined();
@@ -100,9 +109,10 @@ describe('FR-003 BP-BLUEPRINT-0750-001: category policy completeness', () => {
       .mockResolvedValue({ ...COMPLETE, asset_class_code: null });
     await expect(
       assertCategoryOperable(
-        { asset_categories: { findFirst } },
+        unversioned(findFirst),
         'tenant-1',
         'cat-legacy',
+        SCHOOL,
         AS_OF,
       ),
     ).rejects.toThrow(ForbiddenException);
@@ -110,9 +120,9 @@ describe('FR-003 BP-BLUEPRINT-0750-001: category policy completeness', () => {
 
   it('answers NotFound for a category outside the caller tenant', async () => {
     const findFirst = jest.fn().mockResolvedValue(null);
-    const client = { asset_categories: { findFirst } };
+    const client = unversioned(findFirst);
     await expect(
-      assertCategoryOperable(client, 'tenant-1', 'cat-other', AS_OF),
+      assertCategoryOperable(client, 'tenant-1', 'cat-other', SCHOOL, AS_OF),
     ).rejects.toThrow(NotFoundException);
     expect(findFirst.mock.calls[0][0].where).toEqual({
       id: 'cat-other',
@@ -126,5 +136,64 @@ describe('FR-003 BP-BLUEPRINT-0750-001: category policy completeness', () => {
     );
     expect(toCategoryDate(null)).toBeNull();
     expect(toCategoryDate(undefined)).toBeUndefined();
+  });
+
+  describe('FR-002 BP-BLUEPRINT-0750-001: published versions govern, not the mutable columns', () => {
+    const withVersions = (
+      category: object,
+      inForce: object | null,
+      anyVersion: object | null,
+    ) => ({
+      asset_categories: { findFirst: jest.fn().mockResolvedValue(category) },
+      asset_class_policy_versions: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValueOnce(inForce)
+          .mockResolvedValueOnce(anyVersion),
+      },
+    });
+
+    it('passes on the version in force even when the category columns are blank', async () => {
+      const client = withVersions(
+        { ...COMPLETE, measure_unit: null, effective_from: null },
+        { id: 'v-1' },
+        null,
+      );
+      await expect(
+        assertCategoryOperable(client, 'tenant-1', 'cat-chairs', SCHOOL, AS_OF),
+      ).resolves.toBeUndefined();
+      expect(
+        client.asset_class_policy_versions.findFirst.mock.calls[0][0].where,
+      ).toMatchObject({
+        tenant_id: 'tenant-1',
+        category_id: 'cat-chairs',
+        organization_id: SCHOOL,
+        effective_from: { lte: AS_OF },
+      });
+    });
+
+    it('denies when the category has versions but none covers the date, never falling back to the columns', async () => {
+      const client = withVersions(COMPLETE, null, { id: 'v-old' });
+      const denial = await assertCategoryOperable(
+        client,
+        'tenant-1',
+        'cat-chairs',
+        SCHOOL,
+        AS_OF,
+      ).catch((err: unknown) => err);
+      expect((denial as UnprocessableEntityException).getResponse()).toEqual(
+        expect.objectContaining({
+          code: 'ASSET.POLICY.INCOMPLETE',
+          missing: ['effective_window'],
+        }),
+      );
+    });
+
+    it('keeps the transitional column check for a category that was never versioned', async () => {
+      const client = withVersions(COMPLETE, null, null);
+      await expect(
+        assertCategoryOperable(client, 'tenant-1', 'cat-chairs', SCHOOL, AS_OF),
+      ).resolves.toBeUndefined();
+    });
   });
 });

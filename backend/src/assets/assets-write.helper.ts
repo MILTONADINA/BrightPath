@@ -48,7 +48,12 @@ export async function createScopedAsset(
   );
   // FR-001 + FR-003 (BP-BLUEPRINT-0749/0750-001): an asset is registered only
   // under an enabled class with a complete, in-window category policy.
-  await assertCategoryOperable(prisma, tenantId, fks.asset_category_id);
+  await assertCategoryOperable(
+    prisma,
+    tenantId,
+    fks.asset_category_id,
+    fks.organization_id,
+  );
   return withAssetIdentityGuard(
     prisma,
     tenantId,

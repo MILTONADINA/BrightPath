@@ -14,6 +14,7 @@ part 'correct_attendance_mark_dto.g.dart';
 /// Properties:
 /// * [intentId] - Client intent; a replay returns the same correction
 /// * [learnerId]
+/// * [baseVersionNo] - version_no of the mark the reviewer saw: 1 is the commit mark, n is correction n. A stale base is refused with ATTENDANCE_CORRECTION_CONFLICT.
 /// * [status]
 /// * [reason]
 @BuiltValue()
@@ -26,6 +27,10 @@ abstract class CorrectAttendanceMarkDto
 
   @BuiltValueField(wireName: r'learner_id')
   String get learnerId;
+
+  /// version_no of the mark the reviewer saw: 1 is the commit mark, n is correction n. A stale base is refused with ATTENDANCE_CORRECTION_CONFLICT.
+  @BuiltValueField(wireName: r'base_version_no')
+  num get baseVersionNo;
 
   @BuiltValueField(wireName: r'status')
   CorrectAttendanceMarkDtoStatusEnum get status;
@@ -73,6 +78,11 @@ class _$CorrectAttendanceMarkDtoSerializer
     yield serializers.serialize(
       object.learnerId,
       specifiedType: const FullType(String),
+    );
+    yield r'base_version_no';
+    yield serializers.serialize(
+      object.baseVersionNo,
+      specifiedType: const FullType(num),
     );
     yield r'status';
     yield serializers.serialize(
@@ -124,6 +134,13 @@ class _$CorrectAttendanceMarkDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.learnerId = valueDes;
+          break;
+        case r'base_version_no':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.baseVersionNo = valueDes;
           break;
         case r'status':
           final valueDes = serializers.deserialize(

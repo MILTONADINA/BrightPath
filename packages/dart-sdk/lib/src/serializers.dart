@@ -297,6 +297,8 @@ import 'package:brightpath_api/src/model/create_email_whitelist_dto.dart';
 import 'package:brightpath_api/src/model/create_employment_dto.dart';
 import 'package:brightpath_api/src/model/create_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/create_enrolment_membership_dto.dart';
+import 'package:brightpath_api/src/model/create_enrolment_policy_draft_dto.dart';
+import 'package:brightpath_api/src/model/create_enrolment_prerequisite_dto.dart';
 import 'package:brightpath_api/src/model/create_equipment_dto.dart';
 import 'package:brightpath_api/src/model/create_error_log_dto.dart';
 import 'package:brightpath_api/src/model/create_event_dto.dart';
@@ -817,6 +819,7 @@ import 'package:brightpath_api/src/model/program_enrollments_page_response_dto.d
 import 'package:brightpath_api/src/model/promote_enrollments_dto.dart';
 import 'package:brightpath_api/src/model/publish_assessments_dto.dart';
 import 'package:brightpath_api/src/model/publish_bulk_grades_dto.dart';
+import 'package:brightpath_api/src/model/publish_enrolment_policy_dto.dart';
 import 'package:brightpath_api/src/model/publish_fee_policy_dto.dart';
 import 'package:brightpath_api/src/model/publish_policy_dto.dart';
 import 'package:brightpath_api/src/model/publish_route_dto.dart';
@@ -1562,6 +1565,8 @@ part 'serializers.g.dart';
   CreateEmploymentDto,
   CreateEnrollmentDto,
   CreateEnrolmentMembershipDto,
+  CreateEnrolmentPolicyDraftDto,
+  CreateEnrolmentPrerequisiteDto,
   CreateEquipmentDto,
   CreateErrorLogDto,
   CreateEventDto,
@@ -2082,6 +2087,7 @@ part 'serializers.g.dart';
   PromoteEnrollmentsDto,
   PublishAssessmentsDto,
   PublishBulkGradesDto,
+  PublishEnrolmentPolicyDto,
   PublishFeePolicyDto,
   PublishPolicyDto,
   PublishRouteDto,

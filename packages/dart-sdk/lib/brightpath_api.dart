@@ -393,6 +393,8 @@ export 'package:brightpath_api/src/model/create_email_whitelist_dto.dart';
 export 'package:brightpath_api/src/model/create_employment_dto.dart';
 export 'package:brightpath_api/src/model/create_enrollment_dto.dart';
 export 'package:brightpath_api/src/model/create_enrolment_membership_dto.dart';
+export 'package:brightpath_api/src/model/create_enrolment_policy_draft_dto.dart';
+export 'package:brightpath_api/src/model/create_enrolment_prerequisite_dto.dart';
 export 'package:brightpath_api/src/model/create_equipment_dto.dart';
 export 'package:brightpath_api/src/model/create_error_log_dto.dart';
 export 'package:brightpath_api/src/model/create_event_dto.dart';
@@ -913,6 +915,7 @@ export 'package:brightpath_api/src/model/program_enrollments_page_response_dto.d
 export 'package:brightpath_api/src/model/promote_enrollments_dto.dart';
 export 'package:brightpath_api/src/model/publish_assessments_dto.dart';
 export 'package:brightpath_api/src/model/publish_bulk_grades_dto.dart';
+export 'package:brightpath_api/src/model/publish_enrolment_policy_dto.dart';
 export 'package:brightpath_api/src/model/publish_fee_policy_dto.dart';
 export 'package:brightpath_api/src/model/publish_policy_dto.dart';
 export 'package:brightpath_api/src/model/publish_route_dto.dart';

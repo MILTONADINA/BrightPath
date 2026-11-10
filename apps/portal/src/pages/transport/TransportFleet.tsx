@@ -22,6 +22,8 @@ import { useTransportVehicles, useTransportDrivers, useTransportRoutes, useTrans
 import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
+import MuiButton from "@mui/material/Button";
+import { VehicleSafetyRecordsDialog } from "./custody/VehicleSafetyRecordsDialog";
 
 interface Vehicle { id: string; vehicle_registration: string; make?: string; model?: string; capacity: number; status: string; insurance_expiry?: string; }
 interface Driver { id: string; first_name: string; last_name: string; phone?: string; license_number?: string; license_expiry?: string; status: string; }
@@ -31,6 +33,7 @@ interface TransportStats { totalVehicles: number; activeVehicles: number; totalD
 export default function TransportFleet() {
 
   const [driverPage, setDriverPage] = useState(1);
+  const [recordsFor, setRecordsFor] = useState<{ id: string; registration: string } | null>(null);
 
   const { data: vehicles, isLoading, error } = useTransportVehicles();
   const { data: drivers, error: driverError } = useTransportDrivers(driverPage);
@@ -102,7 +105,7 @@ export default function TransportFleet() {
             <CardContent>
               {typedVehicles.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Registration</TableHead><TableHead>Make/Model</TableHead><TableHead sx={{ textAlign: 'center' }}>Capacity</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead>Insurance Expiry</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Registration</TableHead><TableHead>Make/Model</TableHead><TableHead sx={{ textAlign: 'center' }}>Capacity</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead>Insurance Expiry</TableHead><TableHead>Records</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedVehicles.map((v) => (
                       <TableRow key={v.id}>
@@ -111,6 +114,7 @@ export default function TransportFleet() {
                         <TableCell sx={{ textAlign: 'center' }}>{v.capacity}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[v.status] || "outline"}>{v.status}</Badge></TableCell>
                         <TableCell>{v.insurance_expiry ? formatDbDate(v.insurance_expiry, "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell><MuiButton size="small" onClick={() => setRecordsFor({ id: v.id, registration: v.vehicle_registration })}>Records</MuiButton></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -193,6 +197,9 @@ export default function TransportFleet() {
           </Card>
         </TabsContent>
       </Tabs>
+      {recordsFor && (
+        <VehicleSafetyRecordsDialog vehicleId={recordsFor.id} registration={recordsFor.registration} open onClose={() => setRecordsFor(null)} />
+      )}
     </Box>
   );
 }

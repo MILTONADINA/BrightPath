@@ -103366,6 +103366,11 @@
       "CreateLibraryTitleDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          },
           "organization_id": {
             "type": "string",
             "description": "School (organization) ID",
@@ -103419,6 +103424,7 @@
           }
         },
         "required": [
+          "intent_id",
           "title",
           "category"
         ]
@@ -103426,6 +103432,11 @@
       "UpdateLibraryTitleDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          },
           "title": {
             "type": "string",
             "description": "Title",
@@ -103475,11 +103486,19 @@
             "type": "boolean",
             "description": "Whether the title is listed"
           }
-        }
+        },
+        "required": [
+          "intent_id"
+        ]
       },
       "RegisterLibraryCopyDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          },
           "organization_id": {
             "type": "string",
             "description": "Acquiring school (organization) ID",
@@ -103508,6 +103527,7 @@
           }
         },
         "required": [
+          "intent_id",
           "title_id",
           "copy_identifier"
         ]
@@ -103515,6 +103535,11 @@
       "RetireLibraryCopyDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          },
           "expected_version": {
             "type": "number",
             "description": "Custody version the caller last read",
@@ -103522,12 +103547,18 @@
           }
         },
         "required": [
+          "intent_id",
           "expected_version"
         ]
       },
       "RegisterLibraryLicenceDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          },
           "organization_id": {
             "type": "string",
             "description": "Licensing school (organization) ID",
@@ -103551,6 +103582,7 @@
           }
         },
         "required": [
+          "intent_id",
           "entitlement_ref",
           "concurrency_limit",
           "expires_at"
@@ -103559,6 +103591,11 @@
       "ChangeLibraryLicenceDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          },
           "expected_version": {
             "type": "number",
             "description": "Licence version the caller last read",
@@ -103575,6 +103612,7 @@
           }
         },
         "required": [
+          "intent_id",
           "expected_version"
         ]
       },

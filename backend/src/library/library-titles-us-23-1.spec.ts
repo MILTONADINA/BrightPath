@@ -16,6 +16,11 @@ import {
  * reservation, fine and return tables are throwing proxies, so any touch from a
  * title operation fails the test instead of passing silently.
  */
+const intentTable = () => ({
+  findFirst: jest.fn(async () => null),
+  create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => data),
+});
+
 describe('US-23.1 title records are independent of copies, licences and loans (BP-LIBRARY-CATALOGUE-AC-001)', () => {
   let service: LibraryTitlesService;
   let titleRow: Record<string, unknown>;
@@ -69,6 +74,7 @@ describe('US-23.1 title records are independent of copies, licences and loans (B
     };
 
     const tx = {
+      library_intents: intentTable(),
       library_titles: {
         create: jest.fn(
           async ({ data }: { data: Record<string, unknown> }) => ({
@@ -117,7 +123,11 @@ describe('US-23.1 title records are independent of copies, licences and loans (B
       'title-us231',
       'tenant-us231',
       'librarian-us231',
-      { title: 'Atlas of Rivers, Second Edition', edition: '2' },
+      {
+        intent_id: 'intent-us231-update-01',
+        title: 'Atlas of Rivers, Second Edition',
+        edition: '2',
+      },
     );
 
     expect(updated).toEqual(
@@ -143,6 +153,7 @@ describe('US-23.1 title records are independent of copies, licences and loans (B
       'tenant-us231',
       'librarian-us231',
       {
+        intent_id: 'intent-us231-update-01',
         publisher: 'River Press',
       },
     );
@@ -163,6 +174,7 @@ describe('US-23.1 title records are independent of copies, licences and loans (B
   it('US-23.1 creating a title creates no copy row and writes its create audit', async () => {
     const created = await service.createTitle(
       {
+        intent_id: 'intent-us231-create-01',
         title: 'Biology for Lower Secondary',
         category: 'textbook',
         organization_id: 'org-s1',
@@ -188,6 +200,7 @@ describe('US-23.1 title records are independent of copies, licences and loans (B
 
     await expect(
       service.updateTitle('title-other', 'tenant-us231', 'librarian-us231', {
+        intent_id: 'intent-us231-update-01',
         title: 'Not mine',
       }),
     ).rejects.toThrow(NotFoundException);
@@ -200,6 +213,7 @@ describe('US-23.1 title records are independent of copies, licences and loans (B
     const update = validateSync(
       plainToInstance(UpdateLibraryTitleDto, {
         title: 'Atlas',
+        intent_id: '3c1e2f4a-5b6c-4d7e-8f90-a1b2c3d4e5f6',
         total_copies: 5,
         available_copies: 5,
       }),

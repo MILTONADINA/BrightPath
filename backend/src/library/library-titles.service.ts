@@ -13,6 +13,7 @@ import {
 import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
 import { LibraryCursorListQueryDto } from './dto/library-cursor-list.dto';
 import { listLibraryTitlesPage } from './library-list-pages.helper';
+import { libraryIntentDigest, runLibraryIntent } from './library-intent.helper';
 
 /**
  * US-23.1 / BP-LIBRARY-CATALOGUE-001 (FR-011). A title is a bibliographic record
@@ -36,25 +37,43 @@ export class LibraryTitlesService {
       ['admin', 'librarian'],
     );
     assertLibraryBookOrganization(scope, data.organization_id);
-    return this.prisma.$transaction(async (tx) => {
-      const created = await tx.library_titles.create({
-        data: {
-          ...data,
-          tenant_id: tenantId,
-          language: data.language ?? 'en',
+    // intent_id is the idempotency key, not a column: it never reaches the row.
+    const { intent_id, ...fields } = data;
+    return this.prisma.$transaction((tx) =>
+      runLibraryIntent(
+        tx,
+        {
+          tenantId,
+          organizationId: data.organization_id,
+          operation: 'title.create',
+          intentId: intent_id,
         },
-      });
-      await auditLibraryMutation(tx, {
-        tenantId,
-        actorUserId,
-        schoolId: data.organization_id,
-        action: 'CREATE',
-        resourceType: 'LibraryTitle',
-        resourceId: created.id,
-        changes: { operation: 'title.create' },
-      });
-      return created;
-    });
+        libraryIntentDigest('title.create', fields),
+        async () => {
+          const created = await tx.library_titles.create({
+            data: {
+              ...fields,
+              tenant_id: tenantId,
+              language: fields.language ?? 'en',
+            },
+          });
+          await auditLibraryMutation(tx, {
+            tenantId,
+            actorUserId,
+            schoolId: data.organization_id,
+            action: 'CREATE',
+            resourceType: 'LibraryTitle',
+            resourceId: created.id,
+            changes: { operation: 'title.create' },
+          });
+          return created;
+        },
+        (resourceId) =>
+          tx.library_titles.findFirst({
+            where: { id: resourceId, tenant_id: tenantId },
+          }),
+      ),
+    );
   }
 
   async listTitles(
@@ -101,10 +120,7 @@ export class LibraryTitlesService {
       actorUserId,
       ['admin', 'librarian'],
     );
-    const patch: Prisma.library_titlesUncheckedUpdateInput = {
-      ...data,
-      updated_at: new Date(),
-    };
+    const { intent_id, ...fields } = data;
     return this.prisma.$transaction(async (tx) => {
       const existing = await tx.library_titles.findFirst({
         where: {
@@ -115,27 +131,50 @@ export class LibraryTitlesService {
       });
       if (!existing) throw new NotFoundException('Title not found');
       assertLibraryBookOrganization(scope, existing.organization_id);
-      const result = await tx.library_titles.updateMany({
-        where: {
-          id,
-          tenant_id: tenantId,
-          organization_id: existing.organization_id,
+      return runLibraryIntent(
+        tx,
+        {
+          tenantId,
+          organizationId: existing.organization_id,
+          operation: 'title.update',
+          intentId: intent_id,
         },
-        data: patch,
-      });
-      if (result.count !== 1) throw new NotFoundException('Title not found');
-      await auditLibraryMutation(tx, {
-        tenantId,
-        actorUserId,
-        schoolId: existing.organization_id,
-        action: 'UPDATE',
-        resourceType: 'LibraryTitle',
-        resourceId: id,
-        changes: { operation: 'title.update' },
-      });
-      return tx.library_titles.findFirst({
-        where: { id, tenant_id: tenantId },
-      });
+        libraryIntentDigest('title.update', { id, ...fields }),
+        async () => {
+          const patch: Prisma.library_titlesUncheckedUpdateInput = {
+            ...fields,
+            updated_at: new Date(),
+          };
+          const result = await tx.library_titles.updateMany({
+            where: {
+              id,
+              tenant_id: tenantId,
+              organization_id: existing.organization_id,
+            },
+            data: patch,
+          });
+          if (result.count !== 1)
+            throw new NotFoundException('Title not found');
+          await auditLibraryMutation(tx, {
+            tenantId,
+            actorUserId,
+            schoolId: existing.organization_id,
+            action: 'UPDATE',
+            resourceType: 'LibraryTitle',
+            resourceId: id,
+            changes: { operation: 'title.update' },
+          });
+          const updated = await tx.library_titles.findFirst({
+            where: { id, tenant_id: tenantId },
+          });
+          if (!updated) throw new NotFoundException('Title not found');
+          return updated;
+        },
+        (resourceId) =>
+          tx.library_titles.findFirst({
+            where: { id: resourceId, tenant_id: tenantId },
+          }),
+      );
     });
   }
 }

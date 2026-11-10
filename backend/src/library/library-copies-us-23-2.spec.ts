@@ -16,6 +16,11 @@ import {
  * wrong-school acquisition cannot inflate availability, and retiring a copy
  * preserves loan history without closing an outstanding loan.
  */
+const intentTable = () => ({
+  findFirst: jest.fn(async () => null),
+  create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => data),
+});
+
 describe('US-23.2 physical copies are scoped, unique and retired without closing loans (BP-LIBRARY-COPY-REGISTER-AC-001)', () => {
   let service: LibraryCopiesService;
   let copyRow: Record<string, unknown> | null;
@@ -63,6 +68,7 @@ describe('US-23.2 physical copies are scoped, unique and retired without closing
     duplicateReadMisses = false;
 
     const tx = {
+      library_intents: intentTable(),
       library_titles: {
         findFirst: jest.fn(async () =>
           titleExists ? { id: 'title-us232', organization_id: 'org-s1' } : null,
@@ -155,6 +161,7 @@ describe('US-23.2 physical copies are scoped, unique and retired without closing
   const register = (overrides: Partial<RegisterLibraryCopyDto> = {}) =>
     service.registerCopy(
       {
+        intent_id: 'intent-us232-register-01',
         title_id: 'title-us232',
         copy_identifier: 'C-001',
         organization_id: 'org-s1',
@@ -240,7 +247,13 @@ describe('US-23.2 physical copies are scoped, unique and retired without closing
     openLoanCount = 1;
 
     await expect(
-      service.retireCopy('copy-us232', 1, 'tenant-us232', 'librarian-us232'),
+      service.retireCopy(
+        'copy-us232',
+        1,
+        'tenant-us232',
+        'librarian-us232',
+        'intent-us232-retire-01',
+      ),
     ).rejects.toThrow('Copy has an open loan and cannot be retired');
     expect(copyRow).toEqual(
       expect.objectContaining({ status: 'available', custody_version: 1 }),
@@ -260,7 +273,13 @@ describe('US-23.2 physical copies are scoped, unique and retired without closing
     };
 
     await expect(
-      service.retireCopy('copy-us232', 2, 'tenant-us232', 'librarian-us232'),
+      service.retireCopy(
+        'copy-us232',
+        2,
+        'tenant-us232',
+        'librarian-us232',
+        'intent-us232-retire-01',
+      ),
     ).rejects.toThrow(ConflictException);
     expect(copyRow).toEqual(
       expect.objectContaining({ status: 'available', custody_version: 3 }),
@@ -283,6 +302,7 @@ describe('US-23.2 physical copies are scoped, unique and retired without closing
       1,
       'tenant-us232',
       'librarian-us232',
+      'intent-us232-retire-01',
     );
 
     expect(retired).toEqual(
@@ -304,6 +324,7 @@ describe('US-23.2 physical copies are scoped, unique and retired without closing
       plainToInstance(RegisterLibraryCopyDto, {
         title_id: '6f1d5f0e-2a6b-4a8e-9a1c-3b8f7d2e1c00',
         copy_identifier: '../C 001',
+        intent_id: '3c1e2f4a-5b6c-4d7e-8f90-a1b2c3d4e5f6',
       }),
       { whitelist: true, forbidNonWhitelisted: true },
     );
@@ -313,6 +334,7 @@ describe('US-23.2 physical copies are scoped, unique and retired without closing
       plainToInstance(RegisterLibraryCopyDto, {
         title_id: '6f1d5f0e-2a6b-4a8e-9a1c-3b8f7d2e1c00',
         copy_identifier: 'C-002',
+        intent_id: '3c1e2f4a-5b6c-4d7e-8f90-a1b2c3d4e5f6',
         available_copies: 9,
       }),
       { whitelist: true, forbidNonWhitelisted: true },
@@ -321,7 +343,10 @@ describe('US-23.2 physical copies are scoped, unique and retired without closing
 
     expect(
       validateSync(
-        plainToInstance(RetireLibraryCopyDto, { expected_version: 0 }),
+        plainToInstance(RetireLibraryCopyDto, {
+          expected_version: 0,
+          intent_id: '3c1e2f4a-5b6c-4d7e-8f90-a1b2c3d4e5f6',
+        }),
         {
           whitelist: true,
           forbidNonWhitelisted: true,

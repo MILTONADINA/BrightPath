@@ -115,6 +115,7 @@ export class LibraryCopiesController {
       data.expected_version,
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),
+      data.intent_id,
     );
   }
 }

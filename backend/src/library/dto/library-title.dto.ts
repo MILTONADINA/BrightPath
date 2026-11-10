@@ -19,6 +19,12 @@ import {
  * the global ValidationPipe reject any such key).
  */
 export class CreateLibraryTitleDto {
+  @ApiProperty({
+    description: 'Client intent ID (FR-003); a retry reuses this value',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
   @ApiPropertyOptional({
     description: 'School (organization) ID',
     format: 'uuid',
@@ -89,6 +95,12 @@ export class CreateLibraryTitleDto {
 }
 
 export class UpdateLibraryTitleDto {
+  @ApiProperty({
+    description: 'Client intent ID (FR-003); a retry reuses this value',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
   @ApiPropertyOptional({ description: 'Title', maxLength: 500 })
   @IsOptional()
   @IsString()

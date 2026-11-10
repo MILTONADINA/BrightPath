@@ -25,6 +25,12 @@ export const LIBRARY_COPY_CONDITIONS = [
  * caller's role scope) but a supplied school is checked against the caller.
  */
 export class RegisterLibraryCopyDto {
+  @ApiProperty({
+    description: 'Client intent ID (FR-003); a retry reuses this value',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
   @ApiPropertyOptional({
     description: 'Acquiring school (organization) ID',
     format: 'uuid',
@@ -60,6 +66,12 @@ export class RegisterLibraryCopyDto {
 
 /** Retirement names the custody version the caller saw (compare-and-set). */
 export class RetireLibraryCopyDto {
+  @ApiProperty({
+    description: 'Client intent ID (FR-003); a retry reuses this value',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
   @ApiProperty({
     description: 'Custody version the caller last read',
     minimum: 1,

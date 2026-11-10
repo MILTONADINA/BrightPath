@@ -19,6 +19,12 @@ import {
  * copy cannot express digital use rights (whitelist + forbidNonWhitelisted).
  */
 export class RegisterLibraryLicenceDto {
+  @ApiProperty({
+    description: 'Client intent ID (FR-003); a retry reuses this value',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
   @ApiPropertyOptional({
     description: 'Licensing school (organization) ID',
     format: 'uuid',
@@ -57,6 +63,12 @@ export class RegisterLibraryLicenceDto {
 
 /** A change names the version the caller read; the entitlement reference is fixed. */
 export class ChangeLibraryLicenceDto {
+  @ApiProperty({
+    description: 'Client intent ID (FR-003); a retry reuses this value',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
   @ApiProperty({
     description: 'Licence version the caller last read',
     minimum: 1,

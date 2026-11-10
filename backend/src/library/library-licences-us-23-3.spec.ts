@@ -23,6 +23,11 @@ type Where = Record<string, unknown>;
  * imply digital use rights, and expired or exhausted concurrent capacity denies
  * new access while release and reconciliation still complete.
  */
+const intentTable = () => ({
+  findFirst: jest.fn(async () => null),
+  create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => data),
+});
+
 describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRARY-LICENCE-REGISTER-AC-001)', () => {
   let licences: LibraryLicencesService;
   let seatsService: LibraryLicenceSeatsService;
@@ -78,6 +83,7 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
     lockCalls = 0;
 
     const tx = {
+      library_intents: intentTable(),
       $queryRaw: jest.fn(async () => {
         lockCalls += 1;
         return [{ id: licenceRow.id }];
@@ -322,6 +328,7 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
 
     await expect(
       licences.changeLicence('lic-us233', 'tenant-us233', 'librarian-us233', {
+        intent_id: 'intent-us233-change-01',
         expected_version: 1,
         concurrency_limit: 1,
       } as ChangeLibraryLicenceDto),
@@ -329,6 +336,7 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
 
     await expect(
       licences.changeLicence('lic-us233', 'tenant-us233', 'librarian-us233', {
+        intent_id: 'intent-us233-change-01',
         expected_version: 9,
         concurrency_limit: 3,
       } as ChangeLibraryLicenceDto),
@@ -340,6 +348,7 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
   it('US-23.3 registering a licence stores its exact entitlement, a limit above zero and an expiry', async () => {
     const created = await licences.registerLicence(
       {
+        intent_id: 'intent-us233-register-01',
         entitlement_ref: 'ENT-ATLAS-2027',
         concurrency_limit: 5,
         expires_at: '2027-06-30T23:59:59Z',
@@ -361,6 +370,7 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
   it('US-23.3 the licence DTO rejects a zero limit, a missing expiry and any title or copy field', () => {
     const base = {
       entitlement_ref: 'ENT-ATLAS-2027',
+      intent_id: '3c1e2f4a-5b6c-4d7e-8f90-a1b2c3d4e5f6',
       expires_at: '2027-06-30T23:59:59Z',
     };
     expect(
@@ -376,6 +386,7 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
       validateSync(
         plainToInstance(RegisterLibraryLicenceDto, {
           entitlement_ref: 'ENT-A',
+          intent_id: '3c1e2f4a-5b6c-4d7e-8f90-a1b2c3d4e5f6',
           concurrency_limit: 2,
         }),
         { whitelist: true, forbidNonWhitelisted: true },

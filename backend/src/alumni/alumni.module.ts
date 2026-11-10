@@ -13,6 +13,22 @@ import { AlumniEventsService } from './alumni-events.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AlumniCollectionPagesController } from './alumni-collection-pages.controller';
 import { AlumniCollectionPagesService } from './alumni-collection-pages.service';
+import { AlumniDirectoryMentorshipController } from './alumni-directory-mentorship.controller';
+import { AlumniDirectoryService } from './alumni-directory.service';
+import { AlumniDmScopeService } from './alumni-dm-scope.service';
+import { AlumniDmOperationGuard } from './alumni-dm-operation.guard';
+import {
+  ALUMNI_DM_ENABLED_OPERATIONS,
+  DEFAULT_ALUMNI_DM_ENABLED_OPERATIONS,
+} from './alumni-dm-operations';
+import {
+  ALUMNI_DM_CAPABILITY_GRANTS,
+  DenyAllAlumniDmCapabilityGrants,
+} from './alumni-dm-capability-grants.port';
+import {
+  ALUMNI_FIELD_GRANTS,
+  NoGrantsAlumniFieldGrantReader,
+} from './alumni-field-grants.port';
 
 @Module({
   imports: [PrismaModule],
@@ -21,6 +37,7 @@ import { AlumniCollectionPagesService } from './alumni-collection-pages.service'
     // @Get(':id') otherwise shadows /alumni/events, /alumni/contributions/all,
     // etc. (the literal segment hits ParseUUIDPipe → 400 "uuid is expected").
     AlumniCollectionPagesController,
+    AlumniDirectoryMentorshipController,
     AlumniContributionsController,
     AlumniContributionModelController,
     AlumniContributionIndexController,
@@ -35,6 +52,19 @@ import { AlumniCollectionPagesService } from './alumni-collection-pages.service'
     AlumniRecordsService,
     AlumniEventsService,
     AlumniCollectionPagesService,
+    // Feature 45: fail-closed defaults (no admitted operation, no grants).
+    AlumniDirectoryService,
+    AlumniDmScopeService,
+    AlumniDmOperationGuard,
+    {
+      provide: ALUMNI_DM_ENABLED_OPERATIONS,
+      useValue: DEFAULT_ALUMNI_DM_ENABLED_OPERATIONS,
+    },
+    {
+      provide: ALUMNI_DM_CAPABILITY_GRANTS,
+      useClass: DenyAllAlumniDmCapabilityGrants,
+    },
+    { provide: ALUMNI_FIELD_GRANTS, useClass: NoGrantsAlumniFieldGrantReader },
   ],
   exports: [AlumniService],
 })

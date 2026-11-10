@@ -41,7 +41,9 @@ export function projectTvetAssessmentRow(
   };
   push('theory', row.theory_result);
   push('practical', row.practical_result);
-  const present = outcomes.filter((o) => rule.composition.components.includes(o.componentKey));
+  const present = outcomes.filter((o) =>
+    rule.composition.components.includes(o.componentKey),
+  );
   return deriveTvetCompetency(rule, present);
 }
 
@@ -79,4 +81,17 @@ export function legacyTvetStoredOverallResult(
   return theory === 'competent' && practical === 'competent'
     ? 'competent'
     : 'not_yet_competent';
+}
+
+/**
+ * Legacy progress status vocabulary: an `unassessed` row (or none) reads as
+ * `not_assessed`, matching the legacy counts; `pending` stays `pending`.
+ */
+export function legacyTvetUnitStatus(
+  overall: string | null | undefined,
+): string {
+  if (overall === 'competent' || overall === 'not_yet_competent')
+    return overall;
+  if (overall === TVET_PENDING_STORED_RESULT) return TVET_PENDING_STORED_RESULT;
+  return 'not_assessed';
 }

@@ -12,7 +12,10 @@ import {
 } from './tvet-instructor-scope.helper';
 import { loadCompleteCompetencyProgressUnits } from './tvet-competency-progress.helper';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
-import { legacyTvetStoredOverallResult } from './competency/tvet-competency-legacy-projection';
+import {
+  legacyTvetStoredOverallResult,
+  legacyTvetUnitStatus,
+} from './competency/tvet-competency-legacy-projection';
 import { UserRole } from '../auth/roles.decorator';
 import {
   CompetencyAssessmentFilters,
@@ -169,7 +172,7 @@ export class TvetAssessmentsService {
       const latestAssessment = unitAssessments[0];
       return {
         unit: unitView,
-        status: latestAssessment?.overall_result || 'not_assessed',
+        status: legacyTvetUnitStatus(latestAssessment?.overall_result),
         latestAssessment,
         attemptCount: _count.competency_assessments,
       };

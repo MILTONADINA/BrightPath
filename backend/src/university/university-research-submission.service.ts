@@ -48,14 +48,6 @@ export class UniversityResearchSubmissionService {
   ) {
     const { tenantId, userId } = context;
     const project = await loadProjectForCaller(this.prisma, context, projectId);
-    const digest = submissionDigest(project.id, dto);
-    const committed = await this.prisma.research_thesis_submissions.findFirst({
-      where: { tenant_id: tenantId, intent_id: dto.intent_id },
-    });
-    if (committed) {
-      if (committed.intent_digest !== digest) throw intentConflict();
-      return submissionView(committed);
-    }
     const isStudent = await callerIsProjectStudent(
       this.prisma,
       tenantId,
@@ -69,6 +61,14 @@ export class UniversityResearchSubmissionService {
         'Only the enrolled student may submit this thesis',
         { missingDecision: 'student relationship' },
       );
+    }
+    const digest = submissionDigest(project.id, dto);
+    const committed = await this.prisma.research_thesis_submissions.findFirst({
+      where: { tenant_id: tenantId, intent_id: dto.intent_id },
+    });
+    if (committed) {
+      if (committed.intent_digest !== digest) throw intentConflict();
+      return submissionView(committed);
     }
     try {
       const decision = await this.prisma.$transaction((tx: Db) =>

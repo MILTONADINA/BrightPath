@@ -174,6 +174,23 @@ describe('FR-011 / US-77.6 thesis submission (UniversityResearchSubmissionServic
     expect(mockTx.research_thesis_submissions.create).not.toHaveBeenCalled();
   });
 
+  it('FR-011 a non-student replaying a committed intent is refused before any stored receipt is returned', async () => {
+    mockPrisma.students.findFirst.mockResolvedValue(null);
+    mockPrisma.research_thesis_submissions.findFirst.mockResolvedValue(
+      version({
+        intent_id: SUBMIT_INTENT,
+        intent_digest: submissionDigest(PROJECT, dto()),
+      }),
+    );
+
+    await expect(service.submit(CONTEXT, PROJECT, dto())).rejects.toMatchObject(
+      { code: ErrorCode.RESEARCH_AUTHORITY_MISSING },
+    );
+    expect(
+      mockPrisma.research_thesis_submissions.findFirst,
+    ).not.toHaveBeenCalled();
+  });
+
   it('FR-011 different bytes after version 1 become version 2 and do not replace version 1', async () => {
     mockStored({ latest: version() });
 

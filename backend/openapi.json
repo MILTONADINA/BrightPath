@@ -85909,39 +85909,22 @@
         ]
       }
     },
-    "/api/v1/university/exams/reports/registration": {
+    "/api/v1/university/exams/reports/{kind}": {
       "get": {
-        "operationId": "UniversityExamReportsController_registrationReport",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Report envelope"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Registration report with scope, source version and suppression (FR-020)",
-        "tags": [
-          "University"
-        ]
-      }
-    },
-    "/api/v1/university/exams/reports/venue-utilisation": {
-      "get": {
-        "operationId": "UniversityExamReportsController_venueUtilisationReport",
+        "operationId": "UniversityExamReportsController_report",
         "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "registration",
+                "venue-utilisation"
+              ]
+            }
+          },
           {
             "name": "limit",
             "required": false,
@@ -85958,6 +85941,9 @@
           "200": {
             "description": "Report envelope"
           },
+          "400": {
+            "description": "Kind is not in the report catalogue"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -85973,7 +85959,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Venue utilisation report, page of at most 100 slots (FR-020)",
+        "summary": "Exam report of a closed kind with scope, source version, denominator, completeness and suppression (FR-020)",
         "tags": [
           "University"
         ]

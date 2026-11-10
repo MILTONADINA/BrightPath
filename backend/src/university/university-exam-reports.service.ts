@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
@@ -6,7 +6,11 @@ import {
   REPORT_SNAPSHOT_OPTIONS,
   requireLatestReportPolicy,
 } from './university-exam-report-policy.service';
-import { reportEnvelope, suppressCell } from './university-exam-report.helper';
+import {
+  reportEnvelope,
+  suppressCell,
+  type ReportKind,
+} from './university-exam-report.helper';
 
 /**
  * FR-020 exam reports. Each report reads inside one REPEATABLE READ snapshot,
@@ -17,6 +21,22 @@ import { reportEnvelope, suppressCell } from './university-exam-report.helper';
 @Injectable()
 export class UniversityExamReportsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Single route dispatch over the closed REPORT_KINDS catalogue (FR-020). */
+  async report(
+    context: UniversityAuthorizationContext,
+    kind: ReportKind,
+    limit?: number,
+  ) {
+    switch (kind) {
+      case 'registration':
+        return this.registrationReport(context);
+      case 'venue-utilisation':
+        return this.venueUtilisationReport(context, limit);
+      default:
+        throw new BadRequestException('Unknown exam report kind');
+    }
+  }
 
   async registrationReport(context: UniversityAuthorizationContext) {
     assertTenantWideOrganizationScope(context.organizationScope);

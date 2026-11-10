@@ -22,6 +22,7 @@ import { universityAuthorizationContext } from './university-authorization-conte
 import { UniversityExamReportsService } from './university-exam-reports.service';
 import { UniversityExamReportPolicyService } from './university-exam-report-policy.service';
 import {
+  ExamReportKindParamDto,
   ExamReportPageQueryDto,
   RecordReportPolicyDto,
 } from './dto/university-exam-report.dto';
@@ -53,29 +54,25 @@ export class UniversityExamReportsController {
     return this.policies.recordPolicy(universityAuthorizationContext(req), dto);
   }
 
-  @Get('reports/registration')
+  @Get('reports/:kind')
   @Roles(...EXAM_ADMIN_ROLES)
   @ApiOperation({
     summary:
-      'Registration report with scope, source version and suppression (FR-020)',
+      'Exam report of a closed kind with scope, source version, denominator, completeness and suppression (FR-020)',
   })
   @ApiResponse({ status: 200, description: 'Report envelope' })
-  registrationReport(@Req() req: RoleScopedRequest) {
-    return this.reports.registrationReport(universityAuthorizationContext(req));
-  }
-
-  @Get('reports/venue-utilisation')
-  @Roles(...EXAM_ADMIN_ROLES)
-  @ApiOperation({
-    summary: 'Venue utilisation report, page of at most 100 slots (FR-020)',
+  @ApiResponse({
+    status: 400,
+    description: 'Kind is not in the report catalogue',
   })
-  @ApiResponse({ status: 200, description: 'Report envelope' })
-  venueUtilisationReport(
+  report(
+    @Param() params: ExamReportKindParamDto,
     @Query() query: ExamReportPageQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.reports.venueUtilisationReport(
+    return this.reports.report(
       universityAuthorizationContext(req),
+      params.kind,
       query.limit,
     );
   }

@@ -1,6 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import {
+  REPORT_KINDS,
+  type ReportKind,
+} from '../university-exam-report.helper';
+
+/** GET /university/exams/reports/:kind (FR-020): kind is a closed catalogue value. */
+export class ExamReportKindParamDto {
+  @ApiProperty({ enum: REPORT_KINDS })
+  @IsIn(REPORT_KINDS)
+  kind!: ReportKind;
+}
 
 /** POST /university/exams/report-policies (FR-020). */
 export class RecordReportPolicyDto {

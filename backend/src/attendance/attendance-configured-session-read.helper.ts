@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { resolveAttendanceScope } from './attendance-organization-scope.helper';
 import { assertAttendanceClassReadable } from './attendance-read-scope.helper';
 import { pageOf, type CursorPage } from './attendance-page.helper';
+import { overlayCorrectedStatuses } from './attendance-roster-overlay.helper';
 import {
   CONFIGURED_SESSION_SELECT,
   ConfiguredSessionRow,
@@ -184,9 +185,20 @@ export async function listSessionRoster(
     orderBy: { learner_id: 'asc' },
     take: limit + 1,
   });
-  return pageOf(
+  const page = pageOf(
     marks.map((m) => ({ learner_id: m.learner_id, status: m.status })),
     limit,
     (m) => m.learner_id,
   );
+  // The current status is the latest accepted correction; the committed mark stays history.
+  return {
+    ...page,
+    data: await overlayCorrectedStatuses(
+      prisma,
+      tenantId,
+      row.organization_id,
+      row.id,
+      page.data,
+    ),
+  };
 }

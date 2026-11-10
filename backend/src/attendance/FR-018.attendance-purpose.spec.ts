@@ -49,6 +49,7 @@ function makePrisma(markRows: Array<Record<string, unknown>>) {
       }),
     },
     attendance_session_marks: { findMany },
+    attendance_corrections: { findMany: jest.fn().mockResolvedValue([]) },
   };
   return { prisma: prisma as unknown as PrismaService, findMany, raw: prisma };
 }

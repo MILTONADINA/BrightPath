@@ -7164,6 +7164,54 @@ model clinical_service_obligations {
   @@schema("public")
 }
 
+/// US-07.3 / FR-003: append-only medication order version. Stores references
+/// only (medication, approved dosing statement, safety review); no dose number.
+model clinical_medication_orders {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  learner_id           String   @db.Uuid
+  prescriber_actor_id  String   @db.Uuid
+  intent_id            String   @db.Uuid
+  order_group_id       String   @db.Uuid
+  version_no           Int
+  medication_ref       String   @db.VarChar(64)
+  dose_instruction_ref String   @db.VarChar(64)
+  safety_review_ref    String   @db.VarChar(64)
+  effect_digest        String   @db.Char(64)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  administrations clinical_medication_administrations[]
+
+  @@unique([tenant_id, intent_id], map: "clinical_medication_orders_tenant_intent_key")
+  @@unique([tenant_id, order_group_id, version_no], map: "clinical_medication_orders_group_version_key")
+  @@index([tenant_id, organization_id, learner_id, created_at], map: "idx_clinical_medication_orders_scope")
+  @@schema("public")
+}
+
+/// US-07.4 / FR-004: append-only administration event against exactly one order
+/// version. An order is never an administration; the check results are stored.
+model clinical_medication_administrations {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  learner_id       String   @db.Uuid
+  order_id         String   @db.Uuid
+  order_group_id   String   @db.Uuid
+  order_version_no Int
+  administered_by  String   @db.Uuid
+  intent_id        String   @db.Uuid
+  checks           Json     @default("[]") @db.JsonB
+  effect_digest    String   @db.Char(64)
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  order clinical_medication_orders @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@unique([tenant_id, intent_id], map: "clinical_medication_administrations_tenant_intent_key")
+  @@index([tenant_id, order_group_id, created_at], map: "idx_clinical_medication_administrations_scope")
+  @@schema("public")
+}
+
 /// Student immunization records. Scalar FK fields (DB FKs + RLS
 /// immunization_records_tenant_iso enforce integrity). Types mirror the live
 /// DB exactly (introspected via prisma db pull).

@@ -18,7 +18,9 @@ import {
 } from './clinical-screening.ports';
 import {
   assertSameScreeningDigest,
-  screeningDigest,
+  persistObservation,
+  correctionScreeningDigest,
+  recordScreeningDigest,
   screeningReview,
   toScreeningResult,
   type ObservationRow,
@@ -59,18 +61,11 @@ export class ClinicalScreeningService {
     if (!learner || !scopeCoversOrganization(scope, learner.organization_id)) {
       throw new NotFoundException('Learner not found');
     }
-    // The group id is minted here, so a record digest binds no group or base version.
-    const digest = screeningDigest(
-      'clinical-screening.record',
-      {
-        tenantId,
-        organizationId: learner.organization_id,
-        actorId,
-        intentId: dto.intent_id,
-      },
+    const digest = recordScreeningDigest(
+      tenantId,
+      learner.organization_id,
+      actorId,
       learner.id,
-      '',
-      0,
       dto,
     );
     const prior = await this.findPrior(tenantId, scope, dto.intent_id);
@@ -84,7 +79,7 @@ export class ClinicalScreeningService {
       learner.id,
       dto,
     );
-    const row = await this.persist({
+    const row = await persistObservation(this.prisma, {
       effect_digest: digest,
       tenant_id: tenantId,
       organization_id: learner.organization_id,
@@ -113,12 +108,12 @@ export class ClinicalScreeningService {
   ) {
     const prior = await this.findPrior(tenantId, scope, dto.intent_id);
     const correctionDigest = (organizationId: string, learnerId: string) =>
-      screeningDigest(
-        'clinical-screening.correct',
-        { tenantId, organizationId, actorId, intentId: dto.intent_id },
+      correctionScreeningDigest(
+        tenantId,
+        organizationId,
+        actorId,
         learnerId,
         groupId,
-        dto.base_version_no,
         dto,
       );
     if (prior) {
@@ -146,7 +141,7 @@ export class ClinicalScreeningService {
       latest.learner_id,
       dto,
     );
-    const row = await this.persist({
+    const row = await persistObservation(this.prisma, {
       effect_digest: correctionDigest(
         latest.organization_id,
         latest.learner_id,
@@ -197,25 +192,5 @@ export class ClinicalScreeningService {
       learnerId,
       dto,
     );
-  }
-
-  private async persist(
-    data: Parameters<
-      PrismaService['clinical_screening_observations']['create']
-    >[0]['data'],
-  ): Promise<ObservationRow> {
-    try {
-      return await this.prisma.clinical_screening_observations.create({
-        data,
-      });
-    } catch (error) {
-      // Concurrent correction of the same version: the unique key refuses the second.
-      if ((error as { code?: string })?.code === 'P2002') {
-        throw new ConflictException(
-          'Observation changed concurrently; reload the current version',
-        );
-      }
-      throw error;
-    }
   }
 }

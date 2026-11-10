@@ -1,4 +1,5 @@
 import { ConflictException } from '@nestjs/common';
+import type { PrismaService } from '../prisma/prisma.service';
 import { effectDigest } from '../clinical-effects/clinical-effect.contract';
 import type {
   ScreeningConsentPort,
@@ -91,6 +92,43 @@ export function screeningDigest(
   });
 }
 
+/** Digest of a new observation. The group id is minted server-side, so it is not bound. */
+export function recordScreeningDigest(
+  tenantId: string,
+  organizationId: string,
+  actorId: string,
+  learnerId: string,
+  dto: ScreeningPayload & { intent_id: string },
+): string {
+  return screeningDigest(
+    'clinical-screening.record',
+    { tenantId, organizationId, actorId, intentId: dto.intent_id },
+    learnerId,
+    '',
+    0,
+    dto,
+  );
+}
+
+/** Digest of a correction: binds the observation group and the base version read. */
+export function correctionScreeningDigest(
+  tenantId: string,
+  organizationId: string,
+  actorId: string,
+  learnerId: string,
+  groupId: string,
+  dto: ScreeningPayload & { intent_id: string; base_version_no: number },
+): string {
+  return screeningDigest(
+    'clinical-screening.correct',
+    { tenantId, organizationId, actorId, intentId: dto.intent_id },
+    learnerId,
+    groupId,
+    dto.base_version_no,
+    dto,
+  );
+}
+
 /**
  * A replayed intent returns the original; a reused intent for another write
  * conflicts (the write is refused, the original is not altered).
@@ -116,4 +154,26 @@ export function toScreeningResult(row: ObservationRow, replayed: boolean) {
     review_reason_codes: row.review_reason_codes,
     replayed,
   };
+}
+
+/** Persists one observation version. A lost unique-key race is a conflict, not a success. */
+export async function persistObservation(
+  prisma: PrismaService,
+  data: Parameters<
+    PrismaService['clinical_screening_observations']['create']
+  >[0]['data'],
+): Promise<ObservationRow> {
+  try {
+    return await prisma.clinical_screening_observations.create({
+      data,
+    });
+  } catch (error) {
+    // Concurrent correction of the same version: the unique key refuses the second.
+    if ((error as { code?: string })?.code === 'P2002') {
+      throw new ConflictException(
+        'Observation changed concurrently; reload the current version',
+      );
+    }
+    throw error;
+  }
 }

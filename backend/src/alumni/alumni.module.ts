@@ -16,6 +16,7 @@ import { AlumniCollectionPagesService } from './alumni-collection-pages.service'
 
 import { AlumniOnboardingEventsContributionController } from './alumni-onboarding-events-contribution.controller';
 import { ALUMNI_OEC_PROVIDERS } from './alumni-oec.providers';
+import { AlumniServiceContributionsController } from './alumni-service-contributions.controller';
 
 @Module({
   imports: [PrismaModule],
@@ -26,6 +27,7 @@ import { ALUMNI_OEC_PROVIDERS } from './alumni-oec.providers';
     AlumniCollectionPagesController,
     // Feature 48 static routes (invitations, me/...) before AlumniController's :id.
     AlumniOnboardingEventsContributionController,
+    AlumniServiceContributionsController,
     AlumniContributionsController,
     AlumniContributionModelController,
     AlumniContributionIndexController,

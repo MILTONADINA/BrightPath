@@ -12,6 +12,8 @@ export const EXAM_MODES = [
   'oral',
   'competency',
   'external',
+  'digital',
+  'take_home',
 ] as const;
 
 export type ExamMode = (typeof EXAM_MODES)[number];

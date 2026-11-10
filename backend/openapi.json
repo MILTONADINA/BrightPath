@@ -124473,7 +124473,9 @@
               "practical",
               "oral",
               "competency",
-              "external"
+              "external",
+              "digital",
+              "take_home"
             ]
           },
           "exam_date": {
@@ -124734,7 +124736,9 @@
               "practical",
               "oral",
               "competency",
-              "external"
+              "external",
+              "digital",
+              "take_home"
             ]
           },
           "decision": {
@@ -124802,7 +124806,9 @@
               "practical",
               "oral",
               "competency",
-              "external"
+              "external",
+              "digital",
+              "take_home"
             ]
           },
           "expected_version": {

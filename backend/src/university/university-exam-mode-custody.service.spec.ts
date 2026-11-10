@@ -153,12 +153,37 @@ describe('FR-016 mode-specific custody profiles', () => {
     });
   });
 
-  it('FR-016 digital and take-home are not in the mode vocabulary, so no profile can be recorded for them', async () => {
+  it('FR-016 digital and take-home each take their own profile; the hyphenated spelling is not a mode', async () => {
     const digital = await validate(profileBody({ exam_mode: 'digital' }));
-    const takeHome = await validate(profileBody({ exam_mode: 'take-home' }));
+    const takeHome = await validate(profileBody({ exam_mode: 'take_home' }));
+    const hyphenated = await validate(profileBody({ exam_mode: 'take-home' }));
 
-    expect(digital.length).toBeGreaterThan(0);
-    expect(takeHome.length).toBeGreaterThan(0);
+    expect(digital).toEqual([]);
+    expect(takeHome).toEqual([]);
+    expect(hyphenated.length).toBeGreaterThan(0);
+  });
+
+  it('FR-016 a digital profile is recorded only under the digital mode, never as paper custody', async () => {
+    await service.recordProfile(
+      context,
+      profileBody({ exam_mode: 'digital', expected_version: 0 }),
+    );
+
+    expect(
+      tx.university_exam_mode_custody_profiles.findFirst,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ exam_mode: 'digital' }),
+      }),
+    );
+    expect(
+      tx.university_exam_mode_custody_profiles.create,
+    ).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        exam_mode: 'digital',
+        profile_version: 1,
+      }),
+    });
   });
 
   it('FR-016 a profile missing any of the six references is refused by validation', async () => {

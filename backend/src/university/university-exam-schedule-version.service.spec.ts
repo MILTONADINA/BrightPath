@@ -324,6 +324,27 @@ describe('FR-012 atomic immutable schedule publication', () => {
     expect(tx.university_exam_schedule_versions.create).not.toHaveBeenCalled();
   });
 
+  it.each(['digital', 'take_home'])(
+    'FR-016 paper custody cannot prove a %s sitting: a written-only profile refuses the slot, nothing is published',
+    async (examMode) => {
+      tx.university_exam_mode_custody_profiles.findFirst.mockImplementation(
+        ({ where }: { where: { exam_mode: string } }) =>
+          Promise.resolve(where.exam_mode === 'written' ? { id: 'w-1' } : null),
+      );
+      tx.university_exam_timetable.findMany.mockResolvedValueOnce([
+        { ...slot(SLOT_A), exam_mode: examMode },
+      ]);
+
+      await expect(
+        service.publishVersion(context, dto({ slot_ids: [SLOT_A] })),
+      ).rejects.toMatchObject({ code: 'POLICY.MISSING' });
+      expect(
+        tx.university_exam_schedule_versions.create,
+      ).not.toHaveBeenCalled();
+      expect(tx.university_exam_timetable.updateMany).not.toHaveBeenCalled();
+    },
+  );
+
   it('FR-012 validation refuses an empty set, a set above 100 slots, duplicate ids and a non-UUID intent', async () => {
     const empty = await validate(dto({ slot_ids: [] }));
     const tooMany = await validate(

@@ -9,6 +9,8 @@ import { ExportLifecycleService } from './export-lifecycle.service';
 import { ExportRetrievalService } from './export-retrieval.service';
 import { ExportPhysicalIssueService } from './export-physical-issue.service';
 import { ExportPhysicalIssueController } from './export-physical-issue.controller';
+import { ExportGenerationService } from './export-generation.service';
+import { ExportGenerationController } from './export-generation.controller';
 import { SupabaseModule } from '../supabase/supabase.module';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
 
@@ -20,6 +22,7 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
     ExportLifecycleService,
     ExportRetrievalService,
     ExportPhysicalIssueService,
+    ExportGenerationService,
   ],
   controllers: [
     ExportController,
@@ -27,6 +30,7 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
     ExportGradesController,
     ExportLifecycleController,
     ExportPhysicalIssueController,
+    ExportGenerationController,
   ],
   exports: [DataExportService],
 })

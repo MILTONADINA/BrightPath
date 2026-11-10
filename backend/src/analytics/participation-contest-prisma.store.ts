@@ -177,20 +177,38 @@ export class ParticipationContestPrismaStore implements ParticipationContestStor
     return row ? this.hydrate(scope, row) : null;
   }
 
-  /** Throws `INTENT_ALREADY_RECORDED` on an intent unique race (FR-003). */
+  /**
+   * Throws `INTENT_ALREADY_RECORDED` on an intent unique race (FR-003). The
+   * contest row and its `participation.indicator.contested` audit row commit in
+   * one transaction. The free-text reason is not copied into the audit payload.
+   */
   async insertContest(scope: ContestScope, row: ContestRow): Promise<void> {
     try {
-      await this.prisma.participation_contests.create({
-        data: {
-          id: row.id,
-          tenant_id: scope.tenantId,
-          organization_id: scope.organizationId,
-          value_id: row.valueId,
-          raised_by: row.raisedBy,
-          reason: row.reason,
-          intent_id: row.intentId,
-          state: 'OPEN',
-        },
+      await this.prisma.$transaction(async (tx) => {
+        await tx.participation_contests.create({
+          data: {
+            id: row.id,
+            tenant_id: scope.tenantId,
+            organization_id: scope.organizationId,
+            value_id: row.valueId,
+            raised_by: row.raisedBy,
+            reason: row.reason,
+            intent_id: row.intentId,
+            state: 'OPEN',
+          },
+        });
+        await tx.audit_logs.create({
+          data: {
+            tenant_id: scope.tenantId,
+            user_id: row.raisedBy,
+            school_id: scope.organizationId,
+            action: 'participation.indicator.contested',
+            resource_type: 'participation_contest',
+            resource_id: row.id,
+            changes: { value_id: row.valueId, intent_id: row.intentId },
+            status: 'success',
+          },
+        });
       });
     } catch (error) {
       if (
@@ -203,26 +221,45 @@ export class ParticipationContestPrismaStore implements ParticipationContestStor
     }
   }
 
-  /** Compare-and-set from OPEN; NEEDS_INFO keeps the contest OPEN. */
+  /**
+   * Compare-and-set from OPEN; NEEDS_INFO keeps the contest OPEN. The review and
+   * its `participation.contest.reviewed` audit row commit in one transaction;
+   * a lost compare-and-set writes no audit row.
+   */
   async applyReview(
     scope: ContestScope,
     contestId: string,
     reviewerId: string,
     result: ContestReviewResult,
   ): Promise<boolean> {
-    const updated = await this.prisma.participation_contests.updateMany({
-      where: {
-        id: contestId,
-        tenant_id: scope.tenantId,
-        organization_id: scope.organizationId,
-        state: 'OPEN',
-      },
-      data: {
-        state: result.state,
-        reviewed_by: result.state === 'REVIEWED' ? reviewerId : null,
-        outcome: result.state === 'REVIEWED' ? result.outcome : null,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.participation_contests.updateMany({
+        where: {
+          id: contestId,
+          tenant_id: scope.tenantId,
+          organization_id: scope.organizationId,
+          state: 'OPEN',
+        },
+        data: {
+          state: result.state,
+          reviewed_by: result.state === 'REVIEWED' ? reviewerId : null,
+          outcome: result.state === 'REVIEWED' ? result.outcome : null,
+        },
+      });
+      if (updated.count !== 1) return false;
+      await tx.audit_logs.create({
+        data: {
+          tenant_id: scope.tenantId,
+          user_id: reviewerId,
+          school_id: scope.organizationId,
+          action: 'participation.contest.reviewed',
+          resource_type: 'participation_contest',
+          resource_id: contestId,
+          changes: { state: result.state, outcome: result.outcome },
+          status: 'success',
+        },
+      });
+      return true;
     });
-    return updated.count === 1;
   }
 }

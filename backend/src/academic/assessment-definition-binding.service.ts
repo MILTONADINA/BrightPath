@@ -8,6 +8,7 @@ import {
   listDefinitionVersions,
 } from './assessment-definition-read.helper';
 import { previewDefinition } from './assessment-definition-preview.helper';
+import type { AssessmentReadActor } from './assessment-read-actor.helper';
 import type {
   AssessmentDefinitionVersionDto,
   AssessmentListQueryDto,
@@ -57,8 +58,9 @@ export class AssessmentDefinitionBindingService {
     query: AssessmentListQueryDto,
     scope: ActorOrganizationScope | undefined,
     tenantId: string,
+    actor: AssessmentReadActor,
   ) {
-    return listDefinitions(this.prisma, query, scope, tenantId);
+    return listDefinitions(this.prisma, query, scope, tenantId, actor);
   }
 
   versions(
@@ -66,8 +68,16 @@ export class AssessmentDefinitionBindingService {
     query: { limit?: number; cursor?: string },
     scope: ActorOrganizationScope | undefined,
     tenantId: string,
+    actor: AssessmentReadActor,
   ) {
-    return listDefinitionVersions(this.prisma, id, query, scope, tenantId);
+    return listDefinitionVersions(
+      this.prisma,
+      id,
+      query,
+      scope,
+      tenantId,
+      actor,
+    );
   }
 
   /** Preview only: nothing is written and the result is never authority. */
@@ -76,7 +86,8 @@ export class AssessmentDefinitionBindingService {
     dto: PreviewAssessmentDto,
     scope: ActorOrganizationScope | undefined,
     tenantId: string,
+    actor: AssessmentReadActor,
   ): Promise<AssessmentPreviewDto> {
-    return previewDefinition(this.prisma, tenantId, id, dto, scope);
+    return previewDefinition(this.prisma, tenantId, id, dto, scope, actor);
   }
 }

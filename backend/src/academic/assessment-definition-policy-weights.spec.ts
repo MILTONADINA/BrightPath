@@ -209,6 +209,10 @@ describe('FR-002 definition weights resolve against the bound policy', () => {
       { status: 'ENTERED', score: '17' } as PreviewAssessmentDto,
       scope,
       TENANT,
+      {
+        actorId: ACTOR,
+        roleRows: [{ role: 'principal', organization_id: ORG }],
+      },
     );
     expect(preview).toMatchObject({
       preview: true,

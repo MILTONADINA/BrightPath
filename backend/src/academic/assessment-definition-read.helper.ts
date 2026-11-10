@@ -10,23 +10,52 @@ import {
   latestDefinitionVersion,
   VERSION_SELECT,
 } from './assessment-definition-persistence.helper';
+import {
+  assertDefinitionReadable,
+  assignedDefinitionPairs,
+  isSchoolWideReader,
+  type AssessmentReadActor,
+} from './assessment-read-actor.helper';
 import type { AssessmentListQueryDto } from './dto/academic-structure.dto';
 
-/** Read paths for definitions (US-02.2). Every query predicates tenant and school. */
+/**
+ * Read paths for definitions (US-02.2). Every query predicates tenant and school. A definer
+ * without school-wide read sees only definitions of the subject/cohort pairs assigned to them.
+ */
 
 export async function listDefinitions(
   prisma: PrismaService,
   query: AssessmentListQueryDto,
   scope: ActorOrganizationScope | undefined,
   tenantId: string,
+  actor: AssessmentReadActor,
 ) {
   await assertSchoolInTenant(prisma, tenantId, query.organization_id, scope);
+  const pairs = isSchoolWideReader(actor, query.organization_id)
+    ? null
+    : await assignedDefinitionPairs(
+        prisma,
+        tenantId,
+        query.organization_id,
+        actor.actorId,
+      );
+  if (pairs !== null && pairs.length === 0) {
+    return { items: [], has_more: false, next_cursor: null };
+  }
   const limit = query.limit ?? 25;
   const identities = await prisma.assessment_definitions.findMany({
     where: {
       tenant_id: tenantId,
       organization_id: query.organization_id,
       period_id: query.period_id,
+      ...(pairs
+        ? {
+            OR: pairs.map((pair) => ({
+              subject_id: pair.subject_id,
+              cohort_id: pair.cohort_id,
+            })),
+          }
+        : {}),
       ...(query.cursor ? { id: { gt: query.cursor } } : {}),
     },
     select: {
@@ -59,8 +88,10 @@ export async function listDefinitionVersions(
   query: { limit?: number; cursor?: string },
   scope: ActorOrganizationScope | undefined,
   tenantId: string,
+  actor: AssessmentReadActor,
 ) {
   const identity = await findDefinitionIdentity(prisma, tenantId, id, scope);
+  await assertDefinitionReadable(prisma, tenantId, identity, actor);
   const limit = query.limit ?? 25;
   const rows = await prisma.assessment_definition_versions.findMany({
     where: {

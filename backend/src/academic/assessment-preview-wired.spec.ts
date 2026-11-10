@@ -113,6 +113,11 @@ function serviceWith(stub: unknown): AssessmentDefinitionBindingService {
 }
 
 const scope = { tenantWide: false, organizationIds: [ORG] };
+// A policy-publish role of the school reads its definitions school-wide (FR-004 read scope).
+const principal = {
+  actorId: '60000000-0000-4000-8000-000000000001',
+  roleRows: [{ role: 'principal', organization_id: ORG }],
+};
 
 function preview(
   service: AssessmentDefinitionBindingService,
@@ -124,6 +129,7 @@ function preview(
     { status: 'ENTERED', score: '17', ...body } as PreviewAssessmentDto,
     scope,
     TENANT,
+    principal,
   );
 }
 

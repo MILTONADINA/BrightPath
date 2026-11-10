@@ -9,6 +9,7 @@ import { UserRole } from '../auth/roles.decorator';
 import {
   scopeCoversOrganization,
   type ActorOrganizationScope,
+  type ActorRoleRow,
 } from '../common/organization-scope.helper';
 import type {
   AcademicStructureRefusal,
@@ -110,6 +111,8 @@ const REFUSAL_MESSAGE: Record<AcademicStructureRefusal, string> = {
 export type AcademicRequest = {
   user: { sub?: string; tenant_id?: string };
   organizationScope?: ActorOrganizationScope;
+  /** Every (role, school) row the caller holds in this tenant (set by RolesGuard). */
+  roleRows?: ActorRoleRow[];
 };
 
 /** A refusal carries a working code (feature 53 registers the final names) and a visible message. */

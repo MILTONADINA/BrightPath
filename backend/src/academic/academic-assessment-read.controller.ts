@@ -18,12 +18,12 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { AssessmentDefinitionBindingService } from './assessment-definition-binding.service';
+import { assessmentReadActor } from './assessment-read-actor.helper';
 import {
   ACADEMIC_DEFINE_ROLES,
   ACADEMIC_POLICY_ROLES,
@@ -74,6 +74,7 @@ export class AcademicAssessmentReadController {
       query,
       req.organizationScope,
       requireTenantId(req.user.tenant_id),
+      assessmentReadActor(req),
     );
   }
 
@@ -92,6 +93,7 @@ export class AcademicAssessmentReadController {
       query,
       req.organizationScope,
       requireTenantId(req.user.tenant_id),
+      assessmentReadActor(req),
     );
   }
 
@@ -108,12 +110,12 @@ export class AcademicAssessmentReadController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PreviewAssessmentDto,
   ) {
-    requireActorId(req.user.sub);
     return this.definitions.preview(
       id,
       dto,
       req.organizationScope,
       requireTenantId(req.user.tenant_id),
+      assessmentReadActor(req),
     );
   }
 }

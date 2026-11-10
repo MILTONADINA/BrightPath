@@ -14,6 +14,10 @@ import {
 } from './academic-structure.helper';
 import { resolvePolicyWeight } from './assessment-definition-binding.helper';
 import {
+  assertDefinitionReadable,
+  type AssessmentReadActor,
+} from './assessment-read-actor.helper';
+import {
   findDefinitionIdentity,
   latestDefinitionVersion,
 } from './assessment-definition-persistence.helper';
@@ -34,8 +38,10 @@ export async function previewDefinition(
   id: string,
   dto: PreviewAssessmentDto,
   scope: ActorOrganizationScope | undefined,
+  actor: AssessmentReadActor,
 ): Promise<AssessmentPreviewDto> {
   const identity = await findDefinitionIdentity(prisma, tenantId, id, scope);
+  await assertDefinitionReadable(prisma, tenantId, identity, actor);
   const current = await latestDefinitionVersion(prisma, id);
   const policyRow = await loadPolicyById(
     prisma,

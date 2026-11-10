@@ -22,26 +22,17 @@ export interface PayrollProviderEvidenceRow {
 export const PAYROLL_EVIDENCE_ID_REUSED = 'payroll.provider_evidence_id_reused';
 
 /**
- * Append a verified evidence row. A repeated id is refused and never
- * overwritten, so an evidence row stays exactly what the adapter verified.
+ * Verify the signed statement and build the immutable evidence row. The row
+ * keeps the verification result as the adapter produced it; it is never edited.
+ * Persistence (and the refusal of a reused id) is the repository's job.
  */
-export function appendProviderEvidence(
-  rows: readonly PayrollProviderEvidenceRow[],
+export function buildProviderEvidenceRow(
   input: Omit<PayrollProviderEvidenceRow, 'evidence'> & {
     statement: SandboxEvidenceStatement;
   },
   env: NodeJS.ProcessEnv,
-):
-  | {
-      ok: true;
-      row: PayrollProviderEvidenceRow;
-      rows: PayrollProviderEvidenceRow[];
-    }
-  | { ok: false; code: string } {
-  if (rows.some((r) => r.id === input.id)) {
-    return { ok: false, code: PAYROLL_EVIDENCE_ID_REUSED };
-  }
-  const row: PayrollProviderEvidenceRow = Object.freeze({
+): PayrollProviderEvidenceRow {
+  return Object.freeze({
     id: input.id,
     instructionId: input.instructionId,
     employeeId: input.employeeId,
@@ -50,5 +41,4 @@ export function appendProviderEvidence(
     currency: input.currency,
     evidence: verifySandboxEvidence(input.statement, env),
   });
-  return { ok: true, row, rows: [...rows, row] };
 }

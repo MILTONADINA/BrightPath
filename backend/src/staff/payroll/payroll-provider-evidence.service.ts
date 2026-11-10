@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { SandboxEvidenceStatement } from './payroll-evidence';
-import { appendProviderEvidence } from './payroll-provider-evidence';
+import {
+  buildProviderEvidenceRow,
+  PAYROLL_EVIDENCE_ID_REUSED,
+} from './payroll-provider-evidence';
+import { PayrollProviderEvidenceRepository } from './payroll-provider-evidence.repository';
+import { fitsMinorUnits } from './payroll-money';
 import { PayrollProfileService } from './payroll-profile';
 import {
   findVisibleRun,
@@ -32,9 +37,14 @@ export class PayrollProviderEvidenceService {
   constructor(
     private readonly store: PayrollSandboxStore,
     private readonly profiles: PayrollProfileService,
+    private readonly evidence: PayrollProviderEvidenceRepository,
   ) {}
 
-  ingest(actor: PayrollActor, runId: string, input: SandboxEvidenceIngest) {
+  async ingest(
+    actor: PayrollActor,
+    runId: string,
+    input: SandboxEvidenceIngest,
+  ) {
     const profile = this.profiles.current();
     requireEnabled(profile);
     if (profile.providerEnvironment !== 'SANDBOX') {
@@ -43,6 +53,9 @@ export class PayrollProviderEvidenceService {
     // A correctly signed LIVE statement is still not evidence in a sandbox profile.
     if (input.environment !== profile.providerEnvironment) {
       throw refuse(403, 'payroll.provider_environment_not_admitted');
+    }
+    if (!fitsMinorUnits(input.amount, input.currency)) {
+      throw refuse(422, 'payroll.amount_precision_invalid');
     }
     const run = findVisibleRun(this.store, actor, runId);
     const ledger = run.ledgers.find(
@@ -55,8 +68,7 @@ export class PayrollProviderEvidenceService {
       environment: input.environment,
       signature: input.signature,
     };
-    const outcome = appendProviderEvidence(
-      run.providerEvidence ?? [],
+    const row = buildProviderEvidenceRow(
       {
         id: input.evidenceId,
         instructionId: input.instructionId,
@@ -68,11 +80,16 @@ export class PayrollProviderEvidenceService {
       },
       process.env,
     );
-    if (!outcome.ok) throw refuse(409, outcome.code);
-    this.store.put({ ...run, providerEvidence: outcome.rows });
+    const stored = await this.evidence.insert(
+      { tenantId: actor.tenantId, schoolId: run.organizationId, runId: run.id },
+      row,
+    );
+    if (stored === PAYROLL_EVIDENCE_ID_REUSED) {
+      throw refuse(409, PAYROLL_EVIDENCE_ID_REUSED);
+    }
     return {
-      evidenceId: outcome.row.id,
-      authenticated: outcome.row.evidence.authenticated,
+      evidenceId: row.id,
+      authenticated: row.evidence.authenticated,
     };
   }
 }

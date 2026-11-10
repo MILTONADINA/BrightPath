@@ -6,6 +6,7 @@ import {
   PaymentFactKind,
 } from './payroll-payment';
 import { PayrollProfileService } from './payroll-profile';
+import { PayrollProviderEvidenceRepository } from './payroll-provider-evidence.repository';
 import {
   capabilitiesOf,
   findVisibleRun,
@@ -32,9 +33,13 @@ export class PayrollReconciliationService {
   constructor(
     private readonly store: PayrollSandboxStore,
     private readonly profiles: PayrollProfileService,
+    private readonly evidence: PayrollProviderEvidenceRepository,
   ) {}
 
-  recordReconciliation(actor: PayrollActor, dto: PayrollReconciliationDto) {
+  async recordReconciliation(
+    actor: PayrollActor,
+    dto: PayrollReconciliationDto,
+  ) {
     const profile = this.profiles.current();
     requireEnabled(profile);
     if (profile.providerEnvironment !== 'SANDBOX') {
@@ -55,8 +60,9 @@ export class PayrollReconciliationService {
     if (index < 0) throw refuse(422, 'payroll.instruction_unknown');
     const kind: PaymentFactKind =
       dto.outcome === 'SETTLED' ? 'SETTLEMENT' : 'RETURN';
-    const row = (run.providerEvidence ?? []).find(
-      (r) => r.id === dto.providerEvidenceId,
+    const row = await this.evidence.find(
+      { tenantId: actor.tenantId, schoolId: run.organizationId, runId: run.id },
+      dto.providerEvidenceId,
     );
     if (
       !row ||

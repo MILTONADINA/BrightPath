@@ -89,21 +89,22 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
   ) {
     const evidenceId = `pev-${id}`;
     const evidenceRef = `bank-settle-${id}`;
-    const ingested = f.evidence.ingest(f.actor(APPROVER), runId, {
-      evidenceId,
-      instructionId,
-      kind: 'SETTLEMENT',
-      amount,
-      currency,
-      evidenceRef,
-      environment,
-      signature: sandboxEvidenceSignature(SANDBOX_SIGNER, {
-        batchId: `SETTLEMENT|${evidenceId}|${instructionId}|${signedAmount}|${currency}`,
+    return f.evidence
+      .ingest(f.actor(APPROVER), runId, {
+        evidenceId,
+        instructionId,
+        kind: 'SETTLEMENT',
+        amount,
+        currency,
         evidenceRef,
         environment,
-      }),
-    });
-    return { ingested, evidenceId };
+        signature: sandboxEvidenceSignature(SANDBOX_SIGNER, {
+          batchId: `SETTLEMENT|${evidenceId}|${instructionId}|${signedAmount}|${currency}`,
+          evidenceRef,
+          environment,
+        }),
+      })
+      .then((ingested) => ({ ingested, evidenceId }));
   }
 
   function reconcile(
@@ -120,9 +121,9 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
     });
   }
 
-  it('FR-022: a partial result leaves the instruction UNRESOLVED and its full amount visible as unresolved', () => {
-    const { evidenceId } = ingest('partial', emp1, '0.01');
-    const recorded = reconcile('rec-partial', emp1, evidenceId);
+  it('FR-022: a partial result leaves the instruction UNRESOLVED and its full amount visible as unresolved', async () => {
+    const { evidenceId } = await ingest('partial', emp1, '0.01');
+    const recorded = await reconcile('rec-partial', emp1, evidenceId);
     expect(recorded).toMatchObject({
       instructionId: emp1,
       replay: false,
@@ -142,9 +143,9 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
     ]);
   });
 
-  it('FR-022: a wrong-currency result is attributed to its own employee and never settles or mixes currencies', () => {
-    const { evidenceId } = ingest('usd', emp2, amount2, 'USD');
-    reconcile('rec-usd', emp2, evidenceId);
+  it('FR-022: a wrong-currency result is attributed to its own employee and never settles or mixes currencies', async () => {
+    const { evidenceId } = await ingest('usd', emp2, amount2, 'USD');
+    await reconcile('rec-usd', emp2, evidenceId);
     expect(stateOf('emp-2')).toBe('UNRESOLVED');
     expect(stateOf('emp-1')).toBe('ACCEPTED');
     const summary = f.controller.paymentSummary(f.req(APPROVER), runId);
@@ -154,15 +155,15 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
     expect(summary.currencies.map((c) => c.currency)).toEqual(['ZAR']);
   });
 
-  it('FR-022: a replayed result is a no-op, and a second exact result for a settled instruction is contradictory, not a double settlement', () => {
-    const first = ingest('1', emp1, amount1);
-    reconcile('rec-1', emp1, first.evidenceId);
+  it('FR-022: a replayed result is a no-op, and a second exact result for a settled instruction is contradictory, not a double settlement', async () => {
+    const first = await ingest('1', emp1, amount1);
+    await reconcile('rec-1', emp1, first.evidenceId);
     expect(stateOf('emp-1')).toBe('SETTLED');
-    const replay = reconcile('rec-1', emp1, first.evidenceId);
+    const replay = await reconcile('rec-1', emp1, first.evidenceId);
     expect(replay).toMatchObject({ replay: true });
 
-    const second = ingest('2', emp1, amount1);
-    const contradictory = reconcile('rec-2', emp1, second.evidenceId);
+    const second = await ingest('2', emp1, amount1);
+    const contradictory = await reconcile('rec-2', emp1, second.evidenceId);
     expect(contradictory).toMatchObject({
       replay: false,
       state: 'UNRESOLVED',
@@ -174,9 +175,9 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
     expect(summary.currencies[0].settled).toBe('0.00');
   });
 
-  it('FR-022: an amount edited after signing is unauthenticated and leaves no fact behind', () => {
+  it('FR-022: an amount edited after signing is unauthenticated and leaves no fact behind', async () => {
     // Signed over the real amount, then the recorded amount is edited to 0.01.
-    const { ingested, evidenceId } = ingest(
+    const { ingested, evidenceId } = await ingest(
       't',
       emp1,
       '0.01',
@@ -185,7 +186,7 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
       amount1,
     );
     expect(ingested.authenticated).toBe(false);
-    expect(() => reconcile('rec-t', emp1, evidenceId)).toThrow(
+    await expect(reconcile('rec-t', emp1, evidenceId)).rejects.toThrow(
       UnprocessableEntityException,
     );
     expect(stateOf('emp-1')).toBe('ACCEPTED');
@@ -194,19 +195,26 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
     ).toEqual([]);
   });
 
-  it('FR-022: an unknown instruction is refused and a LIVE result cannot settle in the sandbox', () => {
-    expect(() => ingest('x', `${runId}:emp-404`, '1.00')).toThrow(
+  it('FR-014: an amount finer than its currency minor units is refused at ingest and never rounded into a settlement', async () => {
+    await expect(ingest('fine', emp1, '0.005')).rejects.toThrow(
       UnprocessableEntityException,
     );
-    expect(() => ingest('live', emp1, amount1, 'ZAR', 'LIVE')).toThrow(
+    expect(stateOf('emp-1')).toBe('ACCEPTED');
+  });
+
+  it('FR-022: an unknown instruction is refused and a LIVE result cannot settle in the sandbox', async () => {
+    await expect(ingest('x', `${runId}:emp-404`, '1.00')).rejects.toThrow(
+      UnprocessableEntityException,
+    );
+    await expect(ingest('live', emp1, amount1, 'ZAR', 'LIVE')).rejects.toThrow(
       ForbiddenException,
     );
     expect(stateOf('emp-1')).toBe('ACCEPTED');
   });
 
-  it('FR-022: a preparer cannot record a settlement result even with authenticated evidence', () => {
-    const { evidenceId } = ingest('prep', emp1, amount1);
-    expect(() =>
+  it('FR-022: a preparer cannot record a settlement result even with authenticated evidence', async () => {
+    const { evidenceId } = await ingest('prep', emp1, amount1);
+    await expect(
       f.reconciliation.record(f.req(PREPARER), {
         reconciliationId: 'rec-prep',
         runId,
@@ -214,7 +222,7 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
         providerEvidenceId: evidenceId,
         outcome: 'SETTLED',
       }),
-    ).toThrow(ForbiddenException);
+    ).rejects.toThrow(ForbiddenException);
     expect(stateOf('emp-1')).toBe('ACCEPTED');
   });
 });

@@ -21,6 +21,9 @@ import { PayrollRecoveryService } from './payroll-recovery.service';
 import { PayrollRunCreateDto } from '../dto/payroll.dto';
 import { PayrollProfileService } from './payroll-profile';
 import { PayrollSandboxStore, PayrollActor } from './payroll-run-context';
+import { PayrollProviderEvidenceRepository } from './payroll-provider-evidence.repository';
+import { PrismaService } from '../../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 import { PayrollRuleSet } from './payroll-policy';
 import { PayrollRunService } from './payroll-run.service';
 import { PayrollApprovalService } from './payroll-approval.service';
@@ -70,6 +73,44 @@ export interface PayrollFixture {
   restoreEnv: () => void;
 }
 
+/**
+ * Test double for the Prisma delegate behind payroll_provider_evidence. The real
+ * PayrollProviderEvidenceRepository runs against it, so its tenant/school/run
+ * predicates and its P2002 refusal of a reused evidence id are exercised. The
+ * double is a spec fixture only; production wires the real PrismaService.
+ */
+export function memoryPrismaForEvidence() {
+  const rows = new Map<string, Record<string, unknown>>();
+  const keyOf = (r: Record<string, unknown>) =>
+    [r.tenant_id, r.school_id, r.run_id, r.evidence_id].join('|');
+  return {
+    payroll_provider_evidence: {
+      create: ({ data }: { data: Record<string, unknown> }) => {
+        const k = keyOf(data);
+        if (rows.has(k)) {
+          return Promise.reject(
+            new Prisma.PrismaClientKnownRequestError(
+              'Unique constraint failed',
+              {
+                code: 'P2002',
+                clientVersion: 'test',
+              },
+            ),
+          );
+        }
+        const stored = {
+          ...data,
+          amount: new Prisma.Decimal(String(data.amount)),
+        };
+        rows.set(k, stored);
+        return Promise.resolve(stored);
+      },
+      findFirst: ({ where }: { where: Record<string, unknown> }) =>
+        Promise.resolve(rows.get(keyOf(where)) ?? null),
+    },
+  };
+}
+
 /** In-memory stand-in for PostgresThrottlerStorage (FR-032): counts hits per key. */
 export function memoryPrincipalCounter() {
   const hits = new Map<string, number>();
@@ -112,6 +153,8 @@ export async function createPayrollFixture(
       PayrollPaymentService,
       PayrollReconciliationService,
       PayrollProviderEvidenceService,
+      PayrollProviderEvidenceRepository,
+      { provide: PrismaService, useValue: memoryPrismaForEvidence() },
       PayrollAggregateService,
       PayrollCorrectionService,
       PayrollStepUpGuard,

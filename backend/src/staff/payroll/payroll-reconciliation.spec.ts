@@ -71,9 +71,9 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
     });
   }
 
-  it('FR-008: a preparer without payroll.reconcile cannot reconcile even with authenticated evidence', () => {
-    ingest('pev-prep-1', emp1, 'SETTLEMENT', amount1);
-    expect(() =>
+  it('FR-008: a preparer without payroll.reconcile cannot reconcile even with authenticated evidence', async () => {
+    await ingest('pev-prep-1', emp1, 'SETTLEMENT', amount1);
+    await expect(
       f.reconciliation.record(f.req(PREPARER), {
         reconciliationId: 'rec-prep-1',
         runId,
@@ -81,11 +81,11 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
         providerEvidenceId: 'pev-prep-1',
         outcome: 'SETTLED',
       }),
-    ).toThrow(ForbiddenException);
+    ).rejects.toThrow(ForbiddenException);
   });
 
-  it('FR-017: without an evidence row the instruction stays indeterminate and nothing is settled', () => {
-    expect(() =>
+  it('FR-017: without an evidence row the instruction stays indeterminate and nothing is settled', async () => {
+    await expect(
       f.reconciliation.record(f.req(RECONCILER), {
         reconciliationId: 'rec-none-1',
         runId,
@@ -93,15 +93,21 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
         providerEvidenceId: 'pev-absent-1',
         outcome: 'SETTLED',
       }),
-    ).toThrow(UnprocessableEntityException);
+    ).rejects.toThrow(UnprocessableEntityException);
     const summary = f.controller.paymentSummary(f.req(APPROVER), runId);
     expect(JSON.stringify(summary)).not.toContain('SETTLED');
   });
 
-  it('FR-017: an unauthenticated statement is stored but cannot settle the instruction', () => {
-    const row = ingest('pev-bad-1', emp1, 'SETTLEMENT', amount1, 'wrong-key');
+  it('FR-017: an unauthenticated statement is stored but cannot settle the instruction', async () => {
+    const row = await ingest(
+      'pev-bad-1',
+      emp1,
+      'SETTLEMENT',
+      amount1,
+      'wrong-key',
+    );
     expect(row.authenticated).toBe(false);
-    expect(() =>
+    await expect(
       f.reconciliation.record(f.req(RECONCILER), {
         reconciliationId: 'rec-bad-1',
         runId,
@@ -109,13 +115,13 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
         providerEvidenceId: 'pev-bad-1',
         outcome: 'SETTLED',
       }),
-    ).toThrow(UnprocessableEntityException);
+    ).rejects.toThrow(UnprocessableEntityException);
   });
 
-  it('FR-008: authenticated evidence for the instruction settles it once; a retry replays', () => {
-    const row = ingest('pev-ok-1', emp1, 'SETTLEMENT', amount1);
+  it('FR-008: authenticated evidence for the instruction settles it once; a retry replays', async () => {
+    const row = await ingest('pev-ok-1', emp1, 'SETTLEMENT', amount1);
     expect(row.authenticated).toBe(true);
-    const first = f.reconciliation.record(f.req(RECONCILER), {
+    const first = await f.reconciliation.record(f.req(RECONCILER), {
       reconciliationId: 'rec-ok-1',
       runId,
       instructionId: emp1,
@@ -124,7 +130,7 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
     });
     expect(first.replay).toBe(false);
     expect(first.state).toBe('SETTLED');
-    const again = f.reconciliation.record(f.req(RECONCILER), {
+    const again = await f.reconciliation.record(f.req(RECONCILER), {
       reconciliationId: 'rec-ok-1',
       runId,
       instructionId: emp1,
@@ -135,10 +141,10 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
     expect(again.state).toBe('SETTLED');
   });
 
-  it('FR-017: evidence for another instruction or another outcome cannot settle', () => {
-    ingest('pev-cross-1', emp2, 'SETTLEMENT', amount1);
-    ingest('pev-kind-1', emp1, 'SETTLEMENT', amount1);
-    expect(() =>
+  it('FR-017: evidence for another instruction or another outcome cannot settle', async () => {
+    await ingest('pev-cross-1', emp2, 'SETTLEMENT', amount1);
+    await ingest('pev-kind-1', emp1, 'SETTLEMENT', amount1);
+    await expect(
       f.reconciliation.record(f.req(RECONCILER), {
         reconciliationId: 'rec-cross-1',
         runId,
@@ -146,8 +152,8 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
         providerEvidenceId: 'pev-cross-1',
         outcome: 'SETTLED',
       }),
-    ).toThrow(UnprocessableEntityException);
-    expect(() =>
+    ).rejects.toThrow(UnprocessableEntityException);
+    await expect(
       f.reconciliation.record(f.req(RECONCILER), {
         reconciliationId: 'rec-kind-1',
         runId,
@@ -155,14 +161,14 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
         providerEvidenceId: 'pev-kind-1',
         outcome: 'RETURNED',
       }),
-    ).toThrow(UnprocessableEntityException);
+    ).rejects.toThrow(UnprocessableEntityException);
   });
 
-  it('FR-017: an evidence row id cannot be reused for a second statement (append-only)', () => {
-    ingest('pev-dup-1', emp1, 'SETTLEMENT', amount1);
+  it('FR-017: an evidence row id cannot be reused for a second statement (append-only)', async () => {
+    await ingest('pev-dup-1', emp1, 'SETTLEMENT', amount1);
     let caught: unknown = null;
     try {
-      ingest('pev-dup-1', emp1, 'SETTLEMENT', amount1);
+      await ingest('pev-dup-1', emp1, 'SETTLEMENT', amount1);
     } catch (error) {
       caught = error;
     }

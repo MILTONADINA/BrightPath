@@ -110,6 +110,16 @@ export function currencyMinorUnits(currency: string): number {
   return digits;
 }
 
+/**
+ * True when an exact amount has no more fraction digits than its own currency's
+ * minor units, so formatting it at those units never rounds (FR-011, FR-014).
+ */
+export function fitsMinorUnits(amount: string, currency: string): boolean {
+  return (
+    new Prisma.Decimal(amount).decimalPlaces() <= currencyMinorUnits(currency)
+  );
+}
+
 /** Formats an exact amount at its own currency's minor units (FR-011). */
 export function formatMinorUnits(
   amount: Prisma.Decimal,

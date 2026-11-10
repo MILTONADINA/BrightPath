@@ -21,7 +21,6 @@ import {
 import { PayrollCohortMember, PayrollSnapshot } from './payroll-cohort';
 import { PayrollRunStatus } from './payroll-documents';
 import { PaymentLedger } from './payroll-payment';
-import { PayrollProviderEvidenceRow } from './payroll-provider-evidence';
 import { PayrollRuleSet } from './payroll-policy';
 import { assertPayrollEnabled } from './payroll-profile-gate';
 import { PayrollRuntimeProfile } from './payroll-profile';
@@ -62,8 +61,6 @@ export interface StoredPayrollRun {
   exports: StoredBankExport[];
   /** Linked correction versions appended after the original (FR-007). */
   versions?: PayrollRunVersion[];
-  /** Append-only sandbox provider evidence rows (FR-008, FR-017, FR-021). */
-  providerEvidence?: PayrollProviderEvidenceRow[];
 }
 
 export interface PayrollActor {

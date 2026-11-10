@@ -2458,6 +2458,30 @@ model grade_revisions {
   @@schema("public")
 }
 
+/// Append-only sandbox provider evidence for payroll instructions (FR-008, FR-017,
+/// FR-018, FR-021). Never updated or deleted (trigger payroll_provider_evidence_append_only).
+/// Backend-only; RLS deny-all for client roles.
+model payroll_provider_evidence {
+  tenant_id          String   @db.Uuid
+  school_id          String   @db.Uuid
+  run_id             String   @db.Uuid
+  evidence_id        String   @db.Text
+  instruction_id     String   @db.Text
+  employee_id        String   @db.Text
+  kind               String   @db.Text
+  amount             Decimal  @db.Decimal(20, 4)
+  currency           String   @db.Char(3)
+  environment        String   @db.Text
+  evidence_ref       String   @db.Text
+  statement_batch_id String   @db.Text
+  authenticated      Boolean
+  recorded_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, school_id, run_id, evidence_id])
+  @@index([tenant_id, school_id, run_id, instruction_id], map: "payroll_provider_evidence_instruction_idx")
+  @@schema("public")
+}
+
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model grading_systems {
   id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

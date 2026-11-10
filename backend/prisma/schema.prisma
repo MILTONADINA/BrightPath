@@ -8849,3 +8849,82 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+/// feature-19 FR-020: one exact waiver ledger transition. Never a payment;
+/// never edits the obligation. Append-only apart from the single decision.
+model finance_waivers {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  invoice_id         String    @db.Uuid
+  student_id         String    @db.Uuid
+  intent_id          String    @db.Uuid
+  semantic_digest    String    @db.VarChar(64)
+  amount             Decimal   @db.Decimal(15, 2)
+  currency           String    @db.VarChar(3)
+  reason             String
+  policy_reference   String    @db.VarChar(120)
+  status             String    @default("requested") @db.VarChar(20)
+  requested_by       String    @db.Uuid
+  requested_at       DateTime  @default(now()) @db.Timestamptz(6)
+  decided_by         String?   @db.Uuid
+  decided_at         DateTime? @db.Timestamptz(6)
+  decision_intent_id String?   @db.Uuid
+  decision_digest    String?   @db.VarChar(64)
+  decision_note      String?
+  version            Int       @default(1)
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "uq_finance_waivers_intent")
+  @@unique([tenant_id, decision_intent_id], map: "uq_finance_waivers_decision_intent")
+  @@index([tenant_id, organization_id, invoice_id, status], map: "idx_finance_waivers_invoice")
+  @@schema("public")
+}
+
+/// feature-19 FR-024: one payment dispute. Settlement truth is never edited.
+model finance_payment_disputes {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String    @db.Uuid
+  payment_id           String    @db.Uuid
+  student_id           String    @db.Uuid
+  intent_id            String    @db.Uuid
+  semantic_digest      String    @db.VarChar(64)
+  amount               Decimal   @db.Decimal(15, 2)
+  currency             String    @db.VarChar(3)
+  reason               String
+  response_deadline    DateTime? @db.Date
+  status               String    @default("open") @db.VarChar(20)
+  opened_by            String    @db.Uuid
+  opened_at            DateTime  @default(now()) @db.Timestamptz(6)
+  resolved_by          String?   @db.Uuid
+  resolved_at          DateTime? @db.Timestamptz(6)
+  resolution_intent_id String?   @db.Uuid
+  resolution_digest    String?   @db.VarChar(64)
+  resolution_reason    String?
+  version              Int       @default(1)
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "uq_finance_payment_disputes_intent")
+  @@unique([tenant_id, resolution_intent_id], map: "uq_finance_payment_disputes_resolution_intent")
+  @@index([tenant_id, organization_id, payment_id, status], map: "idx_finance_payment_disputes_payment")
+  @@schema("public")
+}
+
+/// feature-19 FR-024: append-only versioned dispute transitions (ids only).
+model finance_payment_dispute_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  dispute_id      String   @db.Uuid
+  version         Int
+  kind            String   @db.VarChar(20)
+  actor_id        String   @db.Uuid
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, dispute_id, version], map: "uq_finance_payment_dispute_events_version")
+  @@schema("public")
+}

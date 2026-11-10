@@ -1,9 +1,11 @@
 import {
   Body,
   Controller,
+  Get,
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -22,7 +24,10 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 import { NO_STAFF_ORGANIZATION_SCOPE } from './staff-organization-scope.helper';
 import { EmploymentExitCustodyService } from './employment-exit-custody.service';
-import { CreateExitCustodyItemDto } from './dto/employment-exit-custody.dto';
+import {
+  CreateExitCustodyItemDto,
+  ListExitCustodyItemsQueryDto,
+} from './dto/employment-exit-custody.dto';
 
 /**
  * feature-16 US-16.6: exit custody work items (asset return, handover, retention,
@@ -60,6 +65,31 @@ export class EmploymentExitCustodyController {
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
       dto,
       requireActorId(req.user?.sub),
+    );
+  }
+
+  @Get(':id/employment-transitions/:transitionId/custody-items')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary:
+      "List one exit's custody items separately with their status, so interrupted items resume (at most 100 per page)",
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid pagination or unknown record',
+  })
+  listItems(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('transitionId', ParseUUIDPipe) transitionId: string,
+    @Query() query: ListExitCustodyItemsQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.custody.list(
+      id,
+      transitionId,
+      requireTenantId(req.user?.tenant_id),
+      req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+      query,
     );
   }
 

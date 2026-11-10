@@ -1,5 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Max,
+  Min,
+} from 'class-validator';
+import { Type } from 'class-transformer';
 import {
   EXIT_CUSTODY_ITEM_KINDS,
   type ExitCustodyItemKind,
@@ -30,4 +40,22 @@ export class CreateExitCustodyItemDto {
   @IsString()
   @Length(1, 200)
   evidence_ref?: string;
+}
+
+/** List query for one exit's custody items; at most 100 per page (FR-008, API rules). */
+export class ListExitCustodyItemsQueryDto {
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @ApiPropertyOptional({ minimum: 0, default: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  offset?: number;
 }

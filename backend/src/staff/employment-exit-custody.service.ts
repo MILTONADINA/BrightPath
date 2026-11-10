@@ -8,8 +8,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { loadScopedStaff, type Tx } from './employment-appeal.helper';
 import { assertExitEffective } from './employment-exit-custody.rules';
-import { CreateExitCustodyItemDto } from './dto/employment-exit-custody.dto';
+import {
+  CreateExitCustodyItemDto,
+  ListExitCustodyItemsQueryDto,
+} from './dto/employment-exit-custody.dto';
 
+const DEFAULT_LIMIT = 50;
 const SERIALIZABLE = {
   isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
 };
@@ -115,6 +119,38 @@ export class EmploymentExitCustodyService {
         return { ...item, status: 'done', completed_by: actorUserId };
       }, SERIALIZABLE),
     );
+  }
+
+  /**
+   * Lists the custody items of one exit, each reported separately with its own
+   * status, so an interrupted item can be seen and resumed (FR-008). At most 100
+   * per page; the staff and school scope is checked before any item is read.
+   */
+  async list(
+    staffId: string,
+    transitionId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    query: ListExitCustodyItemsQueryDto,
+  ) {
+    const staff = await loadScopedStaff(this.prisma, tenantId, scope, staffId);
+    if (!staff) throw new BadRequestException('Staff member not found');
+    const exit = await this.prisma.employment_transitions.findFirst({
+      where: { id: transitionId, tenant_id: tenantId, staff_id: staff.id },
+      select: { id: true },
+    });
+    if (!exit) throw new BadRequestException('Employment exit not found');
+    const items = await this.prisma.employment_exit_work_items.findMany({
+      where: {
+        tenant_id: tenantId,
+        staff_id: staff.id,
+        exit_transition_id: exit.id,
+      },
+      orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+      skip: query.offset ?? 0,
+      take: query.limit ?? DEFAULT_LIMIT,
+    });
+    return { items };
   }
 
   private audit(

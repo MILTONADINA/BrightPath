@@ -51710,6 +51710,516 @@
         ]
       }
     },
+    "/api/v1/activities/{activityId}/participations": {
+      "post": {
+        "operationId": "ActivitiesRecordsController_enrol",
+        "parameters": [
+          {
+            "name": "activityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrolParticipationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Participation recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found, or RELEASE.OPERATION.DISABLED when the release profile does not admit the operation"
+          },
+          "409": {
+            "description": "ACTIVITY.INTENT.CONFLICT or already enrolled"
+          },
+          "422": {
+            "description": "ACTIVITY.PARTICIPATION.CONSENT_MISSING | CUSTODY_UNRESOLVED | NOT_ELIGIBLE"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record one consented participation (replay-safe on intent_id)",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/api/v1/activities/participations/{id}/withdraw": {
+      "post": {
+        "operationId": "ActivitiesRecordsController_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Participation withdrawn"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found, or RELEASE.OPERATION.DISABLED when the release profile does not admit the operation"
+          },
+          "409": {
+            "description": "Already withdrawn"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Withdraw a participation (no conduct or ability judgment is created)",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/api/v1/activities/{activityId}/events": {
+      "post": {
+        "operationId": "ActivitiesRecordsController_schedule",
+        "parameters": [
+          {
+            "name": "activityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Event scheduled at version 1"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found, or RELEASE.OPERATION.DISABLED when the release profile does not admit the operation"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Schedule an event (creates no enrolment, transport, consent or publication)",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/api/v1/activities/events/{eventId}": {
+      "put": {
+        "operationId": "ActivitiesRecordsController_change",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found, or RELEASE.OPERATION.DISABLED when the release profile does not admit the operation"
+          },
+          "409": {
+            "description": "ACTIVITY.EVENT.STALE_BASE_VERSION (prior version kept)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Change an event schedule from base_version (new immutable version)",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/api/v1/activities/results/{resultId}/recognitions": {
+      "post": {
+        "operationId": "ActivitiesPublicationsController_publishRecognition",
+        "parameters": [
+          {
+            "name": "resultId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishRecognitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recognition published"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "ACTIVITY.PUBLICATION.CONSENT_REVOKED | AUDIENCE_WIDENED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a minimized recognition projection under current consent",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/api/v1/activities/recognitions/{id}/withdraw": {
+      "post": {
+        "operationId": "ActivitiesPublicationsController_withdrawRecognition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawPublicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recognition withdrawn"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Recognition is not published"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Withdraw a published recognition (result row unchanged)",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/api/v1/activities/media-publications": {
+      "post": {
+        "operationId": "ActivitiesPublicationsController_publishMedia",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishMediaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Media published"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "ACTIVITY.MEDIA.SCAN_UNUSABLE | CONSENT_REVOKED | AUDIENCE_WIDENED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish one media object under learner-purpose consent",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/api/v1/activities/media-publications/{id}/withdraw": {
+      "post": {
+        "operationId": "ActivitiesPublicationsController_withdrawMedia",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawPublicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Media publication withdrawn"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Withdraw a media publication (private evidence retained)",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/api/v1/activities/events/{eventId}/results": {
+      "post": {
+        "operationId": "ActivitiesResultsController_recordResult",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordResultDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Result recorded at version 1"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "ACTIVITY.RESULT.NOT_PARTICIPANT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a private result (recognition stays WITHHELD)",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/api/v1/activities/results/{resultId}/corrections": {
+      "post": {
+        "operationId": "ActivitiesResultsController_correct",
+        "parameters": [
+          {
+            "name": "resultId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectResultDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Correction appended"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "ACTIVITY.RESULT.CORRECTOR_REQUIRED"
+          },
+          "409": {
+            "description": "ACTIVITY.RESULT.STALE_SOURCE"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append a correction from base_version (prior versions kept)",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
     "/api/v1/assets/categories": {
       "get": {
         "operationId": "AssetCategoriesController_getCategories",
@@ -110910,6 +111420,226 @@
             "example": "3-1"
           }
         }
+      },
+      "EnrolParticipationDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Learner in the caller school leaf"
+          },
+          "period_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "intent_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Replay key (FR-009)"
+          }
+        },
+        "required": [
+          "learner_id",
+          "period_id",
+          "intent_id"
+        ]
+      },
+      "ScheduleEventDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "intent_id",
+          "starts_at",
+          "ends_at"
+        ]
+      },
+      "ChangeEventDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "base_version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Version the change is based on"
+          }
+        },
+        "required": [
+          "intent_id",
+          "starts_at",
+          "ends_at",
+          "base_version"
+        ]
+      },
+      "PublishRecognitionDto": {
+        "type": "object",
+        "properties": {
+          "audience": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Audience the consent covers"
+          },
+          "intent_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "audience",
+          "intent_id"
+        ]
+      },
+      "WithdrawPublicationDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "reason",
+          "intent_id"
+        ]
+      },
+      "PublishMediaDto": {
+        "type": "object",
+        "properties": {
+          "media_object_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "audience": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "intent_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "media_object_id",
+          "learner_id",
+          "audience",
+          "intent_id"
+        ]
+      },
+      "RecordResultDto": {
+        "type": "object",
+        "properties": {
+          "participation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "intent_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "participation_id",
+          "value",
+          "source_ref",
+          "intent_id"
+        ]
+      },
+      "CorrectResultDto": {
+        "type": "object",
+        "properties": {
+          "base_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "base_version",
+          "value",
+          "source_ref",
+          "reason",
+          "intent_id"
+        ]
       },
       "CreateAssetCategoryDto": {
         "type": "object",

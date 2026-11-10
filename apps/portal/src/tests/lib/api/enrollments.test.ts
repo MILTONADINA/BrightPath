@@ -181,10 +181,13 @@ describe('enrollments API', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('withdrawEnrollment posts with reason', async () => {
+  it('withdrawEnrollment posts the reason and the required effective date', async () => {
     mockPost.mockResolvedValueOnce({} as any);
-    await withdrawEnrollment('e1', 'Moving away');
-    expect(mockPost).toHaveBeenCalledWith('/enrollments/e1/withdraw', { reason: 'Moving away' });
+    await withdrawEnrollment('e1', 'Moving away', '2026-11-09');
+    expect(mockPost).toHaveBeenCalledWith('/enrollments/e1/withdraw', {
+      reason: 'Moving away',
+      effective_date: '2026-11-09',
+    });
   });
 
   it('transferEnrollment posts transfer data', async () => {

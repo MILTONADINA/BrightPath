@@ -24,10 +24,10 @@ function prisma() {
 }
 
 describe('resolveWithdrawEffectiveDate', () => {
-  it('defaults to the tenant-local today when no effective date is given', async () => {
+  it('has no server default: an empty effective date is refused as not a calendar date', async () => {
     await expect(
-      resolveWithdrawEffectiveDate(prisma() as never, 'tenant-1'),
-    ).resolves.toBe(localDay(0));
+      resolveWithdrawEffectiveDate(prisma() as never, 'tenant-1', ''),
+    ).rejects.toThrow('effective_date is not a valid calendar date');
   });
 
   it('accepts today and any earlier day', async () => {
@@ -85,8 +85,18 @@ describe('WithdrawEnrollmentDto', () => {
     expect((await dto({ reason: 'x'.repeat(501) })).length).toBeGreaterThan(0);
   });
 
-  it('accepts a reason with no effective date (defaults to today)', async () => {
-    expect(await dto({ reason: 'Moved' })).toHaveLength(0);
+  it('requires an effective date: a reason alone is refused (no server default)', async () => {
+    expect((await dto({ reason: 'Moved' })).map((e) => e.property)).toContain(
+      'effective_date',
+    );
+  });
+
+  it('refuses an empty effective date', async () => {
+    expect(
+      (await dto({ reason: 'Moved', effective_date: '' })).map(
+        (e) => e.property,
+      ),
+    ).toContain('effective_date');
   });
 
   it('accepts an effective date in YYYY-MM-DD form', async () => {

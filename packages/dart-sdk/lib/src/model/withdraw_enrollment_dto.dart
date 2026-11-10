@@ -13,7 +13,7 @@ part 'withdraw_enrollment_dto.g.dart';
 ///
 /// Properties:
 /// * [reason] - Reason for withdrawal
-/// * [effectiveDate] - Date the withdrawal takes effect (YYYY-MM-DD, tenant-local calendar day). Defaults to today. Must not be after today.
+/// * [effectiveDate] - Date the withdrawal takes effect (YYYY-MM-DD, tenant-local calendar day). Required; there is no server default. Must not be after today.
 @BuiltValue()
 abstract class WithdrawEnrollmentDto
     implements Built<WithdrawEnrollmentDto, WithdrawEnrollmentDtoBuilder> {
@@ -21,9 +21,9 @@ abstract class WithdrawEnrollmentDto
   @BuiltValueField(wireName: r'reason')
   String get reason;
 
-  /// Date the withdrawal takes effect (YYYY-MM-DD, tenant-local calendar day). Defaults to today. Must not be after today.
+  /// Date the withdrawal takes effect (YYYY-MM-DD, tenant-local calendar day). Required; there is no server default. Must not be after today.
   @BuiltValueField(wireName: r'effective_date')
-  Date? get effectiveDate;
+  Date get effectiveDate;
 
   WithdrawEnrollmentDto._();
 
@@ -60,13 +60,11 @@ class _$WithdrawEnrollmentDtoSerializer
       object.reason,
       specifiedType: const FullType(String),
     );
-    if (object.effectiveDate != null) {
-      yield r'effective_date';
-      yield serializers.serialize(
-        object.effectiveDate,
-        specifiedType: const FullType(Date),
-      );
-    }
+    yield r'effective_date';
+    yield serializers.serialize(
+      object.effectiveDate,
+      specifiedType: const FullType(Date),
+    );
   }
 
   @override

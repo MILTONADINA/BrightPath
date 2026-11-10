@@ -1,0 +1,40 @@
+import type { PrismaService } from '../prisma/prisma.service';
+import type { AuditService } from '../audit/audit.service';
+import { applyActiveTransition } from './enrollment-status-guard';
+import { auditStatus } from './enrollment-status-audit.helper';
+import { withdrawalTransferDetails } from './enrollment-withdraw-effective-date.helper';
+
+/**
+ * Withdrawal of one active enrolment (BP-PROGRESSION-WITHDRAW-001). The reason
+ * and the effective day are both required and both go into the status audit
+ * row, which commits with the status change (INV-VERIFY-068).
+ *
+ * R86 state-machine: status-guarded compare-and-set so a terminal
+ * (withdrawn/completed/transferred) enrolment cannot be re-withdrawn.
+ */
+export async function withdrawEnrollmentRow(
+  prisma: PrismaService,
+  audit: AuditService,
+  tenantId: string,
+  id: string,
+  input: { reason: string; effective_date: string },
+  actorId: string | null,
+) {
+  const transferDetails = await withdrawalTransferDetails(
+    prisma,
+    tenantId,
+    input.reason,
+    input.effective_date,
+  );
+  return prisma.$transaction(async (tx) => {
+    const row = await applyActiveTransition(tx, tenantId, id, {
+      status: 'withdrawn',
+      transfer_details: transferDetails,
+    });
+    await auditStatus(audit, tx, tenantId, id, 'withdrawn', actorId, {
+      reason: input.reason,
+      effective_date: input.effective_date,
+    });
+    return row;
+  });
+}

@@ -17,6 +17,10 @@ import { lockAndAssertEnrollmentTargetsInTenant } from './enrollment-tenant-guar
 import { evaluateMembership } from './enrollment-membership-validator.helper';
 import { createMembershipRow } from './enrollment-membership-writer.helper';
 import type { MembershipRefusalReason } from './enrollment-membership-rules';
+import {
+  MEMBERSHIP_CREATE_REASON,
+  MEMBERSHIP_RULE_SET_VERSION,
+} from './enrollment-membership-rules';
 
 type EnrollmentInput = {
   student_id: string;
@@ -131,6 +135,10 @@ export async function insertEnrollmentWithCapacity(
         enrollmentDate,
       },
       actorId,
+      {
+        policyVersion: MEMBERSHIP_RULE_SET_VERSION,
+        reason: MEMBERSHIP_CREATE_REASON,
+      },
     );
   });
 }

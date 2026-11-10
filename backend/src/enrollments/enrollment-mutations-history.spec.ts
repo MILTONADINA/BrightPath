@@ -69,7 +69,10 @@ function build(status: string) {
 describe('c1r3/c2r4 repro: official enrolment transitions must be audited (INV-VERIFY-068)', () => {
   it('REPRO: withdraw of an active enrolment writes an audit row', async () => {
     const { service, auditCalls } = build('enrolled');
-    await service.withdraw(TENANT, ID, { reason: 'moved away' });
+    await service.withdraw(TENANT, ID, {
+      reason: 'moved away',
+      effective_date: '2026-01-15',
+    });
     expect(auditCalls()).toBeGreaterThan(0);
   });
 
@@ -91,7 +94,12 @@ describe('official transitions audit inside the mutation transaction (INV-CONC-0
     [
       'withdraw',
       (s: EnrollmentsMutationsService) =>
-        s.withdraw(TENANT, ID, { reason: 'x' }, 'u1'),
+        s.withdraw(
+          TENANT,
+          ID,
+          { reason: 'x', effective_date: '2026-01-15' },
+          'u1',
+        ),
     ],
     [
       'complete',
@@ -111,8 +119,34 @@ describe('official transitions audit inside the mutation transaction (INV-CONC-0
     const { service, audit } = build('enrolled');
     audit.logAwait.mockRejectedValueOnce(new Error('audit insert failed'));
     await expect(
-      service.withdraw(TENANT, ID, { reason: 'x' }, 'u1'),
+      service.withdraw(
+        TENANT,
+        ID,
+        { reason: 'x', effective_date: '2026-01-15' },
+        'u1',
+      ),
     ).rejects.toThrow('audit insert failed');
+  });
+
+  it('the withdrawal audit row carries the reason and the effective day (FR-009)', async () => {
+    const { service, audit } = build('enrolled');
+    await service.withdraw(
+      TENANT,
+      ID,
+      { reason: 'moved away', effective_date: '2026-01-15' },
+      'u1',
+    );
+    expect(audit.logAwait).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'UPDATE',
+        changes: {
+          status: 'withdrawn',
+          reason: 'moved away',
+          effective_date: '2026-01-15',
+        },
+      }),
+      expect.objectContaining({ tx: expect.anything() }),
+    );
   });
 });
 

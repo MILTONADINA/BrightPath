@@ -70,6 +70,13 @@ function world(enrollments: Row[] = []) {
       deleted_at: null,
     },
     {
+      id: 'student-suspended',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      current_status: 'suspended',
+      deleted_at: null,
+    },
+    {
       id: 'student-withdrawn',
       tenant_id: TENANT,
       organization_id: SCHOOL,
@@ -218,15 +225,28 @@ describe('evaluateMembership (BP-ENROLMENT-CREATE-001 prerequisite)', () => {
     },
   );
 
-  it.each(['student-enrolled', 'student-inactive'])(
-    'permits %s: only the terminal statuses are refused',
+  // Fail closed: only `active` is permitted (enrollment-membership-rules.ts).
+  // inactive, suspended and the legacy `enrolled` spelling are refused until
+  // the school decides otherwise (owner question, recorded in the commit).
+  it.each(['student-enrolled', 'student-inactive', 'student-suspended'])(
+    'refuses %s with a typed learner_status_not_permitted reason',
     async (studentId) => {
       const { tx } = world();
       await expect(
         evaluateMembership(tx as never, target({ studentId })),
-      ).resolves.toMatchObject({ kind: 'permitted' });
+      ).resolves.toEqual({
+        kind: 'refused',
+        reason: 'learner_status_not_permitted',
+      });
     },
   );
+
+  it('permits an active learner of this school', async () => {
+    const { tx } = world();
+    await expect(
+      evaluateMembership(tx as never, target({ studentId: 'student-1' })),
+    ).resolves.toMatchObject({ kind: 'permitted' });
+  });
 
   it('refuses a closed period and a period of another tenant', async () => {
     const { tx } = world();

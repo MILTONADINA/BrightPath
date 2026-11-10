@@ -32,7 +32,10 @@ export async function auditEnrollmentChange(
   );
 }
 
-/** Status-change audit for withdraw/complete/PATCH on the transaction client. */
+/**
+ * Status-change audit for withdraw/complete/PATCH on the transaction client.
+ * `detail` adds the withdrawal's reason and effective day to the same row.
+ */
 export async function auditStatus(
   audit: AuditService,
   tx: Prisma.TransactionClient,
@@ -40,13 +43,14 @@ export async function auditStatus(
   enrollmentId: string,
   status: string,
   actorId: string | null | undefined,
+  detail: Record<string, unknown> = {},
 ): Promise<void> {
   await auditEnrollmentChange(audit, tx, {
     tenantId,
     actorId: actorId ?? null,
     enrollmentId,
     action: 'UPDATE',
-    changes: { status },
+    changes: { status, ...detail },
   });
 }
 

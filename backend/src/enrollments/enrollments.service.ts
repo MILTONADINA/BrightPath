@@ -106,7 +106,7 @@ export class EnrollmentsService {
   withdraw(
     tenantId: string,
     id: string,
-    input: { reason: string; effective_date?: string },
+    input: { reason: string; effective_date: string },
     actorId?: string | null,
   ) {
     return this.mutationsSvc.withdraw(tenantId, id, input, actorId);

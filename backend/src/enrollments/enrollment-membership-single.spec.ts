@@ -179,7 +179,12 @@ describe('single create path runs the batch membership rules (BP-ENROLMENT-CREAT
         userId: 'actor-1',
         action: 'CREATE',
         resourceType: 'Enrollment',
-        changes: { studentId: 'learner-1', classSectionId: SECTION },
+        changes: {
+          studentId: 'learner-1',
+          classSectionId: SECTION,
+          policy_version: 'BP-ENROLMENT-CREATE-001/v1',
+          reason: 'BP-ENROLMENT-CREATE-001',
+        },
       }),
       expect.objectContaining({ tx: h.tx }),
     );

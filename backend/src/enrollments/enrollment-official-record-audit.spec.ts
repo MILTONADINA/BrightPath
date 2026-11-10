@@ -353,7 +353,7 @@ describe('enrolment official-record writes are audited in the same transaction (
           action: 'UPDATE',
           resourceType: 'Enrollment',
           resourceId: 'enr-src',
-          changes: { status: 'withdrawn' },
+          changes: { status: 'withdrawn', reason: 'moved away' },
         }),
         { tx: prisma },
       );

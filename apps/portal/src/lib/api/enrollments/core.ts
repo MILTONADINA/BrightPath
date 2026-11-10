@@ -167,7 +167,13 @@ export async function bulkEnroll(enrollments: EnrollmentFormData[], _tenantId?: 
   const { data } = await backendApi.post<Enrollment[]>('/enrollments/bulk', { enrollments }); return data;
 }
 
-export async function withdrawEnrollment(id: string, reason: string): Promise<void> { await backendApi.post(`/enrollments/${id}/withdraw`, { reason }); }
+/**
+ * POST /enrollments/:id/withdraw. The effective day is required (FR-009): the
+ * caller chooses it (the UI defaults the picker to today) and it is always sent.
+ */
+export async function withdrawEnrollment(id: string, reason: string, effectiveDate: string): Promise<void> {
+  await backendApi.post(`/enrollments/${id}/withdraw`, { reason, effective_date: effectiveDate });
+}
 
 export async function transferEnrollment(id: string, newClassSectionId: string, newGradeLevelId?: string): Promise<Enrollment> {
   const { data } = await backendApi.post<Enrollment>(`/enrollments/${id}/transfer`, { newClassSectionId, newGradeLevelId }); return data;

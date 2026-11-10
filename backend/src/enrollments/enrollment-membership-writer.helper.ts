@@ -12,16 +12,28 @@ export interface MembershipRowInput {
 }
 
 /**
+ * What the CREATE audit fact binds besides the row: the policy version the
+ * decision was made under, the reason, and (batch only) the item intent id.
+ */
+export interface MembershipAuditContext {
+  policyVersion: string;
+  reason: string;
+  /** Batch path: the item's intent id. The single path has none. */
+  intentId?: string;
+  /** Batch path only, so both paths keep the same audit shape. */
+  source?: string;
+}
+
+/**
  * The single insert behind every membership write (single create and batch).
- * The CREATE audit row commits with the membership (INV-VERIFY-068); `source`
- * is set only by the batch path so both paths keep the same audit shape.
+ * The CREATE audit row commits with the membership (INV-VERIFY-068).
  */
 export async function createMembershipRow(
   tx: Prisma.TransactionClient,
   audit: AuditService,
   input: MembershipRowInput,
   actorId: string | null,
-  source?: string,
+  context: MembershipAuditContext,
 ): Promise<{ id: string }> {
   const created = await tx.student_enrollments.create({
     data: {
@@ -44,7 +56,10 @@ export async function createMembershipRow(
       changes: {
         studentId: input.studentId,
         classSectionId: input.classSectionId,
-        ...(source ? { source } : {}),
+        policy_version: context.policyVersion,
+        reason: context.reason,
+        ...(context.intentId ? { intent_id: context.intentId } : {}),
+        ...(context.source ? { source: context.source } : {}),
       },
     },
     { tx },

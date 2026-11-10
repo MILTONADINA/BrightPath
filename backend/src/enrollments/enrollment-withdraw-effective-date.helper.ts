@@ -3,17 +3,17 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 /**
- * BP-PROGRESSION-WITHDRAW-001: the day a withdrawal takes effect. Defaults to the
- * tenant-local today. A supplied day must be a real calendar date and must not be
- * after today in the tenant's timezone (YYYY-MM-DD compares correctly as text).
+ * BP-PROGRESSION-WITHDRAW-001: the day a withdrawal takes effect. The caller
+ * supplies it (the DTO requires it); there is no server default. It must be a
+ * real calendar date and must not be after today in the tenant's timezone
+ * (YYYY-MM-DD compares correctly as text).
  */
 export async function resolveWithdrawEffectiveDate(
   prisma: PrismaService,
   tenantId: string,
-  requested?: string,
+  requested: string,
 ): Promise<string> {
   const today = await resolveTenantLocalDate(prisma, tenantId);
-  if (requested === undefined) return today;
   const parsed = new Date(`${requested}T00:00:00.000Z`);
   if (
     Number.isNaN(parsed.getTime()) ||
@@ -36,7 +36,7 @@ export async function withdrawalTransferDetails(
   prisma: PrismaService,
   tenantId: string,
   reason: string,
-  requested?: string,
+  requested: string,
 ): Promise<Record<string, string>> {
   return {
     withdrawal_reason: reason,

@@ -1,20 +1,25 @@
-import { TERMINAL_STUDENT_STATUSES } from '../students/student-status-transition.helper';
-import { STUDENT_STATUSES } from '../students/dto/update-student-status.dto';
-
 /**
  * BP-ENROLMENT-CREATE-001 prerequisite (FR-021..023, LB-06-F01): an existing
  * learner of this school whose status permits a membership in the period.
  *
- * The permitting set is derived, not invented. The single create path accepts
- * any live learner row of the tenant; the statuses the backend itself treats as
- * leaving the school are TERMINAL_STUDENT_STATUSES (withdrawn, graduated,
- * transferred). Soft-deleted rows are excluded by the query predicate, not here.
- * Every other status in STUDENT_STATUSES (active, enrolled, inactive, suspended)
- * is permitted. Whether inactive/suspended should be permitted is an open owner
- * question; it is recorded in the report, not decided here.
+ * FAIL CLOSED. Neither the spec, BLUEPRINT.md nor LB-07 decides whether
+ * inactive, suspended (or legacy `enrolled`) learners may receive a new
+ * membership, and the spec says the rule set is school-owned, never a universal
+ * default. Only `active` is permitted until the school decides otherwise.
+ * Owner question (open): should `inactive`, `suspended` or `enrolled` be
+ * permitted for a school-owned rule set? Changing the answer is a one-line
+ * change to this constant; the single and batch paths both read it.
  */
-export const PERMITTED_LEARNER_STATUSES: readonly string[] =
-  STUDENT_STATUSES.filter((status) => !TERMINAL_STUDENT_STATUSES.has(status));
+export const PERMITTED_LEARNER_STATUSES: readonly string[] = ['active'];
+
+/**
+ * Version of the membership rule set above. Every membership audit fact
+ * (single create and batch item) records it as its policy version.
+ */
+export const MEMBERSHIP_RULE_SET_VERSION = 'BP-ENROLMENT-CREATE-001/v1';
+
+/** The reason recorded on every membership CREATE audit fact (both paths). */
+export const MEMBERSHIP_CREATE_REASON = 'BP-ENROLMENT-CREATE-001';
 
 /**
  * academic_years.status values that close a period. The only closing write in

@@ -2,6 +2,10 @@ import type { Prisma } from '@prisma/client';
 import type { AuditService } from '../audit/audit.service';
 import { evaluateMembership } from './enrollment-membership-validator.helper';
 import { createMembershipRow } from './enrollment-membership-writer.helper';
+import {
+  MEMBERSHIP_CREATE_REASON,
+  MEMBERSHIP_RULE_SET_VERSION,
+} from './enrollment-membership-rules';
 import type {
   MembershipBatchOutcome,
   PreparedMembershipRow,
@@ -106,7 +110,12 @@ export async function writeMembershipChunk(
         enrollmentDate,
       },
       userId,
-      'enrollment_batch',
+      {
+        policyVersion: MEMBERSHIP_RULE_SET_VERSION,
+        reason: MEMBERSHIP_CREATE_REASON,
+        intentId: item.intentId,
+        source: 'enrollment_batch',
+      },
     );
     await tx.enrollment_batch_intents.create({
       data: {

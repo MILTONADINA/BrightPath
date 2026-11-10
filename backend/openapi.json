@@ -119565,13 +119565,14 @@
           },
           "effective_date": {
             "type": "string",
-            "description": "Date the withdrawal takes effect (YYYY-MM-DD, tenant-local calendar day). Defaults to today. Must not be after today.",
+            "description": "Date the withdrawal takes effect (YYYY-MM-DD, tenant-local calendar day). Required; there is no server default. Must not be after today.",
             "format": "date",
             "example": "2026-11-09"
           }
         },
         "required": [
-          "reason"
+          "reason",
+          "effective_date"
         ]
       },
       "EnrollmentsTransferEnrollmentDto": {

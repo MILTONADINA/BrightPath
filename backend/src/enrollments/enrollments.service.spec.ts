@@ -819,6 +819,7 @@ describe('EnrollmentsService', () => {
 
       const result = await service.withdraw('tenant-1', 'enroll-1', {
         reason: 'Family relocated',
+        effective_date: '2026-01-15',
       });
 
       expect(result.status).toBe('withdrawn');
@@ -854,7 +855,10 @@ describe('EnrollmentsService', () => {
       });
 
       await expect(
-        service.withdraw('tenant-1', 'enroll-1', { reason: 'again' }),
+        service.withdraw('tenant-1', 'enroll-1', {
+          reason: 'again',
+          effective_date: '2026-01-15',
+        }),
       ).rejects.toThrow(ConflictException);
     });
   });

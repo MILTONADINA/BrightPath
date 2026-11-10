@@ -65,7 +65,7 @@ export async function batchWithdrawActiveEnrollments(
       actorId,
       enrollmentId: row.id,
       action: 'UPDATE',
-      changes: { status: 'withdrawn' },
+      changes: { status: 'withdrawn', reason },
     });
   }
   return enrollmentIds.map((id) => {

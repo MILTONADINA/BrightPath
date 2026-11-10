@@ -45,7 +45,7 @@ function world() {
       id: 'learner-b',
       tenant_id: TENANT,
       organization_id: SCHOOL,
-      current_status: 'enrolled',
+      current_status: 'active',
       deleted_at: null,
     },
     {
@@ -250,7 +250,12 @@ describe('writeMembershipChunk (BP-ENROLMENT-CREATE-001 batch)', () => {
         action: 'CREATE',
         resourceType: 'Enrollment',
         resourceId: 'enrol-1',
-        changes: expect.objectContaining({ source: 'enrollment_batch' }),
+        changes: expect.objectContaining({
+          source: 'enrollment_batch',
+          intent_id: 'i-0',
+          policy_version: 'BP-ENROLMENT-CREATE-001/v1',
+          reason: 'BP-ENROLMENT-CREATE-001',
+        }),
       }),
       { tx: w.tx },
     );

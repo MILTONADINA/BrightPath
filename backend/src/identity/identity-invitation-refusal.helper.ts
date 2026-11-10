@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 
@@ -20,6 +21,8 @@ export const INVITATION_REFUSAL_REASONS = [
 ] as const;
 export type InvitationRefusalReason =
   (typeof INVITATION_REFUSAL_REASONS)[number];
+
+const refusalLogger = new Logger('IdentityInvitationRefusal');
 
 /** The one public message; it never names a reason, email or tenant. */
 export const INVITATION_REFUSAL_MESSAGE =
@@ -93,8 +96,12 @@ export async function refuseInvitation(
 ): Promise<never> {
   try {
     await recordInvitationRefusal(writer, args);
-  } catch {
-    // Outward response stays identical; the missing fact is the metric's job.
+  } catch (error) {
+    // Outward response stays identical; the missing fact is surfaced here
+    // with the reason class only (no token, contact or identifier).
+    refusalLogger.error(
+      `Invitation refusal fact not recorded (${args.reason}): ${(error as Error).name}`,
+    );
   }
   throw genericInvitationRefusal();
 }

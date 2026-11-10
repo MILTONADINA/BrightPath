@@ -79,8 +79,12 @@ describe('platform tenant subscription activation gate', () => {
       controlled_release_agreements: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
-      plan_catalog: { findUnique: jest.fn().mockResolvedValue(zeroPricePlan()) },
-      $transaction: jest.fn(async (ops: unknown[]) => ops.map(() => ({ ok: true }))),
+      plan_catalog: {
+        findUnique: jest.fn().mockResolvedValue(zeroPricePlan()),
+      },
+      $transaction: jest.fn(async (ops: unknown[]) =>
+        ops.map(() => ({ ok: true })),
+      ),
     };
     subscriptionCache = {
       invalidateTenantCache: jest.fn().mockResolvedValue(undefined),
@@ -171,7 +175,9 @@ describe('platform tenant subscription activation gate', () => {
         }),
         'SUBSCRIPTION.OFFER.UNAVAILABLE',
       );
-      expect(prisma.controlled_release_agreements.findFirst).toHaveBeenCalledWith(
+      expect(
+        prisma.controlled_release_agreements.findFirst,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: AGREEMENT, tenant_id: TENANT },
         }),
@@ -263,9 +269,9 @@ describe('platform tenant subscription activation gate', () => {
         ([args]) => args.where,
       );
       expect(keys[1]).toEqual(keys[0]);
-      expect(prisma.tenant_subscription_terms.upsert.mock.calls[0][0].update).toEqual(
-        {},
-      );
+      expect(
+        prisma.tenant_subscription_terms.upsert.mock.calls[0][0].update,
+      ).toEqual({});
     });
   });
 

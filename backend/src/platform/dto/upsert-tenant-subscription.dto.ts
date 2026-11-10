@@ -38,7 +38,8 @@ export class UpsertTenantSubscriptionDto {
   zero_cost_agreement_id?: string;
 
   @ApiPropertyOptional({
-    description: 'Approved commercial offer (FR-006); requires collection evidence.',
+    description:
+      'Approved commercial offer (FR-006); requires collection evidence.',
     format: 'uuid',
   })
   @IsOptional()

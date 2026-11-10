@@ -53,6 +53,7 @@ DROP POLICY IF EXISTS analytics_collection_policy_versions_deny_direct
 CREATE POLICY analytics_collection_policy_versions_deny_direct
   ON public.analytics_collection_policy_versions
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
 -- BP-BLUEPRINT-0669-001 (FR-001): NO_DATA has no numeric value. The value
 -- column is nullable; the completeness block carries the status, so a missing
 -- source is never stored as zero (feature 63 edge case).

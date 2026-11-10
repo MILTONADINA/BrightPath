@@ -260,6 +260,7 @@ describe('useRoleNavigation', () => {
       expect(labels).toContain('Users & Roles');
       expect(labels).toContain('School Settings');
       expect(labels).toContain('Academic Structure');
+      expect(labels).toContain('Grading Policy');
       expect(labels).toContain('Subjects');
       expect(labels).toContain('Classes');
       expect(labels).toContain('Enrollment');

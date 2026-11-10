@@ -83,6 +83,8 @@ export const AcademicCalendarManager = lazyWithRetry(() => import("@/pages/acade
 export const AcademicDataManager = lazyWithRetry(() => import("@/pages/academic/AcademicDataManager"), "AcademicDataManager");
 export const CourseCreditsPage = lazyWithRetry(() => import("@/pages/academic/CourseCreditsPage"), "CourseCreditsPage");
 export const EnrollmentsManager = lazyWithRetry(() => import("@/pages/academic/EnrollmentsManager"), "EnrollmentsManager");
+export const AssessmentPolicyManager = lazyWithRetry(() => import("@/pages/academic/AssessmentPolicyManager"), "AssessmentPolicyManager");
+export const AssessmentDefinitionForm = lazyWithRetry(() => import("@/pages/academic/AssessmentDefinitionForm"), "AssessmentDefinitionForm");
 
 // Settings
 export const CountriesManager = lazyWithRetry(() => import("@/pages/settings/CountriesManager"), "CountriesManager");

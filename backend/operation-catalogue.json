@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:da2aff188b2ad94ad48588250e861d3d5d24a52c75cdd91271509877fa547144",
-  "count": 1838,
+  "digest": "sha256:a490c43e58bc11639db3856a7ee5cbb4ffa6cc8417d7bdcfcb9b4a833d363f66",
+  "count": 1847,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1490,6 +1490,62 @@
       "guards": [],
       "public_marker": false,
       "source": "backend/src/app.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic/assessment-policies",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic/assessment-policies",
+      "owning_module": "academic",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic/academic-assessment-policy.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic/assessment-policies/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic/assessment-policies/:id",
+      "owning_module": "academic",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic/academic-assessment-policy.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic/assessments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic/assessments",
+      "owning_module": "academic",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic/academic-assessment-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic/assessments/:id/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic/assessments/:id/versions",
+      "owning_module": "academic",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic/academic-assessment-read.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/academic/courses",
@@ -16704,6 +16760,62 @@
       "source": "backend/src/academic/academic-years-compat.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/academic/assessment-policies",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/academic/assessment-policies",
+      "owning_module": "academic",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic/academic-assessment-policy.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/academic/assessment-policies/:id/supersede",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/academic/assessment-policies/:id/supersede",
+      "owning_module": "academic",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic/academic-assessment-policy.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/academic/assessments",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/academic/assessments",
+      "owning_module": "academic",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic/academic-structure.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/academic/assessments/:id/preview",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/academic/assessments/:id/preview",
+      "owning_module": "academic",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic/academic-assessment-read.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/academic/courses",
       "surface": "backend-http",
       "method": "POST",
@@ -24658,6 +24770,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/users/users-notification-preferences.controller.ts"
+    },
+    {
+      "id": "backend:PUT /api/v1/academic/assessments/:id",
+      "surface": "backend-http",
+      "method": "PUT",
+      "path": "/api/v1/academic/assessments/:id",
+      "owning_module": "academic",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic/academic-structure.controller.ts"
     },
     {
       "id": "backend:PUT /api/v1/analytics/validation-rules",

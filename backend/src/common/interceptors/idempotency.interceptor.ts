@@ -14,7 +14,7 @@ import { Observable, from, of, throwError } from 'rxjs';
 import { catchError, concatMap, map, switchMap } from 'rxjs/operators';
 import { PrismaService } from '../../prisma/prisma.service';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
-import { ProvenNoEffectConflict } from '../errors/proven-no-effect-conflict.exception';
+import { isProvenNoEffect } from '../errors/proven-no-effect-conflict.exception';
 import { SKIP_IDEMPOTENCY_KEY } from '../skip-idempotency.decorator';
 
 type IdempotencyEnvelope = {
@@ -259,7 +259,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
       principalFingerprint,
     );
     if (
-      err instanceof ProvenNoEffectConflict &&
+      isProvenNoEffect(err) &&
       (await this.releaseReservation(storageKey, pending))
     ) {
       return;

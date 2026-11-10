@@ -51,7 +51,9 @@ function buildService() {
       attachmentUrl: null,
     })),
   };
-  const sendPolicy = { assertCanSend: jest.fn().mockResolvedValue(undefined) };
+  const sendPolicy = {
+    assertCanSend: jest.fn().mockResolvedValue(new Set<string>()),
+  };
   const notification = { sendNotification: jest.fn() };
   const service = new MessagesSendService(
     prisma as unknown as PrismaService,

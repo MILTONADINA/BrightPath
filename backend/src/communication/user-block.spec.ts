@@ -1,7 +1,10 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { UserBlockService } from './user-block.service';
 import { UserBlockController } from './user-block.controller';
-import { assertNoBlockBetween, blockDigest } from './user-block-rules.helper';
+import {
+  blockDigest,
+  resolveBlockSuppression,
+} from './user-block-rules.helper';
 
 /**
  * features/feature-09 FR-001 (BP-COMMS-BLOCK-001, BP-COMMS-BLOCK-AC-001). A
@@ -262,50 +265,85 @@ describe('BP-COMMS-BLOCK-AC-001: a participant blocks and lifts only their own b
   });
 });
 
-describe('BP-COMMS-BLOCK-AC-001: a block in either direction refuses a send', () => {
+describe('FR-001 BP-COMMS-BLOCK-AC-001: a block suppresses delivery per recipient and refuses only when nobody is left', () => {
   function sendHarness(rows: Row[]) {
-    const findFirst = jest.fn(
-      async (args: { where: Where }) =>
-        rows.find((row) => matches(row, args.where)) ?? null,
+    const findMany = jest.fn(async (args: { where: Where; take?: number }) =>
+      rows.filter((row) => matches(row, args.where)).slice(0, args.take),
     );
-    return { prisma: { comm_user_blocks: { findFirst } }, findFirst };
+    return { prisma: { comm_user_blocks: { findMany } }, findMany };
   }
 
-  it('refuses when the sender blocks an addressed recipient', async () => {
+  it('refuses a direct send when the sender blocks the only recipient', async () => {
     const { prisma } = sendHarness([
       activeRow({ blocker_id: ALICE, blockee_id: BOB }),
     ]);
 
     await expect(
-      assertNoBlockBetween(prisma as never, TENANT, ALICE, [BOB]),
+      resolveBlockSuppression(prisma as never, TENANT, ALICE, [BOB]),
     ).rejects.toThrow(ForbiddenException);
   });
 
-  it('refuses when a recipient blocks the sender', async () => {
+  it('refuses a direct send when the only recipient blocks the sender', async () => {
     const { prisma } = sendHarness([
       activeRow({ blocker_id: BOB, blockee_id: ALICE }),
     ]);
 
     await expect(
-      assertNoBlockBetween(prisma as never, TENANT, ALICE, [BOB]),
+      resolveBlockSuppression(prisma as never, TENANT, ALICE, [BOB]),
+    ).rejects.toThrow('MESSAGE_RECIPIENT_UNAVAILABLE');
+  });
+
+  it('suppresses only the blocking recipient of a group and keeps every other member deliverable', async () => {
+    const { prisma } = sendHarness([
+      activeRow({ blocker_id: BOB, blockee_id: ALICE }),
+    ]);
+
+    const suppressed = await resolveBlockSuppression(
+      prisma as never,
+      TENANT,
+      ALICE,
+      [BOB, CAROL],
+    );
+
+    expect([...suppressed]).toEqual([BOB]);
+  });
+
+  it('suppresses a recipient the sender blocked, and refuses when every member is suppressed', async () => {
+    const one = sendHarness([
+      activeRow({ blocker_id: ALICE, blockee_id: CAROL }),
+    ]);
+    const suppressed = await resolveBlockSuppression(
+      one.prisma as never,
+      TENANT,
+      ALICE,
+      [BOB, CAROL],
+    );
+    expect([...suppressed]).toEqual([CAROL]);
+
+    const all = sendHarness([
+      activeRow({ blocker_id: ALICE, blockee_id: BOB }),
+      activeRow({ blocker_id: CAROL, blockee_id: ALICE }),
+    ]);
+    await expect(
+      resolveBlockSuppression(all.prisma as never, TENANT, ALICE, [BOB, CAROL]),
     ).rejects.toThrow('MESSAGE_RECIPIENT_UNAVAILABLE');
   });
 
   it('admits a send once the block is lifted, and skips the lookup with no recipients', async () => {
     const lifted = sendHarness([activeRow({ state: 'lifted' })]);
     await expect(
-      assertNoBlockBetween(lifted.prisma as never, TENANT, ALICE, [BOB]),
-    ).resolves.toBeUndefined();
+      resolveBlockSuppression(lifted.prisma as never, TENANT, ALICE, [BOB]),
+    ).resolves.toEqual(new Set());
 
     const none = sendHarness([]);
-    await assertNoBlockBetween(none.prisma as never, TENANT, ALICE, []);
-    expect(none.findFirst).not.toHaveBeenCalled();
+    await resolveBlockSuppression(none.prisma as never, TENANT, ALICE, []);
+    expect(none.findMany).not.toHaveBeenCalled();
   });
 
   it('scopes the send check to the tenant', async () => {
-    const { prisma, findFirst } = sendHarness([]);
-    await assertNoBlockBetween(prisma as never, TENANT, ALICE, [BOB]);
-    expect(findFirst).toHaveBeenCalledWith(
+    const { prisma, findMany } = sendHarness([]);
+    await resolveBlockSuppression(prisma as never, TENANT, ALICE, [BOB]);
+    expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ tenant_id: TENANT, state: 'active' }),
       }),

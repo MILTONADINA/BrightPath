@@ -111,3 +111,16 @@
 - Broadcast (in-app) dispatch resolves profile ids, which carry no learner and purpose;
   there is no relationship to recheck there. The FR-015 recheck is wired on the SMS
   outbox only.
+
+### Group block (CTO 10:12, FR-001 / US-09.1)
+
+- A block no longer refuses a shared group's send. resolveBlockSuppression returns the
+  recipients to suppress; the send is refused (MESSAGE_RECIPIENT_UNAVAILABLE, naming no
+  party) only when nobody addressed remains deliverable (a direct conversation, or every
+  member blocks the sender). The message is stored once and each suppressed recipient
+  gets one comm_message_suppressions row (migration 20261110173320), written in the same
+  transaction. Push fan-out skips them; the message list, last-message previews and
+  unread counts exclude suppressed messages for that reader. The policy is mutual (a
+  block in either direction suppresses). Nobody gains a moderation right.
+- Open: message search and edit/retract history views were not touched by the read
+  filter; only the list, previews and unread counts are.

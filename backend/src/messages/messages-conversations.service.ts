@@ -49,6 +49,8 @@ export class MessagesConversationsService {
         conversation_id: query.conversationId,
         tenant_id: tenantId,
         is_deleted: false,
+        // FR-001: a message suppressed for this reader by a block is not shown.
+        suppressions: { none: { recipient_id: userId } },
         ...cursorCondition,
       },
       include: { users: true },

@@ -67,7 +67,11 @@ export class ConversationsParentTeacherService {
           select: { user_id: true },
         },
         conversation_messages: {
-          where: { tenant_id: tenantId, is_deleted: false },
+          where: {
+            tenant_id: tenantId,
+            is_deleted: false,
+            suppressions: { none: { recipient_id: userId } },
+          },
           orderBy: { created_at: 'desc' },
           take: 1,
         },

@@ -102,6 +102,7 @@ export class ConversationsCrudService {
         conversation_id: conversationId,
         tenant_id: tenantId,
         is_deleted: false,
+        suppressions: { none: { recipient_id: userId } },
         ...beforeMessageCursor(before, beforeTs),
       },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],

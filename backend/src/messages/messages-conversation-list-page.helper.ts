@@ -34,7 +34,10 @@ export async function listConversationPage(
           },
         },
         conversation_messages: {
-          where: { is_deleted: false },
+          where: {
+            is_deleted: false,
+            suppressions: { none: { recipient_id: userId } },
+          },
           orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
           take: 1,
           include: { users: true },
@@ -65,6 +68,10 @@ export async function listConversationPage(
           AND cm.sender_id <> ${userId}::uuid
           AND cm.conversation_id = ANY(${ids}::uuid[])
           AND (cp.last_read_at IS NULL OR cm.created_at > cp.last_read_at)
+          AND NOT EXISTS (
+            SELECT 1 FROM comm_message_suppressions cs
+             WHERE cs.message_id = cm.id
+               AND cs.recipient_id = ${userId}::uuid)
         GROUP BY cm.conversation_id
       `
     : [];
@@ -123,6 +130,10 @@ export async function countUnreadConversationMessages(
       AND cm.is_deleted = false
       AND cm.sender_id <> ${userId}::uuid
       AND (cp.last_read_at IS NULL OR cm.created_at > cp.last_read_at)
+      AND NOT EXISTS (
+        SELECT 1 FROM comm_message_suppressions cs
+         WHERE cs.message_id = cm.id
+           AND cs.recipient_id = ${userId}::uuid)
   `;
   return { count: row?.unread ?? 0 };
 }

@@ -7,7 +7,7 @@ import {
   type CommSendVerdict,
 } from '../communication/comm-send-permission.guard';
 import { communicationMatrixRowsForChannel } from '../communication/comm-send-permission-channel.helper';
-import { assertNoBlockBetween } from '../communication/user-block-rules.helper';
+import { resolveBlockSuppression } from '../communication/user-block-rules.helper';
 import { loadConversationRecipientIds } from './messages-participant-read.helper';
 import { listAuthorizedRelationshipConversationRecipientIds } from './conversation-recipient-directory.helper';
 import {
@@ -25,18 +25,22 @@ export class ConversationSendPolicyService {
     private readonly settings: CommunicationSettingsService,
   ) {}
 
+  /**
+   * Resolves whether the sender may send. The returned set is the recipients whose
+   * delivery is suppressed by a block (US-09.1); the caller records and honours it.
+   */
   async assertCanSend(
     conversationId: string,
     senderId: string,
     tenantId: string,
-  ): Promise<void> {
+  ): Promise<ReadonlySet<string>> {
     const recipientIds = await loadConversationRecipientIds(
       this.prisma,
       conversationId,
       senderId,
       tenantId,
     );
-    await this.assertCanAddressRecipients(
+    return this.assertCanAddressRecipients(
       recipientIds,
       senderId,
       tenantId,
@@ -62,11 +66,16 @@ export class ConversationSendPolicyService {
     senderId: string,
     tenantId: string,
     claimDailySlot: boolean,
-  ): Promise<void> {
+  ): Promise<ReadonlySet<string>> {
     const targets = [...new Set(recipientIds.filter((id) => id !== senderId))];
-    // FR-001: a block in either direction refuses the send before any policy row
-    // or message is written.
-    await assertNoBlockBetween(this.prisma, tenantId, senderId, targets);
+    // FR-001: a block suppresses delivery per recipient; the send is refused only
+    // when nobody addressed remains deliverable. Nothing is written before this.
+    const suppressed = await resolveBlockSuppression(
+      this.prisma,
+      tenantId,
+      senderId,
+      targets,
+    );
     const senderRows = await resolveActorRoleRows(
       this.prisma,
       tenantId,
@@ -126,6 +135,7 @@ export class ConversationSendPolicyService {
         verdict.dailyLimit,
       );
     }
+    return suppressed;
   }
 
   private async matrixVerdict(

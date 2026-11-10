@@ -68,7 +68,10 @@ export class MessagesReadService {
           },
         },
         conversation_messages: {
-          where: { is_deleted: false },
+          where: {
+            is_deleted: false,
+            suppressions: { none: { recipient_id: userId } },
+          },
           orderBy: { created_at: 'desc' },
           take: 1,
           include: {
@@ -105,6 +108,7 @@ export class MessagesReadService {
         tenant_id: tenantId,
         is_deleted: false,
         sender_id: { not: userId },
+        suppressions: { none: { recipient_id: userId } },
         ...(lastReadAt ? { created_at: { gt: lastReadAt } } : {}),
       },
     });

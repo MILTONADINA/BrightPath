@@ -19,34 +19,6 @@ export function blockDigest(blockeeId: string): string {
 }
 
 /**
- * Refuses a send when the sender and any addressed recipient block each other in
- * either direction. The refusal names no party, so the sender learns only that the
- * message cannot be delivered. Runs before any message row is written.
- */
-export async function assertNoBlockBetween(
-  prisma: Pick<PrismaService, 'comm_user_blocks'>,
-  tenantId: string,
-  senderId: string,
-  recipientIds: readonly string[],
-): Promise<void> {
-  if (recipientIds.length === 0) return;
-  const blocked = await prisma.comm_user_blocks.findFirst({
-    where: {
-      tenant_id: tenantId,
-      state: 'active',
-      OR: [
-        { blocker_id: senderId, blockee_id: { in: [...recipientIds] } },
-        { blocker_id: { in: [...recipientIds] }, blockee_id: senderId },
-      ],
-    },
-    select: { id: true },
-  });
-  if (blocked) {
-    throw new ForbiddenException(USER_BLOCK_RECIPIENT_UNAVAILABLE);
-  }
-}
-
-/**
  * Per-recipient block outcome for a shared audience (US-09.1: "new delivery stops").
  * Returns the recipients who block the sender or are blocked by them; only those are
  * suppressed, every other recipient still receives the message, and nobody gains a
@@ -74,6 +46,29 @@ export async function findBlockedRecipientIds(
   const blocked = new Set<string>();
   for (const row of rows) {
     blocked.add(row.blocker_id === senderId ? row.blockee_id : row.blocker_id);
+  }
+  return blocked;
+}
+
+/**
+ * FR-001 / US-09.1 ("new delivery stops"): a block does not refuse a shared group's
+ * send. It returns the recipients to suppress, one outcome per recipient, so every
+ * other member still receives the message. Only when no addressed recipient remains
+ * deliverable (a direct conversation, or every member blocks the sender) is the send
+ * refused, with a code that names no party. Runs before any message row is written.
+ */
+export async function resolveBlockSuppression(
+  prisma: Pick<PrismaService, 'comm_user_blocks'>,
+  tenantId: string,
+  senderId: string,
+  recipientIds: readonly string[],
+): Promise<Set<string>> {
+  const targets = new Set(recipientIds);
+  const blocked = await findBlockedRecipientIds(prisma, tenantId, senderId, [
+    ...targets,
+  ]);
+  if (targets.size > 0 && blocked.size >= targets.size) {
+    throw new ForbiddenException(USER_BLOCK_RECIPIENT_UNAVAILABLE);
   }
   return blocked;
 }

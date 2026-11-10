@@ -46,7 +46,10 @@ export function createAcademicVersionDb() {
   prisma.user_roles.findMany.mockResolvedValue([
     { role: 'principal', organization_id: 'org-1' },
   ]);
-  prisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
+  prisma.organizations.findFirst.mockResolvedValue({
+    id: 'org-1',
+    type: 'school',
+  });
   return { db, prisma };
 }
 

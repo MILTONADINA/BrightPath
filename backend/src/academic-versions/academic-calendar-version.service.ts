@@ -18,7 +18,10 @@ import {
   resolveAcademicVersionTenant,
   versionIntentDigest,
 } from './academic-version-intent.helper';
-import { assertAcademicVersionScope } from './academic-version-scope.helper';
+import {
+  assertAcademicVersionScope,
+  assertSchoolCalendarInstitution,
+} from './academic-version-scope.helper';
 import {
   listCalendarVersions,
   loadCalendarVersion,
@@ -39,12 +42,13 @@ export class AcademicCalendarVersionService {
 
   async createDraft(userId: string, dto: CreateCalendarDraftDto) {
     const tenantId = await resolveAcademicVersionTenant(this.prisma, userId);
-    await assertAcademicVersionScope(
+    const organizationType = await assertAcademicVersionScope(
       this.prisma,
       tenantId,
       userId,
       dto.organization_id,
     );
+    assertSchoolCalendarInstitution(organizationType);
     const terms = dto.terms.map(validateCalendarTerm);
     const organizationId = dto.organization_id;
     const digest = versionIntentDigest(

@@ -43,6 +43,8 @@ import { UniversityResearchProposalVersionService } from './university-research-
 import { UniversityResearchProposalVersionController } from './university-research-proposal-version.controller';
 import { UniversityResearchEthicsService } from './university-research-ethics.service';
 import { UniversityResearchEthicsController } from './university-research-ethics.controller';
+import { UniversityResearchSupervisorService } from './university-research-supervisor.service';
+import { UniversityResearchSupervisorController } from './university-research-supervisor.controller';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import {
   RESEARCH_REMINDER_PROVIDER,
@@ -81,6 +83,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityResearchCalendarController,
     UniversityResearchProposalVersionController,
     UniversityResearchEthicsController,
+    UniversityResearchSupervisorController,
     UniversityRegistrarController,
     UniversityExamInvigilatorsReadController,
     UniversityStructurePagesController,
@@ -105,6 +108,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityResearchTimePolicyService,
     UniversityResearchProposalVersionService,
     UniversityResearchEthicsService,
+    UniversityResearchSupervisorService,
     UniversityResearchCapabilityService,
     {
       provide: RESEARCH_REMINDER_PROVIDER,

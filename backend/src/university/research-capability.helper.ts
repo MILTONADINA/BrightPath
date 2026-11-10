@@ -14,6 +14,7 @@
 
 export const RESEARCH_CAPABILITY = {
   ETHICS_APPROVE: 'research.ethics.approve',
+  SUPERVISOR_ASSIGN: 'research.supervisor.assign',
 } as const;
 export type ResearchCapability =
   (typeof RESEARCH_CAPABILITY)[keyof typeof RESEARCH_CAPABILITY];

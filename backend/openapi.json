@@ -66628,6 +66628,64 @@
         ]
       }
     },
+    "/api/v1/university/research/{id}/supervisors": {
+      "post": {
+        "operationId": "UniversityResearchSupervisorController_assign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignSupervisorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Supervisor assignment recorded"
+          },
+          "400": {
+            "description": "Validation failed or no reason"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "409": {
+            "description": "RESEARCH.SUPERVISOR.NOT_ELIGIBLE, RESEARCH.CONFLICT.OF_INTEREST, RESEARCH.CAPACITY.EXCEEDED, RESEARCH.RULE.NOT_CONFIGURED, RESEARCH.VERSION.CONFLICT, RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign a supervisor with conflict, qualification and capacity checks",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/registrar/stats": {
       "get": {
         "operationId": "UniversityRegistrarController_getRegistrarStats",
@@ -115985,6 +116043,46 @@
         },
         "required": [
           "intent_id"
+        ]
+      },
+      "AssignSupervisorDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "supervisor_id": {
+            "type": "string",
+            "description": "Staff member proposed as supervisor",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "supervisor",
+              "co_supervisor"
+            ],
+            "description": "Role being assigned"
+          },
+          "proposal_version": {
+            "type": "number",
+            "description": "Proposal version the approval examined (must be current)",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason recorded with the assignment",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "intent_id",
+          "supervisor_id",
+          "role",
+          "proposal_version",
+          "reason"
         ]
       },
       "ReplaceTimetableEntryDto": {

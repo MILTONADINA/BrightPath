@@ -2254,34 +2254,34 @@ model faculties {
 /// supabase/migrations/20261107120300_fee_policy_versions.sql. Partial unique
 /// indexes, check constraints and the immutability trigger live in the migration.
 model fee_policy_versions {
-  id                    String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id             String          @db.Uuid
-  policy_id             String          @db.Uuid
+  id                    String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String         @db.Uuid
+  policy_id             String         @db.Uuid
   status                String
   revision              Int
   version_no            Int?
-  organization_id       String?         @db.Uuid
-  academic_year_id      String          @db.Uuid
-  name                  String          @db.VarChar(255)
-  cohort_grade_level_id String?         @db.Uuid
-  cohort_all_grades     Boolean         @default(false)
-  currency              String?         @db.VarChar(3)
+  organization_id       String?        @db.Uuid
+  academic_year_id      String         @db.Uuid
+  name                  String         @db.VarChar(255)
+  cohort_grade_level_id String?        @db.Uuid
+  cohort_all_grades     Boolean        @default(false)
+  currency              String?        @db.VarChar(3)
   due_rule              String?
   due_offset            Int?
-  discount_precedence   String[]        @default([])
-  fee_structure_ids     String[]        @default([]) @db.Uuid
-  lines                 Json            @default("[]")
-  created_by            String          @db.Uuid
-  updated_by            String          @db.Uuid
-  published_by          String?         @db.Uuid
-  published_at          DateTime?       @db.Timestamptz(6)
-  created_at            DateTime        @default(now()) @db.Timestamptz(6)
-  updated_at            DateTime        @default(now()) @db.Timestamptz(6)
-  academic_years        academic_years  @relation(fields: [academic_year_id, tenant_id], references: [id, tenant_id], map: "fee_policy_versions_academic_year_tenant_fk", onDelete: Cascade, onUpdate: NoAction)
-  grade_levels          grade_levels?   @relation(fields: [cohort_grade_level_id, tenant_id], references: [id, tenant_id], map: "fee_policy_versions_grade_level_tenant_fk", onDelete: Cascade, onUpdate: NoAction)
-  organizations         organizations?  @relation(fields: [organization_id, tenant_id], references: [id, tenant_id], map: "fee_policy_versions_organization_tenant_fk", onDelete: Cascade, onUpdate: NoAction)
-  tenants               tenants         @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  invoices              invoices[]      @relation("invoice_fee_policy_version")
+  discount_precedence   String[]       @default([])
+  fee_structure_ids     String[]       @default([]) @db.Uuid
+  lines                 Json           @default("[]")
+  created_by            String         @db.Uuid
+  updated_by            String         @db.Uuid
+  published_by          String?        @db.Uuid
+  published_at          DateTime?      @db.Timestamptz(6)
+  created_at            DateTime       @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime       @default(now()) @db.Timestamptz(6)
+  academic_years        academic_years @relation(fields: [academic_year_id, tenant_id], references: [id, tenant_id], map: "fee_policy_versions_academic_year_tenant_fk", onDelete: Cascade, onUpdate: NoAction)
+  grade_levels          grade_levels?  @relation(fields: [cohort_grade_level_id, tenant_id], references: [id, tenant_id], map: "fee_policy_versions_grade_level_tenant_fk", onDelete: Cascade, onUpdate: NoAction)
+  organizations         organizations? @relation(fields: [organization_id, tenant_id], references: [id, tenant_id], map: "fee_policy_versions_organization_tenant_fk", onDelete: Cascade, onUpdate: NoAction)
+  tenants               tenants        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  invoices              invoices[]     @relation("invoice_fee_policy_version")
 
   @@unique([id, tenant_id], map: "fee_policy_versions_id_tenant_key")
   @@index([tenant_id, academic_year_id, status, created_at(sort: Desc), id(sort: Desc)], map: "idx_fee_policy_versions_tenant_year")
@@ -2899,7 +2899,7 @@ model invoices {
   invoiceItems           invoice_items[]
   paymentPlans           payment_plans[]
   fee_policy_version_id  String?                    @db.Uuid
-  fee_policy_versions    fee_policy_versions?      @relation("invoice_fee_policy_version", fields: [fee_policy_version_id, tenant_id], references: [id, tenant_id], onDelete: NoAction, onUpdate: NoAction, map: "invoices_fee_policy_version_tenant_fk")
+  fee_policy_versions    fee_policy_versions?       @relation("invoice_fee_policy_version", fields: [fee_policy_version_id, tenant_id], references: [id, tenant_id], onDelete: NoAction, onUpdate: NoAction, map: "invoices_fee_policy_version_tenant_fk")
 
   @@unique([tenant_id, invoice_number])
   @@index([fee_policy_version_id], map: "idx_invoices_fee_policy_version")
@@ -3625,10 +3625,10 @@ model organizations {
   user_invitations_v2         user_invitations_v2[]
   user_roles                  user_roles[]
 
-  @@index([created_at(sort: Desc)], map: "idx_organizations_created_at")
-  @@index([parent_organization_id], map: "idx_organizations_parent_organization_id_fk")
   @@unique([tenant_id, id], map: "idx_organizations_tenant_org_identity")
   @@unique([id, tenant_id], map: "organizations_id_tenant_key")
+  @@index([created_at(sort: Desc)], map: "idx_organizations_created_at")
+  @@index([parent_organization_id], map: "idx_organizations_parent_organization_id_fk")
   @@index([tenant_id], map: "idx_organizations_tenant")
   @@schema("public")
 }
@@ -4078,24 +4078,24 @@ model refunds {
 /// Mirrors supabase/migrations/20261107120200_payment_reversal_ledger.sql. Scalar-only
 /// on purpose; every query must carry the explicit tenant (and school) predicate.
 model payment_reversals {
-  id              String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id       String                      @db.Uuid
-  organization_id String?                     @db.Uuid
-  payment_id      String                      @db.Uuid
-  student_id      String                      @db.Uuid
-  amount          Decimal                     @db.Decimal(15, 2)
-  currency        String                      @db.VarChar(3)
-  payment_method  String                      @db.VarChar(50)
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String?   @db.Uuid
+  payment_id      String    @db.Uuid
+  student_id      String    @db.Uuid
+  amount          Decimal   @db.Decimal(15, 2)
+  currency        String    @db.VarChar(3)
+  payment_method  String    @db.VarChar(50)
   reason          String
-  status          String                      @default("requested") @db.VarChar(20)
-  idempotency_key String                      @db.VarChar(200)
-  request_digest  String                      @db.VarChar(64)
-  requested_by    String                      @db.Uuid
-  decided_by      String?                     @db.Uuid
-  decided_at      DateTime?                   @db.Timestamptz(6)
+  status          String    @default("requested") @db.VarChar(20)
+  idempotency_key String    @db.VarChar(200)
+  request_digest  String    @db.VarChar(64)
+  requested_by    String    @db.Uuid
+  decided_by      String?   @db.Uuid
+  decided_at      DateTime? @db.Timestamptz(6)
   decision_note   String?
-  created_at      DateTime                    @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime                    @default(now()) @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, idempotency_key])
   @@unique([tenant_id, id])
@@ -4284,6 +4284,71 @@ model research_proposal_versions {
   @@schema("public")
 }
 
+model supervision_rules {
+  id                       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String    @db.Uuid
+  organization_id          String    @db.Uuid
+  programme_id             String    @db.Uuid
+  version                  Int
+  qualifications           String[]
+  capacity                 Int?
+  co_supervisor_allowed    Boolean
+  requires_proposal_review Boolean
+  valid_from               DateTime  @db.Timestamptz(6)
+  valid_to                 DateTime? @db.Timestamptz(6)
+  created_at               DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, programme_id, version], map: "supervision_rules_version_key")
+  @@schema("public")
+}
+
+model supervisor_assignments {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  project_id       String    @db.Uuid
+  supervisor_id    String    @db.Uuid
+  role             String    @db.VarChar(20)
+  valid_from       DateTime  @db.Timestamptz(6)
+  valid_to         DateTime? @db.Timestamptz(6)
+  rule_version     Int
+  proposal_version Int
+  recorded_by      String    @db.Uuid
+  intent_id        String    @db.Uuid
+  intent_digest    String    @db.VarChar(64)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "supervisor_assignments_intent_key")
+  @@index([tenant_id, supervisor_id, valid_to], map: "supervisor_assignments_supervisor_idx")
+  @@schema("public")
+}
+
+model staff_research_qualifications {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  staff_id        String    @db.Uuid
+  code            String
+  valid_from      DateTime  @db.Timestamptz(6)
+  valid_to        DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, staff_id], map: "staff_research_qualifications_staff_idx")
+  @@schema("public")
+}
+
+model supervisor_conflict_declarations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  staff_id        String   @db.Uuid
+  person_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, staff_id, person_id], map: "supervisor_conflict_declarations_key")
+  @@schema("public")
+}
+
 model research_progress_rules {
   id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String   @db.Uuid
@@ -4343,16 +4408,16 @@ model research_reminder_rules {
 }
 
 model research_reminder_consents {
-  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id          String   @db.Uuid
-  organization_id    String   @db.Uuid
-  recipient_user_id  String   @db.Uuid
-  purpose            String
-  active             Boolean
-  recorded_by        String   @db.Uuid
-  intent_id          String   @db.Uuid
-  intent_digest      String   @db.VarChar(64)
-  recorded_at        DateTime @default(now()) @db.Timestamptz(6)
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  recipient_user_id String   @db.Uuid
+  purpose           String
+  active            Boolean
+  recorded_by       String   @db.Uuid
+  intent_id         String   @db.Uuid
+  intent_digest     String   @db.VarChar(64)
+  recorded_at       DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id], map: "research_reminder_consents_intent_key")
   @@index([tenant_id, recipient_user_id, purpose, recorded_at(sort: Desc)], map: "research_reminder_consents_recipient_idx")
@@ -4360,19 +4425,19 @@ model research_reminder_consents {
 }
 
 model research_reminders {
-  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id          String   @db.Uuid
-  organization_id    String   @db.Uuid
-  project_id         String   @db.Uuid
-  due_work           String
-  rule_id            String   @db.Uuid
-  rule_version       Int
-  recipient_user_id  String   @db.Uuid
-  delivery_state     String   @default("queued")
-  intent_id          String   @db.Uuid
-  intent_digest      String   @db.VarChar(64)
-  created_by         String   @db.Uuid
-  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  project_id        String   @db.Uuid
+  due_work          String
+  rule_id           String   @db.Uuid
+  rule_version      Int
+  recipient_user_id String   @db.Uuid
+  delivery_state    String   @default("queued")
+  intent_id         String   @db.Uuid
+  intent_digest     String   @db.VarChar(64)
+  created_by        String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id], map: "research_reminders_intent_key")
   @@index([tenant_id, project_id, created_at(sort: Desc)], map: "research_reminders_project_idx")
@@ -4458,21 +4523,21 @@ model research_data_grants {
 }
 
 model research_publication_records {
-  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id          String   @db.Uuid
-  organization_id    String   @db.Uuid
-  project_id         String   @db.Uuid
-  identifier_kind    String   @db.VarChar(20)
-  identifier_value   String
-  contributor_roles  String[]
-  venue              String
-  provenance_status  String   @default("UNVERIFIED") @db.VarChar(40)
-  verified_source    String?
-  public_disclosure  Boolean  @default(false)
-  recorded_by        String   @db.Uuid
-  intent_id          String   @db.Uuid
-  intent_digest      String   @db.VarChar(64)
-  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  project_id        String   @db.Uuid
+  identifier_kind   String   @db.VarChar(20)
+  identifier_value  String
+  contributor_roles String[]
+  venue             String
+  provenance_status String   @default("UNVERIFIED") @db.VarChar(40)
+  verified_source   String?
+  public_disclosure Boolean  @default(false)
+  recorded_by       String   @db.Uuid
+  intent_id         String   @db.Uuid
+  intent_digest     String   @db.VarChar(64)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id], map: "research_publication_records_intent_key")
   @@index([tenant_id, project_id, created_at(sort: Desc)], map: "research_publication_records_project_idx")
@@ -5255,11 +5320,11 @@ model students {
   paymentPlans                 payment_plans[]
 
   @@unique([tenant_id, admission_number])
+  @@unique([tenant_id, organization_id, id], map: "idx_students_tenant_org_identity")
   @@index([admission_number], map: "idx_students_admission_number")
   @@index([created_at(sort: Desc)], map: "idx_students_created_at")
   @@index([first_name, last_name, admission_number], map: "idx_students_search")
   @@index([tenant_id, current_status], map: "idx_students_tenant_status")
-  @@unique([tenant_id, organization_id, id], map: "idx_students_tenant_org_identity")
   @@index([current_status], map: "idx_students_status")
   @@schema("public")
 }
@@ -6586,9 +6651,9 @@ model user_roles {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 /// Server-only identity authority. RLS, checks and transition routines are migration-owned.
 model bff_session_principals {
-  user_id  String @id @db.Uuid
-  epoch    Int    @default(0)
-  user     auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user_id  String               @id @db.Uuid
+  epoch    Int                  @default(0)
+  user     auth_users           @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   attempts bff_login_attempts[]
   sessions bff_sessions[]
   events   bff_session_events[]
@@ -6597,12 +6662,12 @@ model bff_session_principals {
 }
 
 model bff_login_attempts {
-  id          String @id @db.Uuid
-  user_id     String @db.Uuid
+  id          String                 @id @db.Uuid
+  user_id     String                 @db.Uuid
   epoch       Int
-  created_at  DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
-  expires_at  DateTime @db.Timestamptz(6)
-  consumed_at DateTime? @db.Timestamptz(6)
+  created_at  DateTime               @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  expires_at  DateTime               @db.Timestamptz(6)
+  consumed_at DateTime?              @db.Timestamptz(6)
   principal   bff_session_principals @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([expires_at], map: "bff_login_attempts_expiry")
@@ -6610,23 +6675,23 @@ model bff_login_attempts {
 }
 
 model bff_sessions {
-  id                  String @id @db.Uuid
-  user_id             String @db.Uuid
+  id                  String                       @id @db.Uuid
+  user_id             String                       @db.Uuid
   scope               String
-  tenant_id           String? @db.Uuid
+  tenant_id           String?                      @db.Uuid
   principal_epoch     Int
-  handle_hash         String @unique
+  handle_hash         String                       @unique
   credential_envelope String?
-  generation          Int @default(0)
-  state               String @default("ACTIVE")
-  refresh_attempt     String? @db.Uuid
-  refresh_deadline    DateTime? @db.Timestamptz(6)
-  created_at          DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
-  idle_expires_at     DateTime @db.Timestamptz(6)
-  absolute_expires_at DateTime @db.Timestamptz(6)
-  terminal_at         DateTime? @db.Timestamptz(6)
-  principal           bff_session_principals @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
-  tenant              tenants? @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  generation          Int                          @default(0)
+  state               String                       @default("ACTIVE")
+  refresh_attempt     String?                      @db.Uuid
+  refresh_deadline    DateTime?                    @db.Timestamptz(6)
+  created_at          DateTime                     @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  idle_expires_at     DateTime                     @db.Timestamptz(6)
+  absolute_expires_at DateTime                     @db.Timestamptz(6)
+  terminal_at         DateTime?                    @db.Timestamptz(6)
+  principal           bff_session_principals       @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
+  tenant              tenants?                     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   handles             bff_session_handle_history[]
   events              bff_session_events[]
 
@@ -6637,8 +6702,8 @@ model bff_sessions {
 }
 
 model bff_session_handle_history {
-  handle_hash String @id
-  session_id  String @db.Uuid
+  handle_hash String       @id
+  session_id  String       @db.Uuid
   session     bff_sessions @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([session_id], map: "bff_session_handle_history_session")
@@ -6646,13 +6711,13 @@ model bff_session_handle_history {
 }
 
 model bff_session_events {
-  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  user_id    String @db.Uuid
-  session_id String? @db.Uuid
+  id         String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String                 @db.Uuid
+  session_id String?                @db.Uuid
   kind       String
-  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  created_at DateTime               @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
   principal  bff_session_principals @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction)
-  session    bff_sessions? @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  session    bff_sessions?          @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([user_id, created_at], map: "bff_session_events_user")
   @@schema("public")

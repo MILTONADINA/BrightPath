@@ -78421,7 +78421,17 @@
       "post": {
         "deprecated": true,
         "operationId": "SyncController_refuseTableEnvelope",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "table",
+            "required": true,
+            "in": "path",
+            "description": "Requested table name; refused without being read",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "400": {
             "description": "SYNC.ENVELOPE.REFUSED — submit a generated operation to POST /sync/operations"

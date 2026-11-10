@@ -986,12 +986,13 @@ import 'package:brightpath_api/src/model/suggest_message_dto.dart';
 import 'package:brightpath_api/src/model/suspend_school_dto.dart';
 import 'package:brightpath_api/src/model/sync_attendance_entry_dto.dart';
 import 'package:brightpath_api/src/model/sync_classroom_dto.dart';
+import 'package:brightpath_api/src/model/sync_operation_batch_dto.dart';
+import 'package:brightpath_api/src/model/sync_operation_record_dto.dart';
 import 'package:brightpath_api/src/model/sync_push_attendance_dto.dart';
 import 'package:brightpath_api/src/model/sync_push_clinic_visit_dto.dart';
 import 'package:brightpath_api/src/model/sync_push_grade_dto.dart';
 import 'package:brightpath_api/src/model/sync_push_record_dto.dart';
 import 'package:brightpath_api/src/model/sync_push_security_round_dto.dart';
-import 'package:brightpath_api/src/model/sync_record_controller_sync_record_create_request.dart';
 import 'package:brightpath_api/src/model/teacher_assessments_controller_get_assessment_roster200_response.dart';
 import 'package:brightpath_api/src/model/teacher_grade_entry_dto.dart';
 import 'package:brightpath_api/src/model/term_currency_total_dto.dart';
@@ -2232,12 +2233,13 @@ part 'serializers.g.dart';
   SuspendSchoolDto,
   SyncAttendanceEntryDto,
   SyncClassroomDto,
+  SyncOperationBatchDto,
+  SyncOperationRecordDto,
   SyncPushAttendanceDto,
   SyncPushClinicVisitDto,
   SyncPushGradeDto,
   SyncPushRecordDto,
   SyncPushSecurityRoundDto,
-  SyncRecordControllerSyncRecordCreateRequest,
   TeacherAssessmentsControllerGetAssessmentRoster200Response,
   TeacherGradeEntryDto,
   TermCurrencyTotalDto,

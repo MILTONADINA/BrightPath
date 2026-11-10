@@ -3,6 +3,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
+  ApiParam,
   ApiResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -34,6 +35,11 @@ export class SyncController {
     status: 400,
     description:
       'SYNC.ENVELOPE.REFUSED — submit a generated operation to POST /sync/operations',
+  })
+  @ApiParam({
+    name: 'table',
+    type: 'string',
+    description: 'Requested table name; refused without being read',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   refuseTableEnvelope(): never {

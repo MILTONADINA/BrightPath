@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import type { CounselingCapabilityId } from '../common/capabilities/counseling.capabilities';
 
-/** Capabilities the counseling note operations require (FR-007). */
+/** Named handles onto the closed capability ids (see counseling.capabilities.ts). */
 export const COUNSELING_CAPABILITY = {
   REFERRAL_CREATE: 'counseling.referral.create',
   DISCLOSE_REQUEST: 'counseling.disclose.request',
@@ -17,7 +18,12 @@ export const COUNSELING_CAPABILITY = {
   CASE_REASSIGN: 'counseling.case.reassign',
   PLAN_WRITE: 'counseling.plan.write',
   SAFETY_ACT: 'counseling.safety.act',
-} as const;
+  SESSION_READ: 'counseling.session.read',
+  SESSION_WRITE: 'counseling.session.write',
+  WELFARE_READ: 'counseling.welfare.read',
+  WELFARE_WRITE: 'counseling.welfare.write',
+  STATISTICS_READ: 'counseling.statistics.read',
+} as const satisfies Record<string, CounselingCapabilityId>;
 
 /**
  * Source of counseling capabilities. OWNER-GRANT-001 is OPEN: until it is
@@ -35,5 +41,14 @@ export class CounselingCapabilityService {
     _capability: string,
   ): Promise<boolean> {
     return Promise.resolve(false);
+  }
+
+  /** The schools of the tenant in which the actor holds the capability. */
+  organizationsWith(
+    _tenantId: string,
+    _actorId: string,
+    _capability: CounselingCapabilityId,
+  ): Promise<string[]> {
+    return Promise.resolve([]);
   }
 }

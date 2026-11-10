@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -78,4 +79,24 @@ export function policyDenied(
     resourceType: 'CounselingPolicy',
     changes: { scope: 'policy_denied', operation },
   });
+}
+
+/** Writes the in-transaction audit fact of a policy record (scope only). */
+export function auditPolicyCreated(
+  audit: AuditService,
+  tx: Prisma.TransactionClient,
+  actor: { tenantId: string; actorId: string },
+  resourceType: string,
+  scope: string,
+): Promise<void> {
+  return audit.logAwait(
+    {
+      tenantId: actor.tenantId,
+      userId: actor.actorId,
+      action: 'CREATE',
+      resourceType,
+      changes: { scope },
+    },
+    { tx },
+  );
 }

@@ -12,6 +12,7 @@ import {
   versionConflict,
 } from './counseling-case-notes.helper';
 import {
+  auditPolicyCreated,
   policyDenied,
   policyDraftDigest,
   policyDraftForbidden,
@@ -96,15 +97,12 @@ export class CounselingPolicyService {
           request_digest: digest,
         },
       });
-      await this.audit.logAwait(
-        {
-          tenantId: actor.tenantId,
-          userId: actor.actorId,
-          action: 'CREATE',
-          resourceType: DRAFT_RESOURCE,
-          changes: { scope: 'policy.draft.created' },
-        },
-        { tx },
+      await auditPolicyCreated(
+        this.audit,
+        tx,
+        actor,
+        DRAFT_RESOURCE,
+        'policy.draft.created',
       );
       return { id: row.id, state: 'DRAFT' };
     });
@@ -185,15 +183,12 @@ export class CounselingPolicyService {
           publish_digest: digest,
         },
       });
-      await this.audit.logAwait(
-        {
-          tenantId: actor.tenantId,
-          userId: actor.actorId,
-          action: 'CREATE',
-          resourceType: VERSION_RESOURCE,
-          changes: { scope: 'policy.published' },
-        },
-        { tx },
+      await auditPolicyCreated(
+        this.audit,
+        tx,
+        actor,
+        VERSION_RESOURCE,
+        'policy.published',
       );
       return toPolicyVersionDto(row);
     });

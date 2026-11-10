@@ -1,4 +1,5 @@
 import { DomainException, ErrorCode } from '../common/errors';
+import { TenantOfferAvailabilityDto } from './dto/tenant-offer-availability.dto';
 
 /**
  * FR-006, FR-009, FR-012 (BP-SAAS-ACTIVATE-001, BP-SAAS-CATALOG-001,
@@ -13,4 +14,12 @@ export function unapprovedActivationError(): DomainException {
     ErrorCode.SUBSCRIPTION_OFFER_UNAVAILABLE,
     'No approved offer is available for this tenant. Contact BrightPath.',
   );
+}
+
+/**
+ * FR-009: absence of an approved offer is read as the explicit `unavailable`
+ * state. It never reads plan_catalog, so no free or default plan can appear.
+ */
+export function unavailableOfferRead(): TenantOfferAvailabilityDto {
+  return { state: 'unavailable', offers: [] };
 }

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { EntitlementsQuotaService } from './entitlements-quota.service';
 import { EntitlementsPlansService } from './entitlements-plans.service';
+import { TenantOfferAvailabilityDto } from './dto/tenant-offer-availability.dto';
 
 export interface QuotaStatus {
   allowed: boolean;
@@ -84,6 +85,9 @@ export class EntitlementsService {
   }
 
   // --- Plans / subscriptions ---
+  getCommercialOffers(): TenantOfferAvailabilityDto {
+    return this.plans.getCommercialOffers();
+  }
   getActivePlans() {
     return this.plans.getActivePlans();
   }

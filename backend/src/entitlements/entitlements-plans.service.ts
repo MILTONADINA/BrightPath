@@ -3,7 +3,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { Entitlement } from './entitlements.service';
 import { resolveAppliedEntitlements } from './entitlements-failclosed.helper';
-import { unapprovedActivationError } from './self-service-subscription.helper';
+import {
+  unapprovedActivationError,
+  unavailableOfferRead,
+} from './self-service-subscription.helper';
+import { TenantOfferAvailabilityDto } from './dto/tenant-offer-availability.dto';
 import { cancelTenantSubscription } from './subscription-cancel.helper';
 @Injectable()
 export class EntitlementsPlansService {
@@ -19,6 +23,14 @@ export class EntitlementsPlansService {
     // applied schema and migrations. Resolve from the applied subscription and
     // plan catalogue directly; never manufacture a grant when they disagree.
     return resolveAppliedEntitlements(this.prisma, tenantId, this.logger);
+  }
+
+  /**
+   * FR-009 (BP-SAAS-CATALOG-001): tenant offer read. No approved offer model
+   * exists yet, so the answer is the explicit `unavailable` state.
+   */
+  getCommercialOffers(): TenantOfferAvailabilityDto {
+    return unavailableOfferRead();
   }
 
   async getActivePlans() {

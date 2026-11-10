@@ -574,6 +574,35 @@
         ]
       }
     },
+    "/api/v1/entitlements/offers": {
+      "get": {
+        "operationId": "EntitlementsController_getCommercialOffers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get approved commercial offers for the current tenant (explicit unavailable when none)",
+        "tags": [
+          "Entitlements"
+        ]
+      }
+    },
     "/api/v1/entitlements/tenant/{tenantId}": {
       "get": {
         "operationId": "EntitlementsController_getEntitlementsForTenant",

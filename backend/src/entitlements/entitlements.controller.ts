@@ -10,6 +10,7 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { EntitlementsService, Entitlement } from './entitlements.service';
+import { TenantOfferAvailabilityDto } from './dto/tenant-offer-availability.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -40,6 +41,20 @@ export class EntitlementsController {
       return [];
     }
     return this.entitlementsService.getTenantEntitlements(tenantId);
+  }
+
+  /**
+   * FR-009 (BP-SAAS-CATALOG-001): approved offers for the current tenant, or
+   * the explicit `unavailable` state when none is approved.
+   */
+  @Get('offers')
+  @SkipRoles()
+  @ApiOperation({
+    summary:
+      'Get approved commercial offers for the current tenant (explicit unavailable when none)',
+  })
+  getCommercialOffers(): TenantOfferAvailabilityDto {
+    return this.entitlementsService.getCommercialOffers();
   }
 
   /**

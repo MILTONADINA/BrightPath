@@ -18,10 +18,12 @@ import 'package:brightpath_api/src/model/comm_update_announcement_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_message_dto.dart';
 import 'package:brightpath_api/src/model/communication_config_controller_allowed_recipients200_response.dart';
 import 'package:brightpath_api/src/model/communication_messages_read_controller_get_messages200_response.dart';
+import 'package:brightpath_api/src/model/communication_preview_check_controller_record_check201_response.dart';
 import 'package:brightpath_api/src/model/create_approval_dto.dart';
 import 'package:brightpath_api/src/model/create_automation_workflow_dto.dart';
 import 'package:brightpath_api/src/model/create_communication_template_dto.dart';
 import 'package:brightpath_api/src/model/create_draft_dto.dart';
+import 'package:brightpath_api/src/model/create_preview_check_dto.dart';
 import 'package:brightpath_api/src/model/mark_notifications_read_dto.dart';
 import 'package:brightpath_api/src/model/parent_to_school_message_dto.dart';
 import 'package:brightpath_api/src/model/review_approval_dto.dart';
@@ -2254,6 +2256,104 @@ class CommunicationApi {
     }
 
     return Response<CommunicationMessagesReadControllerGetMessages200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Record a sensitive-detail preview check for an email or SMS (idempotent by intent_id)
+  ///
+  ///
+  /// Parameters:
+  /// * [createPreviewCheckDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [CommunicationPreviewCheckControllerRecordCheck201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<CommunicationPreviewCheckControllerRecordCheck201Response>>
+  communicationPreviewCheckControllerRecordCheck({
+    required CreatePreviewCheckDto createPreviewCheckDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/communication/preview-checks';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(CreatePreviewCheckDto);
+      _bodyData = _serializers.serialize(
+        createPreviewCheckDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    CommunicationPreviewCheckControllerRecordCheck201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CommunicationPreviewCheckControllerRecordCheck201Response,
+              ),
+            ) as CommunicationPreviewCheckControllerRecordCheck201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CommunicationPreviewCheckControllerRecordCheck201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

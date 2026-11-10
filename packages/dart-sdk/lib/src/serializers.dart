@@ -193,6 +193,7 @@ import 'package:brightpath_api/src/model/comm_update_message_dto.dart';
 import 'package:brightpath_api/src/model/communication_config_controller_allowed_recipients200_response.dart';
 import 'package:brightpath_api/src/model/communication_messages_read_controller_get_messages200_response.dart';
 import 'package:brightpath_api/src/model/communication_operational_permission_response_dto.dart';
+import 'package:brightpath_api/src/model/communication_preview_check_controller_record_check201_response.dart';
 import 'package:brightpath_api/src/model/complete_action_dto.dart';
 import 'package:brightpath_api/src/model/complete_attachment_dto.dart';
 import 'package:brightpath_api/src/model/complete_sanction_dto.dart';
@@ -204,6 +205,7 @@ import 'package:brightpath_api/src/model/contact_dto.dart';
 import 'package:brightpath_api/src/model/contact_paused_error_body_dto.dart';
 import 'package:brightpath_api/src/model/contact_paused_error_meta_dto.dart';
 import 'package:brightpath_api/src/model/contact_paused_error_response_dto.dart';
+import 'package:brightpath_api/src/model/conversation_message_versions_controller_list_versions200_response.dart';
 import 'package:brightpath_api/src/model/conversation_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/conversation_response_dto.dart';
 import 'package:brightpath_api/src/model/convert_to_alumni_dto.dart';
@@ -348,6 +350,7 @@ import 'package:brightpath_api/src/model/create_pending_payment_dto.dart';
 import 'package:brightpath_api/src/model/create_plan_template_dto.dart';
 import 'package:brightpath_api/src/model/create_policy_dto.dart';
 import 'package:brightpath_api/src/model/create_practical_assessment_dto.dart';
+import 'package:brightpath_api/src/model/create_preview_check_dto.dart';
 import 'package:brightpath_api/src/model/create_primary_homework_dto.dart';
 import 'package:brightpath_api/src/model/create_program_dto.dart';
 import 'package:brightpath_api/src/model/create_program_enrollment_dto.dart';
@@ -655,6 +658,8 @@ import 'package:brightpath_api/src/model/match_payment_dto.dart';
 import 'package:brightpath_api/src/model/message_response_dto.dart';
 import 'package:brightpath_api/src/model/message_sender_dto.dart';
 import 'package:brightpath_api/src/model/message_template_page_response_dto.dart';
+import 'package:brightpath_api/src/model/message_version_dto.dart';
+import 'package:brightpath_api/src/model/message_versions_page_dto.dart';
 import 'package:brightpath_api/src/model/messages_controller_get_stats200_response.dart';
 import 'package:brightpath_api/src/model/messages_conversations_controller_get_conversation200_response.dart';
 import 'package:brightpath_api/src/model/messages_conversations_controller_list_conversations200_response.dart';
@@ -786,6 +791,7 @@ import 'package:brightpath_api/src/model/platform_top_tenant_response_dto.dart';
 import 'package:brightpath_api/src/model/portal_daily_report_dto.dart';
 import 'package:brightpath_api/src/model/portal_milestone_progress_dto.dart';
 import 'package:brightpath_api/src/model/portal_reading_assessment_dto.dart';
+import 'package:brightpath_api/src/model/preview_check_result_dto.dart';
 import 'package:brightpath_api/src/model/principal_assign_hod_dto.dart';
 import 'package:brightpath_api/src/model/principal_transfer_request_dto.dart';
 import 'package:brightpath_api/src/model/process_gate_pass_dto.dart';
@@ -1439,6 +1445,7 @@ part 'serializers.g.dart';
   CommunicationConfigControllerAllowedRecipients200Response,
   CommunicationMessagesReadControllerGetMessages200Response,
   CommunicationOperationalPermissionResponseDto,
+  CommunicationPreviewCheckControllerRecordCheck201Response,
   CompleteActionDto,
   CompleteAttachmentDto,
   CompleteSanctionDto,
@@ -1450,6 +1457,7 @@ part 'serializers.g.dart';
   ContactPausedErrorBodyDto,
   ContactPausedErrorMetaDto,
   ContactPausedErrorResponseDto,
+  ConversationMessageVersionsControllerListVersions200Response,
   ConversationPageMetaDto,
   ConversationResponseDto,
   ConvertToAlumniDto,
@@ -1594,6 +1602,7 @@ part 'serializers.g.dart';
   CreatePlanTemplateDto,
   CreatePolicyDto,
   CreatePracticalAssessmentDto,
+  CreatePreviewCheckDto,
   CreatePrimaryHomeworkDto,
   CreateProgramDto,
   CreateProgramEnrollmentDto,
@@ -1901,6 +1910,8 @@ part 'serializers.g.dart';
   MessageResponseDto,
   MessageSenderDto,
   MessageTemplatePageResponseDto,
+  MessageVersionDto,
+  MessageVersionsPageDto,
   MessagesControllerGetStats200Response,
   MessagesConversationsControllerGetConversation200Response,
   MessagesConversationsControllerListConversations200Response,
@@ -2032,6 +2043,7 @@ part 'serializers.g.dart';
   PortalDailyReportDto,
   PortalMilestoneProgressDto,
   PortalReadingAssessmentDto,
+  PreviewCheckResultDto,
   PrincipalAssignHodDto,
   PrincipalTransferRequestDto,
   ProcessGatePassDto,

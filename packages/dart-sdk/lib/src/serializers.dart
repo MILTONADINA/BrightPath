@@ -107,6 +107,7 @@ import 'package:brightpath_api/src/model/audit_search_item_dto.dart';
 import 'package:brightpath_api/src/model/audit_search_meta_dto.dart';
 import 'package:brightpath_api/src/model/audit_search_response_dto.dart';
 import 'package:brightpath_api/src/model/auth_controller_get_current_user_roles200_response.dart';
+import 'package:brightpath_api/src/model/auth_mfa_controller_enroll201_response.dart';
 import 'package:brightpath_api/src/model/auto_enroll_core_dto.dart';
 import 'package:brightpath_api/src/model/available_principal_response_dto.dart';
 import 'package:brightpath_api/src/model/average_invoice_analytics_response_dto.dart';
@@ -198,6 +199,7 @@ import 'package:brightpath_api/src/model/complete_attachment_dto.dart';
 import 'package:brightpath_api/src/model/complete_recovery_dto.dart';
 import 'package:brightpath_api/src/model/complete_sanction_dto.dart';
 import 'package:brightpath_api/src/model/complete_session_dto.dart';
+import 'package:brightpath_api/src/model/complete_setup_dto.dart';
 import 'package:brightpath_api/src/model/configure_payment_gateway_dto.dart';
 import 'package:brightpath_api/src/model/confirm_upload_dto.dart';
 import 'package:brightpath_api/src/model/consent_preferences_dto.dart';
@@ -428,6 +430,7 @@ import 'package:brightpath_api/src/model/documents_manager_controller_get_by_id2
 import 'package:brightpath_api/src/model/documents_manager_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/dunning_settings_dto.dart';
 import 'package:brightpath_api/src/model/edit_conversation_message_dto.dart';
+import 'package:brightpath_api/src/model/elevate_session_dto.dart';
 import 'package:brightpath_api/src/model/enable_mfa_dto.dart';
 import 'package:brightpath_api/src/model/enable_mfa_response_dto.dart';
 import 'package:brightpath_api/src/model/end_allocation_dto.dart';
@@ -435,6 +438,7 @@ import 'package:brightpath_api/src/model/end_impersonation_dto.dart';
 import 'package:brightpath_api/src/model/end_trip_assignment_response_dto.dart';
 import 'package:brightpath_api/src/model/enroll_student_course_dto.dart';
 import 'package:brightpath_api/src/model/enroll_student_dto.dart';
+import 'package:brightpath_api/src/model/enrolled_mfa_factor_dto.dart';
 import 'package:brightpath_api/src/model/enrollment_academic_year_detail_ref_dto.dart';
 import 'package:brightpath_api/src/model/enrollment_academic_year_ref_dto.dart';
 import 'package:brightpath_api/src/model/enrollment_by_class_detailed_item_dto.dart';
@@ -660,6 +664,7 @@ import 'package:brightpath_api/src/model/messages_controller_get_stats200_respon
 import 'package:brightpath_api/src/model/messages_conversations_controller_get_conversation200_response.dart';
 import 'package:brightpath_api/src/model/messages_conversations_controller_list_conversations200_response.dart';
 import 'package:brightpath_api/src/model/messages_conversations_controller_mark_as_read200_response.dart';
+import 'package:brightpath_api/src/model/mfa_challenge_dto.dart';
 import 'package:brightpath_api/src/model/minimum_stop_dto.dart';
 import 'package:brightpath_api/src/model/misc_guardian_verify_controller_send_otp200_response.dart';
 import 'package:brightpath_api/src/model/mobile_money_initiate_dto.dart';
@@ -842,6 +847,7 @@ import 'package:brightpath_api/src/model/register_subject_combination_dto.dart';
 import 'package:brightpath_api/src/model/reject_exeat_dto.dart';
 import 'package:brightpath_api/src/model/reject_leave_request_dto.dart';
 import 'package:brightpath_api/src/model/reject_payment_reversal_dto.dart';
+import 'package:brightpath_api/src/model/remove_mfa_factor_dto.dart';
 import 'package:brightpath_api/src/model/reorder_stops_dto.dart';
 import 'package:brightpath_api/src/model/repeat_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/replace_timetable_entries_dto.dart';
@@ -1353,6 +1359,7 @@ part 'serializers.g.dart';
   AuditSearchMetaDto,
   AuditSearchResponseDto,
   AuthControllerGetCurrentUserRoles200Response,
+  AuthMfaControllerEnroll201Response,
   AutoEnrollCoreDto,
   AvailablePrincipalResponseDto,
   AverageInvoiceAnalyticsResponseDto,
@@ -1444,6 +1451,7 @@ part 'serializers.g.dart';
   CompleteRecoveryDto,
   CompleteSanctionDto,
   CompleteSessionDto,
+  CompleteSetupDto,
   ConfigurePaymentGatewayDto,
   ConfirmUploadDto,
   ConsentPreferencesDto,
@@ -1674,6 +1682,7 @@ part 'serializers.g.dart';
   DocumentsManagerControllerList200Response,
   DunningSettingsDto,
   EditConversationMessageDto,
+  ElevateSessionDto,
   EnableMfaDto,
   EnableMfaResponseDto,
   EndAllocationDto,
@@ -1681,6 +1690,7 @@ part 'serializers.g.dart';
   EndTripAssignmentResponseDto,
   EnrollStudentCourseDto,
   EnrollStudentDto,
+  EnrolledMfaFactorDto,
   EnrollmentAcademicYearDetailRefDto,
   EnrollmentAcademicYearRefDto,
   EnrollmentByClassDetailedItemDto,
@@ -1906,6 +1916,7 @@ part 'serializers.g.dart';
   MessagesConversationsControllerGetConversation200Response,
   MessagesConversationsControllerListConversations200Response,
   MessagesConversationsControllerMarkAsRead200Response,
+  MfaChallengeDto,
   MinimumStopDto,
   MiscGuardianVerifyControllerSendOtp200Response,
   MobileMoneyInitiateDto,
@@ -2088,6 +2099,7 @@ part 'serializers.g.dart';
   RejectExeatDto,
   RejectLeaveRequestDto,
   RejectPaymentReversalDto,
+  RemoveMfaFactorDto,
   ReorderStopsDto,
   RepeatEnrollmentDto,
   ReplaceTimetableEntriesDto,

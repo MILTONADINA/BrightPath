@@ -17,6 +17,12 @@ const enabled = (patch: Record<string, string | undefined> = {}) => ({
 });
 const strategy = { validateProviderAccessToken: jest.fn() };
 const db = { $queryRaw: jest.fn() };
+const ceremonies = {
+  invitations: { emailFor: jest.fn() },
+  users: { idFor: jest.fn() },
+  acceptance: { acceptInvitation: jest.fn() },
+  admin: { setPassword: jest.fn() },
+};
 
 describe('createBffWebSessionRuntime (ADR-005 activation, INV-SEC-035)', () => {
   it('is null when disabled and never reads key, origin or provider variables', () => {
@@ -29,6 +35,7 @@ describe('createBffWebSessionRuntime (ADR-005 activation, INV-SEC-035)', () => {
       env,
       db,
       strategy,
+      ceremonies,
     );
     expect(runtime).toBeNull();
   });
@@ -40,8 +47,11 @@ describe('createBffWebSessionRuntime (ADR-005 activation, INV-SEC-035)', () => {
       env,
       db,
       strategy,
+      ceremonies,
     );
     expect(runtime).not.toBeNull();
+    expect(typeof runtime!.setup.complete).toBe('function');
+    expect(typeof runtime!.mfa.elevate).toBe('function');
     expect(runtime!.idleMs).toBe(900_000);
     expect(typeof runtime!.policy.csrfToken).toBe('function');
     expect(typeof runtime!.lifecycle.refresh).toBe('function');
@@ -61,7 +71,13 @@ describe('createBffWebSessionRuntime (ADR-005 activation, INV-SEC-035)', () => {
     const env = enabled(patch);
     let thrown: unknown;
     try {
-      createBffWebSessionRuntime(loadBffConfig(env), env, db, strategy);
+      createBffWebSessionRuntime(
+        loadBffConfig(env),
+        env,
+        db,
+        strategy,
+        ceremonies,
+      );
     } catch (error) {
       thrown = error;
     }

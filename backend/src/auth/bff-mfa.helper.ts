@@ -1,0 +1,220 @@
+import {
+  ConflictException,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import type { BffProviderExchange } from './bff-provider-exchange.helper';
+import type { BffProviderCredentials } from './bff-session-crypto.helper';
+import type { BffSessionAuthenticator } from './bff-session-authenticator';
+import type { BffSessionStore } from './bff-session.store';
+import type { SupabaseStrategy } from './supabase.strategy';
+import type {
+  BffMfaExchange,
+  EnrolledTotp,
+  MfaFactorSummary,
+} from './bff-mfa-exchange.helper';
+import { hasFreshElevation } from './bff-mfa-proof.helper';
+
+export interface BffMfaPolicy {
+  idleMs: number;
+  absoluteMs: number;
+  refreshAttemptMs: number;
+}
+
+type Principal = Awaited<ReturnType<BffSessionAuthenticator['authenticate']>>;
+
+export interface BffRotatedSession {
+  handle: string;
+  principal: Principal;
+  absoluteExpiresAt: Date;
+}
+
+const denied = () => new UnauthorizedException('Authentication failed');
+const stepUp = () =>
+  new ForbiddenException({
+    code: 'STEP_UP_REQUIRED',
+    message: 'Fresh password and authenticator code are required.',
+  });
+const notEnrolled = () =>
+  new ForbiddenException({
+    code: 'MFA_FACTOR_NOT_ENROLLED',
+    message: 'No authenticator is set up for this account.',
+  });
+const conflict = () =>
+  new ConflictException({
+    code: 'MFA_ENROLMENT_CONFLICT',
+    message: 'Authenticator setup is already in progress.',
+  });
+
+/**
+ * Factor lifecycle on the BFF session (FR-004, FR-011). Every provider call uses
+ * the session's own custody; success rotates custody under the same binding so
+ * the aal2 tokens replace the aal1 tokens (one coherent session transition).
+ */
+export class BffMfaLifecycle {
+  constructor(
+    private readonly store: Pick<
+      BffSessionStore,
+      | 'load'
+      | 'claimRefresh'
+      | 'finishRefresh'
+      | 'failRefresh'
+      | 'revoke'
+      | 'revokeAll'
+    >,
+    private readonly provider: Pick<
+      BffMfaExchange,
+      | 'listFactors'
+      | 'enrollTotp'
+      | 'challengeFactor'
+      | 'verifyFactor'
+      | 'deleteFactor'
+      | 'signOut'
+    >,
+    private readonly password: Pick<BffProviderExchange, 'password'>,
+    private readonly strategy: Pick<
+      SupabaseStrategy,
+      'validateProviderAccessToken'
+    >,
+    private readonly authenticator: Pick<
+      BffSessionAuthenticator,
+      'authenticate'
+    >,
+    private readonly policy: BffMfaPolicy,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  /** Returns the factor material once; a second pending enrolment is refused. */
+  async enroll(handle: string): Promise<EnrolledTotp> {
+    const { accessToken } = await this.current(handle);
+    const factors = await this.provider.listFactors(accessToken);
+    if (factors.some((f) => f.type === 'totp' && f.status !== 'verified'))
+      throw conflict();
+    return this.provider.enrollTotp(accessToken);
+  }
+
+  /** Verifies a TOTP code for the current session and rotates to aal2 tokens. */
+  async challenge(handle: string, code: string): Promise<BffRotatedSession> {
+    const { accessToken } = await this.current(handle);
+    const factor = await this.verifiedTotp(accessToken);
+    const tokens = await this.verifyCode(accessToken, factor, code);
+    return this.rotate(handle, tokens);
+  }
+
+  /**
+   * Fresh password (a new password grant, verified to be the same user) plus a
+   * TOTP code. The aal2 tokens of that grant become the BFF custody; the old
+   * provider session is ended locally.
+   */
+  async elevate(
+    handle: string,
+    password: string,
+    code: string,
+  ): Promise<BffRotatedSession> {
+    const { principal, accessToken: previous } = await this.current(handle);
+    const grant = await this.password.password(principal.email, password);
+    const proven = await this.strategy
+      .validateProviderAccessToken(grant.accessToken)
+      .catch(() => null);
+    if (
+      proven === null ||
+      proven.userId !== principal.userId ||
+      proven.tenant_id !== principal.tenant_id
+    ) {
+      throw denied();
+    }
+    const tokens = await this.verifyFor(grant.accessToken, code).catch(
+      async (error: unknown) => {
+        await this.provider
+          .signOut(grant.accessToken, 'local')
+          .catch(() => undefined);
+        throw error;
+      },
+    );
+    const session = await this.rotate(handle, tokens);
+    await this.provider.signOut(previous, 'local').catch(() => undefined); // Best effort; the BFF custody has moved on.
+    return session;
+  }
+
+  /** Removes a factor only under a fresh elevation; ends every session of the user. */
+  async remove(handle: string, factorId: string): Promise<void> {
+    const { principal, accessToken } = await this.current(handle);
+    if (!hasFreshElevation(principal.amr, this.now())) throw stepUp();
+    await this.provider.deleteFactor(accessToken, factorId);
+    await this.store.revokeAll(principal.userId);
+    await this.provider.signOut(accessToken, 'global').catch(() => undefined); // The BFF revocation above already ends the portal.
+  }
+
+  private async current(
+    handle: string,
+  ): Promise<{ principal: Principal; accessToken: string }> {
+    const principal = await this.authenticator.authenticate(handle);
+    const material = await this.store.load(handle);
+    return { principal, accessToken: material.credentials.accessToken };
+  }
+
+  private async verifiedTotp(accessToken: string): Promise<MfaFactorSummary> {
+    const factors = await this.provider.listFactors(accessToken);
+    const totp = factors.filter(
+      (f) => f.type === 'totp' && f.status === 'verified',
+    );
+    if (totp.length === 0) throw notEnrolled();
+    return totp[0];
+  }
+
+  private async verifyCode(
+    accessToken: string,
+    factor: MfaFactorSummary,
+    code: string,
+  ): Promise<BffProviderCredentials> {
+    const challengeId = await this.provider.challengeFactor(
+      accessToken,
+      factor.id,
+    );
+    return this.provider.verifyFactor(
+      accessToken,
+      factor.id,
+      challengeId,
+      code,
+    );
+  }
+
+  private async verifyFor(
+    accessToken: string,
+    code: string,
+  ): Promise<BffProviderCredentials> {
+    const factor = await this.verifiedTotp(accessToken);
+    return this.verifyCode(accessToken, factor, code);
+  }
+
+  /** Same custody state machine as refresh: claim by CAS, then finish or fence. */
+  private async rotate(
+    handle: string,
+    credentials: BffProviderCredentials,
+  ): Promise<BffRotatedSession> {
+    const deadline = new Date(this.now() + this.policy.refreshAttemptMs);
+    const claim = await this.store.claimRefresh(handle, deadline);
+    try {
+      const idleExpiresAt = new Date(
+        Math.min(
+          this.now() + this.policy.idleMs,
+          claim.absoluteExpiresAt.getTime(),
+        ),
+      );
+      const session = await this.store.finishRefresh(
+        claim,
+        credentials,
+        idleExpiresAt,
+      );
+      return {
+        handle: session.handle,
+        principal: await this.authenticator.authenticate(session.handle),
+        absoluteExpiresAt: claim.absoluteExpiresAt,
+      };
+    } catch (error) {
+      await this.store.failRefresh(claim).catch(() => undefined);
+      await this.store.revoke(handle).catch(() => undefined);
+      throw error;
+    }
+  }
+}

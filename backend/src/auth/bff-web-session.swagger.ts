@@ -1,13 +1,14 @@
 import { applyDecorators } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 
 /** Client-error statuses a web-session route can answer (ADR-005). */
-export type BffSessionErrorStatus = 400 | 401 | 403 | 429;
+export type BffSessionErrorStatus = 400 | 401 | 403 | 409 | 429;
 
 /**
  * OpenAPI security scheme for the BFF session cookie (ADR-005). Declared once in
@@ -18,7 +19,8 @@ export const BFF_SESSION_SECURITY = 'bff-session';
 const DESCRIPTIONS: Record<BffSessionErrorStatus, string> = {
   400: 'Malformed request body.',
   401: 'No live portal session, or the supplied credentials were rejected.',
-  403: 'Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing.',
+  403: 'Browser proof denied: origin, fetch metadata, CSRF, Bearer mixing or stale elevation.',
+  409: 'Conflicts with a ceremony already in progress.',
   429: 'Rate limit exceeded for this client.',
 };
 
@@ -26,6 +28,7 @@ const DECORATORS = {
   400: (description: string) => ApiBadRequestResponse({ description }),
   401: (description: string) => ApiUnauthorizedResponse({ description }),
   403: (description: string) => ApiForbiddenResponse({ description }),
+  409: (description: string) => ApiConflictResponse({ description }),
   429: (description: string) => ApiTooManyRequestsResponse({ description }),
 } satisfies Record<
   BffSessionErrorStatus,

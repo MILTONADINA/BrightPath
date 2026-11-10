@@ -13,6 +13,9 @@ import { BffSessionAuthenticator } from './bff-session-authenticator';
 import { BffSessionLifecycle } from './bff-session-lifecycle.helper';
 import { BffRecoveryExchange } from './bff-recovery-exchange.helper';
 import { BffRecoveryLifecycle } from './bff-recovery.helper';
+import { BffSetupLifecycle, type BffCeremonyDeps } from './bff-setup.helper';
+import { BffMfaExchange } from './bff-mfa-exchange.helper';
+import { BffMfaLifecycle } from './bff-mfa.helper';
 
 /** Injection token. Its value is null whenever BFF_WEB_SESSION_ENABLED is off. */
 export const BFF_WEB_SESSION_RUNTIME = 'BFF_WEB_SESSION_RUNTIME';
@@ -27,6 +30,8 @@ export interface BffWebSessionRuntime {
   readonly authenticator: BffSessionAuthenticator;
   readonly lifecycle: BffSessionLifecycle;
   readonly recovery: BffRecoveryLifecycle;
+  readonly setup: BffSetupLifecycle;
+  readonly mfa: BffMfaLifecycle;
   readonly idleMs: number;
 }
 
@@ -42,6 +47,7 @@ export function createBffWebSessionRuntime(
   env: Env,
   db: Pick<PrismaService, '$queryRaw'>,
   strategy: Pick<SupabaseStrategy, 'validateProviderAccessToken'>,
+  ceremonies: BffCeremonyDeps,
 ): BffWebSessionRuntime | null {
   if (!config.enabled) return null;
   if (!config.lifetime || !config.keys) {
@@ -96,7 +102,29 @@ export function createBffWebSessionRuntime(
     },
   );
   const recovery = new BffRecoveryLifecycle(store, recoveryProvider, strategy);
-  return { policy, authenticator, lifecycle, recovery, idleMs };
+  const setup = new BffSetupLifecycle(ceremonies, store);
+  const mfaProvider = wrapConfig(
+    ['SUPABASE_URL', 'SUPABASE_ANON_KEY'],
+    () =>
+      new BffMfaExchange(
+        env.SUPABASE_URL ?? '',
+        env.SUPABASE_ANON_KEY ?? '',
+        PROVIDER_TIMEOUT_MS,
+      ),
+  );
+  const mfa = new BffMfaLifecycle(
+    store,
+    mfaProvider,
+    provider,
+    strategy,
+    authenticator,
+    {
+      idleMs,
+      absoluteMs: lifetime.absoluteSeconds * 1000,
+      refreshAttemptMs: REFRESH_ATTEMPT_MS,
+    },
+  );
+  return { policy, authenticator, lifecycle, recovery, setup, mfa, idleMs };
 }
 
 function wrapConfig<T>(variables: string[], build: () => T): T {

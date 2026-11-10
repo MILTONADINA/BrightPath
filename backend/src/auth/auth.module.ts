@@ -1,7 +1,7 @@
 import { Module, Global } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { SupabaseStrategy } from './supabase.strategy';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { RolesController } from './roles.controller';
 import { RolesPermissionsController } from './roles-permissions.controller';
 import { RolesContextsController } from './roles-contexts.controller';
@@ -27,10 +27,14 @@ import { PasskeyController } from './passkey.controller';
 import { PasskeyService } from './passkey.service';
 import { BffWebSessionController } from './bff-web-session.controller';
 import { AuthRecoveryController } from './auth-recovery.controller';
+import { AuthSetupController } from './auth-setup.controller';
+import { AuthMfaController } from './auth-mfa.controller';
+import { AuthElevationController } from './auth-elevation.controller';
 import {
   BFF_WEB_SESSION_RUNTIME,
   createBffWebSessionRuntime,
 } from './bff-web-session.runtime';
+import { createBffCeremonyDeps } from './bff-ceremony-deps.helper';
 import { bffWebSessionRegistered, loadBffConfig } from './bff-config.helper';
 
 // INV-SEC-035: the BFF route exists only while BFF_WEB_SESSION_ENABLED=true.
@@ -41,7 +45,13 @@ import { bffWebSessionRegistered, loadBffConfig } from './bff-config.helper';
 // listener, so every route still answers 404 there.
 const bffWebSessionRoutes =
   bffWebSessionRegistered(process.env) || process.env.SWAGGER_EXPORT === 'true'
-    ? [BffWebSessionController, AuthRecoveryController]
+    ? [
+        BffWebSessionController,
+        AuthRecoveryController,
+        AuthSetupController,
+        AuthMfaController,
+        AuthElevationController,
+      ]
     : [];
 
 @Global()
@@ -79,13 +89,18 @@ const bffWebSessionRoutes =
     {
       // ADR-005 runtime. Null unless BFF_WEB_SESSION_ENABLED=true (INV-SEC-035).
       provide: BFF_WEB_SESSION_RUNTIME,
-      inject: [PrismaService, SupabaseStrategy],
-      useFactory: (prisma: PrismaService, strategy: SupabaseStrategy) =>
+      inject: [PrismaService, SupabaseStrategy, 'SUPABASE_CLIENT'],
+      useFactory: (
+        prisma: PrismaService,
+        strategy: SupabaseStrategy,
+        client: SupabaseClient,
+      ) =>
         createBffWebSessionRuntime(
           loadBffConfig(process.env),
           process.env,
           prisma,
           strategy,
+          createBffCeremonyDeps(prisma, client),
         ),
     },
     {

@@ -8080,7 +8080,7 @@
             "description": "No live portal session, or the supplied credentials were rejected."
           },
           "403": {
-            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+            "description": "Browser proof denied: origin, fetch metadata, CSRF, Bearer mixing or stale elevation."
           },
           "429": {
             "description": "Rate limit exceeded for this client."
@@ -8136,7 +8136,7 @@
             "description": "No live portal session, or the supplied credentials were rejected."
           },
           "403": {
-            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+            "description": "Browser proof denied: origin, fetch metadata, CSRF, Bearer mixing or stale elevation."
           },
           "429": {
             "description": "Rate limit exceeded for this client."
@@ -8197,7 +8197,7 @@
             "description": "No live portal session, or the supplied credentials were rejected."
           },
           "403": {
-            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+            "description": "Browser proof denied: origin, fetch metadata, CSRF, Bearer mixing or stale elevation."
           },
           "429": {
             "description": "Rate limit exceeded for this client."
@@ -8229,7 +8229,7 @@
             "description": "No live portal session, or the supplied credentials were rejected."
           },
           "403": {
-            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+            "description": "Browser proof denied: origin, fetch metadata, CSRF, Bearer mixing or stale elevation."
           },
           "429": {
             "description": "Rate limit exceeded for this client."
@@ -8271,7 +8271,7 @@
             "description": "Malformed request body."
           },
           "403": {
-            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+            "description": "Browser proof denied: origin, fetch metadata, CSRF, Bearer mixing or stale elevation."
           },
           "429": {
             "description": "Rate limit exceeded for this client."
@@ -8308,7 +8308,7 @@
             "description": "Malformed request body."
           },
           "403": {
-            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+            "description": "Browser proof denied: origin, fetch metadata, CSRF, Bearer mixing or stale elevation."
           },
           "429": {
             "description": "Rate limit exceeded for this client."
@@ -8318,6 +8318,305 @@
           }
         },
         "summary": "Complete password recovery; revokes all portal sessions",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/setup/complete": {
+      "post": {
+        "operationId": "AuthSetupController_complete",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-chosen key for this one intended effect (8-255 characters).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteSetupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password set; sign in again."
+          },
+          "400": {
+            "description": "Malformed request body."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF, Bearer mixing or stale elevation."
+          },
+          "429": {
+            "description": "Rate limit exceeded for this client."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Complete invitation setup with the initial password",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/mfa/enroll": {
+      "post": {
+        "operationId": "AuthMfaController_enroll",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-chosen key for this one intended effect (8-255 characters).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 255
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnrolledMfaFactorDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request body."
+          },
+          "401": {
+            "description": "No live portal session, or the supplied credentials were rejected."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF, Bearer mixing or stale elevation."
+          },
+          "409": {
+            "description": "Conflicts with a ceremony already in progress."
+          },
+          "429": {
+            "description": "Rate limit exceeded for this client."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "bff-session": []
+          }
+        ],
+        "summary": "Enrol a TOTP factor; factor material is returned once",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/mfa/challenge": {
+      "post": {
+        "operationId": "AuthMfaController_challenge",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-chosen key for this one intended effect (8-255 characters).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaChallengeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Second factor verified; cookie rotated."
+          },
+          "400": {
+            "description": "Malformed request body."
+          },
+          "401": {
+            "description": "No live portal session, or the supplied credentials were rejected."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF, Bearer mixing or stale elevation."
+          },
+          "429": {
+            "description": "Rate limit exceeded for this client."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "bff-session": []
+          }
+        ],
+        "summary": "Verify a TOTP code and rotate to an aal2 session",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/mfa/remove": {
+      "post": {
+        "operationId": "AuthMfaController_remove",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-chosen key for this one intended effect (8-255 characters).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveMfaFactorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Factor removed; sessions ended."
+          },
+          "400": {
+            "description": "Malformed request body."
+          },
+          "401": {
+            "description": "No live portal session, or the supplied credentials were rejected."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF, Bearer mixing or stale elevation."
+          },
+          "429": {
+            "description": "Rate limit exceeded for this client."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "bff-session": []
+          }
+        ],
+        "summary": "Remove a TOTP factor under fresh elevation; ends all sessions",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/session/elevate": {
+      "post": {
+        "operationId": "AuthElevationController_elevate",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-chosen key for this one intended effect (8-255 characters).",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ElevateSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Elevated; cookie rotated."
+          },
+          "400": {
+            "description": "Malformed request body."
+          },
+          "401": {
+            "description": "No live portal session, or the supplied credentials were rejected."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF, Bearer mixing or stale elevation."
+          },
+          "429": {
+            "description": "Rate limit exceeded for this client."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "bff-session": []
+          }
+        ],
+        "summary": "Elevate the session: fresh password plus TOTP, 15 minutes",
         "tags": [
           "Auth"
         ]
@@ -89965,6 +90264,91 @@
         "required": [
           "tokenHash",
           "password"
+        ]
+      },
+      "CompleteSetupDto": {
+        "type": "object",
+        "properties": {
+          "invitationToken": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "invitationToken",
+          "password"
+        ]
+      },
+      "EnrolledMfaFactorDto": {
+        "type": "object",
+        "properties": {
+          "factorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "qrCode": {
+            "type": "string",
+            "description": "Provider QR code (data URI); show once."
+          },
+          "secret": {
+            "type": "string",
+            "description": "Provider TOTP secret; show once."
+          },
+          "uri": {
+            "type": "string",
+            "description": "otpauth URI; show once."
+          }
+        },
+        "required": [
+          "factorId",
+          "qrCode",
+          "secret",
+          "uri"
+        ]
+      },
+      "MfaChallengeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "123456"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "RemoveMfaFactorDto": {
+        "type": "object",
+        "properties": {
+          "factorId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "factorId"
+        ]
+      },
+      "ElevateSessionDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "code": {
+            "type": "string",
+            "example": "123456"
+          }
+        },
+        "required": [
+          "password",
+          "code"
         ]
       },
       "UpdateProfileDto": {

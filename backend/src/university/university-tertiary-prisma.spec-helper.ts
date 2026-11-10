@@ -60,6 +60,11 @@ export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
         (tables[name] ?? []).filter((r) => matches(r, where)),
         orderBy,
       )[0] ?? null,
+    findFirstOrThrow: ({ where }: { where?: Row } = {}) => {
+      const hit = (tables[name] ?? []).find((r) => matches(r, where));
+      if (!hit) throw new Error(`${name}: no row found`);
+      return hit;
+    },
     findMany: ({
       where,
       orderBy,

@@ -1253,6 +1253,23 @@ export interface RegistrationDraft {
 export type RegistrationDraftRefusal =
   'wrong_learner_or_school' | 'choice_mode_forbidden' | 'stale_draft';
 
+/** Pairs of selected offerings whose published slots overlap; advisory only. */
+export function advisoryConflicts(
+  selections: Array<{ offeringId: string; startsAt: string; endsAt: string }>,
+): Array<[string, string]> {
+  const conflicts: Array<[string, string]> = [];
+  for (let i = 0; i < selections.length; i++) {
+    for (let j = i + 1; j < selections.length; j++) {
+      const a = selections[i];
+      const b = selections[j];
+      if (a.startsAt < b.endsAt && b.startsAt < a.endsAt) {
+        conflicts.push([a.offeringId, b.offeringId]);
+      }
+    }
+  }
+  return conflicts;
+}
+
 export function saveRegistrationDraft(input: {
   /** Authenticated principal's learner and school; the request must match them. */
   principal: { learnerId: string; schoolId: string };
@@ -1289,16 +1306,7 @@ export function saveRegistrationDraft(input: {
   if (ex && ex.version !== input.baseVersion) {
     return { status: 'refused', reason: 'stale_draft' };
   }
-  const conflicts: Array<[string, string]> = [];
-  for (let i = 0; i < input.selections.length; i++) {
-    for (let j = i + 1; j < input.selections.length; j++) {
-      const a = input.selections[i];
-      const b = input.selections[j];
-      if (a.startsAt < b.endsAt && b.startsAt < a.endsAt) {
-        conflicts.push([a.offeringId, b.offeringId]);
-      }
-    }
-  }
+  const conflicts = advisoryConflicts(input.selections);
   const draft: RegistrationDraft = {
     learnerId: input.learnerId,
     schoolId: input.schoolId,

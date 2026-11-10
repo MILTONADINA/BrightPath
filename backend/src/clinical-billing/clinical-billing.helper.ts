@@ -26,7 +26,7 @@ export type ObligationContent = {
 };
 
 /** Two-decimal money string, so "120" and "120.00" compare equal. No floats. */
-export function canonicalAmount(value: string): string {
+function canonicalAmount(value: string): string {
   const [whole, fraction = ''] = value.split('.');
   return `${whole}.${(fraction + '00').slice(0, 2)}`;
 }

@@ -22,6 +22,8 @@ import {
   RequireEntitlement,
 } from '../entitlements/feature-entitlement.guard';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
+import { toReviewRequiredCueRow } from './legacy-risk-cue.helper';
+import { assertAnalyticsResponseShape } from './lms-analytics-policy-guard.helper';
 import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 import { AdvancedAnalyticsOverviewResponse } from './advanced-analytics-overview.swagger';
 
@@ -76,9 +78,14 @@ export class AdvancedAnalyticsController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.analyticsService.getStudentsAtRisk(
+    const rows = await this.analyticsService.getStudentsAtRisk(
       user.sub,
       analyticsAccessContext(req),
+    );
+    // FR-007/FR-002: review-required cues only; no riskScore or riskLevel leaves the API.
+    return assertAnalyticsResponseShape(
+      rows.map(toReviewRequiredCueRow),
+      'analytics.students-at-risk',
     );
   }
 

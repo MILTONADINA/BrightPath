@@ -48,3 +48,77 @@ export function relabelLegacyAtRisk(row: LegacyAtRiskRow): SupportCueDraft {
     limits: LEGACY_CUE_LIMITS,
   });
 }
+
+/** Legacy at-risk row as the scanner returns it (score and level included). */
+export interface LegacyAtRiskOutputRow {
+  id: string;
+  name: string;
+  admissionNumber: string;
+  class: string;
+  reasons: readonly string[];
+  totalAtRisk?: number;
+  limit?: number;
+}
+
+/**
+ * FR-007 response projection for one legacy row. The output has no riskScore,
+ * riskLevel or "at risk" label: it is a SUGGESTED review cue with the learner
+ * identity needed to review it. Truncation totals are kept so a partial list is
+ * never shown as the whole.
+ */
+export function toReviewRequiredCueRow(row: LegacyAtRiskOutputRow): {
+  studentId: string;
+  name: string;
+  admissionNumber: string;
+  class: string;
+  cue: SupportCueDraft;
+  totalCues?: number;
+  limit?: number;
+} {
+  return {
+    studentId: row.id,
+    name: row.name,
+    admissionNumber: row.admissionNumber,
+    class: row.class,
+    cue: relabelLegacyAtRisk({ studentId: row.id, reasons: row.reasons }),
+    ...(row.totalAtRisk !== undefined ? { totalCues: row.totalAtRisk } : {}),
+    ...(row.limit !== undefined ? { limit: row.limit } : {}),
+  };
+}
+
+/** Risk-factor output of `computeRiskScore` as used by the bulk/single route. */
+export interface LegacyRiskScoreOutput {
+  student_id: string;
+  student_name?: string;
+  risk_score: number;
+  risk_level: string;
+  factors: readonly { factor: string; weight: number; description: string }[];
+  calculated_at: string;
+}
+
+/**
+ * FR-007 projection for the per-student score route. A student with no factor
+ * (no attendance and no grades) gets `cue: null`: missing data never becomes a
+ * cue, so no at-risk signal is invented from absence of data.
+ */
+export function toReviewRequiredScoreCue(row: LegacyRiskScoreOutput): {
+  student_id: string;
+  student_name?: string;
+  cue: SupportCueDraft | null;
+  calculated_at: string;
+} {
+  return {
+    student_id: row.student_id,
+    ...(row.student_name !== undefined
+      ? { student_name: row.student_name }
+      : {}),
+    cue:
+      row.factors.length === 0
+        ? null
+        : relabelLegacyAtRisk({
+            studentId: row.student_id,
+            reasons: row.factors.map((f) => f.factor),
+          }),
+    calculated_at: row.calculated_at,
+  };
+}

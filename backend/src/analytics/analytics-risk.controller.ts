@@ -24,6 +24,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
+import { toReviewRequiredScoreCue } from './legacy-risk-cue.helper';
+import { assertAnalyticsResponseShape } from './lms-analytics-policy-guard.helper';
 
 const RISK_ROLES = [
   UserRole.ADMIN,
@@ -70,11 +72,14 @@ export class AnalyticsRiskController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.calculate(
-      req.user.sub,
-      studentId,
-      analyticsAccessContext(req),
-    );
+    return this.service
+      .calculate(req.user.sub, studentId, analyticsAccessContext(req))
+      .then((row) =>
+        assertAnalyticsResponseShape(
+          toReviewRequiredScoreCue(row),
+          'analytics.risk.calculate',
+        ),
+      );
   }
 
   @Post('calculate-bulk')
@@ -82,10 +87,14 @@ export class AnalyticsRiskController {
   @Roles(...RISK_ROLES)
   @ApiOperation({ summary: 'Compute risk scores for a set of students' })
   calculateBulk(@Body() dto: BulkRiskScoreDto, @Req() req: RoleScopedRequest) {
-    return this.service.calculateBulk(
-      req.user.sub,
-      dto.studentIds,
-      analyticsAccessContext(req),
-    );
+    // FR-007/FR-002: each row is a review-required cue, never a risk level.
+    return this.service
+      .calculateBulk(req.user.sub, dto.studentIds, analyticsAccessContext(req))
+      .then((rows) =>
+        assertAnalyticsResponseShape(
+          rows.map(toReviewRequiredScoreCue),
+          'analytics.risk.calculate-bulk',
+        ),
+      );
   }
 }

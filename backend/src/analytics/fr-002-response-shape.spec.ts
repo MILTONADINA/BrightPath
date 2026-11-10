@@ -2,6 +2,7 @@ import { InternalServerErrorException } from '@nestjs/common';
 import { assertAnalyticsResponseShape } from './lms-analytics-policy-guard.helper';
 import { findForbiddenFields } from './lms-analytics-recognition.helper';
 import { computeAtRiskStudents } from './engagement-risk.util';
+import { toReviewRequiredCueRow } from './legacy-risk-cue.helper';
 
 /**
  * FR-002 (feature 63): no quality, rank, percentile, sentiment or risk-level
@@ -57,10 +58,9 @@ describe('FR-002 analytics response shape', () => {
     });
   });
 
-  it('documents the legacy at-risk output as a known FR-002 violation (FR-007 pending)', () => {
-    // Pinned on purpose: the legacy scorer still emits riskScore and riskLevel.
-    // This test fails once FR-007 relabels that output as review-required cues,
-    // at which point this expectation must be replaced by the cue projection test.
+  it('FR-002 legacy riskScore/riskLevel output is refused at the response boundary; the cue projection passes', () => {
+    // The raw legacy scorer still computes riskScore and riskLevel internally,
+    // so it stays a negative control: it must be refused if returned as-is.
     const legacy = computeAtRiskStudents(
       [{ id: 's1', admission_number: 'A1', profiles: { full_name: 'X' } }],
       [{ student_id: 's1', _avg: { marks_obtained: 20 } }],
@@ -70,5 +70,10 @@ describe('FR-002 analytics response shape', () => {
     expect(findForbiddenFields(legacy).sort()).toEqual(
       ['[0].riskLevel', '[0].riskScore'].sort(),
     );
+    const projected = legacy.map(toReviewRequiredCueRow);
+    expect(findForbiddenFields(projected)).toEqual([]);
+    expect(
+      assertAnalyticsResponseShape(projected, 'analytics.students-at-risk'),
+    ).toBe(projected);
   });
 });

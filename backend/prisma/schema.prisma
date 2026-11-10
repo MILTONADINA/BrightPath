@@ -7010,9 +7010,26 @@ model job_queue {
   tenant_id    String?   @db.Uuid
   created_at   DateTime? @default(now()) @db.Timestamptz(6)
   updated_at   DateTime? @default(now()) @db.Timestamptz(6)
+  /// Feature 95 FR-002: compare-and-set lease (token + DB-clock expiry).
+  lease_token      String?   @db.Uuid
+  lease_expires_at DateTime? @db.Timestamptz(6)
+  claimed_by       String?
+  /// Feature 95 FR-001: partial unique (queue, dedupe_key) WHERE dedupe_key IS NOT NULL (migration).
+  dedupe_key       String?
+  /// Feature 95 FR-003/FR-005: idempotent effect identity preserved across reclaims.
+  effect_id        String?   @db.Uuid
+  effect_state     String?
+  /// Feature 95 FR-004: last gate recheck outcome.
+  gate_state       String?
+  /// Feature 95: leaf-school scope (never a wildcard; requires tenant_id).
+  organization_id  String?   @db.Uuid
+  actor_user_id    String?   @db.Uuid
+  schedule_run_id  String?   @db.Uuid
 
   @@index([status, run_after], map: "idx_job_queue_status_run_after")
   @@index([queue, status], map: "idx_job_queue_queue_status")
+  @@index([status, lease_expires_at], map: "idx_job_queue_status_lease_expires")
+  @@index([tenant_id, organization_id, status], map: "idx_job_queue_tenant_org_status")
   @@schema("public")
 }
 
@@ -8847,5 +8864,99 @@ model academic_effect_intents {
   organizations   organizations @relation(fields: [organization_id, tenant_id], references: [id, tenant_id], map: "academic_effect_intents_org_fk", onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
+  @@schema("public")
+}
+
+/// Feature 95 FR-004: recorded pre-effect gate results (ids + reason class only).
+model job_gate_decisions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  job_id          String   @db.Uuid
+  tenant_id       String?  @db.Uuid
+  organization_id String?  @db.Uuid
+  queue           String
+  gate            String
+  reason_class    String
+  open            Boolean
+  decided_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, job_id], map: "idx_job_gate_decisions_tenant_job")
+  @@schema("public")
+}
+
+/// Feature 95 FR-007/FR-010: append-only versioned schedule policy (control plane, closed class).
+model job_schedule_policies {
+  id                       String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  policy_key               String                  @db.VarChar(64)
+  version                  Int
+  timezone                 String                  @db.VarChar(64)
+  calendar_ref             String?                 @db.VarChar(128)
+  local_times              String[]                @default([])
+  weekdays                 Int[]                   @default([])
+  gap_rule                 String                  @db.VarChar(16)
+  repeated_hour_rule       String                  @db.VarChar(16)
+  misfire_rule             String                  @db.VarChar(32)
+  misfire_grace_seconds    Int
+  overlap_rule             String                  @db.VarChar(16)
+  max_work                 Int
+  fairness_rule            String                  @db.VarChar(32)
+  tenant_share_percent     Int?
+  starvation_bound_seconds Int?
+  target_queue             String?                 @db.VarChar(32)
+  target_job_name          String?                 @db.VarChar(64)
+  enabled                  Boolean
+  effective_at             DateTime                @db.Timestamptz(6)
+  reason                   String                  @db.VarChar(500)
+  supersedes               String?                 @db.Uuid
+  intent_id                String                  @unique(map: "uq_job_schedule_policies_intent") @db.Uuid
+  request_digest           String                  @db.Char(64)
+  created_by               String                  @db.Uuid
+  created_at               DateTime                @default(now()) @db.Timestamptz(6)
+  superseded               job_schedule_policies?  @relation("job_schedule_policy_supersedes", fields: [supersedes], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "job_schedule_policies_supersedes_fkey")
+  superseded_by            job_schedule_policies[] @relation("job_schedule_policy_supersedes")
+  runs                     job_schedule_runs[]
+
+  @@unique([policy_key, version], map: "uq_job_schedule_policies_key_version")
+  @@index([policy_key, effective_at], map: "idx_job_schedule_policies_key_effective")
+  @@schema("public")
+}
+
+/// Feature 95 FR-008: one run per (policy_key, policy_version, scope_key, logical_fire_at).
+model job_schedule_runs {
+  id              String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  policy_id       String                @db.Uuid
+  policy_key      String                @db.VarChar(64)
+  policy_version  Int
+  scope_tenant_id String?               @db.Uuid
+  scope_key       String                @db.Uuid
+  logical_fire_at DateTime              @db.Timestamptz(6)
+  local_key       String                @db.VarChar(32)
+  status          String                @db.VarChar(16)
+  skip_reason     String?               @db.VarChar(32)
+  job_id          String?               @db.Uuid
+  work_count      Int                   @default(0)
+  started_at      DateTime?             @db.Timestamptz(6)
+  finished_at     DateTime?             @db.Timestamptz(6)
+  created_at      DateTime              @default(now()) @db.Timestamptz(6)
+  policy          job_schedule_policies @relation(fields: [policy_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "job_schedule_runs_policy_fkey")
+
+  @@unique([policy_key, policy_version, scope_key, logical_fire_at], map: "uq_job_schedule_runs_fire_key")
+  @@index([policy_key, logical_fire_at(sort: Desc)], map: "idx_job_schedule_runs_policy_fire")
+  @@index([status], map: "idx_job_schedule_runs_status")
+  @@schema("public")
+}
+
+/// Feature 95 FR-012: versioned per-queue retention (LB-08; no default row).
+model job_retention_policies {
+  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  queue                    String   @db.VarChar(32)
+  version                  Int
+  completed_retention_days Int
+  terminal_retention_days  Int
+  effective_at             DateTime @db.Timestamptz(6)
+  reason                   String   @db.VarChar(500)
+  created_by               String   @db.Uuid
+  created_at               DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([queue, version], map: "uq_job_retention_policies_queue_version")
   @@schema("public")
 }

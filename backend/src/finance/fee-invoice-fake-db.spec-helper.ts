@@ -27,6 +27,9 @@ const TABLE_NAMES = [
   'fee_policy_versions',
   'invoices',
   'invoice_items',
+  'invoice_corrections',
+  'organizations',
+  'user_roles',
   'payments',
   'audit_logs',
 ] as const;

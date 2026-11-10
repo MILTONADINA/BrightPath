@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { DEFAULT_CURRENCY } from './currency-default';
 
 const SETTLEMENT_AMOUNT = /^(0|[1-9]\d{0,12})\.\d{2}$/;
 
@@ -75,6 +76,26 @@ export function invoiceSummary(invoice: {
           ),
     status: invoice.status,
   };
+}
+
+/**
+ * Payer and currency are named by the request and checked before any settlement
+ * fact is written (BP-FIN-MANUAL-SETTLEMENT-001): the learner must be the invoice
+ * learner, and the currency must be the invoice currency.
+ */
+export function assertSettlementPayerAndCurrency(
+  invoice: { student_id: string; currency: string | null },
+  studentId: string,
+  currency: string,
+): void {
+  if (invoice.student_id !== studentId) {
+    throw new ConflictException('Payer does not match the invoice learner');
+  }
+  if ((invoice.currency ?? DEFAULT_CURRENCY) !== currency) {
+    throw new ConflictException(
+      'Settlement currency does not match the invoice currency',
+    );
+  }
 }
 
 /** Invoice reads for a settlement: tenant-wide, or the caller's own schools only. */

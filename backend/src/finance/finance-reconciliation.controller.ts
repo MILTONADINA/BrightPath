@@ -1,3 +1,4 @@
+import { RetiredLegacyLedgerWriter } from './retired-legacy-ledger-writer.guard';
 import {
   Controller,
   Get,
@@ -69,6 +70,7 @@ export class FinanceReconciliationController {
   }
 
   @Post('credit-notes/:creditNoteId/apply')
+  @RetiredLegacyLedgerWriter()
   @ApiOperation({ summary: 'Idempotently apply a credit note to an invoice' })
   @ApiCreatedResponse({ type: CreditNoteApplicationResponseDto })
   @ApiParam({ name: 'creditNoteId', format: 'uuid' })
@@ -107,6 +109,7 @@ export class FinanceReconciliationController {
   }
 
   @Post('reconciliation')
+  @RetiredLegacyLedgerWriter()
   @ApiOperation({ summary: 'Manually reconcile a payment to an invoice' })
   @Roles(...RECONCILIATION_ROLES)
   reconcilePaymentManual(
@@ -123,6 +126,7 @@ export class FinanceReconciliationController {
   }
 
   @Post('reconciliation/auto-match')
+  @RetiredLegacyLedgerWriter()
   @ApiOperation({ summary: 'Auto-match unreconciled payments' })
   @Roles(...RECONCILIATION_ROLES)
   autoMatchPayments(@Request() req: RoleScopedRequest) {
@@ -133,6 +137,7 @@ export class FinanceReconciliationController {
   }
 
   @Post('reconciliation/match')
+  @RetiredLegacyLedgerWriter()
   @ApiOperation({ summary: 'Match a payment to an invoice (full amount)' })
   @Roles(...RECONCILIATION_ROLES)
   matchPayment(

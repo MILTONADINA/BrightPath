@@ -38,6 +38,7 @@ import 'package:brightpath_api/src/model/create_tenant_invoice_dto.dart';
 import 'package:brightpath_api/src/model/credit_note_application_response_dto.dart';
 import 'package:brightpath_api/src/model/credit_note_page_response_dto.dart';
 import 'package:brightpath_api/src/model/date.dart';
+import 'package:brightpath_api/src/model/decide_invoice_correction_dto.dart';
 import 'package:brightpath_api/src/model/finance_analytics_controller_avg_invoice200_response.dart';
 import 'package:brightpath_api/src/model/finance_analytics_controller_collection_rate200_response.dart';
 import 'package:brightpath_api/src/model/finance_analytics_controller_monthly_revenue200_response.dart';
@@ -94,6 +95,7 @@ import 'package:brightpath_api/src/model/reconcile_payment_dto.dart';
 import 'package:brightpath_api/src/model/reconcile_with_receipt_dto.dart';
 import 'package:brightpath_api/src/model/record_subscription_payment_dto.dart';
 import 'package:brightpath_api/src/model/reject_payment_reversal_dto.dart';
+import 'package:brightpath_api/src/model/request_invoice_correction_dto.dart';
 import 'package:brightpath_api/src/model/request_payment_reversal_dto.dart';
 import 'package:brightpath_api/src/model/send_invoice_reminder_dto.dart';
 import 'package:brightpath_api/src/model/stripe_intent_dto.dart';
@@ -5066,6 +5068,162 @@ class FinanceApi {
     try {
       const _type = FullType(VoidInvoiceDto);
       _bodyData = _serializers.serialize(voidInvoiceDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Approve a requested invoice correction (approver must differ from the preparer and hold a school approver role)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [decideInvoiceCorrectionDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> financeInvoiceCorrectionsControllerApproveCorrection({
+    required String id,
+    required DecideInvoiceCorrectionDto decideInvoiceCorrectionDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/finance/invoice-corrections/{id}/approve'
+        .replaceAll(
+          '{'
+          r'id'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            id,
+            const FullType(String),
+          ).toString(),
+        );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(DecideInvoiceCorrectionDto);
+      _bodyData = _serializers.serialize(
+        decideInvoiceCorrectionDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Request a reasoned correction that reduces an invoice balance (a different finance approver applies it)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [idempotencyKey] - Client-generated key, 8-128 characters of letters, digits, \"_\" or \"-\". A retry with the same key and body replays the first request.
+  /// * [requestInvoiceCorrectionDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> financeInvoiceCorrectionsControllerRequestCorrection({
+    required String id,
+    required String idempotencyKey,
+    required RequestInvoiceCorrectionDto requestInvoiceCorrectionDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/finance/invoices/{id}/corrections'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'idempotency-key': idempotencyKey,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(RequestInvoiceCorrectionDto);
+      _bodyData = _serializers.serialize(
+        requestInvoiceCorrectionDto,
+        specifiedType: _type,
+      );
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _options.compose(_dio.options, _path),

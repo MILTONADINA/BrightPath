@@ -1,7 +1,7 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
-import { createFakeDb } from './fee-invoice-fake-db.helper';
+import { createFakeDb } from './fee-invoice-fake-db.spec-helper';
 import { FeePolicyInvoiceIssueService } from './fee-policy-invoice-issue.service';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';

@@ -1,3 +1,4 @@
+import { RetiredLegacyLedgerWriter } from '../finance/retired-legacy-ledger-writer.guard';
 import {
   Controller,
   Get,
@@ -63,6 +64,7 @@ export class FinancialController {
   // ============================================================================
 
   @Post('payments')
+  @RetiredLegacyLedgerWriter()
   @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Record a payment' })
   @Roles('admin', 'bursar')

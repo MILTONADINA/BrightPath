@@ -45,4 +45,23 @@ export class ManualInvoiceSettlementDto {
   })
   @IsIn(MANUAL_SETTLEMENT_METHODS)
   payment_method!: (typeof MANUAL_SETTLEMENT_METHODS)[number];
+
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    description:
+      'The learner the payment is recorded against. Must be the invoice learner, or the settlement is refused.',
+  })
+  @IsUUID()
+  student_id!: string;
+
+  @ApiProperty({
+    type: String,
+    example: 'KES',
+    description:
+      'ISO 4217 currency the payer paid in. Must equal the invoice currency, or the settlement is refused.',
+  })
+  @IsString()
+  @Matches(/^[A-Z]{3}$/)
+  currency!: string;
 }

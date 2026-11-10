@@ -6,7 +6,7 @@ import {
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
-import { createFakeDb } from './fee-invoice-fake-db.helper';
+import { createFakeDb } from './fee-invoice-fake-db.spec-helper';
 import { InvoiceManualSettlementService } from './invoice-manual-settlement.service';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -96,9 +96,13 @@ function serviceFor(
 const payload = (
   amount: string,
   method: 'cash' | 'bank_transfer' = 'cash',
+  overrides: { student_id?: string; currency?: string } = {},
 ) => ({
   amount,
   payment_method: method,
+  student_id: S_A1,
+  currency: 'KES',
+  ...overrides,
 });
 
 describe('manual settlement of an invoice (INV-MONEY-020)', () => {
@@ -342,5 +346,39 @@ describe('manual settlement of an invoice (INV-MONEY-020)', () => {
       ),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(db.tables.payments).toHaveLength(0);
+  });
+
+  it('refuses a payer who is not the invoice learner, before any write', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    await expect(
+      service.settle(
+        USER,
+        I_OPEN,
+        payload('100.00', 'cash', { student_id: S_B1 }),
+        'key-payer-000001',
+        schoolA,
+        TENANT,
+      ),
+    ).rejects.toThrow('Payer does not match the invoice learner');
+    expect(db.tables.payments).toHaveLength(0);
+    expect(storedInvoice(db, I_OPEN)).toMatchObject({ amount_paid: '0.00', balance: '1000.10' });
+  });
+
+  it('refuses a settlement in a currency other than the invoice currency, before any write', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    await expect(
+      service.settle(
+        USER,
+        I_OPEN,
+        payload('100.00', 'bank_transfer', { currency: 'USD' }),
+        'key-currency-0001',
+        schoolA,
+        TENANT,
+      ),
+    ).rejects.toThrow('Settlement currency does not match the invoice currency');
+    expect(db.tables.payments).toHaveLength(0);
+    expect(storedInvoice(db, I_OPEN)).toMatchObject({ amount_paid: '0.00', balance: '1000.10' });
   });
 });

@@ -14497,14 +14497,14 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -14625,6 +14625,9 @@
           },
           "409": {
             "description": "Live or applied payment reversal"
+          },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -16363,6 +16366,117 @@
         ]
       }
     },
+    "/api/v1/finance/invoices/{id}/corrections": {
+      "post": {
+        "operationId": "FinanceInvoiceCorrectionsController_requestCorrection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "description": "Client-generated key, 8-128 characters of letters, digits, \"_\" or \"-\". A retry with the same key and body replays the first request.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestInvoiceCorrectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Invoice not found in scope"
+          },
+          "409": {
+            "description": "Invoice not open, stale base, currency mismatch, amount above balance, or key reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Request a reasoned correction that reduces an invoice balance (a different finance approver applies it)",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/invoice-corrections/{id}/approve": {
+      "post": {
+        "operationId": "FinanceInvoiceCorrectionsController_approveCorrection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideInvoiceCorrectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Correction not found in scope"
+          },
+          "409": {
+            "description": "Correction not requested, or the invoice balance changed since the request"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve a requested invoice correction (approver must differ from the preparer and hold a school approver role)",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/finance/invoices": {
       "post": {
         "operationId": "FinanceInvoicesController_createInvoice",
@@ -16896,14 +17010,14 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -17115,6 +17229,9 @@
           },
           "409": {
             "description": "Receipt already used or payment state conflict"
+          },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -17540,14 +17657,14 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -20750,14 +20867,14 @@
           }
         },
         "responses": {
-          "200": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -22903,6 +23020,9 @@
           "404": {
             "description": "Payment not found"
           },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -22957,6 +23077,9 @@
           },
           "404": {
             "description": "Payment not found"
+          },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -23124,6 +23247,9 @@
           "404": {
             "description": "Refund not found"
           },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -23177,6 +23303,9 @@
           },
           "404": {
             "description": "Refund not found"
+          },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -23232,6 +23361,9 @@
           "404": {
             "description": "Refund not found"
           },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -23275,6 +23407,9 @@
           },
           "404": {
             "description": "Refund not found"
+          },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -23836,6 +23971,9 @@
           "403": {
             "description": "Forbidden"
           },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -23904,14 +24042,14 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -23933,14 +24071,14 @@
         "operationId": "FinanceReconciliationController_autoMatchPayments",
         "parameters": [],
         "responses": {
-          "201": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -23972,14 +24110,14 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -72334,14 +72472,14 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "410": {
+            "description": "Retired: the ledger operation that replaces this writer is the only write path (FR-028)."
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -93611,12 +93749,66 @@
             ],
             "example": "cash",
             "description": "How the payer settled the invoice."
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The learner the payment is recorded against. Must be the invoice learner, or the settlement is refused."
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES",
+            "description": "ISO 4217 currency the payer paid in. Must equal the invoice currency, or the settlement is refused."
           }
         },
         "required": [
           "amount",
-          "payment_method"
+          "payment_method",
+          "student_id",
+          "currency"
         ]
+      },
+      "RequestInvoiceCorrectionDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "example": "150.00",
+            "description": "Amount by which the invoice owed is reduced, exact decimal string with two places. Refused above the balance the preparer saw."
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES",
+            "description": "ISO 4217 currency of the correction; must equal the invoice currency."
+          },
+          "base_balance": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "The balance the preparer read. The correction is refused if the invoice balance has moved since (stale base)."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Why the correction is needed. Required and kept with the record."
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "base_balance",
+          "reason"
+        ]
+      },
+      "DecideInvoiceCorrectionDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Optional note kept with the approval decision."
+          }
+        }
       },
       "InvoiceItemDto": {
         "type": "object",

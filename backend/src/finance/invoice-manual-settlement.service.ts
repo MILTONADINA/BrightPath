@@ -12,6 +12,7 @@ import { ManualInvoiceSettlementDto } from './dto/fee-policy-invoice.dto';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import {
   applyManualSettlement,
+  assertSettlementPayerAndCurrency,
   invoiceOrganizationWhere,
   invoiceSummary,
   manualSettlementReference,
@@ -46,6 +47,8 @@ export class InvoiceManualSettlementService {
             invoiceId,
             amount,
             method: dto.payment_method,
+            studentId: dto.student_id,
+            currency: dto.currency,
             reference: manualSettlementReference(idempotencyKey),
             scope,
             tenantId,
@@ -75,6 +78,8 @@ export class InvoiceManualSettlementService {
       invoiceId: string;
       amount: Prisma.Decimal;
       method: string;
+      studentId: string;
+      currency: string;
       reference: string;
       scope: ActorOrganizationScope | undefined;
       tenantId: string;
@@ -91,6 +96,7 @@ export class InvoiceManualSettlementService {
       },
     });
     if (!invoice) throw new NotFoundException('Invoice not found');
+    assertSettlementPayerAndCurrency(invoice, args.studentId, args.currency);
 
     // Replay: the same client key returns the first settlement, never a second payment.
     const replayed = await tx.payments.findFirst({

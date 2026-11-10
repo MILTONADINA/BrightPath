@@ -1,3 +1,4 @@
+import { RetiredLegacyLedgerWriter } from './retired-legacy-ledger-writer.guard';
 import {
   Controller,
   Post,
@@ -35,6 +36,7 @@ export class FinanceRefundsWorkflowController {
   constructor(private readonly refundsService: RefundsService) {}
 
   @Post('refunds/:id/approve')
+  @RetiredLegacyLedgerWriter()
   @Throttle({ long: { ttl: 60000, limit: 10 } })
   @ApiOperation({ summary: 'Approve a pending refund' })
   @ApiResponse({ status: 200, description: 'Refund approved' })
@@ -56,6 +58,7 @@ export class FinanceRefundsWorkflowController {
   }
 
   @Post('refunds/:id/reject')
+  @RetiredLegacyLedgerWriter()
   @ApiOperation({ summary: 'Reject a pending refund' })
   @ApiResponse({ status: 200, description: 'Refund rejected' })
   @ApiResponse({ status: 400, description: 'Refund is not in pending status' })
@@ -77,6 +80,7 @@ export class FinanceRefundsWorkflowController {
   }
 
   @Post('refunds/:id/process')
+  @RetiredLegacyLedgerWriter()
   @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Process an approved refund' })
   @ApiResponse({ status: 200, description: 'Refund processed' })
@@ -97,6 +101,7 @@ export class FinanceRefundsWorkflowController {
   }
 
   @Delete('refunds/:id')
+  @RetiredLegacyLedgerWriter()
   @ApiOperation({ summary: 'Soft-delete a refund' })
   @ApiResponse({ status: 200, description: 'Refund deleted' })
   @ApiResponse({ status: 404, description: 'Refund not found' })

@@ -1,3 +1,4 @@
+import { RetiredLegacyLedgerWriter } from './retired-legacy-ledger-writer.guard';
 import {
   Controller,
   Get,
@@ -98,6 +99,7 @@ export class FinancePaymentsExtraController {
     );
   }
   @Post('payments/pending')
+  @RetiredLegacyLedgerWriter()
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Create a pending payment for an online intent' })
   createPending(
@@ -130,6 +132,7 @@ export class FinancePaymentsExtraController {
     );
   }
   @Patch('payments/:id')
+  @RetiredLegacyLedgerWriter()
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   @ApiOperation({ summary: 'Update a payment' })
   @ApiParam({ name: 'id', format: 'uuid' })

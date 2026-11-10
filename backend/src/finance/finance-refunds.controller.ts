@@ -1,3 +1,4 @@
+import { RetiredLegacyLedgerWriter } from './retired-legacy-ledger-writer.guard';
 import {
   Controller,
   Get,
@@ -45,6 +46,7 @@ export class FinanceRefundsController {
   constructor(private readonly refundsService: RefundsService) {}
 
   @Post('refunds/full')
+  @RetiredLegacyLedgerWriter()
   @Throttle({ long: { ttl: 60000, limit: 3 } })
   @ApiOperation({
     summary: 'Request a full refund using current refundable headroom',
@@ -82,6 +84,7 @@ export class FinanceRefundsController {
   }
 
   @Post('refunds')
+  @RetiredLegacyLedgerWriter()
   @Throttle({ long: { ttl: 60000, limit: 3 } })
   @ApiOperation({ summary: 'Request a refund for a payment' })
   @ApiHeader({

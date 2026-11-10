@@ -1,3 +1,4 @@
+import { RetiredLegacyLedgerWriter } from './retired-legacy-ledger-writer.guard';
 import {
   Controller,
   Get,
@@ -104,6 +105,7 @@ export class FinanceDashboardController {
   }
 
   @Patch('payment-plans/:planId/installments/:installmentId')
+  @RetiredLegacyLedgerWriter()
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   @ApiOperation({ summary: 'Record an installment payment (mark paid)' })
   @ApiParam({ name: 'planId', format: 'uuid' })

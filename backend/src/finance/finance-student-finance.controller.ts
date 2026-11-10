@@ -1,3 +1,4 @@
+import { RetiredLegacyLedgerWriter } from './retired-legacy-ledger-writer.guard';
 import {
   Controller,
   Get,
@@ -132,6 +133,7 @@ export class FinanceStudentFinanceController {
   }
 
   @Post('payment-plans')
+  @RetiredLegacyLedgerWriter()
   // The guard reads dto.studentId as this route has no student path parameter.
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Create a payment plan' })

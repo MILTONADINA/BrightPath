@@ -1,3 +1,4 @@
+import { RetiredLegacyLedgerWriter } from './retired-legacy-ledger-writer.guard';
 import {
   Controller,
   Get,
@@ -31,6 +32,7 @@ import { ApiReconcilePayment } from './finance-reconcile-docs.decorator';
 export class FinancePaymentsController {
   constructor(private readonly paymentService: PaymentsService) {}
   @Post('payments')
+  @RetiredLegacyLedgerWriter()
   @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Record a payment' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
@@ -46,6 +48,7 @@ export class FinancePaymentsController {
   }
 
   @Post('payments/:id/reconcile')
+  @RetiredLegacyLedgerWriter()
   @ApiReconcilePayment()
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   reconcilePayment(

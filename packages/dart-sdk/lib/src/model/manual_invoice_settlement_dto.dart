@@ -14,6 +14,8 @@ part 'manual_invoice_settlement_dto.g.dart';
 /// Properties:
 /// * [amount] - Amount settled, exact decimal string with two places. Refused above the outstanding balance.
 /// * [paymentMethod] - How the payer settled the invoice.
+/// * [studentId] - The learner the payment is recorded against. Must be the invoice learner, or the settlement is refused.
+/// * [currency] - ISO 4217 currency the payer paid in. Must equal the invoice currency, or the settlement is refused.
 @BuiltValue()
 abstract class ManualInvoiceSettlementDto
     implements
@@ -26,6 +28,14 @@ abstract class ManualInvoiceSettlementDto
   @BuiltValueField(wireName: r'payment_method')
   ManualInvoiceSettlementDtoPaymentMethodEnum get paymentMethod;
   // enum paymentMethodEnum {  cash,  bank_transfer,  };
+
+  /// The learner the payment is recorded against. Must be the invoice learner, or the settlement is refused.
+  @BuiltValueField(wireName: r'student_id')
+  String get studentId;
+
+  /// ISO 4217 currency the payer paid in. Must equal the invoice currency, or the settlement is refused.
+  @BuiltValueField(wireName: r'currency')
+  String get currency;
 
   ManualInvoiceSettlementDto._();
 
@@ -69,6 +79,16 @@ class _$ManualInvoiceSettlementDtoSerializer
         ManualInvoiceSettlementDtoPaymentMethodEnum,
       ),
     );
+    yield r'student_id';
+    yield serializers.serialize(
+      object.studentId,
+      specifiedType: const FullType(String),
+    );
+    yield r'currency';
+    yield serializers.serialize(
+      object.currency,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override
@@ -111,6 +131,20 @@ class _$ManualInvoiceSettlementDtoSerializer
             ),
           ) as ManualInvoiceSettlementDtoPaymentMethodEnum;
           result.paymentMethod = valueDes;
+          break;
+        case r'student_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.studentId = valueDes;
+          break;
+        case r'currency':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.currency = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -404,6 +404,7 @@ import 'package:brightpath_api/src/model/current_user_roles_response_dto.dart';
 import 'package:brightpath_api/src/model/custody_event_dto.dart';
 import 'package:brightpath_api/src/model/dashboard_stats_response_dto.dart';
 import 'package:brightpath_api/src/model/decide_grade_revision_dto.dart';
+import 'package:brightpath_api/src/model/decide_invoice_correction_dto.dart';
 import 'package:brightpath_api/src/model/decide_transfer_dto.dart';
 import 'package:brightpath_api/src/model/dedup_guardian_dto.dart';
 import 'package:brightpath_api/src/model/dedup_staff_dto.dart';
@@ -854,6 +855,7 @@ import 'package:brightpath_api/src/model/report_template_body_dto.dart';
 import 'package:brightpath_api/src/model/request_data_deletion_dto.dart';
 import 'package:brightpath_api/src/model/request_data_erasure_dto.dart';
 import 'package:brightpath_api/src/model/request_data_export_dto.dart';
+import 'package:brightpath_api/src/model/request_invoice_correction_dto.dart';
 import 'package:brightpath_api/src/model/request_payment_reversal_dto.dart';
 import 'package:brightpath_api/src/model/request_upload_url_dto.dart';
 import 'package:brightpath_api/src/model/requisition_page_response_dto.dart';
@@ -1650,6 +1652,7 @@ part 'serializers.g.dart';
   CustodyEventDto,
   DashboardStatsResponseDto,
   DecideGradeRevisionDto,
+  DecideInvoiceCorrectionDto,
   DecideTransferDto,
   DedupGuardianDto,
   DedupStaffDto,
@@ -2100,6 +2103,7 @@ part 'serializers.g.dart';
   RequestDataDeletionDto,
   RequestDataErasureDto,
   RequestDataExportDto,
+  RequestInvoiceCorrectionDto,
   RequestPaymentReversalDto,
   RequestUploadUrlDto,
   RequisitionPageResponseDto,

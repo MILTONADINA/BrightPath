@@ -199,6 +199,8 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
       .get(`/finance/invoices/${paymentId}/payments`)
       .set('x-test-role', role);
 
+    // FR-028: the legacy create and reconcile writers are retired in V1; the
+    // ledger operations replace them. Reads stay available to the bursar.
     expect({
       list: list.status,
       create: create.status,
@@ -206,8 +208,8 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
       invoicePayments: invoicePayments.status,
     }).toEqual({
       list: 200,
-      create: 201,
-      reconcile: 201,
+      create: 410,
+      reconcile: 410,
       invoicePayments: 200,
     });
     expect(list.body).toEqual({
@@ -215,16 +217,16 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
       data: [{ id: `listed-payment-for-${userId}` }],
       total: 1,
     });
-    expect(create.body).toEqual({
-      tag: `payment-created-by-${userId}`,
-      id: `created-payment-for-${userId}`,
-      status: 'completed',
+    expect(create.body).toMatchObject({
+      statusCode: 410,
+      code: 'FINANCE_LEGACY_WRITER_RETIRED',
     });
-    expect(reconcile.body).toEqual({
-      tag: `payment-reconciled-by-${userId}`,
-      id: paymentId,
-      status: 'completed',
+    expect(reconcile.body).toMatchObject({
+      statusCode: 410,
+      code: 'FINANCE_LEGACY_WRITER_RETIRED',
     });
+    expect(paymentService.create).not.toHaveBeenCalled();
+    expect(paymentService.reconcile).not.toHaveBeenCalled();
     expect(invoicePayments.body).toEqual({
       tag: `invoice-payments-read-by-${userId}`,
       invoice_id: paymentId,
@@ -233,7 +235,7 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
   };
 
   it.each(['bursar', 'university_bursar'])(
-    'allows a %s-only user to perform the core payment workflow',
+    'lets a %s-only user read payments while the retired create and reconcile writers refuse',
     exerciseCentralPaymentWorkflow,
   );
 

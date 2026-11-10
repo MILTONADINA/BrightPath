@@ -9,7 +9,10 @@ import { AdmissionsEvidenceController } from './admissions-evidence.controller';
 import { AdmissionsEvidenceRequestService } from './admissions-evidence-request.service';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
 import { RequestEvidenceDto } from './dto/request-evidence.dto';
-import { userRolesDouble } from './admissions-scope-test-double';
+import {
+  admissionsScopeProviders,
+  userRolesDouble,
+} from './admissions-scope-test-double';
 
 // BP-ADMISSION-SCHOOL-SCOPE (FR-018, ADR-006). Drives the real evidence-request
 // controller and service. The school is never taken from the body as authority:
@@ -126,6 +129,7 @@ async function buildController(authority: Authority[]) {
       AdmissionsEvidenceRequestService,
       AdmissionsReleaseGuard,
       { provide: PrismaService, useValue: double.prisma },
+      ...admissionsScopeProviders(double.prisma),
       {
         provide: AuditService,
         useValue: { logAwait: jest.fn().mockResolvedValue(undefined) },

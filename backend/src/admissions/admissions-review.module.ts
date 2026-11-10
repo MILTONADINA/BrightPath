@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AdmissionsCapabilityGrantsModule } from './admissions-capability-grants.module';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
 import { AdmissionsReviewController } from './admissions-review.controller';
 import { AdmissionsReviewService } from './admissions-review.service';
@@ -9,6 +10,7 @@ import { AdmissionsReviewService } from './admissions-review.service';
  * guard denies every route here (FR-017).
  */
 @Module({
+  imports: [AdmissionsCapabilityGrantsModule],
   controllers: [AdmissionsReviewController],
   providers: [AdmissionsReleaseGuard, AdmissionsReviewService],
 })

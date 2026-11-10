@@ -8,7 +8,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { UserRole } from '../auth/roles.decorator';
-import { userRolesDouble } from './admissions-scope-test-double';
+import {
+  admissionsScopeProviders,
+  userRolesDouble,
+} from './admissions-scope-test-double';
 import { AdmissionsEvidenceController } from './admissions-evidence.controller';
 import { AdmissionsEvidenceRequestService } from './admissions-evidence-request.service';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
@@ -167,6 +170,7 @@ async function buildHandler(seed: Seed) {
       AdmissionsEvidenceRequestService,
       AdmissionsReleaseGuard,
       { provide: PrismaService, useValue: double.prisma },
+      ...admissionsScopeProviders(double.prisma),
       { provide: AuditService, useValue: audit },
     ],
   }).compile();
@@ -386,6 +390,7 @@ describe('BP-APPLICATION-EVIDENCE-REQUEST-001 (FR-002)', () => {
           AdmissionsEvidenceRequestService,
           AdmissionsReleaseGuard,
           { provide: PrismaService, useValue: double.prisma },
+          ...admissionsScopeProviders(double.prisma),
           { provide: AuditService, useValue: { logAwait: jest.fn() } },
         ],
       }).compile();

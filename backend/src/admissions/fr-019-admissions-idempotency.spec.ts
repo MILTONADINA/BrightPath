@@ -17,7 +17,10 @@ import { AdmissionsEvidenceController } from './admissions-evidence.controller';
 import { AdmissionsEvidenceRequestService } from './admissions-evidence-request.service';
 import { AdmissionsIdempotencyKeyGuard } from './admissions-idempotency-key.guard';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
-import { userRolesDouble } from './admissions-scope-test-double';
+import {
+  admissionsScopeProviders,
+  userRolesDouble,
+} from './admissions-scope-test-double';
 import { RequestEvidenceDto } from './dto/request-evidence.dto';
 
 // FR-019 (INV-CONC-008): the shared IdempotencyInterceptor binds the Idempotency-Key
@@ -172,6 +175,7 @@ async function buildHarness() {
       AdmissionsEvidenceRequestService,
       AdmissionsReleaseGuard,
       { provide: PrismaService, useValue: admissions.prisma },
+      ...admissionsScopeProviders(admissions.prisma),
       {
         provide: AuditService,
         useValue: { logAwait: jest.fn().mockResolvedValue(undefined) },

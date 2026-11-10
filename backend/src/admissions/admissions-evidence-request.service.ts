@@ -5,7 +5,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   admissionsNotFound,
-  assertAdmissionsSchoolScope,
+  AdmissionsSchoolScope,
 } from './admissions-school-scope.helper';
 import { isUniqueViolation } from './admissions-write-error.helper';
 import {
@@ -40,6 +40,7 @@ export class AdmissionsEvidenceRequestService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly scope: AdmissionsSchoolScope,
   ) {}
 
   async requestEvidence(
@@ -48,11 +49,11 @@ export class AdmissionsEvidenceRequestService {
     dto: RequestEvidenceDto,
     actorId: string,
   ): Promise<EvidenceRequestView> {
-    await assertAdmissionsSchoolScope(
-      this.prisma,
+    await this.scope.assert(
       tenantId,
       actorId,
       dto.organization_id,
+      'admissions.evidence_request',
       'Application not found.',
     );
     const replay = await this.findReplay(tenantId, dto.intent_id);

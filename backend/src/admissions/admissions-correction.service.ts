@@ -3,7 +3,7 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertAdmissionsSchoolScope } from './admissions-school-scope.helper';
+import { AdmissionsSchoolScope } from './admissions-school-scope.helper';
 import { CorrectApplicationDto } from './dto/correct-application.dto';
 import {
   CorrectionView,
@@ -31,6 +31,7 @@ export class AdmissionsCorrectionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly scope: AdmissionsSchoolScope,
   ) {}
 
   async correctApplication(
@@ -39,11 +40,11 @@ export class AdmissionsCorrectionService {
     dto: CorrectApplicationDto,
     correctorId: string,
   ): Promise<CorrectionView> {
-    await assertAdmissionsSchoolScope(
-      this.prisma,
+    await this.scope.assert(
       tenantId,
       correctorId,
       dto.organization_id,
+      'admissions.correct',
       'Application not found.',
     );
     const replay = await this.findReplay(tenantId, dto.intent_id);

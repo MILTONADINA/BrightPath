@@ -3,7 +3,7 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertAdmissionsSchoolScope } from './admissions-school-scope.helper';
+import { AdmissionsSchoolScope } from './admissions-school-scope.helper';
 import { IssueOfferDto } from './dto/issue-offer.dto';
 import {
   isUniqueViolation,
@@ -26,6 +26,7 @@ export class AdmissionsOfferService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly scope: AdmissionsSchoolScope,
   ) {}
 
   async issueOffer(
@@ -34,11 +35,11 @@ export class AdmissionsOfferService {
     dto: IssueOfferDto,
     issuerId: string,
   ): Promise<OfferView> {
-    await assertAdmissionsSchoolScope(
-      this.prisma,
+    await this.scope.assert(
       tenantId,
       issuerId,
       dto.organization_id,
+      'admissions.offer_issue',
       'Decision not found.',
     );
     const replay = await this.findReplay(tenantId, dto.intent_id);

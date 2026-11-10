@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AdmissionsCapabilityGrantsModule } from './admissions-capability-grants.module';
 import { AdmissionsEvidenceController } from './admissions-evidence.controller';
 import { AdmissionsEvidenceRequestService } from './admissions-evidence-request.service';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
@@ -9,6 +10,7 @@ import { AdmissionsReleaseGuard } from './admissions-release.guard';
  * here is gated by the same release guard (FR-017).
  */
 @Module({
+  imports: [AdmissionsCapabilityGrantsModule],
   controllers: [AdmissionsEvidenceController],
   providers: [AdmissionsReleaseGuard, AdmissionsEvidenceRequestService],
 })

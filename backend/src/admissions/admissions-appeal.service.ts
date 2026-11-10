@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { FileAppealDto, ResolveAppealDto } from './dto/appeal.dto';
 import {
   admissionsNotFound,
-  assertAdmissionsSchoolScope,
+  AdmissionsSchoolScope,
 } from './admissions-school-scope.helper';
 import {
   appealConflict,
@@ -29,6 +29,7 @@ export class AdmissionsAppealService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly scope: AdmissionsSchoolScope,
   ) {}
 
   async fileAppeal(
@@ -37,11 +38,11 @@ export class AdmissionsAppealService {
     dto: FileAppealDto,
     actorId: string,
   ): Promise<AppealView> {
-    await assertAdmissionsSchoolScope(
-      this.prisma,
+    await this.scope.assert(
       tenantId,
       actorId,
       dto.organization_id,
+      'admissions.appeal_file',
       'Decision not found.',
     );
     const replay = await this.findByIntent(tenantId, dto.intent_id);
@@ -103,11 +104,11 @@ export class AdmissionsAppealService {
     dto: ResolveAppealDto,
     resolverId: string,
   ): Promise<AppealView> {
-    await assertAdmissionsSchoolScope(
-      this.prisma,
+    await this.scope.assert(
       tenantId,
       resolverId,
       dto.organization_id,
+      'admissions.appeal_resolve',
       'Appeal not found.',
     );
     const replay = await this.findByIntent(tenantId, dto.intent_id);

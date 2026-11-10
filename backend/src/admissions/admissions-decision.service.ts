@@ -6,7 +6,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   admissionsNotFound,
-  assertAdmissionsSchoolScope,
+  AdmissionsSchoolScope,
 } from './admissions-school-scope.helper';
 import { isUniqueViolation } from './admissions-write-error.helper';
 import { RecordDecisionDto } from './dto/record-decision.dto';
@@ -37,6 +37,7 @@ export class AdmissionsDecisionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly scope: AdmissionsSchoolScope,
   ) {}
 
   async recordDecision(
@@ -45,11 +46,11 @@ export class AdmissionsDecisionService {
     dto: RecordDecisionDto,
     deciderId: string,
   ): Promise<DecisionView> {
-    await assertAdmissionsSchoolScope(
-      this.prisma,
+    await this.scope.assert(
       tenantId,
       deciderId,
       dto.organization_id,
+      'admissions.decide',
       'Application not found.',
     );
     const replay = await this.findReplay(tenantId, dto.intent_id);

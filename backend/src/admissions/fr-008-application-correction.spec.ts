@@ -8,7 +8,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { UserRole } from '../auth/roles.decorator';
-import { userRolesDouble } from './admissions-scope-test-double';
+import {
+  admissionsScopeProviders,
+  userRolesDouble,
+} from './admissions-scope-test-double';
 import { AdmissionsCorrectionController } from './admissions-correction.controller';
 import { AdmissionsCorrectionService } from './admissions-correction.service';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
@@ -254,6 +257,7 @@ async function buildHandler(seed: Seed) {
       AdmissionsCorrectionService,
       AdmissionsReleaseGuard,
       { provide: PrismaService, useValue: double.prisma },
+      ...admissionsScopeProviders(double.prisma),
       { provide: AuditService, useValue: audit },
     ],
   }).compile();
@@ -480,6 +484,7 @@ describe('BP-APPLICATION-CORRECT-001 (FR-008)', () => {
           AdmissionsCorrectionService,
           AdmissionsReleaseGuard,
           { provide: PrismaService, useValue: double.prisma },
+          ...admissionsScopeProviders(double.prisma),
           { provide: AuditService, useValue: { logAwait: jest.fn() } },
         ],
       }).compile();

@@ -8,7 +8,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { UserRole } from '../auth/roles.decorator';
-import { userRolesDouble } from './admissions-scope-test-double';
+import {
+  admissionsScopeProviders,
+  userRolesDouble,
+} from './admissions-scope-test-double';
 import { AdmissionsOfferController } from './admissions-offer.controller';
 import { AdmissionsOfferService } from './admissions-offer.service';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
@@ -229,6 +232,7 @@ async function buildHandler(seed: Seed) {
       AdmissionsOfferService,
       AdmissionsReleaseGuard,
       { provide: PrismaService, useValue: double.prisma },
+      ...admissionsScopeProviders(double.prisma),
       { provide: AuditService, useValue: audit },
     ],
   }).compile();
@@ -493,6 +497,7 @@ describe('BP-ADMISSION-OFFER-ISSUE-001 (FR-006)', () => {
           AdmissionsOfferService,
           AdmissionsReleaseGuard,
           { provide: PrismaService, useValue: double.prisma },
+          ...admissionsScopeProviders(double.prisma),
           { provide: AuditService, useValue: { logAwait: jest.fn() } },
         ],
       }).compile();

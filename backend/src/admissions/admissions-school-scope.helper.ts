@@ -1,50 +1,71 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { AdmissionsCapability } from '../common/capabilities/admissions.capabilities';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
-  resolveActorRoleRows,
-  roleRowsAuthorizingCapabilities,
+  ActorOrganizationScope,
   scopeCoversOrganization,
-  scopeFromRoleRows,
-  UserRoleScopeReader,
 } from '../common/organization-scope.helper';
-import { UserRole } from '../auth/roles.decorator';
+
+/** Injection token for the source that says which schools a caller holds a capability in. */
+export const ADMISSIONS_CAPABILITY_GRANTS = Symbol(
+  'ADMISSIONS_CAPABILITY_GRANTS',
+);
 
 /**
- * ADR-006 school scope for admissions writes (FR-018). The caller's authority is
- * read from their own user_roles rows in the request tenant, row by row, and only
- * rows whose role authorizes the admissions capability count. A school is in scope
- * only when one of those rows names it (or a tenant-wide row covers it). The
- * body `organization_id` is a selector that must fall inside that scope; it never
- * grants anything by itself, and every query that follows still predicates the
- * row's own tenant and school.
- *
- * Every denial (no authorizing row, foreign tenant, foreign school) throws the
- * caller's own not-found error, so the response body is the same as for an
- * unknown id.
+ * Where an admissions capability grant comes from. Returns the schools in which
+ * the caller holds exactly this capability (a tenant-wide grant sets `tenantWide`),
+ * or null when the caller holds it nowhere. A role label never answers this.
  */
-export const ADMISSIONS_SCHOOL_ROLES = [
-  UserRole.ADMIN,
-  UserRole.REGISTRAR,
-] as const;
+export interface AdmissionsCapabilityGrantSource {
+  grantedScope(
+    tenantId: string,
+    actorId: string,
+    capability: AdmissionsCapability,
+  ): Promise<ActorOrganizationScope | null>;
+}
+
+/**
+ * The default source. OWNER-GRANT-001 is still open, so no grant source exists:
+ * every admissions capability is denied until a reviewed source is bound to
+ * ADMISSIONS_CAPABILITY_GRANTS.
+ */
+export class NoAdmissionsCapabilityGrants implements AdmissionsCapabilityGrantSource {
+  async grantedScope(): Promise<ActorOrganizationScope | null> {
+    return null;
+  }
+}
 
 /** The one not-found error an admissions resource answers, whatever the cause. */
 export function admissionsNotFound(message: string): DomainException {
   return new DomainException(ErrorCode.RESOURCE_NOT_FOUND, message);
 }
 
-export async function assertAdmissionsSchoolScope(
-  prisma: UserRoleScopeReader,
-  tenantId: string,
-  actorId: string,
-  organizationId: string,
-  notFoundMessage: string,
-): Promise<void> {
-  const rows = roleRowsAuthorizingCapabilities(
-    await resolveActorRoleRows(prisma, tenantId, actorId),
-    ADMISSIONS_SCHOOL_ROLES,
-  );
-  const covered =
-    rows.length > 0 &&
-    scopeCoversOrganization(scopeFromRoleRows(rows), organizationId);
-  if (!covered) throw admissionsNotFound(notFoundMessage);
+/**
+ * ADR-006 school scope for admissions writes (FR-018). A school is in scope only
+ * when the caller holds the exact operation capability there (or tenant-wide).
+ * The body `organization_id` is a selector that must fall inside that scope; it
+ * never grants anything, and every query that follows still predicates the row's
+ * own tenant and school. Every denial (no grant, foreign tenant, foreign school)
+ * throws the caller's own not-found error, identical to an unknown id.
+ */
+@Injectable()
+export class AdmissionsSchoolScope {
+  constructor(
+    @Inject(ADMISSIONS_CAPABILITY_GRANTS)
+    private readonly grants: AdmissionsCapabilityGrantSource,
+  ) {}
+
+  async assert(
+    tenantId: string,
+    actorId: string,
+    organizationId: string,
+    capability: AdmissionsCapability,
+    notFoundMessage: string,
+  ): Promise<void> {
+    const scope = await this.grants.grantedScope(tenantId, actorId, capability);
+    if (!scope || !scopeCoversOrganization(scope, organizationId)) {
+      throw admissionsNotFound(notFoundMessage);
+    }
+  }
 }

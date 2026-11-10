@@ -9,7 +9,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AdmissionsAppealController } from './admissions-appeal.controller';
 import { AdmissionsAppealService } from './admissions-appeal.service';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
-import { userRolesDouble } from './admissions-scope-test-double';
+import {
+  admissionsScopeProviders,
+  userRolesDouble,
+} from './admissions-scope-test-double';
 import { FileAppealDto, ResolveAppealDto } from './dto/appeal.dto';
 
 // BP-APPLICATION-APPEAL-001 (FR-011, features/feature-04-admissions.md). Drives the
@@ -159,6 +162,7 @@ async function buildController(seed: Seed = {}) {
       AdmissionsAppealService,
       AdmissionsReleaseGuard,
       { provide: PrismaService, useValue: double.prisma },
+      ...admissionsScopeProviders(double.prisma),
       { provide: AuditService, useValue: double.audit },
     ],
   }).compile();

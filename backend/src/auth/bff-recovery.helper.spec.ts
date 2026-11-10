@@ -66,7 +66,7 @@ describe('BffRecoveryLifecycle (BP-IDENTITY-RECOVERY-001)', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('complete sets the password, then revokes every BFF session of the verified subject, then signs out', async () => {
+  it('complete revokes every BFF session of the verified subject before the password changes, then signs out', async () => {
     const { lifecycle, provider, store, calls } = fixtures();
     await expect(
       lifecycle.complete('hash-1', 'new-pass-1'),
@@ -77,8 +77,8 @@ describe('BffRecoveryLifecycle (BP-IDENTITY-RECOVERY-001)', () => {
     expect(calls).toEqual([
       'verify',
       'validate',
-      'password',
       'revokeAll',
+      'password',
       'signout',
     ]);
   });
@@ -105,24 +105,27 @@ describe('BffRecoveryLifecycle (BP-IDENTITY-RECOVERY-001)', () => {
     expect(store.revokeAll).not.toHaveBeenCalled();
   });
 
-  it('complete does not revoke sessions when the provider refuses the password', async () => {
-    const { lifecycle, store, provider } = fixtures({
+  it('a refused password is reported and never as success; sessions were already ended, fail-closed', async () => {
+    const { lifecycle, store, provider, calls } = fixtures({
       updatePassword: jest.fn().mockRejectedValue(new BadRequestException('x')),
     });
     await expect(lifecycle.complete('hash-1', 'weak')).rejects.toBeInstanceOf(
       BadRequestException,
     );
-    expect(store.revokeAll).not.toHaveBeenCalled();
+    expect(store.revokeAll).toHaveBeenCalledWith(userId);
+    expect(provider.updatePassword).toHaveBeenCalledTimes(1);
+    expect(calls).toEqual(['verify', 'validate', 'revokeAll']);
     expect(provider.signOutGlobal).not.toHaveBeenCalled();
   });
 
-  it('complete surfaces a failed session revocation and never reports success', async () => {
+  it('complete surfaces a failed session revocation and never changes the password', async () => {
     const { lifecycle, provider } = fixtures({
       revokeAll: jest.fn().mockRejectedValue(new ServiceUnavailableException()),
     });
     await expect(
       lifecycle.complete('hash-1', 'new-pass-1'),
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(provider.updatePassword).not.toHaveBeenCalled();
     expect(provider.signOutGlobal).not.toHaveBeenCalled();
   });
 

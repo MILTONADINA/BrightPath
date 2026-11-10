@@ -54,12 +54,11 @@ export class BffRecoveryLifecycle {
       .catch(() => {
         throw new BadRequestException('Recovery could not be completed');
       });
-    await this.provider.updatePassword(credentials.accessToken, password);
-    // Local revocation is the authority for BFF sessions and must succeed
-    // before completion is reported; a failure here surfaces, never a success.
+    // Local revocation comes first: if it fails, the password is untouched and
+    // no reset is reported. Once the password is set, every BFF session is
+    // already ended, so no failure window leaves sessions alive.
     await this.store.revokeAll(principal.userId);
-    // Provider sign-out is best effort: the BFF revocation above already ends
-    // every portal session, and the single-use token cannot be replayed.
+    await this.provider.updatePassword(credentials.accessToken, password);
     await this.provider
       .signOutGlobal(credentials.accessToken)
       .catch(() => undefined);

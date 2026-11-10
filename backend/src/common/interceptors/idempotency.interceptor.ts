@@ -16,6 +16,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
 import { isProvenNoEffect } from '../errors/proven-no-effect-conflict.exception';
 import { SKIP_IDEMPOTENCY_KEY } from '../skip-idempotency.decorator';
+import { WORKFLOW_TRANSITION_KEY } from '../decorators/workflow-transition.decorator';
+import { PUBLISHED_WORKFLOW_CONTRACT } from '../workflow-contract/workflow-contract.registry';
 
 type IdempotencyEnvelope = {
   __idempotencyVersion: 2;
@@ -150,6 +152,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
         body: request.body as unknown,
         query: request.query,
         params: request.params,
+        // Feature 94: a bound transition binds replay to the contract digest,
+        // so a replay after a contract revision is a conflict, not a replay.
+        ...this.workflowBinding(context),
       },
     );
     const storageKey = IdempotencyInterceptor.storageKey(
@@ -239,6 +244,23 @@ export class IdempotencyInterceptor implements NestInterceptor {
         );
       }),
     );
+  }
+
+  /** Transition id and contract digest for a handler bound to the contract. */
+  private workflowBinding(context: ExecutionContext): {
+    workflow?: { transition: string; contractDigest: string };
+  } {
+    const transition = this.reflector.getAllAndOverride<string | undefined>(
+      WORKFLOW_TRANSITION_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (transition === undefined) return {};
+    return {
+      workflow: {
+        transition,
+        contractDigest: PUBLISHED_WORKFLOW_CONTRACT.digest,
+      },
+    };
   }
 
   /**

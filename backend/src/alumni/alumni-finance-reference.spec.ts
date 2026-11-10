@@ -171,4 +171,22 @@ describe('graph-alumni-contribution-model finance references FR-006', () => {
     });
     expect(tx.alumni_contribution_families.create).not.toHaveBeenCalled();
   });
+
+  it('US-44.3 an unresolved finance reference emits finance_reference_unreconciled once and creates no received money', async () => {
+    const { deps, tx, audit } = makeDeps(ports({}));
+
+    await expect(
+      linkFinanceContribution(deps, ctx, body({ mandate_id: MANDATE })),
+    ).rejects.toMatchObject({
+      response: { code: 'finance_reference_unreconciled' },
+    });
+
+    expect(tx.alumni_contribution_families.create).not.toHaveBeenCalled();
+    expect(tx.alumni_contribution_instants.create).not.toHaveBeenCalled();
+    const signals = audit.logAwait.mock.calls.filter(([fact]) =>
+      JSON.stringify(fact).includes('finance_reference_unreconciled'),
+    );
+    expect(signals).toHaveLength(1);
+    expect(JSON.stringify(audit.logAwait.mock.calls)).not.toContain(MANDATE);
+  });
 });

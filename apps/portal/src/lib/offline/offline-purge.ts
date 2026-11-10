@@ -52,12 +52,33 @@ function deleteDatabase(factory: IDBFactory, name: string): Promise<void> {
   });
 }
 
-/** Delete legacy offline-queue IndexedDB databases and localStorage keys. Never rejects. */
+/** Names of every database of this origin, where the browser can list them; never rejects or hangs. */
+function listDatabaseNames(factory: IDBFactory): Promise<string[]> {
+  if (typeof factory.databases !== "function") return Promise.resolve([]);
+  return new Promise<string[]>((resolve) => {
+    const timer = setTimeout(() => resolve([]), DELETE_TIMEOUT_MS);
+    factory
+      .databases()
+      .then((dbs) => dbs.map((db) => db.name ?? "").filter((name) => name.length > 0))
+      .catch(() => [])
+      .then((names) => {
+        clearTimeout(timer);
+        resolve(names);
+      });
+  });
+}
+
+/** Delete every offline IndexedDB database (legacy names plus any listed one) and legacy localStorage keys. Never rejects. */
 export async function purgeLegacyOfflineQueueData(): Promise<void> {
   try {
     const factory = typeof indexedDB === "undefined" ? undefined : indexedDB;
     if (factory) {
-      await Promise.all(LEGACY_OFFLINE_DB_NAMES.map((name) => deleteDatabase(factory, name)));
+      // Feature 27 FR-011: PWA mode is off and no journey is admitted, so no
+      // database of this origin may survive, not only the legacy names. Where
+      // the browser can list databases, every listed one is deleted too.
+      const listed = await listDatabaseNames(factory);
+      const names = new Set<string>([...LEGACY_OFFLINE_DB_NAMES, ...listed]);
+      await Promise.all([...names].map((name) => deleteDatabase(factory, name)));
     }
   } catch (error: unknown) {
     prodConsole.warn("[offline-purge] IndexedDB purge failed", error);

@@ -39,7 +39,7 @@ export const enableOfflineMode = () => {
           // logger chunk failed to load; the user-facing toast below still reports the state
         });
       toast.warning('Working offline', {
-        description: 'Some features may be limited. Changes will sync when connection is restored.',
+        description: 'You are offline. Nothing is saved on this device.',
       });
       offlineModeNotified = true;
     }

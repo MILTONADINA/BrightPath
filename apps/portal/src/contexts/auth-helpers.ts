@@ -13,6 +13,7 @@ import {
 } from "@/lib/auth/securityAuditLogger";
 import { backendApi } from "@/lib/api/backendApi";
 import { purgeLegacyOfflineQueueData } from "@/lib/offline/offline-purge";
+import { purgeCustodyDrafts } from "@/lib/offline/portal-offline-custody";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 import type { TenantSetupData } from "./auth-types";
 import { recordSuccessfulLogin } from "./auth-login-recording";
@@ -232,6 +233,8 @@ export async function flushClientSessionData(): Promise<void> {
   // (IndexedDB + localStorage) must not persist on a shared device. The purge
   // deletes the read-cache database too, so no separate read-store flush runs.
   await purgeLegacyOfflineQueueData();
+  // Feature 27 FR-007: approved local drafts never outlive the session.
+  purgeCustodyDrafts();
   // CSRF token
   try {
     const { clearCSRFToken } = await import("@/lib/csrf");

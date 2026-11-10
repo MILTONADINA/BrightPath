@@ -37,7 +37,10 @@ export type ConductGateCode =
   | 'LOCAL_CUSTOM_BYPASS'
   | 'RESTORATIVE_COERCED'
   | 'RETALIATION'
-  | 'PROTECTIVE_MEASURE_INVALID';
+  | 'PROTECTIVE_MEASURE_INVALID'
+  | 'PURPOSE_NOT_GRANTED'
+  | 'CUSTODY_BROKEN'
+  | 'RETENTION_HELD';
 
 export class ConductGateError extends Error {
   constructor(

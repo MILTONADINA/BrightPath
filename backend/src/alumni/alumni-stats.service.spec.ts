@@ -39,7 +39,7 @@ describe('AlumniStatsService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('getStatistics', () => {
-    it('buckets graduation years into decades; mentors/publicProfiles are 0', async () => {
+    it('FR-007 US-45.5 buckets graduation years into decades; mentors/publicProfiles are not collected', async () => {
       prisma.alumni.count.mockResolvedValueOnce(40).mockResolvedValueOnce(8); // total, recent
       prisma.alumni.groupBy.mockResolvedValueOnce([
         { graduation_year: 1995, _count: { _all: 3 } },
@@ -50,8 +50,9 @@ describe('AlumniStatsService', () => {
       expect(res).toEqual({
         total: 40,
         recentGraduates: 8,
-        mentors: 0,
-        publicProfiles: 0,
+        mentors: null,
+        publicProfiles: null,
+        notCollected: ['mentors', 'publicProfiles'],
         byDecade: { '1990': 5, '2000': 5 },
       });
     });

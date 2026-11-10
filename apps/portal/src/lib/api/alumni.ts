@@ -278,15 +278,18 @@ export async function fetchAlumniEvents(
 export async function getAlumniStatistics(): Promise<{
   total: number;
   recentGraduates: number;
-  mentors: number;
-  publicProfiles: number;
+  /** null: not collected without an approved inventory (feature 45 FR-007). */
+  mentors: number | null;
+  publicProfiles: number | null;
+  notCollected?: string[];
   byDecade: Record<string, number>;
 }> {
   const { data } = await backendApi.get<{
     total: number;
     recentGraduates: number;
-    mentors: number;
-    publicProfiles: number;
+    mentors: number | null;
+    publicProfiles: number | null;
+    notCollected?: string[];
     byDecade: Record<string, number>;
   }>('/alumni/statistics');
   return data;

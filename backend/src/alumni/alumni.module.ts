@@ -26,6 +26,8 @@ import {
   DenyAllAlumniDmCapabilityGrants,
 } from './alumni-dm-capability-grants.port';
 import { AlumniMentorshipController } from './alumni-mentorship.controller';
+import { AlumniMentorshipMeasuresController } from './alumni-mentorship-measures.controller';
+import { AlumniMentorshipMeasuresService } from './alumni-mentorship-measures.service';
 import { AlumniMentorshipRelationshipController } from './alumni-mentorship-relationship.controller';
 import { AlumniMentorshipMatchService } from './alumni-mentorship-match.service';
 import { AlumniMentorshipReviewService } from './alumni-mentorship-review.service';
@@ -55,6 +57,7 @@ import {
     AlumniEmploymentController,
     AlumniMentorshipController,
     AlumniMentorshipRelationshipController,
+    AlumniMentorshipMeasuresController,
     AlumniController,
   ],
   providers: [
@@ -70,6 +73,7 @@ import {
     AlumniMentorshipMatchService,
     AlumniMentorshipReviewService,
     AlumniMentorshipRelationshipService,
+    AlumniMentorshipMeasuresService,
     {
       provide: ALUMNI_MENTORSHIP_IDENTITY,
       useClass: UnboundAlumniMentorshipIdentity,

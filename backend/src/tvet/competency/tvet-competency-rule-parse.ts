@@ -2,6 +2,7 @@ import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import {
   assertTvetCompetencyRuleValid,
+  type TvetCompetencyComposition,
   type TvetCompetencyRuleVersion,
 } from './tvet-competency-rule';
 
@@ -33,10 +34,11 @@ export function parseTvetCompetencyRule(
   const comp = obj(d.composition, 'composition');
   const kind = comp.kind;
   if (kind !== 'all' && kind !== 'any' && kind !== 'at_least') bad('composition.kind');
-  const composition =
+  const members = strs(comp.components, 'composition.components');
+  const composition: TvetCompetencyComposition =
     kind === 'at_least'
-      ? { kind, n: int(comp.n, 'composition.n'), components: strs(comp.components, 'composition.components') }
-      : { kind, components: strs(comp.components, 'composition.components') };
+      ? { kind: 'at_least', n: int(comp.n, 'composition.n'), components: members }
+      : { kind: kind === 'all' ? 'all' : 'any', components: members };
   const auth = obj(d.assessorAuthority, 'assessorAuthority');
   const ap = d.attemptPolicy === null ? null : obj(d.attemptPolicy, 'attemptPolicy');
   const award = d.awardRule === null ? null : obj(d.awardRule, 'awardRule');

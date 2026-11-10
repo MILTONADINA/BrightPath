@@ -40,3 +40,29 @@
   messages-attachment-renewal.spec.ts. Still open: new document capability issuance
   and renewal after relationship revocation (no document capability route exists).
 - FR-023 outbox with segment reservation at enqueue: not started.
+
+## Round 6 (continuation, 2026-11-10)
+
+- Build fix (commit ecac557b2): message-report.service.ts did not compile
+  (created_at is nullable). Undated messages are now not reportable.
+- FR-002 (BP-COMMS-EMAIL-DISCLOSURE-AC-001): forwardable subject and opening text
+  are refused before the provider when they carry sensitive detail (commit
+  1e678ffb7, spec communication-disclosure-minimisation.spec.ts). Attachments are
+  not in SendEmailDto, so no email attachment path exists to minimise.
+  SPEC GAP, not built: the API table in feature-09 defines no document capability
+  issuance or renewal route and no proxy route. Per the CTO 10:12 answer, no route
+  is invented. Relationship-gated issuance and the proxy range/chunk boundary stay
+  open until the spec defines the operation.
+- FR-004 (commit 94dfc54e3): comm_evidence_holds and comm_evidence_snapshots,
+  PLATFORM_ADMIN-only placement, append-only snapshot of the held content. Open:
+  a reader capability, release and retention expiry processing, and the owner
+  choice of which safeguarding authority may place holds.
+- FR-023 outbox (CTO 09:08, 09:30, 10:12): NOT BUILT this round. The outbox with
+  recipient_relationship_id and purpose per row, segment reservation at enqueue,
+  and the FR-015 delayed-dispatch recheck remain open. This is the largest open
+  item.
+- SMS_BUDGET_EXCEEDED and USER_BLOCK_RECIPIENT_UNAVAILABLE: the constant is
+  returned from checkSmsBudget (called by authorizeSmsDispatch in
+  sms-dispatch-governance.helper.ts) and from assertNoBlockBetween (called by
+  conversation-send-policy.service.ts). Both are on production paths. Neither has
+  a route of its own, because the spec does not define one for these refusals.

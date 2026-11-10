@@ -33,6 +33,7 @@ export const TERTIARY_MEMORY_UNIQUES: Record<string, MemoryUnique[]> = {
   tertiary_waitlist_positions: [
     { cols: ['tenant_id', 'intent_id'] },
     { cols: ['tenant_id', 'organization_id', 'offering_id', 'case_id'] },
+    { cols: ['tenant_id', 'organization_id', 'offering_id', 'priority_rank'] },
   ],
   tertiary_waitlist_offers: [
     { cols: ['tenant_id', 'intent_id'] },

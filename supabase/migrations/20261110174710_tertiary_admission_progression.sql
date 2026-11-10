@@ -242,7 +242,8 @@ CREATE TABLE IF NOT EXISTS public.tertiary_waitlist_positions (
   CONSTRAINT tertiary_waitlist_positions_policy_version_id_fk FOREIGN KEY (tenant_id, organization_id, policy_version_id)
     REFERENCES public.tertiary_policy_versions (tenant_id, organization_id, id) ON DELETE RESTRICT,
   CONSTRAINT tertiary_waitlist_positions_intent_key UNIQUE (tenant_id, intent_id),
-  CONSTRAINT tertiary_waitlist_positions_case_key UNIQUE (tenant_id, organization_id, offering_id, case_id)
+  CONSTRAINT tertiary_waitlist_positions_case_key UNIQUE (tenant_id, organization_id, offering_id, case_id),
+  CONSTRAINT tertiary_waitlist_positions_rank_key UNIQUE (tenant_id, organization_id, offering_id, priority_rank)
 );
 
 ALTER TABLE public.tertiary_waitlist_positions ENABLE ROW LEVEL SECURITY;

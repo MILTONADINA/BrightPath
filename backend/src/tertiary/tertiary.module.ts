@@ -3,6 +3,13 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { TertiaryAdmissionController } from './tertiary-admission.controller';
 import { TertiaryAdmissionDecisionService } from './tertiary-admission-decision.service';
 import { TertiaryAdmissionService } from './tertiary-admission.service';
+import { TertiaryEnrolmentController } from './tertiary-enrolment.controller';
+import { TertiaryEnrolmentService } from './tertiary-enrolment.service';
+import { TertiaryIdentifierService } from './tertiary-identifier.service';
+import { TertiaryWaitlistController } from './tertiary-waitlist.controller';
+import { TertiaryWaitlistReleaseService } from './tertiary-waitlist-release.service';
+import { TertiaryWaitlistResponseService } from './tertiary-waitlist-response.service';
+import { TertiaryWaitlistService } from './tertiary-waitlist.service';
 import { TertiaryEquivalencyController } from './tertiary-equivalency.controller';
 import { TertiaryEquivalencyService } from './tertiary-equivalency.service';
 import { TertiaryOfferResponseService } from './tertiary-offer-response.service';
@@ -23,6 +30,8 @@ import { TertiaryProgrammeService } from './tertiary-programme.service';
     TertiaryProgrammeController,
     TertiaryAdmissionController,
     TertiaryEquivalencyController,
+    TertiaryEnrolmentController,
+    TertiaryWaitlistController,
   ],
   providers: [
     TertiaryPolicyService,
@@ -31,6 +40,11 @@ import { TertiaryProgrammeService } from './tertiary-programme.service';
     TertiaryAdmissionDecisionService,
     TertiaryOfferResponseService,
     TertiaryEquivalencyService,
+    TertiaryWaitlistService,
+    TertiaryWaitlistReleaseService,
+    TertiaryWaitlistResponseService,
+    TertiaryEnrolmentService,
+    TertiaryIdentifierService,
   ],
 })
 export class TertiaryModule {}

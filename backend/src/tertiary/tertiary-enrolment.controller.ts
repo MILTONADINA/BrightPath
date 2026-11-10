@@ -1,0 +1,84 @@
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { rolesForTertiaryCapability } from '../common/capabilities/tertiary-admission-progression.capabilities';
+import {
+  TertiaryAllocateIdentifierDto,
+  TertiaryEnrolDto,
+} from './dto/tertiary-enrolment.dto';
+import { TertiaryEnrolmentService } from './tertiary-enrolment.service';
+import { TertiaryIdentifierService } from './tertiary-identifier.service';
+import { tertiaryActor } from './tertiary-scope.helper';
+import { TERTIARY_STAFF_THROTTLE } from './tertiary-throttle';
+
+/** Enrolment commit and server-side admission number allocation (FR-007). */
+@ApiTags('Tertiary')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@Controller('tertiary')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class TertiaryEnrolmentController {
+  constructor(
+    private readonly enrolments: TertiaryEnrolmentService,
+    private readonly identifiers: TertiaryIdentifierService,
+  ) {}
+
+  @Post('enrolments')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(...rolesForTertiaryCapability('tertiary.enrolment.create'))
+  @Throttle(TERTIARY_STAFF_THROTTLE)
+  @ApiOperation({
+    summary:
+      'Commit an enrolment; the admission number is allocated server-side afterwards',
+  })
+  @ApiCreatedResponse({ description: 'Enrolment committed (or replayed)' })
+  enrol(@Req() req: RoleScopedRequest, @Body() dto: TertiaryEnrolDto) {
+    return this.enrolments.enrol(tertiaryActor(req), dto);
+  }
+
+  @Post('enrolments/:id/admission-identifier')
+  @HttpCode(HttpStatus.OK)
+  @Roles(...rolesForTertiaryCapability('tertiary.enrolment.create'))
+  @Throttle(TERTIARY_STAFF_THROTTLE)
+  @ApiOperation({
+    summary:
+      'Allocate (or replay) the admission number of a committed enrolment',
+  })
+  @ApiOkResponse({
+    description: 'Admission number; the same value on every replay',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'TERTIARY.ENROLMENT.NOT_COMMITTED or TERTIARY.POLICY.MISSING',
+  })
+  allocate(
+    @Req() req: RoleScopedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TertiaryAllocateIdentifierDto,
+  ) {
+    return this.identifiers.allocateFor(tertiaryActor(req), id, dto);
+  }
+}

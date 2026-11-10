@@ -121,6 +121,7 @@ export function makeWorld(): TertiaryWorld {
   ]) {
     db.seed('organizations', { id, tenant_id: tenant });
   }
+  db.seed('tenants', { id: TENANT, timezone: 'Africa/Nairobi' });
   const ctx: TertiaryCtx = {
     tenantId: TENANT,
     organizationId: SCHOOL,

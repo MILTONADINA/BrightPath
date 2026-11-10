@@ -51,7 +51,6 @@ function sortRows(
 export class TertiaryMemoryDb {
   readonly tables = new Map<string, Row[]>();
   readonly auditCalls: MemoryAuditCall[] = [];
-  private txLog: Array<() => void> | null = null;
 
   rows(table: string): Row[] {
     if (!this.tables.has(table)) this.tables.set(table, []);
@@ -78,13 +77,17 @@ export class TertiaryMemoryDb {
     }
   }
 
-  delegate(table: string) {
+  delegate(table: string, log: Array<() => void> | null = null) {
     const find = (where: Row | undefined) =>
       this.rows(table).filter((r) => matches(r, where ?? {}));
     return {
       findFirst: async (args: Args = {}) => {
         const rows = sortRows(find(args.where as Row), args.orderBy as OrderBy);
-        return rows[0] ?? null;
+        return rows[0] ? { ...rows[0] } : null;
+      },
+      findUnique: async (args: Args) => {
+        const row = find(args.where as Row)[0];
+        return row ? { ...row } : null;
       },
       findMany: async (args: Args = {}) => {
         let rows = sortRows(find(args.where as Row), args.orderBy as OrderBy);
@@ -102,27 +105,32 @@ export class TertiaryMemoryDb {
         const row: Row = { id: randomUUID(), created_at: new Date(), ...data };
         this.checkUnique(table, row);
         this.rows(table).push(row);
-        this.txLog?.push(() => {
+        log?.push(() => {
           const list = this.rows(table);
           const at = list.indexOf(row);
           if (at >= 0) list.splice(at, 1);
         });
-        return row;
+        return { ...row };
       },
       update: async (args: Args) => {
         const row = find(args.where as Row)[0];
         if (!row) throw new Error('Record to update not found');
-        return this.apply(table, row, args.data as Row);
+        return { ...this.apply(table, row, args.data as Row, log) };
       },
       updateMany: async (args: Args) => {
         const found = find(args.where as Row);
-        for (const row of found) this.apply(table, row, args.data as Row);
+        for (const row of found) this.apply(table, row, args.data as Row, log);
         return { count: found.length };
       },
     };
   }
 
-  private apply(table: string, row: Row, data: Row): Row {
+  private apply(
+    table: string,
+    row: Row,
+    data: Row,
+    log: Array<() => void> | null,
+  ): Row {
     const before = { ...row };
     const next: Row = { ...row };
     for (const [key, value] of Object.entries(data)) {
@@ -131,37 +139,39 @@ export class TertiaryMemoryDb {
     }
     this.checkUnique(table, next, row);
     Object.assign(row, next);
-    this.txLog?.push(() => {
+    log?.push(() => {
       for (const key of Object.keys(row)) delete row[key];
       Object.assign(row, before);
     });
     return row;
   }
 
-  prisma(): PrismaService {
-    const tx: object = new Proxy(
+  /** A client whose writes are recorded in `log` so a failed transaction can undo them. */
+  private client(log: Array<() => void> | null): object {
+    const client: object = new Proxy(
       {},
       {
         get: (_target, name: string) =>
           name === '$transaction'
-            ? async (cb: (t: unknown) => unknown) => this.transaction(cb, tx)
-            : this.delegate(name),
+            ? async (cb: (t: unknown) => unknown) => this.transaction(cb)
+            : this.delegate(name, log),
       },
     );
-    return tx as never;
+    return client;
   }
 
-  private async transaction(cb: (t: unknown) => unknown, tx: unknown) {
-    const outer = this.txLog;
+  prisma(): PrismaService {
+    return this.client(null) as never;
+  }
+
+  /** Each transaction has its own undo log, so concurrent transactions never undo each other. */
+  private async transaction(cb: (t: unknown) => unknown) {
     const log: Array<() => void> = [];
-    this.txLog = log;
     try {
-      return await cb(tx);
+      return await cb(this.client(log));
     } catch (error) {
       for (const undo of log.reverse()) undo();
       throw error;
-    } finally {
-      this.txLog = outer;
     }
   }
 

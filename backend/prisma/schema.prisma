@@ -8991,6 +8991,7 @@ model tertiary_waitlist_positions {
   @@unique([tenant_id, organization_id, id], map: "tertiary_waitlist_positions_scope_key")
   @@unique([tenant_id, intent_id], map: "tertiary_waitlist_positions_intent_key")
   @@unique([tenant_id, organization_id, offering_id, case_id], map: "tertiary_waitlist_positions_case_key")
+  @@unique([tenant_id, organization_id, offering_id, priority_rank], map: "tertiary_waitlist_positions_rank_key")
   @@schema("public")
 }
 

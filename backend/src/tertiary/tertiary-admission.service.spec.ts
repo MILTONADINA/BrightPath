@@ -147,19 +147,19 @@ describe('FR-002 / US-84.2 BP-BLUEPRINT-0546-001: conflict-checked admission rev
   it('SC-003 FR-002: a score-only decision is refused and no opaque score ever decides', async () => {
     const { w, decide } = await setup();
     await expect(
-      decide({ reviewed_evidence_ids: [], assessment_score: 99 }),
+      decide({ reviewed_evidence_ids: [], assessment_score: 87654 }),
     ).rejects.toMatchObject(code(ErrorCode.TERTIARY_SCORE_ONLY_REFUSED));
     // With reviewed evidence the score is still not an input to the outcome.
     const accepted = await decide({
       outcome: 'REFUSE',
-      assessment_score: 99,
+      assessment_score: 87654,
       intent_id: 'intent-decision-2',
     });
     expect(accepted.outcome).toBe('REFUSE');
     expect(w.db.rows('tertiary_admission_decisions')).toHaveLength(1);
     expect(
       JSON.stringify(w.db.rows('tertiary_admission_decisions')),
-    ).not.toContain('99');
+    ).not.toContain('87654');
   });
 
   it('FR-002: a decision citing evidence the application does not hold is refused', async () => {

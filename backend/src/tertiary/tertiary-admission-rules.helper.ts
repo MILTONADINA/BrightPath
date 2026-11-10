@@ -205,3 +205,42 @@ export function equivalencyValid(
     rule.caseEvidenceHashes.includes(evidence.credential_hash)
   );
 }
+
+// ------------------------------------------------------------------ FR-006
+
+export interface WaitlistPositionFacts {
+  state: string;
+  priority_rank: number;
+  created_at: Date;
+}
+
+/**
+ * `waitlistOfferCount(position, policy)`: at most ONE current bounded offer.
+ * A position that is not waiting, or already holds a current offer, gets none.
+ */
+export function waitlistOfferCount(
+  position: { state: string; current_offers: number },
+  policy: { offer_expiry_minutes: number },
+): 0 | 1 {
+  return position.state === 'WAITING' &&
+    position.current_offers === 0 &&
+    policy.offer_expiry_minutes > 0
+    ? 1
+    : 0;
+}
+
+/** The next waiting position under the configured priority rule, or null. */
+export function nextWaitlistPosition<T extends WaitlistPositionFacts>(
+  positions: readonly T[],
+  priorityRule: string,
+): T | null {
+  const waiting = positions.filter((p) => p.state === 'WAITING');
+  const key = (p: T) =>
+    priorityRule === 'application_order'
+      ? p.created_at.getTime()
+      : p.priority_rank;
+  return waiting.reduce<T | null>(
+    (best, p) => (best === null || key(p) < key(best) ? p : best),
+    null,
+  );
+}

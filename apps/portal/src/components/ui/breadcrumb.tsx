@@ -5,6 +5,7 @@
 
 import MuiBreadcrumbs from "@mui/material/Breadcrumbs";
 import MuiLink from "@mui/material/Link";
+import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import type { SxProps, Theme } from "@mui/material/styles";
 import * as React from "react";
@@ -69,6 +70,6 @@ export const BreadcrumbPage = ({
 
 export const BreadcrumbCurrentLink = BreadcrumbPage;
 
-export const BreadcrumbSeparator = ({ children, className }: { children?: React.ReactNode; className?: string }) => (
-  <span className={className}>{children || "/"}</span>
+export const BreadcrumbSeparator = ({ children, className, sx }: { children?: React.ReactNode; className?: string; sx?: SxProps<Theme> }) => (
+  <Box component="span" className={className} sx={sx}>{children || "/"}</Box>
 );

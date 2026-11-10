@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
 import { BillingInvoice, Organization } from "@/types/common";
-import { Box } from "@mui/material";
+import { Box, TableCell } from "@mui/material";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { formatSubscriptionMoney } from "@/lib/subscription-currency";
 import { invoiceTaxLabel, type TaxCaptionSource } from "@/lib/invoice-tax-label";
@@ -115,99 +115,99 @@ export function InvoicePreviewDialog({
 
           {/* Line Items */}
           <Box sx={{ mb: 4 }}>
-            <table sx={{ width: '100%' }} role="table" aria-label="Invoice line items">
+            <Box component="table" sx={{ width: '100%' }} role="table" aria-label="Invoice line items">
               <Box component="caption" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap' }}>
                 Invoice line items showing descriptions and amounts for {invoice.invoice_number}
               </Box>
               <Box component="thead" sx={{ borderBottom: '2px solid' }}>
                 <tr>
-                  <th sx={{ textAlign: 'left', py: 1 }} scope="col" id="description-header">Description</th>
-                  <th sx={{ textAlign: 'right', py: 1 }} scope="col" id="amount-header">Amount</th>
+                  <TableCell component="th" sx={{ textAlign: 'left', py: 1 }} scope="col" id="description-header">Description</TableCell>
+                  <TableCell component="th" sx={{ textAlign: 'right', py: 1 }} scope="col" id="amount-header">Amount</TableCell>
                 </tr>
               </Box>
               <tbody>
-                <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                  <th sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Subscription plan item">
+                <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                  <TableCell component="th" sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Subscription plan item">
                     <div>
                       <Box component="p" sx={{ fontWeight: 500 }}>
                         {invoice.plan_name || "Subscription Plan"}
                       </Box>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Monthly subscription</Box>
                     </div>
-                  </th>
-                  <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
+                  </TableCell>
+                  <TableCell sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
                     {formatInvoiceMoney(invoice.base_amount ?? invoice.total_amount)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </Box>
 
                 {isPositive(invoice.usage_charges) && (
-                  <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                    <th sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Usage charges item">
+                  <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                    <TableCell component="th" sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Usage charges item">
                       <div>
                         <Box component="p" sx={{ fontWeight: 500 }}>Usage Charges</Box>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Overage fees for additional resources
                         </Box>
                       </div>
-                    </th>
-                    <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
+                    </TableCell>
+                    <TableCell sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
                     {formatInvoiceMoney(invoice.usage_charges)}
-                  </td>
-                  </tr>
+                  </TableCell>
+                  </Box>
                 )}
 
                 {isPositive(invoice.addon_charges) && (
-                  <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                    <th sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Add-on services item">
+                  <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                    <TableCell component="th" sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Add-on services item">
                       <div>
                         <Box component="p" sx={{ fontWeight: 500 }}>Add-on Services</Box>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Additional features and services
                         </Box>
                       </div>
-                    </th>
-                    <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
+                    </TableCell>
+                    <TableCell sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
                     {formatInvoiceMoney(invoice.addon_charges)}
-                  </td>
-                  </tr>
+                  </TableCell>
+                  </Box>
                 )}
 
                 {isPositive(invoice.discount_amount) && (
-                  <tr sx={{ borderBottom: 1, borderColor: 'divider', color: 'success.main' }}>
-                    <th sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Discount item">
+                  <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider', color: 'success.main' }}>
+                    <TableCell component="th" sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Discount item">
                       <div>
                         <Box component="p" sx={{ fontWeight: 500 }}>Discount</Box>
                         <Box component="p" sx={{ fontSize: '0.875rem' }}>Promotional discount applied</Box>
                       </div>
-                    </th>
-                    <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
+                    </TableCell>
+                    <TableCell sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
                       {formatInvoiceMoney(negateExactMoney(invoice.discount_amount))}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </Box>
                 )}
 
                 {isPositive(invoice.tax_amount) && (
-                  <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                    <td sx={{ py: 1.5 }}>
+                  <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                    <TableCell sx={{ py: 1.5 }}>
                       <Box component="p" sx={{ fontWeight: 500 }}>{taxLabel}</Box>
-                    </td>
-                    <td sx={{ textAlign: 'right', py: 1.5 }}>
+                    </TableCell>
+                    <TableCell sx={{ textAlign: 'right', py: 1.5 }}>
                       {formatInvoiceMoney(invoice.tax_amount)}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </Box>
                 )}
               </tbody>
               <Box component="tfoot" sx={{ borderTop: '2px solid' }}>
                 <tr>
-                  <td sx={{ py: 2, textAlign: 'right', fontWeight: 600, fontSize: '1.125rem' }}>
+                  <TableCell sx={{ py: 2, textAlign: 'right', fontWeight: 600, fontSize: '1.125rem' }}>
                     Total Amount Due:
-                  </td>
-                  <td sx={{ py: 2, textAlign: 'right', fontWeight: 700, fontSize: '1.5rem', color: 'primary.main' }}>
+                  </TableCell>
+                  <TableCell sx={{ py: 2, textAlign: 'right', fontWeight: 700, fontSize: '1.5rem', color: 'primary.main' }}>
                     {formatInvoiceMoney(invoice.total_amount)}
-                  </td>
+                  </TableCell>
                 </tr>
               </Box>
-            </table>
+            </Box>
           </Box>
 
           {/* Payment Instructions */}

@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import React from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import type { SxProps, Theme } from "@mui/material/styles";
 
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -14,6 +15,7 @@ interface EmptyStateProps {
   secondaryActionLabel?: string;
   onSecondaryAction?: () => void;
   className?: string;
+  sx?: SxProps<Theme>;
 }
 
 export const EmptyState = React.memo(function EmptyState({
@@ -25,9 +27,10 @@ export const EmptyState = React.memo(function EmptyState({
   secondaryActionLabel,
   onSecondaryAction,
   className = "",
+  sx,
 }: EmptyStateProps) {
   return (
-    <Card className={className} sx={{ borderStyle: 'dashed' }}>
+    <Card className={className} sx={[{ borderStyle: 'dashed' }, ...(Array.isArray(sx) ? sx : [sx])]}>
       <CardContent>
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 6, px: 3, textAlign: 'center' }}>
           {Icon && (

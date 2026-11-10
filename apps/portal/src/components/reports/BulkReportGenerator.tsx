@@ -137,9 +137,9 @@ export function BulkReportGenerator() {
                 checked={includeGrades}
                 onCheckedChange={(checked) => setIncludeGrades(checked === true)}
               />
-              <label htmlFor="grades" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
+              <Box component="label" htmlFor="grades" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
                 Grades and Performance
-              </label>
+              </Box>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
               <Checkbox
@@ -147,9 +147,9 @@ export function BulkReportGenerator() {
                 checked={includeAttendance}
                 onCheckedChange={(checked) => setIncludeAttendance(checked === true)}
               />
-              <label htmlFor="attendance" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
+              <Box component="label" htmlFor="attendance" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
                 Attendance Records
-              </label>
+              </Box>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
               <Checkbox
@@ -157,9 +157,9 @@ export function BulkReportGenerator() {
                 checked={includeComments}
                 onCheckedChange={(checked) => setIncludeComments(checked === true)}
               />
-              <label htmlFor="comments" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
+              <Box component="label" htmlFor="comments" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
                 Teacher Comments
-              </label>
+              </Box>
             </Box>
           </Box>
         </Box>

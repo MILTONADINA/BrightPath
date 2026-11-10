@@ -67,7 +67,7 @@ export function ActiveTestView({
       </CardHeader>
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <fieldset>
-          <legend sx={{ fontSize: '1.125rem', fontWeight: 500, mb: 2 }}>{currentQuestion.question}</legend>
+          <Box component="legend" sx={{ fontSize: '1.125rem', fontWeight: 500, mb: 2 }}>{currentQuestion.question}</Box>
 
           <RadioGroup
             value={answers[currentQuestion.id]?.toString() || ""}

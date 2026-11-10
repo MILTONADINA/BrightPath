@@ -261,12 +261,13 @@ export interface AlertDialogCancelProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "color"> {
   children: React.ReactNode;
   className?: string;
+  sx?: SxProps<Theme>;
 }
 
 export const AlertDialogCancel = React.forwardRef<
   HTMLButtonElement,
   AlertDialogCancelProps
->(({ children, onClick, className, ...props }, ref) => {
+>(({ children, onClick, className, sx, ...props }, ref) => {
   const { onOpenChange } = React.useContext(AlertDialogContext);
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -281,6 +282,7 @@ export const AlertDialogCancel = React.forwardRef<
       variant="outlined"
       color="inherit"
       className={className}
+      sx={sx}
       {...props}
     >
       {children}

@@ -18,6 +18,7 @@ import { DateRange } from "react-day-picker";
 import { getConfig } from "@/lib/config";
 import { downloadBlob } from "@/lib/utils/download";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import {  } from "@mui/material";
 
 export function AuditLogViewer() {
   const { profile } = useAuth();
@@ -138,12 +139,12 @@ export function AuditLogViewer() {
                     User: {log.user_id || "System"} - {format(new Date(log.created_at), "PPpp")}
                   </Box>
                   {log.metadata !== undefined && log.metadata !== null && (
-                    <details sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                      <summary sx={{ cursor: 'pointer', '&:hover': { color: 'text.primary' } }}>View metadata</summary>
+                    <Box component="details" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                      <Box component="summary" sx={{ cursor: 'pointer', '&:hover': { color: 'text.primary' } }}>View metadata</Box>
                       <Box component="pre" sx={{ mt: 1, p: 1, bgcolor: 'action.hover', borderRadius: 1, fontSize: '0.75rem', overflowX: 'auto' }}>
                         {String(JSON.stringify(log.metadata, null, 2))}
                       </Box>
-                    </details>
+                    </Box>
                   )}
                 </Box>
               </Box>

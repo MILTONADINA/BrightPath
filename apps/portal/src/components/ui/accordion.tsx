@@ -107,11 +107,12 @@ export function AccordionItem({ value, children, className, disabled, sx, ...pro
   );
 }
 
-export function AccordionTrigger({ children, className, ...props }: { children?: React.ReactNode; className?: string }) {
+export function AccordionTrigger({ children, className, sx, ...props }: { children?: React.ReactNode; className?: string; sx?: SxProps<Theme> }) {
   return (
     <MuiAccordionSummary 
       expandIcon={<ExpandMoreIcon />}
       className={className}
+      sx={sx}
       {...props}
     >
       {children}
@@ -119,9 +120,9 @@ export function AccordionTrigger({ children, className, ...props }: { children?:
   );
 }
 
-export function AccordionContent({ children, className, ...props }: { children?: React.ReactNode; className?: string }) {
+export function AccordionContent({ children, className, sx, ...props }: { children?: React.ReactNode; className?: string; sx?: SxProps<Theme> }) {
   return (
-    <MuiAccordionDetails className={className} {...props}>
+    <MuiAccordionDetails className={className} sx={sx} {...props}>
       {children}
     </MuiAccordionDetails>
   );

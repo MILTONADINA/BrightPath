@@ -3,6 +3,7 @@
  * Create and edit communication templates
  */
 
+import type { SvgIconComponent } from "@mui/icons-material";
 import React, { useState } from "react";
 
 import {
@@ -63,7 +64,7 @@ export function CommunicationTemplateForm() {
   };
 
   const getTypeIcon = (type: string) => {
-    const icons: Record<string, React.ComponentType<{ className?: string }>> = {
+    const icons: Record<string, SvgIconComponent> = {
       announcement: MailIcon,
       alert: WarningIcon,
       reminder: NotificationsIcon,

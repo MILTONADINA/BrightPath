@@ -174,7 +174,7 @@ export function ConsentManager() {
                         <strong>Legal Obligation:</strong> We retain certain data to comply with educational regulations.
                     </p>
                     <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 2 }}>
-                        For more information, see our <a href="/privacy" sx={{ textDecoration: 'underline' }}>Privacy Policy</a>
+                        For more information, see our <Box component="a" href="/privacy" sx={{ textDecoration: 'underline' }}>Privacy Policy</Box>
                     </Box>
                 </CardContent>
             </Card>

@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErrorState } from "@/components/shared/ErrorState";
+import {  } from "@mui/material";
 
 type RecipientType = RecipientListItem["type"];
 type CandidateType = "students" | "parents" | "staff";
@@ -124,7 +125,7 @@ export function RecipientsTab() {
             </Box>
             <Box sx={{ width: '12rem' }}>
               <Label htmlFor="filter">Filter by Type</Label>
-              <select
+              <Box component="select"
                 id="filter"
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
@@ -134,7 +135,7 @@ export function RecipientsTab() {
                 <option value="student">Students</option>
                 <option value="parent">Parents</option>
                 <option value="staff">Staff</option>
-              </select>
+              </Box>
             </Box>
           </Box>
 

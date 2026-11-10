@@ -5,6 +5,7 @@
 
 import { Label } from "@/components/ui/label";
 import Box from "@mui/material/Box";
+import {  } from "@mui/material";
 
 interface InvoiceNotificationOptionsProps {
   sendNotification: boolean;
@@ -26,7 +27,7 @@ export function InvoiceNotificationOptions({
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, borderTop: 1, borderColor: 'divider', pt: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <input
+        <Box component="input"
           type="checkbox"
           id="send_notification"
           checked={sendNotification}
@@ -41,7 +42,7 @@ export function InvoiceNotificationOptions({
       {sendNotification && (
         <Box sx={{ ml: 3, display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <input
+            <Box component="input"
               type="checkbox"
               id="send_email"
               checked={sendEmail}
@@ -54,7 +55,7 @@ export function InvoiceNotificationOptions({
             </Label>
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <input
+            <Box component="input"
               type="checkbox"
               id="send_sms"
               checked={sendSMS}

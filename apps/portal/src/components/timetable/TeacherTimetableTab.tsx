@@ -17,7 +17,7 @@ import { useTeacherTimetable, DAYS_OF_WEEK } from "@/hooks/useTimetable";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/useToast";
-import { Box } from "@mui/material";
+import { Box, TableCell } from "@mui/material";
 
 export function TeacherTimetableTab() {
   const { profile, hasRole } = useAuth();
@@ -145,13 +145,13 @@ export function TeacherTimetableTab() {
               <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr>
-                    <th sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500, textAlign: 'left', minWidth: '120px' }}>
+                    <TableCell component="th" sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500, textAlign: 'left', minWidth: '120px' }}>
                       Time
-                    </th>
+                    </TableCell>
                     {DAYS_OF_WEEK.map((day) => (
-                      <th key={day.value} sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500 }}>
+                      <TableCell component="th" key={day.value} sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500 }}>
                         {day.label}
-                      </th>
+                      </TableCell>
                     ))}
                   </tr>
                 </thead>
@@ -160,16 +160,16 @@ export function TeacherTimetableTab() {
                     const [start, end] = timeSlot.split("-");
                     return (
                       <tr key={timeSlot}>
-                        <td sx={{ border: 1, borderColor: 'divider', p: 1, fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>
+                        <TableCell sx={{ border: 1, borderColor: 'divider', p: 1, fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>
                           {start} - {end}
-                        </td>
+                        </TableCell>
                         {DAYS_OF_WEEK.map((day) => {
                           const slot = slotsByDay?.[day.value]?.find(
                             (s) => s.start_time === start && s.end_time === end
                           );
 
                           return (
-                            <td key={day.value} sx={{ border: 1, borderColor: 'divider', p: 1 }}>
+                            <TableCell key={day.value} sx={{ border: 1, borderColor: 'divider', p: 1 }}>
                               {slot ? (
                                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                   <Box sx={{ fontWeight: 500, fontSize: '0.875rem' }}>
@@ -192,7 +192,7 @@ export function TeacherTimetableTab() {
                                   Free
                                 </Box>
                               )}
-                            </td>
+                            </TableCell>
                           );
                         })}
                       </tr>

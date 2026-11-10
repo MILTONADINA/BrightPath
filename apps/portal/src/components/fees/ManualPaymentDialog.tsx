@@ -257,12 +257,12 @@ export function ManualPaymentDialog({
                 onChange={(e) => setReceiptImage(e.target.files?.[0] || null)}
                 sx={{ display: 'none' }}
               />
-              <label htmlFor="receipt_image" sx={{ cursor: 'pointer' }}>
+              <Box component="label" htmlFor="receipt_image" sx={{ cursor: 'pointer' }}>
                 <UploadIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1, color: 'text.secondary' }} />
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {receiptImage ? receiptImage.name : "Click to upload receipt image or PDF"}
                 </Box>
-              </label>
+              </Box>
             </Box>
           </Box>
 

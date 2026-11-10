@@ -66,15 +66,21 @@ interface SheetTriggerProps {
   children: React.ReactNode;
   asChild?: boolean;
   className?: string;
+  sx?: SxProps<Theme>;
 }
 
-export function SheetTrigger({ children, asChild, className }: SheetTriggerProps) {
+export function SheetTrigger({ children, asChild, className, sx }: SheetTriggerProps) {
   const { setOpen } = React.useContext(SheetContext);
   
   const handleClick = () => setOpen(true);
 
   if (asChild && React.isValidElement(children)) {
+    const childSx = (children as React.ReactElement<{ sx?: SxProps<Theme> }>).props.sx;
     return React.cloneElement(children as React.ReactElement<Record<string, unknown>>, {
+      sx: [
+        ...(Array.isArray(childSx) ? childSx : [childSx]),
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ],
       onClick: (e: React.MouseEvent) => {
         handleClick();
         const originalOnClick = (children as React.ReactElement<Record<string, unknown>>).props?.onClick as ((e: React.MouseEvent) => void) | undefined;
@@ -91,15 +97,16 @@ export function SheetTrigger({ children, asChild, className }: SheetTriggerProps
   };
 
   return (
-    <div
+    <Box
       role="button"
       tabIndex={0}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       className={className}
+      sx={sx}
     >
       {children}
-    </div>
+    </Box>
   );
 }
 
@@ -154,25 +161,25 @@ export function SheetContent({
   );
 }
 
-export function SheetHeader({ children, className }: { children: React.ReactNode; className?: string }) {
+export function SheetHeader({ children, className, sx }: { children: React.ReactNode; className?: string; sx?: SxProps<Theme> }) {
   return (
-    <Box mb={2} className={className}>
+    <Box mb={2} className={className} sx={sx}>
       {children}
     </Box>
   );
 }
 
-export function SheetTitle({ children, className }: { children: React.ReactNode; className?: string }) {
+export function SheetTitle({ children, className, sx }: { children: React.ReactNode; className?: string; sx?: SxProps<Theme> }) {
   return (
-    <Typography variant="h6" className={className}>
+    <Typography variant="h6" className={className} sx={sx}>
       {children}
     </Typography>
   );
 }
 
-export function SheetDescription({ children, className }: { children: React.ReactNode; className?: string }) {
+export function SheetDescription({ children, className, sx }: { children: React.ReactNode; className?: string; sx?: SxProps<Theme> }) {
   return (
-    <Typography variant="body2" color="text.secondary" className={className}>
+    <Typography variant="body2" color="text.secondary" className={className} sx={sx}>
       {children}
     </Typography>
   );

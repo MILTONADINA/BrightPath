@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {  } from "@mui/material";
 
 interface MessageTemplate {
   id: string;
@@ -136,7 +137,7 @@ export function TemplatesTab() {
                 </Box>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="templateType">Type</Label>
-                  <select
+                  <Box component="select"
                     id="templateType"
                     value={newTemplate.type}
                     onChange={(e) => setNewTemplate({ ...newTemplate, type: e.target.value })}
@@ -145,7 +146,7 @@ export function TemplatesTab() {
                     <option value="sms">SMS</option>
                     <option value="email">Email</option>
                     <option value="whatsapp">WhatsApp</option>
-                  </select>
+                  </Box>
                 </Box>
               </Box>
 

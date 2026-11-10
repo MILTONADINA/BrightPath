@@ -2,15 +2,17 @@ import React from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import CircularProgress from "@mui/material/CircularProgress";
+import type { SxProps, Theme } from "@mui/material/styles";
 
 interface LoadingSpinnerProps {
   size?: "sm" | "md" | "lg";
   text?: string;
   className?: string;
   fullScreen?: boolean;
+  sx?: SxProps<Theme>;
 }
 
-export const LoadingSpinner = React.memo(function LoadingSpinner({ size = "md", text, className, fullScreen }: LoadingSpinnerProps) {
+export const LoadingSpinner = React.memo(function LoadingSpinner({ size = "md", text, className, fullScreen, sx }: LoadingSpinnerProps) {
   const sizeMap = {
     sm: 20,
     md: 40,
@@ -21,23 +23,26 @@ export const LoadingSpinner = React.memo(function LoadingSpinner({ size = "md", 
 
   return (
     <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 2.5,
-        ...(fullScreen && {
-          position: 'fixed',
-          top: 0,
-          right: 0,
-          bottom: 0,
-          left: 0,
-          bgcolor: 'background.default',
-          backdropFilter: 'blur(4px)',
-          zIndex: 50,
-        }),
-      }}
+      sx={[
+        {
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 2.5,
+          ...(fullScreen && {
+            position: 'fixed',
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
+            bgcolor: 'background.default',
+            backdropFilter: 'blur(4px)',
+            zIndex: 50,
+          }),
+        },
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
       className={className}
       role="status"
       aria-live="polite"

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { SvgIconComponent } from "@mui/icons-material";
 import PeopleIcon from "@mui/icons-material/People";
 import StorageIcon from "@mui/icons-material/Storage";
 import TimelineIcon from "@mui/icons-material/Timeline";
@@ -20,7 +21,7 @@ type UsageMetric = {
   current: number;
   limit: number | null;
   unit: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: SvgIconComponent;
 };
 
 export function UsageMetricsCard({ organizationId }: { organizationId: string }) {

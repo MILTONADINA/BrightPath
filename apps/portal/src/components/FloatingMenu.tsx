@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { SvgIconComponent } from "@mui/icons-material";
 import ApartmentIcon from "@mui/icons-material/Apartment";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import BusinessIcon from "@mui/icons-material/Business";
@@ -26,7 +27,7 @@ import { toast } from "sonner";
 const getMenuItems = (): Array<{
   title: string;
   url: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: SvgIconComponent;
   isLogout?: boolean;
 }> => {
   return [

@@ -145,19 +145,23 @@ export const DialogContent = ({
 export interface DialogHeaderProps {
   children: React.ReactNode;
   className?: string;
+  sx?: SxProps<Theme>;
 }
 
-export const DialogHeader = ({ children, className }: DialogHeaderProps) => (
+export const DialogHeader = ({ children, className, sx }: DialogHeaderProps) => (
   <Box
     className={className}
-    sx={{
-      display: "flex",
-      flexDirection: "column",
-      gap: 0.5,
-      px: 3,
-      pt: 3,
-      pb: 1,
-    }}
+    sx={[
+      {
+        display: "flex",
+        flexDirection: "column",
+        gap: 0.5,
+        px: 3,
+        pt: 3,
+        pb: 1,
+      },
+      ...(Array.isArray(sx) ? sx : [sx]),
+    ]}
   >
     {children}
   </Box>

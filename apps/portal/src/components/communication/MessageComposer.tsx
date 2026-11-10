@@ -174,12 +174,12 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
             {recipients.map((recipient, index) => (
               <Badge key={`recipient-${recipient}-${index}`} variant="secondary">
                 Recipient {index + 1}
-                <button
+                <Box component="button"
                   sx={{ ml: 0.5 }}
                   onClick={() => setRecipients(recipients.filter((_, i) => i !== index))}
                 >
                   <CloseIcon sx={{ height: 12, width: 12 }} />
-                </button>
+                </Box>
               </Badge>
             ))}
           </Box>

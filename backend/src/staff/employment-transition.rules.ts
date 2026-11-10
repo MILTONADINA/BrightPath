@@ -89,6 +89,13 @@ export function assertEmploymentTransitionAllowed(
         );
       }
       return;
+    default:
+      // Fail closed (FR-007): any exit kind this build does not admit, including
+      // dismissal, is refused even if every other gate is satisfied.
+      refuse(
+        'EMPLOYMENT_TRANSITION_NOT_ADMITTED',
+        'This exit type has no approved process in this build and cannot take effect',
+      );
   }
 }
 

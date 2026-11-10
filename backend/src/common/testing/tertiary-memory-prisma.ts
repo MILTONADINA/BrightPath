@@ -1,0 +1,179 @@
+import { randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
+import type { PrismaService } from '../../prisma/prisma.service';
+import { matches, type Row } from './in-memory-where';
+import { TERTIARY_MEMORY_UNIQUES } from './tertiary-memory-uniques';
+
+/**
+ * Test support: an in-memory Prisma for the tertiary tables. It evaluates the
+ * WHERE the code actually sends (a dropped tenant or school predicate lets a
+ * foreign row through), refuses duplicates exactly like the migration's unique
+ * constraints and partial unique indexes (P2002), and undoes a failed
+ * transaction's own writes. The unique list lives in
+ * tertiary-memory-uniques.ts and mirrors the migration.
+ */
+
+export interface MemoryAuditCall {
+  params: Record<string, unknown>;
+  opts: Record<string, unknown> | undefined;
+}
+
+type Args = Record<string, unknown>;
+type OrderBy = Record<string, 'asc' | 'desc'>;
+
+function uniqueError(): Prisma.PrismaClientKnownRequestError {
+  return new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+    code: 'P2002',
+    clientVersion: 'test',
+  });
+}
+
+function sortRows(
+  rows: Row[],
+  orderBy: OrderBy | OrderBy[] | undefined,
+): Row[] {
+  const keys = (
+    Array.isArray(orderBy) ? orderBy : orderBy ? [orderBy] : []
+  ).flatMap((o) => Object.entries(o));
+  if (keys.length === 0) return rows;
+  return [...rows].sort((a, b) => {
+    for (const [key, dir] of keys) {
+      const av = a[key] as number | string | Date;
+      const bv = b[key] as number | string | Date;
+      if (av === bv) continue;
+      const cmp = av < bv ? -1 : 1;
+      return dir === 'desc' ? -cmp : cmp;
+    }
+    return 0;
+  });
+}
+
+export class TertiaryMemoryDb {
+  readonly tables = new Map<string, Row[]>();
+  readonly auditCalls: MemoryAuditCall[] = [];
+  private txLog: Array<() => void> | null = null;
+
+  rows(table: string): Row[] {
+    if (!this.tables.has(table)) this.tables.set(table, []);
+    return this.tables.get(table) as Row[];
+  }
+
+  seed(table: string, row: Row): Row {
+    const full = { id: randomUUID(), created_at: new Date(), ...row };
+    this.rows(table).push(full);
+    return full;
+  }
+
+  private checkUnique(table: string, candidate: Row, ignore?: Row): void {
+    for (const unique of TERTIARY_MEMORY_UNIQUES[table] ?? []) {
+      if (unique.when && candidate[unique.when.col] !== unique.when.value)
+        continue;
+      const clash = this.rows(table).some(
+        (row) =>
+          row !== ignore &&
+          (!unique.when || row[unique.when.col] === unique.when.value) &&
+          unique.cols.every((c) => row[c] === candidate[c]),
+      );
+      if (clash) throw uniqueError();
+    }
+  }
+
+  delegate(table: string) {
+    const find = (where: Row | undefined) =>
+      this.rows(table).filter((r) => matches(r, where ?? {}));
+    return {
+      findFirst: async (args: Args = {}) => {
+        const rows = sortRows(find(args.where as Row), args.orderBy as OrderBy);
+        return rows[0] ?? null;
+      },
+      findMany: async (args: Args = {}) => {
+        let rows = sortRows(find(args.where as Row), args.orderBy as OrderBy);
+        const cursor = args.cursor as { id: string } | undefined;
+        if (cursor)
+          rows = rows.slice(rows.findIndex((r) => r.id === cursor.id));
+        rows = rows.slice(Number(args.skip ?? 0));
+        return args.take === undefined
+          ? rows
+          : rows.slice(0, Number(args.take));
+      },
+      count: async (args: Args = {}) => find(args.where as Row).length,
+      create: async (args: Args) => {
+        const data = args.data as Row;
+        const row: Row = { id: randomUUID(), created_at: new Date(), ...data };
+        this.checkUnique(table, row);
+        this.rows(table).push(row);
+        this.txLog?.push(() => {
+          const list = this.rows(table);
+          const at = list.indexOf(row);
+          if (at >= 0) list.splice(at, 1);
+        });
+        return row;
+      },
+      update: async (args: Args) => {
+        const row = find(args.where as Row)[0];
+        if (!row) throw new Error('Record to update not found');
+        return this.apply(table, row, args.data as Row);
+      },
+      updateMany: async (args: Args) => {
+        const found = find(args.where as Row);
+        for (const row of found) this.apply(table, row, args.data as Row);
+        return { count: found.length };
+      },
+    };
+  }
+
+  private apply(table: string, row: Row, data: Row): Row {
+    const before = { ...row };
+    const next: Row = { ...row };
+    for (const [key, value] of Object.entries(data)) {
+      const inc = (value as { increment?: number } | null)?.increment;
+      next[key] = typeof inc === 'number' ? Number(row[key]) + inc : value;
+    }
+    this.checkUnique(table, next, row);
+    Object.assign(row, next);
+    this.txLog?.push(() => {
+      for (const key of Object.keys(row)) delete row[key];
+      Object.assign(row, before);
+    });
+    return row;
+  }
+
+  prisma(): PrismaService {
+    const tx: object = new Proxy(
+      {},
+      {
+        get: (_target, name: string) =>
+          name === '$transaction'
+            ? async (cb: (t: unknown) => unknown) => this.transaction(cb, tx)
+            : this.delegate(name),
+      },
+    );
+    return tx as never;
+  }
+
+  private async transaction(cb: (t: unknown) => unknown, tx: unknown) {
+    const outer = this.txLog;
+    const log: Array<() => void> = [];
+    this.txLog = log;
+    try {
+      return await cb(tx);
+    } catch (error) {
+      for (const undo of log.reverse()) undo();
+      throw error;
+    } finally {
+      this.txLog = outer;
+    }
+  }
+
+  /** Audit double: records every call; `failClosed`/`tx` writes are kept apart. */
+  audit() {
+    return {
+      logAwait: async (
+        params: Record<string, unknown>,
+        opts?: Record<string, unknown>,
+      ) => {
+        this.auditCalls.push({ params, opts });
+      },
+    };
+  }
+}

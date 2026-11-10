@@ -45,6 +45,7 @@ import { LibraryModule } from './library/library.module';
 import { TransportModule } from './transport/transport.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
+import { TertiaryModule } from './tertiary/tertiary.module';
 import { BoardingModule } from './boarding/boarding.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { TvetModule } from './tvet/tvet.module';
@@ -184,6 +185,7 @@ import { ImportModule } from './import/import.module';
     TransportModule,
     MaintenanceModule,
     AlumniModule,
+    TertiaryModule,
     BoardingModule,
     DisciplinaryModule,
     TvetModule,

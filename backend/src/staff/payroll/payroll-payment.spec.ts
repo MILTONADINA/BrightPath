@@ -5,8 +5,8 @@ import {
   mayInstructAgain,
   PaymentFact,
   PaymentLedger,
-  recordBatchAcceptance,
 } from './payroll-payment';
+import { recordBatchAcceptance } from './payroll-batch-acceptance';
 
 const instruction = (employeeId: string, amount = '895.00') => ({
   id: `ins-${employeeId}`,

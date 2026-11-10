@@ -14,6 +14,12 @@ export interface SandboxEvidenceStatement {
   batchId: string;
   evidenceRef: string;
   environment: 'SANDBOX' | 'LIVE';
+  /**
+   * FR-009: a partial acknowledgement names the instructions it accepts. The
+   * list is signed, so it cannot be stripped or widened after authentication.
+   * Absent means the statement covers the whole batch (the original payload).
+   */
+  acceptedInstructionIds?: readonly string[];
   signature: string;
 }
 
@@ -21,11 +27,12 @@ export function sandboxEvidenceSignature(
   key: string,
   statement: Omit<SandboxEvidenceStatement, 'signature'>,
 ): string {
-  return createHmac('sha256', key)
-    .update(
-      `${statement.batchId}|${statement.evidenceRef}|${statement.environment}`,
-    )
-    .digest('hex');
+  const base = `${statement.batchId}|${statement.evidenceRef}|${statement.environment}`;
+  const listed =
+    statement.acceptedInstructionIds === undefined
+      ? ''
+      : `|accepted:${[...statement.acceptedInstructionIds].sort().join(',')}`;
+  return createHmac('sha256', key).update(`${base}${listed}`).digest('hex');
 }
 
 export function verifySandboxEvidence(

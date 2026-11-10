@@ -5,8 +5,8 @@ import {
   derivePaymentState,
   employeeSafeRecovery,
   PaymentLedger,
-  recordBatchAcceptance,
 } from './payroll-payment';
+import { recordBatchAcceptance } from './payroll-batch-acceptance';
 import { recordEvidencedFact } from './payroll-payment-record';
 import { formatMinorUnits } from './payroll-money';
 import { PAYROLL_APPROVAL_STALE } from './payroll-approval';
@@ -77,7 +77,11 @@ export class PayrollPaymentService {
     const evidence = verifySandboxEvidence(dto, process.env);
     const outcome = recordBatchAcceptance(
       run.ledgers,
-      { batchId: dto.batchId, evidence },
+      {
+        batchId: dto.batchId,
+        evidence,
+        acceptedInstructionIds: dto.acceptedInstructionIds,
+      },
       profile.providerEnvironment,
     );
     if (!outcome.ok) throw refuse(422, outcome.code);

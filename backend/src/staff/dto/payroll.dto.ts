@@ -131,6 +131,18 @@ export class PayrollAcceptanceDto {
   @IsString()
   @MaxLength(128)
   signature!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'FR-009: instructions this partial acknowledgement accepts; omitted ones stay indeterminate. Signed with the statement. Absent means the whole batch.',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  @MaxLength(256, { each: true })
+  acceptedInstructionIds?: string[];
 }
 
 export class PayrollReturnDto {

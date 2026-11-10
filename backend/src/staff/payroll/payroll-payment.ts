@@ -22,6 +22,7 @@ export type PaymentFactKind =
   | 'INITIATION_ATTEMPT'
   | 'INITIATION_LOST_RESPONSE'
   | 'STATUS_TIMEOUT'
+  | 'BATCH_OMITTED'
   | 'ACCEPTANCE'
   | 'SETTLEMENT'
   | 'RETURN';
@@ -127,6 +128,9 @@ function nextPaymentState(
       return state === 'INSTRUCTED' || state === 'ACCEPTED'
         ? 'INDETERMINATE'
         : state;
+    case 'BATCH_OMITTED':
+      // Not acknowledged by a partial batch: no acceptance, no settlement.
+      return state === 'INSTRUCTED' ? 'INDETERMINATE' : state;
     case 'ACCEPTANCE':
       return state === 'INSTRUCTED' || state === 'INDETERMINATE'
         ? 'ACCEPTED'
@@ -161,34 +165,4 @@ export function employeeSafeRecovery(ledger: PaymentLedger): {
     employeeId: ledger.instruction.employeeId,
     instructionId: ledger.instruction.id,
   };
-}
-
-/**
- * Batch acceptance records one ACCEPTED fact per listed instruction, from
- * authenticated evidence. It never produces a SETTLED fact (FR-029, FR-030).
- */
-export function recordBatchAcceptance(
-  ledgers: readonly PaymentLedger[],
-  input: { batchId: string; evidence: ProviderEvidence },
-  expectedEnvironment: 'SANDBOX' | 'LIVE',
-): { ok: true; ledgers: PaymentLedger[] } | { ok: false; code: string } {
-  const out: PaymentLedger[] = [];
-  for (const ledger of ledgers) {
-    const next = appendPaymentFact(
-      ledger,
-      {
-        id: `${input.batchId}:accept:${ledger.instruction.id}`,
-        kind: 'ACCEPTANCE',
-        instructionId: ledger.instruction.id,
-        employeeId: ledger.instruction.employeeId,
-        amount: ledger.instruction.amount,
-        currency: ledger.instruction.currency,
-        evidence: input.evidence,
-      },
-      expectedEnvironment,
-    );
-    if (!next.ok) return next;
-    out.push(next.ledger);
-  }
-  return { ok: true, ledgers: out };
 }

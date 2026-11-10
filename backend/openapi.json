@@ -89388,6 +89388,13 @@
           "signature": {
             "type": "string",
             "description": "HMAC-SHA256 over batchId|evidenceRef|environment"
+          },
+          "acceptedInstructionIds": {
+            "description": "FR-009: instructions this partial acknowledgement accepts; omitted ones stay indeterminate. Signed with the statement. Absent means the whole batch.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [

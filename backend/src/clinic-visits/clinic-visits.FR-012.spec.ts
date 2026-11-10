@@ -12,7 +12,6 @@ import type { AuditService } from '../audit/audit.service';
  * answer such as "no allergy" or "not treated".
  */
 
-const WRITE_ACTOR = '5f0c2a10-0000-4000-8000-0000000000b1';
 const WRITE_INTENT = '5f0c2a10-0000-4000-8000-0000000000a1';
 
 const TENANT = 'tenant-1';

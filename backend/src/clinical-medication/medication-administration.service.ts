@@ -1,6 +1,5 @@
 import {
   ConflictException,
-  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -116,7 +115,7 @@ export class ClinicalMedicationAdministrationService {
           checks: dto.checks.map((c) => ({
             check_code: c.check_code,
             passed: c.passed,
-          })) as Prisma.InputJsonValue,
+          })),
           effect_digest: digest,
         },
       });

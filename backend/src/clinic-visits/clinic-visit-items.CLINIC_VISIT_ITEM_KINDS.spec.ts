@@ -10,7 +10,6 @@ import type { PrismaService } from '../prisma/prisma.service';
  * stores nothing. The general visit response carries none of the clinical values.
  */
 
-const WRITE_ACTOR = '5f0c2a10-0000-4000-8000-0000000000b1';
 const WRITE_INTENT = '5f0c2a10-0000-4000-8000-0000000000a1';
 
 const asPrisma = (value: object) => value as PrismaService;

@@ -8,10 +8,18 @@ import {
 } from '../common/organization-scope.helper';
 import {
   CLINICAL_BILLING_CATALOG_PORT,
+  CLINICAL_BILLING_DISPATCH_PORT,
   CLINICAL_BILLING_PAYER_PORT,
+  UnconfiguredBillingDispatch,
   type BillingCatalogPort,
+  type BillingDispatchPort,
   type BillingPayerPort,
 } from './clinical-billing.ports';
+import {
+  dispatchObligationOnce,
+  hasUnreconciledObligation,
+  recordObligationDispatch,
+} from './clinical-billing-dispatch.helper';
 import {
   assertBillingReplay,
   obligationDigest,
@@ -21,6 +29,7 @@ import {
 import {
   decideObligationItem,
   decideObligationPayer,
+  decideObligationRepeat,
   refusalException,
 } from '../common/graph-clinical-policy-helper';
 import { CreateClinicalObligationDto } from './dto/clinical-billing.dto';
@@ -39,6 +48,8 @@ export class ClinicalBillingService {
     private readonly catalog: BillingCatalogPort,
     @Inject(CLINICAL_BILLING_PAYER_PORT)
     private readonly payers: BillingPayerPort,
+    @Inject(CLINICAL_BILLING_DISPATCH_PORT)
+    private readonly dispatch: BillingDispatchPort = new UnconfiguredBillingDispatch(),
   ) {}
 
   async createObligation(
@@ -99,8 +110,20 @@ export class ClinicalBillingService {
       }),
     });
     if (refusedPayer) throw refusalException(refusedPayer);
+    const refusedRepeat = decideObligationRepeat({
+      unreconciledPrior: await hasUnreconciledObligation(this.prisma, {
+        tenantId,
+        organizationId,
+        learnerId: learner.id,
+        encounterId: encounter.id,
+        serviceItemRef: dto.service_item_ref,
+      }),
+    });
+    if (refusedRepeat) throw refusalException(refusedRepeat);
+    let row: ObligationRow;
     try {
-      const row = await this.prisma.clinical_service_obligations.create({
+      // Persist first (pending) so a lost dispatch response is never unrecorded.
+      row = await this.prisma.clinical_service_obligations.create({
         data: {
           tenant_id: tenantId,
           organization_id: organizationId,
@@ -112,10 +135,10 @@ export class ClinicalBillingService {
           currency_code: dto.currency_code,
           amount: new Prisma.Decimal(dto.amount),
           payer_ref: dto.payer_ref,
+          dispatch_state: 'pending',
           effect_digest: digest,
         },
       });
-      return toObligationResult(row, false);
     } catch (err) {
       // Lost race on the tenant+intent unique key: the other writer's row wins.
       if (
@@ -128,6 +151,14 @@ export class ClinicalBillingService {
       }
       throw err;
     }
+    const state = await dispatchObligationOnce(this.dispatch, {
+      tenantId,
+      organizationId,
+      obligationId: row.id,
+      intentId: dto.intent_id,
+    });
+    await recordObligationDispatch(this.prisma, tenantId, row.id, state);
+    return toObligationResult({ ...row, dispatch_state: state }, false);
   }
 
   private async findByIntent(

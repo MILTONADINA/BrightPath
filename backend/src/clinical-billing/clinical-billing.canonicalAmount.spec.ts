@@ -77,6 +77,7 @@ describe('clinical-billing.helper:canonicalAmount', () => {
           rows.push(row);
           return row;
         }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     };
     const catalog: BillingCatalogPort = {

@@ -71,6 +71,7 @@ describe('FR-008 clinical billing: no silent charge, minimum financial fields', 
           amount: { toString: () => String(data.amount) },
           ...data,
         })),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     };
     catalog = { isApprovedItem: jest.fn().mockResolvedValue(true) };
@@ -143,6 +144,7 @@ describe('FR-008 clinical billing: no silent charge, minimum financial fields', 
       [
         'amount',
         'currency_code',
+        'dispatch_state',
         'id',
         'obligation_state',
         'payer_ref',

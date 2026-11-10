@@ -233,3 +233,20 @@ export function decideObligationPayer(input: {
     ? null
     : { kind: 'conflict', message: 'Payer has no current authority' };
 }
+
+/**
+ * FR-011: an obligation whose hand-off to finance is pending or indeterminate is
+ * not repeatable. A new intent for the same encounter and item is refused until
+ * the earlier one is reconciled, so a lost dispatch response never double-charges.
+ */
+export function decideObligationRepeat(input: {
+  unreconciledPrior: boolean;
+}): ClinicalRefusal | null {
+  return input.unreconciledPrior
+    ? {
+        kind: 'conflict',
+        message:
+          'An earlier obligation for this service has an unknown dispatch outcome; reconcile it first',
+      }
+    : null;
+}

@@ -261,6 +261,7 @@ describe('FR-011 clinical effect contract', () => {
             rows.push(row);
             return row;
           }),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
       const approved = { isApprovedItem: jest.fn().mockResolvedValue(true) };

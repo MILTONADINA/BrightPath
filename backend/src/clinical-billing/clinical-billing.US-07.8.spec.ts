@@ -61,6 +61,7 @@ describe('US-07.8 clinical-service obligation', () => {
     clinical_service_obligations: {
       findFirst: jest.Mock;
       create: jest.Mock;
+      updateMany: jest.Mock;
     };
   };
   let catalog: { isApprovedItem: jest.Mock };
@@ -98,6 +99,7 @@ describe('US-07.8 clinical-service obligation', () => {
           rows.push(row);
           return row;
         }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     };
     catalog = { isApprovedItem: jest.fn().mockResolvedValue(true) };
@@ -184,6 +186,7 @@ describe('US-07.8 clinical-service obligation', () => {
       amount: '1500.00',
       payer_ref: PAYER,
       obligation_state: 'open',
+      dispatch_state: 'indeterminate',
       replayed: false,
     });
     expect(result).not.toHaveProperty('encounter_id');

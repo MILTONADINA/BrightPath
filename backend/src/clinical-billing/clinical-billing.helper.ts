@@ -15,6 +15,7 @@ export type ObligationRow = {
   amount: { toString(): string };
   payer_ref: string;
   obligation_state: string;
+  dispatch_state: string;
   effect_digest: string;
 };
 
@@ -43,6 +44,7 @@ export function toObligationResult(row: ObligationRow, replayed: boolean) {
     amount: canonicalAmount(row.amount.toString()),
     payer_ref: row.payer_ref,
     obligation_state: row.obligation_state,
+    dispatch_state: row.dispatch_state,
     replayed,
   };
 }

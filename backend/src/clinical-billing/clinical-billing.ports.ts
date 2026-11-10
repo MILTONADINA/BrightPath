@@ -40,3 +40,30 @@ export class UnconfiguredBillingPayers implements BillingPayerPort {
     return false;
   }
 }
+
+export const CLINICAL_BILLING_DISPATCH_PORT = 'CLINICAL_BILLING_DISPATCH_PORT';
+
+/** Outcome of handing an obligation to the finance projection (FR-011). */
+export type BillingDispatchState = 'sent' | 'refused' | 'indeterminate';
+
+/**
+ * Hand-off of one obligation to the finance projection. The payload is the
+ * minimum financial reference only: no learner, encounter or clinical text. The
+ * service never retries it; the intent id is the downstream idempotency token.
+ */
+export interface BillingDispatchPort {
+  dispatch(input: {
+    tenantId: string;
+    organizationId: string;
+    obligationId: string;
+    intentId: string;
+  }): Promise<BillingDispatchState>;
+}
+
+/** Fail closed: no finance projection adapter means the outcome is unknown, never sent. */
+@Injectable()
+export class UnconfiguredBillingDispatch implements BillingDispatchPort {
+  async dispatch(): Promise<BillingDispatchState> {
+    return 'indeterminate';
+  }
+}

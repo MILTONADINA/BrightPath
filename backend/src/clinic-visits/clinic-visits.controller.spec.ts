@@ -17,7 +17,9 @@ import { ClinicalBillingController } from '../clinical-billing/clinical-billing.
 import { ClinicalBillingService } from '../clinical-billing/clinical-billing.service';
 import {
   CLINICAL_BILLING_CATALOG_PORT,
+  CLINICAL_BILLING_DISPATCH_PORT,
   CLINICAL_BILLING_PAYER_PORT,
+  UnconfiguredBillingDispatch,
   UnconfiguredBillingPayers,
 } from '../clinical-billing/clinical-billing.ports';
 import { CreateClinicalObligationDto } from '../clinical-billing/dto/clinical-billing.dto';
@@ -383,6 +385,7 @@ describe('BPA-CLINICAL D4', () => {
           obligation_state: 'open',
           ...data,
         })),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     };
     const billing = await compile(ClinicalBillingController, [
@@ -395,6 +398,10 @@ describe('BPA-CLINICAL D4', () => {
       {
         provide: CLINICAL_BILLING_PAYER_PORT,
         useValue: { payerHasAuthority: jest.fn().mockResolvedValue(true) },
+      },
+      {
+        provide: CLINICAL_BILLING_DISPATCH_PORT,
+        useValue: { dispatch: jest.fn().mockResolvedValue('indeterminate') },
       },
     ]);
     const obligation = await billing.create(
@@ -439,6 +446,10 @@ describe('BPA-CLINICAL D4', () => {
       {
         provide: CLINICAL_BILLING_PAYER_PORT,
         useClass: UnconfiguredBillingPayers,
+      },
+      {
+        provide: CLINICAL_BILLING_DISPATCH_PORT,
+        useClass: UnconfiguredBillingDispatch,
       },
     ]);
     const dto = Object.assign(new CreateClinicalObligationDto(), {

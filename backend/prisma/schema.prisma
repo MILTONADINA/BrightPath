@@ -8474,3 +8474,23 @@ model employment_complaints {
   @@unique([id, tenant_id])
   @@schema("public")
 }
+
+model employment_findings {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  staff_id              String   @db.Uuid
+  complaint_id          String?  @db.Uuid
+  intent_id             String   @db.Uuid
+  outcome               String   @db.VarChar(20)
+  evidence_version_ref  String   @db.VarChar(200)
+  notice_ref            String   @db.VarChar(200)
+  finding_officer_id    String   @db.Uuid
+  supersedes_finding_id String?  @db.Uuid
+  recorded_at           DateTime @default(now()) @db.Timestamptz(6)
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id, staff_id])
+  @@schema("public")
+}

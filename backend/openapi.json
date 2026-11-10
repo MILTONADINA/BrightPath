@@ -5389,6 +5389,60 @@
         ]
       }
     },
+    "/api/v1/staff/{id}/employment-findings": {
+      "post": {
+        "operationId": "EmploymentFindingController_record",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmploymentFindingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or unknown record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Intent id reuse conflict"
+          },
+          "422": {
+            "description": "Finding officer conflicted or correction lineage not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a finding as a separate human act citing an evidence version and notice; never created by an investigation or score",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
     "/api/v1/search": {
       "get": {
         "operationId": "SearchController_globalSearch",
@@ -88749,6 +88803,46 @@
         "required": [
           "intent_id",
           "item_kind"
+        ]
+      },
+      "CreateEmploymentFindingDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same finding"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "upheld",
+              "not_upheld"
+            ]
+          },
+          "evidence_version_ref": {
+            "type": "string",
+            "description": "Reference to the specific evidence version relied on (no evidence text)",
+            "maxLength": 200
+          },
+          "notice_ref": {
+            "type": "string",
+            "description": "Reference to the notice given to the employee before the finding",
+            "maxLength": 200
+          },
+          "complaint_id": {
+            "type": "string",
+            "description": "Complaint case this finding concerns"
+          },
+          "supersedes_finding_id": {
+            "type": "string",
+            "description": "Earlier finding for the same staff member that this correction supersedes"
+          }
+        },
+        "required": [
+          "intent_id",
+          "outcome",
+          "evidence_version_ref",
+          "notice_ref"
         ]
       },
       "BulkNotificationItemDto": {

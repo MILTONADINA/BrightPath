@@ -52,7 +52,6 @@ export class PrincipalHodController {
     UserRole.TVET_PRINCIPAL,
     UserRole.ADMIN,
     UserRole.ORG_ADMIN,
-    UserRole.PLATFORM_ADMIN,
   )
   @ApiOperation({ summary: 'Assign a user as Head of Department' })
   async assignHod(@Body() dto: PrincipalAssignHodDto, @Req() req: AuthedReq) {

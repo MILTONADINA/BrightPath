@@ -123,7 +123,7 @@ export class FinanceDashboardController {
   }
 
   @Get('users/:userId/organization')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.FINANCE)
   @ApiOperation({ summary: "A user's organization (school) id" })
   @ApiParam({ name: 'userId', format: 'uuid' })
   userOrganization(

@@ -37,7 +37,6 @@ export class DataHealthController {
     UserRole.ADMIN,
     UserRole.SCHOOL_ADMIN,
     UserRole.PRINCIPAL,
-    UserRole.PLATFORM_ADMIN,
   )
   @ApiOperation({ summary: 'Get data-health check counts for the tenant' })
   @ApiResponse({ status: 200, description: 'Data-health results returned' })

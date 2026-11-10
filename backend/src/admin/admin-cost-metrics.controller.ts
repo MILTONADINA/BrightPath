@@ -24,7 +24,7 @@ export class AdminCostMetricsController {
   constructor(private readonly service: AdminCostMetricsService) {}
 
   @Get('cost-metrics')
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   @ApiOperation({
     summary: 'Tenant Supabase usage and estimated monthly cost',
   })

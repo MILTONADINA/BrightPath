@@ -72,7 +72,7 @@ export class OnboardingInvitationsController {
     description:
       'An active or accepted invitation already exists for this email, or the email or username is already in use',
   })
-  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.OWNER)
   async createInvitation(
     @Request() req: AuthenticatedRequest,
     @Body() dto: CreateInvitationDto,

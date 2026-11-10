@@ -369,13 +369,16 @@ describe('OnboardingController', () => {
   });
 
   describe('createInvitation', () => {
-    it('allows only identity-governance actors at the controller boundary', () => {
+    // FR-002 / RBAC.md: staff invitations are school content (HR onboarding);
+    // the platform operator is removed from this route, so only the tenant
+    // owner may issue them.
+    it('allows only the tenant owner at the controller boundary', () => {
       expect(
         Reflect.getMetadata(
           ROLES_KEY,
           OnboardingInvitationsController.prototype.createInvitation,
         ),
-      ).toEqual([UserRole.OWNER, UserRole.PLATFORM_ADMIN]);
+      ).toEqual([UserRole.OWNER]);
     });
 
     it('should create invitation with tenant context', async () => {

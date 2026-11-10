@@ -10,16 +10,16 @@ import {
   isUniqueViolation,
 } from './attendance-intent.helper';
 import { attendanceSchoolScope } from './attendance-configured-session-read.helper';
-import { pageOf, type CursorPage } from './attendance-page.helper';
+import { type CursorPage } from './attendance-page.helper';
 import {
   AttendancePolicyView,
   POLICY_SELECT,
-  PolicyRow,
   policyConfigurationJson,
   policyConfigurationPlain,
   policyPublishRefusal,
   toPolicyView,
 } from './attendance-policy.helper';
+import { currentPolicy, findPolicyVersion, listPolicies } from './attendance-policy-read.helper';
 import {
   CreatePolicyDraftDto,
   PoliciesQueryDto,
@@ -44,11 +44,7 @@ export class AttendancePolicyService {
       ATTENDANCE_CONFIGURED_FEATURE,
       ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
       async () => {
-        const organizationId = await attendanceSchoolScope(
-          this.prisma,
-          actorId,
-          tenantId,
-        );
+        const organizationId = await attendanceSchoolScope(this.prisma, actorId, tenantId);
         const replay = await this.draftByIntent(tenantId, organizationId, dto);
         if (replay) return replay;
         const latest = await this.prisma.attendance_policy_versions.findFirst({
@@ -118,12 +114,8 @@ export class AttendancePolicyService {
       ATTENDANCE_CONFIGURED_FEATURE,
       ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
       async () => {
-        const organizationId = await attendanceSchoolScope(
-          this.prisma,
-          actorId,
-          tenantId,
-        );
-        const row = await this.findVersion(tenantId, organizationId, versionId);
+        const organizationId = await attendanceSchoolScope(this.prisma, actorId, tenantId);
+        const row = await findPolicyVersion(this.prisma, tenantId, organizationId, versionId);
         if (!row) {
           throw new DomainException(
             ErrorCode.ATTENDANCE_POLICY_NOT_FOUND,
@@ -145,7 +137,7 @@ export class AttendancePolicyService {
         } catch (error) {
           return this.publishRefusal(error, tenantId, organizationId, versionId, dto);
         }
-        const published = await this.findVersion(tenantId, organizationId, versionId);
+        const published = await findPolicyVersion(this.prisma, tenantId, organizationId, versionId);
         if (!published) {
           throw new DomainException(
             ErrorCode.ATTENDANCE_POLICY_NOT_FOUND,
@@ -175,7 +167,7 @@ export class AttendancePolicyService {
     const refusal = policyPublishRefusal(error);
     if (!refusal) throw error;
     // A concurrent retry of this same publish intent won the race: return its result.
-    const row = await this.findVersion(tenantId, organizationId, versionId);
+    const row = await findPolicyVersion(this.prisma, tenantId, organizationId, versionId);
     if (row && row.publish_intent_id === dto.intent_id) return toPolicyView(row);
     throw refusal;
   }
@@ -184,24 +176,7 @@ export class AttendancePolicyService {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,
       ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
-      async () => {
-        const organizationId = await attendanceSchoolScope(
-          this.prisma,
-          actorId,
-          tenantId,
-        );
-        const row = await this.prisma.attendance_policy_versions.findFirst({
-          where: { tenant_id: tenantId, organization_id: organizationId, status: 'published' },
-          select: POLICY_SELECT,
-        });
-        if (!row) {
-          throw new DomainException(
-            ErrorCode.ATTENDANCE_POLICY_NOT_CONFIGURED,
-            'No published attendance policy; the school must publish one',
-          );
-        }
-        return toPolicyView(row);
-      },
+      () => currentPolicy(this.prisma, actorId, tenantId),
     );
   }
 
@@ -213,38 +188,7 @@ export class AttendancePolicyService {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,
       ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION,
-      async () => {
-        const organizationId = await attendanceSchoolScope(
-          this.prisma,
-          actorId,
-          tenantId,
-        );
-        const limit = query.limit ?? 20;
-        const rows = await this.prisma.attendance_policy_versions.findMany({
-          where: {
-            tenant_id: tenantId,
-            organization_id: organizationId,
-            ...(query.before_version_no
-              ? { version_no: { lt: query.before_version_no } }
-              : {}),
-          },
-          select: POLICY_SELECT,
-          orderBy: { version_no: 'desc' },
-          take: limit + 1,
-        });
-        return pageOf(rows.map(toPolicyView), limit, (v) => String(v.version_no));
-      },
+      () => listPolicies(this.prisma, actorId, tenantId, query),
     );
-  }
-
-  private findVersion(
-    tenantId: string,
-    organizationId: string,
-    versionId: string,
-  ): Promise<PolicyRow | null> {
-    return this.prisma.attendance_policy_versions.findFirst({
-      where: { id: versionId, tenant_id: tenantId, organization_id: organizationId },
-      select: POLICY_SELECT,
-    });
   }
 }

@@ -5,6 +5,7 @@ import { CommitMarkDto } from './dto/attendance-configured-commit.dto';
 
 export const COMMIT_SELECT = {
   id: true,
+  organization_id: true,
   session_id: true,
   intent_id: true,
   effect_id: true,
@@ -28,6 +29,7 @@ export interface CommitView {
 
 export interface CommitRow {
   id: string;
+  organization_id: string;
   session_id: string;
   intent_id: string;
   effect_id: string;

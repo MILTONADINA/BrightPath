@@ -4,6 +4,7 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { recordAdmissionFact } from './admissions-fact.helper';
 import {
   admissionsNotFound,
   AdmissionsSchoolScope,
@@ -126,7 +127,9 @@ export class AdmissionsDecisionService {
             'The application changed while it was being decided.',
           );
         }
-        await this.audit.logAwait(
+        await recordAdmissionFact(
+          tx,
+          this.audit,
           {
             tenantId,
             userId: deciderId,
@@ -136,7 +139,7 @@ export class AdmissionsDecisionService {
             schoolId: dto.organization_id,
             changes: { outcome: dto.outcome },
           },
-          { tx },
+          'ADMISSION_DECISION_RECORDED',
         );
         return toView(row);
       });

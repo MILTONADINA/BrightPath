@@ -12,11 +12,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AdmissionsCapabilityGrantsModule } from './admissions-capability-grants.module';
 import { AdmissionsEvidenceController } from './admissions-evidence.controller';
 import { AdmissionsEvidenceRequestService } from './admissions-evidence-request.service';
+import { outboxDelegate } from './testing/admissions-outbox-test-double';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
 import {
   admissionsScopeProviders,
   userRolesDouble,
-} from './admissions-scope-test-double';
+} from './testing/admissions-scope-test-double';
 import { AdmissionsSchoolScope } from './admissions-school-scope.helper';
 import { RequestEvidenceDto } from './dto/request-evidence.dto';
 
@@ -54,6 +55,7 @@ function createPrisma() {
     },
   };
   const prisma = {
+    admission_outbox: outboxDelegate(),
     // An ADMIN role row exists, which must not authorize anything by itself.
     user_roles: userRolesDouble(TENANT, [
       { role: UserRole.ADMIN, organization_id: null },

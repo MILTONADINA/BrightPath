@@ -4,12 +4,14 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import { PrismaService } from '../prisma/prisma.service';
+import { recordAdmissionFact } from './admissions-fact.helper';
 import { releaseOfferReservation } from './admissions-capacity-helper';
 import {
   ExpiryResult,
   isOfferDue,
   notFound,
   policyNotConfigured,
+  expiredView,
   toExpiryView,
 } from './admissions-expiry-helper';
 import {
@@ -92,7 +94,9 @@ export class AdmissionsExpiryService {
         'EXPIRED',
         now,
       );
-      await this.audit.logAwait(
+      await recordAdmissionFact(
+        tx,
+        this.audit,
         {
           tenantId,
           userId: null,
@@ -106,7 +110,7 @@ export class AdmissionsExpiryService {
             deadline_policy_ref: policy.deadline_policy_ref,
           },
         },
-        { tx },
+        'ADMISSION_OFFER_EXPIRED',
       );
       return offer.id;
     });
@@ -123,11 +127,7 @@ export class AdmissionsExpiryService {
       return { offer: toExpiryView(current), transitioned: false };
     }
     return {
-      offer: toExpiryView({
-        ...offer,
-        offer_state: 'EXPIRED',
-        expired_at: now,
-      }),
+      offer: expiredView(offer, now),
       transitioned: true,
     };
   }

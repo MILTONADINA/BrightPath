@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { recordAdmissionFact } from './admissions-fact.helper';
 import { ReserveCapacityDto } from './dto/reserve-capacity.dto';
 
 export interface ReservationView {
@@ -115,7 +116,9 @@ export async function releaseOfferReservation(
     data: { state, released_at: now },
   });
   if (moved.count !== 1) return false;
-  await audit.logAwait(
+  await recordAdmissionFact(
+    tx,
+    audit,
     {
       tenantId: scope.tenantId,
       userId: scope.actorId,
@@ -125,7 +128,7 @@ export async function releaseOfferReservation(
       schoolId: scope.organizationId,
       changes: { state },
     },
-    { tx },
+    `ADMISSION_CAPACITY_${state}`,
   );
   return true;
 }

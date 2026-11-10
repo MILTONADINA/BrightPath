@@ -3,6 +3,7 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { recordAdmissionFact } from './admissions-fact.helper';
 import { AdmissionsSchoolScope } from './admissions-school-scope.helper';
 import { CorrectApplicationDto } from './dto/correct-application.dto';
 import {
@@ -115,7 +116,9 @@ export class AdmissionsCorrectionService {
             intent_id: dto.intent_id,
           },
         });
-        await this.audit.logAwait(
+        await recordAdmissionFact(
+          tx,
+          this.audit,
           {
             tenantId,
             userId: correctorId,
@@ -128,7 +131,7 @@ export class AdmissionsCorrectionService {
               correction_kind: dto.correction_kind,
             },
           },
-          { tx },
+          'ADMISSION_CORRECTION_RECORDED',
         );
         return toView({ ...row, organization_id: dto.organization_id });
       });

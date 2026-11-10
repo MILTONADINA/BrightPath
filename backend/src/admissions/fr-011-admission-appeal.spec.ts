@@ -12,7 +12,8 @@ import { AdmissionsReleaseGuard } from './admissions-release.guard';
 import {
   admissionsScopeProviders,
   userRolesDouble,
-} from './admissions-scope-test-double';
+} from './testing/admissions-scope-test-double';
+import { outboxDelegate } from './testing/admissions-outbox-test-double';
 import { FileAppealDto, ResolveAppealDto } from './dto/appeal.dto';
 
 // BP-APPLICATION-APPEAL-001 (FR-011, features/feature-04-admissions.md). Drives the
@@ -99,6 +100,7 @@ function createDouble(seed: Seed = {}) {
     },
   });
   const prisma = {
+    admission_outbox: outboxDelegate(),
     user_roles: userRolesDouble(TENANT, [
       { role: UserRole.REGISTRAR, organization_id: SCHOOL },
     ]),
@@ -200,6 +202,14 @@ describe('BP-APPLICATION-APPEAL-001 (FR-011)', () => {
       resolution: null,
     });
     expect(double.tables.admission_appeals).toHaveLength(1);
+    // FR-021: the outbox fact commits with the transition, PENDING until relayed.
+    expect(double.prisma.admission_outbox.all()).toEqual([
+      expect.objectContaining({
+        event_type: 'ADMISSION_APPEAL_FILED',
+        aggregate_type: 'AdmissionAppeal',
+        delivery_state: 'PENDING',
+      }),
+    ]);
     expect(JSON.stringify(double.tables.admission_decisions)).toBe(
       decisionBefore,
     );

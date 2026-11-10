@@ -12,7 +12,8 @@ import { RequestEvidenceDto } from './dto/request-evidence.dto';
 import {
   admissionsScopeProviders,
   userRolesDouble,
-} from './admissions-scope-test-double';
+} from './testing/admissions-scope-test-double';
+import { outboxDelegate } from './testing/admissions-outbox-test-double';
 
 // BP-ADMISSION-SCHOOL-SCOPE (FR-018, ADR-006). Drives the real evidence-request
 // controller and service. The school is never taken from the body as authority:
@@ -93,6 +94,7 @@ function createDouble(authority: Authority[]) {
     },
   });
   const prisma = {
+    admission_outbox: outboxDelegate(),
     user_roles: userRolesDouble(
       TENANT,
       authority.map((row) => ({

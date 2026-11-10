@@ -5,7 +5,8 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { PrismaService } from '../prisma/prisma.service';
-import { capacityReservationsDelegate } from './admissions-capacity-test-double';
+import { capacityReservationsDelegate } from './testing/admissions-capacity-test-double';
+import { outboxDelegate } from './testing/admissions-outbox-test-double';
 import { AdmissionsExpiryService } from './admissions-expiry.service';
 import { AdmissionsExpiryCronController } from './admissions-expiry-cron.controller';
 import {
@@ -113,6 +114,7 @@ function createPrismaDouble(seed: Seed = {}) {
   const reads = { anyRead: 0 };
 
   const prisma = {
+    admission_outbox: outboxDelegate(),
     tenants: {
       findUnique: async (args: { where?: Row }) => {
         reads.anyRead += 1;
@@ -243,6 +245,14 @@ describe('BP-APPLICATION-EXPIRE-001 (FR-010)', () => {
       expired_at: LOCAL_DAY_ENDED,
     });
     expect(audit.logAwait).toHaveBeenCalledTimes(1);
+    // FR-021: the outbox fact commits with the transition, PENDING until relayed.
+    expect(double.prisma.admission_outbox.all()).toEqual([
+      expect.objectContaining({
+        event_type: 'ADMISSION_OFFER_EXPIRED',
+        aggregate_type: 'AdmissionOffer',
+        delivery_state: 'PENDING',
+      }),
+    ]);
     expect(audit.logAwait.mock.calls[0][0]).toMatchObject({
       userId: null,
       action: 'UPDATE',

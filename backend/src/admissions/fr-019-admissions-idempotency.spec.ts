@@ -20,7 +20,8 @@ import { AdmissionsReleaseGuard } from './admissions-release.guard';
 import {
   admissionsScopeProviders,
   userRolesDouble,
-} from './admissions-scope-test-double';
+} from './testing/admissions-scope-test-double';
+import { outboxDelegate } from './testing/admissions-outbox-test-double';
 import { RequestEvidenceDto } from './dto/request-evidence.dto';
 
 // FR-019 (INV-CONC-008): the shared IdempotencyInterceptor binds the Idempotency-Key
@@ -121,6 +122,7 @@ function createAdmissionsDouble() {
     __name: name,
   });
   const prisma = {
+    admission_outbox: outboxDelegate(),
     user_roles: userRolesDouble(TENANT, [
       { role: UserRole.REGISTRAR, organization_id: SCHOOL },
     ]),

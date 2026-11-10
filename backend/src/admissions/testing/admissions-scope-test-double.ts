@@ -1,17 +1,15 @@
-import { AdmissionsCapability } from '../common/capabilities/admissions.capabilities';
+import { AdmissionsCapability } from '../../common/capabilities/admissions.capabilities';
 import {
   ActorOrganizationScope,
-  resolveActorRoleRows,
   roleRowsAuthorizingCapabilities,
   scopeFromRoleRows,
-  UserRoleScopeReader,
-} from '../common/organization-scope.helper';
-import { UserRole } from '../auth/roles.decorator';
+} from '../../common/organization-scope.helper';
+import { UserRole } from '../../auth/roles.decorator';
 import {
   ADMISSIONS_CAPABILITY_GRANTS,
   AdmissionsCapabilityGrantSource,
   AdmissionsSchoolScope,
-} from './admissions-school-scope.helper';
+} from '../admissions-school-scope.helper';
 
 /**
  * Test double for the `user_roles` reader. It answers only rows of the tenant the
@@ -23,9 +21,15 @@ export function userRolesDouble(
   rows: ReadonlyArray<{ role: string; organization_id: string | null }>,
 ) {
   return {
-    findMany: async (args: { where?: { tenant_id?: string } }) =>
-      args.where?.tenant_id === tenantId ? [...rows] : [],
+    findMany: async (args: {
+      where?: { tenant_id?: string; user_id?: string };
+    }) => (args.where?.tenant_id === tenantId ? [...rows] : []),
   };
+}
+
+/** The one read the stand-in grant source needs from a spec's Prisma double. */
+export interface UserRolesReader {
+  user_roles: ReturnType<typeof userRolesDouble>;
 }
 
 /**
@@ -34,7 +38,7 @@ export function userRolesDouble(
  * Production binds the deny-all source until OWNER-GRANT-001 is decided.
  */
 export function grantsFromUserRoles(
-  prisma: UserRoleScopeReader,
+  prisma: UserRolesReader,
   only?: readonly AdmissionsCapability[],
 ): AdmissionsCapabilityGrantSource {
   return {
@@ -45,7 +49,9 @@ export function grantsFromUserRoles(
     ): Promise<ActorOrganizationScope | null> => {
       if (only && !only.includes(capability)) return null;
       const rows = roleRowsAuthorizingCapabilities(
-        await resolveActorRoleRows(prisma, tenantId, actorId),
+        await prisma.user_roles.findMany({
+          where: { tenant_id: tenantId, user_id: actorId },
+        }),
         [UserRole.ADMIN, UserRole.REGISTRAR],
       );
       return rows.length > 0 ? scopeFromRoleRows(rows) : null;
@@ -55,7 +61,7 @@ export function grantsFromUserRoles(
 
 /** Providers every admissions spec adds so the real AdmissionsSchoolScope runs. */
 export function admissionsScopeProviders(
-  prisma: UserRoleScopeReader,
+  prisma: UserRolesReader,
   only?: readonly AdmissionsCapability[],
 ) {
   return [

@@ -3,6 +3,7 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { recordAdmissionFact } from './admissions-fact.helper';
 import { AdmissionsSchoolScope } from './admissions-school-scope.helper';
 import { isUniqueViolation } from './admissions-write-error.helper';
 import {
@@ -145,7 +146,9 @@ export class AdmissionsCapacityService {
           intent_id: dto.intent_id,
         },
       });
-      await this.audit.logAwait(
+      await recordAdmissionFact(
+        tx,
+        this.audit,
         {
           tenantId,
           userId: actorId,
@@ -155,7 +158,7 @@ export class AdmissionsCapacityService {
           schoolId: dto.organization_id,
           changes: { slot_no: slot, capacity_version: version.version },
         },
-        { tx },
+        'ADMISSION_CAPACITY_RESERVED',
       );
       return toReservationView(row);
     });

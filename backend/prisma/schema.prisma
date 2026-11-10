@@ -8816,3 +8816,24 @@ model admission_capacity_reservations {
   @@index([tenant_id, organization_id, offer_id])
   @@schema("public")
 }
+
+// FR-021 (BP-CAND-0200): migration 20261110170700. One fact per (aggregate,
+// event), written in the same transaction as the transition and its audit row.
+// Identifiers and state names only; delivery is external work and starts PENDING.
+model admission_outbox {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  event_type      String    @db.VarChar(60)
+  aggregate_type  String    @db.VarChar(60)
+  aggregate_id    String    @db.Uuid
+  payload         Json      @default("{}")
+  delivery_state  String    @default("PENDING") @db.VarChar(20)
+  attempts        Int       @default(0)
+  delivered_at    DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, aggregate_type, aggregate_id, event_type])
+  @@schema("public")
+}
+

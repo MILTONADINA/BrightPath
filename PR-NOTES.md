@@ -11,6 +11,9 @@
 - FR-005 capacity reservation: migration 20261110165515, route POST /admissions/offers/:id/capacity-reservations (10/min per principal, Idempotency-Key, capability admissions.capacity_reserve). Each active reservation holds one slot in 1..capacity of the latest published capacity version; the database refuses a second holder of a slot, a slot above the capacity, and a second active reservation per offer. Offer supersession releases (RELEASED) and offer expiry releases (EXPIRED) the held place in the same transaction, once.
 - Capability gating: commit d97e6207e. ADMISSIONS_SCHOOL_ROLES is gone; capabilities live in backend/src/common/capabilities/admissions.capabilities.ts and the bound grant source denies everything (OWNER-GRANT-001 open) until a reviewed source is bound to ADMISSIONS_CAPABILITY_GRANTS.
 
+- FR-021 outbox commit: migration 20261110170700 (admission_outbox). Every admissions transition now commits its state, intent row, audit row and one PENDING outbox fact in one transaction through recordAdmissionFact (admissions-fact.helper.ts); a failed audit or outbox write rolls the transition back. One fact per (aggregate, event) is a unique key. No relay or consumer exists: delivery is external work and belongs to the durable-process and communication features, so rows stay PENDING and nothing is reported as delivered or admitted.
+- Test support moved to backend/src/admissions/testing/ (excluded from the production build by tsconfig.build.json), including the earlier admissions-scope-test-double.ts that had been shipping in dist.
+
 ## Skipped on purpose (not done in this branch)
 
 - FR-007 offer acceptance, decline, withdrawal: P3, applicant-facing (LB-08). Not built.
@@ -21,7 +24,6 @@
 
 ## Not done this round (open rows)
 
-- FR-021 state, idempotency and outbox commit: audit and intent are committed in the same transaction for every mutation (each service spec proves rollback on audit failure). No admission outbox exists, because no admissions path has an external effect yet. Outbox is an open gap, not closed.
 - FR-001 school application, offer and settlement aggregate: not started (L).
 
 ## Spec gaps recorded (do not invent values)

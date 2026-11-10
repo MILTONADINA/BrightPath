@@ -11,7 +11,8 @@ import { UserRole } from '../auth/roles.decorator';
 import {
   admissionsScopeProviders,
   userRolesDouble,
-} from './admissions-scope-test-double';
+} from './testing/admissions-scope-test-double';
+import { outboxDelegate } from './testing/admissions-outbox-test-double';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
 import { AdmissionsReviewController } from './admissions-review.controller';
 import { AdmissionsReviewService } from './admissions-review.service';
@@ -64,6 +65,7 @@ function createPrismaDouble(seed: Seed = {}) {
   let nextId = 1;
 
   const prisma = {
+    admission_outbox: outboxDelegate(),
     user_roles: userRolesDouble(TENANT, [
       { role: UserRole.REGISTRAR, organization_id: SCHOOL },
     ]),
@@ -215,6 +217,14 @@ describe('BP-APPLICATION-REVIEW-001 (FR-003)', () => {
       expect.arrayContaining(['verified', 'accepted', 'outcome', 'offer_id']),
     );
     expect(double.tables.admission_reviews).toHaveLength(1);
+    // FR-021: the outbox fact commits with the transition, PENDING until relayed.
+    expect(double.prisma.admission_outbox.all()).toEqual([
+      expect.objectContaining({
+        event_type: 'ADMISSION_REVIEW_RECORDED',
+        aggregate_type: 'AdmissionReview',
+        delivery_state: 'PENDING',
+      }),
+    ]);
     const application = double.tables.admission_applications[0];
     expect(application.state).toBe('UNDER_REVIEW');
     expect(application.version).toBe(2);

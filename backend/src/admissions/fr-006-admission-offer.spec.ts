@@ -11,8 +11,9 @@ import { UserRole } from '../auth/roles.decorator';
 import {
   admissionsScopeProviders,
   userRolesDouble,
-} from './admissions-scope-test-double';
-import { capacityReservationsDelegate } from './admissions-capacity-test-double';
+} from './testing/admissions-scope-test-double';
+import { outboxDelegate } from './testing/admissions-outbox-test-double';
+import { capacityReservationsDelegate } from './testing/admissions-capacity-test-double';
 import { AdmissionsOfferController } from './admissions-offer.controller';
 import { AdmissionsOfferService } from './admissions-offer.service';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
@@ -68,6 +69,7 @@ function createPrismaDouble(seed: Seed = {}) {
   let nextId = 1;
 
   const prisma = {
+    admission_outbox: outboxDelegate(),
     user_roles: userRolesDouble(TENANT, [
       { role: UserRole.REGISTRAR, organization_id: SCHOOL },
     ]),
@@ -272,6 +274,14 @@ describe('BP-ADMISSION-OFFER-ISSUE-001 (FR-006)', () => {
     });
     expect(result.expires_at.toISOString()).toBe(FUTURE);
     expect(double.tables.admission_offers).toHaveLength(1);
+    // FR-021: the outbox fact commits with the transition, PENDING until relayed.
+    expect(double.prisma.admission_outbox.all()).toEqual([
+      expect.objectContaining({
+        event_type: 'ADMISSION_OFFER_ISSUED',
+        aggregate_type: 'AdmissionOffer',
+        delivery_state: 'PENDING',
+      }),
+    ]);
     expect(double.tables.admission_applications[0]).toMatchObject({
       state: 'OFFERED',
       version: 2,

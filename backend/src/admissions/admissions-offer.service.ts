@@ -4,6 +4,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { releaseOfferReservation } from './admissions-capacity-helper';
+import { recordAdmissionFact } from './admissions-fact.helper';
 import { AdmissionsSchoolScope } from './admissions-school-scope.helper';
 import { IssueOfferDto } from './dto/issue-offer.dto';
 import {
@@ -165,7 +166,9 @@ export class AdmissionsOfferService {
             );
           }
         }
-        await this.audit.logAwait(
+        await recordAdmissionFact(
+          tx,
+          this.audit,
           {
             tenantId,
             userId: issuerId,
@@ -175,7 +178,7 @@ export class AdmissionsOfferService {
             schoolId: dto.organization_id,
             changes: { offer_version: row.offer_version },
           },
-          { tx },
+          'ADMISSION_OFFER_ISSUED',
         );
         return toView(row);
       });

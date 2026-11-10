@@ -43,6 +43,18 @@ export function toExpiryView(row: OfferExpiryView): OfferExpiryView {
   };
 }
 
+/** The view of an offer this evaluation just moved to EXPIRED at `now`. */
+export function expiredView(
+  row: OfferExpiryView,
+  expiredAt: Date,
+): OfferExpiryView {
+  return toExpiryView({
+    ...row,
+    offer_state: 'EXPIRED',
+    expired_at: expiredAt,
+  });
+}
+
 /**
  * The instant the school-local calendar day of `localDeadline` has ended, in the
  * tenant's IANA zone. `localDeadline` is a @db.Date, so its UTC calendar date is

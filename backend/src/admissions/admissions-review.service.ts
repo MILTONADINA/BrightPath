@@ -4,6 +4,7 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { recordAdmissionFact } from './admissions-fact.helper';
 import { AdmissionsSchoolScope } from './admissions-school-scope.helper';
 import { RecordReviewDto } from './dto/record-review.dto';
 
@@ -107,7 +108,9 @@ export class AdmissionsReviewService {
           data: { state: 'UNDER_REVIEW', version: { increment: 1 } },
         });
         if (moved.count !== 1) throw this.stateConflict();
-        await this.audit.logAwait(
+        await recordAdmissionFact(
+          tx,
+          this.audit,
           {
             tenantId,
             userId: reviewerId,
@@ -117,7 +120,7 @@ export class AdmissionsReviewService {
             schoolId: dto.organization_id,
             changes: { review_state: dto.state },
           },
-          { tx },
+          'ADMISSION_REVIEW_RECORDED',
         );
         return toView(row);
       });

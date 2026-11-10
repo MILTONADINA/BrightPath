@@ -11,7 +11,8 @@ import { UserRole } from '../auth/roles.decorator';
 import {
   admissionsScopeProviders,
   userRolesDouble,
-} from './admissions-scope-test-double';
+} from './testing/admissions-scope-test-double';
+import { outboxDelegate } from './testing/admissions-outbox-test-double';
 import { AdmissionsCorrectionController } from './admissions-correction.controller';
 import { AdmissionsCorrectionService } from './admissions-correction.service';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
@@ -74,6 +75,7 @@ function createPrismaDouble(seed: Seed = {}) {
   const reads = { anyRead: 0 };
 
   const prisma = {
+    admission_outbox: outboxDelegate(),
     user_roles: userRolesDouble(TENANT, [
       { role: UserRole.REGISTRAR, organization_id: SCHOOL },
     ]),
@@ -291,6 +293,14 @@ describe('BP-APPLICATION-CORRECT-001 (FR-008)', () => {
       intent_id: INTENT,
     });
     expect(double.tables.admission_corrections).toHaveLength(1);
+    // FR-021: the outbox fact commits with the transition, PENDING until relayed.
+    expect(double.prisma.admission_outbox.all()).toEqual([
+      expect.objectContaining({
+        event_type: 'ADMISSION_CORRECTION_RECORDED',
+        aggregate_type: 'AdmissionCorrection',
+        delivery_state: 'PENDING',
+      }),
+    ]);
     expect(double.tables.admission_applications[0]).toMatchObject({
       state: 'UNDER_REVIEW',
       version: 2,

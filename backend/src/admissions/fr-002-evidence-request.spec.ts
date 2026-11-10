@@ -11,7 +11,8 @@ import { UserRole } from '../auth/roles.decorator';
 import {
   admissionsScopeProviders,
   userRolesDouble,
-} from './admissions-scope-test-double';
+} from './testing/admissions-scope-test-double';
+import { outboxDelegate } from './testing/admissions-outbox-test-double';
 import { AdmissionsEvidenceController } from './admissions-evidence.controller';
 import { AdmissionsEvidenceRequestService } from './admissions-evidence-request.service';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
@@ -99,6 +100,7 @@ function createPrismaDouble(seed: Seed = {}) {
   });
 
   const prisma = {
+    admission_outbox: outboxDelegate(),
     user_roles: userRolesDouble(TENANT, [
       { role: UserRole.REGISTRAR, organization_id: SCHOOL },
     ]),
@@ -205,6 +207,14 @@ describe('BP-APPLICATION-EVIDENCE-REQUEST-001 (FR-002)', () => {
       expect.arrayContaining(['verified', 'accepted', 'verification_state']),
     );
     expect(double.tables.admission_evidence_requests).toHaveLength(1);
+    // FR-021: the outbox fact commits with the transition, PENDING until relayed.
+    expect(double.prisma.admission_outbox.all()).toEqual([
+      expect.objectContaining({
+        event_type: 'ADMISSION_EVIDENCE_REQUESTED',
+        aggregate_type: 'AdmissionEvidenceRequest',
+        delivery_state: 'PENDING',
+      }),
+    ]);
     expect(double.tables.admission_applications[0].state).toBe('SUBMITTED');
     expect(audit.logAwait).toHaveBeenCalledWith(
       expect.objectContaining({

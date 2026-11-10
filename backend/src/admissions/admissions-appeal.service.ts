@@ -3,6 +3,7 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { recordAdmissionFact } from './admissions-fact.helper';
 import { FileAppealDto, ResolveAppealDto } from './dto/appeal.dto';
 import {
   admissionsNotFound,
@@ -71,7 +72,9 @@ export class AdmissionsAppealService {
             intent_id: dto.intent_id,
           },
         });
-        await this.audit.logAwait(
+        await recordAdmissionFact(
+          tx,
+          this.audit,
           {
             tenantId,
             userId: actorId,
@@ -81,7 +84,7 @@ export class AdmissionsAppealService {
             schoolId: dto.organization_id,
             changes: { appeal_state: 'PENDING' },
           },
-          { tx },
+          'ADMISSION_APPEAL_FILED',
         );
         return toAppealView(row);
       });
@@ -153,7 +156,9 @@ export class AdmissionsAppealService {
       if (moved.count !== 1) {
         throw appealConflict('The appeal changed while it was being resolved.');
       }
-      await this.audit.logAwait(
+      await recordAdmissionFact(
+        tx,
+        this.audit,
         {
           tenantId,
           userId: resolverId,
@@ -163,7 +168,7 @@ export class AdmissionsAppealService {
           schoolId: dto.organization_id,
           changes: { appeal_state: 'RESOLVED', resolution: dto.resolution },
         },
-        { tx },
+        'ADMISSION_APPEAL_RESOLVED',
       );
       const current = await tx.admission_appeals.findFirst({
         where: { id: appealId, tenant_id: tenantId },

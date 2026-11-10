@@ -50,13 +50,11 @@ describe('library fine transitions', () => {
     const borrowingUpdateMany = jest.fn();
     const tx = {
       library_fines: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: 'fine-1',
-            borrowing_id: 'loan-1',
-            library_borrowings: { library_books: { organization_id: 'org-1' } },
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'fine-1',
+          borrowing_id: 'loan-1',
+          library_borrowings: { library_books: { organization_id: 'org-1' } },
+        }),
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
       library_borrowings: { updateMany: borrowingUpdateMany },

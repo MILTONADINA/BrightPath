@@ -565,12 +565,10 @@ describe('LibraryCirculationService', () => {
 
     it('rejects waiving a paid fine (no mutation)', async () => {
       // Fine exists in the tenant...
-      mockPrisma.library_fines.findFirst
-        .mockReset()
-        .mockResolvedValueOnce({
-          id: FINE,
-          library_borrowings: { library_books: { organization_id: 'org-1' } },
-        });
+      mockPrisma.library_fines.findFirst.mockReset().mockResolvedValueOnce({
+        id: FINE,
+        library_borrowings: { library_books: { organization_id: 'org-1' } },
+      });
       // ...but the atomic guarded write (status:'pending') matches nothing.
       mockPrisma.library_fines.updateMany.mockResolvedValue({ count: 0 });
 

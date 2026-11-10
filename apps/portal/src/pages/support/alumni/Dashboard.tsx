@@ -59,9 +59,11 @@ export default function AlumniDashboard() {
         .join(" + ");
     }
     if (stats.totalContributionAmount == null) return "Amount unavailable";
+    // Never stamp a currency the backend did not report (feature 49 FR-002).
+    if (!stats.contributionCurrency) return "Currency not reported";
     return formatMoneyByCode(
       stats.totalContributionAmount,
-      stats.contributionCurrency ?? "KES",
+      stats.contributionCurrency,
     );
   };
 

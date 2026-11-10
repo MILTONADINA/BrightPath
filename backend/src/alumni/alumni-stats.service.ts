@@ -10,8 +10,10 @@ import {
 /**
  * Alumni statistics + donation (contribution) aggregates in the shapes the
  * portal consumes. Computed with count/groupBy (bounded), never row scans.
+ * These are administrative record counts ("Records"), not outcome claims.
  * `mentors` / `publicProfiles` are not modelled on the alumni table, so they
- * are reported as 0 until those attributes are tracked.
+ * are listed as NOT measured rather than reported as 0 (feature 49 FR-002:
+ * a zero placeholder is never presented as a measurement).
  */
 @Injectable()
 export class AlumniStatsService {
@@ -39,7 +41,13 @@ export class AlumniStatsService {
       const decade = `${Math.floor(g.graduation_year / 10) * 10}`;
       byDecade[decade] = (byDecade[decade] ?? 0) + g._count._all;
     }
-    return { total, recentGraduates, mentors: 0, publicProfiles: 0, byDecade };
+    return {
+      label: 'RECORDS' as const,
+      total,
+      recentGraduates,
+      byDecade,
+      notMeasured: ['mentors', 'publicProfiles'] as const,
+    };
   }
 
   async getDonationStats(

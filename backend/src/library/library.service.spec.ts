@@ -417,35 +417,25 @@ describe('LibraryService', () => {
       ).rejects.toThrow(NotFoundException);
     });
 
-    it('carries a total_copies increase into available_copies atomically (preserves on-loan count)', async () => {
-      // 3 total, 1 available ⇒ 2 on loan. Raise total to 5 ⇒ available 1→3. The
-      // recompute reads the LOCKED value, not a pre-tx snapshot (lost-update fix).
+    it('refuses a total_copies edit so a title edit can never change copy counts (FR-011)', async () => {
       mockPrismaService.$queryRaw.mockResolvedValue([
-        { total_copies: 3, available_copies: 1 },
+        { total_copies: 3, available_copies: 1, organization_id: 'org-1' },
       ]);
-      mockPrismaService.library_books.update.mockImplementation(
-        ({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({ id: 'b-1', ...data }),
-      );
-      const result = (await service.updateBook('b-1', 'tenant-1', ACTOR_ID, {
-        total_copies: 5,
-      } as any)) as any;
-      expect(result.available_copies).toBe(3);
+      await expect(
+        service.updateBook('b-1', 'tenant-1', ACTOR_ID, {
+          total_copies: 5,
+        } as any),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrismaService.library_books.update).not.toHaveBeenCalled();
     });
 
-    it('never lets available_copies exceed total_copies when total is reduced', async () => {
-      // 5 total, 5 available (0 on loan). Reduce total to 2 ⇒ available clamps to 2.
-      mockPrismaService.$queryRaw.mockResolvedValue([
-        { total_copies: 5, available_copies: 5 },
-      ]);
-      mockPrismaService.library_books.update.mockImplementation(
-        ({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({ id: 'b-1', ...data }),
-      );
-      const result = (await service.updateBook('b-1', 'tenant-1', ACTOR_ID, {
-        total_copies: 2,
-      } as any)) as any;
-      expect(result.available_copies).toBe(2);
+    it('refuses an available_copies edit (FR-011)', async () => {
+      await expect(
+        service.updateBook('b-1', 'tenant-1', ACTOR_ID, {
+          available_copies: 0,
+        } as any),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrismaService.library_books.update).not.toHaveBeenCalled();
     });
   });
 

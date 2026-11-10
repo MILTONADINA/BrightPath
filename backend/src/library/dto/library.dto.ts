@@ -225,19 +225,8 @@ export class UpdateBookDto {
   @MaxLength(10)
   language?: string;
 
-  @ApiPropertyOptional({ description: 'Total number of copies' })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(1_000_000) // R71: cap under int4 (2.1B) — else Postgres 22003 → 500
-  total_copies?: number;
-
-  @ApiPropertyOptional({ description: 'Number of available copies' })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(1_000_000) // R71: cap under int4 — else Postgres 22003 → 500
-  available_copies?: number;
+  // FR-011: copy counters are custody state and are not accepted on a title
+  // edit (forbidNonWhitelisted rejects them with 400).
 
   @ApiPropertyOptional({
     description: 'Shelf/location identifier',

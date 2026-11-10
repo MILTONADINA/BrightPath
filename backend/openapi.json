@@ -102480,14 +102480,6 @@
             "description": "Language code",
             "maxLength": 10
           },
-          "total_copies": {
-            "type": "number",
-            "description": "Total number of copies"
-          },
-          "available_copies": {
-            "type": "number",
-            "description": "Number of available copies"
-          },
           "shelf_location": {
             "type": "string",
             "description": "Shelf/location identifier",

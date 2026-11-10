@@ -110,54 +110,32 @@ export class LibraryBooksService {
       actorUserId,
       ['admin', 'librarian'],
     );
+    // FR-011 / BP-LIBRARY-CATALOGUE-001: a title edit is bibliographic only.
+    // Copy counters are custody state (borrow/return move them), so a title
+    // edit never writes total_copies or available_copies; it creates no copy or
+    // licence and leaves every loan and reservation on the same title id.
+    if ('total_copies' in data || 'available_copies' in data) {
+      throw new BadRequestException(
+        'Copy counts are not edited through the title record',
+      );
+    }
     const patch: Prisma.library_booksUncheckedUpdateInput = {
       ...data,
       updated_at: new Date(),
     };
-    // Keep the denormalized available_copies consistent with total_copies:
-    // available must never exceed total (else the library lends copies it no
-    // longer has), and a total_copies edit must carry its delta into available
-    // (added copies become available; removed copies reduce it) so the on-loan
-    // count (total - available) is preserved — clamped to [0, total].
-    const newTotal =
-      typeof data.total_copies === 'number' ? data.total_copies : undefined;
-    const explicitAvail =
-      typeof data.available_copies === 'number'
-        ? data.available_copies
-        : undefined;
-    // R64: available_copies is a denormalized counter that borrow/return mutate
-    // with atomic {inc/dec}. A plain read-modify-write here would clobber a
-    // concurrent borrow/return that commits between the read and the write.
-    // Lock the row (SELECT ... FOR UPDATE) and recompute from the LOCKED value,
-    // which serializes this edit against those atomic mutations.
+    // R64: lock the row (SELECT ... FOR UPDATE) so a retirement's reservation
+    // cancellation serializes against concurrent borrow/return transactions.
     return this.prisma.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<
-        Array<{
-          total_copies: number | null;
-          available_copies: number | null;
-          organization_id: string;
-        }>
-      >(Prisma.sql`
-        SELECT total_copies, available_copies, organization_id
+      const locked = await tx.$queryRaw<Array<{ organization_id: string }>>(
+        Prisma.sql`
+        SELECT organization_id
         FROM public.library_books
         WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid
         FOR UPDATE
-      `);
+      `,
+      );
       if (!locked.length) throw new NotFoundException('Book not found');
-      const row = locked[0];
-      assertLibraryBookOrganization(scope, row.organization_id);
-      if (newTotal !== undefined) {
-        const oldTotal = Number(row.total_copies ?? 0);
-        const base =
-          explicitAvail ??
-          Number(row.available_copies ?? 0) + (newTotal - oldTotal);
-        patch.available_copies = Math.max(0, Math.min(newTotal, base));
-      } else if (explicitAvail !== undefined) {
-        patch.available_copies = Math.max(
-          0,
-          Math.min(Number(row.total_copies ?? 0), explicitAvail),
-        );
-      }
+      assertLibraryBookOrganization(scope, locked[0].organization_id);
       return applyBookUpdate(tx, id, tenantId, patch);
     });
   }

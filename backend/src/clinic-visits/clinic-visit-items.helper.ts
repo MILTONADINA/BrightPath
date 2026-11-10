@@ -9,7 +9,7 @@ import type { PrismaService } from '../prisma/prisma.service';
  */
 export type ClinicVisitItemKind = 'diagnosis' | 'treatment' | 'prescription';
 
-export const CLINIC_VISIT_ITEM_KINDS: readonly ClinicVisitItemKind[] = [
+const CLINIC_VISIT_ITEM_KINDS: readonly ClinicVisitItemKind[] = [
   'diagnosis',
   'treatment',
   'prescription',

@@ -39166,6 +39166,326 @@
         ]
       }
     },
+    "/api/v1/library/fine-policies": {
+      "post": {
+        "operationId": "LibraryFineAppealsController_publishPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishFinePolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version published"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Concurrent publish or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish the next fine policy version of a school",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/fines": {
+      "post": {
+        "operationId": "LibraryFineAppealsController_assess",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessFineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Fine obligation created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "No policy, currency mismatch, no headroom or ineligible source"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assess a fine against a loan or loss under policy",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      },
+      "get": {
+        "operationId": "LibraryFinesController_findFines",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "description": "Student ID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Fine status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "paid",
+                "waived"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LibraryFineResponseDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List library fines with optional filters",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/fines/{id}/appeals": {
+      "post": {
+        "operationId": "LibraryFineAppealsController_fileAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileFineAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Appeal filed; fine is disputed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Window closed or no policy binding"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "File an appeal against a pending fine",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/fine-appeals/{id}/decision": {
+      "post": {
+        "operationId": "LibraryFineAppealsController_decideAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideFineAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Decision recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Reviewer is the assessor or appellant"
+          },
+          "409": {
+            "description": "Appeal is not open"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Decide an open appeal by a distinct reviewer",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
     "/api/v1/library/licences": {
       "get": {
         "operationId": "LibraryLicencesController_listLicences",
@@ -39809,92 +40129,6 @@
           }
         ],
         "summary": "List borrowing records for a specific student",
-        "tags": [
-          "Library"
-        ]
-      }
-    },
-    "/api/v1/library/fines": {
-      "get": {
-        "operationId": "LibraryFinesController_findFines",
-        "parameters": [
-          {
-            "name": "studentId",
-            "required": false,
-            "in": "query",
-            "description": "Student ID",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "description": "Fine status",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "pending",
-                "paid",
-                "waived"
-              ]
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/LibraryFineResponseDto"
-                      }
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List library fines with optional filters",
         "tags": [
           "Library"
         ]
@@ -107076,6 +107310,133 @@
         "required": [
           "base_version",
           "kind",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "PublishFinePolicyDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School the policy governs",
+            "format": "uuid"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency",
+            "example": "KES"
+          },
+          "max_amount_per_source": {
+            "type": "string",
+            "description": "Headroom cap per source (decimal string, 2 places)",
+            "example": "500.00"
+          },
+          "appeal_window_days": {
+            "type": "number",
+            "description": "Appeal window in days",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "late_appeal_rule": {
+            "type": "string",
+            "description": "What happens to an appeal filed after the window",
+            "enum": [
+              "refuse",
+              "review"
+            ]
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "organization_id",
+          "currency",
+          "max_amount_per_source",
+          "appeal_window_days",
+          "late_appeal_rule",
+          "intent_id"
+        ]
+      },
+      "AssessFineDto": {
+        "type": "object",
+        "properties": {
+          "loan_id": {
+            "type": "string",
+            "description": "Loan the fine is for",
+            "format": "uuid"
+          },
+          "loss_id": {
+            "type": "string",
+            "description": "Loss fact the fine is for (its loss id)",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Amount (decimal string)",
+            "example": "50.00"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Currency; must equal the policy currency"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "intent_id"
+        ]
+      },
+      "FileFineAppealDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Reason for the dispute",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "reason",
+          "intent_id"
+        ]
+      },
+      "DecideFineAppealDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "upheld",
+              "reversed"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reasoned decision",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "outcome",
           "reason",
           "intent_id"
         ]

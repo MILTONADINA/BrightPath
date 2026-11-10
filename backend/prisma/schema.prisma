@@ -3332,6 +3332,14 @@ model library_fines {
   students           students           @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants            tenants            @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users              public_users?      @relation(fields: [waived_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  policy_version_id  String?            @db.Uuid
+  assessed_by        String?            @db.Uuid
+  assessed_on        DateTime?          @db.Date
+  source_kind        String?            @db.VarChar(10)
+  source_id          String?            @db.Uuid
+  currency           String?            @db.Char(3)
+  library_fine_policy_versions library_fine_policy_versions? @relation(fields: [policy_version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  library_fine_appeals         library_fine_appeals?
 
   @@index([borrowing_id], map: "idx_library_fines_borrowing")
   @@index([tenant_id, status], map: "idx_library_fines_status")
@@ -3712,6 +3720,8 @@ model org_users {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model organizations {
+  library_fine_policy_versions   library_fine_policy_versions[]
+  library_fine_appeals          library_fine_appeals[]
   valuation_policy_versions   valuation_policy_versions[]
   id                          String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                   String                        @db.Uuid
@@ -5272,6 +5282,8 @@ model tenant_subscription {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model tenants {
+  library_fine_policy_versions   library_fine_policy_versions[]
+  library_fine_appeals          library_fine_appeals[]
   id                                     String                                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name                                   String                                   @db.VarChar(255)
   type                                   String                                   @db.VarChar(50)
@@ -9029,5 +9041,47 @@ model library_intents {
   tenants         tenants  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenant_id, intent_id], map: "library_intents_intent_key")
+  @@schema("public")
+}
+
+model library_fine_policy_versions {
+  id                    String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String                 @db.Uuid
+  organization_id       String                 @db.Uuid
+  version               Int
+  currency              String                 @db.Char(3)
+  max_amount_per_source Decimal                 @db.Decimal(10, 2)
+  appeal_window_days    Int
+  late_appeal_rule      String                 @db.VarChar(20)
+  published_by          String                 @db.Uuid
+  published_at          DateTime               @default(now()) @db.Timestamptz(6)
+  tenants               tenants                @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations         organizations          @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  library_fines         library_fines[]
+
+  @@unique([tenant_id, organization_id, version], map: "library_fine_policy_versions_key")
+  @@schema("public")
+}
+
+model library_fine_appeals {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String        @db.Uuid
+  organization_id String        @db.Uuid
+  fine_id         String        @db.Uuid
+  filed_by        String        @db.Uuid
+  filed_on        DateTime      @db.Date
+  timely          Boolean
+  reason          String        @db.VarChar(500)
+  disputed_amount Decimal       @db.Decimal(10, 2)
+  status          String        @default("open") @db.VarChar(10)
+  decided_by      String?       @db.Uuid
+  decided_on      DateTime?     @db.Date
+  decision_reason String?       @db.VarChar(500)
+  created_at      DateTime      @default(now()) @db.Timestamptz(6)
+  tenants         tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations   organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  library_fines   library_fines @relation(fields: [fine_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([fine_id], map: "library_fine_appeals_fine_key")
   @@schema("public")
 }

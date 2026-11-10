@@ -14,7 +14,9 @@ export type LibraryAuditResource =
   | 'LibraryReservation'
   | 'LibraryTitle'
   | 'LibraryCopy'
-  | 'LibraryLicence';
+  | 'LibraryLicence'
+  | 'LibraryFinePolicy'
+  | 'LibraryFineAppeal';
 
 export async function auditLibraryMutation(
   tx: Pick<Prisma.TransactionClient, 'audit_logs'>,

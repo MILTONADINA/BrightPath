@@ -1,0 +1,127 @@
+import {
+  Body,
+  Controller,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiExtension,
+  ApiForbiddenResponse,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { LibraryFineAppealsService } from './library-fine-appeals.service';
+import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { LIBRARY_CAPABILITIES } from './library-capabilities';
+import {
+  AssessFineDto,
+  DecideFineAppealDto,
+  FileFineAppealDto,
+  PublishFinePolicyDto,
+} from './dto/library-fine-appeal.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
+
+/**
+ * US-23.8 / FR-014 / FR-015. Behind the library release gate (FR-005): every
+ * route answers 404 until a release profile enables the row.
+ */
+@ApiTags('Library')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@Controller('library')
+@UseGuards(...LIBRARY_ROUTE_GUARDS)
+@ApiExtension('x-library-capabilities', [...LIBRARY_CAPABILITIES])
+export class LibraryFineAppealsController {
+  constructor(private readonly fineAppeals: LibraryFineAppealsService) {}
+
+  @Post('fine-policies')
+  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @ApiOperation({ summary: 'Publish the next fine policy version of a school' })
+  @ApiResponse({ status: 201, description: 'Policy version published' })
+  @ApiResponse({
+    status: 409,
+    description: 'Concurrent publish or intent reused',
+  })
+  publishPolicy(@Body() data: PublishFinePolicyDto, @Req() req: Request) {
+    return this.fineAppeals.publishPolicy(
+      data,
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+    );
+  }
+
+  @Post('fines')
+  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @ApiOperation({
+    summary: 'Assess a fine against a loan or loss under policy',
+  })
+  @ApiResponse({ status: 201, description: 'Fine obligation created' })
+  @ApiResponse({
+    status: 422,
+    description:
+      'No policy, currency mismatch, no headroom or ineligible source',
+  })
+  assess(@Body() data: AssessFineDto, @Req() req: Request) {
+    return this.fineAppeals.assess(
+      data,
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+    );
+  }
+
+  @Post('fines/:id/appeals')
+  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOperation({ summary: 'File an appeal against a pending fine' })
+  @ApiResponse({ status: 201, description: 'Appeal filed; fine is disputed' })
+  @ApiResponse({
+    status: 422,
+    description: 'Window closed or no policy binding',
+  })
+  fileAppeal(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: FileFineAppealDto,
+    @Req() req: Request,
+  ) {
+    return this.fineAppeals.fileAppeal(
+      id,
+      data,
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+    );
+  }
+
+  @Post('fine-appeals/:id/decision')
+  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOperation({ summary: 'Decide an open appeal by a distinct reviewer' })
+  @ApiResponse({ status: 201, description: 'Decision recorded' })
+  @ApiResponse({
+    status: 403,
+    description: 'Reviewer is the assessor or appellant',
+  })
+  @ApiResponse({ status: 409, description: 'Appeal is not open' })
+  decideAppeal(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: DecideFineAppealDto,
+    @Req() req: Request,
+  ) {
+    return this.fineAppeals.decideAppeal(
+      id,
+      data,
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+    );
+  }
+}

@@ -278,6 +278,23 @@ export function uploadConfersIssuerAuthority(): false {
   return false;
 }
 
+/** FR-018: the evidence that backs an issued document. Only a complete server generation is issuer evidence. */
+export const ISSUE_EVIDENCE = ['GENERATION', 'USABLE_UPLOAD'] as const;
+export type IssueEvidence = (typeof ISSUE_EVIDENCE)[number];
+
+/**
+ * FR-018: a USABLE upload, a scan success or any object-store write never
+ * establishes an issued document. Only a verified server generation may.
+ */
+export function canIssueDocumentFrom(input: {
+  state: DocumentState;
+  complete: boolean;
+  evidence: IssueEvidence;
+}): boolean {
+  if (input.evidence !== 'GENERATION') return false;
+  return canIssueDocument({ state: input.state, complete: input.complete });
+}
+
 /** FR-009 / BP-BLUEPRINT-0482-R01: a generation stuck past its threshold raises an age signal. */
 export function generationAgeSignal(
   startedAt: Date,

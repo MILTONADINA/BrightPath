@@ -4,6 +4,7 @@ import {
   Body,
   Param,
   Req,
+  UseFilters,
   UseGuards,
   ParseUUIDPipe,
   ForbiddenException,
@@ -23,6 +24,7 @@ import {
   AddSessionNoteDto,
 } from './dto/session-action.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { CounselingDenialAuditFilter } from './counseling-denial-audit.filter';
 import { RolesGuard } from '../auth/roles.guard';
 import {
   CounselingOperation,
@@ -37,6 +39,7 @@ import { COUNSELING_ROLES, auditCounseling } from './counseling.access';
 @Controller('counseling/sessions')
 @CounselingOperation('counseling.session-actions')
 @UseGuards(SupabaseGuard, CounselingProfileGuard, RolesGuard)
+@UseFilters(CounselingDenialAuditFilter)
 export class CounselingActionsController {
   constructor(
     private readonly service: CounselingSessionActionsService,

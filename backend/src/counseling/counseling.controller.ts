@@ -7,6 +7,7 @@ import {
   Param,
   Query,
   Req,
+  UseFilters,
   UseGuards,
   ParseUUIDPipe,
   ForbiddenException,
@@ -22,6 +23,7 @@ import { CounselingSessionsService } from './counseling-sessions.service';
 import { CounselingCreateSessionDto } from './dto/create-counseling-session.dto';
 import { CounselingUpdateSessionDto } from './dto/update-counseling-session.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { CounselingDenialAuditFilter } from './counseling-denial-audit.filter';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import {
@@ -38,6 +40,7 @@ import { CounselingSessionListQueryDto } from './dto/counseling-page-query.dto';
 @Controller('counseling')
 @CounselingOperation('counseling.sessions')
 @UseGuards(SupabaseGuard, CounselingProfileGuard, RolesGuard)
+@UseFilters(CounselingDenialAuditFilter)
 export class CounselingController {
   constructor(
     private readonly service: CounselingSessionsService,

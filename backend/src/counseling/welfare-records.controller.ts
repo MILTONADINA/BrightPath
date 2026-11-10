@@ -7,6 +7,7 @@ import {
   Param,
   Query,
   Req,
+  UseFilters,
   UseGuards,
   ParseUUIDPipe,
   ForbiddenException,
@@ -22,6 +23,7 @@ import { WelfareRecordsService } from './welfare-records.service';
 import { CreateWelfareRecordDto } from './dto/create-welfare-record.dto';
 import { UpdateWelfareRecordDto } from './dto/update-welfare-record.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { CounselingDenialAuditFilter } from './counseling-denial-audit.filter';
 import { RolesGuard } from '../auth/roles.guard';
 import {
   CounselingOperation,
@@ -37,6 +39,7 @@ import { WelfareRecordsQueryDto } from './dto/welfare-records-query.dto';
 @Controller('counseling/welfare-records')
 @CounselingOperation('counseling.welfare-records')
 @UseGuards(SupabaseGuard, CounselingProfileGuard, RolesGuard)
+@UseFilters(CounselingDenialAuditFilter)
 export class WelfareRecordsController {
   constructor(
     private readonly service: WelfareRecordsService,

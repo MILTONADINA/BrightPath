@@ -17,7 +17,6 @@ describe('BoardingExeatReviewController', () => {
     approveExeatRequest: jest.fn(),
     rejectExeatRequest: jest.fn(),
     recordCustodyReview: jest.fn(),
-    appealRejectedExeat: jest.fn(),
   };
 
   const mockReq = (
@@ -76,6 +75,7 @@ describe('BoardingExeatReviewController', () => {
       expect(mockExeat.rejectExeatRequest).toHaveBeenCalledWith(
         'e1',
         'tenant-1',
+        'user-1',
         'Insufficient notice',
         schoolAScope,
       );
@@ -109,22 +109,11 @@ describe('BoardingExeatReviewController', () => {
       );
     });
 
-    it('BP-BOARDING-LEAVE-APPROVE-AC-001: appeal passes the appeal reason to the service', () => {
-      controller.appealExeat('e1', { reason: 'Notice given' }, mockReq());
-      expect(mockExeat.appealRejectedExeat).toHaveBeenCalledWith(
-        'e1',
-        'tenant-1',
-        'Notice given',
-        schoolAScope,
-      );
-    });
-
     it('BP-BOARDING-LEAVE-APPROVE-AC-001: leave decisions are restricted to the manage roles, so a parent cannot grant or appeal leave', () => {
       const routes = [
         controller.approveExeat,
         controller.rejectExeat,
         controller.recordCustodyReview,
-        controller.appealExeat,
       ];
       for (const route of routes) {
         const roles = Reflect.getMetadata(ROLES_KEY, route) as string[];

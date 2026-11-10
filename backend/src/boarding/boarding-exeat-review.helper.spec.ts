@@ -1,10 +1,15 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  appealRejectedExeat,
   approveExeatWithCustodyCheck,
   recordCustodyReview,
+  rejectExeatWithHistory,
 } from './boarding-exeat-review.helper';
+import { reopenLeaveForReview } from './boarding-leave-appeal.helper';
 import { computeLeaveCustodyFingerprint } from './boarding-custody-fingerprint.helper';
 
 /**
@@ -30,6 +35,7 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
     policy_version?: number | null;
     policy_in_force?: number | null;
     links: Links;
+    history?: HistoryRow[];
   }) {
     const row: Record<string, unknown> = {
       id: 'e1',
@@ -44,6 +50,41 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
       appeal_reason: null,
     };
     const links = initial.links;
+    const history: HistoryRow[] =
+      initial.history ??
+      (row.status === 'pending'
+        ? []
+        : [
+            {
+              version: 1,
+              kind: 'DECISION',
+              outcome: row.status === 'approved' ? 'APPROVED' : 'REJECTED',
+              decided_by: 'original-1',
+              prior_decided_by: null,
+              intent_id: 'seed-decision',
+              leave_id: 'e1',
+            },
+          ]);
+    const boarding_leave_decisions = {
+      findFirst: jest.fn(
+        async ({ where }: { where: Record<string, unknown> }) => {
+          const rows = history.filter((h) =>
+            where.intent_id !== undefined
+              ? h.intent_id === where.intent_id
+              : true,
+          );
+          if (rows.length === 0) return null;
+          return { ...rows[rows.length - 1] };
+        },
+      ),
+      create: jest.fn(async ({ data }: { data: HistoryRow }) => {
+        if (history.some((h) => h.version === data.version)) {
+          throw Object.assign(new Error('unique'), { code: 'P2002' });
+        }
+        history.push({ ...data });
+        return data;
+      }),
+    };
     const matchesRow = (where: Record<string, unknown> | undefined) =>
       !where ||
       Object.entries(where).every(([key, value]) => {
@@ -86,14 +127,32 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
             : { version: initial.policy_in_force ?? 1 },
         ),
       },
+      boarding_leave_decisions,
       $queryRaw: jest.fn(async () => [{ id: STUDENT }]),
     };
     const prisma = {
       exeat_requests,
       $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
     } as unknown as PrismaService;
-    return { prisma, row, links, exeat_requests, student_guardians };
+    return {
+      prisma,
+      row,
+      links,
+      exeat_requests,
+      student_guardians,
+      history,
+    };
   }
+
+  type HistoryRow = {
+    version: number;
+    kind: string;
+    outcome: string;
+    decided_by: string;
+    prior_decided_by: string | null;
+    intent_id: string;
+    leave_id?: string;
+  };
 
   const guardianA: Links = [
     {
@@ -194,7 +253,9 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
     expect(fake.row.custody_fingerprint).toBe(await fingerprintOf(guardianA));
   });
 
-  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: a rejected request is reopened by appeal with its rejection reason kept, and cannot be approved until reviewed', async () => {
+  const APPEAL_INTENT = 'intent-appeal-leave-01';
+
+  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: an appeal of a rejection is a new linked version; the original rejection is retained', async () => {
     const fp = await fingerprintOf(guardianA);
     const fake = makeFake({
       status: 'rejected',
@@ -203,31 +264,200 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
     });
     fake.row.rejection_reason = 'Insufficient notice';
 
-    await appealRejectedExeat(
+    await reopenLeaveForReview(
       fake.prisma,
-      'e1',
-      TENANT,
-      'Notice was given by phone',
+      {
+        id: 'e1',
+        tenantId: TENANT,
+        actorId: 'reviewer-2',
+        kind: 'APPEAL',
+        reason: 'Notice was given by phone',
+        baseVersion: 1,
+        intentId: APPEAL_INTENT,
+      },
       SCOPE,
     );
 
     expect(fake.row.status).toBe('pending');
     expect(fake.row.appeal_reason).toBe('Notice was given by phone');
     expect(fake.row.rejection_reason).toBe('Insufficient notice');
+    expect(fake.history).toHaveLength(2);
+    expect(fake.history[0]).toMatchObject({
+      version: 1,
+      kind: 'DECISION',
+      outcome: 'REJECTED',
+      decided_by: 'original-1',
+    });
+    expect(fake.history[1]).toMatchObject({
+      version: 2,
+      kind: 'APPEAL',
+      outcome: 'PENDING_REVIEW',
+      decided_by: 'reviewer-2',
+      prior_decided_by: 'original-1',
+      base_version: 1,
+    });
   });
 
-  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: an appeal of a request that is not rejected is refused with a conflict', async () => {
+  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: an appeal with a base_version that is not current is refused as STALE_VERSION', async () => {
+    const fake = makeFake({ status: 'rejected', links: guardianA });
+
+    const err = await reopenLeaveForReview(
+      fake.prisma,
+      {
+        id: 'e1',
+        tenantId: TENANT,
+        actorId: 'reviewer-2',
+        kind: 'APPEAL',
+        reason: 'Reason',
+        baseVersion: 0,
+        intentId: APPEAL_INTENT,
+      },
+      SCOPE,
+    ).catch((e: unknown) => e);
+
+    expect((err as ConflictException).getResponse()).toMatchObject({
+      code: 'STALE_VERSION',
+    });
+    expect(fake.history).toHaveLength(1);
+    expect(fake.row.status).toBe('rejected');
+  });
+
+  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: an appeal of a request that is not rejected is refused, and a correction needs a decided request', async () => {
+    const fp = await fingerprintOf(guardianA);
+    const fake = makeFake({
+      status: 'pending',
+      custody_fingerprint: fp,
+      links: guardianA,
+    });
+
+    const err = await reopenLeaveForReview(
+      fake.prisma,
+      {
+        id: 'e1',
+        tenantId: TENANT,
+        actorId: 'reviewer-2',
+        kind: 'APPEAL',
+        reason: 'Reason',
+        baseVersion: 1,
+        intentId: APPEAL_INTENT,
+      },
+      SCOPE,
+    ).catch((e: unknown) => e);
+
+    expect((err as ConflictException).getResponse()).toMatchObject({
+      code: 'NOT_REVIEWABLE',
+    });
+    expect(fake.row.status).toBe('pending');
+  });
+
+  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: the original decider cannot file the appeal or decide it after the appeal', async () => {
+    const fp = await fingerprintOf(guardianA);
+    const fake = makeFake({
+      status: 'rejected',
+      custody_fingerprint: fp,
+      links: guardianA,
+    });
+
+    const filed = await reopenLeaveForReview(
+      fake.prisma,
+      {
+        id: 'e1',
+        tenantId: TENANT,
+        actorId: 'original-1',
+        kind: 'APPEAL',
+        reason: 'Reason',
+        baseVersion: 1,
+        intentId: APPEAL_INTENT,
+      },
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect(filed).toBeInstanceOf(ForbiddenException);
+    expect(fake.row.status).toBe('rejected');
+
+    await reopenLeaveForReview(
+      fake.prisma,
+      {
+        id: 'e1',
+        tenantId: TENANT,
+        actorId: 'reviewer-2',
+        kind: 'APPEAL',
+        reason: 'Reason',
+        baseVersion: 1,
+        intentId: APPEAL_INTENT,
+      },
+      SCOPE,
+    );
+
+    const decided = await approveExeatWithCustodyCheck(
+      fake.prisma,
+      'e1',
+      TENANT,
+      'original-1',
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect(decided).toBeInstanceOf(ForbiddenException);
+    expect((decided as ForbiddenException).getResponse()).toMatchObject({
+      code: 'CONFLICTED_REVIEWER',
+    });
+    expect(fake.row.status).toBe('pending');
+
+    await approveExeatWithCustodyCheck(
+      fake.prisma,
+      'e1',
+      TENANT,
+      'reviewer-3',
+      SCOPE,
+    );
+    expect(fake.row.status).toBe('approved');
+    expect(fake.history.map((h) => h.version)).toEqual([1, 2, 3]);
+    expect(fake.history[0].decided_by).toBe('original-1');
+  });
+
+  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: replaying the same appeal intent does not append a second version', async () => {
     const fp = await fingerprintOf(guardianA);
     const fake = makeFake({
       status: 'approved',
       custody_fingerprint: fp,
       links: guardianA,
     });
+    const input = {
+      id: 'e1',
+      tenantId: TENANT,
+      actorId: 'reviewer-2',
+      kind: 'CORRECTION' as const,
+      reason: 'Recorded against the wrong leave',
+      baseVersion: 1,
+      intentId: APPEAL_INTENT,
+    };
 
-    await expect(
-      appealRejectedExeat(fake.prisma, 'e1', TENANT, 'Reason', SCOPE),
-    ).rejects.toBeInstanceOf(ConflictException);
-    expect(fake.row.status).toBe('approved');
+    await reopenLeaveForReview(fake.prisma, input, SCOPE);
+    await reopenLeaveForReview(fake.prisma, input, SCOPE);
+
+    expect(fake.history).toHaveLength(2);
+    expect(fake.row.status).toBe('pending');
+    expect(fake.row.approved_by).toBeNull();
+  });
+
+  it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: a rejection is written as a decision version naming its decider', async () => {
+    const fake = makeFake({ links: guardianA });
+
+    await rejectExeatWithHistory(
+      fake.prisma,
+      'e1',
+      TENANT,
+      'reviewer-1',
+      'Insufficient notice',
+      SCOPE,
+    );
+
+    expect(fake.row.status).toBe('rejected');
+    expect(fake.history).toHaveLength(1);
+    expect(fake.history[0]).toMatchObject({
+      version: 1,
+      kind: 'DECISION',
+      outcome: 'REJECTED',
+      decided_by: 'reviewer-1',
+    });
   });
 
   it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: a request outside the actor scope is answered as not found without confirming it exists', async () => {

@@ -3,6 +3,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { lockLiveBoardingStudent } from './boarding-student-lock.helper';
 import { computeLeaveCustodyFingerprint } from './boarding-custody-fingerprint.helper';
 import { currentLeavePolicyVersion } from './boarding-leave-policy.helper';
+import {
+  appendLeaveDecisionVersion,
+  assertNotOriginalDecider,
+  freshDecisionIntent,
+} from './boarding-leave-decision-version.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   boardingStudentWhere,
@@ -82,6 +87,7 @@ export async function approveExeatWithCustodyCheck(
         'School policy changed since this request was reviewed; fresh review required',
       );
     }
+    await assertNotOriginalDecider(tx, tenantId, id, approverId);
     const transitioned = await tx.exeat_requests.updateMany({
       where: {
         id,
@@ -100,6 +106,17 @@ export async function approveExeatWithCustodyCheck(
     if (transitioned.count === 0) {
       throw new ConflictException(PENDING_MESSAGE);
     }
+    await appendLeaveDecisionVersion(tx, {
+      tenantId,
+      leaveId: id,
+      kind: 'DECISION',
+      outcome: 'APPROVED',
+      reason: 'Approved after custody and policy review',
+      decidedBy: approverId,
+      baseVersion: null,
+      priorDecidedBy: null,
+      intentId: freshDecisionIntent(),
+    });
     return tx.exeat_requests.findFirst({
       where: { id, tenant_id: tenantId, students },
     });
@@ -159,30 +176,46 @@ export async function recordCustodyReview(
 }
 
 /**
- * Reopens a rejected request for a fresh decision. The rejection reason and
- * the appeal reason both stay on the row; the request is not approved.
+ * Rejects a pending request. The rejection reason stays on the row and the
+ * rejection is recorded as a decision version so a later appeal can name the
+ * original decider.
  */
-export async function appealRejectedExeat(
+export async function rejectExeatWithHistory(
   prisma: PrismaService,
   id: string,
   tenantId: string,
+  actorId: string,
   reason: string,
   scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
 ) {
   const students = boardingStudentWhere(tenantId, scope);
-  const request = await prisma.exeat_requests.findFirst({
-    where: { id, tenant_id: tenantId, students },
-    select: { id: true },
-  });
-  if (!request) throw new NotFoundException('Exeat request not found');
-  const transitioned = await prisma.exeat_requests.updateMany({
-    where: { id, tenant_id: tenantId, status: 'rejected', students },
-    data: { status: 'pending', appeal_reason: reason, appealed_at: new Date() },
-  });
-  if (transitioned.count === 0) {
-    throw new ConflictException('Only a rejected request can be appealed');
-  }
-  return prisma.exeat_requests.findFirst({
-    where: { id, tenant_id: tenantId, students },
+  return prisma.$transaction(async (tx) => {
+    const request = await tx.exeat_requests.findFirst({
+      where: { id, tenant_id: tenantId, students },
+      select: { id: true, status: true },
+    });
+    if (!request) throw new NotFoundException('Exeat request not found');
+    await assertNotOriginalDecider(tx, tenantId, id, actorId);
+    const transitioned = await tx.exeat_requests.updateMany({
+      where: { id, tenant_id: tenantId, status: 'pending', students },
+      data: { status: 'rejected', rejection_reason: reason },
+    });
+    if (transitioned.count === 0) {
+      throw new ConflictException(PENDING_MESSAGE);
+    }
+    await appendLeaveDecisionVersion(tx, {
+      tenantId,
+      leaveId: id,
+      kind: 'DECISION',
+      outcome: 'REJECTED',
+      reason,
+      decidedBy: actorId,
+      baseVersion: null,
+      priorDecidedBy: null,
+      intentId: freshDecisionIntent(),
+    });
+    return tx.exeat_requests.findFirst({
+      where: { id, tenant_id: tenantId, students },
+    });
   });
 }

@@ -45122,9 +45122,9 @@
         ]
       }
     },
-    "/api/v1/boarding/exeats/{id}/appeal": {
+    "/api/v1/boarding/leave-decisions/{id}/appeal": {
       "post": {
-        "operationId": "BoardingExeatReviewController_appealExeat",
+        "operationId": "BoardingLeaveReviewController_appealLeaveDecision",
         "parameters": [
           {
             "name": "id",
@@ -45141,23 +45141,23 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ExeatReasonDto"
+                "$ref": "#/components/schemas/AppealLeaveDto"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Request reopened for decision"
+            "description": "Appeal recorded; leave pending"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "CONFLICTED_REVIEWER"
           },
           "409": {
-            "description": "Only a rejected request can be appealed"
+            "description": "STALE_VERSION, NOT_REVIEWABLE or NO_DECISION_RECORD"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -45168,7 +45168,59 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Reopen a rejected exeat request for a fresh decision; the rejection and appeal reasons are kept",
+        "summary": "Appeal a rejected leave decision: a new linked decision version; the original is retained",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/leave-decisions/{id}/correction": {
+      "post": {
+        "operationId": "BoardingLeaveReviewController_correctLeaveDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectLeaveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Correction recorded; leave pending"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "CONFLICTED_REVIEWER"
+          },
+          "409": {
+            "description": "STALE_VERSION, NOT_REVIEWABLE or NO_DECISION_RECORD"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Correct a decided leave: a new linked decision version; the original is retained",
         "tags": [
           "Boarding"
         ]
@@ -108494,6 +108546,56 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "AppealLeaveDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Reason for the appeal",
+            "maxLength": 1000
+          },
+          "base_version": {
+            "type": "number",
+            "description": "Decision version the appellant read; must be current",
+            "minimum": 1
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this appeal",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "reason",
+          "base_version",
+          "intent_id"
+        ]
+      },
+      "CorrectLeaveDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Reason for the appeal",
+            "maxLength": 1000
+          },
+          "base_version": {
+            "type": "number",
+            "description": "Decision version the appellant read; must be current",
+            "minimum": 1
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this appeal",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "reason",
+          "base_version",
+          "intent_id"
         ]
       },
       "RecordDepartureDto": {

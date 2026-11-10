@@ -16,10 +16,14 @@ import {
   recordDeparture,
 } from './boarding-exeat-departure.helper';
 import {
-  appealRejectedExeat,
   approveExeatWithCustodyCheck,
   recordCustodyReview,
+  rejectExeatWithHistory,
 } from './boarding-exeat-review.helper';
+import {
+  LeaveReviewInput,
+  reopenLeaveForReview,
+} from './boarding-leave-appeal.helper';
 import {
   createMessBillInScope,
   updateMessBillWithDerivedState,
@@ -33,7 +37,6 @@ import {
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   boardingMessBillWhere,
-  boardingStudentWhere,
   TENANT_WIDE_BOARDING_SCOPE,
 } from './boarding-organization-scope.helper';
 
@@ -100,40 +103,28 @@ export class BoardingExeatService {
     return recordCustodyReview(this.prisma, id, tenantId, reason, scope);
   }
 
-  async appealRejectedExeat(
-    id: string,
-    tenantId: string,
-    reason: string,
+  async reviewLeaveDecision(
+    input: LeaveReviewInput,
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
-    return appealRejectedExeat(this.prisma, id, tenantId, reason, scope);
+    return reopenLeaveForReview(this.prisma, input, scope);
   }
 
   async rejectExeatRequest(
     id: string,
     tenantId: string,
+    actorId: string,
     reason: string,
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
-    const students = boardingStudentWhere(tenantId, scope);
-    const request = await this.prisma.exeat_requests.findFirst({
-      where: { id, tenant_id: tenantId, students },
-    });
-    if (!request) throw new NotFoundException('Exeat request not found');
-    const transitioned = await this.prisma.exeat_requests.updateMany({
-      where: {
-        id,
-        tenant_id: tenantId,
-        status: 'pending',
-        students,
-      },
-      data: { status: 'rejected', rejection_reason: reason },
-    });
-    if (transitioned.count === 0)
-      throw new ConflictException('Request is no longer pending');
-    return this.prisma.exeat_requests.findFirst({
-      where: { id, tenant_id: tenantId, students },
-    });
+    return rejectExeatWithHistory(
+      this.prisma,
+      id,
+      tenantId,
+      actorId,
+      reason,
+      scope,
+    );
   }
 
   async recordExeatReturn(

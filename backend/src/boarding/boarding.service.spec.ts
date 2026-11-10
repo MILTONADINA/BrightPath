@@ -112,6 +112,10 @@ describe('BoardingService', () => {
         { id: 's1', dormitory_id: 'd1', organization_id: 'organization-1' },
       ]),
     $executeRaw: jest.fn().mockResolvedValue(1),
+    boarding_leave_decisions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({}),
+    },
     $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
       cb(mockPrismaService),
     ),
@@ -762,6 +766,7 @@ describe('BoardingService', () => {
       const result = await service.rejectExeatRequest(
         'e1',
         'tenant-1',
+        'reviewer-1',
         'No reason',
       );
 
@@ -793,7 +798,7 @@ describe('BoardingService', () => {
       mockPrismaService.exeat_requests.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.rejectExeatRequest('bad', 'tenant-1', 'reason'),
+        service.rejectExeatRequest('bad', 'tenant-1', 'reviewer-1', 'reason'),
       ).rejects.toThrow('Exeat request not found');
     });
 
@@ -807,7 +812,7 @@ describe('BoardingService', () => {
       });
 
       await expect(
-        service.rejectExeatRequest('e1', 'tenant-1', 'reason'),
+        service.rejectExeatRequest('e1', 'tenant-1', 'reviewer-1', 'reason'),
       ).rejects.toThrow('Request is no longer pending');
     });
   });

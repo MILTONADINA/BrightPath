@@ -152,10 +152,11 @@ export class BoardingService {
   rejectExeatRequest(
     id: string,
     tenantId: string,
+    actorId: string,
     reason: string,
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
-    return this.exeat.rejectExeatRequest(id, tenantId, reason, scope);
+    return this.exeat.rejectExeatRequest(id, tenantId, actorId, reason, scope);
   }
   recordExeatReturn(
     id: string,

@@ -74,9 +74,11 @@ export class BoardingExeatReviewController {
     @Req() req: BoardingRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
+    const actorId = requireActorId(req.user?.sub);
     return this.exeat.rejectExeatRequest(
       id,
       tenantId,
+      actorId,
       data.reason,
       boardingRequestScope(req),
     );
@@ -97,31 +99,6 @@ export class BoardingExeatReviewController {
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.exeat.recordCustodyReview(
-      id,
-      tenantId,
-      data.reason,
-      boardingRequestScope(req),
-    );
-  }
-
-  @Post('exeats/:id/appeal')
-  @Roles(...BOARDING_WELFARE_MANAGE_ROLES)
-  @ApiOperation({
-    summary:
-      'Reopen a rejected exeat request for a fresh decision; the rejection and appeal reasons are kept',
-  })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Request reopened for decision' })
-  @ApiConflictResponse({
-    description: 'Only a rejected request can be appealed',
-  })
-  appealExeat(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: ExeatReasonDto,
-    @Req() req: BoardingRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.exeat.appealRejectedExeat(
       id,
       tenantId,
       data.reason,

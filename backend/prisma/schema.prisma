@@ -2186,6 +2186,7 @@ model exeat_requests {
   return_intent_digest                     String?       @db.VarChar(64)
   created_at                               DateTime      @default(now()) @db.Timestamptz(6)
   updated_at                               DateTime      @default(now()) @db.Timestamptz(6)
+  boarding_leave_decisions                 boarding_leave_decisions[]
   users_exeat_requests_approved_byTousers  public_users? @relation("exeat_requests_approved_byTousers", fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   users_exeat_requests_requested_byTousers public_users  @relation("exeat_requests_requested_byTousers", fields: [requested_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   users_exeat_requests_sign_in_byTousers   public_users? @relation("exeat_requests_sign_in_byTousers", fields: [sign_in_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -5210,6 +5211,7 @@ model tenants {
   exam_sessions                      exam_sessions[]
   exam_timetable_entries             exam_timetable_entries[]
   exeat_requests                     exeat_requests[]
+  boarding_leave_decisions             boarding_leave_decisions[]
   extra_curricular_activities        extra_curricular_activities[]
   faculties                          faculties[]
   fee_structures                     fee_structures[]
@@ -6112,6 +6114,30 @@ model boarding_leave_policy_versions {
 
   @@unique([tenant_id, organization_id, version], map: "boarding_leave_policy_versions_version_key")
   @@unique([tenant_id, intent_id], map: "boarding_leave_policy_versions_intent_key")
+  @@schema("public")
+}
+
+/// BP-BOARDING-LEAVE-APPROVE-001 (US-06.5 / FR-005): append-only leave decision versions.
+model boarding_leave_decisions {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  leave_id          String   @db.Uuid
+  version           Int
+  kind              String   @db.VarChar(20)
+  outcome           String   @db.VarChar(20)
+  reason            String   @db.VarChar(1000)
+  decided_by        String   @db.Uuid
+  base_version      Int?
+  prior_decided_by  String?  @db.Uuid
+  intent_id         String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  exeat_requests exeat_requests @relation(fields: [leave_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants        tenants        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenant_id, leave_id, version], map: "boarding_leave_decisions_version_key")
+  @@unique([tenant_id, intent_id], map: "boarding_leave_decisions_intent_key")
+  @@index([tenant_id, leave_id, version(sort: Desc)], map: "boarding_leave_decisions_leave_idx")
   @@schema("public")
 }
 

@@ -36,6 +36,7 @@ import {
   boardingRequestScope,
 } from './boarding-request-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -52,10 +53,12 @@ export class BoardingAllocationsController {
   @ApiResponse({ status: 201, description: 'Bed allocated' })
   allocateBed(@Body() data: AllocateBedDto, @Req() req: BoardingRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
+    const actorId = requireActorId(req.user?.sub);
     return this.boardingService.allocateBed({
       ...data,
       startDate: new Date(data.startDate),
       tenantId,
+      actorId,
       organizationScope: boardingRequestScope(req),
     });
   }

@@ -11,6 +11,12 @@ import {
   assertPlacementReview,
   requirePlacementPolicy,
 } from './boarding-placement-policy.helper';
+import {
+  findPlacementReplay,
+  intentConflict,
+  PLACEMENT_EFFECT_CARDINALITY,
+  placementEffectDigest,
+} from './boarding-placement-effect.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   assertSameBoardingOrganization,
@@ -31,6 +37,10 @@ export interface BedAllocationInput {
   placementReason: string;
   /** Safeguarding or inclusive review note, required when the school policy asks for one. */
   safeguardingReviewNote?: string | null;
+  /** FR-012: the client intent this placement is bound to (ZERO_OR_ONE effect). */
+  intentId: string;
+  /** FR-012: the acting user, bound into the effect digest and stored on the row. */
+  actorId: string;
 }
 
 const SERIALIZABLE_ATTEMPTS = 3;
@@ -55,6 +65,10 @@ export function bedTakenConflict() {
  * as HTTP 500. Retry the rolled-back operation so it normally observes the
  * winner and returns "full capacity"; bound retries and return 409 if contention
  * persists instead of exposing an internal-server error.
+ *
+ * FR-012: the placement is one ZERO_OR_ONE effect under its intent. A replay of
+ * the same intent returns the stored row; a racing duplicate under the same
+ * intent resolves to that row through the unique (tenant_id, intent_id) key.
  */
 export async function allocateBedAtomic(
   prisma: PrismaService,
@@ -62,6 +76,7 @@ export async function allocateBedAtomic(
   currentYear: { id: string },
 ) {
   const scope = data.organizationScope ?? TENANT_WIDE_BOARDING_SCOPE;
+  const digest = placementEffectDigest({ ...data });
   let attempts = 0;
   for (;;) {
     try {
@@ -91,6 +106,14 @@ export async function allocateBedAtomic(
             `,
           );
           if (!lockedRoom) throw new NotFoundException('Room not found');
+          const replay = await findPlacementReplay(
+            tx,
+            data.tenantId,
+            scope,
+            data.intentId,
+            digest,
+          );
+          if (replay) return replay;
           const room = await tx.dormitory_rooms.findFirst({
             where: {
               id: data.roomId,
@@ -190,6 +213,10 @@ export async function allocateBedAtomic(
               placement_reason: data.placementReason,
               placement_policy_version: policy.version,
               safeguarding_review_note: data.safeguardingReviewNote ?? null,
+              intent_id: data.intentId,
+              effect_digest: digest,
+              effect_cardinality: PLACEMENT_EFFECT_CARDINALITY,
+              allocated_by: data.actorId,
             },
           });
         },
@@ -206,6 +233,15 @@ export async function allocateBedAtomic(
         }
         if (error.code === 'P2002' && /student_id|live_student/.test(target)) {
           throw notEligible('Student already has an active bed allocation');
+        }
+        if (error.code === 'P2002' && /intent/.test(target)) {
+          // A racing request with the same intent won the unique key. Replay
+          // its effect when the payload matches; otherwise it is a conflict.
+          const winner = await prisma.bed_allocations.findFirst({
+            where: { tenant_id: data.tenantId, intent_id: data.intentId },
+          });
+          if (winner?.effect_digest === digest) return winner;
+          throw intentConflict();
         }
       }
       const retryable =

@@ -108017,6 +108017,11 @@
             "type": "string",
             "description": "Safeguarding or inclusive review note, required when the school policy asks for one",
             "maxLength": 500
+          },
+          "intentId": {
+            "type": "string",
+            "description": "Client intent id: one placement effect per intent (FR-012); a replay returns it",
+            "format": "uuid"
           }
         },
         "required": [
@@ -108024,7 +108029,8 @@
           "roomId",
           "bedNumber",
           "startDate",
-          "placementReason"
+          "placementReason",
+          "intentId"
         ]
       },
       "EndAllocationDto": {

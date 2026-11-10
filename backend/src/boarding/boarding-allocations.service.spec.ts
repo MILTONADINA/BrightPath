@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { BoardingAllocationsService } from './boarding-allocations.service';
+import { placementEffectDigest } from './boarding-placement-effect.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
@@ -50,6 +51,8 @@ describe('BoardingAllocationsService', () => {
     startDate: new Date('2024-01-15'),
     tenantId: 'tenant-1',
     placementReason: 'House placement',
+    intentId: '60000000-0000-4000-8000-0000000000a1',
+    actorId: '40000000-0000-4000-8000-0000000000a1',
   };
   const ownedRoom = (capacity = 4) => ({
     id: 'r1',
@@ -253,10 +256,14 @@ describe('BoardingAllocationsService', () => {
         BadRequestException,
       );
       // The duplicate-check filter must use the canonical "occupied" status.
-      const dupArg =
-        mockPrismaService.bed_allocations.findFirst.mock.calls[0][0];
-      expect(dupArg.where.status).toBe('occupied');
-      expect(dupArg.where.tenant_id).toBe('tenant-1');
+      // FR-012: the intent replay read runs first, so select the duplicate check.
+      const calls: Array<[{ where: { status?: string; tenant_id?: string } }]> =
+        mockPrismaService.bed_allocations.findFirst.mock.calls;
+      const dupArg = calls
+        .map(([arg]) => arg)
+        .find((arg) => arg.where.status === 'occupied');
+      expect(dupArg?.where.status).toBe('occupied');
+      expect(dupArg?.where.tenant_id).toBe('tenant-1');
     });
 
     it('scopes the room lookup to the caller tenant', async () => {
@@ -857,6 +864,117 @@ describe('BoardingAllocationsService', () => {
       expect(Object.keys(data)).not.toEqual(
         expect.arrayContaining(['welfare', 'health', 'conduct', 'counselling']),
       );
+    });
+  });
+
+  describe('FR-012 intent-bound placement effect (BP-BOARDING-PLACE-001)', () => {
+    const digestOf = () => placementEffectDigest(allocInput);
+    const codeOfPlacement = async (promise: Promise<unknown>) => {
+      const err = await promise.catch((e: unknown) => e);
+      return err as ConflictException | BadRequestException;
+    };
+
+    beforeEach(() => {
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        ownedRoom(),
+      );
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+    });
+
+    it('FR-012 a new placement declares ZERO_OR_ONE under its intent, digest and actor', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'a1' });
+
+      await service.allocateBed(allocInput);
+
+      expect(mockPrismaService.bed_allocations.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          intent_id: allocInput.intentId,
+          effect_digest: digestOf(),
+          effect_cardinality: 'ZERO_OR_ONE',
+          allocated_by: allocInput.actorId,
+        }),
+      });
+    });
+
+    it('FR-012 a replay of the same intent and payload returns the stored placement and writes nothing', async () => {
+      const stored = {
+        id: 'a1',
+        intent_id: allocInput.intentId,
+        effect_digest: digestOf(),
+      };
+      mockPrismaService.bed_allocations.findFirst.mockImplementation(
+        async (args: { where: { intent_id?: string } }) =>
+          args.where.intent_id ? stored : null,
+      );
+
+      await expect(service.allocateBed(allocInput)).resolves.toBe(stored);
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+      expect(mockPrismaService.bed_allocations.count).not.toHaveBeenCalled();
+    });
+
+    it('FR-012 the same intent with a different payload is INTENT_CONFLICT and writes nothing', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockImplementation(
+        async (args: { where: { intent_id?: string } }) =>
+          args.where.intent_id
+            ? {
+                id: 'a1',
+                intent_id: allocInput.intentId,
+                effect_digest: 'other',
+              }
+            : null,
+      );
+
+      const err = await codeOfPlacement(service.allocateBed(allocInput));
+      expect(err).toBeInstanceOf(ConflictException);
+      expect(err.getResponse()).toMatchObject({ code: 'INTENT_CONFLICT' });
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('FR-012 the intent replay read is tenant-predicated', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'a1' });
+
+      await service.allocateBed(allocInput);
+
+      const reads: Array<{
+        where: { intent_id?: string; tenant_id?: string };
+      }> = mockPrismaService.bed_allocations.findFirst.mock.calls.map(
+        (call: [{ where: { intent_id?: string; tenant_id?: string } }]) =>
+          call[0],
+      );
+      const replayRead = reads.find(
+        (arg) => arg.where.intent_id === allocInput.intentId,
+      );
+      expect(replayRead?.where.tenant_id).toBe('tenant-1');
+    });
+
+    it('FR-012 a racing duplicate under the same intent resolves to the winner when the payload matches', async () => {
+      const expected = {
+        id: 'w1',
+        intent_id: allocInput.intentId,
+        effect_digest: digestOf(),
+      };
+      let winner: typeof expected | null = null;
+      mockPrismaService.bed_allocations.findFirst.mockImplementation(
+        async (args: { where: { intent_id?: string } }) =>
+          args.where.intent_id ? winner : null,
+      );
+      mockPrismaService.bed_allocations.create.mockImplementationOnce(
+        async () => {
+          winner = expected;
+          throw new Prisma.PrismaClientKnownRequestError('Unique constraint', {
+            code: 'P2002',
+            clientVersion: 'test',
+            meta: { target: 'uq_bed_allocations_tenant_intent' },
+          });
+        },
+      );
+
+      await expect(service.allocateBed(allocInput)).resolves.toBe(expected);
     });
   });
 });

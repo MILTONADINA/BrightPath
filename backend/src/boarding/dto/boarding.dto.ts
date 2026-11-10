@@ -366,6 +366,14 @@ export class AllocateBedDto {
   @IsString()
   @MaxLength(500)
   safeguardingReviewNote?: string;
+
+  @ApiProperty({
+    description:
+      'Client intent id: one placement effect per intent (FR-012); a replay returns it',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intentId!: string;
 }
 
 export class EndAllocationDto {

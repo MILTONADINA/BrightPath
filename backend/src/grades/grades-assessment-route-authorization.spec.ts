@@ -23,8 +23,13 @@ const TARGET = {
   status: 'verified',
 };
 
+/** US-52.1: the list snapshot's as-of read (`SELECT now()`), at a fixed instant. */
+const isAsOfQuery = (query: unknown) =>
+  Array.isArray(query) && query.join('').includes('now()');
+const AS_OF_ROW = [{ now: new Date('2026-11-10T08:00:00.000Z') }];
+
 function prismaMock() {
-  return {
+  const mock = {
     user_roles: { findMany: jest.fn().mockResolvedValue(ROLE_ROWS) },
     classes: {
       findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-b' }),
@@ -65,11 +70,15 @@ function prismaMock() {
       groupBy: jest.fn(),
       updateMany: jest.fn(),
     },
-    $queryRaw: jest
-      .fn()
-      .mockResolvedValue([{ id: ASSESSMENT, status: 'verified' }]),
+    $queryRaw: jest.fn(async (query: unknown) =>
+      isAsOfQuery(query) ? AS_OF_ROW : [{ id: ASSESSMENT, status: 'verified' }],
+    ),
     $transaction: jest.fn(),
   } as any;
+  mock.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
+    fn(mock),
+  );
+  return mock;
 }
 
 const expectedMixedReadScope = () => ({

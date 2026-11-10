@@ -20,6 +20,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/BP-ACADEMIC-CALENDAR-001.test.mjs
   supabase/migrations/tests/BP-ACADEMIC-COHORT-001.test.mjs
   supabase/migrations/tests/BP-ATTENDANCE-COMMIT-001.test.mjs
+  supabase/migrations/tests/BP-ATTENDANCE-COMMIT-001.status-enablement.test.mjs
   supabase/migrations/tests/BP-ATTENDANCE-POLICY-001.test.mjs
   supabase/migrations/tests/BP-ATTENDANCE-SESSION-001.test.mjs
   supabase/migrations/tests/audit_logs_school_id.test.mjs

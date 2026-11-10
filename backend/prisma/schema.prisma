@@ -8505,3 +8505,62 @@ model academic_assignment_versions {
   @@unique([tenant_id, organization_id, assignment_key, version_no], map: "academic_assignment_version_no_key")
   @@schema("public")
 }
+
+// ---------------------------------------------------------------------------
+// BP-ENROLMENT-CREATE-001 (FR-021..FR-023)
+// Mirrors supabase/migrations/20261110122000_enrolment_create_boundaries.sql.
+// Check-function guards, the publish function and partial unique indexes are
+// DDL-only and not expressed here. Relation fields are omitted for the same
+// reason as the attendance models above.
+// ---------------------------------------------------------------------------
+
+model enrolment_prerequisite_policy_versions {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  version_no      Int
+  status          String
+  configuration   Json?
+  published_by    String?   @db.Uuid
+  published_at    DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "enrolment_prereq_policy_scope_key")
+  @@unique([tenant_id, organization_id, version_no], map: "enrolment_prereq_policy_version_no_key")
+  @@schema("public")
+}
+
+model enrolment_prerequisite_records {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String    @db.Uuid
+  organization_id           String    @db.Uuid
+  learner_id                String    @db.Uuid
+  prerequisite_kind         String
+  authorized_by             String    @db.Uuid
+  authorized_at             DateTime  @default(now()) @db.Timestamptz(6)
+  consumed_at               DateTime? @db.Timestamptz(6)
+  consumed_by_membership_id String?   @db.Uuid
+
+  @@unique([tenant_id, organization_id, id], map: "enrolment_prereq_record_scope_key")
+  @@schema("public")
+}
+
+model enrolment_memberships {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  learner_id             String   @db.Uuid
+  cohort_version_id      String   @db.Uuid
+  calendar_version_id    String   @db.Uuid
+  effective_from         DateTime @db.Date
+  status                 String   @default("active")
+  prerequisite_record_id String   @unique @db.Uuid
+  intent_id              String   @db.Uuid
+  request_digest         String   @db.VarChar(64)
+  created_by             String   @db.Uuid
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "enrolment_memberships_scope_key")
+  @@unique([tenant_id, intent_id], map: "enrolment_memberships_intent_key")
+  @@schema("public")
+}

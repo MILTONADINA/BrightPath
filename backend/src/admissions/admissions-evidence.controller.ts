@@ -16,6 +16,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -50,6 +51,7 @@ export class AdmissionsEvidenceController {
   @Post('admissions/applications/:id/evidence-requests')
   @HttpCode(201)
   @Roles(UserRole.ADMIN, UserRole.REGISTRAR)
+  @Throttle({ long: { limit: 30, ttl: 60000 } })
   @AdmissionsOperation('BP-APPLICATION-EVIDENCE-REQUEST-001')
   @ApiOperation({
     summary: 'Request approved evidence for an application (versioned)',

@@ -16,6 +16,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -48,6 +49,7 @@ export class AdmissionsOfferController {
   @Post('admissions/decisions/:id/offers')
   @HttpCode(201)
   @Roles(UserRole.ADMIN, UserRole.REGISTRAR)
+  @Throttle({ long: { limit: 30, ttl: 60000 } })
   @AdmissionsOperation('BP-ADMISSION-OFFER-ISSUE-001')
   @ApiOperation({
     summary: 'Issue a versioned admission offer from an ADMIT decision',

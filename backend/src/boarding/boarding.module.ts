@@ -13,6 +13,7 @@ import { BoardingOccupancyController } from './boarding-occupancy.controller';
 import { BoardingRollCallController } from './boarding-roll-call.controller';
 import { BoardingMessController } from './boarding-mess.controller';
 import { BoardingAllocationsController } from './boarding-allocations.controller';
+import { BoardingPlacementsController } from './boarding-placements.controller';
 import { BoardingHostelsController } from './boarding-hostels.controller';
 import { BoardingCateringController } from './boarding-catering.controller';
 import { BoardingWardenController } from './boarding-warden.controller';
@@ -41,6 +42,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     BoardingPlacementPolicyController,
     BoardingMessController,
     BoardingAllocationsController,
+    BoardingPlacementsController,
     BoardingHostelsController,
     BoardingCateringController,
     BoardingWardenController,

@@ -529,6 +529,7 @@ export 'package:brightpath_api/src/model/enable_mfa_dto.dart';
 export 'package:brightpath_api/src/model/enable_mfa_response_dto.dart';
 export 'package:brightpath_api/src/model/end_allocation_dto.dart';
 export 'package:brightpath_api/src/model/end_impersonation_dto.dart';
+export 'package:brightpath_api/src/model/end_placement_dto.dart';
 export 'package:brightpath_api/src/model/end_trip_assignment_response_dto.dart';
 export 'package:brightpath_api/src/model/enroll_student_course_dto.dart';
 export 'package:brightpath_api/src/model/enroll_student_dto.dart';
@@ -844,6 +845,7 @@ export 'package:brightpath_api/src/model/payment_plan_student_response_dto.dart'
 export 'package:brightpath_api/src/model/payment_plan_summary_response_dto.dart';
 export 'package:brightpath_api/src/model/payment_reversal_response_dto.dart';
 export 'package:brightpath_api/src/model/payments_gateway_controller_by_reference200_response.dart';
+export 'package:brightpath_api/src/model/place_learner_dto.dart';
 export 'package:brightpath_api/src/model/platform_controller_get_payment_issues200_response.dart';
 export 'package:brightpath_api/src/model/platform_controller_get_platform_metrics200_response.dart';
 export 'package:brightpath_api/src/model/platform_controller_get_platform_revenue200_response.dart';

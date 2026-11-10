@@ -1,0 +1,163 @@
+import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import {
+  type ActorOrganizationScope,
+  scopeCoversOrganization,
+} from '../../common/organization-scope.helper';
+import {
+  PayrollRunCreateDto,
+  PayrollSourceChangeDto,
+} from '../dto/payroll.dto';
+import { invalidateApproval } from './payroll-approval';
+import {
+  detectSourceChange,
+  freezeCohort,
+  openLinkedVersion,
+} from './payroll-cohort';
+import { calculatePayroll } from './payroll-calculation';
+import { resolvePayrollRuleSet } from './payroll-policy';
+import { PayrollProfileService } from './payroll-profile';
+import {
+  findVisibleRun,
+  PayrollActor,
+  PayrollSandboxStore,
+  refuse,
+  requireEnabled,
+  StoredPayrollRun,
+} from './payroll-run-context';
+import {
+  normalizeMember,
+  PAYROLL_NON_EFFECTS,
+  PayrollRunSummary,
+  summarizeRun,
+  toCalcMember,
+} from './payroll-run-view';
+
+@Injectable()
+export class PayrollRunService {
+  constructor(
+    private readonly store: PayrollSandboxStore,
+    private readonly profiles: PayrollProfileService,
+  ) {}
+
+  createRun(actor: PayrollActor, dto: PayrollRunCreateDto): PayrollRunSummary {
+    requireEnabled(this.profiles.current());
+    if (!scopeCoversOrganization(actor.organizationScope, dto.organizationId)) {
+      throw refuse(403, 'payroll.school_scope_denied');
+    }
+    const runId = randomUUID();
+    const members = dto.members.map(normalizeMember);
+    const frozen = freezeCohort({
+      runId,
+      version: 1,
+      parentRunId: null,
+      periodStart: dto.periodStart,
+      periodEnd: dto.periodEnd,
+      members,
+    });
+    if (!frozen.ok) throw refuse(422, frozen.code);
+    const resolved = resolvePayrollRuleSet(dto.ruleSets, {
+      organizationId: dto.organizationId,
+      countryCode: dto.countryCode,
+      currency: dto.currency,
+      periodStart: dto.periodStart,
+      periodEnd: dto.periodEnd,
+    });
+    if (!resolved.ok) {
+      throw refuse(422, resolved.code, {
+        gaps: resolved.gaps,
+        manualRecovery: resolved.manualRecovery,
+      });
+    }
+    const grants = Object.fromEntries(
+      dto.grants.map((g) => [g.principalId, [...g.capabilities]]),
+    );
+    const run: StoredPayrollRun = {
+      id: runId,
+      tenantId: actor.tenantId,
+      organizationId: dto.organizationId,
+      countryCode: dto.countryCode,
+      currency: dto.currency,
+      preparerId: actor.principalId,
+      snapshot: frozen.snapshot,
+      members,
+      ruleSet: resolved.ruleSet,
+      grants,
+      status: 'FROZEN',
+      calculation: null,
+      approvals: [],
+      ledgers: [],
+    };
+    this.store.put(run);
+    return summarizeRun(run);
+  }
+
+  calculate(actor: PayrollActor, runId: string) {
+    requireEnabled(this.profiles.current());
+    const run = findVisibleRun(this.store, actor, runId);
+    if (run.status !== 'FROZEN' && run.status !== 'CALCULATED') {
+      throw refuse(409, 'payroll.run_state_invalid');
+    }
+    const outcome = calculatePayroll({
+      cohortDigest: run.snapshot.cohortDigest,
+      ruleSet: run.ruleSet,
+      members: run.members.map(toCalcMember),
+    });
+    if (!outcome.ok)
+      throw refuse(422, outcome.code, { issues: outcome.issues });
+    const next: StoredPayrollRun = {
+      ...run,
+      status: 'CALCULATED',
+      calculation: outcome.result,
+    };
+    this.store.put(next);
+    return {
+      run: summarizeRun(next),
+      result: outcome.result,
+      effects: PAYROLL_NON_EFFECTS,
+    };
+  }
+
+  /**
+   * FR-002: a source change after review invalidates every approval of the
+   * superseded version and opens a linked version. No change is a no-op.
+   */
+  sourceChange(
+    actor: PayrollActor,
+    runId: string,
+    dto: PayrollSourceChangeDto,
+  ) {
+    requireEnabled(this.profiles.current());
+    const run = findVisibleRun(this.store, actor, runId);
+    const members = dto.members.map(normalizeMember);
+    const change = detectSourceChange(run.snapshot, members);
+    if (!change.changed) {
+      return { changed: false as const, change };
+    }
+    const linked = openLinkedVersion(run.snapshot, randomUUID(), members);
+    if (!linked.ok) throw refuse(422, linked.code);
+    this.store.put({
+      ...run,
+      approvals: run.approvals.map((a) =>
+        a.status === 'APPROVED' ? invalidateApproval(a) : a,
+      ),
+    });
+    const successor: StoredPayrollRun = {
+      ...run,
+      id: linked.snapshot.runId,
+      snapshot: linked.snapshot,
+      members,
+      status: 'FROZEN',
+      calculation: null,
+      approvals: [],
+      ledgers: [],
+    };
+    this.store.put(successor);
+    return {
+      changed: true as const,
+      change,
+      supersededRunId: run.id,
+      run: summarizeRun(successor),
+    };
+  }
+}

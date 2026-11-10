@@ -11,6 +11,14 @@ import { StaffAssignmentsController } from './staff-assignments.controller';
 import { StaffHodController } from './staff-hod.controller';
 import { StaffByUserController } from './staff-by-user.controller';
 import { StaffHomeroomController } from './staff-homeroom.controller';
+import { PayrollController } from './payroll.controller';
+import { PayrollProfileService } from './payroll/payroll-profile';
+import { PayrollSandboxStore } from './payroll/payroll-run-context';
+import { PayrollRunService } from './payroll/payroll-run.service';
+import { PayrollApprovalService } from './payroll/payroll-approval.service';
+import { PayrollExportService } from './payroll/payroll-export.service';
+import { PayrollPaymentService } from './payroll/payroll-payment.service';
+import { PayrollPayslipService } from './payroll/payroll-payslip.service';
 
 @Module({
   providers: [
@@ -21,6 +29,13 @@ import { StaffHomeroomController } from './staff-homeroom.controller';
     StaffHodService,
     StaffByUserService,
     StaffHomeroomService,
+    PayrollProfileService,
+    PayrollSandboxStore,
+    PayrollRunService,
+    PayrollApprovalService,
+    PayrollExportService,
+    PayrollPaymentService,
+    PayrollPayslipService,
   ],
   controllers: [
     // StaffHodController and StaffByUserController are registered first so
@@ -32,6 +47,7 @@ import { StaffHomeroomController } from './staff-homeroom.controller';
     StaffController,
     StaffAssignmentsController,
     StaffHomeroomController,
+    PayrollController,
   ],
   exports: [StaffService],
 })

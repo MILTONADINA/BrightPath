@@ -1,0 +1,53 @@
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  APPROVER,
+  createPayrollFixture,
+  createRunDto,
+  EMP1_USER,
+  PayrollFixture,
+  PREPARER,
+} from './payroll-test-fixture';
+
+describe('payroll calculation non-effects (FR-012)', () => {
+  let f: PayrollFixture;
+
+  beforeEach(async () => {
+    f = await createPayrollFixture();
+  });
+
+  afterEach(() => f.restoreEnv());
+
+  it('FR-012: calculation approves nothing and issues no payslip, export, instruction or settlement', async () => {
+    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+
+    const calc = f.controller.calculate(f.req(PREPARER), run.runId);
+
+    expect(calc.effects).toEqual({
+      approved: false,
+      payslipIssued: false,
+      exportIssued: false,
+      providerInstructed: false,
+      wageSettled: false,
+    });
+    expect(calc.run.status).toBe('CALCULATED');
+    expect(calc.run.calculationDigest).not.toBeNull();
+
+    expect(() =>
+      f.controller.payslip(f.req(EMP1_USER), run.runId, 'emp-1'),
+    ).toThrow(NotFoundException);
+    expect(() => f.exports.bankFile(f.actor(APPROVER), run.runId)).toThrow(
+      ConflictException,
+    );
+    expect(() =>
+      f.controller.createInstructions(f.req(APPROVER), run.runId),
+    ).toThrow(ConflictException);
+    expect(f.controller.paymentSummary(f.req(APPROVER), run.runId)).toEqual({
+      currencies: [],
+      instructions: [],
+    });
+
+    // Approval is still a separate step that the calculation did not take.
+    const approved = f.controller.approve(f.req(APPROVER), run.runId);
+    expect(approved.approval.status).toBe('APPROVED');
+  });
+});

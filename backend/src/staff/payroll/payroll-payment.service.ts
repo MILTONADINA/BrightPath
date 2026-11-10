@@ -1,0 +1,115 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PayrollAcceptanceDto } from '../dto/payroll.dto';
+import {
+  derivePaymentState,
+  PaymentLedger,
+  recordBatchAcceptance,
+} from './payroll-payment';
+import { PAYROLL_APPROVAL_STALE } from './payroll-approval';
+import { PayrollProfileService } from './payroll-profile';
+import { verifySandboxEvidence } from './payroll-evidence';
+import {
+  findVisibleRun,
+  hasCurrentApproval,
+  PayrollActor,
+  PayrollSandboxStore,
+  refuse,
+  requireEnabled,
+} from './payroll-run-context';
+
+/**
+ * Per-employee payment instructions and batch acceptance (FR-029, FR-030).
+ * Instructions exist only for an approved run with a current approval. Batch
+ * acceptance is authenticated sandbox evidence and never settles value; the
+ * summary keeps accepted and settled amounts apart.
+ */
+@Injectable()
+export class PayrollPaymentService {
+  constructor(
+    private readonly store: PayrollSandboxStore,
+    private readonly profiles: PayrollProfileService,
+  ) {}
+
+  createInstructions(actor: PayrollActor, runId: string) {
+    requireEnabled(this.profiles.current());
+    const run = findVisibleRun(this.store, actor, runId);
+    if (!run.calculation || !hasCurrentApproval(run)) {
+      throw refuse(409, PAYROLL_APPROVAL_STALE);
+    }
+    const known = new Set(run.ledgers.map((l) => l.instruction.id));
+    const added: PaymentLedger[] = run.calculation.lines
+      .filter((l) => l.kind === 'NET')
+      .map((l) => ({
+        instruction: {
+          id: `${run.id}:${l.employeeId}`,
+          employeeId: l.employeeId,
+          amount: l.amount,
+          currency: l.currency,
+        },
+        facts: [],
+      }))
+      .filter((l) => !known.has(l.instruction.id));
+    const ledgers = [...run.ledgers, ...added];
+    this.store.put({ ...run, ledgers });
+    return { created: added.length, instructions: ledgers.length };
+  }
+
+  acceptBatch(actor: PayrollActor, runId: string, dto: PayrollAcceptanceDto) {
+    const profile = this.profiles.current();
+    requireEnabled(profile);
+    if (profile.providerEnvironment !== 'SANDBOX') {
+      throw refuse(403, 'payroll.provider_environment_not_admitted');
+    }
+    const run = findVisibleRun(this.store, actor, runId);
+    if (run.ledgers.length === 0)
+      throw refuse(409, 'payroll.run_state_invalid');
+    const evidence = verifySandboxEvidence(dto, process.env);
+    const outcome = recordBatchAcceptance(
+      run.ledgers,
+      { batchId: dto.batchId, evidence },
+      profile.providerEnvironment,
+    );
+    if (!outcome.ok) throw refuse(422, outcome.code);
+    this.store.put({ ...run, ledgers: outcome.ledgers });
+    return this.summary(actor, runId);
+  }
+
+  /** Accepted and settled value are reported separately, per currency. */
+  summary(actor: PayrollActor, runId: string) {
+    requireEnabled(this.profiles.current());
+    const run = findVisibleRun(this.store, actor, runId);
+    const totals = new Map<
+      string,
+      {
+        instructed: Prisma.Decimal;
+        accepted: Prisma.Decimal;
+        settled: Prisma.Decimal;
+      }
+    >();
+    const instructions = run.ledgers.map((ledger) => {
+      const state = derivePaymentState(ledger);
+      const { currency, amount, employeeId } = ledger.instruction;
+      const t = totals.get(currency) ?? {
+        instructed: new Prisma.Decimal(0),
+        accepted: new Prisma.Decimal(0),
+        settled: new Prisma.Decimal(0),
+      };
+      const value = new Prisma.Decimal(amount);
+      t.instructed = t.instructed.plus(value);
+      if (state === 'ACCEPTED') t.accepted = t.accepted.plus(value);
+      if (state === 'SETTLED') t.settled = t.settled.plus(value);
+      totals.set(currency, t);
+      return { employeeId, state, amount, currency };
+    });
+    return {
+      currencies: [...totals.entries()].map(([currency, t]) => ({
+        currency,
+        instructed: t.instructed.toFixed(),
+        accepted: t.accepted.toFixed(),
+        settled: t.settled.toFixed(),
+      })),
+      instructions,
+    };
+  }
+}

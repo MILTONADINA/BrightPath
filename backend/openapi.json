@@ -4985,6 +4985,342 @@
         ]
       }
     },
+    "/api/v1/payroll/runs": {
+      "post": {
+        "operationId": "PayrollController_createRun",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollRunCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Run frozen"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Cohort or rule set refused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Freeze a payroll cohort into a new run (sandbox)",
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
+    "/api/v1/payroll/runs/{runId}/calculations": {
+      "post": {
+        "operationId": "PayrollController_calculate",
+        "parameters": [
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Calculation result with non-effects"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Calculate exact lines; approves, pays and issues nothing (FR-012)",
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
+    "/api/v1/payroll/runs/{runId}/source-changes": {
+      "post": {
+        "operationId": "PayrollController_sourceChange",
+        "parameters": [
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollSourceChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Report a source change; invalidates approvals (FR-002)",
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
+    "/api/v1/payroll/runs/{runId}/approvals": {
+      "post": {
+        "operationId": "PayrollController_approve",
+        "parameters": [
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve the exact calculated run (FR-001)",
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
+    "/api/v1/payroll/runs/{runId}/instructions": {
+      "post": {
+        "operationId": "PayrollController_createInstructions",
+        "parameters": [
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create per-employee payment instructions for an approved run",
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
+    "/api/v1/payroll/runs/{runId}/payment-batches/acceptance": {
+      "post": {
+        "operationId": "PayrollController_acceptBatch",
+        "parameters": [
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollAcceptanceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record authenticated sandbox batch acceptance (FR-029, FR-030)",
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
+    "/api/v1/payroll/runs/{runId}/payment-summary": {
+      "get": {
+        "operationId": "PayrollController_paymentSummary",
+        "parameters": [
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Instructed, accepted and settled value kept distinct (FR-030)",
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
+    "/api/v1/payroll/runs/{runId}/employees/{employeeId}/payslip": {
+      "get": {
+        "operationId": "PayrollController_payslip",
+        "parameters": [
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found or not visible to caller"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Scoped payslip for the employee concerned or a payroll grant (FR-024)",
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
     "/api/v1/search": {
       "get": {
         "operationId": "SearchController_globalSearch",
@@ -88584,6 +88920,202 @@
           "subjectId",
           "classId",
           "academicYearId"
+        ]
+      },
+      "PayrollAmountDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Exact decimal string"
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ]
+      },
+      "PayrollAdjustmentDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Exact decimal string"
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "id": {
+            "type": "string",
+            "example": "overtime-2026-11"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "id"
+        ]
+      },
+      "PayrollMemberDto": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "employmentVersionId": {
+            "type": "string"
+          },
+          "compensationVersionId": {
+            "type": "string"
+          },
+          "payeeAccountId": {
+            "type": "string"
+          },
+          "inputsDigest": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "object",
+            "nullable": true
+          },
+          "base": {
+            "$ref": "#/components/schemas/PayrollAmountDto"
+          },
+          "adjustments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollAdjustmentDto"
+            }
+          }
+        },
+        "required": [
+          "employeeId",
+          "employmentVersionId",
+          "compensationVersionId",
+          "payeeAccountId",
+          "inputsDigest",
+          "base",
+          "adjustments"
+        ]
+      },
+      "PayrollGrantDto": {
+        "type": "object",
+        "properties": {
+          "principalId": {
+            "type": "string"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "principalId",
+          "capabilities"
+        ]
+      },
+      "PayrollRunCreateDto": {
+        "type": "object",
+        "properties": {
+          "organizationId": {
+            "type": "string"
+          },
+          "countryCode": {
+            "type": "string",
+            "example": "ZA"
+          },
+          "currency": {
+            "type": "string",
+            "example": "ZAR"
+          },
+          "periodStart": {
+            "type": "string",
+            "example": "2026-11-01"
+          },
+          "periodEnd": {
+            "type": "string",
+            "example": "2026-11-30"
+          },
+          "ruleSets": {
+            "description": "Candidate employer-country rule sets. The resolver refuses unapproved, expired, incomplete or unprovenanced sets.",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollMemberDto"
+            }
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollGrantDto"
+            }
+          }
+        },
+        "required": [
+          "organizationId",
+          "countryCode",
+          "currency",
+          "periodStart",
+          "periodEnd",
+          "ruleSets",
+          "members",
+          "grants"
+        ]
+      },
+      "PayrollSourceChangeDto": {
+        "type": "object",
+        "properties": {
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollMemberDto"
+            }
+          }
+        },
+        "required": [
+          "members"
+        ]
+      },
+      "PayrollAcceptanceDto": {
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string"
+          },
+          "evidenceRef": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "SANDBOX",
+              "LIVE"
+            ]
+          },
+          "signature": {
+            "type": "string",
+            "description": "HMAC-SHA256 over batchId|evidenceRef|environment"
+          }
+        },
+        "required": [
+          "batchId",
+          "evidenceRef",
+          "environment",
+          "signature"
         ]
       },
       "BulkNotificationItemDto": {

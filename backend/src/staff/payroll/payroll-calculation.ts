@@ -138,7 +138,7 @@ function calculateMember(
   member: PayrollMemberInput,
   ruleSet: PayrollRuleSet,
   minor: number,
-  mode: number,
+  mode: Prisma.Decimal.Rounding,
 ): { issues: PayrollInputIssue[]; lines: PayrollLine[] } {
   const issues: PayrollInputIssue[] = [];
   const lines: PayrollLine[] = [];
@@ -261,7 +261,7 @@ function ruleAmount(
   gross: Prisma.Decimal,
   rule: PayrollRule,
   minor: number,
-  mode: number,
+  mode: Prisma.Decimal.Rounding,
 ): Prisma.Decimal {
   if (rule.flatAmount !== null) {
     return new Prisma.Decimal(rule.flatAmount).toDecimalPlaces(minor, mode);

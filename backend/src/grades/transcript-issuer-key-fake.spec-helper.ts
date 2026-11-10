@@ -9,7 +9,7 @@ import { randomUUID } from 'crypto';
 
 export type Row = Record<string, any>;
 
-export function p2002() {
+function p2002() {
   return new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
     code: 'P2002',
     clientVersion: 'test',

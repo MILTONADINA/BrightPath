@@ -9,7 +9,7 @@ import { digestOf } from './transcript-signature.helper';
  * issued row, so the path that produced the bytes is itself evidence.
  */
 
-export const ISSUANCE_STATES = [
+const ISSUANCE_STATES = [
   'requested',
   'source_frozen',
   'generating',

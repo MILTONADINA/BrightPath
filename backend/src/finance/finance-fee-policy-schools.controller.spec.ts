@@ -4,7 +4,8 @@ import { FinanceFeePolicySchoolsController } from './finance-fee-policy-schools.
 import { FEE_POLICY_DRAFT_ROLES } from './fee-policy-controller.helper';
 
 describe('FinanceFeePolicySchoolsController (school choices for draft authors)', () => {
-  const method = FinanceFeePolicySchoolsController.prototype.listFeePolicySchools;
+  const method =
+    FinanceFeePolicySchoolsController.prototype.listFeePolicySchools;
 
   it('is served at GET /finance/fee-policy-schools', () => {
     expect(

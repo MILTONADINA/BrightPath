@@ -30,8 +30,7 @@ export class FinanceFeePolicySchoolsController {
 
   @Get('fee-policy-schools')
   @ApiOperation({
-    summary:
-      'List the schools the caller may draft a fee policy for (max 100)',
+    summary: 'List the schools the caller may draft a fee policy for (max 100)',
   })
   @FeePolicyResponses([200, FeePolicySchoolListResponseDto])
   @Roles(...FEE_POLICY_DRAFT_ROLES)

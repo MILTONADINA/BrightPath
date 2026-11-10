@@ -65469,6 +65469,290 @@
         ]
       }
     },
+    "/api/v1/university/research/{id}/drafts": {
+      "post": {
+        "operationId": "UniversityResearchDraftsController_createDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateResearchDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Draft revision registered"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "409": {
+            "description": "RESEARCH.VERSION.CONFLICT or RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Register one exact, content-addressed draft revision in quarantine (assigned supervisor)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/drafts/{draftId}/scan": {
+      "post": {
+        "operationId": "UniversityResearchDraftsController_recordScan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftScanResultDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Scan outcome recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Draft not found"
+          },
+          "409": {
+            "description": "RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the quarantine scan outcome of a draft (once)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/drafts/{draftId}/capability": {
+      "get": {
+        "operationId": "UniversityResearchDraftsController_capability",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "ttl_seconds",
+            "required": true,
+            "in": "query",
+            "description": "Lifetime of the capability in seconds (required; no default)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 900,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Capability issued"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "409": {
+            "description": "RESEARCH.DRAFT.NOT_USABLE"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Issue an exact, short-lived capability for a usable draft to a holder with draft_access",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/grants": {
+      "post": {
+        "operationId": "UniversityResearchGrantsController_createGrant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePurposeGrantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Purpose grant recorded"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "409": {
+            "description": "RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Grant one research data purpose to one holder",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/participant-data/access": {
+      "get": {
+        "operationId": "UniversityResearchGrantsController_participantDataAccess",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Participant-data purpose granted"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check the participant-data purpose for the caller (draft access never satisfies it)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/registrar/stats": {
       "get": {
         "operationId": "UniversityRegistrarController_getRegistrarStats",
@@ -114319,6 +114603,100 @@
         "required": [
           "intent_id",
           "summary"
+        ]
+      },
+      "CreateResearchDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "base_version": {
+            "type": "object",
+            "description": "Version this revision extends; null for the first draft",
+            "minimum": 1,
+            "nullable": true
+          },
+          "content_digest": {
+            "type": "string",
+            "description": "SHA-256 of the exact bytes (lowercase hex)",
+            "minLength": 64,
+            "maxLength": 64
+          },
+          "object_ref": {
+            "type": "string",
+            "description": "Opaque reference to the quarantined object (never a URL)",
+            "maxLength": 200
+          },
+          "classification": {
+            "type": "string",
+            "description": "IP and data classification (required; no default)",
+            "enum": [
+              "confidential",
+              "ip_restricted"
+            ]
+          },
+          "retention_days": {
+            "type": "number",
+            "description": "Retention period in days set by policy (required; no default)",
+            "minimum": 1,
+            "maximum": 36500
+          }
+        },
+        "required": [
+          "intent_id",
+          "content_digest",
+          "object_ref",
+          "classification",
+          "retention_days"
+        ]
+      },
+      "DraftScanResultDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "description": "Scanner outcome for a draft awaiting its scan",
+            "enum": [
+              "usable",
+              "quarantined",
+              "rejected"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "CreatePurposeGrantDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "holder_user_id": {
+            "type": "string",
+            "description": "User the grant is for",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "description": "The single purpose granted; purposes never inherit",
+            "enum": [
+              "draft_access",
+              "participant_data",
+              "public_disclosure"
+            ]
+          }
+        },
+        "required": [
+          "intent_id",
+          "holder_user_id",
+          "purpose"
         ]
       },
       "ReplaceTimetableEntryDto": {

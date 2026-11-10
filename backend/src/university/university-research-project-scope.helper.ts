@@ -1,6 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  assertScopeCoversOrganization,
+  type ActorOrganizationScope,
+} from '../common/organization-scope.helper';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 
 /**
  * BPB-RESEARCH-SUPERVISION FR-022 - the one place a research project is loaded
@@ -67,4 +71,30 @@ export async function loadResearchProjectInScope(
     proposalVersion: project.proposal_version,
     programId: enrolment.program_id,
   };
+}
+
+/**
+ * The project for a caller, loaded inside tenant and school scope AND checked
+ * against the caller's school authority. The one entry point for feature writes.
+ */
+export async function loadProjectForCaller(
+  prisma: PrismaService,
+  context: Pick<
+    UniversityAuthorizationContext,
+    'tenantId' | 'organizationScope'
+  >,
+  projectId: string,
+): Promise<ResearchProjectInScope> {
+  const project = await loadResearchProjectInScope(
+    prisma,
+    context.tenantId,
+    context.organizationScope,
+    projectId,
+  );
+  assertScopeCoversOrganization(
+    context.organizationScope,
+    project.organizationId,
+    'that project school',
+  );
+  return project;
 }

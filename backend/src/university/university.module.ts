@@ -22,6 +22,11 @@ import { UniversityResearchReviewController } from './university-research-review
 import { UniversityResearchProgressService } from './university-research-progress.service';
 import { UniversityResearchProgressController } from './university-research-progress.controller';
 import { UniversityResearchProgressRuleService } from './university-research-progress-rule.service';
+import { UniversityResearchDraftsService } from './university-research-drafts.service';
+import { UniversityResearchDraftsController } from './university-research-drafts.controller';
+import { UniversityResearchDraftAccessService } from './university-research-draft-access.service';
+import { UniversityResearchGrantsService } from './university-research-grants.service';
+import { UniversityResearchGrantsController } from './university-research-grants.controller';
 import { UniversityFacultyService } from './university-faculty.service';
 import { UniversityFacultyCreateService } from './university-faculty-create.service';
 import { UniversityDepartmentsService } from './university-departments.service';
@@ -46,6 +51,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityWriteController,
     UniversityResearchReviewController,
     UniversityResearchProgressController,
+    UniversityResearchDraftsController,
+    UniversityResearchGrantsController,
     UniversityRegistrarController,
     UniversityExamInvigilatorsReadController,
     UniversityStructurePagesController,
@@ -58,6 +65,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityResearchReviewService,
     UniversityResearchProgressService,
     UniversityResearchProgressRuleService,
+    UniversityResearchDraftsService,
+    UniversityResearchDraftAccessService,
+    UniversityResearchGrantsService,
     UniversityFacultyService,
     UniversityFacultyCreateService,
     UniversityDepartmentsService,

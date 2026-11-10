@@ -4227,6 +4227,46 @@ model research_progress_records {
   @@schema("public")
 }
 
+model research_draft_objects {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  project_id       String   @db.Uuid
+  version          Int
+  parent_version   Int?
+  content_digest   String   @db.VarChar(64)
+  object_ref       String
+  quarantine_state String   @default("pending_scan") @db.VarChar(20)
+  classification   String   @db.VarChar(30)
+  retention_days   Int
+  recorded_by      String   @db.Uuid
+  intent_id        String   @db.Uuid
+  intent_digest    String   @db.VarChar(64)
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, project_id, version], map: "research_draft_objects_version_key")
+  @@unique([tenant_id, project_id, content_digest], map: "research_draft_objects_digest_key")
+  @@unique([tenant_id, intent_id], map: "research_draft_objects_intent_key")
+  @@index([tenant_id, project_id, version(sort: Desc)], map: "research_draft_objects_project_idx")
+  @@schema("public")
+}
+
+model research_data_grants {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  project_id      String   @db.Uuid
+  holder_user_id  String   @db.Uuid
+  purpose         String   @db.VarChar(30)
+  active          Boolean  @default(true)
+  granted_by      String   @db.Uuid
+  granted_at      DateTime @default(now()) @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+
+  @@unique([tenant_id, intent_id], map: "research_data_grants_intent_key")
+  @@schema("public")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model route_stops {

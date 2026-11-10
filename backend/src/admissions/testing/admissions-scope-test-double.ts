@@ -23,6 +23,7 @@ export function userRolesDouble(
   return {
     findMany: async (args: {
       where?: { tenant_id?: string; user_id?: string };
+      take?: number;
     }) => (args.where?.tenant_id === tenantId ? [...rows] : []),
   };
 }
@@ -51,6 +52,7 @@ export function grantsFromUserRoles(
       const rows = roleRowsAuthorizingCapabilities(
         await prisma.user_roles.findMany({
           where: { tenant_id: tenantId, user_id: actorId },
+          take: 100,
         }),
         [UserRole.ADMIN, UserRole.REGISTRAR],
       );

@@ -10,7 +10,7 @@ import {
   type LmsQuizAuthorityVersionPort,
   type LmsQuizCapabilityGrantPort,
 } from './lms-quiz-model-ports';
-import { pointsWire, writeQuizAudit } from './lms-quiz-model.helper';
+import { intentReused, isUniqueViolation, pointsWire, writeQuizAudit } from './lms-quiz-model.helper';
 import { authorizeAuthorForQuiz, type QuizAuthorDeps } from './lms-quiz-authority.helper';
 import { assertQuestionAuthorable } from './lms-quiz-question-guard';
 import { createQuizVersion, loadQuizQuestions, versionView } from './lms-quiz-version.helper';
@@ -41,12 +41,9 @@ export class LmsQuizQuestionsService {
     const replay = await this.prisma.lms_questions.findFirst({
       where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, intent_id: dto.intent_id },
     });
-    if (replay) {
-      if (replay.quiz_id !== quiz.id || replay.prompt !== dto.prompt || replay.question_type !== dto.question_type) {
-        throw new DomainException(ErrorCode.QUIZ_INTENT_CONFLICT, 'Intent reused with a different request');
-      }
-      return questionAuthorView(replay);
-    }
+    const sameRequest = (row: lms_questions) =>
+      row.quiz_id === quiz.id && row.prompt === dto.prompt && row.question_type === dto.question_type;
+    if (replay) return sameRequest(replay) ? questionAuthorView(replay) : intentReused();
     const created = await this.prisma.$transaction(async (tx) => {
       const existing = await loadQuizQuestions(tx, scope, quiz.id);
       await assertQuestionAuthorable(tx, scope, quiz.id, dto, existing, this.logger);
@@ -80,8 +77,15 @@ export class LmsQuizQuestionsService {
       }
       await writeQuizAudit(tx, scope, 'quiz.question_added', 'lms_question', question.id);
       return question;
+    }).catch(async (error: unknown) => {
+      if (!isUniqueViolation(error)) throw error;
+      const winner = await this.prisma.lms_questions.findFirst({
+        where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, intent_id: dto.intent_id },
+      });
+      if (!winner) throw error;
+      return winner;
     });
-    return questionAuthorView(created);
+    return sameRequest(created) ? questionAuthorView(created) : intentReused();
   }
 
   async reorder(userId: string, quizId: string, dto: LmsQuizReorderDto) {
@@ -90,9 +94,7 @@ export class LmsQuizQuestionsService {
       where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, intent_id: dto.intent_id },
     });
     if (replay) {
-      if (replay.quiz_id !== quiz.id) {
-        throw new DomainException(ErrorCode.QUIZ_INTENT_CONFLICT, 'Intent reused with a different request');
-      }
+      if (replay.quiz_id !== quiz.id) intentReused();
       return { status: quiz.status, version: versionView(replay) };
     }
     return this.prisma.$transaction(async (tx) => {

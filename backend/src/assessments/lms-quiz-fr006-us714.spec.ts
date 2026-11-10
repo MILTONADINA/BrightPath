@@ -4,8 +4,13 @@ import { learnerAttemptProjection } from './lms-quiz-attempt.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
 jest.mock('../teacher/teacher-effective-assignment.helper', () => ({
-  loadEffectiveTeachingAssignments: jest.fn().mockResolvedValue([{ subjectId: 'subj', parentClassId: 'cls' }]),
+  loadEffectiveTeachingAssignments: jest.fn(),
 }));
+import { loadEffectiveTeachingAssignments } from '../teacher/teacher-effective-assignment.helper';
+
+beforeEach(() => {
+  (loadEffectiveTeachingAssignments as jest.Mock).mockResolvedValue([{ subjectId: 'subj', parentClassId: 'cls' }]);
+});
 
 const T = 't-1';
 const X = 'org-x';

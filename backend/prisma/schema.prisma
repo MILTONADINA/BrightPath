@@ -7020,6 +7020,7 @@ model clinic_visits {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String    @db.Uuid
   student_id      String    @db.Uuid
+  organization_id String    @db.Uuid
   visit_date      DateTime  @default(dbgenerated("CURRENT_DATE")) @db.Date
   visit_time      DateTime  @default(dbgenerated("CURRENT_TIME")) @db.Time(6)
   complaint       String
@@ -7043,6 +7044,7 @@ model clinic_visits {
   @@index([visit_date], map: "idx_clinic_visits_date")
   @@index([student_id], map: "idx_clinic_visits_student")
   @@index([tenant_id], map: "idx_clinic_visits_tenant_id_fk")
+  @@index([tenant_id, organization_id, student_id, created_at], map: "idx_clinic_visits_scope_learner")
   @@schema("public")
 }
 

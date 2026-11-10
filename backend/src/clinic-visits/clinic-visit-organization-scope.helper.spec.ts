@@ -1,28 +1,33 @@
-import { PayloadTooLargeException } from '@nestjs/common';
-import type { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 import { clinicStudentScopeWhere } from './clinic-visit-organization-scope.helper';
 
-describe('clinicStudentScopeWhere materialisation ceiling', () => {
-  it('fails closed before an exhaustive student page exceeds 200,000 rows', async () => {
-    const fullPage = Array.from({ length: 500 }, (_, index) => ({
-      id: `student-${index}`,
-    }));
-    const findMany = jest
-      .fn()
-      .mockImplementationOnce(async () => fullPage)
-      .mockImplementation(async () =>
-        findMany.mock.calls.length <= 400
-          ? fullPage
-          : [{ id: 'student-overflow' }],
-      );
-    const prisma = { students: { findMany } } as unknown as PrismaService;
-
-    await expect(
-      clinicStudentScopeWhere(prisma, 'tenant-1', {
+describe('FR-010 clinicStudentScopeWhere', () => {
+  it('predicates the visit leaf organization_id on the scoped school set', () => {
+    expect(
+      clinicStudentScopeWhere({
         tenantWide: false,
-        organizationIds: ['school-1'],
+        organizationIds: ['school-1', 'school-2'],
       }),
-    ).rejects.toBeInstanceOf(PayloadTooLargeException);
-    expect(findMany).toHaveBeenCalledTimes(401);
+    ).toEqual({ organization_id: { in: ['school-1', 'school-2'] } });
+  });
+
+  it('matches nothing for a school scope with no organizations', () => {
+    expect(
+      clinicStudentScopeWhere({ tenantWide: false, organizationIds: [] }),
+    ).toEqual({ organization_id: { in: [] } });
+  });
+
+  it('adds no school predicate for tenant-wide scope', () => {
+    expect(
+      clinicStudentScopeWhere({ tenantWide: true, organizationIds: [] }),
+    ).toEqual({});
+  });
+
+  it('never resolves a learner id set first (no student read, no materialisation)', () => {
+    const where: Prisma.clinic_visitsWhereInput = clinicStudentScopeWhere({
+      tenantWide: false,
+      organizationIds: ['school-1'],
+    });
+    expect(where).not.toHaveProperty('student_id');
   });
 });

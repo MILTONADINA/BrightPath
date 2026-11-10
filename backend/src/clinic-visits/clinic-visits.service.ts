@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateClinicVisitDto } from './dto/create-clinic-visit.dto';
 import { UpdateClinicVisitDto } from './dto/update-clinic-visit.dto';
@@ -50,19 +51,25 @@ export class ClinicVisitsService {
     organizationScope?: ActorOrganizationScope,
   ) {
     const scope = ClinicVisitsService.requireScope(organizationScope);
-    await assertClinicStudentInScope(
+    const organizationId = await assertClinicStudentInScope(
       this.prisma,
       tenantId,
       dto.student_id,
       scope,
     );
-    const data = buildClinicVisitCreateData(tenantId, dto, userId);
+    const data = buildClinicVisitCreateData(
+      tenantId,
+      organizationId,
+      dto,
+      userId,
+    );
     // R9-22: honour the client-supplied id for idempotent offline replay so a
     // committed-but-response-lost online POST dedupes instead of double-inserting.
     if (dto.id) {
       const existing = await upsertClinicVisitById(
         this.prisma,
         tenantId,
+        organizationId,
         dto.id,
         data,
       );
@@ -114,23 +121,27 @@ export class ClinicVisitsService {
       existing.student_id,
       scope,
     );
+    // Moving a visit to another learner moves it to that learner's school.
+    let movedOrganizationId: string | undefined;
     if (dto.student_id !== undefined) {
       await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
-      await assertClinicStudentInScope(
+      movedOrganizationId = await assertClinicStudentInScope(
         this.prisma,
         tenantId,
         dto.student_id,
         scope,
       );
     }
-    const data = buildClinicVisitUpdateData(dto);
-    // FR-010: the write itself re-asserts tenant, live row and the student the
-    // scope check above was made against, so a concurrent move of the row to
-    // another student or tenant cannot be written through an id-only where.
+    const data: Prisma.clinic_visitsUpdateInput = {
+      ...buildClinicVisitUpdateData(dto),
+      ...(movedOrganizationId ? { organization_id: movedOrganizationId } : {}),
+    };
+    // FR-010: the write re-asserts tenant, school, learner and live row.
     const [row] = await this.prisma.clinic_visits.updateManyAndReturn({
       where: {
         id,
         tenant_id: tenantId,
+        organization_id: existing.organization_id,
         deleted_at: null,
         student_id: existing.student_id,
       },
@@ -181,7 +192,7 @@ export class ClinicVisitsService {
   private async ensureExists(tenantId: string, id: string) {
     const found = await this.prisma.clinic_visits.findFirst({
       where: { id, tenant_id: tenantId, deleted_at: null },
-      select: { id: true, student_id: true },
+      select: { id: true, student_id: true, organization_id: true },
     });
     if (!found) throw new NotFoundException(`Clinic visit ${id} not found`);
     return found;

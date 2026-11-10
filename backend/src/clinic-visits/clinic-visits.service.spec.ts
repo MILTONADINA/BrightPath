@@ -17,6 +17,7 @@ const dbRow = (over: Partial<Record<string, unknown>> = {}) => ({
   id: 'cv-1',
   tenant_id: TENANT,
   student_id: 'stu-1',
+  organization_id: 'school-1',
   visit_date: new Date('2026-06-04T00:00:00.000Z'),
   visit_time: new Date('1970-01-01T14:30:00.000Z'),
   complaint: 'Headache',

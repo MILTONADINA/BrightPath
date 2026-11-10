@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { CreateClinicVisitDto } from './dto/create-clinic-visit.dto';
 import { UpdateClinicVisitDto } from './dto/update-clinic-visit.dto';
 
@@ -15,6 +15,7 @@ function parseClinicTime(value?: string): Date | undefined {
 /** Whitelist create fields and stamp all server-owned identity columns. */
 export function buildClinicVisitCreateData(
   tenantId: string,
+  organizationId: string,
   dto: CreateClinicVisitDto,
   userId?: string,
 ): Prisma.clinic_visitsCreateInput {
@@ -23,6 +24,7 @@ export function buildClinicVisitCreateData(
   }
   return {
     tenant_id: tenantId,
+    organization_id: organizationId,
     student_id: dto.student_id,
     complaint: dto.complaint,
     status: dto.status ?? 'observation',
@@ -97,6 +99,7 @@ export function buildClinicVisitUpdateData(
 export async function upsertClinicVisitById(
   prisma: PrismaService,
   tenantId: string,
+  organizationId: string,
   id: string,
   data: Prisma.clinic_visitsCreateInput,
 ): Promise<Row | null> {
@@ -106,6 +109,11 @@ export async function upsertClinicVisitById(
   if (!existing) {
     data.id = id;
     return null;
+  }
+  // FR-010: a replay may only return a visit of the caller's own school. The
+  // same answer as an unknown id, so a foreign id is not confirmed to exist.
+  if (existing.organization_id !== organizationId) {
+    throw new NotFoundException('Clinic visit not found');
   }
   return existing;
 }

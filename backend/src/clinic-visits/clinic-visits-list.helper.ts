@@ -40,7 +40,7 @@ export async function listClinicVisits(
   const where: Prisma.clinic_visitsWhereInput = {
     tenant_id: tenantId,
     deleted_at: null,
-    ...(await clinicStudentScopeWhere(prisma, tenantId, organizationScope)),
+    ...clinicStudentScopeWhere(organizationScope),
   };
   if (filters.studentId) where.student_id = filters.studentId;
   if (filters.attendedBy) where.attended_by = filters.attendedBy;

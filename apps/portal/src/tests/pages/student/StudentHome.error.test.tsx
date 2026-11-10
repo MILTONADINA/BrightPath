@@ -157,6 +157,60 @@ describe('StudentHome outage rendering (R120-20)', () => {
     expect(screen.queryByText('KSh 1,500')).toBeNull();
   });
 
+  it('does NOT claim "None / All clear" when a student owes in several currencies', () => {
+    // FR-033: the backend nulls the scalar balance for mixed ledgers. That null
+    // is not zero, so each owed currency must be shown from byCurrency.
+    state.feeData = {
+      summary: {
+        balance: null,
+        totalInvoiced: null,
+        totalPaid: null,
+        currencies: ['KES', 'USD'],
+        byCurrency: [
+          { currency: 'KES', totalInvoiced: '1500.00', totalPaid: '0.00', totalOutstanding: '1500.00' },
+          { currency: 'USD', totalInvoiced: '20.00', totalPaid: '0.00', totalOutstanding: '20.00' },
+        ],
+      },
+    };
+    wrap(<StudentHome />);
+
+    expect(screen.queryByText('None')).toBeNull();
+    expect(screen.queryByText('All clear')).toBeNull();
+    expect(screen.getByText('KSh 1,500')).toBeTruthy();
+    expect(screen.getByText('Payment required in 2 currencies')).toBeTruthy();
+  });
+
+  it('shows only the owed currencies when a mixed ledger has one that is settled', () => {
+    state.feeData = {
+      summary: {
+        balance: null,
+        totalInvoiced: null,
+        totalPaid: null,
+        currencies: ['KES', 'USD'],
+        byCurrency: [
+          { currency: 'KES', totalInvoiced: '1500.00', totalPaid: '1500.00', totalOutstanding: '0.00' },
+          { currency: 'USD', totalInvoiced: '20.00', totalPaid: '0.00', totalOutstanding: '20.00' },
+        ],
+      },
+    };
+    wrap(<StudentHome />);
+
+    expect(screen.queryByText('None')).toBeNull();
+    expect(screen.queryByText('KSh 0')).toBeNull();
+    expect(screen.getByText('Payment required')).toBeTruthy();
+  });
+
+  it('keeps a true zero for an empty ledger, where the backend also sends a null balance', () => {
+    state.feeData = {
+      summary: { balance: null, totalInvoiced: null, totalPaid: null, currencies: [], byCurrency: [] },
+    };
+    wrap(<StudentHome />);
+
+    expect(screen.getByText('None')).toBeTruthy();
+    expect(screen.getByText('All clear')).toBeTruthy();
+    expect(screen.queryByText('Balance unavailable')).toBeNull();
+  });
+
   it('does NOT print "Attendance Rate 0%" when the attendance read fails', () => {
     state.attendanceError = true;
     wrap(<StudentHome />);

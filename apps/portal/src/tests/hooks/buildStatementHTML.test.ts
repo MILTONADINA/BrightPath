@@ -17,11 +17,24 @@ afterEach(() => {
   else process.env.TZ = originalTimezone;
 });
 
-const summary = {
-  totalInvoiced: 10000,
-  totalPaid: 7000,
-  totalOutstanding: 3000,
-};
+const summary = singleCurrencySummary('10000.00', '7000.00', '3000.00');
+
+// FR-033: scalar totals only for one currency; per-currency rows always present.
+function singleCurrencySummary(
+  invoiced: string,
+  paid: string,
+  outstanding: string,
+  currency = 'KES',
+) {
+  return {
+    totalInvoiced: invoiced,
+    totalPaid: paid,
+    totalOutstanding: outstanding,
+    byCurrency: [
+      { currency, totalInvoiced: invoiced, totalPaid: paid, totalOutstanding: outstanding },
+    ],
+  };
+}
 
 function paymentTableBody(html: string): string {
   const paymentSection = html.split('<h3>Payment History</h3>')[1] ?? '';
@@ -121,7 +134,7 @@ describe('buildStatementHTML — XSS escaping', () => {
           payment_reference: 'PAY-CANONICAL', amount: 4000, currency: 'KES',
           payment_method: 'mpesa', payment_date: '2026-08-11', status: 'completed',
         }],
-        summary: { totalInvoiced: 9000, totalPaid: 4000, totalOutstanding: 5000 },
+        summary: singleCurrencySummary('9000.00', '4000.00', '5000.00'),
       },
     );
     const paymentRows = paymentTableBody(html);
@@ -164,7 +177,7 @@ describe('buildStatementHTML — XSS escaping', () => {
           payment_reference: 'PAY-NG', amount: 5000, currency: 'NGN',
           method: 'bank_transfer', status: 'completed',
         }],
-        summary: { totalInvoiced: 15000, totalPaid: 5000, totalOutstanding: 10000 },
+        summary: singleCurrencySummary('15000.00', '5000.00', '10000.00', 'NGN'),
       },
     );
 
@@ -174,7 +187,7 @@ describe('buildStatementHTML — XSS escaping', () => {
     expect(html).not.toContain('KES');
   });
 
-  it('suppresses mixed-currency statement totals while preserving row units', () => {
+  it('never sums mixed-currency totals and keeps each row in its own unit', () => {
     const html = buildStatementHTML(
       { id: 'stu-mixed', profiles: { full_name: 'Mixed Ledger' } },
       {
@@ -183,11 +196,19 @@ describe('buildStatementHTML — XSS escaping', () => {
           { invoice_number: 'INV-US', total_amount: 200, paid_amount: 100, currency: 'USD', status: 'paid' },
         ],
         payments: [],
-        summary: { totalInvoiced: 10200, totalPaid: 100, totalOutstanding: 10100 },
+        summary: {
+          totalInvoiced: null,
+          totalPaid: null,
+          totalOutstanding: null,
+          byCurrency: [
+            { currency: 'NGN', totalInvoiced: '10000.00', totalPaid: '0.00', totalOutstanding: '10000.00' },
+            { currency: 'USD', totalInvoiced: '200.00', totalPaid: '100.00', totalOutstanding: '100.00' },
+          ],
+        },
       },
     );
 
-    expect(html.match(/Mixed currencies/g)).toHaveLength(3);
+    expect(html).not.toContain('Mixed currencies');
     expect(html).toContain('₦ 10,000');
     expect(html).toContain('$ 200');
     expect(html).not.toContain('₦ 10,200');
@@ -203,7 +224,7 @@ describe('buildStatementHTML — XSS escaping', () => {
       {
         invoices,
         payments: [],
-        summary: { totalInvoiced: 100000, totalPaid: 0, totalOutstanding: 100000 },
+        summary: singleCurrencySummary('100000.00', '0.00', '100000.00', 'NGN'),
       },
     );
 

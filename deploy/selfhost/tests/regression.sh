@@ -25,7 +25,7 @@ cleanup() { find "$WORK" -depth -delete; }
 trap cleanup EXIT
 
 BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
-HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract"
+HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract"
 PORTAL_TESTS="test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only"
 
 # ---- helpers -------------------------------------------------------------
@@ -376,7 +376,16 @@ case "${1:-}" in
   exec)
     shift; [ "${1:-}" = -i ] && shift; shift
     case "${1:-}" in
-      pg_restore) cat >/dev/null; exit 0 ;;
+      pg_restore)
+        # restore_dump reads the table of contents with -l, then restores with -L <list>.
+        if [ "${2:-}" = -l ]; then
+          cat >/dev/null
+          printf '1; 0 0 TABLE public alpha postgres\n10; 2615 16394 SCHEMA - extensions postgres\n'
+          exit 0
+        fi
+        cat >/dev/null; exit 0 ;;
+      sh) cat >/dev/null; exit 0 ;;
+      rm) exit 0 ;;
       psql)
         cat >/dev/null
         case "$*" in *"SELECT 1"*) exit 0 ;; esac
@@ -413,6 +422,47 @@ test_drill_removal_failure_surfaces() {
   fi
   grep -q 'drill PASS' "$WORK/drill-rm.out"
   grep -q 'was not removed' "$WORK/drill-rm.out"
+}
+
+test_restore_skips_image_extensions_schema() {
+  # restore_dump must drop the dump's "SCHEMA - extensions" TOC entry (the image creates that schema and the
+  # DROP fails on its dependents) and restore with -L. Fake docker only: it records the list it receives.
+  local bin="$WORK/restore-bin" list="$WORK/restore-list.out" args="$WORK/restore-args.out"
+  mkdir -p "$bin"
+  cat > "$bin/docker" <<'SH'
+#!/usr/bin/env bash
+# Test stub for restore_dump (lib-db.sh). STUB_LIST_OUT and STUB_ARGS_OUT receive the list and the pg_restore args.
+[ "${1:-}" = exec ] || { echo "restore stub: unexpected $*" >&2; exit 3; }
+shift
+[ "${1:-}" = -i ] && shift
+shift
+case "${1:-}" in
+  pg_restore)
+    if [ "${2:-}" = -l ]; then
+      cat >/dev/null
+      printf '1; 0 0 TABLE public alpha postgres\n10; 2615 16394 SCHEMA - extensions postgres\n'
+      exit 0
+    fi
+    printf '%s\n' "$*" > "$STUB_ARGS_OUT"; cat >/dev/null; exit 0 ;;
+  sh) cat > "$STUB_LIST_OUT"; exit 0 ;;
+  rm) exit 0 ;;
+  *) echo "restore stub: unexpected ${1:-}" >&2; exit 3 ;;
+esac
+SH
+  chmod +x "$bin/docker"
+  printf 'not-a-real-dump\n' > "$WORK/fake.dump"
+  env -i PATH="$bin:/usr/bin:/bin" HOME="$WORK" TMPDIR="$WORK" BP_DB_CONTAINER=test-db \
+    STUB_LIST_OUT="$list" STUB_ARGS_OUT="$args" \
+    bash -c ". '$SELFHOST_DIR/lib-db.sh' && restore_dump '$WORK/fake.dump'" > "$WORK/restore.out" 2>&1 || {
+    cat "$WORK/restore.out" >&2
+    return 1
+  }
+  grep -qx '1; 0 0 TABLE public alpha postgres' "$list" || { echo "table entry missing from restore list" >&2; return 1; }
+  if grep -q 'SCHEMA - extensions' "$list"; then
+    echo "restore list still contains the image-owned extensions schema" >&2
+    return 1
+  fi
+  grep -q -- '-L /tmp/bp-restore-' "$args" || { echo "pg_restore was not run with -L: $(cat "$args")" >&2; return 1; }
 }
 
 test_cleanup_rmdir_guarded() {

@@ -20,8 +20,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
-import { formatFeeAggregate } from '@/lib/fee-currency';
-import { resolveStatementSummaryCurrency } from '@/hooks/useFinanceExport/statement-currency';
+import { statementCurrencyLines, type StatementCurrencyRow } from '@/hooks/useFinanceExport/statement-currency';
 
 interface Student {
   id: string;
@@ -30,9 +29,11 @@ interface Student {
 }
 
 interface StatementSummary {
-  totalInvoiced: string;
-  totalPaid: string;
-  totalOutstanding: string;
+  // Scalars are present only for exactly one currency (FR-033); see byCurrency.
+  totalInvoiced: string | null;
+  totalPaid: string | null;
+  totalOutstanding: string | null;
+  byCurrency: StatementCurrencyRow[];
 }
 
 interface StatementData {
@@ -74,17 +75,9 @@ export function StatementDialog({
   isGeneratingStatement,
   onGenerate,
 }: StatementDialogProps) {
-  // The summary carries no currency and the server applies no currency
-  // predicate, so the unit is derived from the ledger rows — exactly as the
-  // downloadable statement built from this same payload does. A hard-coded
-  // "KES" here made the dialog state a unit its own document refuses to state.
-  const summaryCurrency = statementData
-    ? resolveStatementSummaryCurrency(
-        statementData.invoices as Array<{ status: string }>,
-        statementData.summary
-      )
-    : ({ kind: 'unavailable' } as const);
-  const summaryMoney = (amount: string) => formatFeeAggregate(amount, summaryCurrency);
+  // Totals are shown per currency, each in its own unit. Currencies are never
+  // summed or converted (FR-033), so there is no single scalar to name here.
+  const currencyLines = statementCurrencyLines(statementData?.summary.byCurrency);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -180,28 +173,36 @@ export function StatementDialog({
                     fontSize: '0.875rem',
                   }}
                 >
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>Total Invoiced:</span>
-                    <strong>{summaryMoney(statementData.summary.totalInvoiced)}</strong>
-                  </Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>Total Paid:</span>
-                    <strong>{summaryMoney(statementData.summary.totalPaid)}</strong>
-                  </Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>Outstanding:</span>
-                    <Box
-                      component="strong"
-                      sx={{
-                        color:
-                          statementData.summary.totalOutstanding > 0
-                            ? 'error.main'
-                            : 'inherit',
-                      }}
-                    >
-                      {summaryMoney(statementData.summary.totalOutstanding)}
+                {currencyLines.length === 0 && (
+                  <Box sx={{ color: 'text.secondary' }}>No owing invoices.</Box>
+                )}
+                {currencyLines.map((line) => (
+                  <Box
+                    key={line.currency}
+                    sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, pt: 1 }}
+                  >
+                    <Box component="span" sx={{ fontWeight: 500 }}>
+                      {line.currency}
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>Total Invoiced:</span>
+                      <strong>{line.invoiced}</strong>
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>Total Paid:</span>
+                      <strong>{line.paid}</strong>
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>Outstanding:</span>
+                      <Box
+                        component="strong"
+                        sx={{ color: line.outstandingIsOwed ? 'error.main' : 'inherit' }}
+                      >
+                        {line.outstanding}
+                      </Box>
                     </Box>
                   </Box>
+                ))}
                 </Box>
               </Box>
               <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>

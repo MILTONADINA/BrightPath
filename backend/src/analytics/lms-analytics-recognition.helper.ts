@@ -107,7 +107,7 @@ export const REVIEW_OUTCOMES = ['CONFIRM', 'DISMISS', 'NEEDS_INFO'] as const;
 export type ReviewOutcome = (typeof REVIEW_OUTCOMES)[number];
 
 /** Every cue starts here. Nothing in the system may start a cue in another state. */
-export const INITIAL_SUPPORT_CUE_STATE: SupportCueState = 'SUGGESTED';
+export const INITIAL_SUPPORT_CUE_STATE = 'SUGGESTED';
 
 export type SupportCueErrorCode =
   | 'SUPPORT_CUE_STATE_CONFLICT'

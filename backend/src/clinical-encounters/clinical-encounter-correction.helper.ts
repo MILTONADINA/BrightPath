@@ -1,7 +1,9 @@
 import { effectDigest } from '../clinical-effects/clinical-effect.contract';
 import type { CorrectClinicalEncounterDto } from './dto/correct-clinical-encounter.dto';
 
-export const CLINICAL_SNAPSHOT_KEYS = [
+// Internal to this module: fieldsOf, snapshotOf and correctionDigest are the
+// wired surface; the key list is consumed only through them (FR-011).
+const CLINICAL_SNAPSHOT_KEYS = [
   'visit_date',
   'visit_time',
   'complaint',

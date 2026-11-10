@@ -6,6 +6,7 @@ import {
   createRunDto,
   PayrollFixture,
   PREPARER,
+  INITIATE_BODY,
 } from './payroll-test-fixture';
 
 const KEY = 'sandbox-test-key';
@@ -54,7 +55,7 @@ describe('authenticated returns are recorded as new exact facts (FR-019)', () =>
     runId = run.runId;
     f.controller.calculate(f.req(PREPARER), runId);
     f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId);
+    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
     f.controller.acceptBatch(f.req(APPROVER), runId, acceptance());
   });
 
@@ -73,7 +74,8 @@ describe('authenticated returns are recorded as new exact facts (FR-019)', () =>
       replay: false,
       state: 'RETURNED',
       // ACCEPTANCE then RETURN: the original history is not erased.
-      facts: 2,
+      // FR-016: the provider initiation attempt is the first fact, then acceptance and return.
+      facts: 3,
       recovery: { employeeId: 'emp-1', instructionId: emp1 },
     });
 
@@ -100,7 +102,7 @@ describe('authenticated returns are recorded as new exact facts (FR-019)', () =>
     );
 
     expect(replay).toEqual({ ...first, replay: true });
-    expect(replay.facts).toBe(2);
+    expect(replay.facts).toBe(3);
     expect(
       f.controller.paymentSummary(f.req(APPROVER), runId).currencies,
     ).toEqual([expect.objectContaining({ currency: 'ZAR' })]);

@@ -59,6 +59,8 @@ export interface StoredPayrollRun {
   approvals: PayrollApproval[];
   ledgers: PaymentLedger[];
   exports: StoredBankExport[];
+  /** One intent per run for initiation (FR-016); a different intent is refused. */
+  initiationIntentId?: string | null;
   /** Linked correction versions appended after the original (FR-007). */
   versions?: PayrollRunVersion[];
 }

@@ -6,6 +6,7 @@ import {
   PayrollFixture,
   PREPARER,
   RECOVERY,
+  INITIATE_BODY,
 } from './payroll-test-fixture';
 
 describe('restricted recovery authority survives profile disable and staff exit (FR-018)', () => {
@@ -22,7 +23,11 @@ describe('restricted recovery authority survives profile disable and staff exit 
     f.controller.calculate(f.req(PREPARER), run.runId);
     f.controller.approve(f.req(APPROVER), run.runId);
     expect(
-      f.controller.createInstructions(f.req(APPROVER), run.runId),
+      f.controller.createInstructions(
+        f.req(APPROVER),
+        run.runId,
+        INITIATE_BODY,
+      ),
     ).toMatchObject({ created: 2 });
 
     // Profile disabled after initiation: ordinary payroll routes refuse.
@@ -61,7 +66,7 @@ describe('restricted recovery authority survives profile disable and staff exit 
     const run = f.controller.createRun(f.req(PREPARER), createRunDto());
     f.controller.calculate(f.req(PREPARER), run.runId);
     f.controller.approve(f.req(APPROVER), run.runId);
-    f.controller.createInstructions(f.req(APPROVER), run.runId);
+    f.controller.createInstructions(f.req(APPROVER), run.runId, INITIATE_BODY);
 
     expect(() =>
       f.recovery.instructionStates(f.req(APPROVER), run.runId),

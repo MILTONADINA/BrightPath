@@ -10,6 +10,7 @@ import {
   PAYROLL_ENV,
   PayrollFixture,
   PREPARER,
+  INITIATE_BODY,
 } from './payroll-test-fixture';
 
 const KEY = 'sandbox-test-key';
@@ -41,7 +42,7 @@ describe('payroll provider acceptance is distinct from settlement (FR-030)', () 
     runId = run.runId;
     f.controller.calculate(f.req(PREPARER), runId);
     f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId);
+    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
   });
 
   afterEach(() => f.restoreEnv());
@@ -98,7 +99,11 @@ describe('payroll provider acceptance is distinct from settlement (FR-030)', () 
     const run = other.controller.createRun(other.req(PREPARER), createRunDto());
     other.controller.calculate(other.req(PREPARER), run.runId);
     other.controller.approve(other.req(APPROVER), run.runId);
-    other.controller.createInstructions(other.req(APPROVER), run.runId);
+    other.controller.createInstructions(
+      other.req(APPROVER),
+      run.runId,
+      INITIATE_BODY,
+    );
     // Initiation needs the sandbox (FR-015); acceptance then sees a profile that no longer admits it.
     delete process.env.PAYROLL_PROVIDER_ENVIRONMENT;
     expect(() =>

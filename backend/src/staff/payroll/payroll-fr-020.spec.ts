@@ -6,6 +6,7 @@ import {
   createRunDto,
   PayrollFixture,
   PREPARER,
+  INITIATE_BODY,
 } from './payroll-test-fixture';
 
 const KEY = 'sandbox-test-key';
@@ -33,7 +34,7 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
     runId = run.runId;
     f.controller.calculate(f.req(PREPARER), runId);
     f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId);
+    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
     f.controller.acceptBatch(
       f.req(APPROVER),
       runId,
@@ -86,7 +87,9 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
     expect(replay.recovery).toEqual(returned.recovery);
 
     // No blind re-instruction: the returned employee's instruction is not reissued.
-    expect(f.controller.createInstructions(f.req(APPROVER), runId)).toEqual({
+    expect(
+      f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY),
+    ).toEqual({
       created: 0,
       instructions: 2,
     });

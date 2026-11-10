@@ -8,6 +8,7 @@ import {
   EMP1_USER,
   PayrollFixture,
   PREPARER,
+  INITIATE_BODY,
 } from './payroll-test-fixture';
 
 const SANDBOX_SIGNER = 'sandbox-test-key';
@@ -68,7 +69,7 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
 
   it('FR-009: a partial bank acknowledgement accepts only the listed payee; the omitted payee stays indeterminate and no wage is marked paid', () => {
     f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId);
+    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
     const listed = [`${runId}:emp-1`];
 
     const summary = f.controller.acceptBatch(f.req(APPROVER), runId, {
@@ -99,7 +100,7 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
 
   it('FR-009: a signed partial acknowledgement cannot be widened or stripped after authentication', () => {
     f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId);
+    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
     const listed = [`${runId}:emp-1`];
     const signature = sandboxEvidenceSignature(SANDBOX_SIGNER, {
       batchId: PARTIAL_BATCH,
@@ -144,7 +145,7 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
 
   it('FR-009: a partial acknowledgement naming an instruction outside the batch is refused', () => {
     f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId);
+    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
     const listed = [`${runId}:emp-404`];
 
     expect(

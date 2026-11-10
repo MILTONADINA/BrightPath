@@ -46,6 +46,8 @@ export interface PaymentFact {
 
 export interface PaymentInstruction {
   readonly id: string;
+  /** Server-issued provider idempotency key (FR-016). */
+  readonly effectId: string;
   readonly employeeId: string;
   readonly amount: string;
   readonly currency: string;

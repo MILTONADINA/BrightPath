@@ -5,6 +5,7 @@ import {
   PayrollFixture,
   APPROVER,
   PREPARER,
+  INITIATE_BODY,
 } from './payroll-test-fixture';
 
 describe('payroll payment initiation is a separately admitted operation (FR-015)', () => {
@@ -27,7 +28,7 @@ describe('payroll payment initiation is a separately admitted operation (FR-015)
     expect(
       f.controller.paymentSummary(f.req(APPROVER), runId).currencies,
     ).toEqual([]);
-    f.controller.createInstructions(f.req(APPROVER), runId);
+    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
     expect(
       f.controller.paymentSummary(f.req(APPROVER), runId).currencies,
     ).toHaveLength(1);
@@ -36,7 +37,7 @@ describe('payroll payment initiation is a separately admitted operation (FR-015)
   it('FR-015: initiation is refused when the profile does not admit a sandbox provider environment, and nothing is instructed', async () => {
     await approvedRun({ ...PAYROLL_ENV, PAYROLL_PROVIDER_ENVIRONMENT: 'LIVE' });
     expect(() =>
-      f.controller.createInstructions(f.req(APPROVER), runId),
+      f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY),
     ).toThrow();
     expect(
       f.controller.paymentSummary(f.req(APPROVER), runId).currencies,

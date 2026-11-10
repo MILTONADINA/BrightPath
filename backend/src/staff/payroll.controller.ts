@@ -22,6 +22,7 @@ import {
   PayrollRunCreateDto,
   PayrollSourceChangeDto,
 } from './dto/payroll.dto';
+import { PayrollInitiationDto } from './dto/payroll-initiation.dto';
 import { actorFromRequest } from './payroll/payroll-run-view';
 import { PayrollRunService } from './payroll/payroll-run.service';
 import { PayrollApprovalService } from './payroll/payroll-approval.service';
@@ -98,13 +99,15 @@ export class PayrollController {
   @PayrollLimited('initiate') // FR-032: configured initiation batches/principal/hour
   @UseGuards(PayrollStepUpGuard)
   @ApiOperation({
-    summary: 'Create per-employee payment instructions for an approved run',
+    summary:
+      'Create per-employee instructions and attempt each once under one intent (FR-016)',
   })
   createInstructions(
     @Req() req: RoleScopedRequest,
     @Param('runId') runId: string,
+    @Body() dto: PayrollInitiationDto,
   ) {
-    return this.payments.createInstructions(actorFromRequest(req), runId);
+    return this.payments.createInstructions(actorFromRequest(req), runId, dto);
   }
 
   @Post('runs/:runId/payment-batches/acceptance')

@@ -35,6 +35,10 @@ import {
 import { PayrollPaymentService } from './payroll-payment.service';
 import { PayrollPayslipService } from './payroll-payslip.service';
 import { PAYROLL_SANDBOX_EVIDENCE_KEY } from './payroll-evidence';
+import {
+  PayrollInitiationAdapter,
+  SandboxInitiationAdapter,
+} from './payroll-initiation.adapter';
 
 /** Test fixture: real controller and services over the sandbox store; guards stubbed. */
 export const TENANT = 'tenant-a';
@@ -45,6 +49,9 @@ export const APPROVER = 'appr-1';
 export const EMP1_USER = 'user-emp-1';
 export const EMP2_USER = 'user-emp-2';
 export const RECOVERY = 'recover-1';
+
+/** One initiation intent for specs that create instructions (FR-016). */
+export const INITIATE_BODY = { intentId: 'intent-initiate-01' };
 
 export const PAYROLL_ENV = {
   PAYROLL_ENABLED: 'true',
@@ -125,6 +132,7 @@ export function memoryPrincipalCounter() {
 
 export async function createPayrollFixture(
   env: Record<string, string | undefined> = PAYROLL_ENV,
+  initiation: PayrollInitiationAdapter = new SandboxInitiationAdapter(),
 ): Promise<PayrollFixture> {
   const saved = Object.fromEntries(
     Object.keys(env).map((k) => [k, process.env[k]]),
@@ -151,6 +159,7 @@ export async function createPayrollFixture(
       PayrollExportService,
       { provide: PayrollBankFileAdapter, useClass: SandboxBankFileAdapter },
       PayrollPaymentService,
+      { provide: PayrollInitiationAdapter, useValue: initiation },
       PayrollReconciliationService,
       PayrollProviderEvidenceService,
       PayrollProviderEvidenceRepository,

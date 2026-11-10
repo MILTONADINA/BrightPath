@@ -10,6 +10,7 @@ import {
   createRunDto,
   PayrollFixture,
   PREPARER,
+  INITIATE_BODY,
 } from './payroll-test-fixture';
 
 const RECONCILER = 'recon-1';
@@ -35,7 +36,7 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
     runId = run.runId;
     f.controller.calculate(f.req(PREPARER), runId);
     f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId);
+    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
     const summary = f.controller.paymentSummary(f.req(APPROVER), runId);
     emp1 = `${runId}:emp-1`;
     emp2 = `${runId}:emp-2`;

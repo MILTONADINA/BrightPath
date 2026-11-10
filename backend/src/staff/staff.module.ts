@@ -37,6 +37,10 @@ import {
   PayrollBankFileAdapter,
   SandboxBankFileAdapter,
 } from './payroll/payroll-bank-file.adapter';
+import {
+  PayrollInitiationAdapter,
+  SandboxInitiationAdapter,
+} from './payroll/payroll-initiation.adapter';
 import { PayrollPaymentService } from './payroll/payroll-payment.service';
 import { PayrollPayslipService } from './payroll/payroll-payslip.service';
 import {
@@ -61,6 +65,10 @@ import { PrismaService } from '../prisma/prisma.service';
     PayrollApprovalService,
     PayrollExportService,
     { provide: PayrollBankFileAdapter, useClass: SandboxBankFileAdapter },
+    {
+      provide: PayrollInitiationAdapter,
+      useClass: SandboxInitiationAdapter,
+    },
     PayrollPaymentService,
     PayrollReconciliationService,
     PayrollProviderEvidenceService,

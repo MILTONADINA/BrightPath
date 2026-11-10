@@ -5,6 +5,7 @@ import {
   createRunDto,
   PayrollFixture,
   PREPARER,
+  INITIATE_BODY,
 } from './payroll-test-fixture';
 
 /** Returns the stable refusal status and code carried in an HTTP exception. */
@@ -57,7 +58,7 @@ describe('US-29.4: bank export bytes are scoped to the approved run (FR-003)', (
     const run = f.controller.createRun(f.req(PREPARER), createRunDto());
     f.controller.calculate(f.req(PREPARER), run.runId);
     f.controller.approve(f.req(APPROVER), run.runId);
-    f.controller.createInstructions(f.req(APPROVER), run.runId);
+    f.controller.createInstructions(f.req(APPROVER), run.runId, INITIATE_BODY);
 
     const meta = f.exports.generateBankFile(f.actor(APPROVER), run.runId);
     f.exports.retrieveBankFile(

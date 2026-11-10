@@ -6,6 +6,7 @@ import {
   EMP1_USER,
   PayrollFixture,
   PREPARER,
+  INITIATE_BODY,
 } from './payroll-test-fixture';
 
 describe('payroll calculation non-effects (FR-012)', () => {
@@ -39,7 +40,11 @@ describe('payroll calculation non-effects (FR-012)', () => {
       f.exports.generateBankFile(f.actor(APPROVER), run.runId),
     ).toThrow(ConflictException);
     expect(() =>
-      f.controller.createInstructions(f.req(APPROVER), run.runId),
+      f.controller.createInstructions(
+        f.req(APPROVER),
+        run.runId,
+        INITIATE_BODY,
+      ),
     ).toThrow(ConflictException);
     expect(f.controller.paymentSummary(f.req(APPROVER), run.runId)).toEqual({
       currencies: [],

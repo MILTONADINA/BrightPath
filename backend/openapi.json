@@ -5164,6 +5164,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollInitiationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": ""
@@ -5183,7 +5193,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Create per-employee payment instructions for an approved run",
+        "summary": "Create per-employee instructions and attempt each once under one intent (FR-016)",
         "tags": [
           "Payroll"
         ]
@@ -89367,6 +89377,19 @@
         },
         "required": [
           "members"
+        ]
+      },
+      "PayrollInitiationDto": {
+        "type": "object",
+        "properties": {
+          "intentId": {
+            "type": "string",
+            "example": "intent-initiate-2026-11",
+            "description": "Idempotency intent; the same run never accepts a second one"
+          }
+        },
+        "required": [
+          "intentId"
         ]
       },
       "PayrollAcceptanceDto": {

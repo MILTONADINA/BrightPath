@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PayrollAcceptanceDto, PayrollReturnDto } from '../dto/payroll.dto';
+import { PayrollInitiationDto } from '../dto/payroll-initiation.dto';
 import {
   derivePaymentState,
   employeeSafeRecovery,
@@ -12,6 +13,8 @@ import { formatMinorUnits } from './payroll-money';
 import { PAYROLL_APPROVAL_STALE } from './payroll-approval';
 import { PayrollProfileService } from './payroll-profile';
 import { verifySandboxEvidence } from './payroll-evidence';
+import { PayrollInitiationAdapter } from './payroll-initiation.adapter';
+import { attemptInitiation, issueEffectId } from './payroll-initiation';
 import {
   findVisibleRun,
   hasCurrentApproval,
@@ -33,9 +36,14 @@ export class PayrollPaymentService {
   constructor(
     private readonly store: PayrollSandboxStore,
     private readonly profiles: PayrollProfileService,
+    private readonly initiation: PayrollInitiationAdapter,
   ) {}
 
-  createInstructions(actor: PayrollActor, runId: string) {
+  createInstructions(
+    actor: PayrollActor,
+    runId: string,
+    dto: PayrollInitiationDto,
+  ) {
     const profile = this.profiles.current();
     requireEnabled(profile);
     // FR-015: initiation is an admitted sandbox operation only; no live provider.
@@ -47,12 +55,17 @@ export class PayrollPaymentService {
     if (!run.calculation || !hasCurrentApproval(run)) {
       throw refuse(409, PAYROLL_APPROVAL_STALE);
     }
+    // FR-016: one intent per run; a different intent never reaches the provider.
+    if (run.initiationIntentId && run.initiationIntentId !== dto.intentId) {
+      throw refuse(409, 'payroll.initiation_intent_conflict');
+    }
     const known = new Set(run.ledgers.map((l) => l.instruction.id));
     const added: PaymentLedger[] = run.calculation.lines
       .filter((l) => l.kind === 'NET')
       .map((l) => ({
         instruction: {
           id: `${run.id}:${l.employeeId}`,
+          effectId: issueEffectId(),
           employeeId: l.employeeId,
           amount: l.amount,
           currency: l.currency,
@@ -60,8 +73,12 @@ export class PayrollPaymentService {
         facts: [],
       }))
       .filter((l) => !known.has(l.instruction.id));
-    const ledgers = [...run.ledgers, ...added];
-    this.store.put({ ...run, ledgers });
+    const environment = profile.providerEnvironment;
+    // ZERO_OR_ONE: each instruction is attempted at most once (payroll-initiation).
+    const ledgers = [...run.ledgers, ...added].map((l) =>
+      attemptInitiation(l, this.initiation, environment),
+    );
+    this.store.put({ ...run, ledgers, initiationIntentId: dto.intentId });
     return { created: added.length, instructions: ledgers.length };
   }
 

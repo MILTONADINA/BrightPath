@@ -6,6 +6,7 @@ import {
   createRunDto,
   PayrollFixture,
   PREPARER,
+  INITIATE_BODY,
 } from './payroll-test-fixture';
 
 /**
@@ -23,7 +24,7 @@ describe('payroll remaining headroom stays exact (FR-008)', () => {
     runId = run.runId;
     f.controller.calculate(f.req(PREPARER), runId);
     f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId);
+    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
   });
 
   afterEach(() => f.restoreEnv());

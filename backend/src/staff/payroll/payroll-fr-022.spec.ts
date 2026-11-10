@@ -9,6 +9,7 @@ import {
   createRunDto,
   PayrollFixture,
   PREPARER,
+  INITIATE_BODY,
 } from './payroll-test-fixture';
 
 const RECONCILER = 'recon-1';
@@ -48,7 +49,7 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
     runId = run.runId;
     f.controller.calculate(f.req(PREPARER), runId);
     f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId);
+    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
     const evidenceRef = 'bank-ack-1';
     f.controller.acceptBatch(f.req(APPROVER), runId, {
       batchId: ACCEPT_BATCH,

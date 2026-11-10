@@ -2011,6 +2011,14 @@ node scripts/check-migration-rls.mjs --selftest && node scripts/check-migration-
 [ $? -ne 0 ] && fail=1
 node_test_floor 'migration RLS lint mutation proof' scripts/check-migration-rls.test.mjs 68
 [ $? -ne 0 ] && fail=1
+hr; echo "[72] Migrations after the cutoff grant no write privilege to a signed-out role."
+echo "     INV-AUTHZ-003: a GRANT outranks an RLS policy. A write privilege granted"
+echo "     to anon, authenticated or PUBLIC bypasses backend RBAC; only the row policy"
+echo "     remains. Migrations before the cutoff are history and are not checked here."
+node scripts/check-migration-write-grants.mjs --selftest && node scripts/check-migration-write-grants.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'migration write-grant mutation proof' scripts/check-migration-write-grants.test.mjs 8
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[63] The published API stays backward compatible with the released snapshot."
 echo "     INV-CONTRACT-032: removed operations/2xx fields, new required inputs,"

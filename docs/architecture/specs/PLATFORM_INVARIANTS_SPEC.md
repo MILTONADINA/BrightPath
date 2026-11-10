@@ -2745,8 +2745,7 @@ MUST be read before policies.
 covered three tables and only for `anon`; the identical grant stayed open for
 `authenticated` across ~178 tables.
 
-**Enforced by:** `UNENFORCED` — detection
-only.
+**Enforced by:** gate `[72]` runs `scripts/check-migration-write-grants.mjs`, which fails any migration newer than its cutoff that grants INSERT, UPDATE, DELETE, ALL or TRUNCATE on a table to `anon`, `authenticated` or PUBLIC. That is the Falsified-by shape for every migration written from the cutoff onward. Migrations at or before the cutoff cannot be edited, so the table-level write grants they already hold are outside this gate and remain unreviewed debt.
 
 ### INV-AUTHZ-004 — Offline choices MUST preserve the replay authorization tuple
 

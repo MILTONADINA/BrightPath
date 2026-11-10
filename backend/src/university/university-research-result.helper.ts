@@ -37,9 +37,7 @@ export function resultDigest(
 }
 
 /** Maps a stored reasons JSON value back to the versioned shape. */
-export function storedReasons(
-  reasons: unknown,
-): ResearchResultVersion['reasons'] {
+function storedReasons(reasons: unknown): ResearchResultVersion['reasons'] {
   if (!Array.isArray(reasons)) return [];
   return reasons.map((reason: { text: string; sourceRef: string }) => ({
     text: reason.text,

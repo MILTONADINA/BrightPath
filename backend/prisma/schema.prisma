@@ -8868,6 +8868,7 @@ model competency_rule_versions {
 
   @@unique([tenant_id, organization_id, rule_key, version_no], map: "competency_rule_versions_key")
   @@index([tenant_id, organization_id, program_id], map: "idx_competency_rule_versions_program")
+  @@unique([tenant_id, organization_id, id], map: "competency_rule_versions_scope_key")
   @@schema("public")
 }
 
@@ -8894,6 +8895,7 @@ model competency_unit_versions {
 
   @@unique([tenant_id, organization_id, unit_key, version_no], map: "competency_unit_versions_key")
   @@unique([tenant_id, intent_id], map: "competency_unit_versions_intent")
+  @@unique([tenant_id, organization_id, id], map: "competency_unit_versions_scope_key")
   @@schema("public")
 }
 
@@ -8911,6 +8913,7 @@ model programme_unit_references {
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, program_id, unit_version_id], map: "programme_unit_references_unit")
+  @@unique([tenant_id, organization_id, program_id, unit_key], map: "programme_unit_references_unit_key")
   @@unique([tenant_id, intent_id], map: "programme_unit_references_intent")
   @@index([tenant_id, organization_id, program_id], map: "idx_programme_unit_references_program")
   @@schema("public")
@@ -8953,6 +8956,7 @@ model competency_attempts {
 
   @@unique([tenant_id, organization_id, student_id, unit_version_id, attempt_no], map: "competency_attempts_key")
   @@unique([tenant_id, intent_id], map: "competency_attempts_intent")
+  @@unique([tenant_id, organization_id, id], map: "competency_attempts_scope_key")
   @@schema("public")
 }
 
@@ -8975,6 +8979,7 @@ model competency_accommodations {
 
   @@unique([tenant_id, intent_id], map: "competency_accommodations_intent")
   @@unique([tenant_id, supersedes], map: "competency_accommodations_supersedes")
+  @@unique([tenant_id, organization_id, id], map: "competency_accommodations_scope_key")
   @@schema("public")
 }
 
@@ -9000,6 +9005,7 @@ model competency_component_outcomes {
   @@unique([tenant_id, attempt_id, component_key, assessor_staff_id], map: "competency_component_outcomes_key")
   @@unique([tenant_id, intent_id], map: "competency_component_outcomes_intent")
   @@index([tenant_id, organization_id, student_id], map: "idx_competency_component_outcomes_student")
+  @@unique([tenant_id, organization_id, id], map: "competency_component_outcomes_scope_key")
   @@schema("public")
 }
 
@@ -9036,5 +9042,6 @@ model competency_award_decisions {
 
   @@unique([tenant_id, intent_id], map: "competency_award_decisions_intent")
   @@unique([tenant_id, supersedes], map: "competency_award_decisions_supersedes")
+  @@unique([tenant_id, organization_id, id], map: "competency_award_decisions_scope_key")
   @@schema("public")
 }

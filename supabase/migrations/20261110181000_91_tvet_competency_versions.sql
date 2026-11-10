@@ -181,6 +181,73 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_competency_award_decisions_first
   ON public.competency_award_decisions (tenant_id, organization_id, student_id, program_id)
   WHERE supersedes IS NULL;
 
+-- Same-scope composite keys: a child row can only reference a parent of the
+-- same tenant AND leaf school (cross-spec convention 8).
+ALTER TABLE public.competency_rule_versions
+  ADD CONSTRAINT competency_rule_versions_scope_key UNIQUE (tenant_id, organization_id, id);
+ALTER TABLE public.competency_unit_versions
+  ADD CONSTRAINT competency_unit_versions_scope_key UNIQUE (tenant_id, organization_id, id);
+ALTER TABLE public.competency_attempts
+  ADD CONSTRAINT competency_attempts_scope_key UNIQUE (tenant_id, organization_id, id);
+ALTER TABLE public.competency_accommodations
+  ADD CONSTRAINT competency_accommodations_scope_key UNIQUE (tenant_id, organization_id, id);
+ALTER TABLE public.competency_component_outcomes
+  ADD CONSTRAINT competency_component_outcomes_scope_key UNIQUE (tenant_id, organization_id, id);
+ALTER TABLE public.competency_award_decisions
+  ADD CONSTRAINT competency_award_decisions_scope_key UNIQUE (tenant_id, organization_id, id);
+ALTER TABLE public.competency_unit_versions
+  ADD CONSTRAINT competency_unit_versions_rule_version_id_scope_fk FOREIGN KEY (tenant_id, organization_id, rule_version_id)
+  REFERENCES public.competency_rule_versions (tenant_id, organization_id, id) ON DELETE RESTRICT;
+ALTER TABLE public.competency_unit_versions
+  ADD CONSTRAINT competency_unit_versions_supersedes_scope_fk FOREIGN KEY (tenant_id, organization_id, supersedes)
+  REFERENCES public.competency_unit_versions (tenant_id, organization_id, id) ON DELETE RESTRICT;
+ALTER TABLE public.programme_unit_references
+  ADD CONSTRAINT programme_unit_references_unit_version_id_scope_fk FOREIGN KEY (tenant_id, organization_id, unit_version_id)
+  REFERENCES public.competency_unit_versions (tenant_id, organization_id, id) ON DELETE RESTRICT;
+ALTER TABLE public.competency_assessor_qualifications
+  ADD CONSTRAINT competency_assessor_qualifications_rule_version_id_scope_fk FOREIGN KEY (tenant_id, organization_id, rule_version_id)
+  REFERENCES public.competency_rule_versions (tenant_id, organization_id, id) ON DELETE RESTRICT;
+ALTER TABLE public.competency_attempts
+  ADD CONSTRAINT competency_attempts_unit_version_id_scope_fk FOREIGN KEY (tenant_id, organization_id, unit_version_id)
+  REFERENCES public.competency_unit_versions (tenant_id, organization_id, id) ON DELETE RESTRICT;
+ALTER TABLE public.competency_attempts
+  ADD CONSTRAINT competency_attempts_rule_version_id_scope_fk FOREIGN KEY (tenant_id, organization_id, rule_version_id)
+  REFERENCES public.competency_rule_versions (tenant_id, organization_id, id) ON DELETE RESTRICT;
+ALTER TABLE public.competency_accommodations
+  ADD CONSTRAINT competency_accommodations_unit_version_id_scope_fk FOREIGN KEY (tenant_id, organization_id, unit_version_id)
+  REFERENCES public.competency_unit_versions (tenant_id, organization_id, id) ON DELETE RESTRICT;
+ALTER TABLE public.competency_accommodations
+  ADD CONSTRAINT competency_accommodations_rule_version_id_scope_fk FOREIGN KEY (tenant_id, organization_id, rule_version_id)
+  REFERENCES public.competency_rule_versions (tenant_id, organization_id, id) ON DELETE RESTRICT;
+ALTER TABLE public.competency_accommodations
+  ADD CONSTRAINT competency_accommodations_supersedes_scope_fk FOREIGN KEY (tenant_id, organization_id, supersedes)
+  REFERENCES public.competency_accommodations (tenant_id, organization_id, id) ON DELETE RESTRICT;
+ALTER TABLE public.competency_component_outcomes
+  ADD CONSTRAINT competency_component_outcomes_attempt_id_scope_fk FOREIGN KEY (tenant_id, organization_id, attempt_id)
+  REFERENCES public.competency_attempts (tenant_id, organization_id, id) ON DELETE RESTRICT;
+ALTER TABLE public.competency_component_outcomes
+  ADD CONSTRAINT competency_component_outcomes_unit_version_id_scope_fk FOREIGN KEY (tenant_id, organization_id, unit_version_id)
+  REFERENCES public.competency_unit_versions (tenant_id, organization_id, id) ON DELETE RESTRICT;
+ALTER TABLE public.competency_component_outcomes
+  ADD CONSTRAINT competency_component_outcomes_rule_version_id_scope_fk FOREIGN KEY (tenant_id, organization_id, rule_version_id)
+  REFERENCES public.competency_rule_versions (tenant_id, organization_id, id) ON DELETE RESTRICT;
+ALTER TABLE public.competency_component_outcomes
+  ADD CONSTRAINT competency_component_outcomes_accommodation_id_scope_fk FOREIGN KEY (tenant_id, organization_id, accommodation_id)
+  REFERENCES public.competency_accommodations (tenant_id, organization_id, id) ON DELETE RESTRICT;
+ALTER TABLE public.competency_outcome_invalidations
+  ADD CONSTRAINT competency_outcome_invalidations_outcome_id_scope_fk FOREIGN KEY (tenant_id, organization_id, outcome_id)
+  REFERENCES public.competency_component_outcomes (tenant_id, organization_id, id) ON DELETE RESTRICT;
+ALTER TABLE public.competency_award_decisions
+  ADD CONSTRAINT competency_award_decisions_rule_version_id_scope_fk FOREIGN KEY (tenant_id, organization_id, rule_version_id)
+  REFERENCES public.competency_rule_versions (tenant_id, organization_id, id) ON DELETE RESTRICT;
+ALTER TABLE public.competency_award_decisions
+  ADD CONSTRAINT competency_award_decisions_supersedes_scope_fk FOREIGN KEY (tenant_id, organization_id, supersedes)
+  REFERENCES public.competency_award_decisions (tenant_id, organization_id, id) ON DELETE RESTRICT;
+-- A programme holds one version of a unit key; moving to a newer version is
+-- an explicit transition (open question), never a second counted row.
+ALTER TABLE public.programme_unit_references
+  ADD CONSTRAINT programme_unit_references_unit_key UNIQUE (tenant_id, organization_id, program_id, unit_key);
+
 ALTER TABLE public.competency_rule_versions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.competency_unit_versions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.programme_unit_references ENABLE ROW LEVEL SECURITY;

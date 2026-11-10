@@ -139,7 +139,7 @@ export async function assertSanctionFindingValid(
  * predicated on the tenant and the hearing.
  */
 export async function assertExecutorNotDecisionMaker(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'conduct_hearing_allegation_decisions'>,
   tenantId: string,
   hearingId: string,
   executorId: string | null | undefined,

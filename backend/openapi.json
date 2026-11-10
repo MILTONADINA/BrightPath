@@ -46914,7 +46914,10 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Executor declared a conflict, or executed own finding"
+          },
+          "422": {
+            "description": "Executor has no conflict check"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -46925,7 +46928,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Complete a sanction",
+        "summary": "Complete a sanction (its execution)",
         "tags": [
           "Disciplinary"
         ]

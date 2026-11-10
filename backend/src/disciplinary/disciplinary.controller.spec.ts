@@ -520,6 +520,7 @@ describe('DisciplinaryController', () => {
       expect(mockDisciplinaryService.completeSanction).toHaveBeenCalledWith(
         's1',
         'tenant-1',
+        'user-1',
         'Sanction completed',
       );
     });
@@ -1377,6 +1378,7 @@ describe('DisciplinaryController', () => {
       expect(mockDisciplinaryService.completeSanction).toHaveBeenCalledWith(
         's1',
         'tenant-1',
+        'user-1',
         'served',
       );
     });

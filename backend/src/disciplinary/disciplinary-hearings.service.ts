@@ -161,7 +161,12 @@ export class DisciplinaryHearingsService {
     });
   }
 
-  async completeSanction(id: string, tenantId: string, notes?: string) {
-    return completeSanction(this.prisma, id, tenantId, notes);
+  async completeSanction(
+    id: string,
+    tenantId: string,
+    actorId: string,
+    notes?: string,
+  ) {
+    return completeSanction(this.prisma, id, tenantId, actorId, notes);
   }
 }

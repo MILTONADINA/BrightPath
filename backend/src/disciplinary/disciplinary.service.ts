@@ -95,8 +95,13 @@ export class DisciplinaryService {
   ) {
     return this.hearings.updateSanction(id, tenantId, data);
   }
-  completeSanction(id: string, tenantId: string, notes?: string) {
-    return this.hearings.completeSanction(id, tenantId, notes);
+  completeSanction(
+    id: string,
+    tenantId: string,
+    actorId: string,
+    notes?: string,
+  ) {
+    return this.hearings.completeSanction(id, tenantId, actorId, notes);
   }
 
   // ========== COUNSELING ==========

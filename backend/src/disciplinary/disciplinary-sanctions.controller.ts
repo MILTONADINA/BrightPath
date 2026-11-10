@@ -121,15 +121,26 @@ export class DisciplinarySanctionsController {
 
   @Post('sanctions/:id/complete')
   @Roles(...DISCIPLINE_MANAGE_ROLES)
-  @ApiOperation({ summary: 'Complete a sanction' })
+  @ApiOperation({ summary: 'Complete a sanction (its execution)' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Sanction completed' })
+  @ApiResponse({
+    status: 403,
+    description: 'Executor declared a conflict, or executed own finding',
+  })
+  @ApiResponse({ status: 422, description: 'Executor has no conflict check' })
   completeSanction(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: CompleteSanctionDto,
     @Req() req: Request,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.disciplinaryService.completeSanction(id, tenantId, data.notes);
+    const executorId = requireActorId(req.user?.sub);
+    return this.disciplinaryService.completeSanction(
+      id,
+      tenantId,
+      executorId,
+      data.notes,
+    );
   }
 }

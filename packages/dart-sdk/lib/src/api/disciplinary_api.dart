@@ -2381,7 +2381,7 @@ class DisciplinaryApi {
     return _response;
   }
 
-  /// Complete a sanction
+  /// Complete a sanction (its execution)
   ///
   ///
   /// Parameters:

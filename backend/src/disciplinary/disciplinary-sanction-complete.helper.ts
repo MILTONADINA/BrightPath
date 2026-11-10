@@ -1,6 +1,11 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import {
+  assertExecutorNotDecisionMaker,
+  assertSanctionHasHearing,
+} from './conduct/conduct-sanction-gate';
+import { assertExecutorCompletionCleared } from './conduct/conduct-conflict-gate';
 
 /**
  * Complete a disciplinary sanction. Extracted from DisciplinaryHearingsService
@@ -14,11 +19,17 @@ import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
  * returns `count === 0` when the sanction is already completed, mapped to 409.
  * On success it re-reads and returns the mutated row (same single-object shape
  * the bare update returned).
+ *
+ * FR-012 / US-60.5: completing a sanction is its execution. The actor (executor)
+ * must hold a current conflict check and must not be the decision maker of the
+ * sanction's finding. These gates and the CAS run in one transaction, so a
+ * refused completion has no effect.
  */
 export async function completeSanction(
   prisma: PrismaService,
   id: string,
   tenantId: string,
+  actorId: string,
   notes?: string,
 ) {
   const sanction = await prisma.disciplinary_sanctions.findFirst({
@@ -29,12 +40,27 @@ export async function completeSanction(
   // else `new Date()` truncates to the UTC day and an east-of-UTC tenant near
   // local midnight records the wrong date.
   const endDate = new Date(await resolveTenantLocalDate(prisma, tenantId));
-  const { count } = await prisma.disciplinary_sanctions.updateMany({
-    where: { id, tenant_id: tenantId, status: { not: 'completed' } },
-    data: { status: 'completed', end_date: endDate, notes },
-  });
-  if (count === 0) throw new ConflictException('Sanction already completed');
-  return prisma.disciplinary_sanctions.findFirst({
-    where: { id, tenant_id: tenantId },
+  return prisma.$transaction(async (tx) => {
+    assertSanctionHasHearing(sanction.hearing_id);
+    await assertExecutorCompletionCleared(
+      tx,
+      tenantId,
+      sanction.incident_id,
+      actorId,
+    );
+    await assertExecutorNotDecisionMaker(
+      tx,
+      tenantId,
+      sanction.hearing_id,
+      actorId,
+    );
+    const { count } = await tx.disciplinary_sanctions.updateMany({
+      where: { id, tenant_id: tenantId, status: { not: 'completed' } },
+      data: { status: 'completed', end_date: endDate, notes },
+    });
+    if (count === 0) throw new ConflictException('Sanction already completed');
+    return tx.disciplinary_sanctions.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
   });
 }

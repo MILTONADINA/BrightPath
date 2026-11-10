@@ -12,6 +12,7 @@ import {
   resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
 import { ACADEMIC_ENROLLMENT_WRITE_ROLES } from './academic-enrollment-policy.roles';
+import { assertClassMembershipInstitutionModel } from './academic-institution-model.guard';
 
 /**
  * Creates an initial class-placement row (enrollment_history) — the bare
@@ -82,6 +83,11 @@ export class AcademicEnrollmentCreateService {
       scope,
       targetClass.organization_id,
       'the enrollment school',
+    );
+    await assertClassMembershipInstitutionModel(
+      this.prisma,
+      tenantId,
+      targetClass.organization_id,
     );
     if (dto.transfer_from_class_id) {
       const sourceClass = await this.assertClass(

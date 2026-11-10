@@ -15,6 +15,9 @@ describe('AcademicEnrollmentCreateService', () => {
     user_roles: { findMany: jest.fn() },
     students: { findFirst: jest.fn() },
     classes: { findFirst: jest.fn() },
+    organizations: {
+      findFirst: jest.fn().mockResolvedValue({ type: 'school' }),
+    },
     enrollment_history: {
       findFirst: jest.fn(),
       create: jest.fn(),

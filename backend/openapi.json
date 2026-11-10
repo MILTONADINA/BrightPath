@@ -38235,6 +38235,181 @@
         ]
       }
     },
+    "/api/v1/admissions/applications/{id}/decision": {
+      "post": {
+        "operationId": "AdmissionsController_recordDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Application id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdmissionsDisabledOperationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED: operation not admitted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record an admission decision (disabled in this release profile)",
+        "tags": [
+          "Admissions"
+        ]
+      }
+    },
+    "/api/v1/admissions/offers/{id}/response": {
+      "post": {
+        "operationId": "AdmissionsController_respondToOffer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Offer id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdmissionsDisabledOperationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED: operation not admitted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Respond to an admission offer (disabled in this release profile)",
+        "tags": [
+          "Admissions"
+        ]
+      }
+    },
+    "/api/v1/public/leads": {
+      "post": {
+        "operationId": "AdmissionsController_captureLead",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdmissionsDisabledOperationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED: operation not admitted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Public lead capture (disabled in this release profile)",
+        "tags": [
+          "Admissions"
+        ]
+      }
+    },
+    "/api/v1/leads/{id}/follow-ups": {
+      "post": {
+        "operationId": "AdmissionsController_recordLeadFollowUp",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Lead id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdmissionsDisabledOperationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED: operation not admitted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record a lead follow-up (disabled in this release profile)",
+        "tags": [
+          "Admissions"
+        ]
+      }
+    },
     "/api/v1/transport/vehicles": {
       "post": {
         "operationId": "TransportCreationController_createVehicle",
@@ -104708,6 +104883,19 @@
             "description": "Free-form telemetry metadata"
           }
         }
+      },
+      "AdmissionsDisabledOperationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Client-generated stable intent identifier for replay"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
       },
       "TransportErrorBodyDto": {
         "type": "object",

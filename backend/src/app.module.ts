@@ -40,6 +40,7 @@ import { ReportCardsModule } from './academic/report-cards/report-cards.module';
 import { IntegrationsModule } from './integrations/integrations.module';
 // New modules for 100% BLUEPRINT coverage
 import { LibraryModule } from './library/library.module';
+import { AdmissionsModule } from './admissions/admissions.module';
 import { TransportModule } from './transport/transport.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
@@ -177,6 +178,8 @@ import { ImportModule } from './import/import.module';
     ReportCardsModule,
     // New modules for 100% BLUEPRINT coverage
     LibraryModule,
+    // Admissions: every route release-gated (FR-017, features/feature-04-admissions.md)
+    AdmissionsModule,
     TransportModule,
     MaintenanceModule,
     AlumniModule,

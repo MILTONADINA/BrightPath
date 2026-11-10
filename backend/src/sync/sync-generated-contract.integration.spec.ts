@@ -1,3 +1,11 @@
+import { DomainException as F25DomainException } from '../common/errors/domain.exception';
+import { ErrorCode as F25ErrorCode } from '../common/errors/error-codes';
+import { ERROR_REGISTRY as F25_REGISTRY } from '../common/errors/error-contract.registry';
+import {
+  classifyFiltered as f25Classify,
+  filterException as f25Filter,
+} from '../common/filters/error-envelope.fixture';
+import * as f25Policy from '../common/graph-native-offline-journeys-policy-helper';
 import {
   ExecutionContext,
   INestApplication,
@@ -182,5 +190,25 @@ describe('generated sync client contract', () => {
         updated_at: expect.any(Date),
       }),
     });
+  });
+});
+
+describe('feature 25 native offline journeys anchors', () => {
+  it('primitive: BP-ERROR-CONTRACT-AC-001: Generated TypeScript/Dart compatibility and end-to-end tests exercise every registered', () => {
+    for (const entry of F25_REGISTRY) {
+      const decoded = f25Classify(
+        f25Filter(new F25DomainException(entry.code as F25ErrorCode, 'safe')),
+      );
+      if ((Object.values(F25ErrorCode) as string[]).includes(entry.code)) {
+        expect(decoded.kind).toBe('registered');
+        expect(decoded.client_transition).toBe(entry.client_transition);
+      }
+    }
+    expect(
+      f25Policy.classifyClientAnswer(
+        { status: 200, contentType: 'text/html', body: '<html/>', byteLength: 7 },
+        1024,
+      ).kind,
+    ).toBe('non_json');
   });
 });

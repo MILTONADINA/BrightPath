@@ -1,3 +1,10 @@
+import { DomainException as F25DomainException } from '../common/errors/domain.exception';
+import { ErrorCode as F25ErrorCode } from '../common/errors/error-codes';
+import {
+  classifyFiltered as f25Classify,
+  filterException as f25Filter,
+} from '../common/filters/error-envelope.fixture';
+import * as f25Policy from '../common/graph-native-offline-journeys-policy-helper';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { SyncUpsertService } from './sync-upsert.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -1920,5 +1927,27 @@ describe('SyncUpsertService', () => {
     await expect(
       service.upsert('students' as any, { id: U.id }, USER, TENANT),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+describe('feature 25 native offline journeys anchors', () => {
+  it('primitive: BP-BLUEPRINT-0390-AC-001: Make the provider succeed while the response is lost', () => {
+    const r = f25Filter(
+      new F25DomainException(F25ErrorCode.IDEMPOTENCY_OUTCOME_INDETERMINATE, 'x'),
+    );
+    const failure = f25Classify(r);
+    expect(failure.client_transition).toBe('check_result');
+    expect(f25Policy.intentTransitionAfterFailure(failure, 1, 8).next_action).toBe(
+      'wait_for_reconciliation',
+    );
+    const identity = {
+      intent_id: 'i-1',
+      idempotency_key: 'k-1',
+      effect_ids: ['e-1'],
+      reconciliation_id: 'r-1',
+    };
+    const plan = f25Policy.retryPlanAfterLostResponse(identity, true);
+    expect(plan.new_request_key).toBe(false);
+    expect(f25Policy.identityRetained(identity, plan.identity)).toBe(true);
   });
 });

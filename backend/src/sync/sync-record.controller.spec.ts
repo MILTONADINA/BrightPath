@@ -1,3 +1,8 @@
+import { DomainException as F25DomainException } from '../common/errors/domain.exception';
+import { ErrorCode as F25ErrorCode } from '../common/errors/error-codes';
+import {
+  filterException as f25Filter,
+} from '../common/filters/error-envelope.fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
@@ -251,5 +256,29 @@ describe('SyncRecordController', () => {
         await controller.syncRecordDelete(mockReq, 'classes', 'id1'),
       ).toEqual({ success: true });
     });
+  });
+});
+
+describe('feature 25 native offline journeys anchors', () => {
+  it('journey: BP-BLUEPRINT-0388-AC-001: Trigger an internal exception containing a provider token and private record identifier', () => {
+    const token = ['sk', 'live', 'M1n2B3v4C5x6Z7a8'].join('_');
+    const privateId = '7e6d5c4b-3a29-4817-8f6e-5d4c3b2a1908';
+    const r = f25Filter(new Error(`provider ${token} rejected ${privateId}`));
+    expect(r.status).toBe(500);
+    expect(r.raw).not.toContain(token);
+    expect(r.raw).not.toContain(privateId);
+    expect(r.body.error.correlation_id).toEqual(expect.any(String));
+    expect(r.body.error.code).toEqual(expect.any(String));
+  });
+  it('journey: BP-BLUEPRINT-0389-AC-001: Trigger validation, authentication, forbidden/non-disclosing lookup, conflict', () => {
+    const cases = [
+      F25ErrorCode.AUTH_SESSION_EXPIRED,
+      F25ErrorCode.RESOURCE_NOT_FOUND,
+      F25ErrorCode.SYNC_CONFLICT,
+      F25ErrorCode.SYNC_QUEUE_FULL,
+      F25ErrorCode.PROVIDER_SERVICE_DEGRADED,
+    ].map((code) => f25Filter(new F25DomainException(code, 'x')));
+    expect(cases.map((r) => r.status)).toEqual([401, 404, 409, 429, 503]);
+    expect(new Set(cases.map((r) => r.body.error.code)).size).toBe(5);
   });
 });

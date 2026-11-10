@@ -1,3 +1,8 @@
+import { DomainException as F25DomainException } from '../common/errors/domain.exception';
+import { ErrorCode as F25ErrorCode } from '../common/errors/error-codes';
+import {
+  filterException as f25Filter,
+} from '../common/filters/error-envelope.fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { SyncController } from './sync.controller';
@@ -152,5 +157,19 @@ describe('SyncController', () => {
         controller.syncTable(mockReq, 'grades', data),
       ).rejects.toThrow('DB error');
     });
+  });
+});
+
+describe('feature 25 native offline journeys anchors', () => {
+  it('primitive: BP-BLUEPRINT-0389-AC-001: Trigger validation, authentication, forbidden/non-disclosing lookup, conflict', () => {
+    const cases = [
+      F25ErrorCode.AUTH_SESSION_EXPIRED,
+      F25ErrorCode.RESOURCE_NOT_FOUND,
+      F25ErrorCode.SYNC_CONFLICT,
+      F25ErrorCode.SYNC_QUEUE_FULL,
+      F25ErrorCode.PROVIDER_SERVICE_DEGRADED,
+    ].map((code) => f25Filter(new F25DomainException(code, 'x')));
+    expect(cases.map((r) => r.status)).toEqual([401, 404, 409, 429, 503]);
+    expect(new Set(cases.map((r) => r.body.error.code)).size).toBe(5);
   });
 });

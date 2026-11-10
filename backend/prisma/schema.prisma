@@ -7063,11 +7063,31 @@ model clinic_visit_versions {
   content         Json     @db.JsonB
   intent_id       String?  @db.Uuid
   effect_digest   String?  @db.Char(64)
+  consent_policy_version_id String? @db.Uuid
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([visit_id, version_no], map: "clinic_visit_versions_visit_no_key")
   @@unique([tenant_id, intent_id], map: "clinic_visit_versions_tenant_intent_key")
   @@index([tenant_id, organization_id, visit_id, version_no], map: "idx_clinic_visit_versions_scope")
+  @@schema("public")
+}
+
+/// FR-002 / LB-07: a school's published consent/assent policy version. Holds a
+/// reference to the approved policy record, never its content. No row is seeded.
+model clinical_consent_policy_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  version_no      Int
+  policy_ref      String   @db.Text
+  published_by    String   @db.Uuid
+  intent_id       String   @db.Uuid
+  effect_digest   String   @db.Char(64)
+  published_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, version_no], map: "clinical_consent_policy_versions_scope_no_key")
+  @@unique([tenant_id, intent_id], map: "clinical_consent_policy_versions_intent_key")
+  @@index([tenant_id, organization_id, version_no], map: "idx_clinical_consent_policy_versions_scope")
   @@schema("public")
 }
 

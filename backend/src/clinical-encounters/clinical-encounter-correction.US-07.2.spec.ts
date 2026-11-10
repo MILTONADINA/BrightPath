@@ -27,6 +27,7 @@ const OTHER_SCHOOL = 'school-b';
 const ACTOR = 'user-nurse-1';
 const STUDENT = 'stu-a';
 const ENCOUNTER = '44444444-4444-4444-8444-444444444444';
+const POLICY = '66666666-6666-4666-8666-666666666666';
 const INTENT = '55555555-5555-4555-8555-555555555555';
 const SCOPE = { tenantWide: false, organizationIds: [SCHOOL] };
 
@@ -72,6 +73,7 @@ describe('US-07.2 clinical encounter correction', () => {
     $transaction: jest.Mock;
     clinic_visits: { findFirst: jest.Mock; updateManyAndReturn: jest.Mock };
     clinic_visit_versions: { create: jest.Mock; findFirst: jest.Mock };
+    clinical_consent_policy_versions: { findFirst: jest.Mock };
     clinic_visit_items: {
       findMany: jest.Mock;
       updateMany: jest.Mock;
@@ -94,6 +96,9 @@ describe('US-07.2 clinical encounter correction', () => {
       clinic_visit_versions: {
         create: jest.fn().mockResolvedValue({}),
         findFirst: jest.fn().mockResolvedValue(null),
+      },
+      clinical_consent_policy_versions: {
+        findFirst: jest.fn().mockResolvedValue({ id: POLICY, version_no: 1 }),
       },
       clinic_visit_items: {
         findMany: jest.fn().mockResolvedValue([]),

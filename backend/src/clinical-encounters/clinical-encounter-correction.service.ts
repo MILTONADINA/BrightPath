@@ -18,6 +18,7 @@ import {
   writeClinicVisitItems,
 } from '../clinic-visits/clinic-visit-items.helper';
 import { CorrectClinicalEncounterDto } from './dto/correct-clinical-encounter.dto';
+import { requireCurrentConsentPolicy } from './clinical-consent-policy.helper';
 import {
   correctionDigest,
   fieldsOf,
@@ -89,6 +90,12 @@ export class ClinicalEncounterCorrectionService {
       }
       return { ...clinicVisitResponse(existing), replayed: true };
     }
+    // FR-002 / LB-07: no published school policy means no consented correction.
+    const policy = await requireCurrentConsentPolicy(
+      this.prisma,
+      tenantId,
+      existing.organization_id,
+    );
     const assented = await this.consent.assentForCorrection({
       ...grant,
       learnerId: existing.student_id,
@@ -151,6 +158,7 @@ export class ClinicalEncounterCorrectionService {
           reason: dto.reason,
           intent_id: dto.intent_id,
           effect_digest: digest,
+          consent_policy_version_id: policy.id,
           content: snapshotOf(merged) as Prisma.InputJsonObject,
         },
       });

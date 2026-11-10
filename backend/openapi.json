@@ -31556,6 +31556,48 @@
         ]
       }
     },
+    "/api/v1/clinical/consent-policies": {
+      "post": {
+        "operationId": "ClinicalConsentPolicyController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishConsentPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version published"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Organization outside actor scope"
+          },
+          "409": {
+            "description": "Intent id reused for another publication"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a school consent/assent policy version",
+        "tags": [
+          "Clinical Encounters"
+        ]
+      }
+    },
     "/api/v1/clinical/emergency-actions": {
       "post": {
         "operationId": "ClinicalEmergencyController_record",
@@ -100736,6 +100778,30 @@
         "required": [
           "base_version",
           "reason",
+          "intent_id"
+        ]
+      },
+      "PublishConsentPolicyDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the policy governs"
+          },
+          "policy_ref": {
+            "type": "string",
+            "description": "Reference to the approved consent/assent policy record",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id for idempotent publication"
+          }
+        },
+        "required": [
+          "organization_id",
+          "policy_ref",
           "intent_id"
         ]
       },

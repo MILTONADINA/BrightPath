@@ -9,7 +9,6 @@ import {
   Request,
   ParseUUIDPipe,
   ForbiddenException,
-  NotFoundException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -27,10 +26,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { UpdateSubjectDto } from './dto/subject.dto';
 import { CreateSubjectDefinitionDto } from './dto/subject-definition.dto';
 import { SubjectDefinitionsService } from './subject-definitions.service';
-import { mapUniqueViolation } from './academic-version-intent.helper';
-import { SUBJECT_CODE_TAKEN } from './subject-definition.helper';
-import { subjectUpdateData } from './subject-department-write.helper';
-import { deleteSubjectSafely } from './subject-delete-guard.helper';
+import {
+  removeSchoolAssignedSubject,
+  updateSchoolAssignedSubject,
+} from './subject-legacy-write.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -105,24 +104,10 @@ export class SubjectsAdminController {
   ) {
     assertTenantWideOrganizationScope(req.organizationScope);
     const tenantId = req.user.tenant_id;
-    // R65: fail CLOSED on a missing tenant. A null-tenant admin would otherwise
-    // collapse the WHERE to { id } only and overwrite ANY tenant's subject.
+    // R65: fail CLOSED on a missing tenant (see subject-legacy-write.helper.ts).
     if (!tenantId)
       throw new ForbiddenException('User is not associated with a tenant');
-    // Explicit allowlist mirrors the create path — keeps the write honest if the
-    // UpdateSubjectDto and the subjects columns ever drift apart.
-    const update = await subjectUpdateData(this.prisma, tenantId, data);
-    // A missing or other-tenant id matches no row. INV-TENANCY-013: that must
-    // be indistinguishable from "not found" — 404, never 200 {count:0}.
-    const result = await mapUniqueViolation(
-      this.prisma.subjects.updateMany({
-        where: { id, tenant_id: tenantId },
-        data: update,
-      }),
-      SUBJECT_CODE_TAKEN,
-    );
-    if (result.count === 0) throw new NotFoundException('Subject not found');
-    return result;
+    return updateSchoolAssignedSubject(this.prisma, tenantId, id, data);
   }
 
   /**
@@ -143,16 +128,8 @@ export class SubjectsAdminController {
     assertTenantWideOrganizationScope(req.organizationScope);
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new ForbiddenException('No tenant'); // R65: fail closed vs cross-tenant delete // prettier-ignore
-    // F0530: `subjects` has no deleted_at, and the LIVE baseline DDL declares
-    // 14 of its 21 child FKs ON DELETE CASCADE — a bare deleteMany silently
-    // erases grades, course materials, timetable + exam-timetable entries,
-    // staff/class assignments, term grade summaries, discussion forums, online
-    // quizzes and LMS assignments, three of which cascade a second level into
-    // student submissions, quiz attempts and practical scores. The guard counts
-    // every cascade child from the live DDL (six have no Prisma model, so the
-    // counts are raw SQL), and runs inside one transaction holding the subject
-    // row locked, so a child committed mid-flight cannot slip past the count
-    // and be cascade-erased. See subject-delete-guard.helper.ts.
-    return deleteSubjectSafely(this.prisma, id, tenantId);
+    // F0530: hard delete guarded by the locked dependent count (see
+    // subject-delete-guard.helper.ts). FR-001: quarantined subjects 404 first.
+    return removeSchoolAssignedSubject(this.prisma, tenantId, id);
   }
 }

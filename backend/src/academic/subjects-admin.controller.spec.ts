@@ -119,6 +119,19 @@ describe('SubjectsAdminController', () => {
 
     controller = module.get<SubjectsAdminController>(SubjectsAdminController);
     jest.clearAllMocks();
+    // FR-001: PATCH/DELETE first confirm the subject is school-assigned. The
+    // probe selects exactly { needs_school_assignment, organization_id }; the
+    // create path's intent lookup selects the whole SUBJECT_SELECT, so only the
+    // probe gets the assigned row.
+    mockPrisma.subjects.findFirst.mockImplementation((args: any) =>
+      Promise.resolve(
+        args?.select &&
+          Object.keys(args.select).length === 2 &&
+          'organization_id' in args.select
+          ? { needs_school_assignment: false, organization_id: 'school-a' }
+          : null,
+      ),
+    );
 
     // Defaults: subject exists, is tenant-owned, and is unreferenced.
     lockRows = [{ id: 's1' }];
@@ -179,10 +192,12 @@ describe('SubjectsAdminController', () => {
     expect(mockPrisma.subjects.create).not.toHaveBeenCalled();
   });
 
-  it('update should scope to tenant', async () => {
+  it('update should scope to tenant and to a school-assigned row (FR-001)', async () => {
     await controller.update('s1', req, { name: 'Biology' } as any);
     expect(mockPrisma.subjects.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 's1', tenant_id: 't1' } }),
+      expect.objectContaining({
+        where: { id: 's1', tenant_id: 't1', needs_school_assignment: false },
+      }),
     );
   });
 
@@ -192,7 +207,9 @@ describe('SubjectsAdminController', () => {
       controller.update('s1', req, { name: 'Biology' } as any),
     ).rejects.toThrow(NotFoundException);
     expect(mockPrisma.subjects.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 's1', tenant_id: 't1' } }),
+      expect.objectContaining({
+        where: { id: 's1', tenant_id: 't1', needs_school_assignment: false },
+      }),
     );
   });
 

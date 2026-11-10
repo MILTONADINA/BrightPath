@@ -7982,6 +7982,20 @@ model university_exam_custody_gaps {
   @@schema("public")
 }
 
+model university_exam_report_policies {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  policy_version  Int
+  min_cohort_size Int
+  recorded_by     String
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, policy_version])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
 model university_exam_seat_reservations {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid

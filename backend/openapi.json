@@ -85828,6 +85828,115 @@
         ]
       }
     },
+    "/api/v1/university/exams/report-policies": {
+      "post": {
+        "operationId": "UniversityExamReportsController_recordPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordReportPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a versioned small-cohort suppression policy (FR-020)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/reports/registration": {
+      "get": {
+        "operationId": "UniversityExamReportsController_registrationReport",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Report envelope"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Registration report with scope, source version and suppression (FR-020)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/reports/venue-utilisation": {
+      "get": {
+        "operationId": "UniversityExamReportsController_venueUtilisationReport",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report envelope"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Venue utilisation report, page of at most 100 slots (FR-020)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/exams/timetable/slots": {
       "get": {
         "operationId": "ExamTimetableSlotsController_listSlots",
@@ -124982,6 +125091,32 @@
           "gap_from_actor",
           "gap_to_actor",
           "gap_reason",
+          "intent_id"
+        ]
+      },
+      "RecordReportPolicyDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Latest policy version the caller read (0 when none exists); a stale value is refused",
+            "minimum": 0
+          },
+          "min_cohort_size": {
+            "type": "number",
+            "description": "Minimum cohort below which a report cell is suppressed",
+            "minimum": 2,
+            "maximum": 1000
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expected_version",
+          "min_cohort_size",
           "intent_id"
         ]
       },

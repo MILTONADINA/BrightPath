@@ -29,6 +29,9 @@ import { UniversityExamEligibilityPolicyService } from './university-exam-eligib
 import { UniversityExamIntegrityController } from './university-exam-integrity.controller';
 import { UniversityExamIntegrityService } from './university-exam-integrity.service';
 import { UniversityExamCustodyService } from './university-exam-custody.service';
+import { UniversityExamReportsService } from './university-exam-reports.service';
+import { UniversityExamReportPolicyService } from './university-exam-report-policy.service';
+import { UniversityExamReportsController } from './university-exam-reports.controller';
 import { UniversityExamClockController } from './university-exam-clock.controller';
 import { UniversityExamClockService } from './university-exam-clock.service';
 import { UniversityExamSlipsController } from './university-exam-slips.controller';
@@ -61,6 +64,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityExamAccommodationController,
     UniversityExamEligibilityController,
     UniversityExamIntegrityController,
+    UniversityExamReportsController,
   ],
   providers: [
     UniversityExamSlipsService,
@@ -71,6 +75,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityExamEligibilityPolicyService,
     UniversityExamIntegrityService,
     UniversityExamCustodyService,
+    UniversityExamReportsService,
+    UniversityExamReportPolicyService,
     UniversityExamsService,
     UniversityExamVenuesService,
     UniversityExamPeriodLifecycleService,

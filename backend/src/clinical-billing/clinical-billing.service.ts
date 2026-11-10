@@ -14,6 +14,7 @@ import {
 } from './clinical-billing.ports';
 import {
   assertBillingReplay,
+  obligationDigest,
   toObligationResult,
   type ObligationRow,
 } from './clinical-billing.helper';
@@ -64,12 +65,18 @@ export class ClinicalBillingService {
     ) {
       throw new NotFoundException('Encounter not found');
     }
+    const organizationId = learner.organization_id;
+    const digest = obligationDigest(
+      { tenantId, organizationId, actorId, intentId: dto.intent_id },
+      learner.id,
+      encounter.id,
+      dto,
+    );
     const prior = await this.findByIntent(tenantId, scope, dto.intent_id);
     if (prior) {
-      assertBillingReplay(prior, actorId, learner.id, encounter.id, dto);
+      assertBillingReplay(prior, digest);
       return toObligationResult(prior, true);
     }
-    const organizationId = learner.organization_id;
     if (
       !(await this.catalog.isApprovedItem({
         tenantId,
@@ -104,6 +111,7 @@ export class ClinicalBillingService {
           currency_code: dto.currency_code,
           amount: new Prisma.Decimal(dto.amount),
           payer_ref: dto.payer_ref,
+          effect_digest: digest,
         },
       });
       return toObligationResult(row, false);

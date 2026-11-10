@@ -14,6 +14,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
+import {
+  ClinicalEffectCardinality,
+  ZERO_OR_ONE,
+} from '../clinical-effects/clinical-effect.contract';
 
 type ObligationRequest = Request & RoleScopedRequest;
 
@@ -27,6 +31,8 @@ export class ClinicalBillingController {
   constructor(private readonly billing: ClinicalBillingService) {}
 
   @Post()
+  // FR-011: at most one financial obligation per intent.
+  @ClinicalEffectCardinality(ZERO_OR_ONE)
   // Role rank grants nothing: the catalogue and payer authority are checked in the service.
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   @ApiOperation({

@@ -26,6 +26,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
+import {
+  ClinicalEffectCardinality,
+  ZERO_OR_ONE,
+} from '../clinical-effects/clinical-effect.contract';
 
 type ReferralRequest = Request & RoleScopedRequest;
 
@@ -39,6 +43,8 @@ export class ClinicalReferralController {
   constructor(private readonly referrals: ClinicalReferralService) {}
 
   @Post()
+  // FR-011: at most one referral per intent.
+  @ClinicalEffectCardinality(ZERO_OR_ONE)
   // Role rank grants nothing: issuing authority is checked in the service.
   @Roles(UserRole.ADMIN, UserRole.NURSE)
   @ApiOperation({ summary: 'Issue a minimum-data clinical referral' })
@@ -58,6 +64,7 @@ export class ClinicalReferralController {
   }
 
   @Patch(':referral_id')
+  @ClinicalEffectCardinality(ZERO_OR_ONE)
   @Roles(UserRole.ADMIN, UserRole.NURSE)
   @ApiOperation({
     summary: 'Update a clinical referral (appends the next version)',

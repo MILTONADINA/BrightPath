@@ -1,4 +1,5 @@
 import { ConflictException } from '@nestjs/common';
+import { effectDigest } from '../clinical-effects/clinical-effect.contract';
 
 /** The persisted obligation fields the service reads back. */
 export type ObligationRow = {
@@ -14,6 +15,7 @@ export type ObligationRow = {
   amount: { toString(): string };
   payer_ref: string;
   obligation_state: string;
+  effect_digest: string;
 };
 
 export type ObligationContent = {
@@ -45,23 +47,34 @@ export function toObligationResult(row: ObligationRow, replayed: boolean) {
   };
 }
 
-/** A replayed intent must carry the same content; a reused intent for other content conflicts. */
-export function assertBillingReplay(
-  row: ObligationRow,
-  actorId: string,
+/**
+ * Effect digest for one obligation (FR-011). Binds the operation, actor, school,
+ * intent, learner, encounter and the minimum financial content.
+ */
+export function obligationDigest(
+  binding: {
+    tenantId: string;
+    organizationId: string;
+    actorId: string;
+    intentId: string;
+  },
   learnerId: string,
   encounterId: string,
   dto: ObligationContent,
-): void {
-  const same =
-    row.creator_actor_id === actorId &&
-    row.learner_id === learnerId &&
-    row.encounter_id === encounterId &&
-    row.service_item_ref === dto.service_item_ref &&
-    row.currency_code === dto.currency_code &&
-    canonicalAmount(row.amount.toString()) === canonicalAmount(dto.amount) &&
-    row.payer_ref === dto.payer_ref;
-  if (!same) {
+): string {
+  return effectDigest('clinical-obligation.create', binding, {
+    learner_id: learnerId,
+    encounter_id: encounterId,
+    service_item_ref: dto.service_item_ref,
+    currency_code: dto.currency_code,
+    amount: canonicalAmount(dto.amount),
+    payer_ref: dto.payer_ref,
+  });
+}
+
+/** A replayed intent must match the stored effect digest; a reused intent for another effect conflicts. */
+export function assertBillingReplay(row: ObligationRow, digest: string): void {
+  if (row.effect_digest !== digest) {
     throw new ConflictException(
       'This intent id was used for a different obligation',
     );

@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
+import { effectDigest } from '../clinical-effects/clinical-effect.contract';
 import type {
   ReferralAuthorityPort,
   ReferralDispatchPort,
@@ -20,6 +21,7 @@ export type ReferralRow = {
   minimum_summary: string;
   dispatch_state: string;
   follow_up_state: string;
+  effect_digest: string;
 };
 
 export type ReferralContent = {
@@ -27,6 +29,48 @@ export type ReferralContent = {
   purpose_code: string;
   minimum_summary: string;
 };
+
+/**
+ * Effect digest for one referral operation (FR-011). Binds the operation, actor,
+ * school, intent, learner and content; `extra` carries operation-specific bindings
+ * such as the referral id and base version for an update.
+ */
+export function referralDigest(
+  operation: string,
+  binding: {
+    tenantId: string;
+    organizationId: string;
+    actorId: string;
+    intentId: string;
+  },
+  learnerId: string,
+  content: ReferralContent,
+  extra: Record<string, string | number> = {},
+): string {
+  return effectDigest(operation, binding, {
+    learner_id: learnerId,
+    recipient_ref: content.recipient_ref,
+    purpose_code: content.purpose_code,
+    minimum_summary: content.minimum_summary,
+    ...extra,
+  });
+}
+
+/** Effect digest for issuing a referral (FR-011). */
+export function issueReferralDigest(
+  tenantId: string,
+  organizationId: string,
+  actorId: string,
+  learnerId: string,
+  dto: ReferralContent & { intent_id: string },
+): string {
+  return referralDigest(
+    'clinical-referral.issue',
+    { tenantId, organizationId, actorId, intentId: dto.intent_id },
+    learnerId,
+    dto,
+  );
+}
 
 /**
  * The only fields that leave the platform. The health record, diagnosis and
@@ -57,22 +101,26 @@ export function toReferralResult(row: ReferralRow, replayed: boolean) {
   };
 }
 
-/** A replayed intent must carry the same content; a reused intent for other content conflicts. */
-export function assertReferralReplay(
-  row: ReferralRow,
-  actorId: string,
-  learnerId: string,
-  dto: ReferralContent,
-): void {
-  const same =
-    row.issuer_actor_id === actorId &&
-    row.learner_id === learnerId &&
-    row.recipient_ref === dto.recipient_ref &&
-    row.purpose_code === dto.purpose_code &&
-    row.minimum_summary === dto.minimum_summary;
-  if (!same) {
+/**
+ * A replayed intent must match the stored effect digest (operation, actor, school,
+ * intent and content, FR-011). A reused intent for a different effect conflicts.
+ */
+export function assertReferralReplay(row: ReferralRow, digest: string): void {
+  if (row.effect_digest !== digest) {
     throw new ConflictException(
       'This intent id was used for a different referral',
+    );
+  }
+}
+
+/**
+ * An indeterminate dispatch is not repeatable: a referral whose outcome is unknown
+ * is refused for any further change until it is reconciled (FR-011).
+ */
+export function assertDispatchReconciled(row: ReferralRow): void {
+  if (row.dispatch_state === 'outcome_unknown') {
+    throw new ConflictException(
+      'Referral dispatch outcome is unknown; reconcile it before changing the referral',
     );
   }
 }

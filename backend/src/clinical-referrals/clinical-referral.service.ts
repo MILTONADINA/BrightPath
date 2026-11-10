@@ -16,9 +16,12 @@ import {
   type ReferralDispatchPort,
 } from './clinical-referral.ports';
 import {
+  assertDispatchReconciled,
   assertReferralAuthority,
   assertReferralReplay,
   dispatchReferralRow,
+  issueReferralDigest,
+  referralDigest,
   toReferralResult,
   type ReferralRow,
 } from './clinical-referral.helper';
@@ -58,8 +61,15 @@ export class ClinicalReferralService {
       throw new NotFoundException('Learner not found');
     }
     const prior = await this.findByIntent(tenantId, scope, dto.intent_id);
+    const digest = issueReferralDigest(
+      tenantId,
+      learner.organization_id,
+      actorId,
+      learner.id,
+      dto,
+    );
     if (prior) {
-      assertReferralReplay(prior, actorId, learner.id, dto);
+      assertReferralReplay(prior, digest);
       return toReferralResult(prior, true);
     }
     await assertReferralAuthority(
@@ -79,6 +89,7 @@ export class ClinicalReferralService {
         recipient_ref: dto.recipient_ref,
         purpose_code: dto.purpose_code,
         minimum_summary: dto.minimum_summary,
+        effect_digest: digest,
       },
     });
     return toReferralResult(
@@ -101,13 +112,25 @@ export class ClinicalReferralService {
       throw new NotFoundException('Referral not found');
     }
     const prior = await this.findByIntent(tenantId, scope, dto.intent_id);
+    const digest = referralDigest(
+      'clinical-referral.update',
+      {
+        tenantId,
+        organizationId: current.organization_id,
+        actorId,
+        intentId: dto.intent_id,
+      },
+      current.learner_id,
+      dto,
+      { referral_id: referralId, base_version_no: dto.base_version_no },
+    );
     if (prior) {
       if (prior.id !== referralId) {
         throw new ConflictException(
           'This intent id was used for a different referral',
         );
       }
-      assertReferralReplay(prior, actorId, prior.learner_id, dto);
+      assertReferralReplay(prior, digest);
       return toReferralResult(prior, true);
     }
     if (current.version_no !== dto.base_version_no) {
@@ -115,6 +138,8 @@ export class ClinicalReferralService {
         'Referral changed since it was read; reload the current version',
       );
     }
+    // FR-011: an unknown dispatch outcome is not repeatable until reconciled.
+    assertDispatchReconciled(current);
     await assertReferralAuthority(
       this.authority,
       tenantId,
@@ -138,6 +163,7 @@ export class ClinicalReferralService {
         purpose_code: dto.purpose_code,
         minimum_summary: dto.minimum_summary,
         dispatch_state: 'pending',
+        effect_digest: digest,
         updated_at: new Date(),
       },
     });

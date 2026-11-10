@@ -5,8 +5,12 @@
  */
 export const FILE_OBJECT_STORE = Symbol('FILE_OBJECT_STORE');
 
-/** Client-writable (by one-purpose capability) staging bucket. */
-export const STAGING_BUCKET = 'uploads';
+/**
+ * Client-writable (by one-purpose capability) staging bucket. Names match the
+ * private bucket catalogue in file-bucket-policy.helper.ts; buckets are
+ * provisioned through the Storage API (owner runbook), never by SQL.
+ */
+export const STAGING_BUCKET = 'file-staging';
 /** Promoted immutable versions: no client or staging-capability write grant. */
 export const PROMOTED_BUCKET = 'file-promoted';
 /** Content-addressed issued-document artifacts: backend write only. */

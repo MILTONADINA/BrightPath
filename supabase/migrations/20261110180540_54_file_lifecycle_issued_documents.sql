@@ -48,8 +48,11 @@ ALTER TABLE public.file_records
   ADD CONSTRAINT file_records_conflict_identity CHECK (
     lifecycle_state <> 'CONFLICT' OR conflict_id IS NOT NULL
   ),
+  -- Attachment happens only from USABLE; an attached object may later move to
+  -- CONFLICT (promoted bytes changed) or cleanup, keeping its attachment record.
   ADD CONSTRAINT file_records_attach_requires_usable CHECK (
-    attached_entity_id IS NULL OR lifecycle_state = 'USABLE'
+    attached_entity_id IS NULL
+    OR lifecycle_state IN ('USABLE', 'CONFLICT', 'CLEANUP_PENDING', 'PURGED')
   ),
   ADD CONSTRAINT file_records_organization_tenant_fk
     FOREIGN KEY (organization_id, tenant_id)

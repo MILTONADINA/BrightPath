@@ -6,7 +6,7 @@ import { DomainException, ErrorCode } from '../common/errors';
  * Every bucket the platform touches is private. `staging` is the only bucket a
  * client-held capability may write; `promoted` has no client write grant.
  */
-export type FileBucketRole = 'staging' | 'promoted' | 'legacy';
+export type FileBucketRole = 'staging' | 'promoted' | 'issued' | 'legacy';
 
 export interface FileBucketPolicy {
   readonly name: string;
@@ -38,6 +38,13 @@ export const FILE_BUCKET_POLICIES: readonly FileBucketPolicy[] = [
   {
     name: 'file-promoted',
     role: 'promoted',
+    isPublic: false,
+    clientWritable: false,
+  },
+  // Content-addressed issued-document artifacts (FR-008): backend write only.
+  {
+    name: 'issued-documents',
+    role: 'issued',
     isPublic: false,
     clientWritable: false,
   },

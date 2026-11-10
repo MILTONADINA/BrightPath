@@ -12,7 +12,7 @@ export function effectHarness(opts: { headroom?: string | null; profile?: boolea
   let roles: Array<{ role: string; organization_id: string | null }> = [{ role: 'admin', organization_id: O }];
   const match = (r: Record<string, unknown>, w: Record<string, unknown>) =>
     Object.entries(w).every(([k, v]) => r[k] === v);
-  const prisma = {
+  const base = {
     user_roles: { findMany: jest.fn(async () => roles) },
     api_replay_external_effects: {
       create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
@@ -36,8 +36,10 @@ export function effectHarness(opts: { headroom?: string | null; profile?: boolea
         events.push(data.event);
       }),
     },
-    $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
   };
+  const prisma = Object.assign(base, {
+    $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(base)),
+  });
   const provider = {
     initiate: jest.fn(async () => ({ reference: 'sandbox-ref' })),
     status: jest.fn(async () => 'CONFIRMED' as const),

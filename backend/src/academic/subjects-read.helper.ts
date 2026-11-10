@@ -17,6 +17,30 @@ export function subjectSchoolScopeWhere(
   return { organization_id: { in: scope?.organizationIds ?? [] } };
 }
 
+/**
+ * By-id subject read (INV-TENANCY-013, FR-001, FR-013). A tenant-less caller
+ * matches nothing, a quarantined subject is not a school read, and a subject
+ * outside the caller's tenant or school scope is indistinguishable from a
+ * missing one: the caller maps null to a uniform 404.
+ */
+export async function findSubjectById(
+  prisma: PrismaService,
+  tenantId: string | undefined,
+  id: string,
+  scope: ActorOrganizationScope | undefined,
+) {
+  if (!tenantId) return null;
+  return prisma.subjects.findFirst({
+    where: {
+      id,
+      tenant_id: tenantId,
+      needs_school_assignment: false,
+      ...subjectSchoolScopeWhere(scope),
+    },
+    omit: SUBJECTS_UNAPPLIED_OMIT,
+  });
+}
+
 export async function listSubjectsPage(
   prisma: PrismaService,
   tenantId: string | undefined,

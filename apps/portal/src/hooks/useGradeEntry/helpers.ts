@@ -179,7 +179,7 @@ export function buildGradeEntryEvent(
  * then omits letter_grade and the server stamps it from the tenant's ranges.
  */
 export function computeGradeOnScoreChange(
-  studentId: string,
+  _studentId: string,
   score: string,
   assessmentTotalMarks: number | undefined,
   current: GradeData,

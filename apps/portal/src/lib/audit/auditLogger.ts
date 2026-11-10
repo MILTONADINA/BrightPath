@@ -23,6 +23,7 @@ export interface AuditLogEntry {
   tenantId?: string | null; // Alias for tenant_id
   ip_address?: string | null;
   user_agent?: string | null;
+  description?: string | null; // Human-readable summary; folded into the security event by logAuditEvent
 }
 
 

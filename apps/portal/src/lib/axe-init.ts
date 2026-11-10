@@ -24,7 +24,6 @@ export async function initializeAxe() {
     const ReactDOM = await import('react-dom');
 
     // Delay to allow page to fully render before checking
-    // @ts-expect-error - axe-core types
     await axe.default(React, ReactDOM, 2000);
 
     if (import.meta.env.DEV) {

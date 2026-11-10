@@ -7,6 +7,7 @@
 
 import { backendApi } from './backendApi';
 import { fetchAllNumberedRows } from './pagination';
+import type { MedicalRecord } from './health-medical';
 export {
   fetchMedicalRecords,
   fetchMedicalRecordStatistics,

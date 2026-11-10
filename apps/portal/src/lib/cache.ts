@@ -98,7 +98,7 @@ export function createCacheKey(...parts: (string | number)[]): string {
 // Decorator for caching function results
 export function Cached(ttl: number = 5 * 60 * 1000) {
   return function (
-    target: unknown,
+    _target: unknown,
     propertyKey: string,
     descriptor: PropertyDescriptor
   ) {

@@ -23,7 +23,7 @@ const scope = {
   periodEnd: '2026-03-31',
 };
 
-describe('payroll policy gate (no sample constants)', () => {
+describe('US-29.1: payroll policy gate (no sample constants)', () => {
   it('FR-026: BP-PAYROLL-POLICY-AC-001 refuses with no approved rule set and exposes manual recovery', () => {
     const result = resolvePayrollRuleSet([], scope);
     expect(result).toEqual({

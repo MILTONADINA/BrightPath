@@ -65,15 +65,29 @@ re-run only where stated):
   (55be540af, no external caller); fakePrisma and makeTable used by the
   FR-012/013/018/019 specs.
 
+Rounds after this file was first written:
+
+- US-90.4 (c0cebcc9f): the projection applies the named rule (applyGpaRule in
+  gpa-rule-apply.helper.ts). Closed per-element vocabulary (GPA_RULE_VALUES) is
+  enforced at activation and on read (GPA.RULE.INVALID_VALUE). Spec test:
+  backend/src/grades/us-90-4-gpa-rule-application.spec.ts, 8 tests (the commit
+  body says 7; the true count is 8 — this note is the correction; the commit is
+  not rewritten).
+- FR-015 (dfdfe0c4e): GET /grades/transcript-issuances/:id/record recomputes the
+  digest and re-verifies the signature against the bound key version. Spec test:
+  backend/src/grades/transcript-official-record-fr015.spec.ts, 6 tests.
+  Not closed by it: an approved verification-mechanism catalogue beyond ed25519;
+  revocation status at issue time (see spec gap 1).
+- The projection still reads the legacy grading_systems.grade_ranges for letter
+  points (loadGradeRanges in gpa-projection.service.ts). The CTO 08:34 instruction
+  to read the versioned scale instead, with a spec that changing grade_ranges does
+  not change a projection, is NOT done.
+
 Open (no commit delivers the row; the spec test named after the row id does not exist):
 
-- FR-015 (official issuance binds issuer, bytes, time, verification mechanism)
 - FR-021 (versioned award projection)
 - FR-026 (pre-activation evidence set)
 - FR-028 (issuer authority validation, revocation-mismatch stop, appeal model)
-- US-90.4 (named GPA rule for repeats, transfer, withdrawn, incomplete; refusal on
-  missing policy element; the FR-008 refusal covers part of this, not the named-rule
-  scenarios)
 - US-90.10, US-90.11, US-90.12, US-90.14
 
 Rows marked done above were not all re-run in this round. The CI gates and the

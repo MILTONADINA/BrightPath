@@ -25949,6 +25949,74 @@
         ]
       }
     },
+    "/api/v1/communication/evidence-holds": {
+      "post": {
+        "operationId": "EvidenceHoldController_place",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEvidenceHoldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EvidenceHoldResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Place a safeguarding or dispute evidence hold on one message",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/communication/locales/templates": {
       "post": {
         "operationId": "CommunicationLocaleController_recordTemplate",
@@ -99692,6 +99760,95 @@
           "purpose",
           "reason_code",
           "status",
+          "created_at"
+        ]
+      },
+      "CreateEvidenceHoldDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this hold request",
+            "format": "uuid"
+          },
+          "conversation_id": {
+            "type": "string",
+            "description": "Conversation of the held message",
+            "format": "uuid"
+          },
+          "message_id": {
+            "type": "string",
+            "description": "The message to preserve",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "safeguarding",
+              "dispute"
+            ]
+          },
+          "hold_kind": {
+            "type": "string",
+            "enum": [
+              "legal_hold",
+              "time_limited"
+            ]
+          },
+          "hold_until": {
+            "type": "string",
+            "description": "Expiry instant; required for time_limited, refused for legal_hold",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "intent_id",
+          "conversation_id",
+          "message_id",
+          "purpose",
+          "hold_kind"
+        ]
+      },
+      "EvidenceHoldResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "safeguarding",
+              "dispute"
+            ]
+          },
+          "hold_kind": {
+            "type": "string",
+            "enum": [
+              "legal_hold",
+              "time_limited"
+            ]
+          },
+          "hold_until": {
+            "type": "object",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "message_id",
+          "purpose",
+          "hold_kind",
           "created_at"
         ]
       },

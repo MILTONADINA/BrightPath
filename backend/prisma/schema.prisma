@@ -1578,6 +1578,44 @@ model comm_message_reports {
   @@schema("public")
 }
 
+/// Safeguarding or dispute evidence hold (migration 20261110162545). Append-only;
+/// hold_kind and hold_until state the expiry explicitly.
+model comm_evidence_holds {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  conversation_id String   @db.Uuid
+  message_id      String   @db.Uuid
+  purpose         String   @db.Text
+  hold_kind       String   @db.Text
+  hold_until      DateTime? @db.Timestamptz(6)
+  placed_by       String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.Text
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  snapshots       comm_evidence_snapshots[]
+
+  @@unique([tenant_id, intent_id], map: "comm_evidence_holds_intent_key")
+  @@index([tenant_id, message_id], map: "comm_evidence_holds_message_idx")
+  @@schema("public")
+}
+
+/// Content of a message as it stood when its evidence hold was placed. Append-only.
+model comm_evidence_snapshots {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  hold_id         String   @unique @db.Uuid
+  conversation_id String   @db.Uuid
+  message_id      String   @db.Uuid
+  sender_id       String   @db.Uuid
+  content         String   @db.Text
+  content_digest  String   @db.Text
+  captured_at     DateTime @default(now()) @db.Timestamptz(6)
+  hold            comm_evidence_holds @relation(fields: [hold_id], references: [id], onDelete: Restrict)
+
+  @@index([tenant_id, message_id], map: "comm_evidence_snapshots_message_idx")
+  @@schema("public")
+}
+
 /// Reviewed communication template for one language (migration 20261110124956).
 /// Append-only; reviewed_by is required, so an unreviewed text is not admissible.
 model communication_locale_templates {

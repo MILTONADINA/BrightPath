@@ -23,6 +23,8 @@ import { UserBlockService } from './user-block.service';
 import { UserBlockController } from './user-block.controller';
 import { MessageReportService } from './message-report.service';
 import { MessageReportController } from './message-report.controller';
+import { EvidenceHoldService } from './evidence-hold.service';
+import { EvidenceHoldController } from './evidence-hold.controller';
 import { CommunicationLocaleController } from './communication-locale.controller';
 import { CommunicationLocaleService } from './communication-locale.service';
 import { CommunicationConfigController } from './communication-config.controller';
@@ -66,6 +68,7 @@ import { CommunicationsPagesService } from './communications-pages.service';
     RecipientLinkService,
     UserBlockService,
     MessageReportService,
+    EvidenceHoldService,
     CommunicationLocaleService,
     CommunicationTemplatesService,
     CommunicationTemplatesReadService,
@@ -92,6 +95,7 @@ import { CommunicationsPagesService } from './communications-pages.service';
     RecipientLinkController,
     UserBlockController,
     MessageReportController,
+    EvidenceHoldController,
     CommunicationLocaleController,
     CommunicationConfigController,
     CommunicationExtendedMessagesController,

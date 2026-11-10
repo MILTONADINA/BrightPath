@@ -38532,6 +38532,65 @@
         ]
       }
     },
+    "/api/v1/admissions/decisions/{id}/offers": {
+      "post": {
+        "operationId": "AdmissionsOfferController_issueOffer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Decision id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueOfferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Offer version issued"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED (profile) or RESOURCE.NOT_FOUND (unknown or out-of-scope decision)"
+          },
+          "409": {
+            "description": "ADMISSIONS.OFFER.DECISION_NOT_ADMIT, ADMISSIONS.OFFER.STALE_BASE, ADMISSIONS.POLICY.NOT_CONFIGURED, ADMISSIONS.APPLICATION.STATE_CONFLICT or ADMISSIONS.INTENT.CONFLICT"
+          },
+          "422": {
+            "description": "ADMISSIONS.OFFER.EXPIRY_INVALID"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Issue a versioned admission offer from an ADMIT decision",
+        "tags": [
+          "Admissions"
+        ]
+      }
+    },
     "/api/v1/transport/vehicles": {
       "post": {
         "operationId": "TransportCreationController_createVehicle",
@@ -105134,6 +105193,49 @@
           "outcome",
           "reasons",
           "base_versions"
+        ]
+      },
+      "IssueOfferDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Client-generated stable intent identifier for replay"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School leaf organization id"
+          },
+          "terms_version": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Current OFFER_TERMS version"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Offer expiry (instant)"
+          },
+          "local_deadline": {
+            "type": "string",
+            "example": "2026-12-15",
+            "description": "School-local response deadline (YYYY-MM-DD)"
+          },
+          "base_offer_version": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Offer version the issuer read (0 when none is current)"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "terms_version",
+          "expires_at",
+          "local_deadline",
+          "base_offer_version"
         ]
       },
       "TransportErrorBodyDto": {

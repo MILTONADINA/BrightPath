@@ -8693,3 +8693,28 @@ model admission_decisions {
   @@index([tenant_id, organization_id, application_id])
   @@schema("public")
 }
+
+// BP-ADMISSION-OFFER-ISSUE-001 (FR-006): migration 20261110151952. Terms, expiry,
+// local deadline and response identity are fixed; only offer_state and
+// superseded_at may change (trigger-enforced). No acceptance or enrolment column.
+model admission_offers {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  application_id   String    @db.Uuid
+  decision_id      String    @db.Uuid
+  policy_version_id String   @db.Uuid
+  offer_version    Int
+  terms_version    String    @db.VarChar(60)
+  expires_at       DateTime  @db.Timestamptz(6)
+  local_deadline   DateTime  @db.Date
+  offer_state      String    @default("ISSUED") @db.VarChar(20)
+  superseded_at    DateTime? @db.Timestamptz(6)
+  issued_by        String    @db.Uuid
+  intent_id        String    @db.VarChar(120)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, organization_id, application_id, offer_version])
+  @@schema("public")
+}

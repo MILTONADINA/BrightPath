@@ -44,6 +44,7 @@ import { AdmissionsModule } from './admissions/admissions.module';
 import { AdmissionsEvidenceModule } from './admissions/admissions-evidence.module';
 import { AdmissionsReviewModule } from './admissions/admissions-review.module';
 import { AdmissionsDecisionModule } from './admissions/admissions-decision.module';
+import { AdmissionsOfferModule } from './admissions/admissions-offer.module';
 import { TransportModule } from './transport/transport.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
@@ -186,6 +187,7 @@ import { ImportModule } from './import/import.module';
     AdmissionsEvidenceModule,
     AdmissionsReviewModule,
     AdmissionsDecisionModule,
+    AdmissionsOfferModule,
     TransportModule,
     MaintenanceModule,
     AlumniModule,

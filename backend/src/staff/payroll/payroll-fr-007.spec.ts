@@ -130,6 +130,83 @@ describe('payroll corrections append linked versions (FR-007)', () => {
     expect(again.headroom.approvedNet).toBe(first.headroom.approvedNet);
   });
 
+  it('FR-007: a correction is pending and excluded from payable totals until a different approver approves it', () => {
+    const pending = f.corrections.correct(f.req(PREPARER), runId, {
+      intentId: 'intent-correction-sod-01',
+      kind: 'LATE_RETURN',
+      deltaNet: '-25.00',
+    });
+    expect(pending.version.status).toBe('PENDING');
+    const original = pending.headroom.approvedNet;
+
+    const approved = f.corrections.approveCorrection(
+      f.req(APPROVER),
+      runId,
+      'intent-correction-sod-01',
+    );
+    expect(approved.replay).toBe(false);
+    expect(approved.version.status).toBe('APPROVED');
+    expect(approved.version.approverId).toBe(APPROVER);
+    expect(
+      new Prisma.Decimal(approved.headroom.approvedNet)
+        .minus(original)
+        .toString(),
+    ).toBe('-25');
+
+    const again = f.corrections.approveCorrection(
+      f.req(APPROVER),
+      runId,
+      'intent-correction-sod-01',
+    );
+    expect(again.replay).toBe(true);
+    expect(again.headroom.approvedNet).toBe(approved.headroom.approvedNet);
+  });
+
+  it('FR-007: the preparer cannot approve its own correction even with payroll.approve', () => {
+    const base = createRunDto();
+    const run = f.controller.createRun(f.req(PREPARER), {
+      ...base,
+      grants: [
+        ...base.grants,
+        { principalId: PREPARER, capabilities: ['payroll.approve'] },
+      ],
+    });
+    f.controller.calculate(f.req(PREPARER), run.runId);
+    f.controller.approve(f.req(APPROVER), run.runId);
+    f.corrections.correct(f.req(PREPARER), run.runId, {
+      intentId: 'intent-correction-self-01',
+      kind: 'OFF_CYCLE',
+      deltaNet: '5.00',
+    });
+    expect(() =>
+      f.corrections.approveCorrection(
+        f.req(PREPARER),
+        run.runId,
+        'intent-correction-self-01',
+      ),
+    ).toThrow(ForbiddenException);
+  });
+
+  it('FR-007: a later correction cannot be approved before its pending parent', () => {
+    f.corrections.correct(f.req(PREPARER), runId, {
+      intentId: 'intent-correction-parent-01',
+      kind: 'LATE_RETURN',
+      deltaNet: '-5.00',
+    });
+    f.corrections.correct(f.req(PREPARER), runId, {
+      intentId: 'intent-correction-child-01',
+      kind: 'RETROACTIVE_RULE',
+      deltaNet: '-5.00',
+    });
+    expect(() =>
+      f.corrections.approveCorrection(
+        f.req(APPROVER),
+        runId,
+        'intent-correction-child-01',
+      ),
+    ).toThrow(ConflictException);
+  });
+
   it('refuses a delta with more decimals than the currency minor units', () => {
     expect(() =>
       f.corrections.correct(f.req(PREPARER), runId, {

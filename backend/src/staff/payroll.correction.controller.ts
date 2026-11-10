@@ -11,6 +11,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PayrollCorrectionDto } from './dto/payroll-correction.dto';
 import { PayrollCorrectionService } from './payroll/payroll-correction.service';
 import { actorFromRequest } from './payroll/payroll-run-view';
+import { PayrollStepUpGuard } from './payroll/payroll-step-up';
+import { PayrollLimited } from './payroll/payroll-principal-limit';
 
 /**
  * Linked correction versions and headroom (FR-007, FR-008, US-29.6). Kept
@@ -42,5 +44,34 @@ export class PayrollCorrectionController {
     @Body() dto: PayrollCorrectionDto,
   ) {
     return this.corrections.recordCorrection(actorFromRequest(req), runId, dto);
+  }
+
+  @Post('runs/:runId/corrections/:correctionId/approval')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
+  @PayrollLimited('approve') // FR-032: configured approvals/principal/hour
+  @UseGuards(PayrollStepUpGuard)
+  @ApiOperation({
+    summary:
+      'Approve a pending correction; the approver must hold payroll.approve and not be its preparer (FR-007)',
+  })
+  @ApiResponse({ status: 200, description: 'Correction approved or replayed' })
+  @ApiResponse({
+    status: 403,
+    description: 'Self-approval or missing capability',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'An earlier version is still pending',
+  })
+  approveCorrection(
+    @Req() req: RoleScopedRequest,
+    @Param('runId') runId: string,
+    @Param('correctionId') correctionId: string,
+  ) {
+    return this.corrections.approveCorrection(
+      actorFromRequest(req),
+      runId,
+      correctionId,
+    );
   }
 }

@@ -5557,6 +5557,55 @@
         ]
       }
     },
+    "/api/v1/payroll/runs/{runId}/corrections/{correctionId}/approval": {
+      "post": {
+        "operationId": "PayrollCorrectionController_approveCorrection",
+        "parameters": [
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "correctionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correction approved or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Self-approval or missing capability"
+          },
+          "409": {
+            "description": "An earlier version is still pending"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve a pending correction; the approver must hold payroll.approve and not be its preparer (FR-007)",
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
     "/api/v1/search": {
       "get": {
         "operationId": "SearchController_globalSearch",

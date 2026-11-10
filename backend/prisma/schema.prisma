@@ -5166,6 +5166,27 @@ model controlled_release_agreements {
   @@schema("public")
 }
 
+/// feature-36 FR-022 (BP-TENANT-RESTRICT-001): append-only operator restrict/lift ledger.
+/// Current state is the highest-version transition whose effective_at has passed.
+model tenant_restriction_transitions {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  version        Int
+  operation      String
+  restriction_id String?  @db.Uuid
+  effective_at   DateTime @db.Timestamptz(6)
+  reason         String
+  actor_id       String   @db.Uuid
+  intent_id      String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, version], map: "tenant_restriction_transitions_version_key")
+  @@unique([tenant_id, intent_id], map: "tenant_restriction_transitions_intent_key")
+  @@unique([id, tenant_id], map: "tenant_restriction_transitions_id_tenant_key")
+  @@index([tenant_id, effective_at], map: "tenant_restriction_transitions_tenant_effective_idx")
+  @@schema("public")
+}
+
 /// feature-36 FR-006: the terms an activation was made from; written only by activation.
 model tenant_subscription_terms {
   id                        String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

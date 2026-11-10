@@ -22,6 +22,10 @@ describe('assertTenantActive', () => {
   const prismaWith = (tenant: unknown) =>
     ({
       tenants: { findUnique: jest.fn().mockResolvedValue(tenant) },
+      // No restriction transition on record unless a case says otherwise.
+      tenant_restriction_transitions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
     }) as unknown as PrismaService;
 
   it('admits an active tenant', async () => {
@@ -78,6 +82,48 @@ describe('assertTenantActive', () => {
     const prisma = prismaWith({ status: 'decommissioned', is_active: false });
     await expect(assertTenantActive(prisma, TENANT)).rejects.toThrow(
       /no longer active/i,
+    );
+  });
+
+  // feature-36 FR-022 (BP-TENANT-RESTRICT-001): the restriction boundary.
+  const restrictedState = (
+    latest: { operation: string; effective_at?: Date } | null,
+  ) => {
+    const findFirst = jest.fn().mockResolvedValue(latest);
+    const prisma = {
+      tenants: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ status: 'active', is_active: true }),
+      },
+      tenant_restriction_transitions: { findFirst },
+    } as unknown as PrismaService;
+    return { prisma, findFirst };
+  };
+
+  it('FR-022: refuses authentication while a restrict transition is in force', async () => {
+    const { prisma } = restrictedState({ operation: 'tenant.restrict' });
+    await expect(assertTenantActive(prisma, TENANT)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
+  it('FR-022: admits authentication again once the restriction is lifted', async () => {
+    const { prisma } = restrictedState({ operation: 'tenant.restrict.lift' });
+    await expect(assertTenantActive(prisma, TENANT)).resolves.toBeUndefined();
+  });
+
+  it('FR-022: reads only transitions whose explicit effective time has passed', async () => {
+    const { prisma, findFirst } = restrictedState(null);
+    await assertTenantActive(prisma, TENANT);
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenant_id: TENANT,
+          effective_at: { lte: expect.any(Date) },
+        },
+        orderBy: { version: 'desc' },
+      }),
     );
   });
 });

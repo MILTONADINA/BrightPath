@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { PlatformController } from './platform.controller';
 import { PlatformPoliciesController } from './platform-policies.controller';
 import { PlatformTenantsController } from './platform-tenants.controller';
+import { PlatformTenantRestrictionsController } from './platform-tenant-restrictions.controller';
+import { PlatformTenantRestrictionsService } from './platform-tenant-restrictions.service';
 import { PlatformSubscriptionsController } from './platform-subscriptions.controller';
 import { PlatformAdminController } from './platform-admin.controller';
 import { PlatformSystemController } from './platform-system.controller';
@@ -43,6 +45,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformController,
     PlatformPoliciesController,
     PlatformTenantsController,
+    PlatformTenantRestrictionsController,
     PlatformSubscriptionsController,
     PlatformAdminController,
     PlatformSystemController,
@@ -65,6 +68,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     // whole billing subsystem (controllers, Stripe wiring, …).
     BillingCurrencyRatesService,
     PlatformTenantsService,
+    PlatformTenantRestrictionsService,
     PlatformTenantPrincipalService,
     PlatformTenantAnalyticsService,
     SubscriptionCacheService,

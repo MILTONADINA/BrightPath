@@ -1,5 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { isTenantRestrictedAt } from './tenant-restriction-state';
 
 /** Tenant lifecycle states that must not authenticate. */
 export const INACTIVE_TENANT_STATUSES = [
@@ -30,7 +31,7 @@ export const INACTIVE_TENANT_STATUSES = [
  * waved through. Platform admins carry a null tenant_id and are unaffected.
  */
 export async function assertTenantActive(
-  prisma: Pick<PrismaService, 'tenants'>,
+  prisma: Pick<PrismaService, 'tenants' | 'tenant_restriction_transitions'>,
   tenantId: string | null | undefined,
 ): Promise<void> {
   if (!tenantId) return;
@@ -47,7 +48,13 @@ export async function assertTenantActive(
       String(tenant.status ?? '').toLowerCase(),
     );
 
-  if (inactive) {
+  // feature-36 FR-022: an operator restriction in force at this boundary refuses
+  // authentication exactly like an inactive tenant. Restriction state is read
+  // on every call; nothing is deleted by it, and a lift re-admits the tenant.
+  const restricted =
+    !inactive && (await isTenantRestrictedAt(prisma, tenantId, new Date()));
+
+  if (inactive || restricted) {
     throw new UnauthorizedException(
       'This organisation is no longer active. Please contact support.',
     );

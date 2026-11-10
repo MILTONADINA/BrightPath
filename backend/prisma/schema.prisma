@@ -2201,6 +2201,24 @@ model conduct_appeal_decisions {
   @@schema("public")
 }
 
+model conduct_restorations {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  behavior_incident_id String   @db.Uuid
+  appeal_id            String   @db.Uuid
+  appeal_decision_id   String   @db.Uuid
+  intent_id            String   @db.Uuid
+  request_digest       String
+  reasons              String
+  recorded_by          String   @db.Uuid
+  recorded_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "conduct_restorations_intent_key")
+  @@unique([tenant_id, appeal_decision_id], map: "conduct_restorations_one_per_decision")
+  @@schema("public")
+}
+
 model conduct_conflict_checks {
   id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id            String   @db.Uuid

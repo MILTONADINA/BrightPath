@@ -47830,6 +47830,106 @@
         ]
       }
     },
+    "/api/v1/disciplinary/appeals/{id}/restorations": {
+      "post": {
+        "operationId": "ConductRestorationController_recordRestoration",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordRestorationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Restoration recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Appeal not found"
+          },
+          "409": {
+            "description": "intent reused for another request, or already restored"
+          },
+          "422": {
+            "description": "Appeal decision is not an overturn"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the restoration of an overturned appeal decision",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/appeals/{id}/restoration": {
+      "get": {
+        "operationId": "ConductRestorationController_restorationStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Decision and restoration state"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Appeal not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the decision and restoration state",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
     "/api/v1/disciplinary/hearings/{id}/allegation-decisions": {
       "post": {
         "operationId": "ConductAllegationDecisionController_recordAllegationDecision",
@@ -109546,6 +109646,25 @@
         "required": [
           "intent_id",
           "outcome",
+          "reasons"
+        ]
+      },
+      "RecordRestorationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id",
+            "format": "uuid"
+          },
+          "reasons": {
+            "type": "string",
+            "description": "What was restored and why",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "intent_id",
           "reasons"
         ]
       },

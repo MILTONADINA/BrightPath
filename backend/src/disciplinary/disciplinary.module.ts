@@ -19,6 +19,8 @@ import { ConductProtectiveMeasureService } from './conduct/conduct-protective-me
 import { ConductAppealController } from './conduct/conduct-appeal.controller';
 import { ConductAppealService } from './conduct/conduct-appeal.service';
 import { ConductAppealDecisionService } from './conduct/conduct-appeal-decision.service';
+import { ConductRestorationController } from './conduct/conduct-restoration.controller';
+import { ConductRestorationService } from './conduct/conduct-restoration.service';
 import { ConductPolicyVersionService } from './conduct/conduct-policy-version.service';
 import { ConductAllegationDecisionController } from './conduct/conduct-allegation-decision.controller';
 import { ConductAllegationDecisionService } from './conduct/conduct-allegation-decision.service';
@@ -52,6 +54,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     ConductAllegationReadController,
     ConductProtectiveMeasureController,
     ConductAppealController,
+    ConductRestorationController,
     ConductAllegationDecisionController,
     ConductConflictCheckController,
     ConductInvestigationController,
@@ -71,6 +74,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     ConductProtectiveMeasureService,
     ConductAppealService,
     ConductAppealDecisionService,
+    ConductRestorationService,
     ConductPolicyVersionService,
     ConductAllegationDecisionService,
     ConductConflictCheckService,

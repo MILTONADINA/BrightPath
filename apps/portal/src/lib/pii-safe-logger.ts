@@ -20,7 +20,7 @@ const PHONE_REGEX = /(\+?\d{1,4}[\s-]?)?\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{4}/g;
 export function redactPII<T extends Record<string, unknown>>(obj: T): T {
   if (!obj || typeof obj !== 'object') return obj;
 
-  const redacted = { ...obj };
+  const redacted: Record<string, unknown> = { ...obj };
 
   for (const key in redacted) {
     const value = redacted[key];
@@ -29,24 +29,24 @@ export function redactPII<T extends Record<string, unknown>>(obj: T): T {
     // Redact known PII fields
     if (PII_FIELDS.some(field => lowerKey.includes(field))) {
       if (typeof value === 'string' && value.length > 0) {
-        redacted[key] = '[REDACTED]' as T[Extract<keyof T, string>];
+        redacted[key] = '[REDACTED]';
       }
     }
 
     // Recursively redact nested objects
     if (value && typeof value === 'object' && !Array.isArray(value)) {
-      redacted[key] = redactPII(value);
+      redacted[key] = redactPII({ ...value });
     }
 
     // Redact arrays of objects
     if (Array.isArray(value)) {
       redacted[key] = value.map(item =>
         typeof item === 'object' && item !== null ? redactPII(item as Record<string, unknown>) : item
-      ) as T[Extract<keyof T, string>];
+      );
     }
   }
 
-  return redacted;
+  return redacted as T;
 }
 
 /**
@@ -60,29 +60,28 @@ export function redactPIIFromText(text: string): string {
     .replace(PHONE_REGEX, '[PHONE]');
 }
 
+function redactArg(arg: unknown): unknown {
+  if (typeof arg === 'object') return arg === null ? arg : redactPII({ ...arg });
+  return redactPIIFromText(String(arg));
+}
+
 /**
  * Safe logger that automatically redacts PII
  */
 export const safeLogger = {
   log: (...args: unknown[]) => {
-    const redacted = args.map(arg =>
-      typeof arg === 'object' ? redactPII(arg) : redactPIIFromText(String(arg))
-    );
+    const redacted = args.map(redactArg);
      
     prodConsole.log('[SAFE]', ...redacted);
   },
 
   error: (...args: unknown[]) => {
-    const redacted = args.map(arg =>
-      typeof arg === 'object' ? redactPII(arg) : redactPIIFromText(String(arg))
-    );
+    const redacted = args.map(redactArg);
     prodConsole.error('[SAFE]', ...redacted);
   },
 
   warn: (...args: unknown[]) => {
-    const redacted = args.map(arg =>
-      typeof arg === 'object' ? redactPII(arg) : redactPIIFromText(String(arg))
-    );
+    const redacted = args.map(redactArg);
     prodConsole.warn('[SAFE]', ...redacted);
   },
 

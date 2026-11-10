@@ -6,7 +6,7 @@ import {
 import { safeLogger, sanitizeErrorMessage } from "@/lib/pii-safe-logger";
 import { courseCSVSchema } from "./schemas";
 import { normalizeCourseRow, normalizeFeeStructureRow } from "./normalizers";
-import type { CourseCSVRow, ImportResult, ImportContext } from "./types";
+import type { ImportResult, ImportContext } from "./types";
 
 /**
  * Validate and import courses in bulk
@@ -119,7 +119,7 @@ export async function bulkImportCourses(
         data: {
           code: validatedRow?.code || "[REDACTED]",
           name: validatedRow?.name || "[REDACTED]",
-        } as unknown as Partial<CourseCSVRow>,
+        },
       });
     }
 
@@ -197,7 +197,7 @@ export async function bulkImportFeeStructures(
       result.errors.push({
         row: rowNum,
         error: sanitizeErrorMessage(error),
-        data: { name: row.name, amount: row.amount } as unknown as Partial<CourseCSVRow>,
+        data: { name: row.name, amount: row.amount },
       });
     }
 

@@ -1,6 +1,6 @@
-import type { PlanCode, PlanDefinition } from "./planMatrix";
+import type { StandalonePlanCode, PlanDefinition } from "./planMatrix";
 
-export const STANDALONE_PLANS: Partial<Record<PlanCode, PlanDefinition>> = {
+export const STANDALONE_PLANS: Record<StandalonePlanCode, PlanDefinition> = {
   // ========== STANDALONE PLANS ==========
 
   "standalone-free": {

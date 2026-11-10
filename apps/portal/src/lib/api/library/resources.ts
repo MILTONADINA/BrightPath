@@ -126,7 +126,7 @@ export interface OverdueBookEntry {
   due_date: string;
   issue_date: string;
   library_books: { id: string; title: string; isbn: string } | null;
-  students: { id: string; admission_number: string; profile_id: string } | null;
+  students: { id: string; admission_number: string; profile_id?: string } | null;
   student_name: string;
   student_email?: string;
   student_phone?: string;

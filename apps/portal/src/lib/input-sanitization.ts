@@ -97,7 +97,10 @@ export function validateNumber(value: unknown, options?: {
  * Validate and sanitize date
  */
 export function validateDate(date: unknown): { valid: boolean; sanitized: Date | null; error?: string } {
-  const d = new Date(date);
+  // Only string/number/Date inputs are parseable; anything else is invalid.
+  const d = typeof date === 'string' || typeof date === 'number' || date instanceof Date
+    ? new Date(date)
+    : new Date(NaN);
 
   if (isNaN(d.getTime())) {
     return { valid: false, sanitized: null, error: 'Invalid date' };
@@ -149,7 +152,7 @@ export function validateFile(file: File, options?: {
  * Sanitize object by applying sanitization to all string values
  */
 export function sanitizeObject<T extends Record<string, unknown>>(obj: T): T {
-  const sanitized: unknown = {};
+  const sanitized: Record<string, unknown> = {};
 
   for (const [key, value] of Object.entries(obj)) {
     if (typeof value === 'string') {
@@ -159,7 +162,7 @@ export function sanitizeObject<T extends Record<string, unknown>>(obj: T): T {
         typeof item === 'string' ? sanitizeInput(item) : item
       );
     } else if (typeof value === 'object' && value !== null) {
-      sanitized[key] = sanitizeObject(value);
+      sanitized[key] = sanitizeObject({ ...value });
     } else {
       sanitized[key] = value;
     }

@@ -282,7 +282,7 @@ describe('api/calendar', () => {
   it('addEventAttendees calls POST /calendar/events/:id/attendees', async () => {
     mockPost.mockResolvedValue({ data: [{ id: 'att1' }] });
     const result = await addEventAttendees('ev1', 't1', [
-      { user_id: 'u1', attendee_type: 'staff', response_status: null, responded_at: null },
+      { user_id: 'u1', attendee_type: 'staff', response_status: null, attended: false },
     ]);
     expect(mockPost).toHaveBeenCalledWith(
       '/calendar/events/ev1/attendees',

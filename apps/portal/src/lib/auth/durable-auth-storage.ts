@@ -1,13 +1,16 @@
 type DurableStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export class AuthStoragePersistenceError extends Error {
+  readonly cause?: unknown;
+
   constructor(
     readonly operation: 'read' | 'write' | 'remove',
     readonly storageKey: string,
-    options?: ErrorOptions,
+    cause?: unknown,
   ) {
-    super(`Auth session ${operation} was not durably acknowledged`, options);
+    super(`Auth session ${operation} was not durably acknowledged`);
     this.name = 'AuthStoragePersistenceError';
+    this.cause = cause;
   }
 }
 
@@ -16,7 +19,7 @@ function storageFailure(
   key: string,
   cause?: unknown,
 ) {
-  return new AuthStoragePersistenceError(operation, key, { cause });
+  return new AuthStoragePersistenceError(operation, key, cause);
 }
 
 /**

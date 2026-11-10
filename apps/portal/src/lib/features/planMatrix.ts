@@ -12,6 +12,8 @@ export type PlanCode =
   | "group-core"
   | "group-standard"
   | "group-enterprise";
+export type StandalonePlanCode = Extract<PlanCode, `standalone-${string}`>;
+export type GroupPlanCode = Extract<PlanCode, `group-${string}`>;
 
 export type LimitPeriod = "day" | "month" | "term" | "year";
 

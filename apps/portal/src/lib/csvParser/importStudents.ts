@@ -3,7 +3,7 @@ import { safeLogger, sanitizeErrorMessage } from "@/lib/pii-safe-logger";
 import { z } from "zod";
 import { studentCSVSchema } from "./schemas";
 import { normalizeStudentRow } from "./normalizers";
-import type { StudentCSVRow, ImportResult, ImportContext } from "./types";
+import type { ImportResult, ImportContext } from "./types";
 
 /**
  * Validate and import students in bulk
@@ -143,7 +143,7 @@ export async function bulkImportStudents(
       result.errors.push({
         row: rowNum,
         error: sanitizeErrorMessage(error),
-        data: { full_name: "[REDACTED]", admission_number: "[REDACTED]" } as unknown as Partial<StudentCSVRow>,
+        data: { full_name: "[REDACTED]", admission_number: "[REDACTED]" },
       });
     }
 

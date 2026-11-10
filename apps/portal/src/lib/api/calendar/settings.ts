@@ -3,7 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
-import { fetchAllRawEventAttendees } from '../events.attendees';
+import { fetchAllRawEventAttendees, type RawEventAttendee } from '../events.attendees';
 import type { CalendarEvent } from './events';
 
 // ============================================
@@ -38,14 +38,11 @@ export async function fetchStudentUpcomingEvents(_studentId: string, _tenantId: 
 // Event Attendees
 // ============================================
 
-export interface EventAttendee {
-    id: string; event_id: string; tenant_id: string; user_id: string | null;
-    attendee_type: string; response_status: string | null; responded_at: string | null;
-    created_at: string; updated_at: string;
-}
+/** Wire row from GET /calendar/events/:eventId/attendees (see events.attendees.ts). */
+export type EventAttendee = RawEventAttendee;
 
 export async function fetchEventAttendees(eventId: string, _tenantId?: string): Promise<EventAttendee[]> {
-  return (await fetchAllRawEventAttendees(eventId)) as EventAttendee[];
+  return fetchAllRawEventAttendees(eventId);
 }
 
 export async function addEventAttendees(eventId: string, _tenantId: string, attendees: Omit<EventAttendee, 'id' | 'event_id' | 'tenant_id' | 'created_at' | 'updated_at'>[]): Promise<EventAttendee[]> {

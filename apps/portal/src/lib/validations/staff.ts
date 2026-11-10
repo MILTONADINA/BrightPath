@@ -46,7 +46,7 @@ export const staffSchema = z.object({
   
   role: z
     .enum(["teacher", "admin", "principal", "hod", "finance", "exam_officer"], {
-      errorMap: () => ({ message: "Please select a valid role" }),
+      error: () => "Please select a valid role",
     })
     .optional(),
   

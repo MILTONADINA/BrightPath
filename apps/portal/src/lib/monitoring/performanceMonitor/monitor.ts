@@ -78,14 +78,14 @@ class PerformanceMonitor {
     }
   }
 
-  private processNavigationEntry(entry: PerformanceNavigationTiming): void {
+  private processNavigationEntry(entry: PerformanceNavigationTiming & { domLoading?: number }): void {
     const metrics = [
       { name: 'page_load_time', value: entry.loadEventEnd - entry.loadEventStart },
       { name: 'dom_content_loaded', value: entry.domContentLoadedEventEnd - entry.domContentLoadedEventStart },
       { name: 'dns_lookup_time', value: entry.domainLookupEnd - entry.domainLookupStart },
       { name: 'tcp_connect_time', value: entry.connectEnd - entry.connectStart },
       { name: 'server_response_time', value: entry.responseEnd - entry.requestStart },
-      { name: 'dom_processing_time', value: entry.domComplete - entry.domLoading },
+      { name: 'dom_processing_time', value: entry.domLoading === undefined ? 0 : entry.domComplete - entry.domLoading },
     ];
     for (const metric of metrics) {
       if (metric.value > 0) this.recordMetric({ name: metric.name, value: metric.value, unit: 'ms', tags: { page: window.location.pathname } });
@@ -104,7 +104,7 @@ class PerformanceMonitor {
     if ('navigator' in window && 'connection' in navigator) {
       const connection = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection;
       if (connection) {
-        this.recordMetric({ name: 'network_effective_type', value: connection.effectiveType === '4g' ? 4 : connection.effectiveType === '3g' ? 3 : 2, unit: 'count', tags: { type: connection.effectiveType } });
+        this.recordMetric({ name: 'network_effective_type', value: connection.effectiveType === '4g' ? 4 : connection.effectiveType === '3g' ? 3 : 2, unit: 'count', tags: { type: connection.effectiveType ?? 'unknown' } });
       }
     }
     window.addEventListener('load', () => {
@@ -129,7 +129,8 @@ class PerformanceMonitor {
     const originalFetch = window.fetch;
     window.fetch = async (...args) => {
       const startTime = performance.now();
-      const url = typeof args[0] === 'string' ? args[0] : args[0].url;
+      const input = args[0];
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
       try {
         const response = await originalFetch(...args);
         const duration = performance.now() - startTime;
@@ -144,8 +145,8 @@ class PerformanceMonitor {
   }
 
   private monitorMemoryUsage(): void {
-    if ('memory' in performance) {
-      const memory = (performance as Performance & { memory?: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
+    const memory = (performance as Performance & { memory?: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
+    if (memory) {
       this.memoryIntervalId = setInterval(() => {
         this.recordMetric({ name: 'memory_used', value: memory.usedJSHeapSize, unit: 'bytes' });
         this.recordMetric({ name: 'memory_total', value: memory.totalJSHeapSize, unit: 'bytes' });

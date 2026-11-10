@@ -69,7 +69,7 @@ export const studentSchema = z.object({
     }, "Student must be between 3 and 25 years old"),
   
   gender: z.enum(["male", "female", "other"], {
-    errorMap: () => ({ message: "Please select a valid gender" }),
+    error: () => "Please select a valid gender",
   }),
 
   // === New Fields from DB Schema ===
@@ -167,7 +167,7 @@ export const studentSchema = z.object({
     .or(z.literal("")),
   
   guardian_relationship: z.enum(GUARDIAN_RELATIONSHIPS, {
-    errorMap: () => ({ message: "Please select a valid relationship" }),
+    error: () => "Please select a valid relationship",
   }),
 
   // === Structured Medical Information ===

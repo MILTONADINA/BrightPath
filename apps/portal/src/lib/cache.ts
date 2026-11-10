@@ -40,7 +40,7 @@ class Cache {
       return null;
     }
 
-    return entry.value;
+    return entry.value as T;
   }
 
   has(key: string): boolean {
@@ -105,7 +105,7 @@ export function Cached(ttl: number = 5 * 60 * 1000) {
     const originalMethod = descriptor.value;
 
     descriptor.value = async function (...args: unknown[]) {
-      const cacheKey = createCacheKey(propertyKey, ...args);
+      const cacheKey = createCacheKey(propertyKey, ...args.map(String));
 
       // Check cache first
       const cachedResult = cache.get(cacheKey);

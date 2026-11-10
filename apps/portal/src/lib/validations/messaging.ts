@@ -21,12 +21,12 @@ export const messageSchema = z.object({
   
   channel: z
     .enum(["email", "sms", "whatsapp", "in_app"], {
-      errorMap: () => ({ message: "Please select a valid channel" }),
+      error: () => "Please select a valid channel",
     }),
   
   priority: z
     .enum(["low", "normal", "high", "urgent"], {
-      errorMap: () => ({ message: "Please select a valid priority" }),
+      error: () => "Please select a valid priority",
     })
     .default("normal"),
   
@@ -39,7 +39,7 @@ export const messageSchema = z.object({
 export const bulkMessageSchema = messageSchema.extend({
   recipient_type: z
     .enum(["all_students", "all_parents", "all_staff", "class", "department", "role"], {
-      errorMap: () => ({ message: "Please select a valid recipient type" }),
+      error: () => "Please select a valid recipient type",
     }),
   
   recipient_filters: z

@@ -78,7 +78,7 @@ describe('fee structure Decimal response mapping', () => {
     const result = await fetchFeeStructures('year-1');
 
     expect(result).toHaveLength(101);
-    expect(result.at(-1)?.id).toBe('fee-tagged-101');
+    expect(result[result.length - 1]?.id).toBe('fee-tagged-101');
     expect(vi.mocked(backendApi.get)).toHaveBeenNthCalledWith(2, '/finance/fee-structures', {
       params: {
         academic_year_id: 'year-1',
@@ -103,7 +103,7 @@ describe('fee structure Decimal response mapping', () => {
       academic_year_id: 'year-1',
       name: 'Tuition',
       category: 'tuition',
-      amount: 1000,
+      amount: '1000.00',
       billing_frequency: 'per_term',
     });
 
@@ -113,7 +113,7 @@ describe('fee structure Decimal response mapping', () => {
   it('normalizes the updated row amount', async () => {
     vi.mocked(backendApi.patch).mockResolvedValueOnce({ data: rawRow } as never);
 
-    const result = await updateFeeStructure('fee-1', { amount: 1000 });
+    const result = await updateFeeStructure('fee-1', { amount: '1000.00' });
 
     expect(result.amount).toBe('1000.00');
   });

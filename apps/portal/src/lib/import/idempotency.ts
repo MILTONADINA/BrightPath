@@ -68,7 +68,7 @@ export function generateErrorsCsv(
   rows: unknown[],
   errors: Array<{ row: number; error: string; data?: Record<string, unknown> }>
 ): string {
-  const errorRows = errors.map((err) => {
+  const errorRows: Record<string, unknown>[] = errors.map((err) => {
     const row = (rows[err.row] || {}) as Record<string, unknown>;
     return {
       ...row,

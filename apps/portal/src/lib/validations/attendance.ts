@@ -16,7 +16,7 @@ export const attendanceSessionSchema = z.object({
   
   session_type: z
     .enum(["morning", "afternoon", "lesson", "exam"], {
-      errorMap: () => ({ message: "Please select a valid session type" }),
+      error: () => "Please select a valid session type",
     }),
 });
 
@@ -31,7 +31,7 @@ export const attendanceRecordSchema = z.object({
   
   status: z
     .enum(["present", "absent", "late", "excused"], {
-      errorMap: () => ({ message: "Please select a valid status" }),
+      error: () => "Please select a valid status",
     }),
   
   notes: z

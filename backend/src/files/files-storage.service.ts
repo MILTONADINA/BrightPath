@@ -13,6 +13,7 @@ import {
   preflightFileConfirmation,
   registerConfirmedFile,
 } from './file-confirmation.helper';
+import { inspectForQuarantine } from './file-quarantine.helper';
 
 export const STORAGE_BUCKET = 'uploads';
 
@@ -76,14 +77,10 @@ export class FilesStorageService {
         limit: 1,
       });
 
-    if (listError) {
-      this.logger.warn(
-        `Storage list check failed for path "${dto.path}": ${listError.message}`,
-      );
-    }
+    // FR-012: a resolved listing error is never "verified" (refused below).
     // Resolve the REAL stored MIME/size (storage metadata over client claims).
     const { resolvedMime, resolvedSize } = resolveStoredObjectMeta(
-      fileList,
+      listError ? null : fileList,
       dto.path.substring(dto.path.lastIndexOf('/') + 1),
       mimeType,
       fileSize,
@@ -99,6 +96,8 @@ export class FilesStorageService {
       resolvedSize,
       () => client.storage.from(STORAGE_BUCKET).remove([dto.path]),
     );
+    // Feature 73 FR-008: the exact backend-hashed bytes enter QUARANTINED only.
+    const staged = await inspectForQuarantine(client, STORAGE_BUCKET, dto.path);
     // The DB transaction consumes the caller-bound one-use intent and claims
     // the path permanently. Deleted rows are tombstones, never new uploads.
     const record = await registerConfirmedFile(this.prisma, {
@@ -110,6 +109,8 @@ export class FilesStorageService {
       resolvedSize,
       entityType: dto.entityType,
       entityId: dto.entityId,
+      confirmedHash: staged.sha256,
+      confirmedVersion: staged.version,
     });
     this.logger.log(
       `File registered: ${record.id} (${record.category ?? 'uncategorised'}) by user ${userId} in tenant ${tenantId}`,

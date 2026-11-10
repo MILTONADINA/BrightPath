@@ -106,6 +106,15 @@ export class FilesService {
       }
     }
 
+    // Feature 73 FR-008/FR-010: only USABLE bytes are served. NULL marks a
+    // legacy row confirmed before the lifecycle existed (backfill pending).
+    if (record.lifecycle_state && record.lifecycle_state !== 'USABLE') {
+      throw new DomainException(
+        ErrorCode.FILE_NOT_USABLE,
+        'This file is awaiting its safety check',
+      );
+    }
+
     // Only now — after tenant + ownership both pass — mint a short-lived signed
     // URL so the (private) bucket bytes are gated by the same guard as the
     // metadata. The stored record.url is intentionally empty; the permanent

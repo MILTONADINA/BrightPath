@@ -1,10 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { PlatformAuditJobsService } from './platform-audit-jobs.service';
 import { PlatformPoliciesService } from './platform-policies.service';
 import { PlatformSettingsService } from './platform-settings.service';
 import { PlatformTransfersService } from './platform-transfers.service';
 import { TransferRequestsQueryDto } from './dto/transfer-requests-query.dto';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  CUSTODY_NOT_EVALUATED,
+  SessionCustodyReadinessService,
+} from '../common/session-custody/session-custody-readiness.service';
 
 @Injectable()
 export class PlatformSystemService {
@@ -16,6 +20,8 @@ export class PlatformSystemService {
     private readonly policies: PlatformPoliciesService,
     private readonly settings: PlatformSettingsService,
     private readonly transfers: PlatformTransfersService,
+    @Optional()
+    private readonly custody?: SessionCustodyReadinessService,
   ) {
     this.cache = settings.cache;
   }
@@ -40,8 +46,13 @@ export class PlatformSystemService {
   }
 
   // ===== SYSTEM HEALTH =====
-  getSystemHealth() {
-    return this.auditJobs.getSystemHealth();
+  /** Operator-only; adds the feature 34 `custody` block (counts, never values). */
+  async getSystemHealth() {
+    const health = await this.auditJobs.getSystemHealth();
+    const custody = this.custody
+      ? await this.custody.getCustodyBlock()
+      : CUSTODY_NOT_EVALUATED;
+    return { ...health, custody };
   }
   getLiveActivityFeed(limit?: number) {
     return this.auditJobs.getLiveActivityFeed(limit);

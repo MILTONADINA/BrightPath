@@ -35,9 +35,10 @@ import { PlatformTransfersService } from './platform-transfers.service';
 import { PlatformBulkService } from './platform-bulk.service';
 import { PlatformHodAuditService } from './platform-hod-audit.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { SessionCustodyModule } from '../common/session-custody/session-custody.module';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, SessionCustodyModule],
   controllers: [
     PlatformSettingsItemsController,
     PlatformController,

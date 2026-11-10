@@ -5518,6 +5518,24 @@ model transcript_requests {
   @@schema("public")
 }
 
+/// FR-008 (BP-BLUEPRINT-0582-001): append-only GPA rule versions. Each row states
+/// every treatment element; incomplete rules are refused before insert. Migration:
+/// 20261110103236_gpa_rule_versions.sql. Backend-only; RLS deny-all.
+model gpa_rule_versions {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String   @db.Uuid
+  version_no  Int
+  intent_id   String   @db.Uuid
+  treatments  Json
+  created_by  String   @db.Uuid
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, version_no], map: "gpa_rule_versions_version_unique")
+  @@unique([tenant_id, intent_id], map: "gpa_rule_versions_intent_unique")
+  @@index([created_by], map: "gpa_rule_versions_created_by_fk_idx")
+  @@schema("public")
+}
+
 /// FR-017 (BP-BLUEPRINT-0587-001): append-only delivery records for a transcript
 /// request. Delivery never implies acceptance; outcome_status stays not_evidenced
 /// unless an authenticated outcome source writes it. Migration:

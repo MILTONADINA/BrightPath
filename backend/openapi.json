@@ -36066,6 +36066,74 @@
         ]
       }
     },
+    "/api/v1/grades/gpa-rules": {
+      "post": {
+        "operationId": "GpaRuleController_activateRule",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivateGpaRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Activate a new GPA rule version; refused (422, names missing elements) unless every treatment element is stated",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/gpa-rules/current": {
+      "get": {
+        "operationId": "GpaRuleController_currentRule",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the GPA rule in force; refused (422, coded) when none is configured or it is incomplete",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",
@@ -102306,6 +102374,25 @@
           "purpose_code",
           "recipient_id",
           "delivered_at"
+        ]
+      },
+      "ActivateGpaRuleDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key. A retry with the same key returns the same rule version."
+          },
+          "treatments": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Treatment elements keyed by name: publication_states, periods, attempted_vs_earned, transfer, failed, withdrawn, incomplete, repeats, amnesty, programme_change, rounding. Every element is required."
+          }
+        },
+        "required": [
+          "intent_id",
+          "treatments"
         ]
       },
       "CreateLeaveRequestDto": {

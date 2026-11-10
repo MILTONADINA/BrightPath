@@ -104,3 +104,36 @@ export function channelEnabled(
 
 export type { ExchangeVerdict };
 export { exchangeAllow, exchangeDeny, ErrorCode };
+
+/**
+ * FR-010: runtime gate evaluated on EVERY event. The profile and the kill
+ * switch are read through callbacks at send time, so engaging the switch (a
+ * stored flag, not an env var baked into the artifact) stops transmission
+ * without a redeploy. A throwing reader fails closed (no transmission).
+ */
+export class DiagnosticsGate {
+  constructor(
+    private readonly environment: string,
+    private readonly readProfile: () => DiagnosticsProfile | null,
+    private readonly readKillSwitch: () => boolean = () => false,
+  ) {}
+
+  decide(): DiagnosticsTransmitDecision {
+    try {
+      if (this.readKillSwitch()) {
+        return { transmit: false, reason: 'kill_switch' };
+      }
+      return decideDiagnosticsTransmission(
+        this.readProfile(),
+        this.environment,
+      );
+    } catch {
+      return { transmit: false, reason: 'no_profile' };
+    }
+  }
+
+  /** Returns the event to send, or null when nothing may be transmitted. */
+  filter<T>(event: T): T | null {
+    return this.decide().transmit ? event : null;
+  }
+}

@@ -13,10 +13,12 @@
  *   node scripts/check-browser-supabase-resolved-errors.mjs
  *   node scripts/check-browser-supabase-resolved-errors.mjs --selftest
  *   node scripts/check-browser-supabase-resolved-errors.mjs --update
+ *   node scripts/check-browser-supabase-resolved-errors.mjs --update --reviewed-deletions REV
  *   node scripts/check-browser-supabase-resolved-errors.mjs --print-baseline
  *   node scripts/check-browser-supabase-resolved-errors.mjs --evidence-json PATH
  */
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -1087,7 +1089,28 @@ function compareToBaseline(report, baseline) {
  * call observes its resolved error, every SDK spelling is known, and the
  * method inventory digest recomputes exactly.
  */
-export function deriveUpdatedBaseline(report, baseline, comparison) {
+/**
+ * A source-file floor may contract only by files that a named, reviewed git
+ * revision holds and HEAD no longer holds (`--reviewed-deletions REV`). The
+ * shrink must be fully explained by those deletions, and the same live scan
+ * must hold zero debt with the exact method inventory. Returns the surfaces
+ * whose floor contraction is explained; any unexplained shrink still fails.
+ */
+export function explainedSourceContractions(report, baseline, reviewedDeletions) {
+  const explained = [];
+  for (const name of SURFACE_NAMES) {
+    const live = report.surfaces[name].source_files;
+    const floor = baseline.surfaces[name].minimum_source_files;
+    if (live >= floor) continue;
+    const deleted = reviewedDeletions?.surfaces?.[name] ?? [];
+    if (!reviewedDeletions || live + deleted.length < floor) continue;
+    explained.push(name);
+  }
+  return explained;
+}
+
+export function deriveUpdatedBaseline(report, baseline, comparison, reviewedDeletions = null) {
+  const explainedSources = explainedSourceContractions(report, baseline, reviewedDeletions);
   const contractions = SURFACE_NAMES.filter(
     (name) =>
       report.surfaces[name].call_sites <
@@ -1098,7 +1121,10 @@ export function deriveUpdatedBaseline(report, baseline, comparison) {
     for (const name of SURFACE_NAMES) {
       const live = report.surfaces[name];
       const expected = baseline.surfaces[name];
-      if (live.source_files < expected.minimum_source_files) {
+      if (
+        live.source_files < expected.minimum_source_files &&
+        !explainedSources.includes(name)
+      ) {
         rejected.push(
           `${name} source-file floor shrank (${live.source_files} < ${expected.minimum_source_files})`,
         );
@@ -1131,13 +1157,48 @@ export function deriveUpdatedBaseline(report, baseline, comparison) {
     }
   }
 
+  if (explainedSources.length > 0) {
+    const rejected = [];
+    for (const name of SURFACE_NAMES) {
+      const live = report.surfaces[name];
+      if (comparison.changes[name].added.length > 0) {
+        rejected.push(`${name} has new unchecked additions`);
+      }
+      if (live.unknown_methods.length > 0) {
+        rejected.push(`${name} has unknown SDK method spellings`);
+      }
+      if (live.unchecked.length > 0) {
+        rejected.push(`${name} unchecked call sites remain`);
+      }
+    }
+    const recomputed = inventorySha256(report.inventory);
+    if (
+      recomputed === null ||
+      recomputed !== report.inventory_sha256 ||
+      recomputed !== INVENTORY_SHA256
+    ) {
+      rejected.push(
+        "the live SDK method inventory does not match its recomputed content digest",
+      );
+    }
+    if (rejected.length > 0) {
+      throw new Error(
+        "refusing to contract a source-file floor by reviewed deletions:\n  " +
+          rejected.join("\n  "),
+      );
+    }
+  }
+
   const additions = SURFACE_NAMES.flatMap(
     (name) => comparison.changes[name].added,
   );
   const nonRatchetFailures = comparison.failures.filter(
     (failure) =>
       !failure.includes("resolved/moved") &&
-      !failure.includes("relevant call corpus shrank"),
+      !failure.includes("relevant call corpus shrank") &&
+      !explainedSources.some((name) =>
+        failure.startsWith(`${name} production corpus shrank:`),
+      ),
   );
   if (additions.length > 0 || nonRatchetFailures.length > 0) {
     throw new Error(
@@ -1147,10 +1208,12 @@ export function deriveUpdatedBaseline(report, baseline, comparison) {
 
   const next = proposedBaseline(report);
   for (const name of SURFACE_NAMES) {
-    next.surfaces[name].minimum_source_files = Math.max(
-      baseline.surfaces[name].minimum_source_files,
-      report.surfaces[name].source_files,
-    );
+    next.surfaces[name].minimum_source_files = explainedSources.includes(name)
+      ? report.surfaces[name].source_files
+      : Math.max(
+          baseline.surfaces[name].minimum_source_files,
+          report.surfaces[name].source_files,
+        );
     next.surfaces[name].minimum_call_sites = contractions.includes(name)
       ? report.surfaces[name].call_sites
       : Math.max(
@@ -1159,6 +1222,44 @@ export function deriveUpdatedBaseline(report, baseline, comparison) {
         );
   }
   return next;
+}
+
+function git(args) {
+  return execFileSync("git", args, { cwd: ROOT, encoding: "utf8" });
+}
+
+/**
+ * Production sources each surface held at REV and HEAD no longer holds. REV
+ * must be an ancestor of HEAD and both surface trees must match HEAD exactly,
+ * so every counted deletion is a committed, reviewable git change.
+ */
+export function reviewedDeletionsSince(rev) {
+  const commit = git(["rev-parse", "--verify", `${rev}^{commit}`]).trim();
+  try {
+    git(["merge-base", "--is-ancestor", commit, "HEAD"]);
+  } catch {
+    throw new Error(`--reviewed-deletions ${rev} is not an ancestor of HEAD`);
+  }
+  const roots = SURFACE_NAMES.map((name) => relative(ROOT, SURFACES[name]));
+  const dirty = git(["status", "--porcelain", "--untracked-files=all", "--", ...roots]).trim();
+  if (dirty) {
+    throw new Error("--reviewed-deletions requires surface trees identical to HEAD");
+  }
+  const surfaces = {};
+  for (const name of SURFACE_NAMES) {
+    const root = relative(ROOT, SURFACES[name]);
+    const then = git(["ls-tree", "-r", "--name-only", commit, "--", root])
+      .split("\n")
+      .filter(Boolean);
+    const now = new Set(
+      git(["ls-tree", "-r", "--name-only", "HEAD", "--", root]).split("\n").filter(Boolean),
+    );
+    surfaces[name] = then
+      .filter((path) => !now.has(path))
+      .filter((path) => isBrowserProductionSource(join(ROOT, path)))
+      .sort();
+  }
+  return { rev: commit, surfaces };
 }
 
 function scanRepository() {
@@ -1432,6 +1533,60 @@ export function runSelfTests() {
     "a source-corpus contraction must never rederive the call floor",
   );
 
+  // Reviewed deletions (INV-CONC-005): a source floor contracts only by files a
+  // named ancestor held and HEAD lost, with zero debt and the exact inventory.
+  const deriveReviewed = (report, reviewed, baseline = contractionBaseline) =>
+    deriveUpdatedBaseline(report, baseline, compareToBaseline(report, baseline), reviewed);
+  const oneDeletion = { rev: "r", surfaces: { portal: ["apps/portal/src/gone.ts"], marketing: [] } };
+  const explainedNext = deriveReviewed(shrunkenSources, oneDeletion);
+  assert.equal(
+    explainedNext.surfaces.portal.minimum_source_files,
+    0,
+    "a shrink fully explained by reviewed deletions rederives the source floor",
+  );
+  assert.equal(explainedNext.surfaces.portal.minimum_call_sites, 1);
+  assert.equal(explainedNext.surfaces.marketing.minimum_source_files, 1);
+  assert.throws(
+    () => deriveReviewed(shrunkenSources, { rev: "r", surfaces: { portal: [], marketing: [] } }),
+    /source-file floor shrank/,
+    "a shrink with no reviewed deletion still fails",
+  );
+  const twoShort = structuredClone(shrunkenSources);
+  const twoFloor = structuredClone(contractionBaseline);
+  twoFloor.surfaces.portal.minimum_source_files = 2;
+  assert.throws(
+    () => deriveReviewed(twoShort, oneDeletion, twoFloor),
+    /source-file floor shrank/,
+    "deletions that explain only part of the shrink do not contract the floor",
+  );
+  const sameCallsShrunk = structuredClone(shrunkenSources);
+  sameCallsShrunk.surfaces.portal.call_sites = 2;
+  const noCallBaseline = structuredClone(contractionBaseline);
+  assert.equal(
+    deriveReviewed(sameCallsShrunk, oneDeletion, noCallBaseline).surfaces.portal.minimum_source_files,
+    0,
+    "an explained source shrink with no call contraction rederives the source floor",
+  );
+  assert.throws(
+    () => deriveUpdatedBaseline(sameCallsShrunk, noCallBaseline, compareToBaseline(sameCallsShrunk, noCallBaseline)),
+    /refusing to widen the baseline/,
+    "without reviewed deletions a source shrink is never rederived",
+  );
+  const debtShrunk = structuredClone(sameCallsShrunk);
+  debtShrunk.surfaces.portal.unchecked = [unchecked];
+  assert.throws(
+    () => deriveReviewed(debtShrunk, oneDeletion, noCallBaseline),
+    /reviewed deletions:[\s\S]*(unchecked|new unchecked)/,
+    "reviewed deletions never contract a floor while debt remains",
+  );
+  const staleInventory = structuredClone(sameCallsShrunk);
+  staleInventory.inventory_sha256 = "0".repeat(64);
+  assert.throws(
+    () => deriveReviewed(staleInventory, oneDeletion, noCallBaseline),
+    /inventory does not match/,
+    "reviewed deletions require the exact method inventory",
+  );
+
   const addedUnchecked = structuredClone(cleanContractionReport);
   addedUnchecked.surfaces.portal.observed = [];
   addedUnchecked.surfaces.portal.unchecked = [unchecked];
@@ -1499,9 +1654,26 @@ function main() {
   const printBaseline = args.includes("--print-baseline");
   const evidenceAt = args.indexOf("--evidence-json");
   const evidencePath = evidenceAt >= 0 ? args[evidenceAt + 1] : null;
-  const known = new Set(["--selftest", "--update", "--print-baseline", "--evidence-json"]);
-  const unknownArgs = args.filter((arg, index) => !known.has(arg) && index !== evidenceAt + 1);
-  if (unknownArgs.length || (evidenceAt >= 0 && !evidencePath)) {
+  const reviewedAt = args.indexOf("--reviewed-deletions");
+  const reviewedRev = reviewedAt >= 0 ? args[reviewedAt + 1] : null;
+  const known = new Set([
+    "--selftest",
+    "--update",
+    "--print-baseline",
+    "--evidence-json",
+    "--reviewed-deletions",
+  ]);
+  const unknownArgs = args.filter(
+    (arg, index) =>
+      !known.has(arg) &&
+      (evidenceAt < 0 || index !== evidenceAt + 1) &&
+      (reviewedAt < 0 || index !== reviewedAt + 1),
+  );
+  if (
+    unknownArgs.length ||
+    (evidenceAt >= 0 && !evidencePath) ||
+    (reviewedAt >= 0 && (!reviewedRev || !update))
+  ) {
     console.error(`unknown or incomplete arguments: ${unknownArgs.join(" ")}`);
     process.exit(2);
   }
@@ -1556,7 +1728,17 @@ function main() {
   if (update) {
     let next;
     try {
-      next = deriveUpdatedBaseline(report, baseline, comparison);
+      let reviewed = null;
+      if (reviewedRev) {
+        reviewed = reviewedDeletionsSince(reviewedRev);
+        for (const name of SURFACE_NAMES) {
+          console.log(
+            `${CLAUSE} reviewed deletions ${name} since ${reviewed.rev.slice(0, 12)}: ${reviewed.surfaces[name].length}`,
+          );
+          for (const path of reviewed.surfaces[name]) console.log(`  - ${path}`);
+        }
+      }
+      next = deriveUpdatedBaseline(report, baseline, comparison, reviewed);
     } catch (error) {
       console.error(error.message);
       process.exit(1);
@@ -1581,7 +1763,15 @@ function main() {
       console.error(error.message);
       process.exit(1);
     }
-    console.log(`${CLAUSE}: baseline ${transition.changed ? "tightened" : "unchanged"}`);
+    console.log(
+      `${CLAUSE}: baseline ${
+        transition.changed
+          ? reviewedRev
+            ? "rederived (reviewed deletions may contract a source floor)"
+            : "tightened"
+          : "unchanged"
+      }`,
+    );
     return;
   }
 

@@ -4,7 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:brightpath_api/src/model/finance_generation_page_meta_dto.dart';
+import 'package:brightpath_api/src/model/finance_cohort_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/payment_export_page_item_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -24,7 +24,7 @@ abstract class PaymentListPageResponseDto
   BuiltList<PaymentExportPageItemDto> get data;
 
   @BuiltValueField(wireName: r'meta')
-  FinanceGenerationPageMetaDto get meta;
+  FinanceCohortPageMetaDto get meta;
 
   PaymentListPageResponseDto._();
 
@@ -66,7 +66,7 @@ class _$PaymentListPageResponseDtoSerializer
     yield r'meta';
     yield serializers.serialize(
       object.meta,
-      specifiedType: const FullType(FinanceGenerationPageMetaDto),
+      specifiedType: const FullType(FinanceCohortPageMetaDto),
     );
   }
 
@@ -107,8 +107,8 @@ class _$PaymentListPageResponseDtoSerializer
         case r'meta':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(FinanceGenerationPageMetaDto),
-          ) as FinanceGenerationPageMetaDto;
+            specifiedType: const FullType(FinanceCohortPageMetaDto),
+          ) as FinanceCohortPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

@@ -27,6 +27,6 @@ export const ApiCoursesPageOk = () =>
   ApiResponse({
     status: 200,
     description:
-      'Page: { data, meta: { total (live), page, limit, hasMore, page_count, completeness: LIVE, as_of } }',
+      'Page: { data, meta: { total, cohort_total (snapshot), page_count, page, limit, hasMore, completeness: SNAPSHOT, as_of, scope_digest } }',
     type: CoursesPageResponseDto,
   });

@@ -81,6 +81,10 @@ export enum ErrorCode {
   MESSAGE_NOT_FOUND = 'MESSAGE.NOT_FOUND',
   MESSAGE_DUPLICATE = 'MESSAGE.DUPLICATE',
 
+  // UX outcome and confirmation (feature-40, FR-008 / FR-010)
+  UX_RECONCILE_REQUIRED = 'UX.OUTCOME.RECONCILE_REQUIRED',
+  UX_CONFIRMATION_STALE = 'UX.CONFIRMATION.STALE',
+
   // Generic
   RESOURCE_NOT_FOUND = 'RESOURCE.NOT_FOUND',
   RESOURCE_ALREADY_EXISTS = 'RESOURCE.ALREADY_EXISTS',
@@ -141,6 +145,10 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   [ErrorCode.CONVERSATION_NOT_PARTICIPANT]: 403,
   [ErrorCode.MESSAGE_NOT_FOUND]: 404,
   [ErrorCode.MESSAGE_DUPLICATE]: 409,
+  // Unknown provider outcome: reconcile by reference, never charge again (FR-010).
+  [ErrorCode.UX_RECONCILE_REQUIRED]: 409,
+  // Confirmation digest no longer matches current server state (FR-008).
+  [ErrorCode.UX_CONFIRMATION_STALE]: 409,
   [ErrorCode.RESOURCE_NOT_FOUND]: 404,
   [ErrorCode.RESOURCE_ALREADY_EXISTS]: 409,
   [ErrorCode.OPERATION_NOT_PERMITTED]: 403,

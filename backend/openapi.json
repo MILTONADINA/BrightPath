@@ -5455,6 +5455,48 @@
         ]
       }
     },
+    "/api/v1/payroll/payment-reconciliations": {
+      "post": {
+        "operationId": "PayrollReconciliationController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollReconciliationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reconciliation recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Missing payroll.reconcile capability"
+          },
+          "422": {
+            "description": "No authenticated evidence row for this instruction and outcome"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record SETTLED or RETURNED only by citing an authenticated provider evidence row (FR-008, FR-017)",
+        "tags": [
+          "Payroll"
+        ]
+      }
+    },
     "/api/v1/payroll/runs/{runId}/aggregates": {
       "get": {
         "operationId": "PayrollAggregateController_aggregate",
@@ -89480,6 +89522,40 @@
           "evidenceRef",
           "environment",
           "signature"
+        ]
+      },
+      "PayrollReconciliationDto": {
+        "type": "object",
+        "properties": {
+          "reconciliationId": {
+            "type": "string",
+            "description": "Replay key (intent_id): the same reconciliation is recorded once"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "instructionId": {
+            "type": "string",
+            "description": "Instruction being reconciled"
+          },
+          "providerEvidenceId": {
+            "type": "string",
+            "description": "Authenticated payroll_provider_evidence row for this instruction; required for SETTLED or RETURNED"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "SETTLED",
+              "RETURNED"
+            ]
+          }
+        },
+        "required": [
+          "reconciliationId",
+          "runId",
+          "instructionId",
+          "providerEvidenceId",
+          "outcome"
         ]
       },
       "PayrollCorrectionDto": {

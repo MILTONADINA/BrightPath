@@ -5,6 +5,9 @@ import { PayrollController } from '../payroll.controller';
 import { PayrollRecoveryController } from '../payroll.recovery.controller';
 import { PayrollReturnController } from '../payroll.return.controller';
 import { PayrollSettlementController } from '../payroll.settlement.controller';
+import { PayrollReconciliationController } from '../payroll.reconciliation.controller';
+import { PayrollReconciliationService } from './payroll-reconciliation.service';
+import { PayrollProviderEvidenceService } from './payroll-provider-evidence.service';
 import { PayrollSettlementService } from './payroll-settlement.service';
 import { PayrollAggregateController } from '../payroll.aggregate.controller';
 import { PayrollAggregateService } from './payroll-aggregate.service';
@@ -60,6 +63,8 @@ export interface PayrollFixture {
   recovery: PayrollRecoveryController;
   returns: PayrollReturnController;
   settlements: PayrollSettlementController;
+  reconciliation: PayrollReconciliationController;
+  evidence: PayrollProviderEvidenceService;
   aggregates: PayrollAggregateController;
   corrections: PayrollCorrectionController;
   exports: PayrollExportService;
@@ -96,6 +101,7 @@ export async function createPayrollFixture(
       PayrollRecoveryController,
       PayrollReturnController,
       PayrollSettlementController,
+      PayrollReconciliationController,
       PayrollAggregateController,
       PayrollCorrectionController,
     ],
@@ -109,6 +115,8 @@ export async function createPayrollFixture(
       { provide: PayrollBankFileAdapter, useClass: SandboxBankFileAdapter },
       PayrollPaymentService,
       PayrollSettlementService,
+      PayrollReconciliationService,
+      PayrollProviderEvidenceService,
       PayrollAggregateService,
       PayrollCorrectionService,
       PayrollStepUpGuard,
@@ -139,6 +147,8 @@ export async function createPayrollFixture(
     recovery: module.get(PayrollRecoveryController),
     returns: module.get(PayrollReturnController),
     settlements: module.get(PayrollSettlementController),
+    reconciliation: module.get(PayrollReconciliationController),
+    evidence: module.get(PayrollProviderEvidenceService),
     aggregates: module.get(PayrollAggregateController),
     corrections: module.get(PayrollCorrectionController),
     exports: module.get(PayrollExportService),

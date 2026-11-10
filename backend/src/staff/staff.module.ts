@@ -25,6 +25,9 @@ import {
   PrismaPayrollStepUpReader,
 } from './payroll/payroll-step-up';
 import { PayrollSettlementService } from './payroll/payroll-settlement.service';
+import { PayrollReconciliationService } from './payroll/payroll-reconciliation.service';
+import { PayrollProviderEvidenceService } from './payroll/payroll-provider-evidence.service';
+import { PayrollReconciliationController } from './payroll.reconciliation.controller';
 import { PayrollRecoveryService } from './payroll/payroll-recovery.service';
 import { PayrollProfileService } from './payroll/payroll-profile';
 import { PayrollSandboxStore } from './payroll/payroll-run-context';
@@ -61,6 +64,8 @@ import { PrismaService } from '../prisma/prisma.service';
     { provide: PayrollBankFileAdapter, useClass: SandboxBankFileAdapter },
     PayrollPaymentService,
     PayrollSettlementService,
+    PayrollReconciliationService,
+    PayrollProviderEvidenceService,
     PayrollAggregateService,
     PayrollStepUpGuard,
     { provide: PAYROLL_STEP_UP_READER, useClass: PrismaPayrollStepUpReader },
@@ -89,6 +94,7 @@ import { PrismaService } from '../prisma/prisma.service';
     PayrollRecoveryController,
     PayrollReturnController,
     PayrollSettlementController,
+    PayrollReconciliationController,
     PayrollAggregateController,
     PayrollCorrectionController,
   ],

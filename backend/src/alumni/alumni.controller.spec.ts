@@ -211,10 +211,10 @@ describe('AlumniController', () => {
   describe('addContribution', () => {
     it('feature-44 FR-004 / US-44.2: legacy addContribution refuses with 422 contribution_family_invalid and writes nothing', () => {
       mockAlumniService.addContribution.mockClear();
-      const dto = { amount: 5000, type: 'donation' };
+      const dto = { contribution_type: 'financial', description: 'Gift' };
       let caught: unknown;
       try {
-        controller.addContribution('alumni-1', dto as any, mockReq());
+        contributions.addContribution('alumni-1', dto, mockReq());
       } catch (error) {
         caught = error;
       }

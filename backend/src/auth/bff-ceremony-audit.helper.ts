@@ -12,11 +12,7 @@ export type CeremonyEvent =
   | 'session.elevate';
 
 export type CeremonyOutcome =
-  | 'accepted'
-  | 'refused'
-  | 'denied'
-  | 'limited'
-  | 'unavailable';
+  'accepted' | 'refused' | 'denied' | 'limited' | 'unavailable';
 
 /** Coarse outcome of a ceremony failure, from its HTTP status only. */
 export function ceremonyOutcomeOf(error: unknown): CeremonyOutcome {
@@ -64,7 +60,9 @@ export function Audited(event: CeremonyEvent) {
     _key: string | symbol,
     descriptor: PropertyDescriptor,
   ): PropertyDescriptor => {
-    const original = descriptor.value as (...args: unknown[]) => Promise<unknown>;
+    const original = descriptor.value as (
+      ...args: unknown[]
+    ) => Promise<unknown>;
     descriptor.value = function (this: unknown, ...args: unknown[]) {
       return audited(event, () => original.apply(this, args));
     };

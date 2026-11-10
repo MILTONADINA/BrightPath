@@ -64,7 +64,7 @@ export class BffSetupLifecycle {
     // The acceptance service runs the hook only after every guard has passed,
     // inside its transaction. A thrown hook rolls the claim back; the provider
     // error is kept so it surfaces as 503 rather than the generic refusal.
-    let providerError: unknown = null;
+    const failure: { provider: Error | null } = { provider: null };
     const dto: AcceptInvitationDto = { invitationToken };
     const outcome = await this.deps.acceptance.acceptInvitation(
       { sub: userId, email },
@@ -76,13 +76,13 @@ export class BffSetupLifecycle {
             // Existing BFF sessions of the account end with the credential change.
             await this.store.revokeAll(userId);
           } catch (error) {
-            providerError = error;
+            failure.provider = error instanceof Error ? error : unavailable();
             throw error;
           }
         },
       },
     );
-    if (providerError !== null) throw providerError;
+    if (failure.provider !== null) throw failure.provider;
     if (outcome.success !== true) throw refused();
   }
 }

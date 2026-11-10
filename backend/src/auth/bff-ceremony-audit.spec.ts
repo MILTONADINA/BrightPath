@@ -22,8 +22,12 @@ let logged: jest.SpyInstance;
 let warned: jest.SpyInstance;
 
 beforeEach(() => {
-  logged = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
-  warned = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+  logged = jest
+    .spyOn(Logger.prototype, 'log')
+    .mockImplementation(() => undefined);
+  warned = jest
+    .spyOn(Logger.prototype, 'warn')
+    .mockImplementation(() => undefined);
 });
 
 afterEach(() => {
@@ -72,7 +76,9 @@ describe('ceremony security events', () => {
     const lifecycle = new BffSetupLifecycle(deps as never, {
       revokeAll: jest.fn(),
     });
-    await expect(lifecycle.complete('hash-secret-1', 'pw-secret-1')).rejects.toThrow();
+    await expect(
+      lifecycle.complete('hash-secret-1', 'pw-secret-1'),
+    ).rejects.toThrow();
     expectLine('setup.complete', 'refused');
   });
 
@@ -111,7 +117,9 @@ describe('ceremony security events', () => {
       { validateProviderAccessToken: jest.fn() } as never,
       { allow: jest.fn(async () => true) },
     );
-    await expect(lifecycle.complete('hash-secret-1', 'pw-secret-1')).rejects.toThrow();
+    await expect(
+      lifecycle.complete('hash-secret-1', 'pw-secret-1'),
+    ).rejects.toThrow();
     expectLine('recovery.complete', 'refused');
   });
 
@@ -164,7 +172,9 @@ describe('ceremony security events', () => {
     );
     expectLine('mfa.challenge', 'denied');
 
-    await expect(build(false).elevate('handle', 'pw-secret-1', '424242')).rejects.toThrow();
+    await expect(
+      build(false).elevate('handle', 'pw-secret-1', '424242'),
+    ).rejects.toThrow();
     expectLine('session.elevate', 'limited');
   });
 });

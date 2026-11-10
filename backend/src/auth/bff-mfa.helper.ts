@@ -1,4 +1,9 @@
-import { ForbiddenException, HttpException, HttpStatus, UnauthorizedException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { BffProviderExchange } from './bff-provider-exchange.helper';
 import type { BffProviderCredentials } from './bff-session-crypto.helper';
 import type { BffSessionAuthenticator } from './bff-session-authenticator';

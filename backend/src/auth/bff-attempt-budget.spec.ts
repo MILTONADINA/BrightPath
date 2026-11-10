@@ -46,11 +46,13 @@ describe('postgresAttemptBudget', () => {
     const limit = { max: 3, windowMs: 3_600_000 };
     const results: boolean[] = [];
     for (let i = 0; i < 4; i += 1)
-      results.push(await budget.allow('recovery-request', 'a@school.example', limit));
+      results.push(
+        await budget.allow('recovery-request', 'a@school.example', limit),
+      );
     expect(results).toEqual([true, true, true, false]);
-    expect(await budget.allow('recovery-request', 'b@school.example', limit)).toBe(
-      true,
-    );
+    expect(
+      await budget.allow('recovery-request', 'b@school.example', limit),
+    ).toBe(true);
   });
 
   it('stores only a keyed digest of the subject, never the subject itself', async () => {

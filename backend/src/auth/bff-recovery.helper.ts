@@ -1,7 +1,4 @@
-import {
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
 import type { BffSessionStore } from './bff-session.store';
 import type { SupabaseStrategy } from './supabase.strategy';
 import type { BffRecoveryExchange } from './bff-recovery-exchange.helper';

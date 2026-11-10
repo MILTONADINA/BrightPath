@@ -80,8 +80,11 @@ describe('IdempotencyInterceptor secret-bearing ceremony bodies', () => {
   });
 
   const storedFingerprint = (): string =>
-    (create.mock.calls[0][0] as { data: { response: { requestFingerprint: string } } })
-      .data.response.requestFingerprint;
+    (
+      create.mock.calls[0][0] as {
+        data: { response: { requestFingerprint: string } };
+      }
+    ).data.response.requestFingerprint;
 
   const storedRowText = (): string =>
     JSON.stringify(create.mock.calls[0][0]) +
@@ -111,7 +114,10 @@ describe('IdempotencyInterceptor secret-bearing ceremony bodies', () => {
 
   it('keeps content binding: a different password yields a different digest', async () => {
     const interceptor = new IdempotencyInterceptor(prisma, new Reflector());
-    await run(interceptor, 'complete', { invitationToken: 't-1', password: PASSWORD });
+    await run(interceptor, 'complete', {
+      invitationToken: 't-1',
+      password: PASSWORD,
+    });
     const first = storedFingerprint();
     create.mockClear();
     await run(interceptor, 'complete', {

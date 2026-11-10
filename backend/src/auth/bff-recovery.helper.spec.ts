@@ -145,7 +145,9 @@ describe('BffRecoveryLifecycle (BP-IDENTITY-RECOVERY-001)', () => {
     expect(store.revokeAll).toHaveBeenCalledWith(userId);
     expect(provider.signOutGlobal).toHaveBeenCalledTimes(2);
     expect(logged).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(logged.mock.calls)).not.toMatch(/acc-1|hash-1|new-pass-1/);
+    expect(JSON.stringify(logged.mock.calls)).not.toMatch(
+      /acc-1|hash-1|new-pass-1/,
+    );
     logged.mockRestore();
   });
 

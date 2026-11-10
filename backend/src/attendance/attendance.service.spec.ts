@@ -937,7 +937,15 @@ describe('AttendanceService', () => {
       // Mapped to per-day { status, date } (date-only string) for the calendar.
       expect(result).toEqual({
         data: [{ status: 'present', date: '2026-04-15' }],
-        meta: { total: 1, page: 1, limit: 25, hasMore: false },
+        meta: expect.objectContaining({
+          total: 1,
+          cohort_total: 1,
+          page_count: 1,
+          page: 1,
+          limit: 25,
+          hasMore: false,
+          completeness: 'SNAPSHOT',
+        }),
       });
       expect(
         mockPrismaService.attendance_entries.findMany,

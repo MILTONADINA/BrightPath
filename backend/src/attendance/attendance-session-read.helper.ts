@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { toIdCursorPage } from '../common/id-cursor-page.helper';
+import { readListSnapshot, scopeDigest } from '../common/list-snapshot.helper';
 import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
 import { mapAttendanceSessionView } from './attendance-session-mapper';
 import type { AttendanceSessionView } from './attendance-sessions.service';
@@ -13,6 +14,11 @@ export interface AttendanceSessionPage {
     limit: number;
     hasMore: boolean;
     nextCursor: string | null;
+    cohort_total: number;
+    page_count: number;
+    completeness: 'SNAPSHOT';
+    as_of: string;
+    scope_digest: string;
   };
 }
 
@@ -46,27 +52,40 @@ export async function listAttendanceSessions(
     userId,
     roles,
   );
-  const [records, total] = await Promise.all([
-    prisma.attendance_records.findMany({
-      where,
-      // One extra row proves whether another page exists.
-      take: take + 1,
-      // Newest first; id breaks ties so the cursor order is total.
-      orderBy: [{ date: 'desc' }, { id: 'desc' }],
-      ...(after ? { cursor: { id: after }, skip: 1 } : {}),
-      include: {
-        classes: { select: { id: true, name: true } },
-        attendance_entries: { select: { status: true } },
-      },
-    }),
-    prisma.attendance_records.count({ where }),
-  ]);
-  const page = toIdCursorPage(records, take, total);
+  // US-52.1 / FR-001 / FR-002: the page and the cohort count share one snapshot
+  // under the same attendance scope predicate.
+  const { value, as_of } = await readListSnapshot(prisma, async (tx) => {
+    const [records, count] = await Promise.all([
+      tx.attendance_records.findMany({
+        where,
+        // One extra row proves whether another page exists.
+        take: take + 1,
+        // Newest first; id breaks ties so the cursor order is total.
+        orderBy: [{ date: 'desc' }, { id: 'desc' }],
+        ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+        include: {
+          classes: { select: { id: true, name: true } },
+          attendance_entries: { select: { status: true } },
+        },
+      }),
+      tx.attendance_records.count({ where }),
+    ]);
+    return { records, count };
+  });
+  const page = toIdCursorPage(value.records, take, value.count);
   const names = await markerNames(prisma, tenantId, [
     ...new Set(page.data.map((record) => record.marked_by)),
   ]);
   return {
     ...page,
+    meta: {
+      ...page.meta,
+      cohort_total: value.count,
+      page_count: page.data.length,
+      completeness: 'SNAPSHOT',
+      as_of,
+      scope_digest: scopeDigest({ where }),
+    },
     data: page.data.map((record) =>
       mapAttendanceSessionView(
         record,

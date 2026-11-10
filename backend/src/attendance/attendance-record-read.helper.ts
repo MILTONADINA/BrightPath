@@ -115,26 +115,38 @@ export async function findStudentAttendanceRecords(
   const where = { student_id: studentId, attendance_records: records };
   const page = Math.max(options.page, 1);
   const take = Math.min(Math.max(options.limit, 1), 100);
-  const [entries, total] = await Promise.all([
-    prisma.attendance_entries.findMany({
-      where,
-      take,
-      skip: (page - 1) * take,
-      select: {
-        id: true,
-        status: true,
-        attendance_records: { select: { date: true } },
-      },
-      orderBy: [{ attendance_records: { date: 'desc' } }, { id: 'desc' }],
-    }),
-    prisma.attendance_entries.count({ where }),
-  ]);
+  // US-52.1 / FR-001 / FR-002: the page and the cohort count share one snapshot
+  // under the same student and attendance-scope predicate.
+  const { value, as_of } = await readListSnapshot(prisma, async (tx) => {
+    const [entries, count] = await Promise.all([
+      tx.attendance_entries.findMany({
+        where,
+        take,
+        skip: (page - 1) * take,
+        select: {
+          id: true,
+          status: true,
+          attendance_records: { select: { date: true } },
+        },
+        orderBy: [{ attendance_records: { date: 'desc' } }, { id: 'desc' }],
+      }),
+      tx.attendance_entries.count({ where }),
+    ]);
+    return { entries, count };
+  });
   return {
-    data: entries.map((entry) => ({
+    data: value.entries.map((entry) => ({
       status: entry.status,
       date: entry.attendance_records.date.toISOString().slice(0, 10),
     })),
-    meta: { total, page, limit: take, hasMore: page * take < total },
+    meta: cohortListMeta({
+      page,
+      limit: take,
+      cohortTotal: value.count,
+      pageCount: value.entries.length,
+      asOf: as_of,
+      scope: { where },
+    }),
   };
 }
 

@@ -1,4 +1,7 @@
-import { findAttendanceRecords } from './attendance-record-read.helper';
+import {
+  findAttendanceRecords,
+  findStudentAttendanceRecords,
+} from './attendance-record-read.helper';
 
 /**
  * US-52.1 / FR-001 / FR-002: the attendance record list counts inside the
@@ -21,6 +24,7 @@ describe('US-52.1 FR-002 attendance record list totals', () => {
       findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
     },
     attendance_records: { findMany: jest.fn(), count: jest.fn() },
+    attendance_entries: { findMany: jest.fn(), count: jest.fn() },
     $queryRaw: jest.fn().mockResolvedValue([{ now: new Date(AS_OF) }]),
     $transaction: jest.fn(),
   };
@@ -78,5 +82,38 @@ describe('US-52.1 FR-002 attendance record list totals', () => {
       as_of: AS_OF,
     });
     expect(result.meta.scope_digest).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it('US-52.1 FR-002 a student attendance page labels page_count and cohort_total from one snapshot', async () => {
+    prisma.attendance_entries.findMany.mockResolvedValueOnce([
+      {
+        id: 'e-1',
+        status: 'present',
+        attendance_records: { date: new Date('2026-11-09T00:00:00Z') },
+      },
+    ]);
+    prisma.attendance_entries.count.mockResolvedValueOnce(4);
+
+    const result = await findStudentAttendanceRecords(
+      prisma as never,
+      'user-1',
+      'student-1',
+      { page: 1, limit: 1, roles: ['teacher'] },
+    );
+
+    expect(prisma.attendance_entries.count.mock.calls[0][0].where).toEqual(
+      prisma.attendance_entries.findMany.mock.calls[0][0].where,
+    );
+    expect(result.data).toEqual([{ status: 'present', date: '2026-11-09' }]);
+    expect(result.meta).toMatchObject({
+      total: 4,
+      cohort_total: 4,
+      page_count: 1,
+      page: 1,
+      limit: 1,
+      hasMore: true,
+      completeness: 'SNAPSHOT',
+      as_of: AS_OF,
+    });
   });
 });

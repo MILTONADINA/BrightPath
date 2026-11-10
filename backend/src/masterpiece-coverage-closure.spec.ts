@@ -78,6 +78,16 @@ function asPrisma(value: object): PrismaService {
   return value as PrismaService;
 }
 
+/** US-52.1 / FR-002: list reads take one snapshot (`now()` and a transaction). */
+function snapshotPrisma(value: object): PrismaService {
+  const fake: Record<string, unknown> = {
+    ...value,
+    $queryRaw: jest.fn().mockResolvedValue([{ now: new Date(0) }]),
+  };
+  fake.$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(fake));
+  return fake as unknown as PrismaService;
+}
+
 function gradePrisma() {
   const prisma = {
     grade_levels: {
@@ -412,7 +422,7 @@ describe('masterpiece statement coverage closure', () => {
 
       await expect(
         listAttendanceSessions(
-          asPrisma({
+          snapshotPrisma({
             attendance_records: {
               findMany,
               count: jest.fn().mockResolvedValue(0),
@@ -429,7 +439,7 @@ describe('masterpiece statement coverage closure', () => {
     });
 
     it('maps marker names for a bounded session page', async () => {
-      const prisma = asPrisma({
+      const prisma = snapshotPrisma({
         attendance_records: {
           findMany: jest.fn().mockResolvedValue([record]),
           count: jest.fn().mockResolvedValue(1),

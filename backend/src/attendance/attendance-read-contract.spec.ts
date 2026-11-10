@@ -22,7 +22,10 @@ describe('listAttendanceSessions — bounded page with explicit continuation (IN
   })).reverse();
 
   function buildPrisma() {
-    return {
+    // US-52.1 / FR-002: the page and count are read in one snapshot.
+    const prisma: any = {
+      $queryRaw: jest.fn().mockResolvedValue([{ now: new Date(0) }]),
+      $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
       attendance_records: {
         findMany: jest.fn(async (args: { take?: number; skip?: number }) =>
           rows.slice(0, args.take ?? rows.length),
@@ -41,6 +44,7 @@ describe('listAttendanceSessions — bounded page with explicit continuation (IN
       },
       profiles: { findMany: jest.fn().mockResolvedValue([]) },
     };
+    return prisma;
   }
 
   it('a register list larger than one page exposes that more rows exist', async () => {

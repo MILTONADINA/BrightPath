@@ -1537,6 +1537,26 @@ model comm_recipient_relationships {
   @@schema("public")
 }
 
+/// Participant block of one other user (migration 20261110152323, FR-001).
+/// One active block per ordered pair; lifting is a versioned compare-and-set.
+model comm_user_blocks {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  blocker_id     String    @db.Uuid
+  blockee_id     String    @db.Uuid
+  state          String    @db.Text
+  version        Int       @default(1)
+  intent_id      String    @db.Uuid
+  request_digest String    @db.Text
+  actor_id       String    @db.Uuid
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "comm_user_blocks_intent_key")
+  @@index([tenant_id, blockee_id, blocker_id], map: "comm_user_blocks_pair_idx")
+  @@schema("public")
+}
+
 /// Reviewed communication template for one language (migration 20261110124956).
 /// Append-only; reviewed_by is required, so an unreviewed text is not admissible.
 model communication_locale_templates {

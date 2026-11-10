@@ -12,6 +12,7 @@ describe('ConversationSendPolicyService', () => {
     user_roles: { findMany: jest.Mock };
     communication_role_permissions: { findMany: jest.Mock };
     conversation_participants: { findMany: jest.Mock };
+    comm_user_blocks: { findFirst: jest.Mock };
     $queryRaw: jest.Mock;
   };
   let settings: { getSettings: jest.Mock };
@@ -36,6 +37,8 @@ describe('ConversationSendPolicyService', () => {
           .fn()
           .mockResolvedValue([{ id: 'participant-1', user_id: 'recipient-1' }]),
       },
+      // FR-001: no active block between the sender and the recipient.
+      comm_user_blocks: { findFirst: jest.fn().mockResolvedValue(null) },
       $queryRaw: jest.fn(async (query: { strings?: readonly string[] }) => {
         const sql = query.strings?.join(' ') ?? '';
         return sql.includes('INSERT INTO public.rate_limit')
@@ -270,6 +273,15 @@ describe('ConversationSendPolicyService', () => {
         'tenant-1',
       ),
     ).resolves.toBeUndefined();
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('BP-COMMS-BLOCK-AC-001: refuses a send to a recipient the sender blocks, before any slot is claimed', async () => {
+    prisma.comm_user_blocks.findFirst.mockResolvedValue({ id: 'block-1' });
+
+    await expect(
+      service.assertCanSend('conversation-1', 'sender-1', 'tenant-1'),
+    ).rejects.toThrow('MESSAGE_RECIPIENT_UNAVAILABLE');
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
 });

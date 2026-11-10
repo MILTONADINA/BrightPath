@@ -25669,6 +25669,151 @@
         ]
       }
     },
+    "/api/v1/communication/user-blocks": {
+      "post": {
+        "operationId": "UserBlockController_block",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UserBlockResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Block one other user as the caller",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/user-blocks/{id}": {
+      "patch": {
+        "operationId": "UserBlockController_lift",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiftUserBlockDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UserBlockResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Lift one of the caller’s own blocks",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/communication/locales/templates": {
       "post": {
         "operationId": "CommunicationLocaleController_recordTemplate",
@@ -99244,6 +99389,77 @@
         "required": [
           "base_version",
           "action"
+        ]
+      },
+      "BlockUserDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this block request",
+            "format": "uuid"
+          },
+          "blockee_id": {
+            "type": "string",
+            "description": "The user to block (the caller is the blocker)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id",
+          "blockee_id"
+        ]
+      },
+      "UserBlockResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "blocker_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "blockee_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "lifted"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "blocker_id",
+          "blockee_id",
+          "state",
+          "version"
+        ]
+      },
+      "LiftUserBlockDto": {
+        "type": "object",
+        "properties": {
+          "base_version": {
+            "type": "number",
+            "description": "Version the caller last read (compare-and-set)",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "base_version"
         ]
       },
       "CreateLocaleTemplateDto": {

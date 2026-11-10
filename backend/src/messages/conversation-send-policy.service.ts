@@ -7,6 +7,7 @@ import {
   type CommSendVerdict,
 } from '../communication/comm-send-permission.guard';
 import { communicationMatrixRowsForChannel } from '../communication/comm-send-permission-channel.helper';
+import { assertNoBlockBetween } from '../communication/user-block-rules.helper';
 import { loadConversationRecipientIds } from './messages-participant-read.helper';
 import { listAuthorizedRelationshipConversationRecipientIds } from './conversation-recipient-directory.helper';
 import {
@@ -63,6 +64,9 @@ export class ConversationSendPolicyService {
     claimDailySlot: boolean,
   ): Promise<void> {
     const targets = [...new Set(recipientIds.filter((id) => id !== senderId))];
+    // FR-001: a block in either direction refuses the send before any policy row
+    // or message is written.
+    await assertNoBlockBetween(this.prisma, tenantId, senderId, targets);
     const senderRows = await resolveActorRoleRows(
       this.prisma,
       tenantId,

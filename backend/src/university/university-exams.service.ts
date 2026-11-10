@@ -14,8 +14,13 @@ import {
 import {
   assertExamVenueInTenant,
   assertPeriodDates,
+  assertPeriodStatusOnCreate,
   examSlot,
 } from './university-exams.helpers';
+import {
+  assertRegistrationWindowOpen,
+  assertWindowOrdered,
+} from './university-exam-period-window.helper';
 import {
   createExamRegistration,
   createExamTimetable,
@@ -90,7 +95,17 @@ export class UniversityExamsService {
 
     // R86 business-logic: reject a negative-duration period (end before start).
     assertPeriodDates(dto.start_date, dto.end_date);
+    assertPeriodStatusOnCreate(dto.status);
+    const windowOpens = dto.window_opens_at
+      ? new Date(dto.window_opens_at)
+      : null;
+    const windowCloses = dto.window_closes_at
+      ? new Date(dto.window_closes_at)
+      : null;
+    assertWindowOrdered(windowOpens, windowCloses);
 
+    // FR-003: a period is created as a non-active draft; availability changes
+    // only through publication (university-exam-period-lifecycle.service.ts).
     return this.prisma.university_exam_periods.create({
       data: {
         tenant_id: tenantId,
@@ -98,7 +113,12 @@ export class UniversityExamsService {
         name: dto.name.trim(),
         start_date: new Date(dto.start_date),
         end_date: new Date(dto.end_date),
-        status: dto.status ?? 'planned',
+        status: 'draft',
+        version: 1,
+        window_opens_at: windowOpens,
+        window_closes_at: windowCloses,
+        window_start_inclusive: dto.window_start_inclusive ?? true,
+        window_end_inclusive: dto.window_end_inclusive ?? false,
       },
     });
   }
@@ -119,11 +139,13 @@ export class UniversityExamsService {
 
     const period = await this.prisma.university_exam_periods.findFirst({
       where: { id: dto.exam_period_id, tenant_id: tenantId },
-      select: { id: true, version: true },
     });
     if (!period) {
       throw new NotFoundException('Exam period not found for this tenant');
     }
+    // FR-003: only a published period inside its explicit window admits a
+    // registration; a draft or superseded period denies.
+    assertRegistrationWindowOpen(period, new Date());
     // FR-005: a registration made against a superseded period version is a
     // substituted aggregate and is refused, not silently re-bound.
     if (

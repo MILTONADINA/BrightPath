@@ -7743,8 +7743,15 @@ model university_exam_periods {
   name        String
   start_date  DateTime? @db.Date
   end_date    DateTime? @db.Date
-  status      String    @default("planned")
+  status      String    @default("draft")
   version     Int       @default(1)
+  period_key  String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  window_opens_at        DateTime? @db.Timestamptz(6)
+  window_closes_at       DateTime? @db.Timestamptz(6)
+  window_start_inclusive Boolean   @default(true)
+  window_end_inclusive   Boolean   @default(false)
+  published_at           DateTime? @db.Timestamptz(6)
+  superseded_at          DateTime? @db.Timestamptz(6)
   created_at  DateTime  @default(now()) @db.Timestamptz(6)
   updated_at  DateTime  @default(now()) @db.Timestamptz(6)
 

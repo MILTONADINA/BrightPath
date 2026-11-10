@@ -6,6 +6,20 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
+/**
+ * FR-003: a period is created as a non-active draft. Only draft (or the legacy
+ * 'planned' value, also non-active) may be requested; any availability state
+ * must come from the publication lifecycle.
+ */
+export function assertPeriodStatusOnCreate(status?: string): void {
+  if (status === undefined || status === 'draft' || status === 'planned') {
+    return;
+  }
+  throw new BadRequestException(
+    'Exam periods are created as drafts; publish them to open registration',
+  );
+}
+
 export function toExamTime(value: string): Date {
   const full = /^\d{2}:\d{2}$/.test(value) ? `${value}:00` : value;
   return new Date(`1970-01-01T${full}Z`);

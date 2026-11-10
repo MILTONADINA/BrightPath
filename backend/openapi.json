@@ -84408,6 +84408,139 @@
         ]
       }
     },
+    "/api/v1/university/exams/periods/{id}/publish": {
+      "post": {
+        "operationId": "UniversityExamPeriodLifecycleController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exam period published"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Not a draft, no window, or changed"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a draft exam period (opens its window)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/periods/{id}/cancel": {
+      "post": {
+        "operationId": "UniversityExamPeriodLifecycleController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exam period cancelled"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Period can no longer be cancelled"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cancel an exam period",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/periods/{id}/supersede": {
+      "post": {
+        "operationId": "UniversityExamPeriodLifecycleController_supersede",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupersedeExamPeriodDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "New draft version created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Period is not published"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Supersede a published exam period with a new draft version",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/exams/timetable/slots": {
       "get": {
         "operationId": "ExamTimetableSlotsController_listSlots",
@@ -122718,8 +122851,24 @@
           },
           "status": {
             "type": "string",
-            "description": "Status",
-            "example": "planned"
+            "description": "Lifecycle status on create; only draft (or legacy planned) is accepted and stored as draft",
+            "example": "draft"
+          },
+          "window_opens_at": {
+            "type": "string",
+            "description": "Registration window opens (absolute instant, ISO 8601)"
+          },
+          "window_closes_at": {
+            "type": "string",
+            "description": "Registration window closes (absolute instant, ISO 8601)"
+          },
+          "window_start_inclusive": {
+            "type": "boolean",
+            "description": "Opening instant is inside the window"
+          },
+          "window_end_inclusive": {
+            "type": "boolean",
+            "description": "Closing instant is inside the window"
           }
         },
         "required": [
@@ -122751,6 +122900,12 @@
             "type": "string",
             "description": "Status",
             "example": "registered"
+          },
+          "expected_period_version": {
+            "type": "number",
+            "description": "Exam period version the caller read; a different current version is refused with 409",
+            "example": 1,
+            "minimum": 1
           }
         },
         "required": [
@@ -122850,6 +123005,39 @@
         "required": [
           "tertiary_exam_timetable_id",
           "staff_id"
+        ]
+      },
+      "SupersedeExamPeriodDto": {
+        "type": "object",
+        "properties": {
+          "window_opens_at": {
+            "type": "string",
+            "description": "Registration window opens (absolute instant, ISO 8601)",
+            "example": "2026-05-01T00:00:00+03:00"
+          },
+          "window_closes_at": {
+            "type": "string",
+            "description": "Registration window closes (absolute instant, ISO 8601); must be after opens",
+            "example": "2026-05-15T00:00:00+03:00"
+          },
+          "window_start_inclusive": {
+            "type": "boolean",
+            "description": "Whether the opening instant itself is inside the window",
+            "default": true
+          },
+          "window_end_inclusive": {
+            "type": "boolean",
+            "description": "Whether the closing instant itself is inside the window",
+            "default": false
+          },
+          "name": {
+            "type": "string",
+            "description": "Optional corrected period name"
+          }
+        },
+        "required": [
+          "window_opens_at",
+          "window_closes_at"
         ]
       },
       "CreateExamSlotDto": {

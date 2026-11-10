@@ -39,6 +39,17 @@ describe('UniversityExamsService', () => {
   const TENANT = 'tenant-1';
   const context = universityTestContext(TENANT, USER);
   const SEM = '00000000-0000-0000-0000-000000000001';
+  // A published period whose window (2026-05-01 to 2026-05-15, UTC) contains
+  // the frozen registration clock used by the FR-003 cases below.
+  const OPEN_PERIOD = {
+    id: 'p1',
+    status: 'published',
+    version: 1,
+    window_opens_at: new Date('2026-05-01T00:00:00.000Z'),
+    window_closes_at: new Date('2026-05-15T00:00:00.000Z'),
+    window_start_inclusive: true,
+    window_end_inclusive: false,
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -122,7 +133,7 @@ describe('UniversityExamsService', () => {
           tenant_id: TENANT,
           semester_id: SEM,
           name: 'End of Sem 1',
-          status: 'planned',
+          status: 'draft',
         }),
       });
     });
@@ -133,6 +144,30 @@ describe('UniversityExamsService', () => {
         NotFoundException,
       );
       expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('FR-003: refuses a period created as published (availability needs publication)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.semesters.findFirst.mockResolvedValue({ id: SEM });
+
+      await expect(
+        service.createPeriod(context, { ...dto, status: 'published' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.university_exam_periods.create).not.toHaveBeenCalled();
+    });
+
+    it('FR-003: refuses an inverted registration window', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.semesters.findFirst.mockResolvedValue({ id: SEM });
+
+      await expect(
+        service.createPeriod(context, {
+          ...dto,
+          window_opens_at: '2026-05-15T00:00:00.000Z',
+          window_closes_at: '2026-05-01T00:00:00.000Z',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.university_exam_periods.create).not.toHaveBeenCalled();
     });
 
     it('throws NotFound when the semester is in another tenant', async () => {
@@ -215,15 +250,18 @@ describe('UniversityExamsService', () => {
     };
 
     beforeEach(() => {
+      jest.useFakeTimers({ now: new Date('2026-05-08T00:00:00.000Z') });
       prisma.tenants.findFirst.mockResolvedValue({
         timezone: 'Africa/Nairobi',
       });
     });
 
+    afterEach(() => jest.useRealTimers());
+
     it('FR-005: refuses a stale period version without creating a registration', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_periods.findFirst.mockResolvedValue({
-        id: 'p1',
+        ...OPEN_PERIOD,
         version: 2,
       });
 
@@ -241,7 +279,7 @@ describe('UniversityExamsService', () => {
     it('FR-005: stamps the current period version and clock provenance', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_periods.findFirst.mockResolvedValue({
-        id: 'p1',
+        ...OPEN_PERIOD,
         version: 2,
       });
       prisma.university_exam_registrations.create.mockResolvedValue({
@@ -272,9 +310,37 @@ describe('UniversityExamsService', () => {
       );
     });
 
+    it('FR-003: refuses registration against a draft period', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({
+        ...OPEN_PERIOD,
+        status: 'draft',
+      });
+
+      await expect(
+        service.createRegistration(context, dto),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(
+        prisma.university_exam_registrations.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('FR-003: refuses registration once the window has closed', async () => {
+      jest.setSystemTime(new Date('2026-05-15T00:00:00.000Z'));
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue(OPEN_PERIOD);
+
+      await expect(
+        service.createRegistration(context, dto),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(
+        prisma.university_exam_registrations.create,
+      ).not.toHaveBeenCalled();
+    });
+
     it('rejects a duplicate registration', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
-      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_periods.findFirst.mockResolvedValue(OPEN_PERIOD);
       prisma.university_exam_registrations.create.mockRejectedValue(
         Object.assign(new Error('unique constraint'), { code: 'P2002' }),
       );
@@ -299,7 +365,7 @@ describe('UniversityExamsService', () => {
 
     it('defaults student_id to null and uses an explicit status', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
-      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_periods.findFirst.mockResolvedValue(OPEN_PERIOD);
       prisma.students.findFirst.mockResolvedValue({ id: 'stu-9' });
       prisma.university_exam_registrations.findFirst.mockResolvedValue(null);
       prisma.university_exam_registrations.create.mockResolvedValue({
@@ -325,7 +391,7 @@ describe('UniversityExamsService', () => {
     // id must 404 before the registration row is created.
     it('R16-01: rejects a foreign-tenant student_id and never creates', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
-      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_periods.findFirst.mockResolvedValue(OPEN_PERIOD);
       prisma.students.findFirst.mockResolvedValue(null); // foreign student
 
       await expect(
@@ -346,7 +412,7 @@ describe('UniversityExamsService', () => {
 
     it('creates a registration for the caller tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
-      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_periods.findFirst.mockResolvedValue(OPEN_PERIOD);
       prisma.university_exam_registrations.findFirst.mockResolvedValue(null);
       prisma.university_exam_registrations.create.mockResolvedValue({
         id: 'r1',

@@ -44,11 +44,39 @@ export class CreateExamPeriodDto {
   @IsDateString()
   end_date!: string;
 
-  @ApiPropertyOptional({ description: 'Status', example: 'planned' })
+  @ApiPropertyOptional({
+    description:
+      'Lifecycle status on create; only draft (or legacy planned) is accepted and stored as draft',
+    example: 'draft',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
   status?: string;
+
+  @ApiPropertyOptional({
+    description: 'Registration window opens (absolute instant, ISO 8601)',
+  })
+  @IsOptional()
+  @IsDateString()
+  window_opens_at?: string;
+
+  @ApiPropertyOptional({
+    description: 'Registration window closes (absolute instant, ISO 8601)',
+  })
+  @IsOptional()
+  @IsDateString()
+  window_closes_at?: string;
+
+  @ApiPropertyOptional({ description: 'Opening instant is inside the window' })
+  @IsOptional()
+  @IsBoolean()
+  window_start_inclusive?: boolean;
+
+  @ApiPropertyOptional({ description: 'Closing instant is inside the window' })
+  @IsOptional()
+  @IsBoolean()
+  window_end_inclusive?: boolean;
 }
 
 // ---- Exam registrations ----

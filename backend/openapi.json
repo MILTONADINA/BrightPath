@@ -84947,6 +84947,48 @@
         ]
       }
     },
+    "/api/v1/university/exams/schedule-versions": {
+      "post": {
+        "operationId": "UniversityExamScheduleVersionController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishScheduleVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Version published with pending notifications"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict or stale reference; nothing published"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish drafted slots atomically as one immutable schedule version (FR-012)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/exams/timetable/{id}/seats": {
       "get": {
         "operationId": "UniversityExamSeatsController_listSeats",
@@ -124696,6 +124738,29 @@
           "decision",
           "authority_ref",
           "reason",
+          "intent_id"
+        ]
+      },
+      "PublishScheduleVersionDto": {
+        "type": "object",
+        "properties": {
+          "slot_ids": {
+            "description": "Drafted timetable slot ids published together as one version",
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "slot_ids",
           "intent_id"
         ]
       },

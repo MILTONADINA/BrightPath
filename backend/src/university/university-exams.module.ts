@@ -40,6 +40,8 @@ import { UniversityExamSlipsController } from './university-exam-slips.controlle
 import { UniversityExamSlipsService } from './university-exam-slips.service';
 import { UniversityExamArrangementsService } from './university-exam-arrangements.service';
 import { UniversityExamScheduleService } from './university-exam-schedule.service';
+import { UniversityExamScheduleVersionController } from './university-exam-schedule-version.controller';
+import { UniversityExamScheduleVersionService } from './university-exam-schedule-version.service';
 import { UniversityExamModesService } from './university-exam-modes.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
@@ -59,6 +61,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityExamComponentsController,
     UniversityExamModesController,
     UniversityExamScheduleController,
+    UniversityExamScheduleVersionController,
     UniversityExamSeatsController,
     UniversityExamInvigilatorLifecycleController,
     UniversityExamSlipsController,
@@ -90,6 +93,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityExamComponentsService,
     UniversityExamModesService,
     UniversityExamScheduleService,
+    UniversityExamScheduleVersionService,
     UniversityExamSeatsService,
     UniversityExamInvigilatorLifecycleService,
     UniversityExamInvigilatorReplaceService,

@@ -8013,6 +8013,49 @@ model university_exam_view_cache_policies {
   @@schema("public")
 }
 
+model university_exam_schedule_versions {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String   @db.Uuid
+  version_number Int
+  intent_id     String   @db.Uuid
+  slot_count    Int
+  published_by  String
+  published_at  DateTime @default(now()) @db.Timestamptz(6)
+  slots         university_exam_schedule_version_slots[]
+  notifications university_exam_publication_notifications[]
+
+  @@unique([tenant_id, version_number])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_schedule_version_slots {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  schedule_version_id String   @db.Uuid
+  timetable_id        String   @db.Uuid
+  exam_venue_id       String?  @db.Uuid
+  start_instant       DateTime @db.Timestamptz(6)
+  end_instant         DateTime @db.Timestamptz(6)
+  version             university_exam_schedule_versions @relation(fields: [schedule_version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([schedule_version_id, timetable_id])
+  @@schema("public")
+}
+
+model university_exam_publication_notifications {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  schedule_version_id String   @db.Uuid
+  recipient_staff_id  String   @db.Uuid
+  dispatch_status     String   @default("pending")
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  version             university_exam_schedule_versions @relation(fields: [schedule_version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([schedule_version_id, recipient_staff_id])
+  @@schema("public")
+}
+
 model university_exam_seat_reservations {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid

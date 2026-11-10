@@ -16,3 +16,16 @@ export class ProvenNoEffectConflict extends ConflictException {
     super({ code, message });
   }
 }
+
+/**
+ * Any error that carries the proven-no-effect marker. An error may carry it ONLY when it is
+ * raised inside the transaction that owns the effect, before that transaction commits (the
+ * whole transaction rolls back). A refusal raised after a commit must never carry it.
+ */
+export function isProvenNoEffect(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { provenNoEffect?: unknown }).provenNoEffect === true
+  );
+}

@@ -19,6 +19,7 @@ part 'student_grade_assessment_dto.g.dart';
 /// * [type]
 /// * [weight] - Decimal(5,2) serialized as a JSON string.
 /// * [maxMarks]
+/// * [maxMarksExact] - Decimal(12,4) serialized as a JSON string.
 /// * [dueDate]
 /// * [isPublished]
 /// * [status]
@@ -26,6 +27,7 @@ part 'student_grade_assessment_dto.g.dart';
 /// * [createdAt]
 /// * [updatedAt]
 /// * [classSectionId]
+/// * [organizationId]
 /// * [courseId]
 /// * [subjectId]
 /// * [passingMarks] - Decimal(5,2) serialized as a JSON string.
@@ -58,6 +60,10 @@ abstract class StudentGradeAssessmentDto
   @BuiltValueField(wireName: r'max_marks')
   num get maxMarks;
 
+  /// Decimal(12,4) serialized as a JSON string.
+  @BuiltValueField(wireName: r'max_marks_exact')
+  String get maxMarksExact;
+
   @BuiltValueField(wireName: r'due_date')
   DateTime? get dueDate;
 
@@ -78,6 +84,9 @@ abstract class StudentGradeAssessmentDto
 
   @BuiltValueField(wireName: r'class_section_id')
   String? get classSectionId;
+
+  @BuiltValueField(wireName: r'organization_id')
+  String? get organizationId;
 
   @BuiltValueField(wireName: r'course_id')
   String? get courseId;
@@ -167,6 +176,11 @@ class _$StudentGradeAssessmentDtoSerializer
       object.maxMarks,
       specifiedType: const FullType(num),
     );
+    yield r'max_marks_exact';
+    yield serializers.serialize(
+      object.maxMarksExact,
+      specifiedType: const FullType(String),
+    );
     if (object.dueDate != null) {
       yield r'due_date';
       yield serializers.serialize(
@@ -207,6 +221,13 @@ class _$StudentGradeAssessmentDtoSerializer
       yield r'class_section_id';
       yield serializers.serialize(
         object.classSectionId,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.organizationId != null) {
+      yield r'organization_id';
+      yield serializers.serialize(
+        object.organizationId,
         specifiedType: const FullType.nullable(String),
       );
     }
@@ -330,6 +351,13 @@ class _$StudentGradeAssessmentDtoSerializer
           ) as num;
           result.maxMarks = valueDes;
           break;
+        case r'max_marks_exact':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.maxMarksExact = valueDes;
+          break;
         case r'due_date':
           final valueDes = serializers.deserialize(
             value,
@@ -382,6 +410,14 @@ class _$StudentGradeAssessmentDtoSerializer
           ) as String?;
           if (valueDes == null) continue;
           result.classSectionId = valueDes;
+          break;
+        case r'organization_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.organizationId = valueDes;
           break;
         case r'course_id':
           final valueDes = serializers.deserialize(

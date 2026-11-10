@@ -25,7 +25,7 @@ cleanup() { find "$WORK" -depth -delete; }
 trap cleanup EXIT
 
 BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
-HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract"
+HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_drill_round_trip test_backup_drill_detects_row_mismatch"
 PORTAL_TESTS="test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only"
 
 # ---- helpers -------------------------------------------------------------
@@ -113,9 +113,9 @@ backup_run() { # $1 = BP_REMOTES, $2 = BP_ALLOW_LOCAL_ONLY; runs the script with
     STUB_PGDUMP_FAIL="${STUB_PGDUMP_FAIL:-0}" STUB_PSQL_FAIL="${STUB_PSQL_FAIL:-0}" \
     STUB_ENC_FAIL="${STUB_ENC_FAIL:-0}" \
     BP_BACKUP_KEY_FILE="$WORK/backup.key" BP_BACKUP_DIR="$WORK/backups" BP_DB_CONTAINER=test-db \
-    BP_STORAGE_DIR="$WORK/storage" \
+    BP_STORAGE_DIR="$WORK/storage" BP_NIGHTLY_KEEP="${BP_NIGHTLY_KEEP:-}" \
     BP_REMOTES="$1" BP_ALLOW_LOCAL_ONLY="$2" \
-    bash "$SELFHOST_DIR/backup/pg-dump-hourly.sh"
+    bash "${BACKUP_SCRIPT:-$SELFHOST_DIR/backup/pg-dump-hourly.sh}"
 }
 
 expect_refusal() { # $1 = BP_REMOTES, $2 = required message fragment
@@ -493,6 +493,11 @@ test_crontab_example_contract() {
   node --test "$TESTS_DIR/crontab-example.test.mjs" >/dev/null
 }
 
+test_synthetic_seed_contract() {
+  # Seed contract and secret handling: passwords stay on stdin, never on argv or in output (seed.sh).
+  node --test "$TESTS_DIR/synthetic-seed.test.mjs" >/dev/null
+}
+
 test_static_shell() {
   for f in "$SELFHOST_DIR"/*.sh "$SELFHOST_DIR"/backup/*.sh "$TESTS_DIR"/*.sh; do
     bash -n "$f"
@@ -632,6 +637,142 @@ test_manifest_matches_dump_snapshot() {
     bash "$SELFHOST_DIR/backup/restore-drill.sh" "$1" < /dev/null > "$WORK/snap-drill.out" 2>&1 \
     || { cat "$WORK/snap-drill.out" >&2; return 1; }
   grep -q 'drill PASS' "$WORK/snap-drill.out"
+}
+
+# ---- nightly backup and drill ---------------------------------------------
+
+nightly_archive_count() { find "$WORK/backups" -maxdepth 1 -name 'brightpath-*.tar.enc' | wc -l | tr -d ' '; }
+
+nightly_seed_old_archives() { # nine archives dated 2026-01-01, older than anything this run publishes
+  local i
+  rm -f "$WORK/backups"/brightpath-* "$WORK/backups"/.partial.*
+  for i in 1 2 3 4 5 6 7 8 9; do
+    printf 'old' > "$WORK/backups/brightpath-20260101T00000${i}Z.tar.enc"
+    printf 'old' > "$WORK/backups/brightpath-20260101T00000${i}Z.tar.enc.sha256"
+  done
+}
+
+test_nightly_keeps_newest_seven() {
+  write_stubs
+  nightly_seed_old_archives
+  BACKUP_SCRIPT="$SELFHOST_DIR/backup/nightly-backup.sh" backup_run "" 1 > "$WORK/nightly-keep.out" 2>&1 || {
+    cat "$WORK/nightly-keep.out" >&2
+    return 1
+  }
+  # Nine old archives plus the one this run published: the three oldest go, the newest seven remain.
+  [ "$(nightly_archive_count)" = 7 ]
+  [ ! -e "$WORK/backups/brightpath-20260101T000003Z.tar.enc" ]
+  [ ! -e "$WORK/backups/brightpath-20260101T000003Z.tar.enc.sha256" ]
+  [ -e "$WORK/backups/brightpath-20260101T000004Z.tar.enc" ]
+  [ -e "$WORK/backups/brightpath-20260101T000009Z.tar.enc" ]
+  grep -q 'nightly backup ok' "$WORK/nightly-keep.out"
+}
+
+test_nightly_retention_outlives_age_prune() { # PR #529 review: keep=30 must not lose 10-day-old archives
+  write_stubs
+  nightly_seed_old_archives
+  local f
+  for f in "$WORK/backups"/brightpath-20260101T*; do touch -t "$(date -v-10d +%Y%m%d%H%M 2>/dev/null || date -d '10 days ago' +%Y%m%d%H%M)" "$f"; done
+  BP_NIGHTLY_KEEP=30 BACKUP_SCRIPT="$SELFHOST_DIR/backup/nightly-backup.sh" backup_run "" 1 > "$WORK/nightly-30.out" 2>&1 || {
+    cat "$WORK/nightly-30.out" >&2
+    return 1
+  }
+  # Nine ten-day-old archives plus this run's: all ten are within keep=30 and must survive.
+  [ "$(nightly_archive_count)" = 10 ]
+  [ -e "$WORK/backups/brightpath-20260101T000001Z.tar.enc" ]
+}
+
+test_nightly_failure_is_loud_and_prunes_nothing() {
+  write_stubs
+  nightly_seed_old_archives
+  if STUB_PGDUMP_FAIL=1 BACKUP_SCRIPT="$SELFHOST_DIR/backup/nightly-backup.sh" backup_run "" 1 \
+    > "$WORK/nightly-fail.out" 2>&1; then
+    echo "nightly backup exited 0 although pg_dump failed" >&2
+    return 1
+  fi
+  grep -q 'nightly backup FAILED' "$WORK/nightly-fail.out"
+  # A failed backup must not prune: all nine old archives are still there.
+  [ "$(nightly_archive_count)" = 9 ]
+}
+
+test_nightly_rejects_bad_keep() {
+  write_stubs
+  local v
+  for v in 0 seven; do
+    if BP_NIGHTLY_KEEP="$v" BACKUP_SCRIPT="$SELFHOST_DIR/backup/nightly-backup.sh" backup_run "" 1 \
+      > "$WORK/nightly-keep-bad.out" 2>&1; then
+      echo "accepted BP_NIGHTLY_KEEP='$v'" >&2
+      return 1
+    fi
+    grep -q 'BP_NIGHTLY_KEEP' "$WORK/nightly-keep-bad.out"
+    if grep -q 'dumping database' "$WORK/nightly-keep-bad.out"; then
+      echo "reached pg_dump with BP_NIGHTLY_KEEP='$v'" >&2
+      return 1
+    fi
+  done
+}
+
+test_nightly_crontab_example() {
+  local f="$SELFHOST_DIR/backup/crontab.nightly.example" line
+  line="$(grep -E '^[0-9*].*nightly-backup\.sh' "$f")"
+  [ "$(printf '%s\n' "$line" | grep -c .)" = 1 ]
+  printf '%s\n' "$line" | grep -q 'flock -n'
+  printf '%s\n' "$line" | grep -qF -- ". \"\$BP_ENV\""
+  printf '%s\n' "$line" | grep -qF -- ">>\"\$BP_LOG/nightly-backup.log\" 2>&1"
+  # The key path and any secret come from the env file, never from a line in the crontab.
+  if grep -v '^#' "$f" | grep -q 'BP_BACKUP_KEY_FILE='; then
+    echo "crontab sets BP_BACKUP_KEY_FILE inline" >&2
+    return 1
+  fi
+}
+
+drill_env() { # clean environment for backup-drill.sh; the wrapper docker in $WORK/drill-bin comes first
+  env -i PATH="$WORK/drill-bin:$(dirname "$(command -v docker)"):/usr/bin:/bin:/usr/sbin:/sbin" \
+    HOME="$WORK" TMPDIR="$WORK" BP_DRILL_IMAGE="$PG_TEST_IMAGE" BP_DB_ADMIN=postgres \
+    STUB_REAL_DOCKER="$(command -v docker)" STUB_TAMPER="${STUB_TAMPER:-0}" \
+    bash "$SELFHOST_DIR/backup-drill.sh" < /dev/null
+}
+
+write_drill_wrapper() { # docker pass-through; STUB_TAMPER=1 changes only the drill's restored-count query
+  mkdir -p "$WORK/drill-bin"
+  cat > "$WORK/drill-bin/docker" <<'SH'
+#!/usr/bin/env bash
+# Test wrapper for backup-drill.sh. Every call goes to the real docker. With STUB_TAMPER=1 only the drill's
+# own restored-count query (marked bp-drill-count, against the -dst container) loses one row from its
+# first count, so the drill must report a mismatch. restore.sh's own manifest check is not touched.
+set -o pipefail
+case "$*" in
+  *-dst*bp-drill-count*)
+    if [ "${STUB_TAMPER:-0}" = 1 ]; then
+      "$STUB_REAL_DOCKER" "$@" | awk -F'\t' 'BEGIN { OFS = "\t" } NR == 1 && NF == 2 { $2 = $2 - 1 } { print }'
+      exit $?
+    fi ;;
+esac
+exec "$STUB_REAL_DOCKER" "$@"
+SH
+  chmod +x "$WORK/drill-bin/docker"
+}
+
+test_backup_drill_round_trip() {
+  # Real Postgres in throwaway containers: seed, back up, restore into a fresh container, compare counts.
+  write_drill_wrapper
+  drill_env > "$WORK/drill-pass.out" 2>&1 || { cat "$WORK/drill-pass.out" >&2; return 1; }
+  grep -q 'backup drill PASS' "$WORK/drill-pass.out"
+  grep -qE '^drill_grades +120 +120 +ok$' "$WORK/drill-pass.out"
+  grep -qE '^drill_empty +0 +0 +ok$' "$WORK/drill-pass.out"
+  # Both containers were removed on exit.
+  [ -z "$(docker ps -aq --filter name=bp-backup-drill-)" ]
+}
+
+test_backup_drill_detects_row_mismatch() {
+  write_drill_wrapper
+  if STUB_TAMPER=1 drill_env > "$WORK/drill-tamper.out" 2>&1; then
+    echo "drill exited 0 although a restored count was changed" >&2
+    return 1
+  fi
+  grep -q 'MISMATCH' "$WORK/drill-tamper.out"
+  grep -q 'backup drill FAIL' "$WORK/drill-tamper.out"
+  [ -z "$(docker ps -aq --filter name=bp-backup-drill-)" ]
 }
 
 # ---- portal static host: same origin as /api (ADR-005) ---------------------

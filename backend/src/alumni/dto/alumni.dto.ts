@@ -12,7 +12,6 @@ import {
   Min,
   Max,
 } from 'class-validator';
-import { IsExactMoney } from '../../common/exact-money.decorator';
 import { IsCanonicalCurrencyCode } from '../../common/canonical-currency.decorator';
 
 // ============ ALUMNI ============
@@ -184,14 +183,9 @@ export class CreateContributionDto {
   @MaxLength(2000)
   description!: string;
 
-  @ApiPropertyOptional({
-    description: 'Exact decimal amount',
-    example: '50000.00',
-    type: String,
-  })
-  @IsOptional()
-  @IsExactMoney({ min: '0', max: '1000000000' })
-  amount?: string;
+  // No `amount`: a typed amount is never received money (FR-005). Money enters
+  // only through a finance settlement reference; the global whitelist refuses
+  // an `amount` key with 400.
 
   @ApiPropertyOptional({ description: 'Date of contribution' })
   @IsOptional()

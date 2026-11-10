@@ -1,4 +1,5 @@
 import { ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { dedupeOrCreateAssessment } from './assessment-tenant-guard';
 
 /**
@@ -15,7 +16,8 @@ describe('create natural-key collision with an unequal payload', () => {
     subject_id: 's1',
     class_section_id: 'c1',
     term_id: 'term1',
-    max_marks: 100,
+    // FR-006: the replay comparison reads the exact decimal column.
+    max_marks_exact: new Prisma.Decimal(100),
     type: 'exam',
     weight: null,
     passing_marks: null,

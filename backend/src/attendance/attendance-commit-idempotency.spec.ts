@@ -10,6 +10,7 @@ import { AttendanceMarkService } from './attendance-mark.service';
 import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
 import { attendanceMarkAuthorizationFromRequest } from './attendance-mark-authorization.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import * as bulkPolicy from './attendance-bulk-policy.helper';
 import { AuditService } from '../audit/audit.service';
 import { NotificationService } from '../notifications/notification.service';
 
@@ -245,6 +246,18 @@ function createFakeDb(serializationAborts = 0) {
 
   return { prisma, records, entries, idempotency };
 }
+
+// These specs drive the bulk commit for a school that approved bulk marking
+// (BP-ATTENDANCE-BULK-001); the refusal path is covered in attendance-mark.service.spec.ts.
+let bulkPolicySpy: jest.SpyInstance;
+beforeEach(() => {
+  bulkPolicySpy = jest
+    .spyOn(bulkPolicy, 'isAttendanceBulkMarkingApproved')
+    .mockReturnValue(true);
+});
+afterEach(() => {
+  bulkPolicySpy.mockRestore();
+});
 
 describe('attendance register commit idempotency (behaviour)', () => {
   let db: ReturnType<typeof createFakeDb>;

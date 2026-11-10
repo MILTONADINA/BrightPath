@@ -130,7 +130,24 @@ describe('AlumniStatsService', () => {
         prisma.alumni_contributions.groupBy.mock.calls[0][0].where,
       ).toEqual({
         tenant_id: TENANT,
+        alumni_contribution_families: {
+          is: { family: 'finance', state: 'RECEIVED_SETTLED' },
+        },
       });
+    });
+
+    it('FR-006 / US-44.3 only finance-proved settled records feed the totals; legacy and typed claims are excluded', async () => {
+      prisma.alumni_contributions.groupBy.mockResolvedValueOnce([]);
+      await service.getDonationStats(TENANT);
+      const where = prisma.alumni_contributions.groupBy.mock.calls[0][0].where;
+      expect(where.alumni_contribution_families).toEqual({
+        is: { family: 'finance', state: 'RECEIVED_SETTLED' },
+      });
+      // Neither LEGACY_UNVERIFIED nor an OFFERED family can satisfy the filter.
+      expect(where.alumni_contribution_families.is.family).not.toBe(
+        'LEGACY_UNVERIFIED',
+      );
+      expect(where.alumni_contribution_families.is.state).not.toBe('OFFERED');
     });
   });
 

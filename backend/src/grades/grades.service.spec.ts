@@ -2677,6 +2677,7 @@ describe('GradesService', () => {
           term_id: 'term1',
           type: 'exam',
           max_marks: 100,
+          max_marks_exact: 100,
           weight: null,
           passing_marks: null,
           due_date: null,

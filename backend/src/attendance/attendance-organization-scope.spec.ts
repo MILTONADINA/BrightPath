@@ -58,7 +58,41 @@ describe('attendance school-wide figures — organization scope', () => {
     ).toEqual({ organization_id: 'school-a' });
   });
 
-  it('uses the school from the route-authorizing role row, not an unrelated profile school', async () => {
+  it('refuses a profile school the route-authorizing role does not cover, instead of substituting the role school', async () => {
+    const prisma = makePrisma({
+      tenant_id: 't1',
+      organization_id: 'school-b',
+      school_id: null,
+    });
+    const service = new AttendanceStatsService(prisma as never);
+
+    await expect(
+      service.getSchoolStats('u1', undefined, {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      }),
+    ).rejects.toThrow(ForbiddenException);
+    expect(prisma.attendance_entries.groupBy).not.toHaveBeenCalled();
+  });
+
+  it('refuses an uncovered profile school on the trend aggregate too', async () => {
+    const prisma = makePrisma({
+      tenant_id: 't1',
+      organization_id: 'school-b',
+      school_id: null,
+    });
+    const service = new AttendanceTrendsService(prisma as never);
+
+    await expect(
+      service.getTrends('u1', 3, {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      }),
+    ).rejects.toThrow(ForbiddenException);
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('uses the covered profile school when the role covers several schools', async () => {
     const prisma = makePrisma({
       tenant_id: 't1',
       organization_id: 'school-b',
@@ -68,13 +102,13 @@ describe('attendance school-wide figures — organization scope', () => {
 
     await service.getSchoolStats('u1', undefined, {
       tenantWide: false,
-      organizationIds: ['school-a'],
+      organizationIds: ['school-a', 'school-b'],
     });
 
     expect(
       prisma.attendance_entries.groupBy.mock.calls[0][0].where
         .attendance_records.classes,
-    ).toEqual({ organization_id: 'school-a' });
+    ).toEqual({ organization_id: 'school-b' });
   });
 
   it('refuses an ambiguous multi-school role scope without an authorized active school', async () => {

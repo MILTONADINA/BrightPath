@@ -1,5 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { requiredOrganizationRecordScopeWhere } from '../../common/organization-scope.helper';
+import { DISCIPLINE_READ_ROLES } from '../disciplinary-access';
+import { resolveEvidenceScope } from './conduct-evidence-custody.helper';
 import {
   CONDUCT_PARTITIONS,
   ConductPartition,
@@ -20,8 +23,10 @@ export interface AllegationReadResult {
 /**
  * FR-021 / FR-008: reads one allegation disclosing only the partitions the
  * caller holds an exact, current purpose grant for. The allegation and student
- * are predicated on the caller's tenant; grants are predicated on tenant,
- * principal and the allegation's school. A role grants nothing.
+ * are predicated on the caller's tenant and the schools the caller holds
+ * authority in (ADR-006), so an allegation of another school is the identical
+ * 404; grants are predicated on tenant, principal and the allegation's school.
+ * A role grants nothing.
  */
 @Injectable()
 export class ConductAllegationReadService {
@@ -32,8 +37,18 @@ export class ConductAllegationReadService {
     principalId: string,
     allegationId: string,
   ): Promise<AllegationReadResult> {
+    const scope = await resolveEvidenceScope(
+      this.prisma,
+      tenantId,
+      principalId,
+      DISCIPLINE_READ_ROLES,
+    );
     const allegation = await this.prisma.conduct_allegations.findFirst({
-      where: { id: allegationId, tenant_id: tenantId },
+      where: {
+        id: allegationId,
+        tenant_id: tenantId,
+        ...requiredOrganizationRecordScopeWhere(scope),
+      },
       select: {
         id: true,
         student_id: true,

@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PATH_METADATA } from '@nestjs/common/constants';
 import { Test } from '@nestjs/testing';
 import { Request } from 'express';
@@ -59,15 +59,38 @@ function prismaWith(opts: {
   allegation?: object | null;
   student?: object | null;
   grants?: object[];
+  roles?: object[];
 }) {
   // Only read methods exist on the stub; a write would fail and the test with it.
   return {
-    conduct_allegations: {
-      findFirst: jest
+    // ADR-006: the caller holds discipline authority in school org-1 only.
+    user_roles: {
+      findMany: jest
         .fn()
         .mockResolvedValue(
-          opts.allegation === undefined ? allegationRow() : opts.allegation,
+          opts.roles ?? [{ role: 'admin', organization_id: 'org-1' }],
         ),
+    },
+    conduct_allegations: {
+      findFirst: jest.fn(
+        async ({
+          where,
+        }: {
+          where: { organization_id?: { in: string[] } };
+        }) => {
+          const row =
+            opts.allegation === undefined ? allegationRow() : opts.allegation;
+          if (row === null) return null;
+          // The scope predicate is part of the query: a school outside it is not found.
+          const scoped = where.organization_id?.in;
+          return scoped === undefined ||
+            scoped.includes(
+              (row as { organization_id: string }).organization_id,
+            )
+            ? row
+            : null;
+        },
+      ),
     },
     students: {
       findFirst: jest
@@ -217,6 +240,45 @@ describe('FR-021 minimum disclosure of conduct data (route level)', () => {
       ),
     ).rejects.toThrow(NotFoundException);
     expect(prisma.conduct_purpose_grants.findMany).not.toHaveBeenCalled();
+  });
+
+  it('FR-008 an allegation of a school the caller holds no authority for is the identical 404, with no grant lookup', async () => {
+    const prisma = prismaWith({
+      roles: [{ role: 'admin', organization_id: 'org-2' }],
+      grants: [grantRow()],
+    });
+    const controller = await build(prisma);
+
+    await expect(
+      controller.readAllegation(
+        ALLEGATION_ID,
+        requestFor('tenant-1', 'user-1'),
+      ),
+    ).rejects.toThrow('Allegation not found');
+    expect(prisma.conduct_purpose_grants.findMany).not.toHaveBeenCalled();
+    expect(prisma.conduct_allegations.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          organization_id: { in: ['org-2'] },
+        }),
+      }),
+    );
+  });
+
+  it('FR-008 a caller with no discipline role at all is refused 403 before the allegation is looked up', async () => {
+    const prisma = prismaWith({
+      roles: [{ role: 'student', organization_id: 'org-1' }],
+    });
+    const controller = await build(prisma);
+
+    await expect(
+      controller.readAllegation(
+        ALLEGATION_ID,
+        requestFor('tenant-1', 'user-1'),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(prisma.conduct_allegations.findFirst).not.toHaveBeenCalled();
   });
 
   it('an allegation whose student is deleted is not found', async () => {

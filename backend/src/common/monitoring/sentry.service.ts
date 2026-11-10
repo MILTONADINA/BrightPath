@@ -13,6 +13,7 @@
  */
 
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { scrubCrashEventDeviceStatus } from '../logger/device-status-scrub.format';
 
 interface SentryEvent {
   user?: { ip_address?: string; email?: string };
@@ -87,7 +88,8 @@ export class SentryService implements OnModuleInit {
             delete event.user.ip_address;
             delete event.user.email;
           }
-          return event;
+          // Feature 81 FR-006: drop root/debug/device-status fields.
+          return scrubCrashEventDeviceStatus(event);
         },
       });
 

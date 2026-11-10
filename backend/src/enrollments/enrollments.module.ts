@@ -13,9 +13,17 @@ import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
 import { StudentEnrollmentsCompatController } from './student-enrollments-compat.controller';
 import { StudentEnrollmentsCompatService } from './student-enrollments-compat.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { LearnerBatchController } from './learner-batch/learner-batch.controller';
+import { LearnerBatchSupersedeController } from './learner-batch/learner-batch-supersede.controller';
+import { LearnerBatchService } from './learner-batch/learner-batch.service';
+import { LearnerBatchSupersedeService } from './learner-batch/learner-batch-supersede.service';
 
 @Module({
   controllers: [
+    // Feature 96 learner batch routes first: `enrollments/batches/*` must never
+    // be shadowed by an `enrollments/:id` pattern.
+    LearnerBatchController,
+    LearnerBatchSupersedeController,
     EnrollmentsController,
     EnrollmentsClassQueriesController,
     EnrollmentsBulkController,
@@ -31,6 +39,8 @@ import { PrismaService } from '../prisma/prisma.service';
     EnrollmentsBulkService,
     EnrollmentsPromotionsService,
     StudentEnrollmentsCompatService,
+    LearnerBatchService,
+    LearnerBatchSupersedeService,
     PrismaService,
   ],
   exports: [EnrollmentsService],

@@ -25,6 +25,62 @@ export function assertApproverSeparate(
 }
 
 /**
+ * US-60.5 / FR-007 / FR-012: every sanction applies to a finding, so a sanction
+ * without a hearing is refused (fail closed). FR-007 names the finding or
+ * hearing version as the basis; counseling and money are separate records, so
+ * no sanction kind is exempt. The sanction spec names no kind that needs none.
+ */
+export function assertSanctionHasHearing(
+  hearingId: string | null | undefined,
+): asserts hearingId is string {
+  runConductGate(() => {
+    if (typeof hearingId !== 'string' || hearingId.trim() === '') {
+      throw new ConductGateError(
+        'FINDING_NOT_VALID',
+        'A sanction needs a hearing that records a final, substantiated finding',
+      );
+    }
+  });
+}
+
+/**
+ * US-60.5 / FR-012: the approver must be a current, active user of the same
+ * tenant and the same school as the sanctioned student. An unknown, foreign,
+ * inactive or other-school approver is refused before anything is persisted.
+ */
+export async function assertApproverActive(
+  prisma: PrismaService,
+  tenantId: string,
+  approverId: string | null | undefined,
+  studentId: string,
+): Promise<void> {
+  const student = await prisma.students.findFirst({
+    where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+    select: { organization_id: true },
+  });
+  const approver =
+    typeof approverId === 'string' && student?.organization_id
+      ? await prisma.profiles.findFirst({
+          where: {
+            id: approverId,
+            tenant_id: tenantId,
+            organization_id: student.organization_id,
+            status: 'active',
+          },
+          select: { id: true },
+        })
+      : null;
+  runConductGate(() => {
+    if (!approver) {
+      throw new ConductGateError(
+        'EXECUTION_NOT_PERMITTED',
+        'The approver must be a current, active user of this school',
+      );
+    }
+  });
+}
+
+/**
  * US-60.5 / FR-012: a sanction applies only to a final, substantiated finding
  * that no appeal has overturned, and a filed appeal without a decision stays the
  * sanction until it is decided. Reads are predicated on the caller's tenant.

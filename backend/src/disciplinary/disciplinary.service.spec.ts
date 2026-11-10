@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { DisciplinaryService } from './disciplinary.service';
 import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
 import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
@@ -29,6 +33,12 @@ describe('DisciplinaryService', () => {
     },
     students: {
       findFirst: jest.fn(),
+    },
+    profiles: {
+      findFirst: jest.fn(),
+    },
+    conduct_appeals: {
+      findMany: jest.fn().mockResolvedValue([]),
     },
     discipline_actions: {
       findMany: jest.fn(),
@@ -508,15 +518,17 @@ describe('DisciplinaryService', () => {
   });
 
   describe('createSanction', () => {
-    it('should create a disciplinary sanction', async () => {
+    it('should create a disciplinary sanction bound to a final finding and an active approver', async () => {
       const sanctionData = {
         tenant_id: 'tenant-1',
         student_id: 'student-1',
         incident_id: 'incident-1',
+        hearing_id: 'hearing-1',
         sanction_type: 'suspension',
         status: 'active',
         start_date: new Date(),
         imposed_by: 'principal-1',
+        approved_by: 'approver-1',
       };
       const mockCreated = { id: 'sanction-1', ...sanctionData };
       // R8-10 tenant guard: createSanction FK-validates the incident + student
@@ -526,6 +538,16 @@ describe('DisciplinaryService', () => {
       });
       mockPrismaService.students.findFirst.mockResolvedValue({
         id: 'student-1',
+        organization_id: 'org-1',
+      });
+      // US-60.5 / FR-012: a final, substantiated finding with no appeal.
+      mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValue({
+        id: 'hearing-1',
+        is_final: true,
+        decision: 'substantiated',
+      });
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
+        id: 'approver-1',
       });
       mockPrismaService.disciplinary_sanctions.create.mockResolvedValue(
         mockCreated,
@@ -539,6 +561,28 @@ describe('DisciplinaryService', () => {
       ).toHaveBeenCalledWith({
         data: sanctionData,
       });
+    });
+
+    it('US-60.5 / FR-007 refuses a sanction with no hearing before any write', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
+        id: 'incident-1',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'student-1',
+        organization_id: 'org-1',
+      });
+
+      await expect(
+        service.createSanction({
+          tenant_id: 'tenant-1',
+          student_id: 'student-1',
+          incident_id: 'incident-1',
+          approved_by: 'approver-1',
+        } as any),
+      ).rejects.toThrow(UnprocessableEntityException);
+      expect(
+        mockPrismaService.disciplinary_sanctions.create,
+      ).not.toHaveBeenCalled();
     });
   });
 

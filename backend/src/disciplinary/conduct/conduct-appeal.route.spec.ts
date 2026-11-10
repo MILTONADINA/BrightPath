@@ -38,7 +38,8 @@ const hearingRow = (overrides: Record<string, unknown> = {}) => ({
   incident_id: INCIDENT_ID,
   decision: 'substantiated',
   is_final: true,
-  updated_at: daysAgo(2),
+  finalized_at: daysAgo(2),
+  updated_at: new Date(),
   presided_by: PRESIDER,
   ...overrides,
 });
@@ -82,13 +83,11 @@ function prismaWith(opts: {
         ),
     },
     behavior_incidents: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({
-          id: INCIDENT_ID,
-          student_id: 's1',
-          reported_by: REPORTER,
-        }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: INCIDENT_ID,
+        student_id: 's1',
+        reported_by: REPORTER,
+      }),
     },
     students: {
       findFirst: jest
@@ -226,7 +225,29 @@ describe('FR-013 appeal of a substantiated finding (route level)', () => {
 
   it('FR-013 an appeal filed after the policy window is refused with no write', async () => {
     const prisma = prismaWith({
-      hearing: hearingRow({ updated_at: daysAgo(30) }),
+      hearing: hearingRow({ finalized_at: daysAgo(30) }),
+      policy: policyRow({ appeal_window_days: 14 }),
+    });
+    const controller = await build(prisma);
+
+    await expect(
+      controller.fileAppeal(
+        HEARING_ID,
+        fileDto() as never,
+        requestFor('tenant-1', APPELLANT),
+      ),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect(prisma.conduct_appeals.create).not.toHaveBeenCalled();
+  });
+
+  it('US-60.6 / FR-013 editing a finalized hearing does not move the appeal window', async () => {
+    // The hearing was finalized 30 days ago but edited today: updated_at is
+    // recent, finalized_at is old. The window must follow finalized_at.
+    const prisma = prismaWith({
+      hearing: hearingRow({
+        finalized_at: daysAgo(30),
+        updated_at: new Date(),
+      }),
       policy: policyRow({ appeal_window_days: 14 }),
     });
     const controller = await build(prisma);
@@ -243,7 +264,7 @@ describe('FR-013 appeal of a substantiated finding (route level)', () => {
 
   it('FR-013 a late appeal with an approved deadline exception is filed', async () => {
     const prisma = prismaWith({
-      hearing: hearingRow({ updated_at: daysAgo(30) }),
+      hearing: hearingRow({ finalized_at: daysAgo(30) }),
     });
     const controller = await build(prisma);
 

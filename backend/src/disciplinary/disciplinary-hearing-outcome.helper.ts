@@ -37,13 +37,17 @@ export async function recordHearingOutcome(
   const rationale = outcome.sanctionRecommended
     ? `${outcome.notes}\n\nRecommended sanction: ${outcome.sanctionRecommended}`
     : outcome.notes;
+  // US-60.6 / FR-013: the finalization instant is recorded once, here, inside
+  // the same compare-and-set. Appeal windows read it; later edits never move it.
+  const finalizedAt = new Date();
   const { count } = await prisma.disciplinary_hearings.updateMany({
     where: { id, tenant_id: tenantId, is_final: { not: true } },
     data: {
       decision: outcome.decision,
       decision_rationale: rationale,
       is_final: true,
-      updated_at: new Date(),
+      finalized_at: finalizedAt,
+      updated_at: finalizedAt,
     },
   });
   if (count === 0) {

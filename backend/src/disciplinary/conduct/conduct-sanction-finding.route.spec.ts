@@ -14,8 +14,9 @@ import { PrismaService } from '../../prisma/prisma.service';
  */
 const TENANT = 'tenant-1';
 const HEARING = 'hearing-1';
+const ORG = 'org-1';
 
-function sanctionData() {
+function sanctionData(overrides: Record<string, unknown> = {}) {
   return {
     tenant_id: TENANT,
     incident_id: 'incident-1',
@@ -26,6 +27,7 @@ function sanctionData() {
     approval_reference: 'approval-7',
     approved_by: 'approver-1',
     imposed_by: 'executor-1',
+    ...overrides,
   };
 }
 
@@ -33,13 +35,25 @@ function prismaWith(opts: {
   hearing?: object | null;
   appeals?: { id: string }[];
   decisions?: { outcome: string }[];
+  approver?: object | null;
 }) {
   return {
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     behavior_incidents: {
       findFirst: jest.fn().mockResolvedValue({ id: 'incident-1' }),
     },
-    students: { findFirst: jest.fn().mockResolvedValue({ id: 'student-1' }) },
+    students: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ id: 'student-1', organization_id: ORG }),
+    },
+    profiles: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(
+          opts.approver === undefined ? { id: 'approver-1' } : opts.approver,
+        ),
+    },
     disciplinary_hearings: {
       findFirst: jest
         .fn()
@@ -147,5 +161,68 @@ describe('US-60.5 / FR-012 sanction applies only to a valid, unstayed finding', 
     );
     expect(prisma.conduct_appeals.findMany).not.toHaveBeenCalled();
     expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('US-60.5 / FR-007 fail closed: a sanction needs a finding', () => {
+  it('US-60.5 sanction without hearing_id is refused before any lookup or write', async () => {
+    const prisma = prismaWith({});
+    const service = await build(prisma);
+
+    await expect(
+      service.createSanction(sanctionData({ hearing_id: undefined })),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect(prisma.disciplinary_hearings.findFirst).not.toHaveBeenCalled();
+    expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
+  });
+
+  it('US-60.5 sanction with a blank hearing_id is refused as no finding', async () => {
+    const prisma = prismaWith({});
+    const service = await build(prisma);
+
+    await expect(
+      service.createSanction(sanctionData({ hearing_id: '  ' })),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('US-60.5 / FR-012 approver must be a current, active user of the school', () => {
+  it('US-60.5 an unknown, foreign or inactive approver is refused with no write', async () => {
+    const prisma = prismaWith({ approver: null });
+    const service = await build(prisma);
+
+    await expect(service.createSanction(sanctionData())).rejects.toThrow(
+      UnprocessableEntityException,
+    );
+    expect(prisma.disciplinary_sanctions.create).not.toHaveBeenCalled();
+  });
+
+  it('US-60.5 the approver lookup is scoped to tenant, school and active status', async () => {
+    const prisma = prismaWith({});
+    const service = await build(prisma);
+
+    await service.createSanction(sanctionData());
+
+    expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'approver-1',
+        tenant_id: TENANT,
+        organization_id: ORG,
+        status: 'active',
+      },
+      select: { id: true },
+    });
+  });
+
+  it('US-60.5 the stored approver and approval reference are read back by the sanction read', async () => {
+    const prisma = prismaWith({});
+    const service = await build(prisma);
+
+    await service.createSanction(sanctionData());
+
+    const stored = prisma.disciplinary_sanctions.create.mock.calls[0][0].data;
+    expect(stored.approved_by).toBe('approver-1');
+    expect(stored.approval_reference).toBe('approval-7');
   });
 });

@@ -51,7 +51,7 @@ export class ConductAppealService {
         incident_id: true,
         decision: true,
         is_final: true,
-        updated_at: true,
+        finalized_at: true,
       },
     });
     if (!hearing) throw new NotFoundException('Hearing not found');
@@ -90,6 +90,17 @@ export class ConductAppealService {
         );
       }
     });
+    // US-60.6 / FR-013: a final hearing without a recorded instant is refused
+    // rather than guessed; the window never falls back to updated_at.
+    const findingDecidedAt = runConductGate(() => {
+      if (!hearing.finalized_at) {
+        throw new ConductGateError(
+          'FINDING_NOT_VALID',
+          'The finding has no recorded finalization instant',
+        );
+      }
+      return hearing.finalized_at;
+    });
     const policy = await this.policies.activeForSchool(
       tenantId,
       student.organization_id,
@@ -103,9 +114,9 @@ export class ConductAppealService {
           'No conduct policy with an appeal window is in force for this school',
         );
       }
-      // The finalization instant is the hearing's last write (see open questions).
+      // US-60.6 / FR-013: the window runs from the recorded finalization instant.
       assertAppealTimely({
-        findingDecidedAt: hearing.updated_at.toISOString(),
+        findingDecidedAt: findingDecidedAt.toISOString(),
         appealFiledAt: now.toISOString(),
         windowDays: policy.appeal_window_days,
         deadlineExceptionId: dto.deadline_exception_id ?? null,
@@ -131,7 +142,7 @@ export class ConductAppealService {
             request_digest: digest,
             appellant_user_id: actorId,
             filed_at: now,
-            finding_decided_at: hearing.updated_at,
+            finding_decided_at: findingDecidedAt,
             window_days_applied: applied.windowDays,
             deadline_exception_id: dto.deadline_exception_id ?? null,
             channel_available: dto.channel_available,

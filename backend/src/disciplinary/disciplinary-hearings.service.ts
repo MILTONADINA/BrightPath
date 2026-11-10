@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
@@ -12,7 +16,11 @@ import { recordHearingOutcome } from './disciplinary-hearing-outcome.helper';
 import { completeSanction } from './disciplinary-sanction-complete.helper';
 import { assertSanctionNotReopened } from './disciplinary-sanction-update.helper';
 import { assertPresiderInTenant } from './disciplinary-presider.guard';
-import { assertSanctionFindingValid } from './conduct/conduct-sanction-gate';
+import {
+  assertSanctionFindingValid,
+  assertSanctionHasHearing,
+  assertApproverActive,
+} from './conduct/conduct-sanction-gate';
 import { findHearingPage, findSanctionPage } from './disciplinary-page.helper';
 
 @Injectable()
@@ -83,6 +91,12 @@ export class DisciplinaryHearingsService {
       where: { id, tenant_id: tenantId },
     });
     if (!hearing) throw new NotFoundException('Hearing not found');
+    // US-60.4 / FR-011: a finalized outcome moves only through the recorded
+    // outcome path; an ordinary edit may not overwrite its decision.
+    if (hearing.is_final && data.decision !== undefined) {
+      throw new ConflictException('A finalized hearing decision cannot change');
+    }
+
     return this.prisma.disciplinary_hearings.update({
       where: { id },
       data: { ...data, updated_at: new Date() },
@@ -105,15 +119,22 @@ export class DisciplinaryHearingsService {
     // before create, else findSanctions' include leaks tenant-B's student PII.
     await assertIncidentInTenant(this.prisma, data.tenant_id, data.incident_id);
     await assertStudentInTenant(this.prisma, data.tenant_id, data.student_id);
-    if (data.hearing_id) {
-      await assertHearingInTenant(this.prisma, data.tenant_id, data.hearing_id);
-      // US-60.5 / FR-012: a sanction applies only to a valid, unstayed finding.
-      await assertSanctionFindingValid(
-        this.prisma,
-        data.tenant_id,
-        data.hearing_id,
-      );
-    }
+    // US-60.5 / FR-007: fail closed; a sanction is always bound to a finding.
+    assertSanctionHasHearing(data.hearing_id);
+    await assertHearingInTenant(this.prisma, data.tenant_id, data.hearing_id);
+    // US-60.5 / FR-012: a sanction applies only to a valid, unstayed finding.
+    await assertSanctionFindingValid(
+      this.prisma,
+      data.tenant_id,
+      data.hearing_id,
+    );
+    // US-60.5 / FR-012: the approver is a current, active user of this school.
+    await assertApproverActive(
+      this.prisma,
+      data.tenant_id,
+      data.approved_by,
+      data.student_id,
+    );
     return this.prisma.disciplinary_sanctions.create({ data });
   }
 

@@ -1866,6 +1866,7 @@ model disciplinary_hearings {
   decision_rationale     String?
   appeal_deadline        DateTime?                @db.Date
   is_final               Boolean?                 @default(false)
+  finalized_at           DateTime?                @db.Timestamptz(6)
   minutes_document_url   String?
   presided_by            String?                  @db.Uuid
   created_at             DateTime                 @default(now()) @db.Timestamptz(6)

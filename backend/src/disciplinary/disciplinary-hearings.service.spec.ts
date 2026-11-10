@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { UnprocessableEntityException } from '@nestjs/common';
 import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -8,6 +9,9 @@ describe('DisciplinaryHearingsService', () => {
   const mockPrismaService = {
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+    },
+    profiles: {
+      findFirst: jest.fn().mockResolvedValue(null),
     },
     conduct_appeals: {
       findMany: jest.fn().mockResolvedValue([]),
@@ -264,6 +268,10 @@ describe('DisciplinaryHearingsService', () => {
       });
       mockPrismaService.students.findFirst.mockResolvedValue({
         id: 'student-1',
+        organization_id: 'org-1',
+      });
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
+        id: 'approver-1',
       });
       // US-60.5 / FR-012: the finding must be final and substantiated, with no
       // appeal filed against it.
@@ -282,6 +290,7 @@ describe('DisciplinaryHearingsService', () => {
         incident_id: 'incident-1',
         student_id: 'student-1',
         hearing_id: 'hearing-1',
+        approved_by: 'approver-1',
       } as never);
 
       expect(result).toEqual({ id: 'sanction-1' });
@@ -290,26 +299,27 @@ describe('DisciplinaryHearingsService', () => {
       ).toHaveBeenCalled();
     });
 
-    it('skips the hearing check when no hearing_id is supplied', async () => {
+    it('refuses a sanction with no hearing_id (fail closed, no finding)', async () => {
       mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
         id: 'incident-1',
       });
       mockPrismaService.students.findFirst.mockResolvedValue({
         id: 'student-1',
       });
-      mockPrismaService.disciplinary_sanctions.create.mockResolvedValue({
-        id: 'sanction-2',
-      });
 
-      const result = await service.createSanction({
-        tenant_id: 'tenant-a',
-        incident_id: 'incident-1',
-        student_id: 'student-1',
-      } as never);
+      await expect(
+        service.createSanction({
+          tenant_id: 'tenant-a',
+          incident_id: 'incident-1',
+          student_id: 'student-1',
+        } as never),
+      ).rejects.toThrow(UnprocessableEntityException);
 
-      expect(result).toEqual({ id: 'sanction-2' });
       expect(
         mockPrismaService.disciplinary_hearings.findFirst,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.disciplinary_sanctions.create,
       ).not.toHaveBeenCalled();
     });
   });

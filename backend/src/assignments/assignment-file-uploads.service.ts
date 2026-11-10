@@ -3,6 +3,8 @@ import {
   BadRequestException,
   NotFoundException,
   Logger,
+  Inject,
+  Optional,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -16,17 +18,20 @@ import {
 import { assertSubmissionFileMutationAllowed } from './assignment-submission-access.helper';
 import { assertCanGradeAssignment } from './assignment-grade-authz';
 import { createAssignmentFileLocked } from './assignment-file-create.helper';
+import {
+  assertUploadedFile,
+  safeUploadName,
+  type UploadedFileLike,
+} from './assignment-file-upload-guards.helper';
+import {
+  assertFilePurposesEnabled,
+  LMS_ASSIGNMENT_FILE_PROFILE,
+  LMS_FILE_PROFILE_DISABLED,
+  type LmsAssignmentFileProfile,
+} from '../lms/lms-assignment-file-profile';
 
 const STORAGE_BUCKET = 'uploads';
-/** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
-const MAX_FILE_BYTES = 50 * 1024 * 1024;
-
-export interface UploadedFileLike {
-  originalname: string;
-  mimetype: string;
-  buffer: Buffer;
-  size: number;
-}
+export type { UploadedFileLike };
 
 export interface UploadedFileDto {
   id: string;
@@ -44,6 +49,10 @@ export class AssignmentFileUploadsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly supabase: SupabaseService,
+    // FR-003 / OWNER-FILE-001: files are disabled in the first-school profile.
+    @Optional()
+    @Inject(LMS_ASSIGNMENT_FILE_PROFILE)
+    private readonly fileProfile: LmsAssignmentFileProfile = LMS_FILE_PROFILE_DISABLED,
   ) {}
 
   private async tenant(userId: string): Promise<string> {
@@ -59,22 +68,6 @@ export class AssignmentFileUploadsService {
     return u.tenant_id;
   }
 
-  private assertFile(
-    file?: UploadedFileLike,
-  ): asserts file is UploadedFileLike {
-    if (!file?.buffer) throw new BadRequestException('No file provided');
-    if (file.size > MAX_FILE_BYTES || file.buffer.length > MAX_FILE_BYTES) {
-      throw new BadRequestException('File exceeds the 50MB limit');
-    }
-  }
-
-  /** Sanitise a client filename to a safe storage segment. */
-  private safeName(name: string): string {
-    const cleaned = name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 200);
-    // Never persist an all-separator filename.
-    return /[a-zA-Z0-9]/.test(cleaned) ? cleaned : 'file';
-  }
-
   private bucket(): StorageBucket {
     return this.supabase.getClient().storage.from(STORAGE_BUCKET);
   }
@@ -87,7 +80,7 @@ export class AssignmentFileUploadsService {
     prefix: string,
     file: UploadedFileLike,
   ): Promise<{ path: string; url: string }> {
-    const path = `${prefix}/${randomUUID()}-${this.safeName(file.originalname)}`;
+    const path = `${prefix}/${randomUUID()}-${safeUploadName(file.originalname)}`;
     const url = await putStorageObject(this.bucket(), path, file, this.logger);
     return { path, url };
   }
@@ -99,7 +92,9 @@ export class AssignmentFileUploadsService {
     file?: UploadedFileLike,
     roles: string[] = [],
   ): Promise<UploadedFileDto> {
-    this.assertFile(file);
+    // Before any domain read: no object, row or signed capability exists when disabled.
+    assertFilePurposesEnabled(this.fileProfile);
+    assertUploadedFile(file);
     const tenantId = await this.tenant(userId);
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id: assignmentId, tenant_id: tenantId },
@@ -129,7 +124,7 @@ export class AssignmentFileUploadsService {
         tenantId,
         assignmentId,
         userId,
-        fileName: this.safeName(file.originalname),
+        fileName: safeUploadName(file.originalname),
         filePath: path,
         fileSize: file.buffer.length,
         mimeType: type,
@@ -157,7 +152,8 @@ export class AssignmentFileUploadsService {
     file?: UploadedFileLike,
     roles: string[] = [],
   ): Promise<UploadedFileDto> {
-    this.assertFile(file);
+    assertFilePurposesEnabled(this.fileProfile);
+    assertUploadedFile(file);
     const tenantId = await this.tenant(userId);
     await assertSubmissionFileMutationAllowed(this.prisma, {
       tenantId,
@@ -177,7 +173,7 @@ export class AssignmentFileUploadsService {
         data: {
           tenant_id: tenantId,
           submission_id: submissionId,
-          file_name: this.safeName(file.originalname),
+          file_name: safeUploadName(file.originalname),
           file_path: path,
           file_size: file.buffer.length,
           mime_type: type,

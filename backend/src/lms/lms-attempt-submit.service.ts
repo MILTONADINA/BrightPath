@@ -1,5 +1,16 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  assertFilePurposesEnabled,
+  LMS_ASSIGNMENT_FILE_PROFILE,
+  LMS_FILE_PROFILE_DISABLED,
+  type LmsAssignmentFileProfile,
+} from './lms-assignment-file-profile';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { LmsAssignmentModelSubmitDto } from './dto/lms-assignment-model.dto';
@@ -25,7 +36,12 @@ import { loadSubmitView, type LmsSubmitView } from './lms-attempt-view.helper';
  */
 @Injectable()
 export class LmsAttemptSubmitService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional()
+    @Inject(LMS_ASSIGNMENT_FILE_PROFILE)
+    private readonly fileProfile: LmsAssignmentFileProfile = LMS_FILE_PROFILE_DISABLED,
+  ) {}
 
   async submit(
     userId: string,
@@ -34,6 +50,10 @@ export class LmsAttemptSubmitService {
     idempotencyKey: string,
   ): Promise<LmsSubmitView> {
     const ctx = await loadLearnerContext(this.prisma, userId, assignmentId);
+    // A file-format policy is dormant while the profile lists no file purpose.
+    if (ctx.policy.submission_format === 'file_upload') {
+      assertFilePurposesEnabled(this.fileProfile);
+    }
     const digest = lmsRequestDigest('submit', assignmentId, {
       text: dto.text,
       link: dto.link,

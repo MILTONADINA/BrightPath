@@ -5,6 +5,7 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
+import { LMS_ASSIGNMENT_FILE_PROFILE } from '../lms/lms-assignment-file-profile';
 import {
   AssignmentFileUploadsService,
   UploadedFileLike,
@@ -97,6 +98,11 @@ describe('AssignmentFileUploadsService', () => {
         AssignmentFileUploadsService,
         { provide: PrismaService, useValue: prisma },
         { provide: SupabaseService, useValue: supabase },
+        // File purposes are enabled in a TEST profile only (FR-003, OWNER-FILE-001).
+        {
+          provide: LMS_ASSIGNMENT_FILE_PROFILE,
+          useValue: { filePurposesEnabled: true },
+        },
       ],
     }).compile();
     service = module.get(AssignmentFileUploadsService);
@@ -697,5 +703,67 @@ describe('AssignmentFileUploadsService', () => {
         service.uploadSubmissionFile('u1', 'sub1', undefined),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
+  });
+});
+
+describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
+  const file = {
+    originalname: 'work.pdf',
+    mimetype: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 work'),
+    size: 13,
+  };
+
+  it('US-65.3 / FR-003: with the shipped (disabled) file profile every upload is denied before any domain read and no object or row exists', async () => {
+    const prisma: any = {
+      profiles: { findUnique: jest.fn() },
+      lms_assignments: { findFirst: jest.fn() },
+      assignment_files: { create: jest.fn() },
+      submission_files: { create: jest.fn() },
+      $transaction: jest.fn(),
+    };
+    const upload = jest.fn();
+    const supabase = {
+      getClient: () => ({
+        storage: {
+          from: () => ({ upload, getPublicUrl: jest.fn(), remove: jest.fn() }),
+        },
+      }),
+    };
+    const service = new AssignmentFileUploadsService(prisma, supabase as never);
+    for (const run of [
+      () => service.uploadAssignmentFile('u1', 'a1', file, ['admin']),
+      () => service.uploadSubmissionFile('u1', 's1', file, ['student']),
+    ]) {
+      const error = await run().catch((e) => e);
+      expect(error).toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
+      expect(error.getStatus()).toBe(404);
+    }
+    // The denial also applies to a malformed request: it never reaches validation or storage.
+    await expect(
+      service.uploadAssignmentFile('u1', 'a1', undefined),
+    ).rejects.toMatchObject({
+      code: 'RELEASE.OPERATION.DISABLED',
+    });
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(prisma.lms_assignments.findFirst).not.toHaveBeenCalled();
+    expect(prisma.assignment_files.create).not.toHaveBeenCalled();
+    expect(prisma.submission_files.create).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('US-65.3: an uploader role (admin, teacher, student) grants no exception to the disabled profile', async () => {
+    const prisma: any = { profiles: { findUnique: jest.fn() } };
+    const service = new AssignmentFileUploadsService(prisma, {} as never);
+    for (const role of ['admin', 'principal', 'teacher', 'student']) {
+      await expect(
+        service.uploadSubmissionFile(
+          'u1',
+          's1',
+          { ...file, originalname: 'report.docx' },
+          [role],
+        ),
+      ).rejects.toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
+    }
   });
 });

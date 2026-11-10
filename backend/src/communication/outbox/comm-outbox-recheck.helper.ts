@@ -1,0 +1,138 @@
+import type { PrismaService } from '../../prisma/prisma.service';
+import { ACTIVE_STATES } from '../recipient-link-rules.helper';
+import { findBlockedRecipientIds } from '../user-block-rules.helper';
+import { dropExplicitSmsOptOuts } from '../sms/sms-consent.helper';
+import {
+  evaluateSmsBudget,
+  findActiveSmsBudget,
+} from '../sms/sms-budget.helper';
+import {
+  createSmsDispatchContext,
+  reserveSmsDispatch,
+} from '../sms/sms-dispatch-governance.helper';
+import {
+  SUPPRESS_BLOCKED,
+  SUPPRESS_BUDGET,
+  SUPPRESS_ENTITLEMENT,
+  SUPPRESS_LEARNER_SCOPE,
+  SUPPRESS_OPTED_OUT,
+  SUPPRESS_RECIPIENT,
+  SUPPRESS_RELATIONSHIP,
+} from './comm-outbox-rules.helper';
+
+export interface ClaimedOutboxRow {
+  id: string;
+  tenant_id: string;
+  organization_id: string;
+  purpose: string;
+  recipient_relationship_id: string;
+  body: string;
+  generation: number;
+  enqueued_by: string;
+  effect_id: string;
+}
+
+export type OutboxRecheck =
+  { ok: true; phone: string } | { ok: false; reason: string };
+
+type RecheckClient = Pick<
+  PrismaService,
+  | 'comm_recipient_relationships'
+  | 'students'
+  | 'guardians'
+  | 'comm_user_blocks'
+  | 'communication_sms_budget_policies'
+  | 'communication_provider_acceptances'
+  | 'comm_outbox'
+  | 'tenants'
+  | '$queryRaw'
+  | 'message_opt_ins'
+>;
+
+/**
+ * features/feature-09 FR-023 + FR-015 + FR-012 + FR-001 + FR-017. Every mutable gate
+ * is rechecked from current data immediately before the provider effect: the relationship
+ * is still current for the row's fixed purpose and inside its effective interval (not
+ * revoked, disputed or ended), the learner is still in the row's school, the address
+ * is still an opted-in guardian, no explicit opt-out applies, the sender and recipient
+ * do not block each other (per recipient: only this recipient is suppressed), a budget
+ * still covers now and still admits the message, and the plan entitlement still admits
+ * one send. The first failing gate names the suppression reason; no gate is skipped.
+ */
+export async function recheckOutboxRow(
+  prisma: RecheckClient,
+  row: ClaimedOutboxRow,
+  now: Date,
+): Promise<OutboxRecheck> {
+  const tenantId = row.tenant_id;
+  const link = await prisma.comm_recipient_relationships.findFirst({
+    where: {
+      id: row.recipient_relationship_id,
+      tenant_id: tenantId,
+      purpose: row.purpose,
+      state: { in: ACTIVE_STATES },
+      effective_from: { lte: now },
+      OR: [{ effective_to: null }, { effective_to: { gt: now } }],
+    },
+    select: { learner_ref: true, person_ref: true },
+  });
+  if (!link) return { ok: false, reason: SUPPRESS_RELATIONSHIP };
+
+  const learner = await prisma.students.findFirst({
+    where: {
+      id: link.learner_ref,
+      tenant_id: tenantId,
+      organization_id: row.organization_id,
+      deleted_at: null,
+    },
+    select: { id: true },
+  });
+  if (!learner) return { ok: false, reason: SUPPRESS_LEARNER_SCOPE };
+
+  const guardian = await prisma.guardians.findFirst({
+    where: { id: link.person_ref, tenant_id: tenantId },
+    select: { user_id: true, phone_primary: true, sms_opt_in: true },
+  });
+  if (!guardian) return { ok: false, reason: SUPPRESS_RECIPIENT };
+  if (!guardian.sms_opt_in) return { ok: false, reason: SUPPRESS_OPTED_OUT };
+
+  const kept = await dropExplicitSmsOptOuts(
+    prisma,
+    tenantId,
+    [{ phone: guardian.phone_primary, userId: guardian.user_id }],
+    'routine',
+  );
+  if (kept.length === 0) return { ok: false, reason: SUPPRESS_OPTED_OUT };
+
+  if (guardian.user_id) {
+    const blocked = await findBlockedRecipientIds(
+      prisma,
+      tenantId,
+      row.enqueued_by,
+      [guardian.user_id],
+    );
+    if (blocked.has(guardian.user_id)) {
+      return { ok: false, reason: SUPPRESS_BLOCKED };
+    }
+  }
+
+  const policy = await findActiveSmsBudget(prisma, tenantId, now);
+  if (!policy || evaluateSmsBudget(policy, row.body, 0, 0)) {
+    return { ok: false, reason: SUPPRESS_BUDGET };
+  }
+
+  const entitlement = await reserveSmsDispatch(
+    prisma,
+    tenantId,
+    1,
+    createSmsDispatchContext({
+      actorId: row.enqueued_by,
+      actorKind: 'system_notification',
+      audience: 'send',
+    }),
+  );
+  if (!entitlement.allowed) {
+    return { ok: false, reason: entitlement.reason ?? SUPPRESS_ENTITLEMENT };
+  }
+  return { ok: true, phone: guardian.phone_primary };
+}

@@ -24,8 +24,22 @@ export type SmsBudgetRefusal =
 
 export type SmsBudgetClient = Pick<
   PrismaService,
-  'communication_sms_budget_policies' | 'communication_provider_acceptances'
+  | 'communication_sms_budget_policies'
+  | 'communication_provider_acceptances'
+  | 'comm_outbox'
 >;
+
+/**
+ * Outbox states that still hold a segment reservation (FR-023). Accepted rows are
+ * counted through their provider-acceptance record; suppressed and failed rows have
+ * released their reservation.
+ */
+export const SMS_RESERVING_STATES = [
+  'queued',
+  'leased',
+  'dispatching',
+  'indeterminate',
+];
 
 export interface SmsBudgetPolicy {
   version: number;
@@ -67,13 +81,16 @@ export async function findActiveSmsBudget(
   return policy;
 }
 
-/** Segments already accepted for the tenant inside the policy's own period. */
-async function segmentsUsedInPeriod(
+/**
+ * Segments already accepted for the tenant inside the policy's own period, plus the
+ * segments reserved by outbox rows that have not reached a terminal state.
+ */
+export async function segmentsUsedInPeriod(
   prisma: SmsBudgetClient,
   tenantId: string,
-  policy: SmsBudgetPolicy,
+  policy: Pick<SmsBudgetPolicy, 'period_start' | 'period_end'>,
 ): Promise<number> {
-  const sum = await prisma.communication_provider_acceptances.aggregate({
+  const accepted = await prisma.communication_provider_acceptances.aggregate({
     where: {
       tenant_id: tenantId,
       channel: 'sms',
@@ -81,7 +98,47 @@ async function segmentsUsedInPeriod(
     },
     _sum: { segments: true },
   });
-  return sum._sum.segments ?? 0;
+  const reserved = await prisma.comm_outbox.aggregate({
+    where: {
+      tenant_id: tenantId,
+      channel: 'sms',
+      state: { in: SMS_RESERVING_STATES },
+      created_at: { gte: policy.period_start, lt: policy.period_end },
+    },
+    _sum: { reserved_segments: true },
+  });
+  return (accepted._sum.segments ?? 0) + (reserved._sum.reserved_segments ?? 0);
+}
+
+/**
+ * Pure budget decision for one body sent to `recipientCount` recipients given the
+ * segments already used or reserved. Each of the three limits refuses independently.
+ */
+export function evaluateSmsBudget(
+  policy: Pick<
+    SmsBudgetPolicy,
+    | 'max_bytes_per_message'
+    | 'max_segments_per_message'
+    | 'period_segment_allowance'
+  >,
+  body: string,
+  recipientCount: number,
+  used: number,
+): typeof SMS_BUDGET_EXCEEDED | undefined {
+  const perMessageSegments = measureSmsSegments(body).segments;
+  if (Buffer.byteLength(body, 'utf8') > policy.max_bytes_per_message) {
+    return SMS_BUDGET_EXCEEDED;
+  }
+  if (perMessageSegments > policy.max_segments_per_message) {
+    return SMS_BUDGET_EXCEEDED;
+  }
+  if (
+    used + perMessageSegments * recipientCount >
+    policy.period_segment_allowance
+  ) {
+    return SMS_BUDGET_EXCEEDED;
+  }
+  return undefined;
 }
 
 /**
@@ -105,18 +162,5 @@ export async function checkSmsBudget(
   } catch {
     return SMS_BUDGET_UNAVAILABLE;
   }
-  const perMessageSegments = measureSmsSegments(body).segments;
-  if (Buffer.byteLength(body, 'utf8') > policy.max_bytes_per_message) {
-    return SMS_BUDGET_EXCEEDED;
-  }
-  if (perMessageSegments > policy.max_segments_per_message) {
-    return SMS_BUDGET_EXCEEDED;
-  }
-  if (
-    used + perMessageSegments * recipientCount >
-    policy.period_segment_allowance
-  ) {
-    return SMS_BUDGET_EXCEEDED;
-  }
-  return undefined;
+  return evaluateSmsBudget(policy, body, recipientCount, used);
 }

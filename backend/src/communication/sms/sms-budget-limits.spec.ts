@@ -67,6 +67,11 @@ function harness(options: {
         return row;
       }),
     },
+    comm_outbox: {
+      aggregate: jest
+        .fn()
+        .mockResolvedValue({ _sum: { reserved_segments: 0 } }),
+    },
     communication_provider_acceptances: {
       aggregate: options.aggregateFails
         ? jest.fn().mockRejectedValue(new Error('db unavailable'))

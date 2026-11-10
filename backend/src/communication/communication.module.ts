@@ -51,9 +51,28 @@ import { PrincipalModule } from '../principal/principal.module';
 import { CommSendPermissionGuard } from './comm-send-permission.guard';
 import { CommunicationsPagesController } from './communications-pages.controller';
 import { CommunicationsPagesService } from './communications-pages.service';
+import { SmsModule } from './sms/sms.module';
+import { SmsSenderService } from './sms/sms-sender.service';
+import { CommOutboxService } from './outbox/comm-outbox.service';
+import { CommOutboxController } from './outbox/comm-outbox.controller';
+import { CommOutboxDrainController } from './outbox/comm-outbox-drain.controller';
+import {
+  COMM_SMS_OUTBOX_ADAPTER,
+  CommOutboxWorkerService,
+} from './outbox/comm-outbox-worker.service';
+import {
+  COMM_CAPABILITY_GRANTS,
+  DenyAllCommCapabilityGrants,
+} from './outbox/comm-capability-grants';
 
 @Module({
-  imports: [NotificationModule, PrismaModule, EmailModule, PrincipalModule],
+  imports: [
+    NotificationModule,
+    PrismaModule,
+    EmailModule,
+    PrincipalModule,
+    SmsModule,
+  ],
   providers: [
     AnnouncementsService,
     MessagesService,
@@ -82,6 +101,17 @@ import { CommunicationsPagesService } from './communications-pages.service';
     CommunicationsRecipientsService,
     CommunicationsInboxService,
     CommSendPermissionGuard,
+    CommOutboxService,
+    CommOutboxWorkerService,
+    // OWNER-GRANT-001: no grant source exists yet, so every capability is denied.
+    { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
+    {
+      provide: COMM_SMS_OUTBOX_ADAPTER,
+      useFactory: (sender: SmsSenderService) => ({
+        current: () => sender.outboundAdapter(),
+      }),
+      inject: [SmsSenderService],
+    },
   ],
   controllers: [
     MessagesController,
@@ -104,6 +134,8 @@ import { CommunicationsPagesService } from './communications-pages.service';
     CommunicationsPagesController,
     CommunicationsController,
     CommunicationTemplatesReadController,
+    CommOutboxController,
+    CommOutboxDrainController,
   ],
   exports: [CommunicationService, EmailModule],
 })

@@ -72,6 +72,11 @@ function harness(options: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
     },
     communication_sms_budget_policies: { findFirst },
+    comm_outbox: {
+      aggregate: jest
+        .fn()
+        .mockResolvedValue({ _sum: { reserved_segments: 0 } }),
+    },
     communication_provider_acceptances: {
       aggregate: jest.fn(async () => ({
         _sum: { segments: options.segmentsUsed ?? 0 },

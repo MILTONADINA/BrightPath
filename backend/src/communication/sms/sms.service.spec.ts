@@ -18,6 +18,11 @@ describe('SmsService', () => {
     },
     // FR-017: tenant sends are refused without an approved budget; this fixture
     // is the approved budget every tenant-scoped case in this suite runs under.
+    comm_outbox: {
+      aggregate: jest
+        .fn()
+        .mockResolvedValue({ _sum: { reserved_segments: 0 } }),
+    },
     communication_provider_acceptances: {
       aggregate: jest.fn().mockResolvedValue({ _sum: { segments: 0 } }),
     },

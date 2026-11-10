@@ -66,3 +66,48 @@
   sms-dispatch-governance.helper.ts) and from assertNoBlockBetween (called by
   conversation-send-policy.service.ts). Both are on production paths. Neither has
   a route of its own, because the spec does not define one for these refusals.
+
+## Round 7 (continuation, 2026-11-10)
+
+- FR-023 outbox (migration 20261110170449_comm_outbox.sql, backend/src/communication/outbox):
+  one comm_outbox row per recipient, committed with its audit row and its segment
+  reservation before any provider effect. Each row stores recipient_relationship_id
+  and the message purpose fixed at enqueue; the audience is resolved only from FR-015
+  relationships established for that purpose and current now, so a stored address or
+  guardian link with no relationship yields no recipient (COMM_OUTBOX_NO_RECIPIENTS).
+- FR-017 reservation: the enqueue transaction locks the covering budget row FOR UPDATE,
+  counts accepted segments plus reserved outbox segments, and refuses with
+  SMS_BUDGET_NOT_CONFIGURED or SMS_BUDGET_EXCEEDED. Suppressed and failed rows release
+  their reservation; accepted rows count through their provider-acceptance record;
+  indeterminate rows keep it. The direct sendSms path now also counts outbox
+  reservations (segmentsUsedInPeriod) but remains check-then-send: it takes no budget
+  row lock, so a direct send racing an enqueue is not serialised. OPEN.
+- FR-023 worker: single-statement lease claim (FOR UPDATE SKIP LOCKED, generation bump),
+  an effect marker (leased -> dispatching) before the provider call, compare-and-set
+  completion, expired-lease reclaim (leased -> queued; dispatching -> indeterminate,
+  never resent). Reached through the CronSecretGuard route
+  GET /api/v1/internal/cron/comm-outbox (vercel.json cron + cron-jobs registry).
+  With no provider configured the worker claims nothing.
+- FR-015 recheck wired: before the effect the worker rechecks the relationship by id
+  for the row's purpose, state and effective interval, the learner's school, the
+  guardian record, FR-012 opt-outs (guardians.sms_opt_in, consent ledger,
+  message_opt_ins), per-recipient blocks (US-09.1: only the blocking or blocked
+  recipient is suppressed), a covering budget, and the plan entitlement. Each
+  suppression is recorded with a reason and an audit row.
+- FR-024: the new routes are gated by a capability id from
+  backend/src/common/capabilities/communication.capabilities.ts through a grant
+  source token whose only provider denies every request (OWNER-GRANT-001).
+  POST/GET /communication/outbox therefore refuse with COMM_CAPABILITY_NOT_GRANTED
+  until a grant source exists.
+
+### Still open after round 7
+
+- Quiet hours and restriction (FR-010) are not rechecked at dispatch: quiet-hours
+  evaluation is not reachable from the outbox and FR-010 has no entity.
+- Indeterminate rows are held, not resolved: resolution needs an authenticated provider
+  status operation that no adapter exposes. Open question for the owner.
+- Legacy SmsService.sendBulkSms still resolves guardians from guardian links, not from
+  relationships. Routing it through the outbox changes the portal contract; not done.
+- Broadcast (in-app) dispatch resolves profile ids, which carry no learner and purpose;
+  there is no relationship to recheck there. The FR-015 recheck is wired on the SMS
+  outbox only.

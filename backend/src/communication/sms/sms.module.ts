@@ -22,6 +22,6 @@ import { CommSendPermissionGuard } from '../comm-send-permission.guard';
     SmsBudgetService,
     CommSendPermissionGuard,
   ],
-  exports: [SmsService],
+  exports: [SmsService, SmsSenderService],
 })
 export class SmsModule {}

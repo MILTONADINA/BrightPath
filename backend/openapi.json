@@ -27157,6 +27157,161 @@
         ]
       }
     },
+    "/api/v1/communication/outbox": {
+      "post": {
+        "operationId": "CommOutboxController_enqueue",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommOutboxEnqueueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommOutboxEnqueueResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "COMM_CAPABILITY_NOT_GRANTED or a refusal code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Accept an SMS into the durable outbox, reserving its segments against the tenant budget",
+        "tags": [
+          "Communication"
+        ]
+      },
+      "get": {
+        "operationId": "CommOutboxController_list",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommOutboxListResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "COMM_CAPABILITY_NOT_GRANTED or a refusal code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the school outbox rows, newest first",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/principal/recipient-counts": {
       "get": {
         "operationId": "PrincipalController_recipientCounts",
@@ -100277,6 +100432,142 @@
           "recipient_type",
           "subject",
           "htmlContent"
+        ]
+      },
+      "CommOutboxEnqueueDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this batch",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "School the message is sent for",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "guardian_messaging",
+              "payer_notices",
+              "pickup_coordination",
+              "emergency_contact"
+            ],
+            "description": "Message purpose, fixed at enqueue. The audience is resolved only from relationships established for it."
+          },
+          "body": {
+            "type": "string",
+            "description": "SMS body",
+            "maxLength": 1600
+          },
+          "learner_refs": {
+            "description": "Learners whose recipients (by relationship) receive the message",
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "purpose",
+          "body",
+          "learner_refs"
+        ]
+      },
+      "CommOutboxItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "recipient_relationship_id": {
+            "type": "string"
+          },
+          "reserved_segments": {
+            "type": "number"
+          },
+          "suppression_reason": {
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "purpose",
+          "recipient_relationship_id",
+          "reserved_segments",
+          "created_at"
+        ]
+      },
+      "CommOutboxEnqueueResponseDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string"
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "queued": {
+            "type": "number"
+          },
+          "reserved_segments": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommOutboxItemDto"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "replayed",
+          "queued",
+          "reserved_segments",
+          "items"
+        ]
+      },
+      "CommOutboxListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommOutboxItemDto"
+            }
+          },
+          "limit": {
+            "type": "number"
+          },
+          "offset": {
+            "type": "number"
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "offset",
+          "has_more"
         ]
       },
       "PrincipalAssignHodDto": {

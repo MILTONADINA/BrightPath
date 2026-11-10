@@ -23,6 +23,11 @@ function prismaWith(row: unknown) {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
     },
     // FR-017: the tenant has an approved segment budget that admits one send.
+    comm_outbox: {
+      aggregate: jest
+        .fn()
+        .mockResolvedValue({ _sum: { reserved_segments: 0 } }),
+    },
     communication_provider_acceptances: {
       aggregate: jest.fn().mockResolvedValue({ _sum: { segments: 0 } }),
     },

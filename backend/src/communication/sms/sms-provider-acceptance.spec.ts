@@ -47,6 +47,11 @@ function harness(options: {
         period_end: new Date('2100-01-01T00:00:00.000Z'),
       }),
     },
+    comm_outbox: {
+      aggregate: jest
+        .fn()
+        .mockResolvedValue({ _sum: { reserved_segments: 0 } }),
+    },
     communication_provider_acceptances: {
       aggregate: jest.fn().mockResolvedValue({ _sum: { segments: 0 } }),
       create: options.acceptanceWriteFails

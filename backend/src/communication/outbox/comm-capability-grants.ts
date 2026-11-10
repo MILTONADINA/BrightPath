@@ -1,0 +1,47 @@
+import { ForbiddenException, Logger } from '@nestjs/common';
+import type { CommunicationCapability } from '../../common/capabilities/communication.capabilities';
+
+/**
+ * features/feature-09 FR-024 / OWNER-GRANT-001. The grant source answers whether an
+ * actor holds one capability for one school. No grant source is decided yet, so the
+ * default provider denies every request: a capability-gated operation refuses.
+ */
+export const COMM_CAPABILITY_GRANTS = Symbol('COMM_CAPABILITY_GRANTS');
+
+export const COMM_CAPABILITY_NOT_GRANTED = 'COMM_CAPABILITY_NOT_GRANTED';
+
+export interface CommCapabilityRequest {
+  tenantId: string;
+  organizationId: string;
+  actorId: string;
+  capability: CommunicationCapability;
+}
+
+export interface CommCapabilityGrantSource {
+  isGranted(request: CommCapabilityRequest): Promise<boolean>;
+}
+
+export class DenyAllCommCapabilityGrants implements CommCapabilityGrantSource {
+  isGranted(): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+}
+
+const logger = new Logger('CommCapability');
+
+/** Refuses unless the source grants the capability; a source failure refuses too. */
+export async function requireCommCapability(
+  source: CommCapabilityGrantSource,
+  request: CommCapabilityRequest,
+): Promise<void> {
+  let granted = false;
+  try {
+    granted = await source.isGranted(request);
+  } catch {
+    granted = false;
+  }
+  if (granted !== true) {
+    logger.warn(`Denied capability ${request.capability}`);
+    throw new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED);
+  }
+}

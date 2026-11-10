@@ -25,7 +25,7 @@ const stripUserId = (entry: LinkedSmsRecipient): SmsRecipient => ({
  * displayed but never consulted, so switching it off did not stop bulk SMS.
  */
 export async function dropExplicitSmsOptOuts(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, '$queryRaw' | 'message_opt_ins'>,
   tenantId: string,
   entries: LinkedSmsRecipient[],
   intent: SmsBroadcastIntent = 'routine',

@@ -15,6 +15,7 @@ type SmsDispatchGovernanceClient = Pick<
   | 'tenants'
   | 'communication_sms_budget_policies'
   | 'communication_provider_acceptances'
+  | 'comm_outbox'
 >;
 
 /**

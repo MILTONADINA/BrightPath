@@ -28,6 +28,10 @@
     {
       "path": "/api/v1/internal/cron/event-feed-retention",
       "schedule": "15 * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/comm-outbox",
+      "schedule": "* * * * *"
     }
   ],
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }]

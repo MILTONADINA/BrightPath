@@ -9,7 +9,10 @@ import {
   AfricasTalkingSmsAdapter,
   dispatchThroughAdapter,
 } from './sms-provider-adapter';
-import type { AfricasTalkingClient } from './sms-provider-adapter';
+import type {
+  AfricasTalkingClient,
+  SmsProviderAdapter,
+} from './sms-provider-adapter';
 import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
 export interface SendSmsResult {
   success: boolean;
@@ -38,6 +41,13 @@ export class SmsSenderService {
         username: process.env.AFRICASTALKING_USERNAME,
       }) as AfricasTalkingClient;
     }
+  }
+
+  /** The configured provider behind the adapter interface; null when none is configured. */
+  outboundAdapter(): SmsProviderAdapter | null {
+    return this.africastalking
+      ? new AfricasTalkingSmsAdapter(this.africastalking)
+      : null;
   }
 
   async sendSms(

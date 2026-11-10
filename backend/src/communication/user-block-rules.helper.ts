@@ -46,6 +46,38 @@ export async function assertNoBlockBetween(
   }
 }
 
+/**
+ * Per-recipient block outcome for a shared audience (US-09.1: "new delivery stops").
+ * Returns the recipients who block the sender or are blocked by them; only those are
+ * suppressed, every other recipient still receives the message, and nobody gains a
+ * moderation right. The caller records one suppression per returned id.
+ */
+export async function findBlockedRecipientIds(
+  prisma: Pick<PrismaService, 'comm_user_blocks'>,
+  tenantId: string,
+  senderId: string,
+  recipientIds: readonly string[],
+): Promise<Set<string>> {
+  if (recipientIds.length === 0) return new Set();
+  const rows = await prisma.comm_user_blocks.findMany({
+    where: {
+      tenant_id: tenantId,
+      state: 'active',
+      OR: [
+        { blocker_id: senderId, blockee_id: { in: [...recipientIds] } },
+        { blocker_id: { in: [...recipientIds] }, blockee_id: senderId },
+      ],
+    },
+    select: { blocker_id: true, blockee_id: true },
+    take: recipientIds.length * 2,
+  });
+  const blocked = new Set<string>();
+  for (const row of rows) {
+    blocked.add(row.blocker_id === senderId ? row.blockee_id : row.blocker_id);
+  }
+  return blocked;
+}
+
 export async function auditUserBlock(
   tx: Pick<Prisma.TransactionClient, 'audit_logs'>,
   args: {

@@ -178,6 +178,30 @@ describe('alumni in-kind acceptance (US-44.4, FR-008)', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
+  it('FR-008 a replayed intent returns the original acceptance even though the family is already ACCEPTED', async () => {
+    const { deps, prisma } = makeDeps(readyPorts, {
+      id: FAMILY,
+      state: 'ACCEPTED',
+      alumni_id: ALUMNUS,
+      leaf_organization_id: ORG,
+    });
+    prisma.in_kind_acceptance_versions.findFirst.mockResolvedValue({
+      id: 'accept-row-1',
+      version_no: 1,
+      contribution_family_id: FAMILY,
+      custody_outcome: 'pending',
+    });
+    await expect(
+      acceptInKindOffer(deps, ctx, FAMILY, body),
+    ).resolves.toMatchObject({
+      id: FAMILY,
+      acceptance_id: 'accept-row-1',
+      acceptance_version: 1,
+      state: 'ACCEPTED',
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it('US-44.4 answers 404 for a record outside the caller school (existence not disclosed)', async () => {
     const { deps, prisma } = makeDeps(readyPorts, null);
     await expect(

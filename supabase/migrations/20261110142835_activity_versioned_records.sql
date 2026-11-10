@@ -191,45 +191,61 @@ CREATE TRIGGER activity_result_versions_append_only
   BEFORE UPDATE OR DELETE ON public.activity_result_versions
   FOR EACH ROW EXECUTE FUNCTION public.activity_append_only_guard();
 
--- Row level security (tenant-scoped). Backend service_role bypasses RLS, so
--- every backend query still predicates tenant_id and organization_id.
-DO $$
-DECLARE
-  t text;
-BEGIN
-  FOREACH t IN ARRAY ARRAY[
-    'activity_events', 'activity_event_versions', 'activity_participation_records',
-    'activity_results', 'activity_result_versions', 'activity_recognitions',
-    'activity_media_publications'
-  ]
-  LOOP
-    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
-    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', t || '_select_tenant', t);
-    EXECUTE format(
-      'CREATE POLICY %I ON public.%I FOR SELECT USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin())',
-      t || '_select_tenant', t);
-    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', t || '_insert_tenant', t);
-    EXECUTE format(
-      'CREATE POLICY %I ON public.%I FOR INSERT WITH CHECK (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin())',
-      t || '_insert_tenant', t);
-  END LOOP;
-END;
-$$;
+-- Row level security (tenant-scoped), one static block per table. Backend
+-- service_role bypasses RLS, so every backend query still predicates
+-- tenant_id and organization_id. Version tables get no UPDATE policy: they
+-- are append-only. Head tables may be updated (status, withdrawal) in tenant scope.
 
--- Mutable head tables may also be updated (status, withdrawal) inside tenant scope.
-DO $$
-DECLARE
-  t text;
-BEGIN
-  FOREACH t IN ARRAY ARRAY[
-    'activity_events', 'activity_participation_records', 'activity_recognitions',
-    'activity_media_publications'
-  ]
-  LOOP
-    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', t || '_update_tenant', t);
-    EXECUTE format(
-      'CREATE POLICY %I ON public.%I FOR UPDATE USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin()) WITH CHECK (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin())',
-      t || '_update_tenant', t);
-  END LOOP;
-END;
-$$;
+ALTER TABLE public.activity_events ENABLE ROW LEVEL SECURITY;
+CREATE POLICY activity_events_select_tenant ON public.activity_events
+  FOR SELECT USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+CREATE POLICY activity_events_insert_tenant ON public.activity_events
+  FOR INSERT WITH CHECK (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+CREATE POLICY activity_events_update_tenant ON public.activity_events
+  FOR UPDATE USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin())
+  WITH CHECK (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+
+ALTER TABLE public.activity_event_versions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY activity_event_versions_select_tenant ON public.activity_event_versions
+  FOR SELECT USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+CREATE POLICY activity_event_versions_insert_tenant ON public.activity_event_versions
+  FOR INSERT WITH CHECK (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+
+ALTER TABLE public.activity_participation_records ENABLE ROW LEVEL SECURITY;
+CREATE POLICY activity_participation_records_select_tenant ON public.activity_participation_records
+  FOR SELECT USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+CREATE POLICY activity_participation_records_insert_tenant ON public.activity_participation_records
+  FOR INSERT WITH CHECK (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+CREATE POLICY activity_participation_records_update_tenant ON public.activity_participation_records
+  FOR UPDATE USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin())
+  WITH CHECK (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+
+ALTER TABLE public.activity_results ENABLE ROW LEVEL SECURITY;
+CREATE POLICY activity_results_select_tenant ON public.activity_results
+  FOR SELECT USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+CREATE POLICY activity_results_insert_tenant ON public.activity_results
+  FOR INSERT WITH CHECK (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+
+ALTER TABLE public.activity_result_versions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY activity_result_versions_select_tenant ON public.activity_result_versions
+  FOR SELECT USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+CREATE POLICY activity_result_versions_insert_tenant ON public.activity_result_versions
+  FOR INSERT WITH CHECK (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+
+ALTER TABLE public.activity_recognitions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY activity_recognitions_select_tenant ON public.activity_recognitions
+  FOR SELECT USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+CREATE POLICY activity_recognitions_insert_tenant ON public.activity_recognitions
+  FOR INSERT WITH CHECK (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+CREATE POLICY activity_recognitions_update_tenant ON public.activity_recognitions
+  FOR UPDATE USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin())
+  WITH CHECK (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+
+ALTER TABLE public.activity_media_publications ENABLE ROW LEVEL SECURITY;
+CREATE POLICY activity_media_publications_select_tenant ON public.activity_media_publications
+  FOR SELECT USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+CREATE POLICY activity_media_publications_insert_tenant ON public.activity_media_publications
+  FOR INSERT WITH CHECK (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
+CREATE POLICY activity_media_publications_update_tenant ON public.activity_media_publications
+  FOR UPDATE USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin())
+  WITH CHECK (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());

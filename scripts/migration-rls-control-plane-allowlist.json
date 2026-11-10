@@ -161,9 +161,24 @@
       "reason": "Service-role abuse-throttle counters keyed by opaque identifier and window; no tenant data."
     },
     {
+      "table": "redirect_allowlist",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 79 CONTROL_PLANE (STRUCT-CLOSED-CLASS): exact redirect/return-target origins and paths per surface; operator-managed with two-person review, no tenant route."
+    },
+    {
+      "table": "response_policy_evidence",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 79 CONTROL_PLANE (STRUCT-CLOSED-CLASS): append-only deployed response-header evidence per release artifact; written by release tooling, no tenant route."
+    },
+    {
       "table": "role_permissions",
       "class": "GLOBAL_REFERENCE",
       "reason": "Shared role-to-permission mapping catalogue; not tenant data."
+    },
+    {
+      "table": "sanitizer_policies",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 79 CONTROL_PLANE (STRUCT-CLOSED-CLASS): versioned rich-text sanitiser allowlists; operator-managed with two-person review, no tenant route."
     },
     {
       "table": "signup_intents",

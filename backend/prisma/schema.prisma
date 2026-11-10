@@ -8849,3 +8849,49 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+/// Feature 79 FR-008: CONTROL_PLANE redirect/return-target allowlist (no tenant route).
+model redirect_allowlist {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  surface     String    @db.VarChar(20)
+  origin      String    @db.VarChar(255)
+  path_prefix String    @db.VarChar(500)
+  valid_from  DateTime  @default(now()) @db.Timestamptz(6)
+  valid_to    DateTime? @db.Timestamptz(6)
+  created_by  String?   @db.Uuid
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([surface, origin, path_prefix, valid_from], map: "redirect_allowlist_unique")
+  @@index([surface, valid_from], map: "redirect_allowlist_surface_idx")
+  @@schema("public")
+}
+
+/// Feature 79 FR-011: CONTROL_PLANE append-only deployed response-policy evidence.
+model response_policy_evidence {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  artifact_id    String   @db.VarChar(200)
+  environment    String   @db.VarChar(50)
+  url            String   @db.VarChar(2000)
+  status         Int
+  response_kind  String   @db.VarChar(20)
+  headers_digest String   @db.Char(64)
+  result         String   @db.VarChar(10)
+  violations     Json     @default("[]")
+  captured_at    DateTime @db.Timestamptz(6)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([artifact_id, environment], map: "response_policy_evidence_artifact_idx")
+  @@schema("public")
+}
+
+/// Feature 79 FR-006: CONTROL_PLANE versioned rich-text sanitiser policies.
+model sanitizer_policies {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version         String   @unique @db.VarChar(50)
+  allowed_tags    String[]
+  allowed_attrs   String[]
+  allowed_schemes String[]
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}

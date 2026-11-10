@@ -2,7 +2,12 @@ import { createHash } from 'crypto';
 import type { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { compareDecimalStrings } from './recruitment-policy.helper';
+import {
+  compareDecimalStrings,
+  CONVERSION_SIDE_EFFECTS,
+  OFFER_STATES,
+  type OfferState,
+} from './recruitment-policy.helper';
 import {
   intentDigest,
   type RequisitionActor,
@@ -14,7 +19,11 @@ export interface OfferRow {
   tenant_id: string;
   organization_id: string;
   requisition_id: string;
-  candidate_ref: string;
+  /** Legacy opaque staff reference; present only on rows written before application_id. */
+  candidate_ref: string | null;
+  application_id: string | null;
+  version_no: number;
+  supersedes_offer_id: string | null;
   compensation_min: Prisma.Decimal;
   compensation_max: Prisma.Decimal;
   currency: string;
@@ -44,6 +53,35 @@ export const OFFER_STATE = {
   WITHDRAWN: 'withdrawn',
 } as const;
 
+/** The operations whose intents the offer intent table records (reconciled by intent_id). */
+export const OFFER_INTENT_OPERATIONS = [
+  'offer.issue',
+  'offer.accept',
+  'offer.reject',
+  'offer.withdraw',
+  'conversion.complete',
+  'conversion.abandon',
+] as const;
+
+/** A stored state outside the known set is treated as `withdrawn`: it can never be accepted or converted (fail closed). */
+export function offerStateOf(value: string): OfferState {
+  return OFFER_STATES.find((state) => state === value) ?? 'withdrawn';
+}
+
+/**
+ * FR-003: the version a new offer takes for an application. The first offer is
+ * version 1. A new offer after a WITHDRAWN one is the next version and supersedes
+ * it (the withdrawn version is retained, never edited). A live (issued or
+ * accepted) or rejected offer admits no new offer.
+ */
+export function nextOfferVersion(
+  latest: Pick<OfferRow, 'id' | 'state' | 'version_no'> | null,
+): { versionNo: number; supersedesOfferId: string | null } | null {
+  if (!latest) return { versionNo: 1, supersedesOfferId: null };
+  if (offerStateOf(latest.state) !== 'withdrawn') return null;
+  return { versionNo: latest.version_no + 1, supersedesOfferId: latest.id };
+}
+
 export const CONVERSION_STATE = {
   COMPLETED: 'completed',
   ABANDONED: 'abandoned',
@@ -51,7 +89,7 @@ export const CONVERSION_STATE = {
 
 export interface OfferTerms {
   requisition_id: string;
-  candidate_ref: string;
+  application_id: string;
   compensation_min: string;
   compensation_max: string;
   currency: string;
@@ -104,7 +142,9 @@ export function projectOffer(row: OfferRow) {
   return {
     id: row.id,
     requisition_id: row.requisition_id,
-    candidate_ref: row.candidate_ref,
+    application_id: row.application_id,
+    version_no: row.version_no,
+    supersedes_offer_id: row.supersedes_offer_id,
     compensation_min: row.compensation_min.toString(),
     compensation_max: row.compensation_max.toString(),
     currency: row.currency,
@@ -123,5 +163,7 @@ export function projectConversion(row: ConversionRow) {
     offer_id: row.offer_id,
     state: row.state,
     employment_id: row.employment_id,
+    // Conversion grants no access and creates no person, payee or account (FR-002).
+    side_effects: CONVERSION_SIDE_EFFECTS,
   };
 }

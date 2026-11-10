@@ -31,20 +31,27 @@ export interface OfferWriteOutcome<T> {
   result: T;
 }
 
-/** Looks up the offer an earlier intent produced; a reused intent with another operation or digest conflicts. */
+/**
+ * Looks up the offer an earlier intent produced; a reused intent with another
+ * operation or digest conflicts. Reconciliation after a lost response names the
+ * operation only, so the digest check applies when a digest is supplied.
+ */
 export async function findOfferIntentReplay(
-  db: OfferDb,
+  db: Pick<OfferDb, 'recruitment_offer_operation_intents'>,
   tenantId: string,
   intentId: string,
   operation: string,
-  digest: string,
+  digest?: string,
 ): Promise<string | null> {
   const row = await db.recruitment_offer_operation_intents.findFirst({
     where: { tenant_id: tenantId, intent_id: intentId },
     select: { operation: true, digest: true, offer_id: true },
   });
   if (!row) return null;
-  if (row.operation !== operation || row.digest !== digest) {
+  if (
+    row.operation !== operation ||
+    (digest !== undefined && row.digest !== digest)
+  ) {
     throw new DomainException(
       ErrorCode.RECRUITMENT_INTENT_CONFLICT,
       'This intent was already used for a different request',

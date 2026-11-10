@@ -1,6 +1,5 @@
 import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
-import type { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {

@@ -22,6 +22,8 @@ import { RecruitmentDecisionsController } from './recruitment-decisions.controll
 import { RecruitmentDecisionsService } from './recruitment-decisions.service';
 import { RecruitmentConversionController } from './recruitment-conversion.controller';
 import { RecruitmentConversionService } from './recruitment-conversion.service';
+import { RecruitmentOfferReadsController } from './recruitment-offer-reads.controller';
+import { RecruitmentOfferReadsService } from './recruitment-offer-reads.service';
 import { RecruitmentOffersController } from './recruitment-offers.controller';
 import { RecruitmentOffersService } from './recruitment-offers.service';
 import {
@@ -50,6 +52,7 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentDecisionsController,
     RecruitmentAssessmentsController,
     RecruitmentOffersController,
+    RecruitmentOfferReadsController,
     RecruitmentDeliveriesController,
     RecruitmentConversionController,
   ],
@@ -75,6 +78,7 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentAssessmentsService,
     RecruitmentAccommodationsService,
     RecruitmentOffersService,
+    RecruitmentOfferReadsService,
     RecruitmentDeliveriesService,
     RecruitmentConversionService,
   ],

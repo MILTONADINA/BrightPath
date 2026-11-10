@@ -9,11 +9,11 @@ import {
   projectOffer,
 } from './recruitment-offer-model.helper';
 import { runOfferIntent } from './recruitment-offer-intent.helper';
+import { writeIssuedOffer } from './recruitment-offer-issue.helper';
 import type { OfferRow } from './recruitment-offer-model.helper';
 import {
   auditOfferRow,
   reloadOffer,
-  requirePublishedRequisition,
   transitionOffer,
 } from './recruitment-offer-state.helper';
 import { DomainException } from '../common/errors/domain.exception';
@@ -38,12 +38,20 @@ export class RecruitmentOffersService {
   ) {}
 
   async issue(actor: RequisitionActor, dto: IssueRecruitmentOfferDto) {
-    const { intent_id, requisition_id, ...terms } = dto;
+    const { intent_id, ...terms } = dto;
     assertOfferCompensationOrder(
       terms.compensation_min,
       terms.compensation_max,
     );
-    const termsDigest = offerTermsDigest({ requisition_id, ...terms });
+    const termsDigest = offerTermsDigest({
+      requisition_id: terms.requisition_id,
+      application_id: terms.application_id,
+      compensation_min: terms.compensation_min,
+      compensation_max: terms.compensation_max,
+      currency: terms.currency,
+      start_date: terms.start_date,
+      terms_ref: terms.terms_ref,
+    });
     const row = await runOfferIntent<OfferRow>(
       this.prisma,
       actor,
@@ -51,36 +59,15 @@ export class RecruitmentOffersService {
         intentId: intent_id,
         operation: 'offer.issue',
         offerId: null,
-        payload: { requisition_id, ...terms },
+        payload: terms,
       },
       async (tx) => {
-        const requisition = await requirePublishedRequisition(
+        const created = await writeIssuedOffer(
           tx,
-          actor,
-          requisition_id,
-        );
-        const created = await tx.recruitment_offers.create({
-          data: {
-            tenant_id: actor.tenantId,
-            organization_id: requisition.organization_id,
-            requisition_id,
-            candidate_ref: terms.candidate_ref,
-            compensation_min: terms.compensation_min,
-            compensation_max: terms.compensation_max,
-            currency: terms.currency,
-            start_date: new Date(terms.start_date),
-            terms_ref: terms.terms_ref,
-            terms_digest: termsDigest,
-            issued_by_user_id: actor.userId,
-          },
-        });
-        await auditOfferRow(
           this.audit,
-          tx,
           actor,
-          'recruitment_offer',
-          'CREATE',
-          created.id,
+          terms,
+          termsDigest,
         );
         return {
           offerId: created.id,

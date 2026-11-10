@@ -167,7 +167,7 @@ export class RecruitmentAssessmentsService {
         application_id: applicationId,
         interviewer_user_id: actor.userId,
         criterion_version: dto.criterion_version,
-        scores: dto.scores as Prisma.InputJsonObject,
+        scores: dto.scores,
         notes_minimised: dto.notes ?? null,
         intent_id: dto.intent_id,
         digest,

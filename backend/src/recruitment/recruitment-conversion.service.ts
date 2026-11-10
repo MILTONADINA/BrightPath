@@ -4,9 +4,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
+import { conversionPlanOrRefusal } from './recruitment-conversion.helper';
+import { RecruitmentGrantSource } from './recruitment-capability.guard';
 import {
   CONVERSION_STATE,
-  OFFER_STATE,
   projectConversion,
   type ConversionRow,
 } from './recruitment-offer-model.helper';
@@ -33,6 +34,7 @@ export class RecruitmentConversionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly grants: RecruitmentGrantSource,
   ) {}
 
   async complete(
@@ -40,6 +42,7 @@ export class RecruitmentConversionService {
     offerId: string,
     dto: OfferIntentDto,
   ): Promise<ReturnType<typeof projectConversion>> {
+    const authorized = await this.approverAuthorized(actor);
     const row = await runOfferIntent<ConversionRow>(
       this.prisma,
       actor,
@@ -51,25 +54,15 @@ export class RecruitmentConversionService {
       },
       async (tx) => {
         const offer = await reloadOffer(tx, actor, offerId);
-        if (offer.state !== OFFER_STATE.ACCEPTED) {
-          throw new DomainException(
-            ErrorCode.RECRUITMENT_CONVERSION_OFFER_NOT_ACCEPTED,
-            'Only an accepted offer can be converted',
-          );
-        }
         const existing = await findConversion(tx, actor, offer);
-        if (existing?.state === CONVERSION_STATE.COMPLETED) {
-          throw new DomainException(
-            ErrorCode.RECRUITMENT_CONVERSION_ALREADY_COMPLETED,
-            'This offer is already converted',
-          );
-        }
+        conversionPlanOrRefusal(offer, existing, authorized);
         const employment = await tx.recruitment_employment_relationships.create(
           {
             data: {
               tenant_id: actor.tenantId,
               organization_id: offer.organization_id,
               offer_id: offer.id,
+              application_id: offer.application_id,
               candidate_ref: offer.candidate_ref,
               start_date: offer.start_date,
             },
@@ -118,6 +111,7 @@ export class RecruitmentConversionService {
     offerId: string,
     dto: OfferIntentDto,
   ): Promise<ReturnType<typeof projectConversion>> {
+    const authorized = await this.approverAuthorized(actor);
     const row = await runOfferIntent<ConversionRow>(
       this.prisma,
       actor,
@@ -129,19 +123,8 @@ export class RecruitmentConversionService {
       },
       async (tx) => {
         const offer = await reloadOffer(tx, actor, offerId);
-        if (offer.state !== OFFER_STATE.ACCEPTED) {
-          throw new DomainException(
-            ErrorCode.RECRUITMENT_CONVERSION_OFFER_NOT_ACCEPTED,
-            'Only an accepted offer can be converted',
-          );
-        }
         const existing = await findConversion(tx, actor, offer);
-        if (existing?.state === CONVERSION_STATE.COMPLETED) {
-          throw new DomainException(
-            ErrorCode.RECRUITMENT_CONVERSION_ALREADY_COMPLETED,
-            'This offer is already converted',
-          );
-        }
+        conversionPlanOrRefusal(offer, existing, authorized);
         const conversion =
           existing ??
           (await tx.recruitment_employment_conversions.create({
@@ -161,6 +144,12 @@ export class RecruitmentConversionService {
       (db, id) => this.readConversion(db, actor, id),
     );
     return projectConversion(row);
+  }
+
+  /** Authority is re-validated against the grant source on every attempt, never cached from an earlier one. */
+  private async approverAuthorized(actor: RequisitionActor): Promise<boolean> {
+    const granted = await this.grants.capabilitiesOf(actor);
+    return granted.includes('recruitment.conversion.complete');
   }
 
   /** Conversion of one offer, read under the actor's scope (non-disclosing when out of scope). */

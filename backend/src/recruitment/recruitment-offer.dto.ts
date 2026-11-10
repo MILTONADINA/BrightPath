@@ -23,13 +23,12 @@ export class IssueRecruitmentOfferDto {
   requisition_id!: string;
 
   @ApiProperty({
-    maxLength: 255,
+    format: 'uuid',
     description:
-      'Opaque staff reference to the candidate; never a contact detail.',
+      'The application this offer is made for. A new offer after a withdrawal becomes the next version and supersedes the withdrawn one.',
   })
-  @IsString()
-  @Length(1, 255)
-  candidate_ref!: string;
+  @IsUUID()
+  application_id!: string;
 
   @ApiProperty({
     type: String,

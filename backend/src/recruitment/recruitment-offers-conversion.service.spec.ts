@@ -7,6 +7,8 @@ import type { RequisitionActor } from './recruitment-requisition-model.helper';
 import { offerTermsDigest } from './recruitment-offer-model.helper';
 import { RecruitmentConversionService } from './recruitment-conversion.service';
 import { RecruitmentOffersService } from './recruitment-offers.service';
+import { RecruitmentOfferReadsService } from './recruitment-offer-reads.service';
+import type { RecruitmentGrantSource } from './recruitment-capability.guard';
 import type {
   AcceptRecruitmentOfferDto,
   IssueRecruitmentOfferDto,
@@ -26,6 +28,9 @@ const SCHOOL_B = '0b000000-0000-4000-8000-00000000000b';
 const ACTOR = '5c000000-0000-4000-8000-00000000000c';
 const REQUISITION = '3e000000-0000-4000-8000-000000000003';
 const DRAFT_REQUISITION = '3e000000-0000-4000-8000-000000000004';
+const APPLICATION = '6a000000-0000-4000-8000-000000000006';
+const OTHER_APPLICATION = '6a000000-0000-4000-8000-000000000007';
+const SECOND_ISSUE_INTENT = '5a1e0000-0000-4000-8000-000000000108';
 const ISSUE_INTENT = '5a1e0000-0000-4000-8000-000000000101';
 const ACCEPT_INTENT = '5a1e0000-0000-4000-8000-000000000102';
 const WITHDRAW_INTENT = '5a1e0000-0000-4000-8000-000000000103';
@@ -35,7 +40,7 @@ const ABANDON_INTENT = '5a1e0000-0000-4000-8000-000000000106';
 const REJECT_INTENT = '5a1e0000-0000-4000-8000-000000000107';
 const ISSUE_BODY = {
   requisition_id: REQUISITION,
-  candidate_ref: 'candidate-ref-001',
+  application_id: APPLICATION,
   compensation_min: '1200.00',
   compensation_max: '1500.00',
   currency: 'KES',
@@ -55,9 +60,30 @@ function publishedRequisition(overrides: Row = {}): Row {
   };
 }
 
-function createStore(requisitions: Row[] = [publishedRequisition()]) {
+function applicationRow(overrides: Row = {}): Row {
+  return {
+    id: APPLICATION,
+    tenant_id: TENANT,
+    organization_id: SCHOOL_A,
+    requisition_id: REQUISITION,
+    requisition_revision: 3,
+    version: 1,
+    fields: {},
+    contact_hash: null,
+    duplicate_review_flag: false,
+    status: 'submitted',
+    submitted_at: new Date('2026-11-10T16:00:00Z'),
+    ...overrides,
+  };
+}
+
+function createStore(
+  requisitions: Row[] = [publishedRequisition()],
+  applications: Row[] = [applicationRow()],
+) {
   let state = {
     requisitions,
+    applications,
     offers: [] as Row[],
     employments: [] as Row[],
     conversions: [] as Row[],
@@ -81,13 +107,32 @@ function createStore(requisitions: Row[] = [publishedRequisition()]) {
       findFirst: async ({ where }: { where: Row }) =>
         state.requisitions.find((row) => matches(row, where)) ?? null,
     },
-    recruitment_offers: {
+    recruitment_applications: {
       findFirst: async ({ where }: { where: Row }) =>
-        state.offers.find((row) => matches(row, where)) ?? null,
+        state.applications.find((row) => matches(row, where)) ?? null,
+    },
+    recruitment_offers: {
+      findFirst: async ({
+        where,
+        orderBy,
+      }: {
+        where: Row;
+        orderBy?: { version_no?: 'desc' };
+      }) => {
+        const hits = state.offers.filter((row) => matches(row, where));
+        if (orderBy?.version_no === 'desc') {
+          hits.sort((a, b) => Number(b.version_no) - Number(a.version_no));
+        }
+        return hits[0] ?? null;
+      },
+      findMany: async ({ where, take }: { where: Row; take: number }) =>
+        state.offers.filter((row) => matches(row, where)).slice(0, take),
       create: async ({ data }: { data: Row }) => {
         const row: Row = {
           id: randomUUID(),
           state: 'issued',
+          version_no: 1,
+          supersedes_offer_id: null,
           decision_evidence_ref: null,
           decided_at: null,
           decided_by_user_id: null,
@@ -180,8 +225,9 @@ function createStore(requisitions: Row[] = [publishedRequisition()]) {
 function setup(
   requisitions?: Row[],
   actorOverrides: Partial<RequisitionActor> = {},
+  options: { applications?: Row[]; granted?: boolean } = {},
 ) {
-  const store = createStore(requisitions);
+  const store = createStore(requisitions, options.applications);
   // Object.create keeps the real class type; only the methods the services call are own properties.
   const prisma: PrismaService = Object.assign(
     Object.create(PrismaService.prototype),
@@ -193,14 +239,25 @@ function setup(
     audit,
   );
   const offers = new RecruitmentOffersService(prisma, auditService);
-  const conversions = new RecruitmentConversionService(prisma, auditService);
+  const grants: RecruitmentGrantSource = {
+    capabilitiesOf: () =>
+      Promise.resolve(
+        options.granted === false ? [] : ['recruitment.conversion.complete'],
+      ),
+  };
+  const conversions = new RecruitmentConversionService(
+    prisma,
+    auditService,
+    grants,
+  );
+  const reads = new RecruitmentOfferReadsService(prisma);
   const actor: RequisitionActor = {
     tenantId: TENANT,
     userId: ACTOR,
     scope: { tenantWide: false, organizationIds: [SCHOOL_A] },
     ...actorOverrides,
   };
-  return { offers, conversions, store, audit, actor };
+  return { offers, conversions, reads, store, audit, actor };
 }
 
 async function codeOf(promise: Promise<unknown>): Promise<string> {
@@ -414,6 +471,160 @@ describe('BPA-RECRUITMENT offers and hiring conversion (features/feature-32-recr
     });
   });
 
+  describe('FR-003: offers reference the application; a re-offer is a new version', () => {
+    it('FR-003 a re-offer after a withdrawal is the next version that supersedes the withdrawn one, which is retained unchanged', async () => {
+      const { offers, store, actor } = setup();
+      const first = await issuedOffer(offers, actor);
+      await offers.withdraw(actor, first.id, { intent_id: WITHDRAW_INTENT });
+      const withdrawnBefore = structuredClone(store.offers()[0]);
+
+      const second = await offers.issue(actor, {
+        intent_id: SECOND_ISSUE_INTENT,
+        ...ISSUE_BODY,
+        terms_ref: 'offer-terms-2027-v2',
+      });
+
+      expect(second).toMatchObject({
+        version_no: 2,
+        supersedes_offer_id: first.id,
+        state: 'issued',
+        application_id: APPLICATION,
+      });
+      expect(store.offers()).toHaveLength(2);
+      expect(store.offers()[0]).toEqual(withdrawnBefore);
+      expect(store.offers()[0].state).toBe('withdrawn');
+    });
+
+    it('FR-003 refuses a second offer while one is live, and after the candidate rejected', async () => {
+      const { offers, store, actor } = setup();
+      const first = await issuedOffer(offers, actor);
+
+      const live = await codeOf(
+        offers.issue(actor, {
+          intent_id: SECOND_ISSUE_INTENT,
+          ...ISSUE_BODY,
+          terms_ref: 'offer-terms-2027-v2',
+        }),
+      );
+      await offers.reject(actor, first.id, { intent_id: REJECT_INTENT });
+      const rejected = await codeOf(
+        offers.issue(actor, {
+          intent_id: OTHER_INTENT,
+          ...ISSUE_BODY,
+          terms_ref: 'offer-terms-2027-v3',
+        }),
+      );
+
+      expect(live).toBe(ErrorCode.RECRUITMENT_OFFER_STATE_CONFLICT);
+      expect(rejected).toBe(ErrorCode.RECRUITMENT_OFFER_STATE_CONFLICT);
+      expect(store.offers()).toHaveLength(1);
+    });
+
+    it('FR-003 refuses an offer for an application of another school, a withdrawn application or another requisition', async () => {
+      const otherSchool = setup(
+        undefined,
+        {},
+        {
+          applications: [applicationRow({ organization_id: SCHOOL_B })],
+        },
+      );
+      expect(
+        await codeOf(
+          otherSchool.offers.issue(otherSchool.actor, {
+            intent_id: ISSUE_INTENT,
+            ...ISSUE_BODY,
+          }),
+        ),
+      ).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+
+      const withdrawn = setup(
+        undefined,
+        {},
+        {
+          applications: [applicationRow({ status: 'withdrawn' })],
+        },
+      );
+      expect(
+        await codeOf(
+          withdrawn.offers.issue(withdrawn.actor, {
+            intent_id: ISSUE_INTENT,
+            ...ISSUE_BODY,
+          }),
+        ),
+      ).toBe(ErrorCode.RECRUITMENT_APPLICATION_WITHDRAWN);
+
+      const mismatch = setup(
+        undefined,
+        {},
+        {
+          applications: [
+            applicationRow({
+              id: OTHER_APPLICATION,
+              requisition_id: DRAFT_REQUISITION,
+            }),
+          ],
+        },
+      );
+      expect(
+        await codeOf(
+          mismatch.offers.issue(mismatch.actor, {
+            intent_id: ISSUE_INTENT,
+            ...ISSUE_BODY,
+            application_id: OTHER_APPLICATION,
+          }),
+        ),
+      ).toBe(ErrorCode.RECRUITMENT_OFFER_APPLICATION_MISMATCH);
+      expect(mismatch.store.offers()).toHaveLength(0);
+    });
+
+    it('FR-004 reconciles a lost response by intent: it names the offer and its current state, and 404 means nothing was recorded', async () => {
+      const { offers, reads, actor } = setup();
+      const offer = await issuedOffer(offers, actor);
+      await offers.accept(actor, offer.id, acceptBody(offer.digest));
+
+      const found = await reads.reconcile(actor, ACCEPT_INTENT, {
+        operation: 'offer.accept',
+      });
+      const wrongOperation = await codeOf(
+        reads.reconcile(actor, ACCEPT_INTENT, { operation: 'offer.reject' }),
+      );
+      const unknown = await codeOf(
+        reads.reconcile(actor, OTHER_INTENT, { operation: 'offer.accept' }),
+      );
+
+      expect(found.offer).toMatchObject({ id: offer.id, state: 'accepted' });
+      expect(wrongOperation).toBe(ErrorCode.RECRUITMENT_INTENT_CONFLICT);
+      expect(unknown).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+    });
+
+    it('FR-004 an actor of another school cannot reconcile or list the offer', async () => {
+      const { offers, reads, actor } = setup();
+      const offer = await issuedOffer(offers, actor);
+      await offers.withdraw(actor, offer.id, { intent_id: WITHDRAW_INTENT });
+      const otherSchool = {
+        ...actor,
+        scope: { tenantWide: false, organizationIds: [SCHOOL_B] },
+      };
+
+      const code = await codeOf(
+        reads.reconcile(otherSchool, WITHDRAW_INTENT, {
+          operation: 'offer.withdraw',
+        }),
+      );
+      const listed = await reads.list(otherSchool, {});
+      const own = await reads.list(actor, {
+        application_id: APPLICATION,
+        state: 'withdrawn',
+        limit: 100,
+      });
+
+      expect(code).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+      expect(listed.data).toHaveLength(0);
+      expect(own.data).toHaveLength(1);
+      expect(own.has_more).toBe(false);
+    });
+  });
+
   describe('FR-002: hiring conversion creates one employment relationship and no access', () => {
     it('FR-002 converts an accepted offer into exactly one employment relationship with no role, grant or account field', async () => {
       const { offers, conversions, store, actor } = setup();
@@ -429,6 +640,7 @@ describe('BPA-RECRUITMENT offers and hiring conversion (features/feature-32-recr
       expect(store.conversions()).toHaveLength(1);
       expect(Object.keys(store.employments()[0]).sort()).toEqual(
         [
+          'application_id',
           'candidate_ref',
           'id',
           'offer_id',
@@ -519,6 +731,52 @@ describe('BPA-RECRUITMENT offers and hiring conversion (features/feature-32-recr
       expect(store.conversions()[0].state).toBe('completed');
     });
 
+    it('FR-001 re-validates the approver on every attempt: an unauthorized approver is refused and a new approver completes one employment', async () => {
+      const refused = setup(undefined, {}, { granted: false });
+      const offer = await issuedOffer(refused.offers, refused.actor);
+      await refused.offers.accept(
+        refused.actor,
+        offer.id,
+        acceptBody(offer.digest),
+      );
+
+      const code = await codeOf(
+        refused.conversions.complete(refused.actor, offer.id, {
+          intent_id: COMPLETE_INTENT,
+        }),
+      );
+      expect(code).toBe(
+        ErrorCode.RECRUITMENT_CONVERSION_APPROVER_NOT_AUTHORIZED,
+      );
+      expect(refused.store.employments()).toHaveLength(0);
+
+      const { conversions, offers: offers2, store, actor } = setup();
+      const next = await issuedOffer(offers2, actor);
+      await offers2.accept(actor, next.id, acceptBody(next.digest));
+      const converted = await conversions.complete(actor, next.id, {
+        intent_id: OTHER_INTENT,
+      });
+      expect(converted.state).toBe('completed');
+      expect(store.employments()).toHaveLength(1);
+    });
+
+    it('FR-002 a completed conversion reports that it granted no role, session, account or payee', async () => {
+      const { offers, conversions, actor } = setup();
+      const offer = await issuedOffer(offers, actor);
+      await offers.accept(actor, offer.id, acceptBody(offer.digest));
+
+      const converted = await conversions.complete(actor, offer.id, {
+        intent_id: COMPLETE_INTENT,
+      });
+
+      expect(converted.side_effects).toEqual({
+        roleGrants: 0,
+        sessions: 0,
+        accounts: 0,
+        payees: 0,
+      });
+    });
+
     it('FR-002 refuses a replay of a conversion after the actor lost scope on the school', async () => {
       const { offers, conversions, store, actor } = setup();
       const offer = await issuedOffer(offers, actor);
@@ -546,7 +804,7 @@ describe('BPA-RECRUITMENT offers and hiring conversion (features/feature-32-recr
 /** The offer terms as the service digests them (the body without intent_id). */
 function issueTerms() {
   return {
-    candidate_ref: ISSUE_BODY.candidate_ref,
+    application_id: ISSUE_BODY.application_id,
     compensation_min: ISSUE_BODY.compensation_min,
     compensation_max: ISSUE_BODY.compensation_max,
     currency: ISSUE_BODY.currency,

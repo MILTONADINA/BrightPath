@@ -1,18 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { reloadApplication } from './recruitment-application-write.helper';
 import { APPLICATION_STATUS } from './recruitment-application-model.helper';
-import { reloadCheck, runCheckIntent } from './recruitment-check-intent.helper';
+import { runCheckIntent } from './recruitment-check-intent.helper';
+import { moveCheckDispute } from './recruitment-check-dispute.helper';
 import {
   CHECK_OPERATION,
   checkIntentDigest,
   DISPUTE_STATE,
   projectCheck,
-  type CheckRow,
 } from './recruitment-check-model.helper';
 import type {
   DisputeRecruitmentCheckDto,
@@ -109,7 +106,7 @@ export class RecruitmentChecksService {
         digest: checkIntentDigest(CHECK_OPERATION.DISPUTE, checkId, {}),
       },
       (tx) =>
-        this.moveDispute(
+        moveCheckDispute(
           tx,
           actor,
           applicationId,
@@ -139,7 +136,7 @@ export class RecruitmentChecksService {
         }),
       },
       (tx) =>
-        this.moveDispute(
+        moveCheckDispute(
           tx,
           actor,
           applicationId,
@@ -180,39 +177,5 @@ export class RecruitmentChecksService {
       has_more: rows.length > limit,
       next_after: rows.length > limit ? page[page.length - 1].id : null,
     };
-  }
-
-  /** Compare-and-set on the dispute state the caller read; a changed state refuses. */
-  private async moveDispute(
-    tx: Prisma.TransactionClient,
-    actor: RequisitionActor,
-    applicationId: string,
-    checkId: string,
-    from: string[],
-    to: string,
-  ): Promise<CheckRow> {
-    const current = await reloadCheck(tx, actor, checkId);
-    if (current.application_id !== applicationId) {
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        'Check not found',
-      );
-    }
-    const moved = await tx.recruitment_checks.updateMany({
-      where: {
-        id: checkId,
-        tenant_id: actor.tenantId,
-        organization_id: current.organization_id,
-        dispute_state: { in: from },
-      },
-      data: { dispute_state: to, dispute_changed_at: new Date() },
-    });
-    if (moved.count !== 1) {
-      throw recruitmentRefusal({
-        ok: false,
-        reason: RECRUITMENT_REFUSAL.CHECK_STATE_CONFLICT,
-      });
-    }
-    return reloadCheck(tx, actor, checkId);
   }
 }

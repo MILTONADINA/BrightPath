@@ -46635,6 +46635,78 @@
         "tags": [
           "Recruitment"
         ]
+      },
+      "get": {
+        "operationId": "RecruitmentOfferReadsController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "The id of the last item of the previous page.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "application_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "issued",
+                "accepted",
+                "rejected",
+                "withdrawn"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List offer versions in scope, optionally by application or state (keyset, at most 100)",
+        "tags": [
+          "Recruitment"
+        ]
       }
     },
     "/api/v1/recruitment/offers/{id}/accept": {
@@ -46779,6 +46851,62 @@
           }
         ],
         "summary": "Withdraw an issued offer (FR-003)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/offers/intents/{intentId}": {
+      "get": {
+        "operationId": "RecruitmentOfferReadsController_reconcile",
+        "parameters": [
+          {
+            "name": "intentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "operation",
+            "required": true,
+            "in": "query",
+            "description": "The operation the intent was submitted for.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "offer.issue",
+                "offer.accept",
+                "offer.reject",
+                "offer.withdraw",
+                "conversion.complete",
+                "conversion.abandon"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Reconcile a lost response: the offer an earlier intent acted on and its current state; 404 means nothing was recorded, so it is safe to retry",
         "tags": [
           "Recruitment"
         ]
@@ -110973,10 +111101,10 @@
             "format": "uuid",
             "description": "The published requisition this offer is made under."
           },
-          "candidate_ref": {
+          "application_id": {
             "type": "string",
-            "maxLength": 255,
-            "description": "Opaque staff reference to the candidate; never a contact detail."
+            "format": "uuid",
+            "description": "The application this offer is made for. A new offer after a withdrawal becomes the next version and supersedes the withdrawn one."
           },
           "compensation_min": {
             "type": "string",
@@ -111007,7 +111135,7 @@
         "required": [
           "intent_id",
           "requisition_id",
-          "candidate_ref",
+          "application_id",
           "compensation_min",
           "compensation_max",
           "currency",

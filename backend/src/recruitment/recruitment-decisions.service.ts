@@ -8,6 +8,7 @@ import type { RecordRecruitmentDecisionDto } from './recruitment-decision.dto';
 import {
   applicationEvidenceDigest,
   decisionIntentDigest,
+  DECISION_OPERATION,
   decisionRefusal,
   projectDecision,
   type DecisionRow,
@@ -167,7 +168,7 @@ export class RecruitmentDecisionsService {
         evidence_digest: dto.evidence_digest,
         reviewer_user_id: actor.userId,
         outcome: dto.outcome,
-        reasons: dto.reasons as Prisma.InputJsonArray,
+        reasons: dto.reasons,
         intent_id: dto.intent_id,
         digest,
       },
@@ -179,6 +180,8 @@ export class RecruitmentDecisionsService {
         action: 'CREATE',
         resourceType: 'recruitment_decision',
         resourceId: created.id,
+        schoolId: application.organization_id,
+        changes: { operation: DECISION_OPERATION },
       },
       { tx },
     );

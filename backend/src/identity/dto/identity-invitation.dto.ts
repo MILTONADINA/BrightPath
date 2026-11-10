@@ -1,0 +1,82 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  IsEmail,
+  IsInt,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+
+/**
+ * Feature 21 invitation contracts (US-21.2, US-21.3). The inviter, tenant and
+ * actor come from the verified session; the leaf school is checked against
+ * the inviter's live scope; no role string is accepted (an invitation creates
+ * no role assignment at issue, BLUEPRINT.md 4.2).
+ */
+
+const OPAQUE_REF = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+
+export class IdentityInvitationIssueDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
+    description: 'Leaf school the invitation is bound to',
+    format: 'uuid',
+  })
+  @IsUUID()
+  organization_id!: string;
+
+  @ApiProperty({
+    description: 'Contact the invitation is delivered to',
+    maxLength: 254,
+  })
+  @IsString()
+  @MaxLength(254)
+  @IsEmail({ allow_display_name: false, require_tld: true })
+  contact_email!: string;
+
+  @ApiProperty({
+    description: 'Opaque grant-ceiling reference within the inviter ceiling',
+  })
+  @IsString()
+  @MaxLength(128)
+  @Matches(OPAQUE_REF)
+  capability_ceiling_ref!: string;
+}
+
+export class IdentityInvitationAcceptDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({ description: 'The single-use secret from the delivered link' })
+  @IsString()
+  @Matches(/^[0-9a-f]{64}$/)
+  token!: string;
+}
+
+export class IdentityInvitationRevokeDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({ minimum: 1 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  expected_version!: number;
+}
+
+export class IdentityInvitationIssuedDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() state!: string;
+  @ApiProperty() expires_at!: string;
+  @ApiProperty() version!: number;
+}

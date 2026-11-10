@@ -1,0 +1,63 @@
+import {
+  relabelLegacyAtRisk,
+  LEGACY_CUE_LIMITS,
+} from './legacy-risk-cue.helper';
+import { findForbiddenFields } from './lms-analytics-recognition.helper';
+
+/**
+ * FR-007 (feature 63): the automatic at-risk output is relabelled as a
+ * review-required cue; no automatic output is presented as an at-risk finding.
+ */
+describe('FR-007 legacy at-risk relabelled as review-required cues', () => {
+  it('drops riskScore and riskLevel and yields only cue fields', () => {
+    const legacy = {
+      id: 'a0000000-0000-4000-8000-000000000001',
+      riskScore: 80,
+      riskLevel: 'high',
+      reasons: ['Low academic performance', 'Poor attendance'],
+    };
+    const draft = relabelLegacyAtRisk(legacy);
+    expect(Object.keys(draft).sort()).toEqual([
+      'limits',
+      'missingSources',
+      'reasonCodes',
+      'sources',
+      'state',
+    ]);
+    expect(JSON.stringify(draft)).not.toMatch(
+      /riskScore|riskLevel|at.?risk|80|high/i,
+    );
+    expect(findForbiddenFields(draft)).toEqual([]);
+  });
+
+  it('starts every relabelled item SUGGESTED, never CONFIRMED_BY_HUMAN', () => {
+    expect(
+      relabelLegacyAtRisk({
+        studentId: 's',
+        reasons: ['Low academic performance'],
+      }).state,
+    ).toBe('SUGGESTED');
+    expect(relabelLegacyAtRisk({ studentId: 's', reasons: [] }).state).toBe(
+      'SUGGESTED',
+    );
+  });
+
+  it('maps each legacy reason to a reason code and its source, and states the limits', () => {
+    const draft = relabelLegacyAtRisk({
+      studentId: 's',
+      reasons: ['Declining attendance', 'Below average grades'],
+    });
+    expect(draft.reasonCodes).toEqual([
+      'LOW_ATTENDANCE_SIGNAL',
+      'LOW_ACADEMIC_SIGNAL',
+    ]);
+    expect(draft.sources).toEqual(['attendance', 'grades']);
+    expect(draft.limits).toBe(LEGACY_CUE_LIMITS);
+  });
+
+  it('never returns an empty cue: a row with no reasons still has a reason code and limits', () => {
+    const draft = relabelLegacyAtRisk({ studentId: 's', reasons: [] });
+    expect(draft.reasonCodes).toEqual(['LEGACY_SIGNAL']);
+    expect(draft.limits.length).toBeGreaterThan(0);
+  });
+});

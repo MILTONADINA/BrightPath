@@ -29,7 +29,7 @@ export function handoffPrisma(seed: SupportHandoffRow[] = []) {
       }
       return (row as unknown as Record<string, unknown>)[k] === v;
     });
-  const prisma = {
+  const tables = {
     organizations: {
       findFirst: jest.fn(({ where }: { where: { id: string; tenant_id: string } }) =>
         Promise.resolve(
@@ -86,7 +86,13 @@ export function handoffPrisma(seed: SupportHandoffRow[] = []) {
         return Promise.resolve(data);
       }),
     },
-    $transaction: jest.fn((fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
+  };
+  const prisma = {
+    ...tables,
+    $transaction: jest.fn(
+      (fn: (tx: typeof tables) => Promise<unknown>): Promise<unknown> =>
+        fn(tables),
+    ),
   };
   return { prisma, rows, events, audits };
 }

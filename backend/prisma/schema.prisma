@@ -4206,6 +4206,47 @@ model research_review_corrections {
   @@schema("public")
 }
 
+model research_ethics_approvals {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  project_id          String    @db.Uuid
+  scope               String[]
+  site_ids            String[]
+  valid_from          DateTime  @db.Timestamptz(6)
+  valid_to            DateTime? @db.Timestamptz(6)
+  state               String    @default("active") @db.VarChar(20)
+  state_changed_at    DateTime? @db.Timestamptz(6)
+  state_intent_id     String?   @db.Uuid
+  state_intent_digest String?   @db.VarChar(64)
+  intent_id           String    @db.Uuid
+  intent_digest       String    @db.VarChar(64)
+  recorded_by         String    @db.Uuid
+  recorded_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_ethics_approvals_intent_key")
+  @@unique([tenant_id, state_intent_id], map: "research_ethics_approvals_state_intent_key")
+  @@index([tenant_id, project_id, recorded_at(sort: Desc)], map: "research_ethics_approvals_project_idx")
+  @@schema("public")
+}
+
+model research_collection_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  project_id      String   @db.Uuid
+  subjects        String[]
+  site_ids        String[]
+  intent_id       String   @db.Uuid
+  intent_digest   String   @db.VarChar(64)
+  recorded_by     String   @db.Uuid
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_collection_events_intent_key")
+  @@index([tenant_id, project_id, recorded_at(sort: Desc)], map: "research_collection_events_project_idx")
+  @@schema("public")
+}
+
 model research_proposal_versions {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid

@@ -66477,6 +66477,186 @@
         ]
       }
     },
+    "/api/v1/university/research/{id}/ethics-approvals": {
+      "post": {
+        "operationId": "UniversityResearchEthicsController_recordApproval",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordEthicsApprovalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ethics approval recorded"
+          },
+          "400": {
+            "description": "Validation failed or window invalid"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "409": {
+            "description": "RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an effective-dated ethics and safety scope (subject classes and sites)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/ethics-approvals/{approvalId}/revoke": {
+      "post": {
+        "operationId": "UniversityResearchEthicsController_revokeApproval",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "approvalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeEthicsApprovalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ethics approval revoked"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Ethics approval not found"
+          },
+          "409": {
+            "description": "RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revoke an ethics approval; collection fails from the revocation instant",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/collections": {
+      "post": {
+        "operationId": "UniversityResearchEthicsController_recordCollection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordCollectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Collection recorded"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "409": {
+            "description": "RESEARCH.ETHICS.SCOPE_REVOKED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a research-data collection; refused before effect outside current ethics scope",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/registrar/stats": {
       "get": {
         "operationId": "UniversityRegistrarController_getRegistrarStats",
@@ -115711,6 +115891,98 @@
           "base_version",
           "content_digest",
           "transition"
+        ]
+      },
+      "RecordEthicsApprovalDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "scope": {
+            "type": "array",
+            "description": "Subject classes the approval covers (no default scope)",
+            "items": {
+              "type": "string",
+              "enum": [
+                "people",
+                "animals",
+                "sensitive_data",
+                "hazardous_work",
+                "external_site"
+              ]
+            }
+          },
+          "site_ids": {
+            "description": "Sites the approval covers",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "valid_from": {
+            "type": "string",
+            "description": "Approval start instant with offset or Z"
+          },
+          "valid_to": {
+            "type": "string",
+            "description": "Approval end instant (open if omitted)"
+          }
+        },
+        "required": [
+          "intent_id",
+          "scope",
+          "valid_from"
+        ]
+      },
+      "RevokeEthicsApprovalDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "RecordCollectionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "subjects": {
+            "type": "array",
+            "description": "Subject classes this collection touches",
+            "items": {
+              "type": "string",
+              "enum": [
+                "people",
+                "animals",
+                "sensitive_data",
+                "hazardous_work",
+                "external_site"
+              ]
+            }
+          },
+          "site_ids": {
+            "description": "Sites this collection touches",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "subjects"
         ]
       },
       "ReplaceTimetableEntryDto": {

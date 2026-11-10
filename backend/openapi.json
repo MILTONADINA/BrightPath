@@ -68690,6 +68690,64 @@
         ]
       }
     },
+    "/api/v1/university/research/{id}/submissions": {
+      "post": {
+        "operationId": "UniversityResearchSubmissionController_submit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitThesisDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Version created or replayed, with its version-bound receipt"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING (not the enrolled student)"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "409": {
+            "description": "RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Submit one idempotent exact-bytes thesis version (enrolled student)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/registrar/stats": {
       "get": {
         "operationId": "UniversityRegistrarController_getRegistrarStats",
@@ -119408,6 +119466,25 @@
           "intent_id",
           "examiner_id",
           "external"
+        ]
+      },
+      "SubmitThesisDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "content_digest": {
+            "type": "string",
+            "description": "SHA-256 hex digest of the exact submitted bytes",
+            "example": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "required": [
+          "intent_id",
+          "content_digest"
         ]
       },
       "ReplaceTimetableEntryDto": {

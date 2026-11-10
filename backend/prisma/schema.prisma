@@ -4705,6 +4705,25 @@ model research_results {
   @@schema("public")
 }
 
+model research_thesis_submissions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  project_id      String   @db.Uuid
+  version         Int
+  content_digest  String   @db.VarChar(64)
+  receipt_id      String
+  submitted_by    String   @db.Uuid
+  intent_id       String   @db.Uuid
+  intent_digest   String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, project_id, version], map: "research_thesis_submissions_version_key")
+  @@unique([tenant_id, project_id, content_digest], map: "research_thesis_submissions_bytes_key")
+  @@unique([tenant_id, intent_id], map: "research_thesis_submissions_intent_key")
+  @@schema("public")
+}
+
 model examiner_rules {
   id                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                  String    @db.Uuid

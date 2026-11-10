@@ -28,18 +28,49 @@ export interface AuthenticatedApiClientEvents {
   networkError?: (error: AuthenticatedApiClientError) => void;
 }
 
-export interface AuthenticatedApiClientOptions {
+interface AuthenticatedApiClientCommonOptions {
   baseURL: string;
   timeout: number;
-  getAccessToken: (
-    config: InternalAxiosRequestConfig,
-  ) => Promise<string | null | undefined>;
-  refreshAccessToken: () => Promise<string | null | undefined>;
   events?: AuthenticatedApiClientEvents;
   createRequestId?: () => string;
   coldStartRetryDelayMs?: number;
   sleep?: (milliseconds: number) => Promise<void>;
 }
+
+/** Native / transitional transport: a provider Bearer token per request. */
+export interface AuthenticatedApiClientBearerTransport {
+  getAccessToken: (
+    config: InternalAxiosRequestConfig,
+  ) => Promise<string | null | undefined>;
+  refreshAccessToken: () => Promise<string | null | undefined>;
+  cookieSession?: undefined;
+}
+
+/**
+ * ADR-005 portal transport: the opaque HttpOnly `__Host-bp_session` cookie
+ * travels with every request (browser-managed; never read by script) and
+ * unsafe methods carry the session-bound `x-bp-csrf` value. No Authorization
+ * header is ever attached, so a cookie request can never be ambiguous.
+ */
+export interface AuthenticatedApiClientCookieTransport {
+  cookieSession: {
+    /** Session-bound CSRF value held in memory only; null when no session is loaded. */
+    getCsrfToken: () => string | null | Promise<string | null>;
+    /** Rotates the session handle; true when a fresh session is now held. */
+    refreshSession: () => Promise<boolean>;
+  };
+  getAccessToken?: undefined;
+  refreshAccessToken?: undefined;
+}
+
+export type AuthenticatedApiClientOptions = AuthenticatedApiClientCommonOptions &
+  (
+    | AuthenticatedApiClientBearerTransport
+    | AuthenticatedApiClientCookieTransport
+  );
+
+export const BFF_CSRF_HEADER = 'x-bp-csrf';
+const SAFE_METHODS = new Set(['get', 'head']);
 
 function defaultRequestId(): string {
   return typeof globalThis.crypto !== 'undefined' &&
@@ -93,6 +124,22 @@ export function createAuthenticatedApiClient(
 
     if (config.skipAuthentication) return config;
 
+    if (options.cookieSession) {
+      const cookieSession = options.cookieSession;
+      config.withCredentials = true;
+      delete config.headers.Authorization;
+      if (!SAFE_METHODS.has((config.method ?? 'get').toLowerCase())) {
+        try {
+          const csrf = await cookieSession.getCsrfToken();
+          if (csrf) config.headers[BFF_CSRF_HEADER] = csrf;
+        } catch (error) {
+          options.events?.accessTokenError?.(error, config);
+          return Promise.reject(error);
+        }
+      }
+      return config;
+    }
+
     try {
       const accessToken = await options.getAccessToken(config);
       if (accessToken) {
@@ -135,10 +182,17 @@ export function createAuthenticatedApiClient(
         error.config._retry = true;
 
         try {
-          const accessToken = await options.refreshAccessToken();
-          if (accessToken) {
-            error.config.headers.Authorization = `Bearer ${accessToken}`;
-            return client(error.config);
+          if (options.cookieSession) {
+            if (await options.cookieSession.refreshSession()) {
+              delete error.config.headers[BFF_CSRF_HEADER];
+              return client(error.config);
+            }
+          } else {
+            const accessToken = await options.refreshAccessToken();
+            if (accessToken) {
+              error.config.headers.Authorization = `Bearer ${accessToken}`;
+              return client(error.config);
+            }
           }
         } catch (refreshError) {
           options.events?.refreshError?.(refreshError);

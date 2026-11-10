@@ -4,9 +4,15 @@
  * Uses Supabase JWT tokens for authentication with the NestJS backend.
  * All requests automatically include the current user's session token.
  */
-import { createAuthenticatedApiClient } from '@brightpath/shared/api';
+import {
+    createAuthenticatedApiClient,
+    type AuthenticatedApiClientBearerTransport,
+    type AuthenticatedApiClientCookieTransport,
+} from '@brightpath/shared/api';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/auth/supabase-client';
+import { isBffWebSessionMode } from '@/lib/bff/bff-mode';
+import { bffSession } from '@/lib/bff/bff-session-client';
 import { getConfig } from '../config';
 import { prodConsole } from '@/lib/production-logger';
 
@@ -102,11 +108,29 @@ function isSubscriptionInactive(error: unknown): boolean {
         (envelopeError as { code?: unknown }).code === SUBSCRIPTION_INACTIVE_CODE;
 }
 
+const bffMode = isBffWebSessionMode();
+
+// FR-004: in BFF mode every request rides the opaque HttpOnly cookie with the
+// in-memory x-bp-csrf value and no Authorization header; otherwise the
+// transitional Supabase Bearer transport is kept until cutover.
+const transport:
+    | AuthenticatedApiClientBearerTransport
+    | AuthenticatedApiClientCookieTransport = bffMode
+    ? {
+        cookieSession: {
+            getCsrfToken: () => bffSession.getCsrfToken(),
+            refreshSession: () => bffSession.refresh(),
+        },
+    }
+    : {
+        getAccessToken: getSupabaseAccessToken,
+        refreshAccessToken: refreshSupabaseAccessToken,
+    };
+
 export const backendApi = createAuthenticatedApiClient({
     baseURL: finalBaseURL,
     timeout: config.api.timeout,
-    getAccessToken: getSupabaseAccessToken,
-    refreshAccessToken: refreshSupabaseAccessToken,
+    ...transport,
     events: {
         accessTokenError: (error) => {
             prodConsole.warn('[BackendAPI] Failed to get session:', error);
@@ -147,7 +171,8 @@ backendApi.interceptors.request.use((requestConfig) => {
     if (!NETWORK_RETRYABLE_READ_METHODS.has(method)) {
         requestConfig.__coldStartRetry = true;
     }
-    const impersonationToken = typeof sessionStorage === 'undefined'
+    // Impersonation is a second credential; it is not admitted next to the cookie.
+    const impersonationToken = bffMode || typeof sessionStorage === 'undefined'
         ? null
         : sessionStorage.getItem('impersonation_token');
     if (impersonationToken) {

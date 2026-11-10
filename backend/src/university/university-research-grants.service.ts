@@ -10,6 +10,8 @@ import {
   draftIntentConflict,
 } from './university-research-drafts.helper';
 import { hasPurposeGrant } from './research-draft-partition.helper';
+import { RESEARCH_CAPABILITY } from './research-capability.helper';
+import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import { isUniqueViolation } from './university-research-review.helper';
 import type { CreatePurposeGrantDto } from './dto/university-research-drafts.dto';
 
@@ -22,8 +24,17 @@ type Db = Prisma.TransactionClient;
  */
 @Injectable()
 export class UniversityResearchGrantsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly capability: UniversityResearchCapabilityService,
+  ) {}
 
+  /**
+   * Issuing a grant needs the research.grant.issue capability in the project's
+   * school (OWNER-GRANT-001: a role label is no authority, and with none
+   * configured every issuance is refused) and may never name the issuer as the
+   * holder, so a caller cannot manufacture the access they need.
+   */
   async createGrant(
     context: UniversityAuthorizationContext,
     projectId: string,
@@ -31,6 +42,16 @@ export class UniversityResearchGrantsService {
   ) {
     const { tenantId, userId } = context;
     const project = await loadProjectForCaller(this.prisma, context, projectId);
+    await this.capability.requireCapability(
+      context,
+      RESEARCH_CAPABILITY.GRANT_ISSUE,
+      project.organizationId,
+    );
+    if (dto.holder_user_id === userId)
+      throw new DomainException(
+        ErrorCode.RESEARCH_CONFLICT_OF_INTEREST,
+        'A research data grant cannot be issued to its own issuer',
+      );
     const committed = await this.prisma.research_data_grants.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });

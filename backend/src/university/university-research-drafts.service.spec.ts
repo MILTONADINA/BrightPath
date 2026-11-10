@@ -4,6 +4,7 @@ import { validateSync } from 'class-validator';
 import { UniversityResearchDraftsService } from './university-research-drafts.service';
 import { UniversityResearchGrantsService } from './university-research-grants.service';
 import { UniversityResearchDraftAccessService } from './university-research-draft-access.service';
+import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import { universityTestContext } from './university-test-context.spec-helper';
@@ -95,6 +96,7 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
       create: jest.fn(),
     },
     research_ethics_approvals: { findMany: jest.fn() },
+    research_capability_grants: { findMany: jest.fn() },
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -108,6 +110,7 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
         UniversityResearchDraftsService,
         UniversityResearchGrantsService,
         UniversityResearchDraftAccessService,
+        UniversityResearchCapabilityService,
         { provide: PrismaService, useValue: mockPrisma },
       ],
     }).compile();
@@ -119,6 +122,15 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
     mockPrisma.research_draft_objects.findFirst.mockResolvedValue(null);
     mockPrisma.research_data_grants.findMany.mockResolvedValue([]);
     mockPrisma.research_data_grants.findFirst.mockResolvedValue(null);
+    // The configured grant-issuing authority (OWNER-GRANT-001) for the issuer.
+    mockPrisma.research_capability_grants.findMany.mockResolvedValue([
+      {
+        organization_id: ORG,
+        valid_from: new Date(0),
+        valid_to: null,
+        revoked_at: null,
+      },
+    ]);
     mockPrisma.$transaction.mockImplementation(
       async (fn: (tx: unknown) => unknown) => fn(mockTx),
     );

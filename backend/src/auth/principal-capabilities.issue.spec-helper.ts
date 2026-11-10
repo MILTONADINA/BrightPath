@@ -52,7 +52,8 @@ export function exitPrisma(store: MemoryGrantStore) {
         Promise.resolve(store.grants.filter((g) => g.tenant_id === where.tenant_id && g.principal_id === where.principal_id && g.status === 'ACTIVE' && (g.effective_to === null || g.effective_to > new Date())).length),
       ),
     },
-    $transaction: jest.fn((fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
   };
-  return prisma;
+  const $transaction = jest.fn((fn: (tx: unknown) => Promise<unknown>): Promise<unknown> => fn(withTx));
+  const withTx = Object.assign(prisma, { $transaction });
+  return withTx;
 }

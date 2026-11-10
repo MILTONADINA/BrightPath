@@ -47,6 +47,12 @@ import { UniversityExamScheduleVersionService } from './university-exam-schedule
 import { UniversityExamModeCustodyController } from './university-exam-mode-custody.controller';
 import { UniversityExamModeCustodyService } from './university-exam-mode-custody.service';
 import { UniversityExamModesService } from './university-exam-modes.service';
+import { UniversityExamResultsController } from './university-exam-results.controller';
+import { UniversityExamResultsPublicationController } from './university-exam-results-publication.controller';
+import { UniversityExamResultsService } from './university-exam-results.service';
+import { UniversityExamResultMarksService } from './university-exam-result-marks.service';
+import { UniversityExamResultsPublishService } from './university-exam-results-publish.service';
+import { UniversityExamResultDecisionsService } from './university-exam-result-decisions.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 /**
@@ -77,6 +83,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityExamIntegrityController,
     UniversityExamReportsController,
     UniversityExamViewsController,
+    UniversityExamResultsController,
+    UniversityExamResultsPublicationController,
   ],
   providers: [
     UniversityExamSlipsService,
@@ -107,6 +115,10 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityExamInvigilatorReplaceService,
     UniversityExamInvigilatorPolicyService,
     UniversityExamInvigilatorAcknowledgmentService,
+    UniversityExamResultsService,
+    UniversityExamResultMarksService,
+    UniversityExamResultsPublishService,
+    UniversityExamResultDecisionsService,
   ],
 })
 export class UniversityExamsModule {}

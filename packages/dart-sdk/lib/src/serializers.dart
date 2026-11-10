@@ -65,6 +65,7 @@ import 'package:brightpath_api/src/model/appoint_prefect_dto.dart';
 import 'package:brightpath_api/src/model/approve_grade_dto.dart';
 import 'package:brightpath_api/src/model/approve_payment_reversal_dto.dart';
 import 'package:brightpath_api/src/model/approve_refund_dto.dart';
+import 'package:brightpath_api/src/model/approve_result_mark_dto.dart';
 import 'package:brightpath_api/src/model/assessment_roster_response_dto.dart';
 import 'package:brightpath_api/src/model/assessment_roster_student_dto.dart';
 import 'package:brightpath_api/src/model/assessment_statistics_response_dto.dart';
@@ -198,6 +199,7 @@ import 'package:brightpath_api/src/model/complete_action_dto.dart';
 import 'package:brightpath_api/src/model/complete_attachment_dto.dart';
 import 'package:brightpath_api/src/model/complete_sanction_dto.dart';
 import 'package:brightpath_api/src/model/complete_session_dto.dart';
+import 'package:brightpath_api/src/model/configure_grading_policy_dto.dart';
 import 'package:brightpath_api/src/model/configure_payment_gateway_dto.dart';
 import 'package:brightpath_api/src/model/confirm_upload_dto.dart';
 import 'package:brightpath_api/src/model/consent_preferences_dto.dart';
@@ -209,6 +211,7 @@ import 'package:brightpath_api/src/model/conversation_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/conversation_response_dto.dart';
 import 'package:brightpath_api/src/model/convert_to_alumni_dto.dart';
 import 'package:brightpath_api/src/model/correct_invigilator_dto.dart';
+import 'package:brightpath_api/src/model/correct_result_dto.dart';
 import 'package:brightpath_api/src/model/counseling_cancel_session_dto.dart';
 import 'package:brightpath_api/src/model/counseling_create_session_dto.dart';
 import 'package:brightpath_api/src/model/counseling_session_counselor_dto.dart';
@@ -464,6 +467,7 @@ import 'package:brightpath_api/src/model/enrollments_controller_find_by_student2
 import 'package:brightpath_api/src/model/enrollments_controller_find_by_student_detailed200_response.dart';
 import 'package:brightpath_api/src/model/enrollments_controller_get_stats200_response.dart';
 import 'package:brightpath_api/src/model/enrollments_transfer_enrollment_dto.dart';
+import 'package:brightpath_api/src/model/enter_result_mark_dto.dart';
 import 'package:brightpath_api/src/model/entitlements_increment_usage_dto.dart';
 import 'package:brightpath_api/src/model/escalate_incident_dto.dart';
 import 'package:brightpath_api/src/model/escalated_incident_dto.dart';
@@ -807,6 +811,7 @@ import 'package:brightpath_api/src/model/publish_assessments_dto.dart';
 import 'package:brightpath_api/src/model/publish_bulk_grades_dto.dart';
 import 'package:brightpath_api/src/model/publish_exam_seat_plan_dto.dart';
 import 'package:brightpath_api/src/model/publish_fee_policy_dto.dart';
+import 'package:brightpath_api/src/model/publish_result_dto.dart';
 import 'package:brightpath_api/src/model/publish_route_dto.dart';
 import 'package:brightpath_api/src/model/publish_schedule_version_dto.dart';
 import 'package:brightpath_api/src/model/pwa_install_dto.dart';
@@ -842,6 +847,7 @@ import 'package:brightpath_api/src/model/record_practical_score_dto.dart';
 import 'package:brightpath_api/src/model/record_reading_assessment_dto.dart';
 import 'package:brightpath_api/src/model/record_registration_decision_dto.dart';
 import 'package:brightpath_api/src/model/record_report_policy_dto.dart';
+import 'package:brightpath_api/src/model/record_result_decision_dto.dart';
 import 'package:brightpath_api/src/model/record_session_attendance_dto.dart';
 import 'package:brightpath_api/src/model/record_subscription_payment_dto.dart';
 import 'package:brightpath_api/src/model/record_toilet_log_dto.dart';
@@ -1339,6 +1345,7 @@ part 'serializers.g.dart';
   ApproveGradeDto,
   ApprovePaymentReversalDto,
   ApproveRefundDto,
+  ApproveResultMarkDto,
   AssessmentRosterResponseDto,
   AssessmentRosterStudentDto,
   AssessmentStatisticsResponseDto,
@@ -1472,6 +1479,7 @@ part 'serializers.g.dart';
   CompleteAttachmentDto,
   CompleteSanctionDto,
   CompleteSessionDto,
+  ConfigureGradingPolicyDto,
   ConfigurePaymentGatewayDto,
   ConfirmUploadDto,
   ConsentPreferencesDto,
@@ -1483,6 +1491,7 @@ part 'serializers.g.dart';
   ConversationResponseDto,
   ConvertToAlumniDto,
   CorrectInvigilatorDto,
+  CorrectResultDto,
   CounselingCancelSessionDto,
   CounselingCreateSessionDto,
   CounselingSessionCounselorDto,
@@ -1738,6 +1747,7 @@ part 'serializers.g.dart';
   EnrollmentsControllerFindByStudentDetailed200Response,
   EnrollmentsControllerGetStats200Response,
   EnrollmentsTransferEnrollmentDto,
+  EnterResultMarkDto,
   EntitlementsIncrementUsageDto,
   EscalateIncidentDto,
   EscalatedIncidentDto,
@@ -2081,6 +2091,7 @@ part 'serializers.g.dart';
   PublishBulkGradesDto,
   PublishExamSeatPlanDto,
   PublishFeePolicyDto,
+  PublishResultDto,
   PublishRouteDto,
   PublishScheduleVersionDto,
   PwaInstallDto,
@@ -2116,6 +2127,7 @@ part 'serializers.g.dart';
   RecordReadingAssessmentDto,
   RecordRegistrationDecisionDto,
   RecordReportPolicyDto,
+  RecordResultDecisionDto,
   RecordSessionAttendanceDto,
   RecordSubscriptionPaymentDto,
   RecordToiletLogDto,

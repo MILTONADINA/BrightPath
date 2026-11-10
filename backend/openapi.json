@@ -86267,6 +86267,342 @@
         ]
       }
     },
+    "/api/v1/university/exams/results/policies": {
+      "post": {
+        "operationId": "UniversityExamResultsController_configurePolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigureGradingPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version configured"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Version out of sequence"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Configure the next grading policy version",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/results/marks": {
+      "post": {
+        "operationId": "UniversityExamResultsController_enterMark",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnterResultMarkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Mark version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Policy missing or registration not approved"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Enter a versioned mark against a pseudonymous script",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/results/marks/{id}/moderation": {
+      "post": {
+        "operationId": "UniversityExamResultsController_moderate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveResultMarkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Moderation approval recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Separation of duties refused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a moderation approval for a mark",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/results/marks/{id}/board": {
+      "post": {
+        "operationId": "UniversityExamResultsController_boardApprove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveResultMarkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Board approval recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Separation of duties refused"
+          },
+          "409": {
+            "description": "Mark not yet moderated"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a board approval for a moderated mark",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/results/marks/{id}/publish": {
+      "post": {
+        "operationId": "UniversityExamResultsPublicationController_publishMark",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishResultDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Result version published"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Unmoderated, board missing or superseded"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish an immutable result version for a mark",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/results/versions/{id}/corrections": {
+      "post": {
+        "operationId": "UniversityExamResultsPublicationController_correct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectResultDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Correction version published"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Already superseded or approvals missing"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Supersede a result version with a linked correction",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/results/versions/{id}/decisions": {
+      "post": {
+        "operationId": "UniversityExamResultsPublicationController_recordDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordResultDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Decision recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Version superseded"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a supplementary, retake or deferred decision (not auto-scheduled)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/exams/timetable/slots": {
       "get": {
         "operationId": "ExamTimetableSlotsController_listSlots",
@@ -125622,6 +125958,175 @@
           "max_stale_seconds",
           "max_exposure_seconds",
           "intent_id"
+        ]
+      },
+      "ConfigureGradingPolicyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          },
+          "policy_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Policy version, strictly next"
+          },
+          "moderation_required": {
+            "type": "boolean",
+            "description": "Unmoderated marks may not publish when true"
+          },
+          "board_approval_required": {
+            "type": "boolean",
+            "description": "Board approval is always required to publish (must be true)"
+          },
+          "separation_required": {
+            "type": "boolean",
+            "description": "Board approver must differ from the moderator when true"
+          }
+        },
+        "required": [
+          "intent_id",
+          "policy_version",
+          "moderation_required",
+          "board_approval_required",
+          "separation_required"
+        ]
+      },
+      "EnterResultMarkDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          },
+          "registration_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Approved exam registration"
+          },
+          "mark": {
+            "type": "string",
+            "example": "72.50",
+            "description": "Mark from 0 to 100 with at most two decimal places"
+          },
+          "rubric_ref": {
+            "type": "string",
+            "description": "Rubric reference bound to this mark"
+          },
+          "examined_version_ref": {
+            "type": "string",
+            "description": "Exact examined version reference"
+          }
+        },
+        "required": [
+          "intent_id",
+          "registration_id",
+          "mark",
+          "rubric_ref",
+          "examined_version_ref"
+        ]
+      },
+      "ApproveResultMarkDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          },
+          "conflict_check": {
+            "type": "string",
+            "enum": [
+              "clear"
+            ],
+            "description": "Actor attests no conflict with the script or learner"
+          }
+        },
+        "required": [
+          "intent_id",
+          "conflict_check"
+        ]
+      },
+      "PublishResultDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "CorrectResultDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          },
+          "mark_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Moderated and board-approved replacement mark"
+          },
+          "correction_reason": {
+            "type": "string",
+            "description": "Why the published result is superseded"
+          },
+          "transcript_source_ref": {
+            "type": "string",
+            "description": "Exact transcript source reference"
+          },
+          "gpa_source_ref": {
+            "type": "string",
+            "description": "Exact GPA source reference"
+          }
+        },
+        "required": [
+          "intent_id",
+          "mark_id",
+          "correction_reason",
+          "transcript_source_ref",
+          "gpa_source_ref"
+        ]
+      },
+      "RecordResultDecisionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          },
+          "decision_kind": {
+            "type": "string",
+            "enum": [
+              "supplementary",
+              "retake",
+              "deferred"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason retained with the decision"
+          },
+          "notice_ref": {
+            "type": "string",
+            "description": "Reference to the notice issued to the learner"
+          }
+        },
+        "required": [
+          "intent_id",
+          "decision_kind",
+          "reason",
+          "notice_ref"
         ]
       },
       "CreateExamSlotDto": {

@@ -8778,3 +8778,108 @@ model parent_verifications {
 
   @@schema("public")
 }
+
+model university_exam_grading_policies {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String   @db.Uuid
+  policy_version          Int
+  moderation_required     Boolean
+  board_approval_required Boolean
+  separation_required     Boolean
+  intent_id               String   @db.Uuid
+  configured_by           String
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, policy_version])
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}
+
+model university_exam_script_keys {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  registration_id  String   @db.Uuid
+  script_pseudonym String   @db.Uuid
+  issued_by        String
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, registration_id])
+  @@unique([tenant_id, script_pseudonym])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}
+
+model university_exam_mark_entries {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  registration_id      String   @db.Uuid
+  mark_version         Int
+  script_pseudonym     String   @db.Uuid
+  mark                 Decimal  @db.Decimal(5, 2)
+  grader_user_id       String
+  rubric_ref           String
+  examined_version_ref String
+  intent_id            String   @db.Uuid
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, registration_id, mark_version])
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}
+
+model university_exam_result_approvals {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  mark_id        String   @db.Uuid
+  approval_kind  String
+  actor_user_id  String
+  conflict_check String
+  intent_id      String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, mark_id, approval_kind])
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}
+
+model university_exam_result_versions {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  registration_id       String   @db.Uuid
+  result_version        Int
+  mark_id               String   @db.Uuid
+  supersedes_id         String?  @db.Uuid
+  correction_reason     String?
+  transcript_source_ref String?
+  gpa_source_ref        String?
+  published_by          String
+  intent_id             String   @db.Uuid
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, registration_id, result_version])
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, supersedes_id])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}
+
+model university_exam_result_decisions {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  registration_id   String   @db.Uuid
+  result_version_id String   @db.Uuid
+  decision_kind     String
+  reason            String
+  notice_ref        String
+  appeal_status     String   @default("open")
+  actor_user_id     String
+  intent_id         String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, registration_id])
+  @@schema("public")
+}

@@ -129,15 +129,31 @@ export class PayrollRunService {
   ) {
     requireEnabled(this.profiles.current());
     const run = findVisibleRun(this.store, actor, runId);
+    if (run.status === 'CLOSED') {
+      // A superseded version cannot fork a second linked successor.
+      throw refuse(409, 'payroll.run_state_invalid');
+    }
     const members = dto.members.map(normalizeMember);
     const change = detectSourceChange(run.snapshot, members);
     if (!change.changed) {
-      return { changed: false as const, change };
+      return {
+        changed: false as const,
+        change,
+        invalidatedApprovals: 0,
+        supersededRunId: null,
+        run: null,
+      };
     }
     const linked = openLinkedVersion(run.snapshot, randomUUID(), members);
     if (!linked.ok) throw refuse(422, linked.code);
+    const invalidatedApprovals = run.approvals.filter(
+      (a) => a.status === 'APPROVED',
+    ).length;
+    // The superseded version is closed: its approvals are invalidated and it
+    // cannot be re-approved, so no export can be produced from it.
     this.store.put({
       ...run,
+      status: 'CLOSED',
       approvals: run.approvals.map((a) =>
         a.status === 'APPROVED' ? invalidateApproval(a) : a,
       ),
@@ -156,6 +172,7 @@ export class PayrollRunService {
     return {
       changed: true as const,
       change,
+      invalidatedApprovals,
       supersededRunId: run.id,
       run: summarizeRun(successor),
     };

@@ -37,8 +37,12 @@ export const NON_EVIDENCE = [
   'BLUEPRINT_CHAPTER',
 ] as const;
 
-/** O-49-3 (DECIDED): no alumni journey is admitted for native or PWA. */
-const DECIDED_REFUSED: readonly AlumniReleaseClaim[] = ['NATIVE', 'PWA'];
+/**
+ * O-49-3 (DECIDED): no alumni journey is admitted for native or PWA, and a
+ * mobile-ready claim needs one of those surfaces (a responsive portal is not
+ * one), so MOBILE_READY is refused on the same decision.
+ */
+const DECIDED_REFUSED: readonly AlumniReleaseClaim[] = ['MOBILE_READY', 'NATIVE', 'PWA'];
 /** OWNER-PROVIDER-001: no payment, SMS, WhatsApp or push provider in release 1. */
 const PROVIDER_CLAIMS: readonly AlumniReleaseClaim[] = [
   'MPESA_DONATION',

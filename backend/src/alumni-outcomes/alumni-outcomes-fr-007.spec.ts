@@ -37,7 +37,10 @@ describe('FR-007 release claims need exact journey and provider evidence', () =>
     }
   });
 
-  it('native and PWA stay refused (O-49-3) even with full evidence', () => {
+  it('mobile-ready, native and PWA stay refused (O-49-3) even with full evidence', () => {
+    expect(evaluateReleaseClaim('MOBILE_READY', [FULL]).reasons).toEqual([
+      'O_49_3_NO_NATIVE_OR_PWA_JOURNEY',
+    ]);
     expect(evaluateReleaseClaim('NATIVE', [FULL]).reasons).toContain(
       'O_49_3_NO_NATIVE_OR_PWA_JOURNEY',
     );

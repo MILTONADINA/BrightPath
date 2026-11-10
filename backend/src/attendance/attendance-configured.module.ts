@@ -3,6 +3,8 @@ import { AttendanceConfiguredSessionController } from './attendance-configured-s
 import { AttendanceConfiguredSessionService } from './attendance-configured-session.service';
 import { AttendanceConfiguredCommitController } from './attendance-configured-commit.controller';
 import { AttendanceConfiguredCommitService } from './attendance-configured-commit.service';
+import { AttendancePolicyController } from './attendance-policy.controller';
+import { AttendancePolicyService } from './attendance-policy.service';
 
 /**
  * Record-boundary attendance layer (features/feature-31-record-boundaries.md):
@@ -13,7 +15,12 @@ import { AttendanceConfiguredCommitService } from './attendance-configured-commi
   controllers: [
     AttendanceConfiguredSessionController,
     AttendanceConfiguredCommitController,
+    AttendancePolicyController,
   ],
-  providers: [AttendanceConfiguredSessionService, AttendanceConfiguredCommitService],
+  providers: [
+    AttendanceConfiguredSessionService,
+    AttendanceConfiguredCommitService,
+    AttendancePolicyService,
+  ],
 })
 export class AttendanceConfiguredModule {}

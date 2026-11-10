@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Post,
   Body,
   Param,
@@ -21,6 +22,11 @@ import { Roles } from '../auth/roles.decorator';
 import { BOARDING_WELFARE_MANAGE_ROLES } from './boarding-welfare.access';
 import { ExeatReasonDto } from './dto/boarding.dto';
 import { DecideLeaveDto } from './dto/boarding-leave-review.dto';
+import {
+  CustodySnapshotDto,
+  LeaveRequestResponseDto,
+} from './dto/boarding-leave-response.dto';
+
 import {
   type BoardingRequest,
   boardingRequestScope,
@@ -45,7 +51,11 @@ export class BoardingExeatReviewController {
       'Approve or reject a leave request against the custody facts it was reviewed on',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Leave decision recorded' })
+  @ApiResponse({
+    status: 200,
+    description: 'Leave decision recorded',
+    type: LeaveRequestResponseDto,
+  })
   @ApiConflictResponse({
     description:
       'CUSTODY_CHANGED, CUSTODY_REVIEW_REQUIRED, IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST or request no longer pending',
@@ -75,6 +85,30 @@ export class BoardingExeatReviewController {
     return this.exeat.approveExeatRequest(id, tenantId, actorId, scope, intent);
   }
 
+  @Get('leave-requests/:id/custody-snapshot')
+  @Roles(...BOARDING_WELFARE_MANAGE_ROLES)
+  @ApiOperation({
+    summary:
+      'Current custody snapshot digest and minimum custody summary for a leave request',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({
+    status: 200,
+    description: 'Current custody snapshot',
+    type: CustodySnapshotDto,
+  })
+  readCustodySnapshot(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: BoardingRequest,
+  ) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.exeat.readCustodySnapshot(
+      id,
+      tenantId,
+      boardingRequestScope(req),
+    );
+  }
+
   @Post('leave-requests/:id/custody-review')
   @Roles(...BOARDING_WELFARE_MANAGE_ROLES)
   @ApiOperation({
@@ -82,7 +116,11 @@ export class BoardingExeatReviewController {
       'Record a fresh human custody review of a pending leave request with a reason',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Custody review recorded' })
+  @ApiResponse({
+    status: 200,
+    description: 'Custody review recorded',
+    type: LeaveRequestResponseDto,
+  })
   recordCustodyReview(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: ExeatReasonDto,

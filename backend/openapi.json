@@ -45008,7 +45008,36 @@
         },
         "responses": {
           "200": {
-            "description": "Leave decision recorded"
+            "description": "Leave decision recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LeaveRequestResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -45029,6 +45058,74 @@
           }
         ],
         "summary": "Approve or reject a leave request against the custody facts it was reviewed on",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/leave-requests/{id}/custody-snapshot": {
+      "get": {
+        "operationId": "BoardingExeatReviewController_readCustodySnapshot",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current custody snapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CustodySnapshotDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Current custody snapshot digest and minimum custody summary for a leave request",
         "tags": [
           "Boarding"
         ]
@@ -45060,7 +45157,36 @@
         },
         "responses": {
           "200": {
-            "description": "Custody review recorded"
+            "description": "Custody review recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LeaveRequestResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -108483,6 +108609,228 @@
         "required": [
           "decision",
           "intent_id"
+        ]
+      },
+      "LeaveRequestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requested_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leave_start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "leave_end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string",
+            "nullable": true
+          },
+          "guardian_contact": {
+            "type": "string",
+            "nullable": true
+          },
+          "pickup_person_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "pickup_person_relationship": {
+            "type": "string",
+            "nullable": true
+          },
+          "pickup_person_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "rejection_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "sign_out_time": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "sign_out_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sign_in_time": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "sign_in_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "is_late_return": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "custody_fingerprint": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          },
+          "custody_reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "custody_review_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "policy_version": {
+            "type": "number",
+            "nullable": true
+          },
+          "appeal_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "appealed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "return_intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "return_intent_digest": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "requested_by",
+          "leave_start",
+          "leave_end",
+          "reason",
+          "destination",
+          "guardian_contact",
+          "pickup_person_name",
+          "pickup_person_relationship",
+          "pickup_person_phone",
+          "status",
+          "approved_by",
+          "approved_at",
+          "rejection_reason",
+          "sign_out_time",
+          "sign_out_by",
+          "sign_in_time",
+          "sign_in_by",
+          "is_late_return",
+          "notes",
+          "custody_fingerprint",
+          "custody_reviewed_at",
+          "custody_review_reason",
+          "policy_version",
+          "appeal_reason",
+          "appealed_at",
+          "return_intent_id",
+          "return_intent_digest",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "GuardianCustodyLinkDto": {
+        "type": "object",
+        "properties": {
+          "relationship": {
+            "type": "string"
+          },
+          "can_pickup": {
+            "type": "boolean"
+          },
+          "custody_rights_recorded": {
+            "type": "boolean",
+            "description": "True when custody_rights is recorded; the value is not shown"
+          }
+        },
+        "required": [
+          "relationship",
+          "can_pickup",
+          "custody_rights_recorded"
+        ]
+      },
+      "CustodySnapshotDto": {
+        "type": "object",
+        "properties": {
+          "custody_snapshot_ref": {
+            "type": "string",
+            "description": "SHA-256 digest of the current custody facts",
+            "maxLength": 64
+          },
+          "guardian_count": {
+            "type": "number",
+            "minimum": 0
+          },
+          "guardian_links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardianCustodyLinkDto"
+            }
+          }
+        },
+        "required": [
+          "custody_snapshot_ref",
+          "guardian_count",
+          "guardian_links"
         ]
       },
       "ExeatReasonDto": {

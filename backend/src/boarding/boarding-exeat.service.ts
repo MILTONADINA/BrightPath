@@ -24,6 +24,7 @@ import {
   LeaveReviewInput,
   reopenLeaveForReview,
 } from './boarding-leave-appeal.helper';
+import { readLeaveCustodySnapshot } from './boarding-custody-snapshot.helper';
 import type { LeaveDecisionIntent } from './boarding-leave-decision-intent.helper';
 import {
   createMessBillInScope,
@@ -104,6 +105,14 @@ export class BoardingExeatService {
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
     return recordCustodyReview(this.prisma, id, tenantId, reason, scope);
+  }
+
+  async readCustodySnapshot(
+    id: string,
+    tenantId: string,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+  ) {
+    return readLeaveCustodySnapshot(this.prisma, id, tenantId, scope);
   }
 
   async reviewLeaveDecision(

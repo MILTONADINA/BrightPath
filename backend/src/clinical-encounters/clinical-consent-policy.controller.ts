@@ -10,7 +10,7 @@ import { ClinicalConsentPolicyService } from './clinical-consent-policy.service'
 import { PublishConsentPolicyDto } from './dto/publish-consent-policy.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
@@ -18,6 +18,7 @@ import {
   ClinicalEffectCardinality,
   ZERO_OR_ONE,
 } from '../clinical-effects/clinical-effect.contract';
+import { CLINICAL_CAPABILITY_ROLES } from './clinical-capability.catalogue';
 
 type ConsentPolicyRequest = Request & RoleScopedRequest;
 
@@ -31,9 +32,9 @@ export class ClinicalConsentPolicyController {
   constructor(private readonly policies: ClinicalConsentPolicyService) {}
 
   @Post()
-  // LB-07: the school's administrators publish the policy; the clinical
-  // capability itself is never granted by role rank alone.
-  @Roles(UserRole.ADMIN)
+  // LB-07: publishing is the CLINICAL_POLICY_PUBLISH capability, declared in
+  // clinical-capability.catalogue.ts; the route does not hard-code a role.
+  @Roles(...CLINICAL_CAPABILITY_ROLES.CLINICAL_POLICY_PUBLISH)
   @ClinicalEffectCardinality(ZERO_OR_ONE)
   @ApiOperation({ summary: 'Publish a school consent/assent policy version' })
   @ApiResponse({ status: 201, description: 'Policy version published' })

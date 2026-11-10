@@ -8,7 +8,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import { universityTestContext } from './university-test-context.spec-helper';
 import { draftDigest } from './university-research-drafts.helper';
-import { quarantineStateOf } from './research-draft-partition.helper';
+import {
+  isDraftQuarantineState,
+  quarantineStateOf,
+} from './research-draft-partition.helper';
 import {
   CreateResearchDraftDto,
   CreatePurposeGrantDto,
@@ -374,6 +377,37 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
       tenant_id: TENANT,
       organization_id: ORG,
       project_id: PROJECT,
+    });
+  });
+
+  describe('research-draft-partition.helper:isDraftQuarantineState', () => {
+    it('admits a draft capability only for the usable state; every other vocabulary state refuses', async () => {
+      mockPrisma.research_data_grants.findMany.mockResolvedValue(
+        grantRows(['draft_access']),
+      );
+      for (const state of ['pending_scan', 'quarantined', 'rejected']) {
+        mockPrisma.research_draft_objects.findFirst.mockResolvedValueOnce(
+          draftRow({ quarantine_state: state }),
+        );
+        await expect(
+          access.capability(COLLAB_CONTEXT, PROJECT, DRAFT, 600),
+        ).rejects.toMatchObject({
+          code: ErrorCode.RESEARCH_DRAFT_NOT_USABLE,
+        });
+      }
+      mockPrisma.research_draft_objects.findFirst.mockResolvedValueOnce(
+        draftRow({ quarantine_state: 'usable' }),
+      );
+      await expect(
+        access.capability(COLLAB_CONTEXT, PROJECT, DRAFT, 600),
+      ).resolves.toMatchObject({ purpose: 'draft_access' });
+    });
+
+    it('maps only a closed-vocabulary value through unchanged; anything else is quarantined', () => {
+      expect(isDraftQuarantineState('usable')).toBe(true);
+      expect(isDraftQuarantineState('USABLE')).toBe(false);
+      expect(quarantineStateOf('USABLE')).toBe('quarantined');
+      expect(quarantineStateOf('rejected')).toBe('rejected');
     });
   });
 });

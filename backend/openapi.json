@@ -47991,6 +47991,211 @@
         ]
       }
     },
+    "/api/v1/disciplinary/incidents/{id}/evidence": {
+      "post": {
+        "operationId": "ConductEvidenceCustodyController_register",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Evidence registered or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Incident not found"
+          },
+          "409": {
+            "description": "intent reused for another request"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Register an evidence reference with its ingested custody event",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/evidence/{id}/custody": {
+      "post": {
+        "operationId": "ConductEvidenceCustodyController_appendCustody",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppendCustodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Custody event appended or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Evidence not found"
+          },
+          "409": {
+            "description": "intent reused for another request or concurrent append"
+          },
+          "422": {
+            "description": "Custody chain is broken"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append a custody change (quarantine, release or correction)",
+        "tags": [
+          "Disciplinary"
+        ]
+      },
+      "get": {
+        "operationId": "ConductEvidenceCustodyController_custody",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chain with chain_ok and broken_at"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Evidence not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the custody chain and its verification",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/evidence/{id}/disclosure": {
+      "get": {
+        "operationId": "ConductEvidenceCustodyController_disclose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "digest",
+            "required": true,
+            "in": "query",
+            "description": "SHA-256 hex digest the requester holds for the object",
+            "schema": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Disclosed at the presented digest"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PURPOSE_NOT_GRANTED: no current protected_evidence grant"
+          },
+          "422": {
+            "description": "DISCLOSURE_DENIED, CUSTODY_BROKEN: quarantined, broken or mismatched"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Disclose protected evidence to a holder of the purpose grant",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
     "/api/v1/tvet/competency-units": {
       "post": {
         "operationId": "TvetController_createCompetencyUnit",
@@ -109446,6 +109651,65 @@
         "required": [
           "intent_id",
           "investigator_user_id"
+        ]
+      },
+      "RegisterEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay with it yields one item",
+            "format": "uuid"
+          },
+          "reference_type": {
+            "type": "string",
+            "description": "Typed reference class of the evidence",
+            "enum": [
+              "document",
+              "image",
+              "statement_reference",
+              "other"
+            ]
+          },
+          "object_digest": {
+            "type": "string",
+            "description": "SHA-256 hex digest of the evidence object",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "intent_id",
+          "reference_type",
+          "object_digest"
+        ]
+      },
+      "AppendCustodyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay with it appends once",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Custody change kind",
+            "enum": [
+              "quarantined",
+              "released",
+              "correction_appended"
+            ]
+          },
+          "object_digest": {
+            "type": "string",
+            "description": "SHA-256 hex digest of the object as it stands after this change; a correction carries the corrected digest",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "intent_id",
+          "kind",
+          "object_digest"
         ]
       },
       "CreateCompetencyUnitDto": {

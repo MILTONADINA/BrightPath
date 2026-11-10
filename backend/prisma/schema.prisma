@@ -2075,6 +2075,44 @@ model conduct_protective_measures {
   @@schema("public")
 }
 
+model conduct_evidence_items {
+  id                   String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String                @db.Uuid
+  organization_id      String                @db.Uuid
+  student_id           String                @db.Uuid
+  behavior_incident_id String                @db.Uuid
+  intent_id            String                @db.Uuid
+  request_digest       String
+  reference_type       String
+  object_digest        String
+  created_by           String                @db.Uuid
+  created_at           DateTime              @default(now()) @db.Timestamptz(6)
+  custody_events       conduct_custody_events[]
+
+  @@unique([tenant_id, intent_id], map: "conduct_evidence_items_intent_key")
+  @@index([tenant_id, behavior_incident_id], map: "idx_conduct_evidence_items_incident")
+  @@schema("public")
+}
+
+model conduct_custody_events {
+  id               String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String                 @db.Uuid
+  evidence_item_id String                 @db.Uuid
+  intent_id        String                 @db.Uuid
+  request_digest   String
+  seq              Int
+  kind             String
+  object_digest    String
+  custodian_id     String                 @db.Uuid
+  chain_digest     String
+  created_at       DateTime               @default(now()) @db.Timestamptz(6)
+  evidence         conduct_evidence_items @relation(fields: [evidence_item_id], references: [id], onDelete: Cascade)
+
+  @@unique([evidence_item_id, seq], map: "conduct_custody_events_seq_key")
+  @@unique([tenant_id, intent_id], map: "conduct_custody_events_intent_key")
+  @@schema("public")
+}
+
 model conduct_safety_assignments {
   id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String        @db.Uuid

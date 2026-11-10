@@ -59,6 +59,7 @@ import 'package:brightpath_api/src/model/api_key_page_response_dto.dart';
 import 'package:brightpath_api/src/model/api_key_view_dto.dart';
 import 'package:brightpath_api/src/model/app_role.dart';
 import 'package:brightpath_api/src/model/app_version_controller_version_check200_response.dart';
+import 'package:brightpath_api/src/model/append_custody_dto.dart';
 import 'package:brightpath_api/src/model/apply_credit_note_dto.dart';
 import 'package:brightpath_api/src/model/appoint_prefect_dto.dart';
 import 'package:brightpath_api/src/model/approve_grade_dto.dart';
@@ -847,6 +848,7 @@ import 'package:brightpath_api/src/model/refund_page_response_dto.dart';
 import 'package:brightpath_api/src/model/refund_payment_summary_dto.dart';
 import 'package:brightpath_api/src/model/regenerate_backup_codes_response_dto.dart';
 import 'package:brightpath_api/src/model/register_device_token_dto.dart';
+import 'package:brightpath_api/src/model/register_evidence_dto.dart';
 import 'package:brightpath_api/src/model/register_for_event_dto.dart';
 import 'package:brightpath_api/src/model/register_subject_combination_dto.dart';
 import 'package:brightpath_api/src/model/reject_exeat_dto.dart';
@@ -1316,6 +1318,7 @@ part 'serializers.g.dart';
   ApiKeyViewDto,
   AppRole,
   AppVersionControllerVersionCheck200Response,
+  AppendCustodyDto,
   ApplyCreditNoteDto,
   AppointPrefectDto,
   ApproveGradeDto,
@@ -2104,6 +2107,7 @@ part 'serializers.g.dart';
   RefundPaymentSummaryDto,
   RegenerateBackupCodesResponseDto,
   RegisterDeviceTokenDto,
+  RegisterEvidenceDto,
   RegisterForEventDto,
   RegisterSubjectCombinationDto,
   RejectExeatDto,

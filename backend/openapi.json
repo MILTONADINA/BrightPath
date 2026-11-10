@@ -45663,6 +45663,55 @@
         ]
       }
     },
+    "/api/v1/recruitment/requisitions/{id}/applications": {
+      "post": {
+        "operationId": "RecruitmentApplicationsController_submit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitRecruitmentApplicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a data-minimised application against a published requisition (idempotent by intent_id; creates no account, employee, offer, payee or role)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
     "/api/v1/recruitment/offers": {
       "post": {
         "operationId": "RecruitmentOffersController_issue",
@@ -109653,6 +109702,25 @@
         },
         "required": [
           "intent_id"
+        ]
+      },
+      "SubmitRecruitmentApplicationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same application."
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Allowlisted application fields only (full_name, contact_email, contact_phone, employment_history, qualifications, availability, cv_file_ref)."
+          }
+        },
+        "required": [
+          "intent_id",
+          "fields"
         ]
       },
       "IssueRecruitmentOfferDto": {

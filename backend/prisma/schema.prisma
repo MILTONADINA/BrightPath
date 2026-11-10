@@ -8736,3 +8736,38 @@ model recruitment_offer_operation_intents {
   @@unique([tenant_id, intent_id], map: "recruitment_offer_intents_tenant_intent")
   @@schema("public")
 }
+
+/// BPA-RECRUITMENT (FR-011, FR-012, FR-014): one application against a published requisition version. No contact column; contact_hash only flags duplicates.
+model recruitment_applications {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  requisition_id         String   @db.Uuid
+  requisition_revision   Int
+  fields                 Json     @default("{}")
+  contact_hash           String?  @db.Char(64)
+  duplicate_review_flag  Boolean  @default(false)
+  status                 String   @default("submitted") @db.Text
+  submitted_by_user_id   String   @db.Uuid
+  submitted_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "recruitment_applications_scope_identity")
+  @@index([tenant_id], map: "idx_recruitment_applications_tenant")
+  @@schema("public")
+}
+
+/// BPA-RECRUITMENT: durable idempotency for application submission (intent_id + semantic digest).
+model recruitment_application_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  operation       String   @db.Text
+  digest          String   @db.Char(64)
+  application_id  String   @db.Uuid
+  actor_user_id   String?  @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "recruitment_application_intents_tenant_intent")
+  @@schema("public")
+}

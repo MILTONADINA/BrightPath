@@ -241,6 +241,29 @@ describe('FR-005 BP-BLUEPRINT-0751-001: client cannot write current_value or pho
   });
 });
 
+// FR-004 (BP-BLUEPRINT-0751-001): barcode is a bounded school-scoped identity
+// string accepted on create and update.
+describe('FR-004 BP-BLUEPRINT-0751-001: barcode is a bounded identity string', () => {
+  it('accepts a barcode on create and on update', async () => {
+    const created = plainToInstance(CreateAssetDto, {
+      asset_name: 'Projector',
+      barcode: 'BC-100',
+    });
+    const updated = plainToInstance(UpdateAssetDto, { barcode: 'BC-100' });
+    expect(await validate(created)).toHaveLength(0);
+    expect(await validate(updated)).toHaveLength(0);
+  });
+
+  it('refuses a barcode longer than 255 characters', async () => {
+    const dto = plainToInstance(CreateAssetDto, {
+      asset_name: 'Projector',
+      barcode: 'B'.repeat(256),
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'barcode')).toBe(true);
+  });
+});
+
 // FR-015 (BP-BLUEPRINT-0751-001): a purchase price carries its own ISO-4217
 // currency on the same request; a price without one is refused, never defaulted.
 describe('FR-015 BP-BLUEPRINT-0751-001: purchase price carries its currency', () => {

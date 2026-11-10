@@ -85,6 +85,17 @@ export class CreateAssetDto {
   @MaxLength(255)
   serial_number?: string;
 
+  // FR-004 (BP-BLUEPRINT-0751-001): barcode is part of the school-scoped
+  // identity; a conflicting barcode in the same school is refused, not merged.
+  @ApiPropertyOptional({
+    description: 'Barcode (unique within the school)',
+    maxLength: 255,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  barcode?: string;
+
   @ApiPropertyOptional({ description: 'Manufacturer', maxLength: 255 })
   @IsOptional()
   @IsString()
@@ -198,6 +209,17 @@ export class UpdateAssetDto {
   @IsString()
   @MaxLength(255)
   serial_number?: string;
+
+  // FR-004 (BP-BLUEPRINT-0751-001): barcode is part of the school-scoped
+  // identity; a conflicting barcode in the same school is refused, not merged.
+  @ApiPropertyOptional({
+    description: 'Barcode (unique within the school)',
+    maxLength: 255,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  barcode?: string;
 
   @ApiPropertyOptional({ description: 'Manufacturer', maxLength: 255 })
   @IsOptional()

@@ -461,6 +461,35 @@ describe('AssetsService', () => {
       });
     });
 
+    // FR-004 (BP-BLUEPRINT-0751-001): a second registration that reuses the
+    // barcode of an asset already in the same school is refused, names the first
+    // asset, and never reaches the write.
+    it('FR-004 BP-BLUEPRINT-0751-001: refuses a barcode already held in the school and writes nothing', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        id: 'cat-1',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.assets.findFirst.mockResolvedValueOnce({
+        id: 'asset-first',
+      });
+      mockPrismaService.assets.create.mockClear();
+
+      const input: Record<string, unknown> = {
+        asset_name: 'Projector',
+        barcode: 'BC-100',
+        asset_category_id: 'cat-1',
+      };
+      await expect(
+        service.create(input as Prisma.assetsCreateInput, userId),
+      ).rejects.toThrow(ConflictException);
+      expect(mockPrismaService.assets.create).not.toHaveBeenCalled();
+    });
+
     it('should generate asset_code when not provided', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,

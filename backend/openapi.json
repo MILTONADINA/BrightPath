@@ -111132,6 +111132,11 @@
             "description": "Serial number",
             "maxLength": 255
           },
+          "barcode": {
+            "type": "string",
+            "description": "Barcode (unique within the school)",
+            "maxLength": 255
+          },
           "manufacturer": {
             "type": "string",
             "description": "Manufacturer",
@@ -111214,6 +111219,11 @@
           "serial_number": {
             "type": "string",
             "description": "Serial number",
+            "maxLength": 255
+          },
+          "barcode": {
+            "type": "string",
+            "description": "Barcode (unique within the school)",
             "maxLength": 255
           },
           "manufacturer": {

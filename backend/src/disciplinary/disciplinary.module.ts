@@ -14,6 +14,8 @@ import { ConductDecisionSupportController } from './conduct/conduct-decision-sup
 import { ConductDecisionSupportService } from './conduct/conduct-decision-support.service';
 import { ConductAllegationReadController } from './conduct/conduct-allegation-read.controller';
 import { ConductAllegationReadService } from './conduct/conduct-allegation-read.service';
+import { ConductProtectiveMeasureController } from './conduct/conduct-protective-measure.controller';
+import { ConductProtectiveMeasureService } from './conduct/conduct-protective-measure.service';
 import { DisciplinaryService } from './disciplinary.service';
 import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
 import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
@@ -34,6 +36,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     ConductCaseFactController,
     ConductDecisionSupportController,
     ConductAllegationReadController,
+    ConductProtectiveMeasureController,
   ],
   providers: [
     DisciplinaryService,
@@ -46,6 +49,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     ConductCaseFactService,
     ConductDecisionSupportService,
     ConductAllegationReadService,
+    ConductProtectiveMeasureService,
   ],
   exports: [DisciplinaryService],
 })

@@ -2048,6 +2048,30 @@ model conduct_purpose_grants {
   @@schema("public")
 }
 
+/// FR-002 / US-60.2: append-only emergency protective measures. A measure is
+/// never a finding or a sanction; the database enforces its window and authority.
+model conduct_protective_measures {
+  id                   String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String             @db.Uuid
+  organization_id      String             @db.Uuid
+  student_id           String             @db.Uuid
+  behavior_incident_id String             @db.Uuid
+  intent_id            String             @db.Uuid
+  request_digest       String
+  action               String
+  safety_authority_id  String             @db.Uuid
+  reason_code          String
+  created_at           DateTime           @default(now()) @db.Timestamptz(6)
+  review_by            DateTime           @db.Timestamptz(6)
+  expires_at           DateTime           @db.Timestamptz(6)
+  created_by           String             @db.Uuid
+
+  @@unique([tenant_id, intent_id], map: "conduct_protective_measures_intent_key")
+  @@index([tenant_id, organization_id, review_by], map: "idx_conduct_protective_measures_tenant_school")
+  @@index([tenant_id, behavior_incident_id], map: "idx_conduct_protective_measures_incident")
+  @@schema("public")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.

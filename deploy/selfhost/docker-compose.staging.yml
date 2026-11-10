@@ -25,11 +25,31 @@ services:
       GOTRUE_SITE_URL: https://bp-staging.localhost:18443
       GOTRUE_JWT_ISSUER: https://bp-staging.localhost:18443/auth/v1
 
+  # Search. In development the backend bootstrap fails without a reachable Meilisearch (SearchService.onModuleInit
+  # creates indexes on boot; the default host is localhost:7700). Tag matches the other local staging stack and
+  # publishes linux/arm64 and linux/amd64 manifests. No master key: local staging only, not reachable from the host.
+  meilisearch:
+    image: getmeili/meilisearch:v1.15
+    networks: [app]
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    mem_limit: 512m
+    environment:
+      MEILI_ENV: development
+
   backend:
+    depends_on:
+      meilisearch:
+        condition: service_started
     env_file:
       - ./staging/bff.env
     environment:
       NODE_ENV: development
+      MEILISEARCH_HOST: http://meilisearch:7700
       NODE_EXTRA_CA_CERTS: /run/bp-staging/ca.pem
       SUPABASE_URL: https://bp-staging.localhost:18443
       API_PUBLIC_URL: https://bp-staging.localhost:18443

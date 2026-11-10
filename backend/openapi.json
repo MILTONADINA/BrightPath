@@ -85937,6 +85937,74 @@
         ]
       }
     },
+    "/api/v1/university/exams/view-cache-policies": {
+      "post": {
+        "operationId": "UniversityExamViewsController_recordPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordViewCachePolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a cache and exposure window for one exam view (FR-021)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/views/manifest": {
+      "get": {
+        "operationId": "UniversityExamViewsController_manifest",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Manifest; ceremonies are connected-only"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cached-view manifest bound to principal and tenant, with expiries (FR-021)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/exams/timetable/slots": {
       "get": {
         "operationId": "ExamTimetableSlotsController_listSlots",
@@ -125117,6 +125185,51 @@
         "required": [
           "expected_version",
           "min_cohort_size",
+          "intent_id"
+        ]
+      },
+      "RecordViewCachePolicyDto": {
+        "type": "object",
+        "properties": {
+          "view_key": {
+            "type": "string",
+            "enum": [
+              "exam_periods",
+              "exam_timetable"
+            ]
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Latest policy version for this view the caller read (0 when none); a stale value is refused",
+            "minimum": 0
+          },
+          "cache_enabled": {
+            "type": "boolean",
+            "description": "Whether this view may be cached at all"
+          },
+          "max_stale_seconds": {
+            "type": "number",
+            "minimum": 60,
+            "maximum": 86400
+          },
+          "max_exposure_seconds": {
+            "type": "number",
+            "description": "Maximum exposure window; must not be shorter than the stale window",
+            "minimum": 60,
+            "maximum": 604800
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "view_key",
+          "expected_version",
+          "cache_enabled",
+          "max_stale_seconds",
+          "max_exposure_seconds",
           "intent_id"
         ]
       },

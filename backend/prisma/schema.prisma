@@ -7996,6 +7996,23 @@ model university_exam_report_policies {
   @@schema("public")
 }
 
+model university_exam_view_cache_policies {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  view_key            String
+  policy_version      Int
+  cache_enabled       Boolean
+  max_stale_seconds   Int
+  max_exposure_seconds Int
+  recorded_by         String
+  intent_id           String   @db.Uuid
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, view_key, policy_version])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
 model university_exam_seat_reservations {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid

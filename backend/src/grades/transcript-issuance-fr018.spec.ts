@@ -48,6 +48,7 @@ const REQUEST = '40000000-0000-4000-8000-000000000001';
 const PROJECTION = '50000000-0000-4000-8000-000000000001';
 const CONTENT_ADDRESS = `sha256:${'a'.repeat(64)}`;
 const FIELDS = ['learner_name', 'student_number'];
+const SCHOOL = 'school-1';
 
 const { publicKey, privateKey } = generateKeyPairSync('ed25519');
 const PUBLIC_PEM = publicKey.export({ type: 'spki', format: 'pem' }) as string;
@@ -56,6 +57,7 @@ function request(overrides: Record<string, unknown> = {}) {
   return {
     id: REQUEST,
     tenant_id: TENANT,
+    organization_id: SCHOOL,
     student_id: STUDENT,
     requested_by: PREPARER,
     status: 'pending',
@@ -107,6 +109,21 @@ async function setup(opts: SetupOpts = {}) {
         r.tenant_id === d.tenant_id &&
         r.request_id === d.request_id &&
         r.issuance_no === d.issuance_no,
+    ]),
+    // ADR-006: the actor's school rows; the request predicate reads these.
+    user_roles: makeTable([
+      {
+        user_id: PREPARER,
+        tenant_id: TENANT,
+        role: 'registrar',
+        organization_id: SCHOOL,
+      },
+      {
+        user_id: ISSUER_USER,
+        tenant_id: TENANT,
+        role: 'principal',
+        organization_id: SCHOOL,
+      },
     ]),
     student_program_enrollments: {
       findFirst: jest.fn(async () =>
@@ -338,7 +355,10 @@ describe('FR-018 (BP-BLUEPRINT-0588-001) official issuance state machine and sig
   });
 
   it('a sibling-school or cross-tenant request is a not-found, identical to a missing request, with no row', async () => {
-    const sibling = await setup({ inScope: false });
+    const sibling = await setup({
+      inScope: false,
+      requests: [request({ organization_id: 'school-2' })],
+    });
     await expect(
       sibling.controller.issue(REQUEST, dto(), sibling.req),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -353,7 +373,13 @@ describe('FR-018 (BP-BLUEPRINT-0588-001) official issuance state machine and sig
     expect(
       foreign.db.client.transcript_requests.findFirst,
     ).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: REQUEST, tenant_id: TENANT } }),
+      expect.objectContaining({
+        where: {
+          id: REQUEST,
+          tenant_id: TENANT,
+          organization_id: { in: [SCHOOL] },
+        },
+      }),
     );
     expect(foreign.issuances).toHaveLength(0);
   });

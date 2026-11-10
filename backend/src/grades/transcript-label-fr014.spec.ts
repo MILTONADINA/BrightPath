@@ -46,6 +46,12 @@ function setup(
 ) {
   const created = { id: 'l1', request_id: REQUEST, scope: 'interim' };
   const tx = {
+    // ADR-006: the school predicate reads the caller's staff rows (tenant-wide here).
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'registrar', organization_id: null }]),
+    },
     transcript_requests: {
       findFirst: jest
         .fn()

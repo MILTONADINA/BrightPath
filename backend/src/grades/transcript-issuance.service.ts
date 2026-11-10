@@ -27,6 +27,7 @@ import {
   type TranscriptSigner,
 } from './transcript-signer.adapter';
 import { verifyEd25519Signature } from './transcript-signature.helper';
+import { transcriptRequestSchoolWhere } from './transcript-request-scope.helper';
 
 const REFUSED_REQUEST_STATUSES = ['rejected', 'cancelled'];
 
@@ -59,7 +60,14 @@ export class TranscriptIssuanceService {
     if (replay) return assertSameIssuance(replay, requestId, dto.issuer_id);
 
     const request = await this.prisma.transcript_requests.findFirst({
-      where: { id: requestId, tenant_id: tenantId },
+      where: {
+        id: requestId,
+        ...(await transcriptRequestSchoolWhere(
+          this.prisma,
+          tenantId,
+          caller.userId,
+        )),
+      },
     });
     if (!request) throw new NotFoundException('Transcript request not found');
     await assertRequestStudentInScope(

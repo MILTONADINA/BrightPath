@@ -12,6 +12,7 @@ import {
   assertDisclosureAuthorized,
   assertSelectionMatches,
 } from './transcript-disclosure-authority.helper';
+import { transcriptRequestSchoolWhere } from './transcript-request-scope.helper';
 
 /**
  * FR-017 / US-90.9: records that a transcript was DELIVERED to a recipient for a
@@ -37,7 +38,10 @@ export class TranscriptDeliveryService {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const request = await tx.transcript_requests.findFirst({
-          where: { id: requestId, tenant_id: tenantId },
+          where: {
+            id: requestId,
+            ...(await transcriptRequestSchoolWhere(tx, tenantId, userId)),
+          },
           select: { id: true },
         });
         if (!request) {

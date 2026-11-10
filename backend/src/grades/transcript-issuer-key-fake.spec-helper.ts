@@ -17,9 +17,14 @@ export function p2002() {
 }
 
 function matches(row: Row, where: Row = {}): boolean {
-  return Object.entries(where).every(([key, value]) =>
-    value === undefined ? true : row[key] === value,
-  );
+  return Object.entries(where).every(([key, value]) => {
+    if (value === undefined) return true;
+    // ADR-006 school predicate: `{ in: [...] }` matches any listed school.
+    if (value && typeof value === 'object' && 'in' in value) {
+      return (value.in as unknown[]).includes(row[key]);
+    }
+    return row[key] === value;
+  });
 }
 
 function pick(rows: Row[], where: Row, orderBy?: Row) {

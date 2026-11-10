@@ -11,6 +11,7 @@ import {
   SelectTranscriptRequestDto,
 } from './dto/transcript-disclosure.dto';
 import { assertDisclosureAuthorized } from './transcript-disclosure-authority.helper';
+import { transcriptRequestSchoolWhere } from './transcript-request-scope.helper';
 
 /**
  * FR-016 / FR-022 (BP-BLUEPRINT-0587-001, BP-BLUEPRINT-0589-001).
@@ -99,7 +100,10 @@ export class TranscriptDisclosureService {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const request = await tx.transcript_requests.findFirst({
-          where: { id: requestId, tenant_id: tenantId },
+          where: {
+            id: requestId,
+            ...(await transcriptRequestSchoolWhere(tx, tenantId, userId)),
+          },
           select: { id: true, student_id: true },
         });
         if (!request) {

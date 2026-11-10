@@ -2,6 +2,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useQuery } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
 
+interface GradeLevelOption {
+    id: string;
+    name: string;
+}
+
 interface GradeLevelSelectorProps {
     value?: string;
     onValueChange: (value: string) => void;
@@ -22,7 +27,7 @@ export function GradeLevelSelector({
         queryFn: async () => {
             const params = new URLSearchParams();
             if (educationType) params.append('education_type', educationType);
-            const response = await backendApi.get(`/academic/grade-levels?${params.toString()}`);
+            const response = await backendApi.get<GradeLevelOption[]>(`/academic/grade-levels?${params.toString()}`);
             return response.data || [];
         },
     });

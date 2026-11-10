@@ -13,6 +13,38 @@ import {
   sumExactMoney,
 } from "@/lib/exact-money";
 
+// Catalog entries read from the owner pricing endpoints below (shapes match OwnerPlanConfigPanel props).
+interface FeatureCatalogEntry {
+  id: string;
+  key: string;
+  name: string;
+  description: string;
+  base_price: string | null;
+  dependencies?: string[];
+}
+
+interface ParameterCatalogEntry {
+  id: string;
+  key: string;
+  name: string;
+  description: string;
+  unit: string;
+  pricing_tiers?: unknown;
+}
+
+interface AddonCatalogEntry {
+  id: string;
+  key: string;
+  name: string;
+  description: string;
+  price: string;
+}
+
+interface PricingRuleEntry {
+  rule_type: string;
+  config?: Record<string, unknown>;
+}
+
 export function CustomPlanBuilder() {
   const { toast } = useToast();
   const [planName, setPlanName] = useState("");
@@ -27,25 +59,25 @@ export function CustomPlanBuilder() {
 
   const featuresQuery = useQuery({
     queryKey: ["feature-catalog"],
-    queryFn: async () => { const response = await backendApi.get('/feature-catalog'); return response.data; },
+    queryFn: async () => { const response = await backendApi.get<FeatureCatalogEntry[]>('/feature-catalog'); return response.data; },
   });
   const { data: features } = featuresQuery;
 
   const parametersQuery = useQuery({
     queryKey: ["parameter-catalog"],
-    queryFn: async () => { const response = await backendApi.get('/parameter-catalog'); return response.data; },
+    queryFn: async () => { const response = await backendApi.get<ParameterCatalogEntry[]>('/parameter-catalog'); return response.data; },
   });
   const { data: parameters } = parametersQuery;
 
   const addonsQuery = useQuery({
     queryKey: ["addon-catalog"],
-    queryFn: async () => { const response = await backendApi.get('/addon-catalog'); return response.data; },
+    queryFn: async () => { const response = await backendApi.get<AddonCatalogEntry[]>('/addon-catalog'); return response.data; },
   });
   const { data: addons } = addonsQuery;
 
   const pricingRulesQuery = useQuery({
     queryKey: ["pricing-rules"],
-    queryFn: async () => { const response = await backendApi.get('/pricing-rules'); return response.data; },
+    queryFn: async () => { const response = await backendApi.get<PricingRuleEntry[]>('/pricing-rules'); return response.data; },
   });
   const { data: pricingRules } = pricingRulesQuery;
 
@@ -110,7 +142,7 @@ export function CustomPlanBuilder() {
     }
 
     interface MultiSchoolTier { min_schools: number; max_schools: number; discount_pct: number; }
-    interface MultiSchoolConfig { tiers: MultiSchoolTier[]; }
+    type MultiSchoolConfig = { tiers: MultiSchoolTier[] };
     if (config.numSchools > 1) {
       const multiSchoolRule = pricingRules?.find((r) => r.rule_type === "multi_school");
       if (multiSchoolRule?.config) {
@@ -130,7 +162,7 @@ export function CustomPlanBuilder() {
     let annualPrice = multiplyExactMoneyByInteger(basePrice, 12);
     if (annualPrice === null) throw new Error("Invalid annual plan price");
 
-    interface AnnualConfig { discount_pct: number; }
+    type AnnualConfig = { discount_pct: number };
     if (config.cadence === "annual") {
       const annualRule = pricingRules?.find((r) => r.rule_type === "annual_prepay");
       if (annualRule?.config) {

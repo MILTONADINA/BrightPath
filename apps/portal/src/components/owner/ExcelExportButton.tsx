@@ -44,7 +44,7 @@ export async function exportNetworkData({
         "Active Plan": school.active_plan || "N/A",
       }));
 
-      const workbook = createWorkbook();
+      const workbook = await createWorkbook();
       const worksheet = workbook.addWorksheet("School Comparison");
       if (comparisonData.length > 0) {
         worksheet.columns = Object.keys(comparisonData[0]).map((key) => ({
@@ -116,7 +116,7 @@ export async function exportNetworkData({
       await downloadWorkbook(workbook, `network_comparison_${timestamp}`);
       toast.success("School comparison exported successfully");
     } else if (type === "report" && aggregatedReport) {
-      const workbook = createWorkbook();
+      const workbook = await createWorkbook();
 
       const summaryData = [
         {

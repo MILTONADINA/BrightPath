@@ -55,6 +55,7 @@ export function NotificationsPanel() {
     },
     enabled: !!profile?.id,
   });
+  const notificationList = notifications ?? [];
 
   const getIcon = (notificationType: string | null) => {
     switch (notificationType) {
@@ -131,7 +132,7 @@ export function NotificationsPanel() {
               variant="secondary"
               sx={{ fontSize: { lg: '0.875rem' }, px: { lg: 1.25 }, py: { lg: 0.5 } }}
             >
-              {notifications.length} notifications
+              {notificationList.length} notifications
             </Badge>
           </Box>
           <Button
@@ -146,7 +147,7 @@ export function NotificationsPanel() {
 
         <ScrollArea sx={{ height: { lg: '420px' }, pr: { md: 2 } }}>
           <Box sx={{ display: { xs: 'flex', lg: 'flex' }, flexDirection: { xs: 'column', lg: 'column' }, gap: { xs: 3, lg: 1.5 } }}>
-            {notifications.map((notification, index) => (
+            {notificationList.map((notification, index) => (
               <div key={notification.id}>
                 <Box sx={{ display: { xs: 'flex', lg: 'flex' }, flexDirection: { xs: 'column', lg: 'column' }, gap: { xs: 3, lg: 1.5 }, p: { xs: 4, lg: 2.5 }, transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' }, borderRadius: '8px' }}>
                   <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: { xs: 3, lg: 1.5 } }}>
@@ -203,7 +204,7 @@ export function NotificationsPanel() {
                     </Button>
                   )}
                 </Box>
-                {index < notifications.length - 1 && (
+                {index < notificationList.length - 1 && (
                   <Separator sx={{ my: { lg: 1 } }} />
                 )}
               </div>

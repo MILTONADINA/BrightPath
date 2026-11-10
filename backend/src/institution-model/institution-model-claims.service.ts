@@ -120,7 +120,8 @@ export class InstitutionModelClaimsService {
           sourceClass: row.source_class as SourceClaim['sourceClass'],
           sourceTrace: row.source_trace,
           requestedStatus:
-            row.requested_status as SourceClaim['requestedStatus'],
+            (row.requested_status as SourceClaim['requestedStatus']) ??
+            undefined,
           matrixEvidenceRef: row.matrix_evidence_ref,
         })),
       );

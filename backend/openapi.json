@@ -5562,6 +5562,111 @@
         ]
       }
     },
+    "/api/v1/staff/employment-complaints/{id}/investigations": {
+      "post": {
+        "operationId": "EmploymentInvestigationController_open",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenEmploymentInvestigationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or unknown record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not scoped to the complaint school"
+          },
+          "409": {
+            "description": "Intent id reuse conflict"
+          },
+          "422": {
+            "description": "Investigator is conflicted or the case is not routed"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Open an investigation on a routed complaint with a conflict-checked investigator; advances the case by one state and records no finding",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/employment-investigations/{id}/evidence": {
+      "post": {
+        "operationId": "EmploymentInvestigationController_record",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordEvidenceItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or unknown record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Actor is not the assigned investigator"
+          },
+          "409": {
+            "description": "Intent id reuse conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record one attributable evidence, response or accommodation item; only the assigned investigator may record",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
     "/api/v1/search": {
       "get": {
         "operationId": "SearchController_globalSearch",
@@ -88979,6 +89084,61 @@
         "required": [
           "intent_id",
           "reviewer_staff_id"
+        ]
+      },
+      "OpenEmploymentInvestigationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same investigation"
+          },
+          "subject_staff_id": {
+            "type": "string",
+            "description": "Employee whose conduct is investigated"
+          },
+          "investigator_staff_id": {
+            "type": "string",
+            "description": "Conflict-checked investigator; must not be the subject or the complainant"
+          }
+        },
+        "required": [
+          "intent_id",
+          "subject_staff_id",
+          "investigator_staff_id"
+        ]
+      },
+      "RecordEvidenceItemDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same item"
+          },
+          "item_kind": {
+            "type": "string",
+            "enum": [
+              "evidence",
+              "employee_response",
+              "accommodation"
+            ]
+          },
+          "evidence_version_ref": {
+            "type": "string",
+            "description": "Reference to the evidence version",
+            "maxLength": 200
+          },
+          "provenance_ref": {
+            "type": "string",
+            "description": "Reference to where the item came from (provenance)",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "intent_id",
+          "item_kind",
+          "evidence_version_ref",
+          "provenance_ref"
         ]
       },
       "BulkNotificationItemDto": {

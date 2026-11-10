@@ -65811,6 +65811,157 @@
         ]
       }
     },
+    "/api/v1/university/research/reminder-rules": {
+      "post": {
+        "operationId": "UniversityResearchReminderController_createRule",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReminderRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reminder rule version recorded"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Programme not found"
+          },
+          "409": {
+            "description": "RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve a due-work reminder rule (versioned, no default cadence)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/reminder-consents": {
+      "post": {
+        "operationId": "UniversityResearchReminderController_recordConsent",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordReminderConsentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Consent ledger entry recorded"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "School outside caller scope"
+          },
+          "409": {
+            "description": "RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a recipient consent or withdrawal for a reminder purpose",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/reminders": {
+      "post": {
+        "operationId": "UniversityResearchReminderController_dispatch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReminderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reminder recorded with delivery state"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "409": {
+            "description": "RESEARCH.RULE.NOT_CONFIGURED, RESEARCH.CONSENT.REQUIRED, RESEARCH.PURPOSE.MISMATCH or RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Dispatch a reminder for approved due work to a consented recipient (assigned supervisor)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/registrar/stats": {
       "get": {
         "operationId": "UniversityRegistrarController_getRegistrarStats",
@@ -114799,6 +114950,112 @@
           "identifier_value",
           "contributor_roles",
           "venue"
+        ]
+      },
+      "CreateReminderRuleDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "programme_id": {
+            "type": "string",
+            "description": "Programme the rule governs",
+            "format": "uuid"
+          },
+          "due_work": {
+            "type": "string",
+            "description": "Policy-defined due work",
+            "enum": [
+              "progress_report",
+              "thesis_draft",
+              "thesis_submission",
+              "examiner_review"
+            ]
+          },
+          "lead_days": {
+            "type": "number",
+            "description": "Days before the due date the reminder is sent, set by the programme",
+            "minimum": 0,
+            "maximum": 366
+          }
+        },
+        "required": [
+          "intent_id",
+          "programme_id",
+          "due_work",
+          "lead_days"
+        ]
+      },
+      "RecordReminderConsentDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "School (ADR-006 leaf) the recipient belongs to",
+            "format": "uuid"
+          },
+          "recipient_user_id": {
+            "type": "string",
+            "description": "Recipient user who gives or withdraws consent",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "description": "Purpose the consent covers",
+            "enum": [
+              "reminder",
+              "other"
+            ]
+          },
+          "active": {
+            "type": "boolean",
+            "description": "true grants consent; false withdraws it"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "recipient_user_id",
+          "purpose",
+          "active"
+        ]
+      },
+      "CreateReminderDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "due_work": {
+            "type": "string",
+            "description": "Due work the reminder is for",
+            "enum": [
+              "progress_report",
+              "thesis_draft",
+              "thesis_submission",
+              "examiner_review"
+            ]
+          },
+          "recipient_user_id": {
+            "type": "string",
+            "description": "Consented recipient user",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id",
+          "due_work",
+          "recipient_user_id"
         ]
       },
       "ReplaceTimetableEntryDto": {

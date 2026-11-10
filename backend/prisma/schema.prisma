@@ -4227,6 +4227,62 @@ model research_progress_records {
   @@schema("public")
 }
 
+model research_reminder_rules {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  programme_id    String   @db.Uuid
+  due_work        String
+  version         Int
+  lead_days       Int
+  intent_id       String   @db.Uuid
+  intent_digest   String   @db.VarChar(64)
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, programme_id, due_work, version], map: "research_reminder_rules_version_key")
+  @@unique([tenant_id, intent_id], map: "research_reminder_rules_intent_key")
+  @@index([tenant_id, programme_id, due_work, version(sort: Desc)], map: "research_reminder_rules_programme_idx")
+  @@schema("public")
+}
+
+model research_reminder_consents {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  recipient_user_id  String   @db.Uuid
+  purpose            String
+  active             Boolean
+  recorded_by        String   @db.Uuid
+  intent_id          String   @db.Uuid
+  intent_digest      String   @db.VarChar(64)
+  recorded_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_reminder_consents_intent_key")
+  @@index([tenant_id, recipient_user_id, purpose, recorded_at(sort: Desc)], map: "research_reminder_consents_recipient_idx")
+  @@schema("public")
+}
+
+model research_reminders {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  project_id         String   @db.Uuid
+  due_work           String
+  rule_id            String   @db.Uuid
+  rule_version       Int
+  recipient_user_id  String   @db.Uuid
+  delivery_state     String   @default("queued")
+  intent_id          String   @db.Uuid
+  intent_digest      String   @db.VarChar(64)
+  created_by         String   @db.Uuid
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_reminders_intent_key")
+  @@index([tenant_id, project_id, created_at(sort: Desc)], map: "research_reminders_project_idx")
+  @@schema("public")
+}
+
 model research_draft_objects {
   id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String   @db.Uuid

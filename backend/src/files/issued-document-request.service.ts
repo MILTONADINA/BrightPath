@@ -72,6 +72,9 @@ export class IssuedDocumentRequestService {
         supersedes_id: input.supersedesId ?? null,
         intent_id: input.intentId,
         requested_by: scope.actorId,
+        // Set explicitly (millisecond precision) so the compare-and-set on
+        // state_changed_at matches the row it just created.
+        state_changed_at: new Date(),
       },
     });
     return this.freeze(scope, created, producer);
@@ -93,8 +96,9 @@ export class IssuedDocumentRequestService {
       locale: row.locale,
       sources,
     });
+    let frozen: boolean;
     try {
-      await transitionDocument(this.prisma, scope, row, 'SOURCE_FROZEN', 'document.source_frozen', {
+      frozen = await transitionDocument(this.prisma, scope, row, 'SOURCE_FROZEN', 'document.source_frozen', {
         source_digest: digest,
         source_set: sources as Prisma.InputJsonValue,
       });
@@ -106,6 +110,9 @@ export class IssuedDocumentRequestService {
         throw new DomainException(ErrorCode.DOCUMENT_STATE_INVALID, 'A document for this exact source already exists.');
       }
       throw error;
+    }
+    if (!frozen) {
+      throw new DomainException(ErrorCode.DOCUMENT_STATE_INVALID, 'The document changed while its source was being frozen.');
     }
     return toIssuedDocumentView(await findScopedDocument(this.prisma, scope, row.id));
   }

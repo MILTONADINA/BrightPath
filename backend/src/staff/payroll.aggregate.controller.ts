@@ -1,4 +1,12 @@
-import { Controller, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  Query,
+  Req,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -12,6 +20,7 @@ import {
   RequiresPayrollCapability,
 } from './payroll/payroll-capability.guard';
 import { PayrollAggregateQueryDto } from './dto/payroll.dto';
+import { PayrollLogInterceptor } from './payroll/payroll-log.interceptor';
 import { actorFromRequest } from './payroll/payroll-run-view';
 import { PayrollAggregateService } from './payroll/payroll-aggregate.service';
 
@@ -20,6 +29,7 @@ import { PayrollAggregateService } from './payroll/payroll-aggregate.service';
 @ApiBearerAuth('supabase-jwt')
 @Controller('payroll')
 @UseGuards(SupabaseGuard, PayrollCapabilityGuard)
+@UseInterceptors(PayrollLogInterceptor)
 export class PayrollAggregateController {
   constructor(private readonly aggregates: PayrollAggregateService) {}
 

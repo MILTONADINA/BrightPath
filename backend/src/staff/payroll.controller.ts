@@ -6,6 +6,7 @@ import {
   Post,
   Req,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -25,6 +26,7 @@ import {
   PayrollSourceChangeDto,
 } from './dto/payroll.dto';
 import { PayrollInitiationDto } from './dto/payroll-initiation.dto';
+import { PayrollLogInterceptor } from './payroll/payroll-log.interceptor';
 import { actorFromRequest } from './payroll/payroll-run-view';
 import { PayrollRunService } from './payroll/payroll-run.service';
 import { PayrollApprovalService } from './payroll/payroll-approval.service';
@@ -37,6 +39,7 @@ import { PayrollLimited } from './payroll/payroll-principal-limit';
 @ApiBearerAuth('supabase-jwt')
 @Controller('payroll')
 @UseGuards(SupabaseGuard, PayrollCapabilityGuard)
+@UseInterceptors(PayrollLogInterceptor)
 export class PayrollController {
   constructor(
     private readonly runs: PayrollRunService,

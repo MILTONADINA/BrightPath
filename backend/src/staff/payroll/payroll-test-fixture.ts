@@ -26,6 +26,8 @@ import { ConfigService } from '@nestjs/config';
 import { PayrollRecoveryService } from './payroll-recovery.service';
 import { PayrollRunCreateDto } from '../dto/payroll.dto';
 import { PayrollProfileService } from './payroll-profile';
+import { PayrollPayeeVault } from './payroll-payee-vault';
+import { EncryptionService } from '../../common/encryption.service';
 import { PayrollSandboxStore, PayrollActor } from './payroll-run-context';
 import { PayrollProviderEvidenceRepository } from './payroll-provider-evidence.repository';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -125,6 +127,12 @@ export function memoryPrismaForEvidence() {
   };
 }
 
+/** Real EncryptionService, keyed for this process only when the environment has none. */
+export function testEncryption(): EncryptionService {
+  process.env.ENCRYPTION_KEY ??= 'x'.repeat(48);
+  return new EncryptionService();
+}
+
 /** In-memory stand-in for PostgresThrottlerStorage (FR-032): counts hits per key. */
 export function memoryPrincipalCounter() {
   const hits = new Map<string, number>();
@@ -161,6 +169,7 @@ export async function createPayrollFixture(
     providers: [
       PayrollRecoveryService,
       PayrollProfileService,
+      PayrollPayeeVault,
       PayrollSandboxStore,
       PayrollRunService,
       PayrollApprovalService,
@@ -183,6 +192,7 @@ export async function createPayrollFixture(
         useValue: memoryPrincipalCounter(),
       },
       PayrollPayslipService,
+      { provide: EncryptionService, useFactory: () => testEncryption() },
       PayrollCapabilityGuard,
       { provide: PAYROLL_GRANT_SOURCE, useClass: DenyAllPayrollGrantSource },
     ],

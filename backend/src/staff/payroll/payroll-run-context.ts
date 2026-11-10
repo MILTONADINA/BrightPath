@@ -24,6 +24,7 @@ import { PaymentLedger } from './payroll-payment';
 import { PayrollRuleSet } from './payroll-policy';
 import { assertPayrollEnabled } from './payroll-profile-gate';
 import { PayrollRuntimeProfile } from './payroll-profile';
+import { mapRunPayees, PayrollPayeeVault } from './payroll-payee-vault';
 
 /** Member as frozen into a run: cohort identity plus the sandbox pay inputs. */
 export interface PayrollRunMember extends PayrollCohortMember {
@@ -82,12 +83,28 @@ export interface PayrollActor {
 export class PayrollSandboxStore {
   private readonly runs = new Map<string, StoredPayrollRun>();
 
+  constructor(private readonly vault: PayrollPayeeVault) {}
+
+  /** Payee accounts are sealed at rest (FR-027). */
   put(run: StoredPayrollRun): void {
-    this.runs.set(`${run.tenantId}:${run.id}`, run);
+    this.runs.set(
+      `${run.tenantId}:${run.id}`,
+      mapRunPayees(run, (a) => this.vault.seal(a)),
+    );
   }
 
   find(tenantId: string, runId: string): StoredPayrollRun | null {
-    return this.runs.get(`${tenantId}:${runId}`) ?? null;
+    const stored = this.runs.get(`${tenantId}:${runId}`);
+    return stored ? mapRunPayees(stored, (a) => this.vault.open(a)) : null;
+  }
+
+  /** The at-rest form of a run's payee accounts; diagnostic, never plaintext. */
+  sealedPayees(tenantId: string, runId: string): string[] {
+    return (
+      this.runs
+        .get(`${tenantId}:${runId}`)
+        ?.members.map((m) => m.payeeAccountId) ?? []
+    );
   }
 }
 

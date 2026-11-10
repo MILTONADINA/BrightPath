@@ -1,4 +1,11 @@
-import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Post,
+  Req,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -13,6 +20,7 @@ import {
 } from './payroll/payroll-capability.guard';
 import { PayrollReconciliationDto } from './dto/payroll-reconciliation.dto';
 import { PayrollReconciliationService } from './payroll/payroll-reconciliation.service';
+import { PayrollLogInterceptor } from './payroll/payroll-log.interceptor';
 import { actorFromRequest } from './payroll/payroll-run-view';
 import { PayrollStepUpGuard } from './payroll/payroll-step-up';
 
@@ -24,6 +32,7 @@ import { PayrollStepUpGuard } from './payroll/payroll-step-up';
 @ApiBearerAuth('supabase-jwt')
 @Controller('payroll')
 @UseGuards(SupabaseGuard, PayrollCapabilityGuard)
+@UseInterceptors(PayrollLogInterceptor)
 export class PayrollReconciliationController {
   constructor(private readonly reconciliation: PayrollReconciliationService) {}
 

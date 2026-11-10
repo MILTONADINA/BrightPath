@@ -1,4 +1,12 @@
-import { Body, Controller, Param, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -13,6 +21,7 @@ import {
 } from './payroll/payroll-capability.guard';
 import { PayrollCorrectionDto } from './dto/payroll-correction.dto';
 import { PayrollCorrectionService } from './payroll/payroll-correction.service';
+import { PayrollLogInterceptor } from './payroll/payroll-log.interceptor';
 import { actorFromRequest } from './payroll/payroll-run-view';
 import { PayrollStepUpGuard } from './payroll/payroll-step-up';
 import { PayrollLimited } from './payroll/payroll-principal-limit';
@@ -25,6 +34,7 @@ import { PayrollLimited } from './payroll/payroll-principal-limit';
 @ApiBearerAuth('supabase-jwt')
 @Controller('payroll')
 @UseGuards(SupabaseGuard, PayrollCapabilityGuard)
+@UseInterceptors(PayrollLogInterceptor)
 export class PayrollCorrectionController {
   constructor(private readonly corrections: PayrollCorrectionService) {}
 

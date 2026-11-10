@@ -35,6 +35,7 @@ import {
 } from './payroll/payroll-capability.guard';
 import { PayrollRecoveryService } from './payroll/payroll-recovery.service';
 import { PayrollProfileService } from './payroll/payroll-profile';
+import { PayrollPayeeVault } from './payroll/payroll-payee-vault';
 import { PayrollSandboxStore } from './payroll/payroll-run-context';
 import { PayrollRunService } from './payroll/payroll-run.service';
 import { PayrollApprovalService } from './payroll/payroll-approval.service';
@@ -66,6 +67,7 @@ import { PrismaService } from '../prisma/prisma.service';
     StaffByUserService,
     StaffHomeroomService,
     PayrollProfileService,
+    PayrollPayeeVault,
     PayrollSandboxStore,
     PayrollRunService,
     PayrollApprovalService,

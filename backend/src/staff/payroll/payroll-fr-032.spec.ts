@@ -28,6 +28,8 @@ import {
   PayrollInitiationAdapter,
   SandboxInitiationAdapter,
 } from './payroll-initiation.adapter';
+import { PayrollPayeeVault } from './payroll-payee-vault';
+import { EncryptionService } from '../../common/encryption.service';
 import { PayrollPayslipService } from './payroll-payslip.service';
 import { PayrollProfileService } from './payroll-profile';
 import { PayrollRunService } from './payroll-run.service';
@@ -42,6 +44,7 @@ import {
   createRunDto,
   INITIATE_BODY,
   memoryPrincipalCounter,
+  testEncryption,
   ORG,
   PAYROLL_ENV,
   PREPARER,
@@ -82,6 +85,8 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
       controllers: [PayrollController, PayrollReturnController],
       providers: [
         { provide: APP_GUARD, useClass: ThrottlerGuard },
+        PayrollPayeeVault,
+        { provide: EncryptionService, useFactory: () => testEncryption() },
         PayrollSandboxStore,
         PayrollProfileService,
         PayrollRunService,

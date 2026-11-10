@@ -110933,6 +110933,31 @@
               "FOOD",
               "HAZARDOUS"
             ]
+          },
+          "measure_unit": {
+            "type": "string",
+            "description": "Unit of measure",
+            "maxLength": 20
+          },
+          "valuation_currency": {
+            "type": "string",
+            "description": "ISO-4217 valuation currency"
+          },
+          "maintenance_rule": {
+            "type": "string",
+            "description": "Maintenance / inspection rule"
+          },
+          "data_class": {
+            "type": "string",
+            "description": "Data classification of the category"
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Effective window start (date)"
+          },
+          "effective_to": {
+            "type": "string",
+            "description": "Effective window end (exclusive date)"
           }
         },
         "required": [
@@ -110960,6 +110985,31 @@
               "FOOD",
               "HAZARDOUS"
             ]
+          },
+          "measure_unit": {
+            "type": "string",
+            "description": "Unit of measure",
+            "maxLength": 20
+          },
+          "valuation_currency": {
+            "type": "string",
+            "description": "ISO-4217 valuation currency"
+          },
+          "maintenance_rule": {
+            "type": "string",
+            "description": "Maintenance / inspection rule"
+          },
+          "data_class": {
+            "type": "string",
+            "description": "Data classification of the category"
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Effective window start (date)"
+          },
+          "effective_to": {
+            "type": "string",
+            "description": "Effective window end (exclusive date)"
           }
         }
       },

@@ -52,6 +52,41 @@ export class CreateAssetCategoryDto {
   @IsOptional()
   @IsIn(ASSET_CLASS_CODES)
   asset_class_code?: string;
+
+  // FR-003 (BP-BLUEPRINT-0750-001): the policy an operation needs. Optional at
+  // create; a value left unset denies the operation (ASSET.POLICY.INCOMPLETE).
+  @ApiPropertyOptional({ description: 'Unit of measure', maxLength: 20 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  measure_unit?: string;
+
+  @ApiPropertyOptional({ description: 'ISO-4217 valuation currency' })
+  @IsOptional()
+  @Matches(ISO_4217_CODE, { message: 'valuation_currency must be ISO-4217' })
+  valuation_currency?: string;
+
+  @ApiPropertyOptional({ description: 'Maintenance / inspection rule' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  maintenance_rule?: string;
+
+  @ApiPropertyOptional({ description: 'Data classification of the category' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  data_class?: string;
+
+  @ApiPropertyOptional({ description: 'Effective window start (date)' })
+  @IsOptional()
+  @IsDateString()
+  effective_from?: string;
+
+  @ApiPropertyOptional({ description: 'Effective window end (exclusive date)' })
+  @IsOptional()
+  @IsDateString()
+  effective_to?: string;
 }
 
 export class UpdateAssetCategoryDto {
@@ -74,6 +109,40 @@ export class UpdateAssetCategoryDto {
   @IsOptional()
   @IsIn(ASSET_CLASS_CODES)
   asset_class_code?: string;
+
+  // FR-003: the same policy fields as create (see CreateAssetCategoryDto).
+  @ApiPropertyOptional({ description: 'Unit of measure', maxLength: 20 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  measure_unit?: string;
+
+  @ApiPropertyOptional({ description: 'ISO-4217 valuation currency' })
+  @IsOptional()
+  @Matches(ISO_4217_CODE, { message: 'valuation_currency must be ISO-4217' })
+  valuation_currency?: string;
+
+  @ApiPropertyOptional({ description: 'Maintenance / inspection rule' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  maintenance_rule?: string;
+
+  @ApiPropertyOptional({ description: 'Data classification of the category' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  data_class?: string;
+
+  @ApiPropertyOptional({ description: 'Effective window start (date)' })
+  @IsOptional()
+  @IsDateString()
+  effective_from?: string;
+
+  @ApiPropertyOptional({ description: 'Effective window end (exclusive date)' })
+  @IsOptional()
+  @IsDateString()
+  effective_to?: string;
 }
 
 // ============ ASSETS ============

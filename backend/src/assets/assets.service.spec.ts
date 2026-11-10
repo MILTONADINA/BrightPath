@@ -11,6 +11,17 @@ import { AssetCategoriesService } from './asset-categories.service';
 import { AssetsReadsService } from './assets-reads.service';
 import { PrismaService } from '../prisma/prisma.service';
 
+// FR-003: a category with a complete, in-window policy and an enabled class.
+const COMPLETE_CATEGORY = {
+  asset_class_code: 'ORDINARY_FURNITURE',
+  measure_unit: 'each',
+  valuation_currency: 'ZAR',
+  maintenance_rule: 'annual-inspection',
+  data_class: 'business-record',
+  effective_from: new Date('2026-01-01T00:00:00Z'),
+  effective_to: null,
+};
+
 describe('AssetsService', () => {
   let service: AssetsService;
 
@@ -482,6 +493,7 @@ describe('AssetsService', () => {
         profileWithTenant,
       );
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.organizations.findFirst.mockResolvedValue({
@@ -521,6 +533,62 @@ describe('AssetsService', () => {
       });
     });
 
+    // FR-003 (BP-BLUEPRINT-0750-001): a category missing its unit/currency/rule/
+    // class/window denies the registration with a typed reason and writes nothing.
+    it('FR-003 BP-BLUEPRINT-0750-001: refuses an asset under a category with no approved policy and writes nothing', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
+        id: 'cat-1',
+        valuation_currency: null,
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.assets.create.mockClear();
+
+      await expect(
+        service.create(
+          { asset_name: 'Desk', asset_category_id: 'cat-1' } as any,
+          userId,
+        ),
+      ).rejects.toMatchObject({
+        response: {
+          code: 'ASSET.POLICY.INCOMPLETE',
+          missing: ['valuation_currency'],
+        },
+      });
+      expect(mockPrismaService.assets.create).not.toHaveBeenCalled();
+    });
+
+    // FR-001 (BP-BLUEPRINT-0749-001): a legacy category with no class fails closed.
+    it('FR-001 BP-BLUEPRINT-0749-001: refuses an asset under a category with no class and writes nothing', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
+        id: 'cat-1',
+        asset_class_code: null,
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.assets.create.mockClear();
+
+      await expect(
+        service.create(
+          { asset_name: 'Desk', asset_category_id: 'cat-1' } as any,
+          userId,
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'ASSET.CLASS.NOT_ENABLED' },
+      });
+      expect(mockPrismaService.assets.create).not.toHaveBeenCalled();
+    });
+
     // FR-004 (BP-BLUEPRINT-0751-001): a second registration that reuses the
     // barcode of an asset already in the same school is refused, names the first
     // asset, and never reaches the write.
@@ -529,6 +597,7 @@ describe('AssetsService', () => {
         profileWithTenant,
       );
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.organizations.findFirst.mockResolvedValue({
@@ -555,6 +624,7 @@ describe('AssetsService', () => {
         profileWithTenant,
       );
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.organizations.findFirst.mockResolvedValue({
@@ -582,6 +652,7 @@ describe('AssetsService', () => {
           profileWithTenant,
         );
         mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+          ...COMPLETE_CATEGORY,
           id: 'cat-1',
         });
         mockPrismaService.organizations.findFirst.mockResolvedValue({
@@ -613,6 +684,7 @@ describe('AssetsService', () => {
         profileWithTenant,
       );
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.organizations.findFirst.mockResolvedValue({
@@ -638,6 +710,7 @@ describe('AssetsService', () => {
         organization_id: 'caller-org',
       });
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.organizations.findFirst.mockResolvedValue({
@@ -668,6 +741,7 @@ describe('AssetsService', () => {
         organization_id: null,
       });
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
 
@@ -695,6 +769,7 @@ describe('AssetsService', () => {
         profileWithTenant,
       );
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.organizations.findFirst.mockResolvedValue(null);
@@ -714,6 +789,7 @@ describe('AssetsService', () => {
         profileWithTenant,
       );
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.organizations.findFirst.mockResolvedValue({
@@ -787,6 +863,7 @@ describe('AssetsService', () => {
         { role: 'admin', organization_id: 'school-a' },
       ]);
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.organizations.findFirst.mockResolvedValue({
@@ -916,6 +993,7 @@ describe('AssetsService', () => {
         tenant_id: tenantId,
       });
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.assets.update.mockResolvedValue({

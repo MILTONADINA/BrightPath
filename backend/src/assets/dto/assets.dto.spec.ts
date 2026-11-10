@@ -5,6 +5,7 @@ import {
   AssetTransferItemDto,
   CreateAssetDto,
   CreateAssetCategoryDto,
+  UpdateAssetCategoryDto,
   CreateInventoryItemDto,
   TransferAssetsDto,
   UpdateAssetDto,
@@ -259,6 +260,40 @@ describe('FR-001 BP-BLUEPRINT-0749-001: category asset_class_code is a closed vo
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'asset_class_code')).toBe(true);
+  });
+});
+
+// FR-003 (BP-BLUEPRINT-0750-001): the category policy fields are validated at
+// the ValidationPipe; the currency is canonical ISO-4217 and never defaulted.
+describe('FR-003 BP-BLUEPRINT-0750-001: category policy fields are validated', () => {
+  it('accepts a complete policy on create', async () => {
+    const dto = plainToInstance(CreateAssetCategoryDto, {
+      category_name: 'Chairs',
+      measure_unit: 'each',
+      valuation_currency: 'ZAR',
+      maintenance_rule: 'annual-inspection',
+      data_class: 'business-record',
+      effective_from: '2026-01-01',
+      effective_to: '2027-01-01',
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('refuses a non-ISO-4217 valuation currency', async () => {
+    const dto = plainToInstance(CreateAssetCategoryDto, {
+      category_name: 'Chairs',
+      valuation_currency: 'zar',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'valuation_currency')).toBe(true);
+  });
+
+  it('refuses a malformed effective window date on update', async () => {
+    const dto = plainToInstance(UpdateAssetCategoryDto, {
+      effective_from: 'not-a-date',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'effective_from')).toBe(true);
   });
 });
 

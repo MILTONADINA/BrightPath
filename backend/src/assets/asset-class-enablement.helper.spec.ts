@@ -2,7 +2,6 @@ import { ForbiddenException } from '@nestjs/common';
 import {
   ASSET_CLASS_CODES,
   assertAssetClassEnabled,
-  assertCategoryClassEnabled,
   isAssetClassEnabled,
 } from './asset-class-enablement.helper';
 
@@ -44,6 +43,11 @@ describe('FR-001 BP-BLUEPRINT-0749-001: asset classes are enabled one at a time'
     );
   });
 
+  it('fails closed for a category with no class (NULL), with no automatic mapping', () => {
+    expect(isAssetClassEnabled(null)).toBe(false);
+    expect(() => assertAssetClassEnabled(null)).toThrow(ForbiddenException);
+  });
+
   it('keeps the closed vocabulary to the five classes the migration declares', () => {
     expect([...ASSET_CLASS_CODES].sort()).toEqual(
       [
@@ -54,44 +58,5 @@ describe('FR-001 BP-BLUEPRINT-0749-001: asset classes are enabled one at a time'
         'ORDINARY_FURNITURE',
       ].sort(),
     );
-  });
-
-  describe('assertCategoryClassEnabled (the asset write path)', () => {
-    const findFirst = jest.fn();
-    const client = { asset_categories: { findFirst } };
-
-    afterEach(() => jest.clearAllMocks());
-
-    it('denies an asset under a specialist-class category', async () => {
-      findFirst.mockResolvedValueOnce({ asset_class_code: 'MEDICAL' });
-      await expect(
-        assertCategoryClassEnabled(client, 'tenant-1', 'cat-med'),
-      ).rejects.toThrow(ForbiddenException);
-    });
-
-    it('allows an asset under an enabled-class category', async () => {
-      findFirst.mockResolvedValueOnce({
-        asset_class_code: 'ORDINARY_FURNITURE',
-      });
-      await expect(
-        assertCategoryClassEnabled(client, 'tenant-1', 'cat-chairs'),
-      ).resolves.toBeUndefined();
-    });
-
-    it('does not guess a class for a legacy category with no class', async () => {
-      findFirst.mockResolvedValueOnce({ asset_class_code: null });
-      await expect(
-        assertCategoryClassEnabled(client, 'tenant-1', 'cat-legacy'),
-      ).resolves.toBeUndefined();
-    });
-
-    it('looks the category up inside the caller tenant only', async () => {
-      findFirst.mockResolvedValueOnce(null);
-      await assertCategoryClassEnabled(client, 'tenant-1', 'cat-other');
-      expect(findFirst.mock.calls[0][0].where).toEqual({
-        id: 'cat-other',
-        tenant_id: 'tenant-1',
-      });
-    });
   });
 });

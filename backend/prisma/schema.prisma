@@ -801,6 +801,12 @@ model asset_categories {
   depreciation_rate       Decimal?       @db.Decimal(5, 2)
   asset_class_code        String?        @db.VarChar(40)
   expected_lifespan_years Int?
+  measure_unit            String?        @db.VarChar(20)
+  valuation_currency      String?        @db.Char(3)
+  maintenance_rule        String?        @db.VarChar(40)
+  data_class              String?        @db.VarChar(40)
+  effective_from          DateTime?      @db.Date
+  effective_to            DateTime?      @db.Date
   is_active               Boolean        @default(true)
   created_at              DateTime       @default(now()) @db.Timestamptz(6)
   updated_at              DateTime       @default(now()) @db.Timestamptz(6)

@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertAssetClassEnabled } from './asset-class-enablement.helper';
+import { toCategoryDate } from './asset-category-policy.helper';
 import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 
 @Injectable()
@@ -62,6 +63,12 @@ export class AssetCategoriesService {
         category_name: data.category_name,
         description: data.description,
         asset_class_code: data.asset_class_code,
+        measure_unit: data.measure_unit,
+        valuation_currency: data.valuation_currency,
+        maintenance_rule: data.maintenance_rule,
+        data_class: data.data_class,
+        effective_from: toCategoryDate(data.effective_from),
+        effective_to: toCategoryDate(data.effective_to),
         tenant_id: tenantId,
       },
     });
@@ -88,7 +95,18 @@ export class AssetCategoriesService {
 
     return this.prisma.asset_categories.update({
       where: { id, tenant_id: tenantId },
-      data,
+      data: {
+        ...data,
+        // FR-003: date-only strings become Dates for the @db.Date window.
+        effective_from:
+          typeof data.effective_from === 'string'
+            ? new Date(data.effective_from)
+            : data.effective_from,
+        effective_to:
+          typeof data.effective_to === 'string'
+            ? new Date(data.effective_to)
+            : data.effective_to,
+      },
     });
   }
 

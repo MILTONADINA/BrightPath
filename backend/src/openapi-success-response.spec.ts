@@ -36,7 +36,13 @@ const BASE_NO_2XX = [
  * so the committed contract documents 410 and no 2xx. Kept apart from
  * BASE_NO_2XX so that list does not grow.
  */
-const PAUSED_NO_2XX = ['post /api/v1/contact'];
+// POST /api/v1/export/payroll/bank-files is disabled in FIRST_SCHOOL_PORTAL_V1
+// (OWNER-EXPORT-001 Option A, FR-010): ReleaseOperationDisabledGuard refuses
+// every request with 404 RELEASE.OPERATION.DISABLED, so no 2xx exists.
+const PAUSED_NO_2XX = [
+  'post /api/v1/contact',
+  'post /api/v1/export/payroll/bank-files',
+];
 
 describe('read routes behind the assessment migration gate', () => {
   it.each<[string, Handler]>([

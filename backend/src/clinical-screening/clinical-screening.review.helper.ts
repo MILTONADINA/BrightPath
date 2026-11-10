@@ -68,7 +68,7 @@ export async function screeningReview(
  * FR-011 effect digest for one screening write. It binds the operation, actor,
  * school, intent, learner, observation group, base version and the measured content.
  */
-export function screeningDigest(
+function screeningDigest(
   operation: 'clinical-screening.record' | 'clinical-screening.correct',
   binding: {
     tenantId: string;

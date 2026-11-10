@@ -14,7 +14,10 @@ import {
   CorrectScreeningObservationDto,
   RecordScreeningObservationDto,
 } from '../clinical-screening/dto/screening-observation.dto';
-import { screeningDigest } from '../clinical-screening/clinical-screening.review.helper';
+import {
+  correctionScreeningDigest,
+  recordScreeningDigest,
+} from '../clinical-screening/clinical-screening.review.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -211,17 +214,11 @@ describe('FR-011 clinical effect write paths (emergency, screening)', () => {
         observation_group_id: GROUP,
         review_state: 'recorded',
         review_reason_codes: [],
-        effect_digest: screeningDigest(
-          'clinical-screening.record',
-          {
-            tenantId: TENANT,
-            organizationId: SCHOOL,
-            actorId: ACTOR,
-            intentId: SCREEN_INTENT,
-          },
+        effect_digest: recordScreeningDigest(
+          TENANT,
+          SCHOOL,
+          ACTOR,
           LEARNER,
-          '',
-          0,
           recordDto(),
         ),
       });
@@ -241,17 +238,11 @@ describe('FR-011 clinical effect write paths (emergency, screening)', () => {
         observation_group_id: GROUP,
         review_state: 'recorded',
         review_reason_codes: [],
-        effect_digest: screeningDigest(
-          'clinical-screening.record',
-          {
-            tenantId: TENANT,
-            organizationId: SCHOOL,
-            actorId: ACTOR,
-            intentId: SCREEN_INTENT,
-          },
+        effect_digest: recordScreeningDigest(
+          TENANT,
+          SCHOOL,
+          ACTOR,
           LEARNER,
-          '',
-          0,
           recordDto(),
         ),
       });
@@ -272,17 +263,12 @@ describe('FR-011 clinical effect write paths (emergency, screening)', () => {
         observation_group_id: GROUP,
         review_state: 'recorded',
         review_reason_codes: [],
-        effect_digest: screeningDigest(
-          'clinical-screening.correct',
-          {
-            tenantId: TENANT,
-            organizationId: SCHOOL,
-            actorId: ACTOR,
-            intentId: SCREEN_INTENT_2,
-          },
+        effect_digest: correctionScreeningDigest(
+          TENANT,
+          SCHOOL,
+          ACTOR,
           LEARNER,
           GROUP,
-          1,
           correctDto(),
         ),
       });

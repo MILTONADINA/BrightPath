@@ -323,6 +323,7 @@ import 'package:brightpath_api/src/model/create_invitation_response_dto.dart';
 import 'package:brightpath_api/src/model/create_invoice_dto.dart';
 import 'package:brightpath_api/src/model/create_invoice_with_items_dto.dart';
 import 'package:brightpath_api/src/model/create_ip_whitelist_dto.dart';
+import 'package:brightpath_api/src/model/create_learner_onboarding_batch_dto.dart';
 import 'package:brightpath_api/src/model/create_leave_request_dto.dart';
 import 'package:brightpath_api/src/model/create_lms_assignment_dto.dart';
 import 'package:brightpath_api/src/model/create_logbook_entries_dto.dart';
@@ -616,6 +617,9 @@ import 'package:brightpath_api/src/model/lab_maintenance_list_item_response_dto.
 import 'package:brightpath_api/src/model/lab_maintenance_page_meta_response_dto.dart';
 import 'package:brightpath_api/src/model/lab_maintenance_page_response_dto.dart';
 import 'package:brightpath_api/src/model/lab_maintenance_response_dto.dart';
+import 'package:brightpath_api/src/model/learner_onboarding_batch_response_dto.dart';
+import 'package:brightpath_api/src/model/learner_onboarding_outcome_dto.dart';
+import 'package:brightpath_api/src/model/learner_onboarding_row_dto.dart';
 import 'package:brightpath_api/src/model/leave_club_dto.dart';
 import 'package:brightpath_api/src/model/library_book_response_dto.dart';
 import 'package:brightpath_api/src/model/library_borrowing_response_dto.dart';
@@ -967,6 +971,7 @@ import 'package:brightpath_api/src/model/student_transcript_page_dto.dart';
 import 'package:brightpath_api/src/model/students_controller_count_students200_response.dart';
 import 'package:brightpath_api/src/model/students_controller_find_one200_response.dart';
 import 'package:brightpath_api/src/model/students_controller_get_stats200_response.dart';
+import 'package:brightpath_api/src/model/students_learner_batch_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/students_profile_controller_get_counseling_sessions200_response.dart';
 import 'package:brightpath_api/src/model/students_records_controller_get_achievements200_response.dart';
 import 'package:brightpath_api/src/model/students_records_controller_get_certificates200_response.dart';
@@ -1567,6 +1572,7 @@ part 'serializers.g.dart';
   CreateInvoiceDto,
   CreateInvoiceWithItemsDto,
   CreateIpWhitelistDto,
+  CreateLearnerOnboardingBatchDto,
   CreateLeaveRequestDto,
   CreateLmsAssignmentDto,
   CreateLogbookEntriesDto,
@@ -1860,6 +1866,9 @@ part 'serializers.g.dart';
   LabMaintenancePageMetaResponseDto,
   LabMaintenancePageResponseDto,
   LabMaintenanceResponseDto,
+  LearnerOnboardingBatchResponseDto,
+  LearnerOnboardingOutcomeDto,
+  LearnerOnboardingRowDto,
   LeaveClubDto,
   LibraryBookResponseDto,
   LibraryBorrowingResponseDto,
@@ -2211,6 +2220,7 @@ part 'serializers.g.dart';
   StudentsControllerCountStudents200Response,
   StudentsControllerFindOne200Response,
   StudentsControllerGetStats200Response,
+  StudentsLearnerBatchControllerCreate201Response,
   StudentsProfileControllerGetCounselingSessions200Response,
   StudentsRecordsControllerGetAchievements200Response,
   StudentsRecordsControllerGetCertificates200Response,

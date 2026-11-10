@@ -27,6 +27,8 @@ import { StudentsProvisionedAccountService } from './students-provisioned-accoun
 import { StudentsProvisionedAccountController } from './students-provisioned-account.controller';
 import { StudentsImportRowService } from './students-import-row.service';
 import { StudentsImportRowController } from './students-import-row.controller';
+import { StudentsLearnerBatchService } from './students-learner-batch.service';
+import { StudentsLearnerBatchController } from './students-learner-batch.controller';
 
 @Module({
   imports: [GuardiansModule, EntitlementsModule],
@@ -43,6 +45,7 @@ import { StudentsImportRowController } from './students-import-row.controller';
     ChildConsentPolicyService,
     StudentsProvisionedAccountService,
     StudentsImportRowService,
+    StudentsLearnerBatchService,
     MedicalRecordsEncryptionService,
   ],
   controllers: [
@@ -52,6 +55,7 @@ import { StudentsImportRowController } from './students-import-row.controller';
     ChildConsentPolicyController,
     StudentsProvisionedAccountController,
     StudentsImportRowController,
+    StudentsLearnerBatchController,
     StudentsCreateWithProfileController,
     StudentsController,
     StudentsLifecycleController,

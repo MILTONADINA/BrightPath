@@ -2180,6 +2180,80 @@
         ]
       }
     },
+    "/api/v1/students/learner-onboarding-batch": {
+      "post": {
+        "operationId": "StudentsLearnerBatchController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLearnerOnboardingBatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Batch processed. Each learner is created, already_recorded (replayed intent) or refused with a reason; created and recorded learners carry an audit row",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerOnboardingBatchResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A row failed validation or repeats an intent or admission number; nothing was written. Body lists errors by row index"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Caller school not found in the caller scope"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Onboard up to 1,500 existing learners (learner record only), with one outcome per item; restart by resending the same intent ids",
+        "tags": [
+          "Students"
+        ]
+      }
+    },
     "/api/v1/students/create-with-profile": {
       "post": {
         "operationId": "StudentsCreateWithProfileController_create",
@@ -86434,6 +86508,145 @@
           "gender",
           "enrollment_date",
           "organization_id"
+        ]
+      },
+      "LearnerOnboardingRowDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated UUID for this learner. Resend the same value to restart a batch without creating a duplicate learner.",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string",
+            "description": "Learner first name",
+            "example": "Amina"
+          },
+          "last_name": {
+            "type": "string",
+            "description": "Learner last name",
+            "example": "Okafor"
+          },
+          "admission_number": {
+            "type": "string",
+            "description": "School admission number",
+            "example": "ADM-2026-001"
+          },
+          "date_of_birth": {
+            "type": "string",
+            "description": "Date of birth (ISO 8601)",
+            "example": "2012-03-15"
+          },
+          "gender": {
+            "type": "string",
+            "description": "Gender",
+            "enum": [
+              "male",
+              "female",
+              "other",
+              "prefer_not_to_say"
+            ]
+          }
+        },
+        "required": [
+          "intent_id",
+          "first_name",
+          "last_name",
+          "admission_number",
+          "date_of_birth",
+          "gender"
+        ]
+      },
+      "CreateLearnerOnboardingBatchDto": {
+        "type": "object",
+        "properties": {
+          "learners": {
+            "description": "Learners to onboard (1 to 1500)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerOnboardingRowDto"
+            }
+          }
+        },
+        "required": [
+          "learners"
+        ]
+      },
+      "LearnerOnboardingOutcomeDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "description": "Zero-based index of the learner in the request",
+            "example": 0
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "The intent id the client sent for this learner",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "description": "created: learner written now. already_recorded: intent committed earlier with the same data (restart). refused: not written; see reason",
+            "enum": [
+              "created",
+              "already_recorded",
+              "refused"
+            ]
+          },
+          "student_id": {
+            "type": "string",
+            "description": "Learner id when created or already_recorded",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the learner was refused",
+            "enum": [
+              "intent_conflict",
+              "admission_number_taken",
+              "seat_quota_exhausted"
+            ]
+          }
+        },
+        "required": [
+          "row",
+          "intent_id",
+          "outcome"
+        ]
+      },
+      "LearnerOnboardingBatchResponseDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "number",
+            "description": "Learners created by this request",
+            "example": 0
+          },
+          "already_recorded": {
+            "type": "number",
+            "description": "Learners already recorded under the same intent",
+            "example": 0
+          },
+          "refused": {
+            "type": "number",
+            "description": "Learners not written",
+            "example": 0
+          },
+          "learners": {
+            "description": "One outcome per request item, in request order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerOnboardingOutcomeDto"
+            }
+          }
+        },
+        "required": [
+          "created",
+          "already_recorded",
+          "refused",
+          "learners"
         ]
       },
       "CreateStudentWithProfileDto": {

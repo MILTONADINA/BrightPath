@@ -12,6 +12,7 @@ import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/assign_student_class_dto.dart';
 import 'package:brightpath_api/src/model/auto_enroll_core_dto.dart';
 import 'package:brightpath_api/src/model/bulk_import_students_dto.dart';
+import 'package:brightpath_api/src/model/create_learner_onboarding_batch_dto.dart';
 import 'package:brightpath_api/src/model/create_provisioned_student_dto.dart';
 import 'package:brightpath_api/src/model/create_student_dto.dart';
 import 'package:brightpath_api/src/model/create_student_with_profile_dto.dart';
@@ -22,6 +23,7 @@ import 'package:brightpath_api/src/model/student_list_response_dto.dart';
 import 'package:brightpath_api/src/model/students_controller_count_students200_response.dart';
 import 'package:brightpath_api/src/model/students_controller_find_one200_response.dart';
 import 'package:brightpath_api/src/model/students_controller_get_stats200_response.dart';
+import 'package:brightpath_api/src/model/students_learner_batch_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/students_profile_controller_get_counseling_sessions200_response.dart';
 import 'package:brightpath_api/src/model/students_records_controller_get_achievements200_response.dart';
 import 'package:brightpath_api/src/model/students_records_controller_get_certificates200_response.dart';
@@ -1292,6 +1294,104 @@ class StudentsApi {
     );
 
     return _response;
+  }
+
+  /// Onboard up to 1,500 existing learners (learner record only), with one outcome per item; restart by resending the same intent ids
+  ///
+  ///
+  /// Parameters:
+  /// * [createLearnerOnboardingBatchDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [StudentsLearnerBatchControllerCreate201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<StudentsLearnerBatchControllerCreate201Response>>
+  studentsLearnerBatchControllerCreate({
+    required CreateLearnerOnboardingBatchDto createLearnerOnboardingBatchDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/students/learner-onboarding-batch';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(CreateLearnerOnboardingBatchDto);
+      _bodyData = _serializers.serialize(
+        createLearnerOnboardingBatchDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    StudentsLearnerBatchControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                StudentsLearnerBatchControllerCreate201Response,
+              ),
+            ) as StudentsLearnerBatchControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<StudentsLearnerBatchControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// A student&#39;s aggregated recent activity feed

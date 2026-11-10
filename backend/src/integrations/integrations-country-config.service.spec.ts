@@ -69,9 +69,11 @@ describe('IntegrationsCountryConfigService', () => {
     expect(result).toEqual({
       id: 'KE',
       name: 'Kenya',
+      // FR-019 / SC-006: a configured, active gateway with no current
+      // provider decision stays a candidate and advertises nothing.
       payment_gateways: [
-        { provider: 'mpesa', name: 'M-Pesa', is_active: true },
-        { provider: 'stripe', name: 'Stripe', is_active: false },
+        { provider: 'mpesa', name: 'M-Pesa', is_active: false, advertised_operations: [] },
+        { provider: 'stripe', name: 'Stripe', is_active: false, advertised_operations: [] },
       ],
     });
   });

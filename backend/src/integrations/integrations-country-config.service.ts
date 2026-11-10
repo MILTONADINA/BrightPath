@@ -1,11 +1,18 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProviderDecisionsService } from './provider-decisions.service';
 
 /** A single payment gateway available to the tenant (no secrets). */
 export interface CountryPaymentGateway {
   provider: string;
   name: string;
+  /**
+   * Feature 73 FR-019: true only when a current provider decision advertises
+   * at least one operation. A settings row's own is_active is a candidate.
+   */
   is_active: boolean;
+  /** Operations a current decision advertises (empty for a candidate). */
+  advertised_operations: string[];
 }
 
 /** Response shape consumed by the portal's usePaymentIntegrations hook. */
@@ -25,7 +32,15 @@ export interface CountryIntegrationConfig {
  */
 @Injectable()
 export class IntegrationsCountryConfigService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly decisions?: ProviderDecisionsService,
+  ) {}
+
+  /** FR-019: no decision service or no current decision => advertise nothing. */
+  private async advertised(tenantId: string, provider: string) {
+    return this.decisions ? this.decisions.advertised(tenantId, provider) : [];
+  }
 
   private async tenant(userId: string): Promise<string | null> {
     const u = await this.prisma.profiles.findUnique({
@@ -65,14 +80,17 @@ export class IntegrationsCountryConfigService {
       take: 100,
     });
 
-    return {
-      id: countryCode,
-      name: preset?.name ?? countryCode,
-      payment_gateways: gateways.map((g) => ({
+    const payment_gateways: CountryPaymentGateway[] = [];
+    for (const g of gateways) {
+      const advertised_operations = await this.advertised(tenantId, g.provider);
+      payment_gateways.push({
         provider: g.provider,
         name: g.name,
-        is_active: g.is_active ?? false,
-      })),
-    };
+        // The stored flag alone never advertises support (BP-BLUEPRINT-0441).
+        is_active: (g.is_active ?? false) && advertised_operations.length > 0,
+        advertised_operations,
+      });
+    }
+    return { id: countryCode, name: preset?.name ?? countryCode, payment_gateways };
   }
 }

@@ -49,6 +49,10 @@ describe('OfflinePreloadService', () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     const out = await service.preload('user-1');
     expect(out).toEqual({
+      dataset: expect.objectContaining({
+        status: 'UNAVAILABLE',
+        reasons: expect.arrayContaining(['NO_AUTHORIZED_SCOPE']),
+      }),
       students: [],
       classes: [],
       subjects: [],
@@ -74,6 +78,10 @@ describe('OfflinePreloadService', () => {
     it('assembles the bundle from every collection', async () => {
       const out = await service.preload('user-1');
       expect(out).toEqual({
+        dataset: expect.objectContaining({
+          status: 'UNAVAILABLE',
+          reasons: ['EXPIRY_POLICY_UNSET'],
+        }),
         students: [{ id: 's1' }],
         classes: [{ id: 'c1' }],
         subjects: [{ id: 'sub1' }],

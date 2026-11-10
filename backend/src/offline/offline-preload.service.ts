@@ -9,6 +9,7 @@ import {
   STAFF_PRELOAD_JOURNEY_DESCRIPTOR,
 } from './offline-journey-descriptor';
 import type { OfflinePreloadBundle } from './offline-preload.types';
+import { describePreloadDataset } from './offline-preload-dataset.helper';
 
 /**
  * Offline preload bundle consumed by the portal/PWA sync service
@@ -51,15 +52,20 @@ export class OfflinePreloadService {
     descriptor: OfflineJourneyDescriptor = STAFF_PRELOAD_JOURNEY_DESCRIPTOR,
   ): Promise<OfflinePreloadBundle> {
     assertOfflineJourneyAdmitted(descriptor);
-    const empty: OfflinePreloadBundle = {
+    const emptyBundle = (): OfflinePreloadBundle => ({
+      dataset: describePreloadDataset({
+        scoped: false,
+        observedAt: new Date(),
+        truncated: [],
+      }),
       students: [],
       classes: [],
       subjects: [],
       attendance: [],
       messages: [],
-    };
+    });
     const callerScope = await resolveOfflinePreloadScope(this.prisma, userId);
-    if (!callerScope) return empty;
+    if (!callerScope) return emptyBundle();
     const { tenantId, organizationScope } = callerScope;
 
     const attendanceSince = new Date();
@@ -154,6 +160,19 @@ export class OfflinePreloadService {
         }),
       ]);
 
-    return { students, classes, subjects, attendance, messages };
+    const observedAt = new Date();
+    const truncated = [
+      students.length >= CAP_STUDENTS && 'students',
+      classes.length >= CAP_CLASSES && 'classes',
+      subjects.length >= CAP_SUBJECTS && 'subjects',
+      attendance.length >= CAP_ATTENDANCE && 'attendance',
+      messages.length >= CAP_MESSAGES && 'messages',
+    ].filter((name): name is string => typeof name === 'string');
+    const dataset = describePreloadDataset({
+      scoped: true,
+      observedAt,
+      truncated,
+    });
+    return { dataset, students, classes, subjects, attendance, messages };
   }
 }

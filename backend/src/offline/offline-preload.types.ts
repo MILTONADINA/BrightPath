@@ -49,7 +49,25 @@ export interface PreloadMessage {
   created_at: Date;
 }
 
+export type PreloadDatasetStatus = 'AVAILABLE' | 'UNAVAILABLE' | 'STALE';
+
+export type PreloadDatasetReason =
+  'NO_AUTHORIZED_SCOPE' | 'CAPACITY_CAP_REACHED' | 'EXPIRY_POLICY_UNSET';
+
+export interface PreloadDatasetDescriptor {
+  dataset_id: string;
+  schema_version: number;
+  observed_at: Date;
+  completeness: 'COMPLETE' | 'PARTIAL' | 'NONE';
+  page_count: number;
+  truncated_collections: string[];
+  expires_at: Date | null;
+  status: PreloadDatasetStatus;
+  reasons: PreloadDatasetReason[];
+}
+
 export interface OfflinePreloadBundle {
+  dataset: PreloadDatasetDescriptor;
   students: PreloadStudent[];
   classes: PreloadClass[];
   subjects: PreloadSubject[];

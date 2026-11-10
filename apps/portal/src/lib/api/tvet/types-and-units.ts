@@ -89,6 +89,8 @@ export interface IndustryAttachment {
   approved_by?: string | null;
   approval_date?: string | null;
   completion_report?: string | null;
+  /** Version the approve/outcome transitions are bound to (compare-and-set). */
+  placement_version?: number;
   created_at: string;
   updated_at: string;
   students?: { id: string; first_name: string; last_name: string };

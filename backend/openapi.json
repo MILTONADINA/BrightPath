@@ -77076,6 +77076,80 @@
         ]
       }
     },
+    "/api/v1/enrollments/membership-batch": {
+      "post": {
+        "operationId": "EnrollmentsMembershipBatchController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMembershipBatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Batch processed. Each item is created, already_recorded (replayed intent), already_member, or refused with a typed reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MembershipBatchResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An item failed validation or repeats an intent; nothing was written. Body lists errors by row index"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Caller school not found in the caller scope"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create up to 1,500 class memberships for existing learners, one outcome per item; restart by resending the same intent ids",
+        "tags": [
+          "Enrollments"
+        ]
+      }
+    },
     "/api/v1/student-enrollments": {
       "get": {
         "operationId": "StudentEnrollmentsCompatController_list",
@@ -119488,6 +119562,12 @@
             "type": "string",
             "description": "Reason for withdrawal",
             "maxLength": 500
+          },
+          "effective_date": {
+            "type": "string",
+            "description": "Date the withdrawal takes effect (YYYY-MM-DD, tenant-local calendar day). Defaults to today. Must not be after today.",
+            "format": "date",
+            "example": "2026-11-09"
           }
         },
         "required": [
@@ -119510,6 +119590,141 @@
         },
         "required": [
           "newClassSectionId"
+        ]
+      },
+      "CreateMembershipBatchRowDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated UUID for this membership. Resend the same value to resume a batch without a duplicate membership.",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "description": "Existing learner of the caller school",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "description": "Class section of the caller school",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "description": "Academic period (academic year) of the membership",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id",
+          "class_section_id",
+          "academic_year_id"
+        ]
+      },
+      "CreateMembershipBatchDto": {
+        "type": "object",
+        "properties": {
+          "memberships": {
+            "description": "Memberships to create (1 to 1500)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateMembershipBatchRowDto"
+            }
+          }
+        },
+        "required": [
+          "memberships"
+        ]
+      },
+      "MembershipBatchOutcomeDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number",
+            "description": "Zero-based index of the item in the request",
+            "example": 0
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "The intent id the client sent",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "description": "created: membership written now. already_recorded: intent committed earlier with the same membership (restart). already_member: the learner already holds a live membership in this section and period. refused: not written; see reason",
+            "enum": [
+              "created",
+              "already_recorded",
+              "already_member",
+              "refused"
+            ]
+          },
+          "enrollment_id": {
+            "type": "string",
+            "description": "Membership id when created, already_recorded or already_member",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the membership was refused",
+            "enum": [
+              "intent_conflict",
+              "learner_not_found",
+              "learner_status_not_permitted",
+              "period_not_found",
+              "period_closed",
+              "section_not_found",
+              "section_not_in_period",
+              "section_full",
+              "active_in_other_section"
+            ]
+          }
+        },
+        "required": [
+          "row",
+          "intent_id",
+          "outcome"
+        ]
+      },
+      "MembershipBatchResponseDto": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "number",
+            "description": "Memberships created by this request",
+            "example": 0
+          },
+          "already_recorded": {
+            "type": "number",
+            "description": "Items already recorded under the same intent",
+            "example": 0
+          },
+          "already_member": {
+            "type": "number",
+            "description": "Items that already held a live membership",
+            "example": 0
+          },
+          "refused": {
+            "type": "number",
+            "description": "Items not written",
+            "example": 0
+          },
+          "memberships": {
+            "description": "One outcome per request item, in request order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MembershipBatchOutcomeDto"
+            }
+          }
+        },
+        "required": [
+          "created",
+          "already_recorded",
+          "already_member",
+          "refused",
+          "memberships"
         ]
       },
       "StudentEnrollmentRowResponseDto": {

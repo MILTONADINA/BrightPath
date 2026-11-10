@@ -40,6 +40,17 @@ describe('enrollment create versus student deletion', () => {
           .mockImplementation(() =>
             Promise.resolve(studentDeleted ? [] : [{ id: 'student-race' }]),
           ),
+        findFirst: jest.fn().mockImplementation(() =>
+          Promise.resolve(
+            studentDeleted
+              ? null
+              : {
+                  id: 'student-race',
+                  current_status: 'active',
+                  organization_id: 'org-1',
+                },
+          ),
+        ),
       },
       class_sections: {
         findMany: jest.fn().mockResolvedValue([
@@ -56,6 +67,9 @@ describe('enrollment create versus student deletion', () => {
       },
       academic_years: {
         findMany: jest.fn().mockResolvedValue([{ id: 'year-race' }]),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'year-race', status: 'active' }),
       },
       student_enrollments: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -138,6 +152,11 @@ describe('enrollment create versus student deletion', () => {
         .mockResolvedValueOnce([{ id: 'section-live' }]),
       students: {
         findMany: jest.fn().mockResolvedValue([{ id: 'student-live' }]),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'student-live',
+          current_status: 'active',
+          organization_id: 'org-1',
+        }),
       },
       class_sections: {
         findMany: jest.fn().mockResolvedValue([
@@ -154,6 +173,9 @@ describe('enrollment create versus student deletion', () => {
       },
       academic_years: {
         findMany: jest.fn().mockResolvedValue([{ id: 'year-live' }]),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'year-live', status: 'active' }),
       },
       student_enrollments: {
         findFirst: jest.fn().mockResolvedValue(null),

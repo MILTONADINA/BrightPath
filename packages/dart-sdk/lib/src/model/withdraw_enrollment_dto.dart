@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/date.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -12,12 +13,17 @@ part 'withdraw_enrollment_dto.g.dart';
 ///
 /// Properties:
 /// * [reason] - Reason for withdrawal
+/// * [effectiveDate] - Date the withdrawal takes effect (YYYY-MM-DD, tenant-local calendar day). Defaults to today. Must not be after today.
 @BuiltValue()
 abstract class WithdrawEnrollmentDto
     implements Built<WithdrawEnrollmentDto, WithdrawEnrollmentDtoBuilder> {
   /// Reason for withdrawal
   @BuiltValueField(wireName: r'reason')
   String get reason;
+
+  /// Date the withdrawal takes effect (YYYY-MM-DD, tenant-local calendar day). Defaults to today. Must not be after today.
+  @BuiltValueField(wireName: r'effective_date')
+  Date? get effectiveDate;
 
   WithdrawEnrollmentDto._();
 
@@ -54,6 +60,13 @@ class _$WithdrawEnrollmentDtoSerializer
       object.reason,
       specifiedType: const FullType(String),
     );
+    if (object.effectiveDate != null) {
+      yield r'effective_date';
+      yield serializers.serialize(
+        object.effectiveDate,
+        specifiedType: const FullType(Date),
+      );
+    }
   }
 
   @override
@@ -87,6 +100,13 @@ class _$WithdrawEnrollmentDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.reason = valueDes;
+          break;
+        case r'effective_date':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(Date),
+          ) as Date;
+          result.effectiveDate = valueDes;
           break;
         default:
           unhandled.add(key);

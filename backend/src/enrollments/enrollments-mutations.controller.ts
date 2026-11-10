@@ -96,7 +96,7 @@ export class EnrollmentsMutationsController {
     @Body() dto: WithdrawEnrollmentDto,
   ) {
     const { tenant_id, actorId } = mutationIdentity(req);
-    return this.enrollmentsService.withdraw(tenant_id, id, dto.reason, actorId);
+    return this.enrollmentsService.withdraw(tenant_id, id, dto, actorId);
   }
 
   @Post(':id/transfer')

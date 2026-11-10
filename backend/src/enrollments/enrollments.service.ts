@@ -106,10 +106,10 @@ export class EnrollmentsService {
   withdraw(
     tenantId: string,
     id: string,
-    reason: string,
+    input: { reason: string; effective_date?: string },
     actorId?: string | null,
   ) {
-    return this.mutationsSvc.withdraw(tenantId, id, reason, actorId);
+    return this.mutationsSvc.withdraw(tenantId, id, input, actorId);
   }
 
   transfer(...a: Parameters<EnrollmentsMutationsService['transfer']>) {

@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -13,7 +14,9 @@ import {
 } from '../common/tenant-timezone.util';
 import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
 import { lockAndAssertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
-import { findActiveYearEnrollment } from './enrollment-active-year-guard';
+import { evaluateMembership } from './enrollment-membership-validator.helper';
+import { createMembershipRow } from './enrollment-membership-writer.helper';
+import type { MembershipRefusalReason } from './enrollment-membership-rules';
 
 type EnrollmentInput = {
   student_id: string;
@@ -88,52 +91,76 @@ export async function insertEnrollmentWithCapacity(
       gradeLevelId: data.grade_level_id,
       academicYearId: data.academic_year_id,
     });
-    // The target guard locks the student row. Recheck the student+year natural
-    // key only after that shared lock is held: two different-section creates
-    // otherwise both pass the service's optimistic pre-read and neither
-    // collides with the section-scoped partial unique index (INV-CONC-001).
-    const active = await findActiveYearEnrollment(
-      tx,
-      data.tenant_id,
-      data.student_id,
-      data.academic_year_id,
-    );
-    // Race loser: a row already exists, so this request created nothing and
-    // writes no CREATE audit for it (INV-VERIFY-068).
-    if (active) {
-      if (active.class_section_id === data.class_section_id) return active;
-      throw new ConflictException(
-        'Student already has an active enrollment for this academic year',
-      );
-    }
-    await assertSectionHasCapacity(tx, data.tenant_id, data.class_section_id);
-    const created = await tx.student_enrollments.create({
-      data: {
-        student_id: data.student_id,
-        class_section_id: data.class_section_id,
-        grade_level_id: data.grade_level_id,
-        academic_year_id: data.academic_year_id,
+    // The school is the learner's own: the write-scope guard has already
+    // confirmed the caller may act on it. The membership rules are the same as
+    // the batch path (BP-ENROLMENT-CREATE-001), evaluated under the lock above.
+    const learner = await tx.students.findFirst({
+      where: {
+        id: data.student_id,
         tenant_id: data.tenant_id,
-        enrollment_date: enrollmentDate,
-        status: 'enrolled',
+        deleted_at: null,
       },
+      select: { organization_id: true },
     });
+    if (!learner) throw new NotFoundException('Student not found');
+    const verdict = await evaluateMembership(tx, {
+      tenantId: data.tenant_id,
+      organizationId: learner.organization_id,
+      studentId: data.student_id,
+      classSectionId: data.class_section_id,
+      academicYearId: data.academic_year_id,
+      gradeLevelId: data.grade_level_id,
+    });
+    // Race loser / replay: the live row already exists, so this request writes
+    // no CREATE audit for it (INV-VERIFY-068).
+    if (verdict.kind === 'already_member') return verdict.enrollment;
+    if (verdict.kind === 'refused') {
+      throw membershipRefusalError(verdict.reason);
+    }
     // INV-CONC-002 / INV-SEC-010: the CREATE audit commits with the row. If it
     // cannot be written the whole create rolls back and is not acknowledged.
-    await audit.logAwait(
+    return createMembershipRow(
+      tx,
+      audit,
       {
         tenantId: data.tenant_id,
-        userId: actorId,
-        action: 'CREATE',
-        resourceType: 'Enrollment',
-        resourceId: created.id,
-        changes: {
-          studentId: data.student_id,
-          classSectionId: data.class_section_id,
-        },
+        studentId: data.student_id,
+        classSectionId: data.class_section_id,
+        gradeLevelId: verdict.gradeLevelId,
+        academicYearId: data.academic_year_id,
+        enrollmentDate,
       },
-      { tx },
+      actorId,
     );
-    return created;
   });
+}
+
+/** HTTP mapping of a refused membership for the single create path. */
+export function membershipRefusalError(
+  reason: MembershipRefusalReason,
+): HttpException {
+  switch (reason) {
+    case 'learner_not_found':
+      return new NotFoundException('Student not found');
+    case 'learner_status_not_permitted':
+      return new ConflictException(
+        'Student status does not permit a new enrollment',
+      );
+    case 'period_not_found':
+      return new NotFoundException('Academic year not found');
+    case 'period_closed':
+      return new ConflictException('Academic year is closed');
+    case 'section_not_found':
+      return new NotFoundException('Class section not found');
+    case 'section_not_in_period':
+      return new BadRequestException(
+        'Class section does not belong to this academic year',
+      );
+    case 'section_full':
+      return new BadRequestException('Class section is at full capacity');
+    case 'active_in_other_section':
+      return new ConflictException(
+        'Student already has an active enrollment for this academic year',
+      );
+  }
 }

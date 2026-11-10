@@ -32,6 +32,11 @@ function enrollmentHarness() {
         }),
         students: {
           findMany: jest.fn().mockResolvedValue([{ id: input.student_id }]),
+          findFirst: jest.fn().mockResolvedValue({
+            id: input.student_id,
+            current_status: 'active',
+            organization_id: 'org-1',
+          }),
         },
         class_sections: {
           findMany: jest.fn().mockResolvedValue([
@@ -50,6 +55,10 @@ function enrollmentHarness() {
           findMany: jest
             .fn()
             .mockResolvedValue([{ id: input.academic_year_id }]),
+          findFirst: jest.fn().mockResolvedValue({
+            id: input.academic_year_id,
+            status: 'active',
+          }),
         },
         student_enrollments: {
           findFirst: jest.fn(async ({ where }: any) =>

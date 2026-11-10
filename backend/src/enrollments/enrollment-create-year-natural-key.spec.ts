@@ -106,7 +106,10 @@ function buildHarness(rows: EnrollmentRow[]) {
       findMany: jest.fn(echoIds),
     },
     students: {
-      findFirst: jest.fn(async () => ({ id: STUDENT })),
+      findFirst: jest.fn(async () => ({
+        id: STUDENT,
+        current_status: 'active',
+      })),
       findMany: jest.fn(echoIds),
     },
     grade_levels: {

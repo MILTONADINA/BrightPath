@@ -12,6 +12,7 @@ import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { transferEnrollment } from './enrollments-mutations-transfer.helper';
 import { EnrollmentUpdateInput } from './enrollment-update-input';
 import { applyEnrollmentUpdate } from './enrollment-update-transition.helper';
+import { withdrawalTransferDetails } from './enrollment-withdraw-effective-date.helper';
 
 @Injectable()
 export class EnrollmentsMutationsService {
@@ -126,19 +127,22 @@ export class EnrollmentsMutationsService {
   async withdraw(
     tenantId: string,
     id: string,
-    reason: string,
+    input: { reason: string; effective_date?: string },
     actorId?: string | null,
   ) {
     await this.querySvc.verifyEnrollmentOwnership(id, tenantId);
+    const transferDetails = await withdrawalTransferDetails(
+      this.prisma,
+      tenantId,
+      input.reason,
+      input.effective_date,
+    );
     // R86 state-machine: status-guarded compare-and-set so a terminal
     // (withdrawn/completed/transferred) enrolment cannot be re-withdrawn.
     return this.prisma.$transaction(async (tx) => {
       const row = await applyActiveTransition(tx, tenantId, id, {
         status: 'withdrawn',
-        transfer_details: {
-          withdrawal_reason: reason,
-          withdrawn_at: new Date().toISOString(),
-        },
+        transfer_details: transferDetails,
       });
       await this.auditStatusChange(tx, tenantId, id, 'withdrawn', actorId);
       return row;

@@ -38,7 +38,10 @@ function harness(seed: Array<Record<string, unknown>> = []) {
     },
     students: {
       findMany: jest.fn().mockResolvedValue([{ id: INPUT.student_id }]),
-      findFirst: jest.fn().mockResolvedValue({ id: INPUT.student_id }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: INPUT.student_id,
+        current_status: 'active',
+      }),
     },
     class_sections: {
       findMany: jest.fn().mockResolvedValue([
@@ -61,7 +64,10 @@ function harness(seed: Array<Record<string, unknown>> = []) {
     },
     academic_years: {
       findMany: jest.fn().mockResolvedValue([{ id: INPUT.academic_year_id }]),
-      findFirst: jest.fn().mockResolvedValue({ id: INPUT.academic_year_id }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: INPUT.academic_year_id,
+        status: 'active',
+      }),
     },
     student_enrollments: {
       findFirst: jest.fn(

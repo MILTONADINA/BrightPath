@@ -332,6 +332,8 @@ import 'package:brightpath_api/src/model/create_maintenance_dto.dart';
 import 'package:brightpath_api/src/model/create_maintenance_request_dto.dart';
 import 'package:brightpath_api/src/model/create_meal_plan_dto.dart';
 import 'package:brightpath_api/src/model/create_medical_record_dto.dart';
+import 'package:brightpath_api/src/model/create_membership_batch_dto.dart';
+import 'package:brightpath_api/src/model/create_membership_batch_row_dto.dart';
 import 'package:brightpath_api/src/model/create_mess_bill_dto.dart';
 import 'package:brightpath_api/src/model/create_message_dto.dart';
 import 'package:brightpath_api/src/model/create_message_template_dto.dart';
@@ -461,6 +463,7 @@ import 'package:brightpath_api/src/model/enrollments_controller_find_all200_resp
 import 'package:brightpath_api/src/model/enrollments_controller_find_by_student200_response.dart';
 import 'package:brightpath_api/src/model/enrollments_controller_find_by_student_detailed200_response.dart';
 import 'package:brightpath_api/src/model/enrollments_controller_get_stats200_response.dart';
+import 'package:brightpath_api/src/model/enrollments_membership_batch_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/enrollments_transfer_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/entitlements_increment_usage_dto.dart';
 import 'package:brightpath_api/src/model/escalate_incident_dto.dart';
@@ -656,6 +659,8 @@ import 'package:brightpath_api/src/model/markable_attendance_class_dto.dart';
 import 'package:brightpath_api/src/model/markable_attendance_classes_meta_dto.dart';
 import 'package:brightpath_api/src/model/markable_attendance_classes_response_dto.dart';
 import 'package:brightpath_api/src/model/match_payment_dto.dart';
+import 'package:brightpath_api/src/model/membership_batch_outcome_dto.dart';
+import 'package:brightpath_api/src/model/membership_batch_response_dto.dart';
 import 'package:brightpath_api/src/model/message_response_dto.dart';
 import 'package:brightpath_api/src/model/message_sender_dto.dart';
 import 'package:brightpath_api/src/model/message_template_page_response_dto.dart';
@@ -1581,6 +1586,8 @@ part 'serializers.g.dart';
   CreateMaintenanceRequestDto,
   CreateMealPlanDto,
   CreateMedicalRecordDto,
+  CreateMembershipBatchDto,
+  CreateMembershipBatchRowDto,
   CreateMessBillDto,
   CreateMessageDto,
   CreateMessageTemplateDto,
@@ -1710,6 +1717,7 @@ part 'serializers.g.dart';
   EnrollmentsControllerFindByStudent200Response,
   EnrollmentsControllerFindByStudentDetailed200Response,
   EnrollmentsControllerGetStats200Response,
+  EnrollmentsMembershipBatchControllerCreate201Response,
   EnrollmentsTransferEnrollmentDto,
   EntitlementsIncrementUsageDto,
   EscalateIncidentDto,
@@ -1905,6 +1913,8 @@ part 'serializers.g.dart';
   MarkableAttendanceClassesMetaDto,
   MarkableAttendanceClassesResponseDto,
   MatchPaymentDto,
+  MembershipBatchOutcomeDto,
+  MembershipBatchResponseDto,
   MessageResponseDto,
   MessageSenderDto,
   MessageTemplatePageResponseDto,

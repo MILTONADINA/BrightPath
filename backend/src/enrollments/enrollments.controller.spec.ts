@@ -595,7 +595,23 @@ describe('EnrollmentsController', () => {
       expect(getSvc().withdraw).toHaveBeenCalledWith(
         'tenant-1',
         'e1',
-        'Moved',
+        expect.objectContaining({ reason: 'Moved' }),
+        'u1',
+      );
+    });
+
+    it('forwards the requested effective date to the service', async () => {
+      getSvc().withdraw = jest.fn().mockResolvedValue({ id: 'e1' });
+
+      await controller.withdraw(mockReq(), 'e1', {
+        reason: 'Moved',
+        effective_date: '2026-11-01',
+      } as any);
+
+      expect(getSvc().withdraw).toHaveBeenCalledWith(
+        'tenant-1',
+        'e1',
+        { reason: 'Moved', effective_date: '2026-11-01' },
         'u1',
       );
     });

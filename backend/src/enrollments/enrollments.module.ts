@@ -10,6 +10,8 @@ import { EnrollmentsListsService } from './enrollments-lists.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
+import { EnrollmentsMembershipBatchController } from './enrollments-membership-batch.controller';
+import { EnrollmentsMembershipBatchService } from './enrollments-membership-batch.service';
 import { StudentEnrollmentsCompatController } from './student-enrollments-compat.controller';
 import { StudentEnrollmentsCompatService } from './student-enrollments-compat.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -21,6 +23,7 @@ import { PrismaService } from '../prisma/prisma.service';
     EnrollmentsBulkController,
     EnrollmentsBatchWithdrawController,
     EnrollmentsMutationsController,
+    EnrollmentsMembershipBatchController,
     StudentEnrollmentsCompatController,
   ],
   providers: [
@@ -30,6 +33,7 @@ import { PrismaService } from '../prisma/prisma.service';
     EnrollmentsMutationsService,
     EnrollmentsBulkService,
     EnrollmentsPromotionsService,
+    EnrollmentsMembershipBatchService,
     StudentEnrollmentsCompatService,
     PrismaService,
   ],

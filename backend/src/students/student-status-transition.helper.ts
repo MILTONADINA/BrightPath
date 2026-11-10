@@ -14,7 +14,7 @@ interface StudentLifecycleState {
   graduation_date: Date | null;
 }
 
-const TERMINAL_STUDENT_STATUSES = new Set([
+export const TERMINAL_STUDENT_STATUSES = new Set([
   'withdrawn',
   'graduated',
   'transferred',

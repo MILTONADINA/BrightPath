@@ -122,7 +122,10 @@ describe('EnrollmentsService', () => {
     // R9-02: single-create / transfer FK guard defaults — every supplied
     // student/section/grade/year resolves as in-tenant; the cross-tenant reject
     // tests below override a specific findFirst with null.
-    mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-t' });
+    mockPrismaService.students.findFirst.mockResolvedValue({
+      id: 'stu-t',
+      current_status: 'active',
+    });
     mockPrismaService.academic_years.findFirst.mockResolvedValue({
       id: 'ay-t',
     });
@@ -814,11 +817,9 @@ describe('EnrollmentsService', () => {
         count: 1,
       });
 
-      const result = await service.withdraw(
-        'tenant-1',
-        'enroll-1',
-        'Family relocated',
-      );
+      const result = await service.withdraw('tenant-1', 'enroll-1', {
+        reason: 'Family relocated',
+      });
 
       expect(result.status).toBe('withdrawn');
       // R86: the write is a status-scoped updateMany, never a bare update.
@@ -853,7 +854,7 @@ describe('EnrollmentsService', () => {
       });
 
       await expect(
-        service.withdraw('tenant-1', 'enroll-1', 'again'),
+        service.withdraw('tenant-1', 'enroll-1', { reason: 'again' }),
       ).rejects.toThrow(ConflictException);
     });
   });

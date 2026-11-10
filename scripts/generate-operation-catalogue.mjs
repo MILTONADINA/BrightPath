@@ -143,9 +143,76 @@ function moduleForSourceFile(srcRoot, file) {
   return rel.includes('/') ? first : basename(rel, '.ts');
 }
 
+// Class names listed in the `controllers` array of any @Module decorator. A
+// controller outside this set serves no route, so it must not be catalogued.
+// A spread of a same-file const (e.g. a flag-gated route list) contributes the
+// class identifiers in its array literals; any other spread fails closed.
+function localArrayIdentifiers(ts, sf, rel, name, node) {
+  const decls = [];
+  const find = (n) => {
+    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.name.text === name && n.initializer) {
+      decls.push(n);
+    }
+    ts.forEachChild(n, find);
+  };
+  find(sf);
+  if (decls.length !== 1) fail(rel, ts, node, `spread ${name} must resolve to exactly one local const`);
+  const names = new Set();
+  const collect = (n) => {
+    if (ts.isArrayLiteralExpression(n)) {
+      for (const el of n.elements) if (ts.isIdentifier(el)) names.add(el.text);
+    }
+    ts.forEachChild(n, collect);
+  };
+  collect(decls[0].initializer);
+  return names;
+}
+
+function scanModuleRegistrations(root, ts) {
+  const srcRoot = join(root, 'backend', 'src');
+  const registered = new Set();
+  for (const file of walkTsFiles(srcRoot)) {
+    const text = readFileSync(file, 'utf8');
+    if (!text.includes('@Module')) continue;
+    const rel = toPosix(relative(root, file));
+    const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    const visit = (node) => {
+      if (ts.isClassDeclaration(node)) {
+        for (const expr of decoratorExpressions(ts, node)) {
+          if (!ts.isCallExpression(expr) || decoratorName(ts, expr) !== 'Module') continue;
+          const meta = expr.arguments[0];
+          if (!meta || !ts.isObjectLiteralExpression(meta)) continue;
+          for (const prop of meta.properties) {
+            if (!ts.isPropertyAssignment(prop) || prop.name.text !== 'controllers') continue;
+            if (!ts.isArrayLiteralExpression(prop.initializer)) {
+              fail(rel, ts, prop, '@Module controllers must be an array literal');
+            }
+            for (const el of prop.initializer.elements) {
+              if (ts.isSpreadElement(el) && ts.isIdentifier(el.expression)) {
+                for (const name of localArrayIdentifiers(ts, sf, rel, el.expression.text, el)) {
+                  registered.add(name);
+                }
+                continue;
+              }
+              if (!ts.isIdentifier(el)) {
+                fail(rel, ts, el, '@Module controllers entries must be class identifiers');
+              }
+              registered.add(el.text);
+            }
+          }
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+  }
+  return registered;
+}
+
 function scanBackendRoutes(root, ts) {
   const srcRoot = join(root, 'backend', 'src');
   const ops = [];
+  const controllers = [];
   for (const file of walkTsFiles(srcRoot)) {
     const relFile = toPosix(relative(root, file));
     const text = readFileSync(file, 'utf8');
@@ -156,6 +223,7 @@ function scanBackendRoutes(root, ts) {
         const classExprs = decoratorExpressions(ts, node);
         const controller = classExprs.find((e) => decoratorName(ts, e) === 'Controller');
         if (controller) {
+          controllers.push({ name: node.name ? node.name.text : null, file: relFile });
           const prefix = stringArg(ts, controller, relFile, node);
           const classGuards = guardNames(ts, classExprs);
           const classPublic = classExprs.some((e) => decoratorName(ts, e) === 'Public');
@@ -188,7 +256,7 @@ function scanBackendRoutes(root, ts) {
     };
     visit(sf);
   }
-  return ops;
+  return { ops, controllers };
 }
 
 function scanEdgeFunctions(root) {
@@ -252,7 +320,18 @@ function scanScheduledJobs(root, routes) {
 // duplicate or repeated binding fails closed.
 export function enumerateOperations(root = DEFAULT_ROOT) {
   const ts = loadTypeScript();
-  const routes = scanBackendRoutes(root, ts);
+  const { ops: routes, controllers } = scanBackendRoutes(root, ts);
+  const registered = scanModuleRegistrations(root, ts);
+  for (const controller of controllers) {
+    if (!controller.name) {
+      throw new Error(`${controller.file}: @Controller class must be named`);
+    }
+    if (!registered.has(controller.name)) {
+      throw new Error(
+        `${controller.file}: controller ${controller.name} is not registered in any @Module controllers array`,
+      );
+    }
+  }
   const ops = [...routes, ...scanEdgeFunctions(root), ...scanScheduledJobs(root, routes)];
   ops.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (let i = 1; i < ops.length; i += 1) {

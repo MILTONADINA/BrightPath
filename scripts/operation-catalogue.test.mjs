@@ -47,6 +47,18 @@ export class WidgetsController {
 }
 `;
 
+// A controller is catalogued only when some @Module registers it.
+const MODULE = `
+import { Module } from '@nestjs/common';
+import { WidgetsController } from './widgets.controller';
+@Module({ controllers: [WidgetsController] })
+export class WidgetsModule {}
+`;
+const WIDGETS_FILES = {
+  'backend/src/widgets/widgets.controller.ts': CONTROLLER,
+  'backend/src/widgets/widgets.module.ts': MODULE,
+};
+
 test('committed catalogue lists every source route, Edge entrypoint and job', () => {
   const expected = enumerateOperations(DEFAULT_ROOT);
   const committed = JSON.parse(readFileSync(CATALOGUE, 'utf8'));
@@ -81,7 +93,7 @@ test('generator output is byte-identical across two runs', () => {
 });
 
 test('fixture: a route in source that the catalogue lacks is reported missing', () => {
-  const root = fixtureRoot({ 'backend/src/widgets/widgets.controller.ts': CONTROLLER });
+  const root = fixtureRoot({ ...WIDGETS_FILES });
   const expected = enumerateOperations(root);
   assert.deepEqual(
     expected.map((o) => o.id),
@@ -92,7 +104,7 @@ test('fixture: a route in source that the catalogue lacks is reported missing', 
 });
 
 test('fixture: a catalogued operation that no longer exists is reported stale', () => {
-  const root = fixtureRoot({ 'backend/src/widgets/widgets.controller.ts': CONTROLLER });
+  const root = fixtureRoot({ ...WIDGETS_FILES });
   const expected = enumerateOperations(root);
   const withGhost = [...expected, { ...expected[0], id: 'backend:GET /api/v1/ghost', path: '/api/v1/ghost' }];
   const { stale, missing } = diffCatalogue(expected, withGhost);
@@ -102,6 +114,7 @@ test('fixture: a catalogued operation that no longer exists is reported stale', 
 
 test('fixture: a non-literal route path fails closed', () => {
   const root = fixtureRoot({
+    ...WIDGETS_FILES,
     'backend/src/widgets/widgets.controller.ts': CONTROLLER.replace("@Post(':id')", '@Post(PATH)'),
   });
   assert.throws(() => enumerateOperations(root), /route\/controller path must be a string literal/);
@@ -109,6 +122,7 @@ test('fixture: a non-literal route path fails closed', () => {
 
 test('fixture: a duplicate operation id fails closed', () => {
   const root = fixtureRoot({
+    ...WIDGETS_FILES,
     'backend/src/widgets/widgets.controller.ts': CONTROLLER.replace("@Post(':id')", '@Get()'),
   });
   assert.throws(() => enumerateOperations(root), /duplicate catalogue operation id: backend:GET \/api\/v1\/widgets/);
@@ -116,7 +130,7 @@ test('fixture: a duplicate operation id fails closed', () => {
 
 test('fixture: a scheduled job without a matching backend route fails closed', () => {
   const root = fixtureRoot({
-    'backend/src/widgets/widgets.controller.ts': CONTROLLER,
+    ...WIDGETS_FILES,
     'backend/vercel.json': JSON.stringify({ crons: [{ path: '/api/v1/internal/cron/none', schedule: '* * * * *' }] }),
   });
   assert.throws(() => enumerateOperations(root), /has no matching backend GET route/);
@@ -124,8 +138,33 @@ test('fixture: a scheduled job without a matching backend route fails closed', (
 
 test('fixture: a function directory without index.ts fails closed', () => {
   const root = fixtureRoot({
-    'backend/src/widgets/widgets.controller.ts': CONTROLLER,
+    ...WIDGETS_FILES,
     'supabase/functions/broken/readme.md': 'no entrypoint',
   });
   assert.throws(() => enumerateOperations(root), /directory has no index\.ts entrypoint/);
+});
+
+test('fixture: a controller no @Module registers fails closed', () => {
+  const root = fixtureRoot({ 'backend/src/widgets/widgets.controller.ts': CONTROLLER });
+  assert.throws(
+    () => enumerateOperations(root),
+    /controller WidgetsController is not registered in any @Module controllers array/,
+  );
+});
+
+test('fixture: a controller registered through a flag-gated spread is catalogued', () => {
+  const root = fixtureRoot({
+    'backend/src/widgets/widgets.controller.ts': CONTROLLER,
+    'backend/src/widgets/widgets.module.ts': `
+import { Module } from '@nestjs/common';
+import { WidgetsController } from './widgets.controller';
+const gated = process.env.WIDGETS_ON === 'true' ? [WidgetsController] : [];
+@Module({ controllers: [...gated] })
+export class WidgetsModule {}
+`,
+  });
+  assert.deepEqual(
+    enumerateOperations(root).map((o) => o.id),
+    ['backend:GET /api/v1/widgets', 'backend:POST /api/v1/widgets/:id'],
+  );
 });

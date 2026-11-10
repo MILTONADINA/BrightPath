@@ -9,14 +9,12 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  ParseEnumPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
   ApiParam,
-  ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -26,9 +24,9 @@ import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { BorrowBookDto, CreateReservationDto } from './dto/library.dto';
 import {
-  LibraryBorrowerType,
-  LibraryBorrowingStatus,
-} from './library-query.enums';
+  LibraryBorrowingListQueryDto,
+  LibraryStudentListQueryDto,
+} from './dto/library-list-query.dto';
 import { actorIdOf, tenantIdOf } from './library-request-identity.helper';
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
@@ -54,38 +52,15 @@ export class LibraryCirculationController {
   @Get('borrowings')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER)
   @ApiOperation({ summary: 'List borrowing records with optional filters' })
-  @ApiQuery({ name: 'borrowerId', required: false })
-  @ApiQuery({ name: 'bookId', required: false })
-  @ApiQuery({
-    name: 'borrowerType',
-    required: false,
-    enum: LibraryBorrowerType,
-  })
-  @ApiQuery({
-    name: 'status',
-    required: false,
-    enum: LibraryBorrowingStatus,
-  })
   findBorrowings(
     @Req() req: Request,
-    @Query('borrowerId') borrowerId?: string,
-    @Query('bookId') bookId?: string,
-    @Query(
-      'borrowerType',
-      new ParseEnumPipe(LibraryBorrowerType, { optional: true }),
-    )
-    borrowerType?: 'student' | 'staff',
-    @Query(
-      'status',
-      new ParseEnumPipe(LibraryBorrowingStatus, { optional: true }),
-    )
-    status?: 'borrowed' | 'returned' | 'overdue',
+    @Query() query: LibraryBorrowingListQueryDto,
   ) {
     return this.libraryService.findBorrowings(tenantIdOf(req), actorIdOf(req), {
-      borrowerId,
-      bookId,
-      borrowerType,
-      status,
+      borrowerId: query.borrowerId,
+      bookId: query.bookId,
+      borrowerType: query.borrowerType,
+      status: query.status,
     });
   }
   @Post('reservations')
@@ -119,15 +94,14 @@ export class LibraryCirculationController {
   @ApiOperation({
     summary: 'List reservations, optionally filtered by student',
   })
-  @ApiQuery({ name: 'studentId', required: false })
   findReservations(
     @Req() req: Request,
-    @Query('studentId') studentId?: string,
+    @Query() query: LibraryStudentListQueryDto,
   ) {
     return this.libraryService.findReservations(
       tenantIdOf(req),
       actorIdOf(req),
-      studentId,
+      query.studentId,
     );
   }
 }

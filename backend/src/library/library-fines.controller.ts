@@ -8,12 +8,10 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  ParseEnumPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
   ApiParam,
-  ApiQuery,
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
@@ -23,7 +21,7 @@ import { LibraryService } from './library.service';
 import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { WaiveFineDto } from './dto/library.dto';
-import { LibraryFineStatus } from './library-query.enums';
+import { LibraryFineListQueryDto } from './dto/library-list-query.dto';
 import {
   LibraryFineListResponse,
   LibraryFinePaidResponse,
@@ -49,22 +47,11 @@ export class LibraryFinesController {
   @Get('fines')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @LibraryFineListResponse()
-  @ApiQuery({ name: 'studentId', required: false })
-  @ApiQuery({
-    name: 'status',
-    required: false,
-    enum: LibraryFineStatus,
-  })
-  findFines(
-    @Req() req: Request,
-    @Query('studentId') studentId?: string,
-    @Query('status', new ParseEnumPipe(LibraryFineStatus, { optional: true }))
-    status?: 'pending' | 'paid' | 'waived',
-  ) {
+  findFines(@Req() req: Request, @Query() query: LibraryFineListQueryDto) {
     return this.libraryService.findFines(
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),
-      { studentId, status },
+      { studentId: query.studentId, status: query.status },
     );
   }
 

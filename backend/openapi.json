@@ -36493,7 +36493,9 @@
             "name": "category",
             "required": false,
             "in": "query",
+            "description": "Category filter",
             "schema": {
+              "maxLength": 50,
               "type": "string"
             }
           },
@@ -36501,19 +36503,22 @@
             "name": "available",
             "required": false,
             "in": "query",
+            "description": "Availability filter",
             "schema": {
+              "type": "string",
               "enum": [
                 "true",
                 "false"
-              ],
-              "type": "string"
+              ]
             }
           },
           {
             "name": "search",
             "required": false,
             "in": "query",
+            "description": "Title, author or ISBN search",
             "schema": {
+              "maxLength": 200,
               "type": "string"
             }
           }
@@ -36771,7 +36776,9 @@
             "name": "borrowerId",
             "required": false,
             "in": "query",
+            "description": "Borrower user ID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -36779,7 +36786,9 @@
             "name": "bookId",
             "required": false,
             "in": "query",
+            "description": "Book ID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -36787,25 +36796,27 @@
             "name": "borrowerType",
             "required": false,
             "in": "query",
+            "description": "Borrower type",
             "schema": {
+              "type": "string",
               "enum": [
                 "student",
                 "staff"
-              ],
-              "type": "string"
+              ]
             }
           },
           {
             "name": "status",
             "required": false,
             "in": "query",
+            "description": "Borrowing status",
             "schema": {
+              "type": "string",
               "enum": [
                 "borrowed",
                 "returned",
                 "overdue"
-              ],
-              "type": "string"
+              ]
             }
           }
         ],
@@ -36879,7 +36890,9 @@
             "name": "studentId",
             "required": false,
             "in": "query",
+            "description": "Student ID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -37073,7 +37086,9 @@
             "name": "studentId",
             "required": false,
             "in": "query",
+            "description": "Student ID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -37081,13 +37096,14 @@
             "name": "status",
             "required": false,
             "in": "query",
+            "description": "Fine status",
             "schema": {
+              "type": "string",
               "enum": [
                 "pending",
                 "paid",
                 "waived"
-              ],
-              "type": "string"
+              ]
             }
           }
         ],

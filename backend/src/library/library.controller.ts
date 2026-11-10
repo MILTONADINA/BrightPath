@@ -16,7 +16,6 @@ import {
   ApiOperation,
   ApiResponse,
   ApiParam,
-  ApiQuery,
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
@@ -26,6 +25,7 @@ import { LibraryService } from './library.service';
 import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateBookDto, UpdateBookDto } from './dto/library.dto';
+import { LibraryBookListQueryDto } from './dto/library-list-query.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { LibraryStatsResponse } from './library-money.swagger';
@@ -68,29 +68,21 @@ export class LibraryController {
   @Get('books')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
   @ApiOperation({ summary: 'List books with optional filters' })
-  @ApiQuery({ name: 'category', required: false })
-  @ApiQuery({ name: 'available', required: false, enum: ['true', 'false'] })
-  @ApiQuery({ name: 'search', required: false })
   @ApiResponse({ status: 200, description: 'List of books' })
-  findAllBooks(
-    @Req() req: Request,
-    @Query('category') category?: string,
-    @Query('available') available?: string,
-    @Query('search') search?: string,
-  ) {
+  findAllBooks(@Req() req: Request, @Query() query: LibraryBookListQueryDto) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.libraryService.findAllBooks(
       tenantId,
       requireActorId(req.user?.sub),
       {
-        category,
+        category: query.category,
         available:
-          available === 'true'
+          query.available === 'true'
             ? true
-            : available === 'false'
+            : query.available === 'false'
               ? false
               : undefined,
-        search,
+        search: query.search,
       },
     );
   }

@@ -1,0 +1,65 @@
+import type { Prisma } from '@prisma/client';
+import type { PolicyDraft, PolicyVersion } from './assessment-policy-versions.helper';
+import { parseStatusSemantics, toPolicyVersion } from './academic-structure.helper';
+import type {
+  AssessmentPolicyContentDto,
+} from './dto/academic-structure.dto';
+
+/**
+ * Policy-version reads shared by the policy and definition services. Every query
+ * predicates tenant and school (Prisma runs as service_role and bypasses RLS).
+ */
+export const POLICY_SELECT = {
+  id: true,
+  organization_id: true,
+  version: true,
+  effective_from: true,
+  effective_to: true,
+  rounding_policy: true,
+  required_total: true,
+  weights: true,
+  status_semantics: true,
+  descriptor_profile_key: true,
+} as const;
+
+type PolicyReader = Pick<Prisma.TransactionClient, 'assessment_policy_versions'>;
+
+/** The one open-ended (current) version of a school, or null when none is published. */
+export function loadCurrentPolicy(tx: PolicyReader, tenantId: string, organizationId: string) {
+  return tx.assessment_policy_versions.findFirst({
+    where: { tenant_id: tenantId, organization_id: organizationId, effective_to: null },
+    select: POLICY_SELECT,
+  });
+}
+
+/** A specific version, for interpreting a result under the version it was bound to. */
+export function loadPolicyById(reader: PolicyReader, tenantId: string, id: string) {
+  return reader.assessment_policy_versions.findFirst({
+    where: { id, tenant_id: tenantId },
+    select: POLICY_SELECT,
+  });
+}
+
+export function draftOf(dto: AssessmentPolicyContentDto): PolicyDraft {
+  return {
+    effective_from: dto.effective_from,
+    rounding_policy: dto.rounding_policy,
+    required_total: dto.required_total,
+    weights: dto.weights,
+    status_semantics: parseStatusSemantics(dto.status_semantics ?? {}),
+  };
+}
+
+export function loadPolicyVersions(
+tx: Pick<Prisma.TransactionClient, 'assessment_policy_versions'>,
+tenantId: string,
+organizationId: string,
+): Promise<PolicyVersion[]> {
+  return tx.assessment_policy_versions
+    .findMany({
+      where: { tenant_id: tenantId, organization_id: organizationId },
+      select: POLICY_SELECT,
+      orderBy: { version: 'asc' },
+    })
+    .then((rows) => rows.map((row) => toPolicyVersion(row)));
+}

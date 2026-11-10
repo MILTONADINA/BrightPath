@@ -1,6 +1,8 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import type { PrismaService } from '../prisma/prisma.service';
 import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
 import { auditLibraryMutation } from './library-audit.helper';
@@ -65,10 +67,10 @@ export async function correctLibraryLoss(
             orderBy: { version: 'desc' },
           });
           if (!latest || latest.version !== baseVersion) {
-            throw new ConflictException({
-              code: 'STALE_VERSION',
-              message: 'Loss version changed; reload and retry',
-            });
+            throw new DomainException(
+              ErrorCode.STALE_VERSION,
+              'Loss version changed; reload and retry',
+            );
           }
           if (latest.decision === 'dismissed') {
             throw new ConflictException(
@@ -160,10 +162,10 @@ export async function correctLibraryLoss(
         err instanceof Prisma.PrismaClientKnownRequestError &&
         err.code === 'P2002'
       ) {
-        throw new ConflictException({
-          code: 'STALE_VERSION',
-          message: 'Loss version changed; reload and retry',
-        });
+        throw new DomainException(
+          ErrorCode.STALE_VERSION,
+          'Loss version changed; reload and retry',
+        );
       }
       throw err;
     });

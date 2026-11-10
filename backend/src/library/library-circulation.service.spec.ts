@@ -512,7 +512,12 @@ describe('LibraryCirculationService', () => {
           id: FINE,
           tenant_id: TENANT,
           status: 'pending',
-          library_borrowings: { library_books: {} },
+          library_borrowings: {
+            OR: [
+              { library_books: {} },
+              { book_id: null, library_copies: { is: {} } },
+            ],
+          },
         },
         data: {
           status: 'paid',
@@ -524,7 +529,10 @@ describe('LibraryCirculationService', () => {
         where: {
           id: 'loan-1',
           tenant_id: TENANT,
-          library_books: {},
+          OR: [
+            { library_books: {} },
+            { book_id: null, library_copies: { is: {} } },
+          ],
         },
         data: { fine_paid: true, updated_at: expect.any(Date) },
       });
@@ -581,7 +589,12 @@ describe('LibraryCirculationService', () => {
           id: FINE,
           tenant_id: TENANT,
           status: 'pending',
-          library_borrowings: { library_books: {} },
+          library_borrowings: {
+            OR: [
+              { library_books: {} },
+              { book_id: null, library_copies: { is: {} } },
+            ],
+          },
         },
         data: {
           status: 'waived',

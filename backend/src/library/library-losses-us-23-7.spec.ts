@@ -10,6 +10,8 @@ import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { LibraryLossesService } from './library-losses.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import {
   CorrectLossDto,
   RecordLossDto,
@@ -402,9 +404,10 @@ describe('US-23.7 lost or damaged resources are versioned custody facts (BP-LIBR
       TENANT,
       REVIEWER,
     );
-    await expect(stale).rejects.toBeInstanceOf(ConflictException);
+    await expect(stale).rejects.toBeInstanceOf(DomainException);
     await expect(stale).rejects.toMatchObject({
-      response: expect.objectContaining({ code: 'STALE_VERSION' }),
+      status: 409,
+      response: expect.objectContaining({ code: ErrorCode.STALE_VERSION }),
     });
     expect(fake.facts.rows.map((r) => r.version)).toEqual([1, 2]);
   });

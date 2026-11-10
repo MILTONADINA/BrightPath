@@ -613,7 +613,7 @@ describe('LibraryService', () => {
         borrower_type: 'student',
         returned_date: null,
         due_date: new Date('2099-12-31'), // not overdue
-        library_books: { id: 'b-1' },
+        library_books: { id: 'b-1', organization_id: ORGANIZATION_ID },
       };
       // R4-20/R5-19: the read, already-returned guard, compare-and-set
       // transition, stock bump and fine create all run INSIDE $transaction.
@@ -687,7 +687,7 @@ describe('LibraryService', () => {
             findFirst: jest.fn().mockResolvedValue({
               id: 'bor-1',
               returned_date: new Date(),
-              library_books: { id: 'b-1' },
+              library_books: { id: 'b-1', organization_id: ORGANIZATION_ID },
             }),
             updateMany: jest.fn(),
           },
@@ -718,7 +718,7 @@ describe('LibraryService', () => {
         borrower_type: 'student',
         returned_date: null,
         due_date: pastDue,
-        library_books: { id: 'b-1' },
+        library_books: { id: 'b-1', organization_id: ORGANIZATION_ID },
       };
       // Overdue + student borrower: the return is recorded, no fine is created.
       const txBorrowingUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
@@ -967,7 +967,7 @@ describe('LibraryService', () => {
           id: 'res-1',
           tenant_id: 'tenant-1',
           book_id: 'b-1',
-          library_books: {},
+          OR: [{ library_books: {} }, { book_id: null }],
         },
         data: { status: 'cancelled' },
       });
@@ -1015,7 +1015,12 @@ describe('LibraryService', () => {
           id: 'f-1',
           tenant_id: 'tenant-1',
           status: 'pending',
-          library_borrowings: { library_books: {} },
+          library_borrowings: {
+            OR: [
+              { library_books: {} },
+              { book_id: null, library_copies: { is: {} } },
+            ],
+          },
         },
         data: {
           status: 'paid',
@@ -1029,7 +1034,10 @@ describe('LibraryService', () => {
         where: {
           id: 'bor-1',
           tenant_id: 'tenant-1',
-          library_books: {},
+          OR: [
+            { library_books: {} },
+            { book_id: null, library_copies: { is: {} } },
+          ],
         },
         data: { fine_paid: true, updated_at: expect.any(Date) },
       });
@@ -1093,7 +1101,12 @@ describe('LibraryService', () => {
           id: 'f-1',
           tenant_id: 'tenant-1',
           status: 'pending',
-          library_borrowings: { library_books: {} },
+          library_borrowings: {
+            OR: [
+              { library_books: {} },
+              { book_id: null, library_copies: { is: {} } },
+            ],
+          },
         },
         data: {
           status: 'waived',

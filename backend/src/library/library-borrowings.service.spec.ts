@@ -757,7 +757,10 @@ describe('LibraryBorrowingsService', () => {
           where: expect.objectContaining({
             id: 'bor-1',
             tenant_id: 'tenant-1',
-            library_books: {},
+            OR: [
+              { library_books: {} },
+              { book_id: null, library_copies: { is: {} } },
+            ],
           }),
         }),
       );

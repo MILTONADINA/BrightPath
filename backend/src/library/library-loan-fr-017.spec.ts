@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  GoneException,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
@@ -10,6 +6,8 @@ import { LibraryCopiesService } from './library-copies.service';
 import { LibraryCopyLoansService } from './library-copy-loans.service';
 import { CommitCopyLoanDto } from './dto/library-loan.dto';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 /**
  * FR-017 (BP-LIBRARY-LOAN-001, acceptance BP-LIBRARY-LOAN-AC-001): a committed
@@ -422,7 +420,12 @@ describe('FR-017 a loan binds one copy at its custody version (BP-LIBRARY-LOAN-A
 
     await expect(
       commit(loanBody({ reservation_id: 'res-fr017' })),
-    ).rejects.toThrow(GoneException);
+    ).rejects.toMatchObject({
+      status: 410,
+      response: expect.objectContaining({
+        code: ErrorCode.LIBRARY_RESERVATION_STALE,
+      }),
+    });
     expect(db.rows.copies[0]).toEqual(
       expect.objectContaining({ custody_version: 1 }),
     );
@@ -455,9 +458,10 @@ describe('FR-017 a loan binds one copy at its custody version (BP-LIBRARY-LOAN-A
     });
 
     const refused = commit(loanBody({ reservation_id: 'res-fr017' }));
-    await expect(refused).rejects.toThrow(ConflictException);
+    await expect(refused).rejects.toBeInstanceOf(DomainException);
     await expect(refused).rejects.toMatchObject({
-      response: expect.objectContaining({ code: 'LICENCE_MISMATCH' }),
+      status: 409,
+      response: expect.objectContaining({ code: ErrorCode.LICENCE_MISMATCH }),
     });
     expect(db.rows.copies[0]).toEqual(
       expect.objectContaining({ custody_version: 1 }),
@@ -481,7 +485,8 @@ describe('FR-017 a loan binds one copy at its custody version (BP-LIBRARY-LOAN-A
 
     const refused = commit(loanBody({ reservation_id: 'res-fr017' }));
     await expect(refused).rejects.toMatchObject({
-      response: expect.objectContaining({ code: 'LICENCE_MISMATCH' }),
+      status: 409,
+      response: expect.objectContaining({ code: ErrorCode.LICENCE_MISMATCH }),
     });
     expect(db.rows.copies[0]).toEqual(
       expect.objectContaining({ custody_version: 1 }),

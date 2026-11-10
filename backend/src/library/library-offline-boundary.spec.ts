@@ -64,6 +64,14 @@ describe('FR-010 BP-GLOBAL-AC-005 library is online-only for the first-school pr
     const offlineLibrary = models.filter(
       (name) => /library/i.test(name) && /offline|queue|intent/i.test(name),
     );
-    expect(offlineLibrary).toEqual([]);
+    // library_intents is the server-side FR-003 idempotency record (intent id,
+    // payload digest, resulting resource id), not a client offline queue.
+    expect(offlineLibrary).toEqual(['library_intents']);
+    const body =
+      schema.match(/^model library_intents \{([\s\S]*?)^\}/m)?.[1] ?? '';
+    const columns = [...body.matchAll(/^\s{2}(\w+)\s/gm)].map((m) => m[1]);
+    expect(
+      columns.filter((c) => /payload|body|queue|retry|attempt/i.test(c)),
+    ).toEqual([]);
   });
 });

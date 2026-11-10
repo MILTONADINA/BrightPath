@@ -1,9 +1,7 @@
-import {
-  ConflictException,
-  GoneException,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 export type LoanCopyTarget = {
   id: string;
@@ -60,7 +58,10 @@ export async function claimLoanReservation(
     reservation.status !== 'active' ||
     reservation.expiry_date.getTime() <= now.getTime()
   ) {
-    throw new GoneException('Reservation is stale');
+    throw new DomainException(
+      ErrorCode.LIBRARY_RESERVATION_STALE,
+      'Reservation is stale',
+    );
   }
   const holder =
     borrowerType === 'student' ? reservation.student_id : reservation.staff_id;
@@ -81,8 +82,8 @@ export async function claimLoanReservation(
 }
 
 function licenceMismatch() {
-  return new ConflictException({
-    code: 'LICENCE_MISMATCH',
-    message: 'Reservation is a licence or is for another title',
-  });
+  return new DomainException(
+    ErrorCode.LICENCE_MISMATCH,
+    'Reservation is a licence or is for another title',
+  );
 }

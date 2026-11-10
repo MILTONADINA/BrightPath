@@ -83,6 +83,7 @@ const getMenuItems = (): Array<{
     // Finance
     { title: "Finance Dashboard", url: "/finance/dashboard", icon: HomeIcon },
     { title: "Fee Profiles", url: "/finance/fee-profiles", icon: CreditCardIcon },
+    { title: "Fee Policies", url: "/finance/fee-policies", icon: CreditCardIcon },
     { title: "Invoices", url: "/finance/invoices", icon: MenuBookIcon },
     { title: "Bulk Invoices", url: "/finance/invoices", icon: MenuBookIcon },
     { title: "Payments", url: "/finance/payments", icon: CreditCardIcon },

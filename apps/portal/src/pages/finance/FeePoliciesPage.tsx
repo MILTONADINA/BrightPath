@@ -26,7 +26,7 @@ import { fetchFeePolicies, type FeePolicyVersion } from '@/lib/api/financial/fee
 type FormTarget = FeePolicyVersion | null | undefined;
 
 export default function FeePoliciesPage() {
-  const { user, hasRole } = useAuth();
+  const { user, hasRole, getCurrentOrganizationId } = useAuth();
   const [yearId, setYearId] = useState('');
   const [formTarget, setFormTarget] = useState<FormTarget>(undefined);
   const [publishTarget, setPublishTarget] = useState<FeePolicyVersion | null>(null);
@@ -111,6 +111,7 @@ export default function FeePoliciesPage() {
           policy={formTarget}
           academicYears={years.data ?? []}
           gradeLevels={levels.data ?? []}
+          userSchoolId={getCurrentOrganizationId()}
           onClose={() => setFormTarget(undefined)}
           onSaved={(saved) => {
             setFormTarget(undefined);

@@ -93,6 +93,17 @@ export async function fetchFeePolicy(id: string): Promise<FeePolicyVersion> {
   return data;
 }
 
+export interface FeePolicySchool {
+  organization_id: string;
+  name: string;
+}
+
+/** Schools the caller may file a new draft under (ADR-006 leaf school scope, server-filtered). */
+export async function fetchFeePolicySchools(): Promise<FeePolicySchool[]> {
+  const { data } = await backendApi.get<{ data: FeePolicySchool[] }>('/finance/fee-policy-schools');
+  return data.data;
+}
+
 export async function createFeePolicyDraft(
   input: CreateFeePolicyInput,
   operationId: string,

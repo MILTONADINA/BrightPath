@@ -568,6 +568,8 @@ export 'package:brightpath_api/src/model/events_controller_list200_response.dart
 export 'package:brightpath_api/src/model/exit_enrollment_dto.dart';
 export 'package:brightpath_api/src/model/fee_policy_page_meta_response_dto.dart';
 export 'package:brightpath_api/src/model/fee_policy_page_response_dto.dart';
+export 'package:brightpath_api/src/model/fee_policy_school_dto.dart';
+export 'package:brightpath_api/src/model/fee_policy_school_list_response_dto.dart';
 export 'package:brightpath_api/src/model/fee_policy_version_response_dto.dart';
 export 'package:brightpath_api/src/model/fee_reminder_log_cursor_item_dto.dart';
 export 'package:brightpath_api/src/model/fee_reminder_log_cursor_page_dto.dart';
@@ -589,6 +591,7 @@ export 'package:brightpath_api/src/model/finance_dashboard_controller_payment_pl
 export 'package:brightpath_api/src/model/finance_dashboard_controller_payment_plans_detailed200_response.dart';
 export 'package:brightpath_api/src/model/finance_fee_policy_controller_create_fee_policy201_response.dart';
 export 'package:brightpath_api/src/model/finance_fee_policy_controller_list_fee_policies200_response.dart';
+export 'package:brightpath_api/src/model/finance_fee_policy_schools_controller_list_fee_policy_schools200_response.dart';
 export 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_logs200_response.dart';
 export 'package:brightpath_api/src/model/finance_fee_reminders_controller_list_rules200_response.dart';
 export 'package:brightpath_api/src/model/finance_generation_page_meta_dto.dart';

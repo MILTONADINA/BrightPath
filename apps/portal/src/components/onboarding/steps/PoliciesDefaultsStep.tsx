@@ -106,7 +106,10 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
               <UnavailablePolicyPanel area="Attendance rules" />
             </TabsContent>
             <TabsContent value="fees" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <UnavailablePolicyPanel area="Fee reminder schedules" />
+              <UnavailablePolicyPanel
+                area="Fee reminder schedules"
+                note="Fee policies are drafted and published from Finance › Fee policies after onboarding."
+              />
             </TabsContent>
             <TabsContent value="notifications" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <UnavailablePolicyPanel area="Parent notification rules" />
@@ -128,10 +131,10 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
   );
 }
 
-function UnavailablePolicyPanel({ area }: { area: string }) {
+function UnavailablePolicyPanel({ area, note }: { area: string; note?: string }) {
   return (
     <Box role="status" sx={{ p: 2, border: 1, borderColor: "divider", borderRadius: 1 }}>
-      {area} cannot be configured during onboarding yet. Existing organisation settings will not be changed.
+      {area} cannot be configured during onboarding yet. {note ? `${note} ` : ""}Existing organisation settings will not be changed.
     </Box>
   );
 }

@@ -16243,6 +16243,64 @@
         ]
       }
     },
+    "/api/v1/finance/fee-policy-schools": {
+      "get": {
+        "operationId": "FinanceFeePolicySchoolsController_listFeePolicySchools",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FeePolicySchoolListResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the schools the caller may draft a fee policy for (max 100)",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/finance/invoices": {
       "post": {
         "operationId": "FinanceInvoicesController_createInvoice",
@@ -93458,6 +93516,38 @@
         },
         "required": [
           "expected_revision"
+        ]
+      },
+      "FeePolicySchoolDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "organization_id",
+          "name"
+        ]
+      },
+      "FeePolicySchoolListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeePolicySchoolDto"
+            }
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "InvoiceItemDto": {

@@ -13,6 +13,7 @@ import {
   createFeePolicyDraft,
   feePolicyErrorMessage,
   fetchFeePolicies,
+  fetchFeePolicySchools,
   publishFeePolicyDraft,
   updateFeePolicyDraft,
   type FeePolicyVersion,
@@ -127,5 +128,18 @@ describe('fee policy API (BP-FEE-POLICY-DRAFT-001 / PUBLISH-001)', () => {
       response: { status: 400, data: { message: ['name must not be blank', 'currency must be ISO'] } },
     };
     expect(feePolicyErrorMessage(invalid, 'x')).toBe('name must not be blank; currency must be ISO');
+  });
+});
+
+describe('fetchFeePolicySchools (ADR-006 school choices)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('reads the caller-scoped school list and returns its rows', async () => {
+    vi.mocked(backendApi.get).mockResolvedValueOnce({
+      data: { data: [{ organization_id: 'school-alpha', name: 'Alpha' }] },
+    });
+    const schools = await fetchFeePolicySchools();
+    expect(backendApi.get).toHaveBeenCalledWith('/finance/fee-policy-schools');
+    expect(schools).toEqual([{ organization_id: 'school-alpha', name: 'Alpha' }]);
   });
 });

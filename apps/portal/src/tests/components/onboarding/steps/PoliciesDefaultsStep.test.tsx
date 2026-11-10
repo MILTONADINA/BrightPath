@@ -126,9 +126,11 @@ describe('PoliciesDefaultsStep', () => {
     expect(screen.queryByTestId('attendance-tab-panel')).toBeNull();
   });
 
-  it('marks fee policy writing unavailable instead of rendering inert controls', () => {
+  it('keeps fee reminder schedules unavailable and points fee policy writing to Finance › Fee policies', () => {
     renderComponent();
     expect(screen.getByText(/Fee reminder schedules cannot be configured/)).toBeTruthy();
+    expect(screen.getByText(/Fee policies are drafted and published from Finance › Fee policies after onboarding/)).toBeTruthy();
+    expect(screen.queryByText(/Fee policy writing/)).toBeNull();
     expect(screen.queryByTestId('fees-tab-panel')).toBeNull();
   });
 

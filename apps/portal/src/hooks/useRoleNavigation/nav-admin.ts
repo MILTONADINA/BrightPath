@@ -220,6 +220,13 @@ export function addAdminNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRo
       href: "/finance/fee-profiles",
       icon: DescriptionIcon,
     });
+    if (canAccessRoute("/finance/fee-policies")) {
+      addItem({
+        label: "Fee Policies",
+        href: "/finance/fee-policies",
+        icon: DescriptionIcon,
+      });
+    }
     addItem({ label: "Invoices", href: "/finance/invoices", icon: ReceiptIcon });
     addItem({
       label: "Payments",

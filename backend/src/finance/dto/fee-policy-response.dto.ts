@@ -53,6 +53,16 @@ export class FeePolicyPageMetaResponseDto {
   @ApiProperty({ type: String, nullable: true }) nextCursor!: string | null;
 }
 
+export class FeePolicySchoolDto {
+  @ApiProperty({ format: 'uuid' }) organization_id!: string;
+  @ApiProperty({ maxLength: 255 }) name!: string;
+}
+
+export class FeePolicySchoolListResponseDto {
+  @ApiProperty({ type: [FeePolicySchoolDto], maxItems: 100 })
+  data!: FeePolicySchoolDto[];
+}
+
 export class FeePolicyPageResponseDto {
   @ApiProperty({ type: [FeePolicyVersionResponseDto] })
   data!: FeePolicyVersionResponseDto[];

@@ -18,6 +18,7 @@ import { fetchFeeStructures } from '@/lib/api/financial/invoices';
 import {
   createFeePolicyDraft,
   feePolicyErrorMessage,
+  fetchFeePolicySchools,
   updateFeePolicyDraft,
   type CreateFeePolicyInput,
   type FeePolicyDueRule,
@@ -30,10 +31,12 @@ import {
   parseDiscountPrecedence,
 } from '@/lib/api/financial/fee-policy-rules';
 import { newOperationId } from './operation-id';
+import { defaultFeePolicySchoolId } from './fee-policy-school-default';
 
 interface FormState {
   name: string;
   academicYearId: string;
+  schoolId: string;
   cohortMode: 'all' | 'grade';
   gradeLevelId: string;
   currency: string;
@@ -47,6 +50,7 @@ function initialState(policy: FeePolicyVersion | null): FormState {
   return {
     name: policy?.name ?? '',
     academicYearId: policy?.academic_year_id ?? '',
+    schoolId: policy?.organization_id ?? '',
     cohortMode: policy?.cohort_grade_level_id ? 'grade' : 'all',
     gradeLevelId: policy?.cohort_grade_level_id ?? '',
     currency: policy?.currency ?? '',
@@ -75,11 +79,13 @@ interface Props {
   policy: FeePolicyVersion | null;
   academicYears: AcademicYear[];
   gradeLevels: GradeLevel[];
+  /** The author's own school (profile), used to pre-select the school of a new draft. */
+  userSchoolId: string | null;
   onClose: () => void;
   onSaved: (policy: FeePolicyVersion) => void;
 }
 
-export function FeePolicyFormDialog({ policy, academicYears, gradeLevels, onClose, onSaved }: Props) {
+export function FeePolicyFormDialog({ policy, academicYears, gradeLevels, userSchoolId, onClose, onSaved }: Props) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<FormState>(() => initialState(policy));
   const attempt = useRef<{ id: string; digest: string } | null>(null);
@@ -91,16 +97,32 @@ export function FeePolicyFormDialog({ policy, academicYears, gradeLevels, onClos
     queryFn: () => fetchFeeStructures(feeYear),
     enabled: feeYear !== '',
   });
+  const schoolsQuery = useQuery({
+    queryKey: ['fee-policy-schools'],
+    queryFn: fetchFeePolicySchools,
+    enabled: isCreate,
+  });
+  const schools = schoolsQuery.data ?? [];
+  // A new draft is filed under one school. The author's own school or the only
+  // school is pre-selected; a multi-school admin with neither must pick one.
+  const schoolId = isCreate
+    ? form.schoolId || defaultFeePolicySchoolId(schools, userSchoolId) || ''
+    : (policy.organization_id ?? '');
+  const schoolsReady = !isCreate || (!schoolsQuery.isPending && !schoolsQuery.isError);
   const problems = feePolicyDraftProblems(fields);
 
   const save = useMutation({
     mutationFn: async () => {
       // Same content = same operation (safe retry after a lost response); edited content = a new operation.
-      const digest = JSON.stringify({ policy: policy?.id ?? null, revision: policy?.revision ?? null, fields });
+      const digest = JSON.stringify({ policy: policy?.id ?? null, revision: policy?.revision ?? null, schoolId, fields });
       const current = attempt.current?.digest === digest ? attempt.current : { id: newOperationId(), digest };
       attempt.current = current;
       if (policy === null) {
-        const input: CreateFeePolicyInput = { ...fields, academic_year_id: form.academicYearId };
+        const input: CreateFeePolicyInput = {
+          ...fields,
+          academic_year_id: form.academicYearId,
+          organization_id: schoolId || null,
+        };
         return createFeePolicyDraft(input, current.id);
       }
       const input: UpdateFeePolicyInput = { ...fields, expected_revision: policy.revision };
@@ -112,7 +134,12 @@ export function FeePolicyFormDialog({ policy, academicYears, gradeLevels, onClos
     },
   });
 
-  const canSave = fields.name.length > 0 && form.academicYearId !== '' && !save.isPending;
+  const canSave =
+    fields.name.length > 0 &&
+    form.academicYearId !== '' &&
+    schoolsReady &&
+    (!isCreate || schools.length === 0 || schoolId !== '') &&
+    !save.isPending;
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -136,6 +163,30 @@ export function FeePolicyFormDialog({ policy, academicYears, gradeLevels, onClos
               <MenuItem key={year.id} value={year.id}>{year.name}</MenuItem>
             ))}
           </TextField>
+          {isCreate && schoolsQuery.isError && (
+            <Alert severity="error">Your schools could not be loaded. Close and try again.</Alert>
+          )}
+          {isCreate && (
+            <TextField
+              select
+              label="School"
+              value={schoolId}
+              onChange={(e) => set('schoolId', e.target.value)}
+              disabled={schoolsQuery.isPending || schoolsQuery.isError || schools.length === 0}
+              helperText={
+                schoolsQuery.isPending
+                  ? 'Loading your schools…'
+                  : schools.length === 0
+                    ? 'No school is available to you for fee policies.'
+                    : 'The school this policy applies to. Fixed once the draft is created.'
+              }
+              required={schools.length > 0}
+            >
+              {schools.map((school) => (
+                <MenuItem key={school.organization_id} value={school.organization_id}>{school.name}</MenuItem>
+              ))}
+            </TextField>
+          )}
           <TextField select label="Cohort" value={form.cohortMode} onChange={(e) => set('cohortMode', e.target.value as 'all' | 'grade')}>
             <MenuItem value="all">All grades</MenuItem>
             <MenuItem value="grade">One grade level</MenuItem>

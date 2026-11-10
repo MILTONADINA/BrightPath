@@ -367,7 +367,7 @@ describe('US-57.5 resolve declared conflicts without erasing evidence', () => {
       {
         resolution_version: 1,
         intent_id: RESOLUTION_INTENT,
-        idempotency_key: 'intent-us57-resolve',
+        idempotency_key: 'intent-us57-0002',
         action: 'KEEP_SERVER',
       } as SyncConflictResolutionDto,
       'resolver-1',

@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ExamClockProvenance } from './university-exam-clock.helper';
+import { DEFAULT_EXAM_MODE } from './university-exam-mode.helper';
 import {
   CreateExamRegistrationDto,
   CreateExamTimetableDto,
@@ -62,6 +63,7 @@ export async function createExamTimetable(
         course_offering_id: dto.course_offering_id,
         exam_venue_id: dto.exam_venue_id ?? null,
         component_id: dto.component_id ?? null,
+        exam_mode: dto.exam_mode ?? DEFAULT_EXAM_MODE,
         exam_date: new Date(dto.exam_date),
         start_time: startTime,
         end_time: endTime,

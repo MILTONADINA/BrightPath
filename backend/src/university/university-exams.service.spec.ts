@@ -35,6 +35,7 @@ describe('UniversityExamsService', () => {
       findFirst: jest.fn(),
       findMany: jest.fn(),
     },
+    university_exam_mode_activations: { findFirst: jest.fn() },
   };
 
   const USER = 'user-1';
@@ -62,6 +63,18 @@ describe('UniversityExamsService', () => {
     }).compile();
     service = module.get(UniversityExamsService);
     prisma.course_offerings.findFirst.mockResolvedValue({ id: 'co1' });
+    prisma.university_exam_mode_activations.findFirst.mockImplementation(
+      ({ where }: { where: { exam_mode: string } }) =>
+        Promise.resolve(
+          where.exam_mode === 'written'
+            ? {
+                exam_mode: 'written',
+                status: 'approved',
+                activation_version: 1,
+              }
+            : null,
+        ),
+    );
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -604,6 +617,62 @@ describe('UniversityExamsService', () => {
         }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
+    });
+
+    it('FR-001: refuses an oral sitting when only the written mode is approved', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+
+      await expect(
+        service.createTimetableEntry(context, { ...dto, exam_mode: 'oral' }),
+      ).rejects.toThrow(ConflictException);
+      expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
+    });
+
+    it('FR-001: refuses a sitting whose mode activation was withdrawn', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_mode_activations.findFirst.mockResolvedValue({
+        exam_mode: 'written',
+        status: 'withdrawn',
+        activation_version: 2,
+      });
+
+      await expect(service.createTimetableEntry(context, dto)).rejects.toThrow(
+        ConflictException,
+      );
+      expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
+    });
+
+    it('FR-001: records the approved mode on the slot and defaults to written', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_mode_activations.findFirst.mockImplementation(
+        ({ where }: { where: { exam_mode: string } }) =>
+          Promise.resolve({
+            exam_mode: where.exam_mode,
+            status: 'approved',
+            activation_version: 1,
+          }),
+      );
+      prisma.university_exam_timetable.create.mockResolvedValue({ id: 'tt2' });
+
+      await service.createTimetableEntry(context, {
+        ...dto,
+        exam_mode: 'oral',
+      });
+      await service.createTimetableEntry(context, dto);
+
+      const calls = prisma.university_exam_timetable.create.mock.calls;
+      expect(calls[0][0].data.exam_mode).toBe('oral');
+      expect(calls[1][0].data.exam_mode).toBe('written');
+      expect(
+        prisma.university_exam_mode_activations.findFirst,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: TENANT, exam_mode: 'oral' },
+        }),
+      );
     });
 
     it('R122: returns the database winner after a natural-key race', async () => {

@@ -84818,6 +84818,75 @@
         ]
       }
     },
+    "/api/v1/university/exams/modes": {
+      "get": {
+        "operationId": "UniversityExamModesController_listModes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Activations returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List examination mode activation history (max 100)",
+        "tags": [
+          "University"
+        ]
+      },
+      "post": {
+        "operationId": "UniversityExamModesController_setMode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetExamModeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Mode decision recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Decision conflicts with mode state"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve or withdraw one examination mode",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/exams/timetable/slots": {
       "get": {
         "operationId": "ExamTimetableSlotsController_listSlots",
@@ -123208,6 +123277,17 @@
             "description": "Assessment component (FR-008); omit for a legacy single-row slot",
             "format": "uuid"
           },
+          "exam_mode": {
+            "type": "string",
+            "description": "Examination mode (FR-001); omitted means written",
+            "enum": [
+              "written",
+              "practical",
+              "oral",
+              "competency",
+              "external"
+            ]
+          },
           "exam_date": {
             "type": "string",
             "description": "Exam date (YYYY-MM-DD)"
@@ -123452,6 +123532,52 @@
           "course_offering_id",
           "component_key",
           "name",
+          "intent_id"
+        ]
+      },
+      "SetExamModeDto": {
+        "type": "object",
+        "properties": {
+          "exam_mode": {
+            "type": "string",
+            "description": "Examination mode",
+            "enum": [
+              "written",
+              "practical",
+              "oral",
+              "competency",
+              "external"
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "description": "Activation decision for this mode only",
+            "enum": [
+              "approve",
+              "withdraw"
+            ]
+          },
+          "authority_ref": {
+            "type": "string",
+            "description": "Approval authority reference (policy or minute id)",
+            "maxLength": 200
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the decision",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "exam_mode",
+          "decision",
+          "authority_ref",
+          "reason",
           "intent_id"
         ]
       },

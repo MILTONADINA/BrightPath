@@ -7844,6 +7844,23 @@ model university_exam_components {
   @@schema("public")
 }
 
+model university_exam_mode_activations {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  exam_mode          String
+  activation_version Int
+  status             String
+  authority_ref      String
+  reason             String
+  actor_user_id      String
+  intent_id          String   @db.Uuid
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, exam_mode, activation_version])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
 model university_exam_timetable {
   id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String    @db.Uuid
@@ -7851,6 +7868,7 @@ model university_exam_timetable {
   course_offering_id String?   @db.Uuid
   exam_venue_id      String?   @db.Uuid
   component_id       String?   @db.Uuid
+  exam_mode          String    @default("written") @db.VarChar(20)
   exam_date          DateTime? @db.Date
   start_time         DateTime? @db.Time(6)
   end_time           DateTime? @db.Time(6)

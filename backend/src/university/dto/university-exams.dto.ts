@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsIn,
   IsString,
   IsUUID,
   IsOptional,
@@ -12,6 +13,7 @@ import {
   Max,
   MaxLength,
 } from 'class-validator';
+import { EXAM_MODES } from '../university-exam-mode.helper';
 
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
@@ -141,6 +143,14 @@ export class CreateExamTimetableDto {
   @IsOptional()
   @IsUUID()
   component_id?: string;
+
+  @ApiPropertyOptional({
+    description: 'Examination mode (FR-001); omitted means written',
+    enum: EXAM_MODES,
+  })
+  @IsOptional()
+  @IsIn(EXAM_MODES)
+  exam_mode?: (typeof EXAM_MODES)[number];
 
   @ApiProperty({ description: 'Exam date (YYYY-MM-DD)' })
   @IsDateString()

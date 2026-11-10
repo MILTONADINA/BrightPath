@@ -18,6 +18,10 @@ import {
 } from './university-exams.helpers';
 import { assertExamVenueSchedulable } from './university-exam-venue-safety.helper';
 import {
+  assertExamModeApproved,
+  DEFAULT_EXAM_MODE,
+} from './university-exam-mode.helper';
+import {
   assertRegistrationWindowOpen,
   assertWindowOrdered,
 } from './university-exam-period-window.helper';
@@ -189,6 +193,13 @@ export class UniversityExamsService {
     if (!period) {
       throw new NotFoundException('Exam period not found for this tenant');
     }
+    // FR-001: the slot's mode must be approved on its own; no other mode
+    // (or the written default) substitutes for it.
+    await assertExamModeApproved(
+      this.prisma,
+      tenantId,
+      dto.exam_mode ?? DEFAULT_EXAM_MODE,
+    );
     // R86 business-logic: reject a negative-duration slot (end at/before start).
     const [startTime, endTime] = await examSlot(this.prisma, tenantId, dto);
     // FR-009: the venue must be active, have capacity and hold current evidence

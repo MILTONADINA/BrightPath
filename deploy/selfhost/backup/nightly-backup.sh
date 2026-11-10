@@ -27,6 +27,13 @@ esac
 [ "$BP_NIGHTLY_KEEP" -ge 1 ] || fail "BP_NIGHTLY_KEEP must be at least 1"
 
 log "nightly backup starting (keep $BP_NIGHTLY_KEEP)"
+# pg-dump-hourly.sh also prunes local archives by age (BP_LOCAL_KEEP_DAYS, default 7). One archive a
+# night means the count-based retention below needs at least BP_NIGHTLY_KEEP + 1 days, or the age
+# cleanup would delete archives this wrapper is meant to keep. Never lower an operator's longer value.
+local_keep_days="${BP_LOCAL_KEEP_DAYS:-7}"
+case "$local_keep_days" in *[!0-9]*|'') fail "BP_LOCAL_KEEP_DAYS must be a whole number (got '$local_keep_days')" ;; esac
+if [ "$local_keep_days" -le "$BP_NIGHTLY_KEEP" ]; then local_keep_days=$((BP_NIGHTLY_KEEP + 1)); fi
+export BP_LOCAL_KEEP_DAYS="$local_keep_days"
 if ! "$BACKUP_DIR_SCRIPT/pg-dump-hourly.sh"; then
   fail "pg-dump-hourly.sh exited non-zero; no archive was pruned"
 fi

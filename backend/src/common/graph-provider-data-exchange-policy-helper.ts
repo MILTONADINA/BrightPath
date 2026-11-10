@@ -175,3 +175,133 @@ export function admitExchangeConnection(
   }
   return exchangeAllow(state);
 }
+
+// ------------------------------------------- schema currency / mapping (FR-002)
+
+export interface ExchangeSchemaVersionFact {
+  connection: string;
+  version: string;
+  /** ISO date, inclusive. */
+  effectiveFrom: string;
+  /** ISO date, inclusive; null = open ended. */
+  effectiveTo: string | null;
+  status: 'active' | 'withdrawn' | 'draft';
+}
+
+const isoDay = (d: string): string => d.slice(0, 10);
+
+/**
+ * FR-002: refuse before transmission when the schema version is unknown,
+ * withdrawn, not yet effective or expired on the submission day. The refusal
+ * carries a typed correction (schema version, field, reason); it never yields
+ * a success receipt.
+ */
+export function checkSchemaCurrency(
+  schema: ExchangeSchemaVersionFact | null,
+  requested: { connection: string; version: string },
+  submissionDate: string,
+): ExchangeVerdict<ExchangeSchemaVersionFact> {
+  const day = isoDay(submissionDate);
+  const correction = (reason: string) => ({
+    field: 'schema_version',
+    reason,
+    schemaVersion: requested.version,
+  });
+  if (
+    !schema ||
+    schema.connection !== requested.connection ||
+    schema.version !== requested.version ||
+    schema.status !== 'active'
+  ) {
+    return exchangeDeny(
+      ErrorCode.SCHEMA_VERSION_EXPIRED,
+      `Schema version ${requested.version} is unsupported.`,
+      correction('unsupported'),
+    );
+  }
+  if (day < isoDay(schema.effectiveFrom)) {
+    return exchangeDeny(
+      ErrorCode.SCHEMA_VERSION_EXPIRED,
+      `Schema version ${schema.version} is not effective until ${schema.effectiveFrom}.`,
+      correction('not_yet_effective'),
+    );
+  }
+  if (schema.effectiveTo !== null && day > isoDay(schema.effectiveTo)) {
+    return exchangeDeny(
+      ErrorCode.SCHEMA_VERSION_EXPIRED,
+      `Schema version ${schema.version} expired on ${schema.effectiveTo}.`,
+      correction('expired'),
+    );
+  }
+  return exchangeAllow(schema);
+}
+
+/** FR-002 edge case: a mixed-version batch is partitioned, never coerced. */
+export function partitionByVersion<T extends { schemaVersion: string }>(
+  rows: readonly T[],
+): Map<string, T[]> {
+  const out = new Map<string, T[]>();
+  for (const row of rows) {
+    const bucket = out.get(row.schemaVersion);
+    if (bucket) bucket.push(row);
+    else out.set(row.schemaVersion, [row]);
+  }
+  return out;
+}
+
+/**
+ * FR-002: the mapping effective on the RECORD's date is the only one used; a
+ * mapping whose period does not cover that date (mid-term transfer) refuses
+ * that record with a typed correction.
+ */
+export function checkMappingEffective(
+  mappings: readonly IdentifierMappingFact[],
+  query: { connection: string; internalId: string; recordDate: string },
+): ExchangeVerdict<IdentifierMappingFact> {
+  const day = isoDay(query.recordDate);
+  const own = mappings.filter(
+    (m) =>
+      m.connection === query.connection && m.internalId === query.internalId,
+  );
+  const covering = own.filter(
+    (m) =>
+      day >= isoDay(m.effectiveFrom) &&
+      (m.effectiveTo === null || day <= isoDay(m.effectiveTo)),
+  );
+  if (covering.length === 1) return exchangeAllow(covering[0]);
+  return exchangeDeny(
+    covering.length > 1
+      ? ErrorCode.AMBIGUOUS_IDENTITY
+      : ErrorCode.IDENTIFIER_MAPPING_NOT_EFFECTIVE,
+    covering.length > 1
+      ? 'More than one mapping covers the record date.'
+      : 'No identifier mapping is effective on the record date.',
+    { field: 'external_identifier', reason: 'mapping_not_effective' },
+  );
+}
+
+/** Batch form: valid records pass, refused records are reported, result is partial. */
+export function evaluateBatchMappings(
+  mappings: readonly IdentifierMappingFact[],
+  records: ReadonlyArray<{ internalId: string; recordDate: string }>,
+  connection: string,
+): {
+  accepted: Array<{ internalId: string; externalId: string }>;
+  refused: Array<{ internalId: string; code: ErrorCode }>;
+  isPartial: boolean;
+} {
+  const accepted: Array<{ internalId: string; externalId: string }> = [];
+  const refused: Array<{ internalId: string; code: ErrorCode }> = [];
+  for (const r of records) {
+    const v = checkMappingEffective(mappings, { connection, ...r });
+    if (v.allowed) {
+      accepted.push({
+        internalId: r.internalId,
+        externalId: v.value.externalId,
+      });
+    } else {
+      refused.push({ internalId: r.internalId, code: v.code });
+    }
+  }
+  return { accepted, refused, isPartial: refused.length > 0 };
+}

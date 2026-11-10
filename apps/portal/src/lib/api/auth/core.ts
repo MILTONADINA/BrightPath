@@ -4,6 +4,7 @@
 
 import { supabase } from '@/lib/auth/supabase-client';
 import { getAuthenticatedUser } from '@/lib/auth/bff-identity';
+import { isSelfServeSignupDisabled, selfServeSignupUnavailableError } from '@/lib/auth/self-serve-signup';
 import { backendApi } from '../backendApi';
 import { GENERIC_LOGIN_FAILURE } from '../../auth/primary-auth-errors';
 
@@ -53,6 +54,8 @@ export async function getUserRolesForOAuthCallback(_userId: string, _tenantId: s
 // ============================================================================
 
 export async function signUpWithEmail(email: string, password: string, fullName: string, firstName: string, lastName: string, setupType: 'standalone' | 'group' | null, schoolName?: string, schoolType?: string, country?: string): Promise<SignupResult> {
+    // V1 has no self-serve sign-up under the BFF (BP-TENANT-PROVISION-001).
+    if (isSelfServeSignupDisabled()) throw selfServeSignupUnavailableError();
     const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName, first_name: firstName, last_name: lastName, setup_type: setupType, school_name: schoolName, school_type: schoolType, country: country } } });
     if (error) throw error;
     return { user: data.user, id: data.user?.id || '', needsEmailConfirmation: !data.session };

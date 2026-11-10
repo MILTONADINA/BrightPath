@@ -5,7 +5,7 @@
  * Uses renderHook with AuthProvider wrapper inside MemoryRouter.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, renderHook, act, fireEvent, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
@@ -1049,6 +1049,9 @@ describe('AuthContext', () => {
   });
 
   describe('signUp', () => {
+    // BP-TENANT-PROVISION-001: the legacy provider sign-up is kept only when the BFF is disabled.
+    beforeEach(() => { vi.stubEnv('VITE_BFF_WEB_SESSION', 'false'); });
+    afterEach(() => { vi.unstubAllEnvs(); });
     it('should sign up and initialize org on success', async () => {
       vi.mocked(supabase.auth.signUp).mockResolvedValue({
         data: { user: { id: 'u1' }, session: { access_token: 'tok' } },

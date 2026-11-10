@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import SchoolAdminSignup from '../pages/SchoolAdminSignup';
 import { BrowserRouter } from 'react-router-dom';
@@ -49,7 +49,9 @@ const renderSignup = () => {
 };
 
 describe('SchoolAdminSignup — Single Screen', () => {
-    beforeEach(() => { vi.clearAllMocks(); });
+    // BP-TENANT-PROVISION-001: these assertions pin the legacy form, which renders only with the BFF disabled.
+    beforeEach(() => { vi.clearAllMocks(); vi.stubEnv('VITE_BFF_WEB_SESSION', 'false'); });
+    afterEach(() => { vi.unstubAllEnvs(); });
 
     it('renders the signup form with all required fields', () => {
         renderSignup();

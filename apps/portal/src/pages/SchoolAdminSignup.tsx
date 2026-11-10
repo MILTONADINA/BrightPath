@@ -14,6 +14,8 @@ import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Link from "@mui/material/Link";
 import { PasswordInput } from "@/components/auth/PasswordInput";
+import { SelfServeSignupUnavailable } from "@/components/auth/SelfServeSignupUnavailable";
+import { isSelfServeSignupDisabled } from "@/lib/auth/self-serve-signup";
 import { useSchoolAdminSignup } from "./hooks/useSchoolAdminSignup";
 import { SignupSocialButtons } from "./SignupSocialButtons";
 import { SignupHeader } from "./SignupHeader";
@@ -32,6 +34,9 @@ function SchoolAdminSignup() {
     handleSignup,
     navigate,
   } = useSchoolAdminSignup();
+
+  // V1 has no self-serve tenant sign-up under the BFF (BP-TENANT-PROVISION-001).
+  if (isSelfServeSignupDisabled()) return <SelfServeSignupUnavailable />;
 
   return (
     <Box

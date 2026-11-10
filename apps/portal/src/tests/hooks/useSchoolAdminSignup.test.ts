@@ -72,7 +72,9 @@ import { useSchoolAdminSignup } from '@/pages/hooks/useSchoolAdminSignup';
 import { supabase } from '@/lib/auth/supabase-client';
 
 describe('useSchoolAdminSignup', () => {
+  // BP-TENANT-PROVISION-001: these tests pin the legacy provider sign-up, kept only when the BFF is disabled.
   beforeEach(() => {
+    vi.stubEnv('VITE_BFF_WEB_SESSION', 'false');
     vi.clearAllMocks();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     mockSearchParamsValues = new URLSearchParams();
@@ -83,6 +85,7 @@ describe('useSchoolAdminSignup', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllEnvs();
   });
 
   it('should initialise with default form data', () => {

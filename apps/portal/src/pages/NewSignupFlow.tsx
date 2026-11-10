@@ -19,7 +19,8 @@ import { z } from "zod";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
 import { NewSignupPasswordStep } from "./NewSignupPasswordStep";
-
+import { SelfServeSignupUnavailable } from "@/components/auth/SelfServeSignupUnavailable";
+import { isSelfServeSignupDisabled } from "@/lib/auth/self-serve-signup";
 // Simplified signup schema - just email, first name, last name
 const signupSchema = z.object({
     firstName: z.string().trim().min(2, "First name must be at least 2 characters"),
@@ -46,6 +47,7 @@ export default function NewSignupFlow() {
     const [userId, setUserId] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
+    if (isSelfServeSignupDisabled()) return <SelfServeSignupUnavailable />;
 
     const validateInitialForm = () => {
         try {

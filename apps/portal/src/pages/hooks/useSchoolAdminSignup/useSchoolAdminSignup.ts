@@ -4,6 +4,7 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInitializeTenant, useInitializeGroupTenant } from "@/hooks/useSetup";
 import { supabase } from "@/lib/auth/supabase-client";
+import { SELF_SERVE_SIGNUP_UNAVAILABLE_MESSAGE, isSelfServeSignupDisabled } from "@/lib/auth/self-serve-signup";
 import { getCurrencyForCountry } from "@/lib/constants/countryMappings";
 import { recordConsents } from "@/lib/api/userConsents";
 import { CONSENT_DEFINITIONS } from "@/lib/constants/consents";
@@ -54,6 +55,10 @@ export function useSchoolAdminSignup() {
   const handleSocialSignup = async (
     provider: "google" | "azure" | "facebook" | "twitter"
   ) => {
+    if (isSelfServeSignupDisabled()) {
+      toast({ title: "Sign-up unavailable", description: SELF_SERVE_SIGNUP_UNAVAILABLE_MESSAGE, variant: "destructive" });
+      return;
+    }
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: provider,
@@ -73,6 +78,10 @@ export function useSchoolAdminSignup() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSelfServeSignupDisabled()) {
+      toast({ title: "Sign-up unavailable", description: SELF_SERVE_SIGNUP_UNAVAILABLE_MESSAGE, variant: "destructive" });
+      return;
+    }
     setIsLoading(true);
     setErrors({});
 

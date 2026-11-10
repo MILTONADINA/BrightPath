@@ -5,6 +5,7 @@
 
 import { supabase } from "@/lib/auth/supabase-client";
 import { getAuthenticatedUser } from "@/lib/auth/bff-identity";
+import { isSelfServeSignupDisabled, selfServeSignupUnavailableError } from "@/lib/auth/self-serve-signup";
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backend-api-client";
 
@@ -56,6 +57,8 @@ export async function signUp(params: {
     emailRedirectTo?: string;
   };
 }) {
+  // V1 has no self-serve sign-up under the BFF (BP-TENANT-PROVISION-001).
+  if (isSelfServeSignupDisabled()) throw selfServeSignupUnavailableError();
   const { data, error } = await supabase.auth.signUp({
     email: params.email,
     password: params.password,
@@ -78,6 +81,8 @@ export async function signUpWithPhone(params: {
   phone: string;
   phoneVerified?: boolean;
 }) {
+  // V1 has no self-serve sign-up under the BFF (BP-TENANT-PROVISION-001).
+  if (isSelfServeSignupDisabled()) throw selfServeSignupUnavailableError();
   const { data, error } = await supabase.auth.signUp({
     email: params.email,
     password: params.password,

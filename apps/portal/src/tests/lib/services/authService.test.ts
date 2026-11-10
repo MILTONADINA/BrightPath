@@ -4,7 +4,7 @@
  * Mocks supabase auth client and tests each exported function.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Mock production logger
 vi.mock('@/lib/production-logger', () => ({
@@ -125,6 +125,9 @@ describe('authService (services)', () => {
   // ============ signUp ============
 
   describe('signUp', () => {
+    // BP-TENANT-PROVISION-001: the legacy provider sign-up is kept only when the BFF is disabled.
+    beforeEach(() => { vi.stubEnv('VITE_BFF_WEB_SESSION', 'false'); });
+    afterEach(() => { vi.unstubAllEnvs(); });
     it('calls supabase signUp with email and password', async () => {
       const authData = { user: { id: 'u1' }, session: null };
       mockSignUp.mockResolvedValueOnce({ data: authData, error: null });
@@ -160,6 +163,9 @@ describe('authService (services)', () => {
   // ============ signUpWithPhone ============
 
   describe('signUpWithPhone', () => {
+    // BP-TENANT-PROVISION-001: the legacy provider sign-up is kept only when the BFF is disabled.
+    beforeEach(() => { vi.stubEnv('VITE_BFF_WEB_SESSION', 'false'); });
+    afterEach(() => { vi.unstubAllEnvs(); });
     it('calls supabase signUp with phone metadata', async () => {
       const authData = { user: { id: 'u1' }, session: null };
       mockSignUp.mockResolvedValueOnce({ data: authData, error: null });

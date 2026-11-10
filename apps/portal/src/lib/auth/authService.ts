@@ -6,6 +6,7 @@
 
 import { supabase } from '@/lib/auth/supabase-client';
 import { getAuthenticatedUser } from '@/lib/auth/bff-identity';
+import { isSelfServeSignupDisabled, selfServeSignupUnavailableError } from '@/lib/auth/self-serve-signup';
 import type { Provider } from '@supabase/supabase-js';
 import { GENERIC_LOGIN_FAILURE } from './primary-auth-errors';
 
@@ -53,6 +54,8 @@ export interface SignUpData {
 }
 
 export async function signUp(data: SignUpData) {
+  // V1 has no self-serve sign-up under the BFF (BP-TENANT-PROVISION-001).
+  if (isSelfServeSignupDisabled()) throw selfServeSignupUnavailableError();
   const { data: authData, error } = await supabase.auth.signUp({
     email: data.email,
     password: data.password,

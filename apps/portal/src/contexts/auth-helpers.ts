@@ -19,6 +19,10 @@ import {
   bffLogout,
   isBffWebSessionEnabled,
 } from "@/lib/auth/bff-web-session";
+import {
+  isSelfServeSignupDisabled,
+  selfServeSignupUnavailableError,
+} from "@/lib/auth/self-serve-signup";
 import type { TenantSetupData } from "./auth-types";
 import { recordSuccessfulLogin } from "./auth-login-recording";
 
@@ -41,6 +45,11 @@ export async function signUpUser(
   fullName: string,
   tenantData: TenantSetupData
 ): Promise<{ error: Error | null }> {
+  // V1 has no self-serve tenant sign-up (BP-TENANT-PROVISION-001). Under the
+  // BFF the provider must not be reached at all.
+  if (isSelfServeSignupDisabled()) {
+    return { error: selfServeSignupUnavailableError() };
+  }
   try {
     // Sign up user
     const { data: _authData, error: authError } = await supabase.auth.signUp({

@@ -4,7 +4,7 @@
  * Mocks supabase client and backendApi, tests each exported function.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 // ---------- mocks ----------
 
@@ -120,6 +120,9 @@ describe('auth API', () => {
   });
 
   describe('signUpWithEmail', () => {
+    // BP-TENANT-PROVISION-001: the legacy provider sign-up is kept only when the BFF is disabled.
+    beforeEach(() => { vi.stubEnv('VITE_BFF_WEB_SESSION', 'false'); });
+    afterEach(() => { vi.unstubAllEnvs(); });
     it('returns signup result', async () => {
       vi.mocked(supabase.auth.signUp).mockResolvedValue({
         data: { user: { id: 'u1' }, session: { access_token: 'tok' } },

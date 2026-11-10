@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { auth } = vi.hoisted(() => ({
   auth: {
@@ -20,8 +20,11 @@ import {
 
 describe('authentication service integration boundary', () => {
   beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.unstubAllEnvs());
 
+  // BP-TENANT-PROVISION-001: the sign-up cases pin the legacy provider path, kept only when the BFF is disabled.
   it('maps sign-up fields into the canonical auth request', async () => {
+    vi.stubEnv('VITE_BFF_WEB_SESSION', 'false');
     auth.signUp.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
     await signUp({ email: 'amina@example.com', password: 'safe-password', fullName: 'Amina Kamau' });
     expect(auth.signUp).toHaveBeenCalledWith({
@@ -32,6 +35,7 @@ describe('authentication service integration boundary', () => {
   });
 
   it('propagates sign-up failures', async () => {
+    vi.stubEnv('VITE_BFF_WEB_SESSION', 'false');
     const failure = new Error('email already registered');
     auth.signUp.mockResolvedValue({ data: null, error: failure });
     await expect(signUp({ email: 'used@example.com', password: 'safe-password' })).rejects.toBe(failure);

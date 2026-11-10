@@ -84989,6 +84989,48 @@
         ]
       }
     },
+    "/api/v1/university/exams/mode-custody-profiles": {
+      "post": {
+        "operationId": "UniversityExamModeCustodyController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordModeCustodyProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Profile version recorded for the mode"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Stale expected_version or reused intent_id; nothing recorded"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the custody, identity, timing, submission and recovery profile for one exam mode (FR-016)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/exams/timetable/{id}/seats": {
       "get": {
         "operationId": "UniversityExamSeatsController_listSeats",
@@ -124747,6 +124789,72 @@
         },
         "required": [
           "slot_ids",
+          "intent_id"
+        ]
+      },
+      "RecordModeCustodyProfileDto": {
+        "type": "object",
+        "properties": {
+          "exam_mode": {
+            "type": "string",
+            "enum": [
+              "written",
+              "practical",
+              "oral",
+              "competency",
+              "external"
+            ]
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Latest profile version for this mode the caller read (0 when none); a stale value is refused",
+            "minimum": 0
+          },
+          "custody_ref": {
+            "type": "string",
+            "description": "Reference to the custody policy for this mode",
+            "maxLength": 200
+          },
+          "identity_ref": {
+            "type": "string",
+            "description": "Reference to the identity check for this mode",
+            "maxLength": 200
+          },
+          "accessible_participation_ref": {
+            "type": "string",
+            "description": "Reference to accessible participation rules",
+            "maxLength": 200
+          },
+          "timing_ref": {
+            "type": "string",
+            "description": "Reference to the timing rules",
+            "maxLength": 200
+          },
+          "submission_receipt_ref": {
+            "type": "string",
+            "description": "Reference to authorised submission and receipt",
+            "maxLength": 200
+          },
+          "interruption_recovery_ref": {
+            "type": "string",
+            "description": "Reference to interruption recovery",
+            "maxLength": 200
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "exam_mode",
+          "expected_version",
+          "custody_ref",
+          "identity_ref",
+          "accessible_participation_ref",
+          "timing_ref",
+          "submission_receipt_ref",
+          "interruption_recovery_ref",
           "intent_id"
         ]
       },

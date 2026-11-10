@@ -1,6 +1,7 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { assertScheduleCurrent } from './university-exam-schedule-publish.helper';
+import { assertModeCustodyDefined } from './university-exam-mode-custody.helper';
 
 /** Upper bound on invigilator recipients per version; above it the version is split, never truncated. */
 export const MAX_VERSION_RECIPIENTS = 500;
@@ -145,6 +146,7 @@ export async function publishScheduleVersionTx(
     await assertScheduleCurrent(tx, tenantId, slot);
   }
   await assertNoPublishedVenueConflicts(tx, tenantId, slots);
+  await assertModeCustodyDefined(tx, tenantId, slots);
 
   const latest = await tx.university_exam_schedule_versions.findFirst({
     where: { tenant_id: tenantId },

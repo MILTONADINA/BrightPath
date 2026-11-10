@@ -39,6 +39,7 @@ function slot(id: string, venue: string | null = null, from = 7, to = 9) {
     end_instant: new Date(Date.UTC(2026, 4, 10, to)),
     published_at: null,
     published_by: null,
+    exam_mode: 'written',
   };
 }
 
@@ -82,6 +83,13 @@ describe('FR-012 atomic immutable schedule publication', () => {
         createMany: jest.fn().mockResolvedValue({ count: 2 }),
       },
       security_audit_log: { create: jest.fn().mockResolvedValue({}) },
+      university_exam_mode_custody_profiles: {
+        findFirst: jest.fn(({ where }: { where: { exam_mode: string } }) =>
+          Promise.resolve(
+            where.exam_mode === 'written' ? { id: 'profile-written' } : null,
+          ),
+        ),
+      },
     };
     prisma = {
       university_exam_schedule_versions: {
@@ -283,6 +291,37 @@ describe('FR-012 atomic immutable schedule publication', () => {
       ForbiddenException,
     );
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('FR-016 a practical slot is refused when only a written profile exists; nothing is published', async () => {
+    tx.university_exam_timetable.findMany.mockResolvedValueOnce([
+      { ...slot(SLOT_A), exam_mode: 'practical' },
+      slot(SLOT_B, null, 12, 14),
+    ]);
+
+    await expect(service.publishVersion(context, dto())).rejects.toMatchObject({
+      code: 'POLICY.MISSING',
+    });
+    expect(
+      tx.university_exam_mode_custody_profiles.findFirst,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ exam_mode: 'practical' }),
+      }),
+    );
+    expect(tx.university_exam_timetable.updateMany).not.toHaveBeenCalled();
+    expect(tx.university_exam_schedule_versions.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-016 a written profile does not satisfy an oral slot even when the written mode is configured', async () => {
+    tx.university_exam_timetable.findMany.mockResolvedValueOnce([
+      { ...slot(SLOT_A), exam_mode: 'oral' },
+    ]);
+
+    await expect(
+      service.publishVersion(context, dto({ slot_ids: [SLOT_A] })),
+    ).rejects.toMatchObject({ code: 'POLICY.MISSING' });
+    expect(tx.university_exam_schedule_versions.create).not.toHaveBeenCalled();
   });
 
   it('FR-012 validation refuses an empty set, a set above 100 slots, duplicate ids and a non-UUID intent', async () => {

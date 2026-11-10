@@ -8056,6 +8056,26 @@ model university_exam_publication_notifications {
   @@schema("public")
 }
 
+model university_exam_mode_custody_profiles {
+  id                          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String   @db.Uuid
+  exam_mode                   String
+  profile_version             Int
+  custody_ref                 String
+  identity_ref                String
+  accessible_participation_ref String
+  timing_ref                  String
+  submission_receipt_ref      String
+  interruption_recovery_ref   String
+  recorded_by                 String
+  intent_id                   String   @db.Uuid
+  created_at                  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, exam_mode, profile_version])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
 model university_exam_seat_reservations {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid

@@ -2,6 +2,11 @@ import {
   callerMayEvaluateOthers,
   evaluatePermissionCheck,
 } from './permission-check.policy';
+import {
+  evaluateJourneyAdmission,
+  evaluateMissingInventory,
+  securityLifecycleState,
+} from '../common/graph-security-principal-threat-policy-helper';
 
 /**
  * INV-SEC-003 — every branch of an authorization decision needs a test that
@@ -280,5 +285,59 @@ describe('callerMayEvaluateOthers', () => {
     expect(callerMayEvaluateOthers(['admin'])).toBe(true);
     expect(callerMayEvaluateOthers(['librarian'])).toBe(false);
     expect(callerMayEvaluateOthers(['teacher'])).toBe(false);
+  });
+});
+
+/**
+ * Feature 82 D3 anchors (BP-BLUEPRINT-0416-AC-001 / 0417-AC-001). The
+ * permission preflight is advisory and fails closed: a document-status label
+ * is not a role, and an un-inventoried health journey is refused admission
+ * before any grant is consulted.
+ */
+describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
+  it('BP-BLUEPRINT-0416-AC-001 Approved security draft heading without journey evidence confers nothing', () => {
+    for (const label of ['approved', 'security_approved', 'APPROVED']) {
+      expect(
+        evaluatePermissionCheck([label], {
+          action: 'create',
+          entityType: 'clinic_visits',
+        }),
+      ).toBe(false);
+      expect(callerMayEvaluateOthers([label])).toBe(false);
+    }
+    const lifecycle = securityLifecycleState({
+      requirementId: 'BP-BLUEPRINT-0416-001',
+      journeyId: 'J-CLINIC-VISIT',
+      documentStatus: 'approved',
+    });
+    expect(lifecycle.capabilityCreated).toBe(false);
+    expect(lifecycle.missing).toContain('journey_evidence');
+  });
+
+  it('BP-BLUEPRINT-0417-AC-001 Health-data journey on a shared device without an inventory is caught before admission', () => {
+    const admission = evaluateMissingInventory('J-CLINIC-VISIT');
+    expect(admission.admitted).toBe(false);
+    expect(admission.missingThreats).toEqual(
+      expect.arrayContaining(['SHARED_DEVICE_CUSTODY', 'SENSITIVE_DISCLOSURE']),
+    );
+    // The preflight never infers an entity: no entityType fails closed even
+    // for the role that holds the specialist clinic grant.
+    expect(
+      evaluatePermissionCheck(['nurse'], { action: 'create' }),
+    ).toBe(false);
+    expect(
+      evaluateJourneyAdmission({
+        journeyId: 'J-CLINIC-VISIT',
+        version: 1,
+        assets: ['HEALTH_RECORD'],
+        actors: ['nurse'],
+        subjects: [{ kind: 'student', minor: true }],
+        deviceContexts: ['SHARED_DEVICE'],
+        threats: [],
+        boundariesCrossed: ['CLIENT_TO_NESTJS'],
+        capabilityOwner: null,
+        reviewReceipt: null,
+      }).refusals,
+    ).toEqual(['MISSING_THREAT', 'NO_CAPABILITY_OWNER', 'NO_REVIEW_RECEIPT']);
   });
 });

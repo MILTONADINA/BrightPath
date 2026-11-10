@@ -70,6 +70,7 @@ export async function changeDefinition(
         dto.cohort_id,
         dto.subject_id,
         identity.organization_id,
+        dto.period_id,
       );
       const outcome = throwIfRefused(
         supersedeAssessment(

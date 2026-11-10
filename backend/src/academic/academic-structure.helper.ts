@@ -182,27 +182,40 @@ export async function writeAcademicAudit(
 }
 
 /**
- * Live assignment for the subject and cohort (class section of the class), read at commit.
+ * Live assignment for the subject and cohort, read at commit. A live assignment is an ACTIVE
+ * class section of the cohort whose class belongs to the academic year of the requested period
+ * (PR #562 finding 2). The period is resolved in the tenant; an unknown period is not live.
  * FR-004: bound to the target school and to the cohort's own school, so an assignment held in a
  * sibling school of the same tenant never satisfies a definition written under `organizationId`.
  */
 export async function hasLiveSubjectCohortAssignment(
-  tx: Pick<Prisma.TransactionClient, 'class_subjects'>,
+  tx: Pick<Prisma.TransactionClient, 'class_subjects' | 'terms'>,
   tenantId: string,
   userId: string,
   cohortId: string,
   subjectId: string,
   organizationId: string,
+  periodId: string,
 ): Promise<boolean> {
+  const period = await tx.terms.findFirst({
+    where: { id: periodId, tenant_id: tenantId },
+    select: { academic_year_id: true },
+  });
+  if (!period) return false;
   const row = await tx.class_subjects.findFirst({
     where: {
       tenant_id: tenantId,
       subject_id: subjectId,
       teacher_id: userId,
       class_sections: {
+        is_active: true,
         class_id: cohortId,
         tenant_id: tenantId,
-        classes: { organization_id: organizationId, tenant_id: tenantId },
+        classes: {
+          organization_id: organizationId,
+          tenant_id: tenantId,
+          academic_year_id: period.academic_year_id,
+        },
       },
     },
     select: { id: true },

@@ -18,6 +18,7 @@ const CLASS_A = '20000000-0000-4000-8000-00000000000a';
 const CLASS_B = '20000000-0000-4000-8000-00000000000b';
 const SUBJECT = '30000000-0000-4000-8000-000000000001';
 const PERIOD = '40000000-0000-4000-8000-000000000001';
+const YEAR = '80000000-0000-4000-8000-000000000001';
 const POLICY = '50000000-0000-4000-8000-0000000000a1';
 const ACTOR = '60000000-0000-4000-8000-000000000001';
 
@@ -57,7 +58,13 @@ const classSubjects: Row[] = [
       id: 'sec-a',
       tenant_id: TENANT,
       class_id: CLASS_A,
-      classes: { id: CLASS_A, tenant_id: TENANT, organization_id: ORG_A },
+      is_active: true,
+      classes: {
+        id: CLASS_A,
+        tenant_id: TENANT,
+        organization_id: ORG_A,
+        academic_year_id: YEAR,
+      },
     },
   },
   {
@@ -69,14 +76,30 @@ const classSubjects: Row[] = [
       id: 'sec-b',
       tenant_id: TENANT,
       class_id: CLASS_B,
-      classes: { id: CLASS_B, tenant_id: TENANT, organization_id: ORG_B },
+      is_active: true,
+      classes: {
+        id: CLASS_B,
+        tenant_id: TENANT,
+        organization_id: ORG_B,
+        academic_year_id: YEAR,
+      },
     },
   },
 ];
 
 const classes: Row[] = [
-  { id: CLASS_A, tenant_id: TENANT, organization_id: ORG_A },
-  { id: CLASS_B, tenant_id: TENANT, organization_id: ORG_B },
+  {
+    id: CLASS_A,
+    tenant_id: TENANT,
+    organization_id: ORG_A,
+    academic_year_id: YEAR,
+  },
+  {
+    id: CLASS_B,
+    tenant_id: TENANT,
+    organization_id: ORG_B,
+    academic_year_id: YEAR,
+  },
 ];
 
 function makeTx() {
@@ -97,7 +120,7 @@ function makeTx() {
   const tx = {
     $queryRaw: jest.fn(async () => [{ id: ORG_A }]),
     terms: {
-      findFirst: jest.fn(async () => ({ id: PERIOD })),
+      findFirst: jest.fn(async () => ({ id: PERIOD, academic_year_id: YEAR })),
     },
     classes: {
       findFirst: jest.fn(
@@ -185,6 +208,7 @@ describe('FR-004 assignment lookup is bound to the definition school', () => {
       CLASS_B,
       SUBJECT,
       ORG_A,
+      PERIOD,
     );
     expect(live).toBe(false);
   });
@@ -198,6 +222,7 @@ describe('FR-004 assignment lookup is bound to the definition school', () => {
       CLASS_A,
       SUBJECT,
       ORG_A,
+      PERIOD,
     );
     expect(live).toBe(true);
   });

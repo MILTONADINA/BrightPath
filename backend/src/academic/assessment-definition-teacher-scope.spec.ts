@@ -15,6 +15,7 @@ const TENANT = '10000000-0000-4000-8000-000000000001';
 const ORG_A = '70000000-0000-4000-8000-000000000001';
 const ORG_B = '70000000-0000-4000-8000-000000000002';
 const PERIOD = '40000000-0000-4000-8000-000000000001';
+const YEAR = '80000000-0000-4000-8000-000000000001';
 const POLICY = '50000000-0000-4000-8000-0000000000a1';
 const CLASS_1 = '20000000-0000-4000-8000-000000000001';
 const CLASS_2 = '20000000-0000-4000-8000-000000000002';
@@ -97,7 +98,13 @@ const classSubjects: Row[] = [
       id: 'sec-1',
       tenant_id: TENANT,
       class_id: CLASS_1,
-      classes: { id: CLASS_1, tenant_id: TENANT, organization_id: ORG_A },
+      is_active: true,
+      classes: {
+        id: CLASS_1,
+        tenant_id: TENANT,
+        organization_id: ORG_A,
+        academic_year_id: YEAR,
+      },
     },
   },
 ];
@@ -147,6 +154,16 @@ function serviceWithStub() {
     assessment_policy_versions: {
       findFirst: jest.fn(async ({ where }: { where: Row }) =>
         matches(policy, where) ? policy : null,
+      ),
+    },
+    terms: {
+      findFirst: jest.fn(async ({ where }: { where: Row }) =>
+        matches(
+          { id: PERIOD, tenant_id: TENANT, academic_year_id: YEAR },
+          where,
+        )
+          ? { academic_year_id: YEAR }
+          : null,
       ),
     },
     class_subjects: {

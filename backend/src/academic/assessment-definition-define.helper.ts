@@ -75,6 +75,7 @@ export async function defineDefinition(
         dto.cohort_id,
         dto.subject_id,
         dto.organization_id,
+        dto.period_id,
       );
       const id = randomUUID();
       const created = throwIfRefused(

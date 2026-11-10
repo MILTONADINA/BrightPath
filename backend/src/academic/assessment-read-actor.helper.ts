@@ -93,12 +93,13 @@ export async function assignedDefinitionPairs(
  * its subject and cohort. Anything else answers the identical not-found body.
  */
 export async function assertDefinitionReadable(
-  prisma: Pick<PrismaService, 'class_subjects'>,
+  prisma: Pick<PrismaService, 'class_subjects' | 'terms'>,
   tenantId: string,
   definition: {
     organization_id: string;
     subject_id: string;
     cohort_id: string;
+    period_id: string;
   },
   actor: AssessmentReadActor,
 ): Promise<void> {
@@ -110,6 +111,7 @@ export async function assertDefinitionReadable(
     definition.cohort_id,
     definition.subject_id,
     definition.organization_id,
+    definition.period_id,
   );
   if (!assigned) throw academicNotFound();
 }

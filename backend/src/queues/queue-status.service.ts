@@ -11,6 +11,8 @@ export interface FailedJobSummary {
   name: string;
   attempts: number;
   last_error: string | null;
+  /** Registered error code / reason class only (FR-011). */
+  error_code: string | null;
   updated_at: Date | null;
 }
 
@@ -19,6 +21,7 @@ export interface QueueStatus {
   pending: number;
   processing: number;
   failed: number;
+  blocked: number;
   recentFailures: FailedJobSummary[];
 }
 
@@ -36,20 +39,25 @@ export interface QueueStatusScope {
   organizationScope?: ActorOrganizationScope;
 }
 
+type FailedJobRow = Omit<FailedJobSummary, 'error_code'>;
+
+interface ResolvedScope {
+  where: { tenant_id?: string; organization_id?: { in: string[] } };
+  /** Platform operator: control-plane counts only, no per-job rows. */
+  controlPlaneOnly: boolean;
+}
+
 /**
- * Read-only queue observability. Counts pending/processing/failed rows and
- * surfaces the most recent permanent failures (with their last_error) so an
- * admin can see silently-dead jobs (receipts, report-cards, SMS, imports).
+ * Read-only queue observability (feature 95 FR-011).
  *
- * SCOPE IS DERIVED FROM ROLE, NOT FROM THE ABSENCE OF A TENANT.
- * - Caller with a tenant  -> tenant-scoped view (their jobs only).
- * - PLATFORM_ADMIN with no tenant -> global, cross-tenant view.
- * - No tenant AND not PLATFORM_ADMIN -> DENIED (403) and logged.
- *
- * Previously a null `tenant_id` alone selected the unscoped view, so any
- * ADMIN/OWNER whose profiles row had no tenant_id (profiles.tenant_id is
- * nullable) saw every tenant's job payload metadata and error strings.
- * Tenancy is not an authorization signal; role membership is.
+ * SCOPE IS DERIVED FROM THE AUTHORIZING ROLE ROWS, NOT FROM A TENANT'S ABSENCE.
+ * - Caller with a tenant and a tenant-wide grant -> that tenant's jobs.
+ * - Caller with a tenant and school-scoped grants -> tenant AND leaf-school
+ *   (`organization_id`) predicates; global/unscoped rows are not visible.
+ * - PLATFORM_ADMIN with no tenant -> control-plane counts only (no job rows,
+ *   no error details from any tenant).
+ * - Anything else -> DENIED (403) and logged.
+ * `last_error` leaves only as a registered code + generic message.
  */
 @Injectable()
 export class QueueStatusService {
@@ -61,70 +69,74 @@ export class QueueStatusService {
     scope: QueueStatusScope = {},
     failureLimit = 20,
   ): Promise<QueueStatus> {
-    const where = this.resolveScope(scope);
+    const { where, controlPlaneOnly } = this.resolveScope(scope);
+    const count = (status: string) =>
+      this.prisma.job_queue.count({ where: { ...where, status } });
 
-    const [pending, processing, failed, recent] = await Promise.all([
-      this.prisma.job_queue.count({ where: { ...where, status: 'pending' } }),
-      this.prisma.job_queue.count({
-        where: { ...where, status: 'processing' },
-      }),
-      this.prisma.job_queue.count({ where: { ...where, status: 'failed' } }),
-      this.prisma.job_queue.findMany({
-        where: { ...where, status: 'failed' },
-        orderBy: { updated_at: 'desc' },
-        take: Math.min(Math.max(failureLimit, 1), 100),
-        select: {
-          id: true,
-          queue: true,
-          name: true,
-          attempts: true,
-          last_error: true,
-          updated_at: true,
-        },
-      }),
+    const [pending, processing, failed, blocked, recent] = await Promise.all([
+      count('pending'),
+      count('processing'),
+      count('failed'),
+      count('blocked'),
+      controlPlaneOnly
+        ? Promise.resolve([] as FailedJobRow[])
+        : this.prisma.job_queue.findMany({
+            where: { ...where, status: 'failed' },
+            orderBy: { updated_at: 'desc' },
+            take: Math.min(Math.max(failureLimit, 1), 100),
+            select: {
+              id: true,
+              queue: true,
+              name: true,
+              attempts: true,
+              last_error: true,
+              updated_at: true,
+            },
+          }),
     ]);
 
     return {
       pending,
       processing,
       failed,
+      blocked,
       recentFailures: recent.map(redactFailedJob),
     };
   }
 
-  /**
-   * Fail-closed scope resolution. Returns the Prisma `where` fragment, or
-   * throws when the caller's scope cannot be resolved to something provable.
-   */
-  private resolveScope(scope: QueueStatusScope): { tenant_id?: string } {
-    if (!scope.organizationScope?.tenantWide) {
-      this.logger.warn(
-        `Queue status denied: tenant-wide role-row scope is required ` +
-          `(userId=${scope.userId ?? 'unknown'})`,
-      );
-      throw new ForbiddenException(
-        'Queue status requires tenant-wide organization authority',
-      );
-    }
+  /** Fail-closed scope resolution (tenant + leaf-school predicates). */
+  private resolveScope(scope: QueueStatusScope): ResolvedScope {
+    const orgScope = scope.organizationScope;
     if (scope.tenantId) {
-      return { tenant_id: scope.tenantId };
+      if (orgScope?.tenantWide) {
+        return { where: { tenant_id: scope.tenantId }, controlPlaneOnly: false };
+      }
+      if (orgScope && orgScope.organizationIds.length > 0) {
+        return {
+          where: {
+            tenant_id: scope.tenantId,
+            organization_id: { in: [...orgScope.organizationIds] },
+          },
+          controlPlaneOnly: false,
+        };
+      }
+      return this.deny(scope, 'no tenant-wide or school-scoped authorizing row');
     }
 
     const isPlatformAdmin = (scope.roles ?? []).some(
       (role) => normalizeRole(role) === APP_ROLES.PLATFORM_ADMIN,
     );
-
-    if (!isPlatformAdmin) {
-      this.logger.warn(
-        `Queue status denied: no tenant context and no ${APP_ROLES.PLATFORM_ADMIN} role ` +
-          `(userId=${scope.userId ?? 'unknown'}, roles=${(scope.roles ?? []).join(',') || 'none'})`,
-      );
-      throw new ForbiddenException(
-        'Queue status requires a tenant context or the platform_admin role',
-      );
+    if (!isPlatformAdmin || !orgScope?.tenantWide) {
+      return this.deny(scope, `no tenant context and no ${APP_ROLES.PLATFORM_ADMIN} grant`);
     }
+    // Control-plane counts only — granted by role, not by absence of a tenant.
+    return { where: {}, controlPlaneOnly: true };
+  }
 
-    // Global, cross-tenant view — granted by role, not by absence of a tenant.
-    return {};
+  private deny(scope: QueueStatusScope, reason: string): never {
+    this.logger.warn(
+      `Queue status denied: ${reason} (userId=${scope.userId ?? 'unknown'})`,
+    );
+    throw new ForbiddenException('Queue status requires an authorized scope');
   }
 }

@@ -12,13 +12,33 @@ import {
 } from './report-delivery-result';
 import { AppRole } from '../auth/app-roles';
 import { assertReportCardClassAccess } from '../academic/report-cards/report-card-class-authz.helper';
-import { publicQueueFailureMessage } from './queue-public-error.helper';
+import {
+  publicQueueErrorCode,
+  publicQueueFailureMessage,
+} from './queue-public-error.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 export interface ReportJobResult {
   jobId: string;
   status: string;
   result: ReportDeliveryResult | null;
   error: string | null;
+  /** Registered error code / reason class only; never raw provider text (FR-011). */
+  error_code?: string | null;
+}
+
+/**
+ * FR-011 leaf-school predicate. Report jobs are school work: the school is the
+ * persisted class's `organization_id` (read with the tenant predicate). A
+ * tenant-wide grant covers every school of the tenant; a school-scoped grant
+ * covers only its schools. Anything else answers the SAME 404 as an absent id.
+ */
+function scopeCoversSchool(
+  scope: ActorOrganizationScope | undefined,
+  organizationId: string,
+): boolean {
+  if (!scope) return false;
+  return scope.tenantWide || scope.organizationIds.includes(organizationId);
 }
 
 function persistedResult(payload: unknown): unknown {
@@ -45,6 +65,7 @@ export class JobResultService {
     tenantId?: string | null,
     userId?: string | null,
     roles: AppRole[] = [],
+    organizationScope?: ActorOrganizationScope,
   ): Promise<ReportJobResult> {
     if (!tenantId || !userId) {
       throw new ForbiddenException('A tenant-scoped caller is required');
@@ -57,7 +78,13 @@ export class JobResultService {
         queue: QUEUE_NAMES.REPORT,
         name: 'generate-bulk-reports',
       },
-      select: { id: true, status: true, payload: true, last_error: true },
+      select: {
+        id: true,
+        status: true,
+        payload: true,
+        last_error: true,
+        organization_id: true,
+      },
     });
     if (!row) throw new NotFoundException('Report job not found');
     const classId = persistedClassId(row.payload);
@@ -65,6 +92,18 @@ export class JobResultService {
       throw new InternalServerErrorException(
         'Report job is missing its class authorization scope',
       );
+    }
+    const klass = await this.prisma.classes.findFirst({
+      where: { id: classId, tenant_id: tenantId },
+      select: { organization_id: true },
+    });
+    if (
+      !klass ||
+      (row.organization_id !== null &&
+        row.organization_id !== klass.organization_id) ||
+      !scopeCoversSchool(organizationScope, klass.organization_id)
+    ) {
+      throw new NotFoundException('Report job not found');
     }
     await assertReportCardClassAccess(
       this.prisma,
@@ -80,8 +119,12 @@ export class JobResultService {
         status: row.status,
         result: null,
         error:
-          row.status === 'failed'
+          row.status === 'failed' || row.status === 'blocked'
             ? publicQueueFailureMessage(row.last_error)
+            : null,
+        error_code:
+          row.status === 'failed' || row.status === 'blocked'
+            ? publicQueueErrorCode(row.last_error)
             : null,
       };
     }

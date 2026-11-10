@@ -5,7 +5,7 @@ import {
   ApiOperation,
   ApiResponse,
 } from '@nestjs/swagger';
-import { SkipThrottle } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -24,12 +24,15 @@ import { QueueStatusService, QueueStatus } from './queue-status.service';
  */
 @ApiTags('Queues')
 @ApiBearerAuth('supabase-jwt')
-@SkipThrottle()
 @Controller('queues')
 export class QueueStatusController {
   constructor(private readonly statusService: QueueStatusService) {}
 
   @Get('status')
+  // FR-011: application rate limit on the shared PostgresThrottlerStorage
+  // counter (atomic across Vercel instances, fail-closed); provisional
+  // per-route planning value from the cross-spec conventions.
+  @Throttle({ medium: { ttl: 10_000, limit: 30 } })
   @ApiOperation({
     summary: 'Queue health: pending/failed counts + last errors',
   })
@@ -37,6 +40,7 @@ export class QueueStatusController {
   // operation whose ONLY documented response was 403, dropping the success
   // shape from the published contract (and from the generated Dart SDK).
   @ApiResponse({ status: 200, description: 'Queue health snapshot' })
+  @ApiResponse({ status: 429, description: 'Rate limited' })
   @ApiResponse({
     status: 403,
     description: 'Caller has no tenant context and is not a platform admin',

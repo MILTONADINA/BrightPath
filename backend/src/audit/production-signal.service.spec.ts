@@ -18,10 +18,28 @@ describe('FR-011 redacted, bounded production signals with owner and runbook', (
 
   it('FR-011 refuses unknown signals, unknown labels and identifier-shaped values', () => {
     expect(admitSignalLabels('nope', {})).toBeNull();
-    expect(admitSignalLabels('provider_callback_total', { operation: 'other', outcome: 'rejected', tenant: 'x' })).toBeNull();
-    expect(admitSignalLabels('provider_callback_total', { operation: 'tenant-123', outcome: 'rejected' })).toBeNull();
-    expect(admitSignalLabels('provider_callback_total', { operation: 'other' })).toBeNull();
-    expect(admitSignalLabels('provider_callback_total', { operation: 'other', outcome: 'rejected' })).toEqual({
+    expect(
+      admitSignalLabels('provider_callback_total', {
+        operation: 'other',
+        outcome: 'rejected',
+        tenant: 'x',
+      }),
+    ).toBeNull();
+    expect(
+      admitSignalLabels('provider_callback_total', {
+        operation: 'tenant-123',
+        outcome: 'rejected',
+      }),
+    ).toBeNull();
+    expect(
+      admitSignalLabels('provider_callback_total', { operation: 'other' }),
+    ).toBeNull();
+    expect(
+      admitSignalLabels('provider_callback_total', {
+        operation: 'other',
+        outcome: 'rejected',
+      }),
+    ).toEqual({
       operation: 'other',
       outcome: 'rejected',
     });
@@ -44,14 +62,34 @@ describe('FR-011 redacted, bounded production signals with owner and runbook', (
 
   it('FR-011 the snapshot carries aggregates only and counts refused emissions', () => {
     const svc = new ProductionSignalService();
-    expect(svc.record('provider_callback_total', { operation: 'other', outcome: 'rejected' })).toBe(true);
-    expect(svc.record('provider_callback_total', { operation: 'other', outcome: 'rejected' })).toBe(true);
-    expect(svc.record('provider_callback_total', { operation: 'a@b.co', outcome: 'rejected' })).toBe(false);
+    expect(
+      svc.record('provider_callback_total', {
+        operation: 'other',
+        outcome: 'rejected',
+      }),
+    ).toBe(true);
+    expect(
+      svc.record('provider_callback_total', {
+        operation: 'other',
+        outcome: 'rejected',
+      }),
+    ).toBe(true);
+    expect(
+      svc.record('provider_callback_total', {
+        operation: 'a@b.co',
+        outcome: 'rejected',
+      }),
+    ).toBe(false);
     expect(svc.record('quota_store_error_total', {}, Number.NaN)).toBe(false);
     const snap = svc.snapshot();
     expect(snap.refused_total).toBe(2);
     expect(snap.signals).toEqual([
-      expect.objectContaining({ name: 'provider_callback_total', count: 2, owner: expect.any(String), runbook: 'Callback signature failures' }),
+      expect.objectContaining({
+        name: 'provider_callback_total',
+        count: 2,
+        owner: expect.any(String),
+        runbook: 'Callback signature failures',
+      }),
     ]);
     expect(JSON.stringify(snap)).not.toMatch(/@/);
   });

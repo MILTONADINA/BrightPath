@@ -32,95 +32,122 @@ export interface ProductionSignalClass {
 }
 
 const OWNER = 'platform-operations (OWNER-OPS-001 solo on-call)';
-const OUTCOMES = ['applied', 'received', 'duplicate', 'conflict', 'rejected', 'unavailable', 'disabled'];
-const OPERATIONS = ['resend.email.delivery-status', 'fixture.payment.settlement', 'other'];
-const BUDGET_CLASSES = ['public', 'auth', 'export', 'search', 'provider', 'control_plane'];
+const OUTCOMES = [
+  'applied',
+  'received',
+  'duplicate',
+  'conflict',
+  'rejected',
+  'unavailable',
+  'disabled',
+];
+const OPERATIONS = [
+  'resend.email.delivery-status',
+  'fixture.payment.settlement',
+  'other',
+];
+const BUDGET_CLASSES = [
+  'public',
+  'auth',
+  'export',
+  'search',
+  'provider',
+  'control_plane',
+];
 
-export const PRODUCTION_SIGNAL_CATALOGUE: readonly ProductionSignalClass[] = Object.freeze([
-  {
-    name: 'provider_callback_total',
-    kind: 'counter',
-    category: 'provider_state',
-    owner: OWNER,
-    runbook: 'Callback signature failures',
-    labels: { operation: OPERATIONS, outcome: OUTCOMES },
-    provisionalAlert: '> 10 rejected signatures per provider account in 5 min',
-  },
-  {
-    name: 'provider_callback_ack_latency',
-    kind: 'histogram',
-    category: 'latency',
-    owner: OWNER,
-    runbook: 'Callback signature failures',
-    labels: { operation: OPERATIONS },
-  },
-  {
-    name: 'provider_callback_body_mutation_suspected_total',
-    kind: 'counter',
-    category: 'errors',
-    owner: OWNER,
-    runbook: 'Callback signature failures',
-    labels: { operation: OPERATIONS },
-  },
-  {
-    name: 'reconciliation_age_seconds',
-    kind: 'gauge',
-    category: 'age',
-    owner: OWNER,
-    runbook: 'Reconciliation backlog',
-    labels: { operation: OPERATIONS },
-    provisionalAlert: 'any receipt in RECEIVED or CONFLICT older than 15 min',
-  },
-  {
-    name: 'abuse_budget_denied_total',
-    kind: 'counter',
-    category: 'auth_denials',
-    owner: OWNER,
-    runbook: 'Budget false positives behind a shared network',
-    labels: { operation_class: BUDGET_CLASSES, dimension: ['origin', 'principal', 'tenant', 'origin_target', 'target'] },
-  },
-  {
-    name: 'abuse_budget_amplification_suppressed_total',
-    kind: 'counter',
-    category: 'traffic',
-    owner: OWNER,
-    runbook: 'Budget false positives behind a shared network',
-    labels: { operation_class: BUDGET_CLASSES },
-  },
-  {
-    name: 'quota_store_error_total',
-    kind: 'counter',
-    category: 'saturation',
-    owner: OWNER,
-    runbook: 'Budget false positives behind a shared network',
-    labels: {},
-    provisionalAlert: 'any increment sustained over 1 min',
-  },
-  {
-    name: 'auth_denial_total',
-    kind: 'counter',
-    category: 'auth_denials',
-    owner: OWNER,
-    runbook: 'Callback signature failures',
-    labels: { surface: ['callback', 'control_plane', 'reconcile'] },
-  },
-  {
-    name: 'user_outcome_total',
-    kind: 'counter',
-    category: 'user_outcome',
-    owner: OWNER,
-    runbook: 'Reconciliation backlog',
-    labels: { journey: ['reconcile', 'evidence_read', 'signals_read'], outcome: ['success', 'failure'] },
-  },
-  {
-    name: 'evidence_incomplete_total',
-    kind: 'counter',
-    category: 'errors',
-    owner: OWNER,
-    runbook: 'Key rotation',
-    labels: {},
-  },
-] as ProductionSignalClass[]);
+export const PRODUCTION_SIGNAL_CATALOGUE: readonly ProductionSignalClass[] =
+  Object.freeze([
+    {
+      name: 'provider_callback_total',
+      kind: 'counter',
+      category: 'provider_state',
+      owner: OWNER,
+      runbook: 'Callback signature failures',
+      labels: { operation: OPERATIONS, outcome: OUTCOMES },
+      provisionalAlert:
+        '> 10 rejected signatures per provider account in 5 min',
+    },
+    {
+      name: 'provider_callback_ack_latency',
+      kind: 'histogram',
+      category: 'latency',
+      owner: OWNER,
+      runbook: 'Callback signature failures',
+      labels: { operation: OPERATIONS },
+    },
+    {
+      name: 'provider_callback_body_mutation_suspected_total',
+      kind: 'counter',
+      category: 'errors',
+      owner: OWNER,
+      runbook: 'Callback signature failures',
+      labels: { operation: OPERATIONS },
+    },
+    {
+      name: 'reconciliation_age_seconds',
+      kind: 'gauge',
+      category: 'age',
+      owner: OWNER,
+      runbook: 'Reconciliation backlog',
+      labels: { operation: OPERATIONS },
+      provisionalAlert: 'any receipt in RECEIVED or CONFLICT older than 15 min',
+    },
+    {
+      name: 'abuse_budget_denied_total',
+      kind: 'counter',
+      category: 'auth_denials',
+      owner: OWNER,
+      runbook: 'Budget false positives behind a shared network',
+      labels: {
+        operation_class: BUDGET_CLASSES,
+        dimension: ['origin', 'principal', 'tenant', 'origin_target', 'target'],
+      },
+    },
+    {
+      name: 'abuse_budget_amplification_suppressed_total',
+      kind: 'counter',
+      category: 'traffic',
+      owner: OWNER,
+      runbook: 'Budget false positives behind a shared network',
+      labels: { operation_class: BUDGET_CLASSES },
+    },
+    {
+      name: 'quota_store_error_total',
+      kind: 'counter',
+      category: 'saturation',
+      owner: OWNER,
+      runbook: 'Budget false positives behind a shared network',
+      labels: {},
+      provisionalAlert: 'any increment sustained over 1 min',
+    },
+    {
+      name: 'auth_denial_total',
+      kind: 'counter',
+      category: 'auth_denials',
+      owner: OWNER,
+      runbook: 'Callback signature failures',
+      labels: { surface: ['callback', 'control_plane', 'reconcile'] },
+    },
+    {
+      name: 'user_outcome_total',
+      kind: 'counter',
+      category: 'user_outcome',
+      owner: OWNER,
+      runbook: 'Reconciliation backlog',
+      labels: {
+        journey: ['reconcile', 'evidence_read', 'signals_read'],
+        outcome: ['success', 'failure'],
+      },
+    },
+    {
+      name: 'evidence_incomplete_total',
+      kind: 'counter',
+      category: 'errors',
+      owner: OWNER,
+      runbook: 'Key rotation',
+      labels: {},
+    },
+  ] as ProductionSignalClass[]);
 
 export const REQUIRED_SIGNAL_CATEGORIES: readonly SignalCategory[] = [
   'user_outcome',
@@ -144,7 +171,9 @@ const FORBIDDEN_VALUE_PATTERNS: readonly RegExp[] = [
   /[{}[\]"]/, // payload fragments
 ];
 
-export function findSignalClass(name: string): ProductionSignalClass | undefined {
+export function findSignalClass(
+  name: string,
+): ProductionSignalClass | undefined {
   return PRODUCTION_SIGNAL_CATALOGUE.find((s) => s.name === name);
 }
 
@@ -166,10 +195,12 @@ export function admitSignalLabels(
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(labels)) {
     const allowed = signal.labels[key];
-    if (!allowed || !allowed.includes(value) || valueLooksSensitive(value)) return null;
+    if (!allowed || !allowed.includes(value) || valueLooksSensitive(value))
+      return null;
     out[key] = value;
   }
-  if (Object.keys(out).length !== Object.keys(signal.labels).length) return null;
+  if (Object.keys(out).length !== Object.keys(signal.labels).length)
+    return null;
   return out;
 }
 
@@ -179,7 +210,8 @@ export function signalCatalogueGaps(
 ): string[] {
   const gaps: string[] = [];
   for (const category of REQUIRED_SIGNAL_CATEGORIES) {
-    if (!catalogue.some((s) => s.category === category)) gaps.push(`category:${category}`);
+    if (!catalogue.some((s) => s.category === category))
+      gaps.push(`category:${category}`);
   }
   for (const s of catalogue) {
     if (!s.owner) gaps.push(`owner:${s.name}`);
@@ -190,5 +222,8 @@ export function signalCatalogueGaps(
 
 /** Maximum distinct series per signal: the product of its label value sets. */
 export function signalCardinalityBound(signal: ProductionSignalClass): number {
-  return Object.values(signal.labels).reduce((n, values) => n * values.length, 1);
+  return Object.values(signal.labels).reduce(
+    (n, values) => n * values.length,
+    1,
+  );
 }

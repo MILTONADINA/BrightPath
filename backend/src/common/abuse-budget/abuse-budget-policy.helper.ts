@@ -77,7 +77,8 @@ export function planBudgetChecks(
   request: BudgetRequest,
   nowMs: number,
 ): BudgetCheck[] {
-  const op: BudgetOperationConfig | undefined = config.operations[request.operation];
+  const op: BudgetOperationConfig | undefined =
+    config.operations[request.operation];
   if (!op) return [];
   const start = windowStart(nowMs, op.windowSeconds);
   const target = request.targetIdentifier
@@ -105,12 +106,14 @@ export function planBudgetChecks(
 
   if (request.principalId) {
     add('principal', [request.principalId], 'deny', request.tenantId ?? null);
-    if (request.tenantId) add('tenant', [request.tenantId], 'deny', request.tenantId);
+    if (request.tenantId)
+      add('tenant', [request.tenantId], 'deny', request.tenantId);
   } else {
     add('origin', [request.origin], 'deny');
     if (target) add('origin_target', [request.origin, target], 'suppress');
   }
-  if (target && op.amplifying) add('target', [target], 'suppress', request.tenantId ?? null);
+  if (target && op.amplifying)
+    add('target', [target], 'suppress', request.tenantId ?? null);
   return checks;
 }
 

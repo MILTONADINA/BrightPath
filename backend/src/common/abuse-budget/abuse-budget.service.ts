@@ -39,7 +39,10 @@ const MAX_DEGRADED_ENTRIES = 10_000;
 @Injectable()
 export class AbuseBudgetService {
   private readonly logger = new Logger(AbuseBudgetService.name);
-  private readonly degraded = new Map<string, { start: number; count: number }>();
+  private readonly degraded = new Map<
+    string,
+    { start: number; count: number }
+  >();
   private readonly config: AbuseBudgetConfig;
 
   constructor(
@@ -50,7 +53,10 @@ export class AbuseBudgetService {
     this.config = config ?? ABUSE_BUDGET_CONFIG;
   }
 
-  async reserve(request: BudgetRequest, nowMs = Date.now()): Promise<BudgetVerdict> {
+  async reserve(
+    request: BudgetRequest,
+    nowMs = Date.now(),
+  ): Promise<BudgetVerdict> {
     const checks = planBudgetChecks(this.config, request, nowMs);
     const operationClass =
       this.config.operations[request.operation]?.operationClass ?? 'public';
@@ -76,7 +82,11 @@ export class AbuseBudgetService {
         return this.degradedReserve(request, nowMs);
       }
     }
-    const verdict = budgetVerdict(this.config, checks.slice(0, reserved.length), reserved);
+    const verdict = budgetVerdict(
+      this.config,
+      checks.slice(0, reserved.length),
+      reserved,
+    );
     if (!verdict.allowed && verdict.deniedDimension) {
       this.signals.record('abuse_budget_denied_total', {
         operation_class: operationClass,
@@ -109,12 +119,16 @@ export class AbuseBudgetService {
     return rows.length === 1;
   }
 
-  private degradedReserve(request: BudgetRequest, nowMs: number): BudgetVerdict {
+  private degradedReserve(
+    request: BudgetRequest,
+    nowMs: number,
+  ): BudgetVerdict {
     const key = budgetKeyHash(request.operation, 'origin', [request.origin]);
     const start = windowStart(nowMs, 60);
     const entry = this.degraded.get(key);
     const count = entry && entry.start === start ? entry.count + 1 : 1;
-    if (!entry && this.degraded.size >= MAX_DEGRADED_ENTRIES) this.degraded.clear();
+    if (!entry && this.degraded.size >= MAX_DEGRADED_ENTRIES)
+      this.degraded.clear();
     this.degraded.set(key, { start, count });
     return degradedVerdict(this.config, count);
   }

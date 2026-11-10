@@ -12,19 +12,10 @@
  */
 
 export type BudgetDimension =
-  | 'origin'
-  | 'principal'
-  | 'tenant'
-  | 'origin_target'
-  | 'target';
+  'origin' | 'principal' | 'tenant' | 'origin_target' | 'target';
 
 export type BudgetOperationClass =
-  | 'public'
-  | 'auth'
-  | 'export'
-  | 'search'
-  | 'provider'
-  | 'control_plane';
+  'public' | 'auth' | 'export' | 'search' | 'provider' | 'control_plane';
 
 export interface BudgetOperationConfig {
   readonly operationClass: BudgetOperationClass;

@@ -29,7 +29,11 @@ export class ProductionSignalService {
   private readonly series = new Map<string, ProductionSignalSeries>();
   private refused = 0;
 
-  record(name: string, labels: Record<string, string> = {}, value = 1): boolean {
+  record(
+    name: string,
+    labels: Record<string, string> = {},
+    value = 1,
+  ): boolean {
     const admitted = admitSignalLabels(name, labels);
     const signal = findSignalClass(name);
     if (!admitted || !signal || !Number.isFinite(value)) {
@@ -61,11 +65,18 @@ export class ProductionSignalService {
     signals: Array<ProductionSignalSeries & { owner: string; runbook: string }>;
     refused_total: number;
   } {
-    const signals: Array<ProductionSignalSeries & { owner: string; runbook: string }> = [];
+    const signals: Array<
+      ProductionSignalSeries & { owner: string; runbook: string }
+    > = [];
     for (const signal of PRODUCTION_SIGNAL_CATALOGUE) {
       for (const entry of this.series.values()) {
         if (entry.name !== signal.name) continue;
-        signals.push({ ...entry, labels: { ...entry.labels }, owner: signal.owner, runbook: signal.runbook });
+        signals.push({
+          ...entry,
+          labels: { ...entry.labels },
+          owner: signal.owner,
+          runbook: signal.runbook,
+        });
       }
     }
     return { signals, refused_total: this.refused };

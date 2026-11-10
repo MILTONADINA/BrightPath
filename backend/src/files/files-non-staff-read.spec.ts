@@ -44,6 +44,10 @@ describe('FilesService.getFile non-staff gate (by role)', () => {
       entity_type: null,
       entity_id: null,
       uploaded_by: 'uploader-1',
+      lifecycle_state: 'USABLE',
+      verified_digest: 'd1',
+      promoted_digest: 'd1',
+      promoted_object_ref: 'tenant-1/file-1/d1',
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [

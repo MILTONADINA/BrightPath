@@ -12,6 +12,7 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
+import { FinanceAdjustmentsModule } from './finance-adjustments/finance-adjustments.module';
 import { CommunicationModule } from './communication/communication.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { CacheModule } from './cache/cache.module';
@@ -161,6 +162,7 @@ import { ImportModule } from './import/import.module';
     UsersModule,
     AcademicModule,
     FinanceModule,
+    FinanceAdjustmentsModule,
     CommunicationModule,
     StudentsModule,
     StaffModule,

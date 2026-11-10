@@ -123,15 +123,11 @@ export class MPesaProvider implements PaymentProvider {
       }
 
       let amount = "0.00";
-      let _phoneNumber = "";
-      let _mpesaReceiptNumber = "";
       let transactionDate = "";
 
       if (stkCallback.CallbackMetadata?.Item) {
         stkCallback.CallbackMetadata.Item.forEach((item) => {
           if (item.Name === "Amount") amount = normalizeExactMoney(item.Value) ?? "0.00";
-          if (item.Name === "MpesaReceiptNumber") _mpesaReceiptNumber = String(item.Value);
-          if (item.Name === "PhoneNumber") _phoneNumber = String(item.Value);
           if (item.Name === "TransactionDate") transactionDate = String(item.Value);
         });
       }

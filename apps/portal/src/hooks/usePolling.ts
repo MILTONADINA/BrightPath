@@ -18,6 +18,15 @@ interface PollingOptions {
     enabled?: boolean;
 }
 
+// The query error is opaque (`unknown`); keep its message when it carries one.
+function toPollingError(error: unknown): Error {
+    if (error instanceof Error) return error;
+    if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
+        return new Error(error.message);
+    }
+    return new Error('Polling request failed');
+}
+
 interface PollingResult<T> {
     data: T | null;
     isPolling: boolean;
@@ -55,7 +64,7 @@ export function usePolling<T>(
                 const result = await queryFn();
 
                 if (result.error) {
-                    setError(new Error(result.error.message));
+                    setError(toPollingError(result.error));
                     setIsPolling(false);
                     return;
                 }
@@ -122,7 +131,7 @@ export function useManualPolling<T>(
                 const result = await queryFn();
 
                 if (result.error) {
-                    setError(new Error(result.error.message));
+                    setError(toPollingError(result.error));
                     setIsPolling(false);
                     return { success: false, data: null };
                 }

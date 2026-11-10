@@ -25,12 +25,12 @@ export class MTNMoMoProvider implements PaymentProvider {
     reference: string;
   }): Promise<PaymentInitiateResponse> {
     if (!params.phoneNumber) {
-      return { success: false, error: "Phone number is required for MTN MoMo" };
+      return { success: false, provider: this.name, error: "Phone number is required for MTN MoMo" };
     }
 
     const supportedCurrencies = ['UGX', 'GHS', 'XOF', 'XAF', 'RWF', 'ZMW'];
     if (!supportedCurrencies.includes(params.currency)) {
-      return { success: false, error: `Unsupported currency: ${params.currency}. MTN MoMo supports: ${supportedCurrencies.join(', ')}` };
+      return { success: false, provider: this.name, error: `Unsupported currency: ${params.currency}. MTN MoMo supports: ${supportedCurrencies.join(', ')}` };
     }
 
     try {

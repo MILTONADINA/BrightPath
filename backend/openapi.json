@@ -37265,6 +37265,127 @@
         ]
       }
     },
+    "/api/v1/library/allocation-reservations": {
+      "post": {
+        "operationId": "LibraryAllocationReservationsController_reserve",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReserveAllocationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reservation created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Copy unavailable or on loan, licence capacity taken, or intent reused"
+          },
+          "410": {
+            "description": "Licence has expired"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Reserve one copy or licence allocation without a handover",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/allocation-reservations/{id}/cancel": {
+      "post": {
+        "operationId": "LibraryAllocationReservationsController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelAllocationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reservation cancelled"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Reservation is no longer active, or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cancel an active allocation reservation once",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
     "/api/v1/library/licences": {
       "get": {
         "operationId": "LibraryLicencesController_listLicences",
@@ -103663,6 +103784,68 @@
           "borrower_type",
           "due_date",
           "expected_version",
+          "intent_id"
+        ]
+      },
+      "ReserveAllocationDto": {
+        "type": "object",
+        "properties": {
+          "resource_kind": {
+            "type": "string",
+            "description": "Allocation kind",
+            "enum": [
+              "copy",
+              "licence"
+            ]
+          },
+          "resource_id": {
+            "type": "string",
+            "description": "Physical copy or digital licence to reserve",
+            "format": "uuid"
+          },
+          "borrower_id": {
+            "type": "string",
+            "description": "Borrower (student or staff) ID",
+            "format": "uuid"
+          },
+          "borrower_type": {
+            "type": "string",
+            "description": "Borrower type",
+            "enum": [
+              "student",
+              "staff"
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "Instant after which the reservation expires (ISO 8601, UTC)",
+            "example": "2026-11-17T23:59:59Z"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "resource_kind",
+          "resource_id",
+          "borrower_id",
+          "borrower_type",
+          "expires_at",
+          "intent_id"
+        ]
+      },
+      "CancelAllocationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          }
+        },
+        "required": [
           "intent_id"
         ]
       },

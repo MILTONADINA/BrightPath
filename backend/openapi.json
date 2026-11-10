@@ -43913,6 +43913,55 @@
         ]
       }
     },
+    "/api/v1/maintenance/work-orders/{id}/completion": {
+      "post": {
+        "operationId": "MaintenanceRequestsController_complete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteWorkOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Complete a work order with an independent inspection (FR-006); refused without acceptance",
+        "tags": [
+          "Maintenance"
+        ]
+      }
+    },
     "/api/v1/maintenance/facilities": {
       "get": {
         "operationId": "MaintenanceFacilitiesController_list",
@@ -108444,6 +108493,88 @@
             "type": "string"
           }
         }
+      },
+      "CompletionCostDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "example": "125.50",
+            "description": "Exact decimal, 2 places"
+          },
+          "currency": {
+            "type": "string",
+            "example": "ZAR",
+            "description": "ISO-4217 currency code"
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ]
+      },
+      "CompleteWorkOrderDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable operation id (idempotency)"
+          },
+          "workOrderVersion": {
+            "type": "number",
+            "example": 3,
+            "description": "Work-order version completed against"
+          },
+          "performerRef": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Authorized performer (profile id)"
+          },
+          "performedAt": {
+            "type": "string",
+            "example": "2026-11-10T08:30:00Z",
+            "description": "Instant of the work"
+          },
+          "findings": {
+            "type": "string",
+            "description": "Parts and meter findings",
+            "maxLength": 2000
+          },
+          "cost": {
+            "$ref": "#/components/schemas/CompletionCostDto"
+          },
+          "financeRef": {
+            "type": "string",
+            "example": "FIN-2026-0042",
+            "description": "Finance reference"
+          },
+          "inspectionRef": {
+            "type": "string",
+            "example": "INSP-2026-0107",
+            "description": "Inspection reference"
+          },
+          "inspectionAccepted": {
+            "type": "boolean",
+            "description": "Whether the independent inspector accepted the work"
+          },
+          "nextDueRule": {
+            "type": "string",
+            "example": "annual",
+            "description": "Next-due rule"
+          }
+        },
+        "required": [
+          "intent_id",
+          "workOrderVersion",
+          "performerRef",
+          "performedAt",
+          "cost",
+          "financeRef",
+          "inspectionRef",
+          "inspectionAccepted",
+          "nextDueRule"
+        ]
       },
       "CreateFacilityDto": {
         "type": "object",

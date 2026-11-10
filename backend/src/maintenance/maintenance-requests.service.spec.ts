@@ -215,13 +215,17 @@ describe('MaintenanceRequestsService', () => {
       expect(data.completed_at).toBeUndefined();
     });
 
-    it('sets completed_at when moving to completed', async () => {
+    // FR-006 (BP-BLUEPRINT-0752-001): a PATCH can no longer complete a work order;
+    // completed_at is stamped only by the inspected completion path.
+    it('refuses a PATCH to completed (completion needs an inspected acceptance)', async () => {
       withTenant();
       prisma.maintenance_requests.findFirst.mockResolvedValue({ id: 'r1' });
-      prisma.maintenance_requests.update.mockResolvedValue({ id: 'r1' });
-      await service.update('u1', 'r1', { status: 'completed' });
-      const data = prisma.maintenance_requests.updateMany.mock.calls[0][0].data;
-      expect(data.completed_at).toBeInstanceOf(Date);
+      await expect(
+        service.update('u1', 'r1', { status: 'completed' }),
+      ).rejects.toMatchObject({
+        response: { code: 'MAINTENANCE.ACCEPTANCE.MISSING' },
+      });
+      expect(prisma.maintenance_requests.updateMany).not.toHaveBeenCalled();
     });
 
     it('does not reset started_at when in_progress is retried', async () => {
@@ -239,19 +243,21 @@ describe('MaintenanceRequestsService', () => {
       expect(data.started_at).toBeUndefined();
     });
 
-    it('does not reset completed_at when completed is retried', async () => {
+    // FR-006: a retried PATCH to completed is refused the same way; the first
+    // completion's completed_at is never rewritten by this path.
+    it('refuses a retried PATCH to an already completed work order (FR-006)', async () => {
       withTenant();
       prisma.maintenance_requests.findFirst.mockResolvedValue({
         id: 'r1',
         status: 'completed',
         completed_at: new Date('2026-05-31T16:00:00Z'),
       });
-      prisma.maintenance_requests.update.mockResolvedValue({ id: 'r1' });
-
-      await service.update('u1', 'r1', { status: 'completed' });
-
-      const data = prisma.maintenance_requests.updateMany.mock.calls[0][0].data;
-      expect(data.completed_at).toBeUndefined();
+      await expect(
+        service.update('u1', 'r1', { status: 'completed' }),
+      ).rejects.toMatchObject({
+        response: { code: 'MAINTENANCE.ACCEPTANCE.MISSING' },
+      });
+      expect(prisma.maintenance_requests.updateMany).not.toHaveBeenCalled();
     });
 
     // Terminal state-machine guard: a completed/cancelled request cannot be

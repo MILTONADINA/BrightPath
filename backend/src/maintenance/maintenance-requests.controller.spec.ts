@@ -6,6 +6,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { getStaffRoles } from '../auth/app-roles';
+import { CompleteWorkOrderDto } from './dto/maintenance-completion.dto';
 
 describe('MaintenanceRequestsController', () => {
   let controller: MaintenanceRequestsController;
@@ -16,6 +17,7 @@ describe('MaintenanceRequestsController', () => {
     findOne: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
+    complete: jest.fn(),
   };
   const req = (sub = 'user-1') =>
     ({ user: { sub } }) as unknown as AuthenticatedRequest;
@@ -86,5 +88,25 @@ describe('MaintenanceRequestsController', () => {
     const dto = { status: 'completed' as const };
     controller.update(req('a'), 'r1', dto);
     expect(svc.update).toHaveBeenCalledWith('a', 'r1', dto);
+  });
+
+  // FR-006 (BP-BLUEPRINT-0752-001): POST /maintenance/work-orders/:id/completion
+  // hands the authenticated caller (the acceptor) and the validated body to the
+  // service; the service decides acceptance, separation and staleness.
+  it('FR-006 BP-BLUEPRINT-0752-001: POST work-orders/:id/completion → service.complete(sub, id, dto)', () => {
+    const dto = {
+      intent_id: 'intent-maint-complete-01',
+      workOrderVersion: 3,
+      performerRef: 'performer-1',
+      performedAt: '2026-11-10T08:30:00Z',
+      cost: { amount: '125.50', currency: 'ZAR' },
+      financeRef: 'FIN-2026-0042',
+      inspectionRef: 'INSP-2026-0107',
+      inspectionAccepted: true,
+      nextDueRule: 'annual',
+    };
+    const body = Object.assign(new CompleteWorkOrderDto(), dto);
+    controller.complete(req('inspector-1'), 'r1', body);
+    expect(svc.complete).toHaveBeenCalledWith('inspector-1', 'r1', body);
   });
 });

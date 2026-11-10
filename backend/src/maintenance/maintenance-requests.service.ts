@@ -15,6 +15,11 @@ import {
 } from './dto/maintenance.dto';
 import { updateMaintenanceRequestGuarded } from './maintenance-request-update.helper';
 import {
+  assertPatchDoesNotComplete,
+  completeWorkOrderAtomic,
+} from './maintenance-completion.helper';
+import { CompleteWorkOrderDto } from './dto/maintenance-completion.dto';
+import {
   createdAtCursorArgs,
   decodeCreatedAtCursor,
   toCursorPage,
@@ -142,6 +147,8 @@ export class MaintenanceRequestsService {
   }
 
   async update(userId: string, id: string, dto: UpdateMaintenanceRequestDto) {
+    // FR-006: completion is only through the inspected completion endpoint.
+    assertPatchDoesNotComplete(dto);
     // Re-assert tenant ownership of the request before mutating.
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('Maintenance request not found');
@@ -181,5 +188,12 @@ export class MaintenanceRequestsService {
       existing.status,
       dto,
     );
+  }
+
+  /** FR-006: complete a work order only from an inspected completion record. */
+  async complete(userId: string, id: string, dto: CompleteWorkOrderDto) {
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) throw new NotFoundException('Maintenance request not found');
+    return completeWorkOrderAtomic(this.prisma, tenantId, id, userId, dto);
   }
 }

@@ -5796,9 +5796,40 @@ model maintenance_requests {
   notes        String?
   created_at   DateTime  @default(now()) @db.Timestamptz(6)
   updated_at   DateTime  @default(now()) @db.Timestamptz(6)
+  // FR-006 (BP-BLUEPRINT-0752-001): bumped on every write; a completion binds it.
+  work_order_version Int @default(1)
 
   @@index([tenant_id], map: "idx_maintenance_requests_tenant")
   @@index([tenant_id, status], map: "idx_maintenance_requests_status")
+  @@schema("public")
+}
+
+/// FR-006 (BP-BLUEPRINT-0752-001): append-only inspected completion of a work
+/// order. Database trigger refuses UPDATE/DELETE; a completed status requires a
+/// row for the current work-order version.
+model maintenance_completions {
+  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String   @db.Uuid
+  maintenance_request_id   String   @db.Uuid
+  intent_id                String   @db.Uuid
+  intent_digest            String
+  work_order_version       Int
+  performer_ref            String   @db.Uuid
+  performed_at             DateTime @db.Timestamptz(6)
+  findings                 String?
+  cost_amount              Decimal  @db.Decimal(18, 4)
+  cost_currency            String   @db.Char(3)
+  finance_ref              String   @db.VarChar(120)
+  inspection_ref           String   @db.VarChar(120)
+  next_due_rule            String   @db.VarChar(200)
+  accepted_by              String   @db.Uuid
+  accepted_at              DateTime @default(now()) @db.Timestamptz(6)
+  supersedes_completion_id String?  @db.Uuid
+  created_by               String   @db.Uuid
+  created_at               DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "maintenance_completions_tenant_intent_key")
+  @@index([tenant_id, maintenance_request_id], map: "maintenance_completions_request_idx")
   @@schema("public")
 }
 

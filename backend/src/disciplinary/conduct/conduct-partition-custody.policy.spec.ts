@@ -31,7 +31,7 @@ const base = {
  * FR-008 / US-60.3 — a school-admin, group-root or guardian role does not gain
  * universal access; only granted partitions are returned.
  */
-describe('FR-008 purpose partitions: roles do not grant access', () => {
+describe('FR-008 US-60.3 purpose partitions: roles do not grant access', () => {
   it('returns no protected partition to a school admin without purpose grants', () => {
     const decision = resolvePartitionAccess({
       ...base,
@@ -92,7 +92,7 @@ describe('FR-008 purpose partitions: roles do not grant access', () => {
  * quarantined or broken custody chain denies or flags disclosure, and correction
  * preserves the lawful original.
  */
-describe('FR-005 witness and evidence need their own purpose and custody', () => {
+describe('FR-005 US-60.3 witness and evidence need their own purpose and custody', () => {
   const ingest = (): CustodyEvent[] =>
     appendCustodyEvent([], {
       kind: 'ingested',

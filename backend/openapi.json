@@ -37517,6 +37517,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseLicenceSeatDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": ""
@@ -103723,10 +103733,29 @@
             "type": "string",
             "description": "User holding the seat",
             "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
           }
         },
         "required": [
-          "holder_id"
+          "holder_id",
+          "intent_id"
+        ]
+      },
+      "ReleaseLicenceSeatDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent ID (FR-003); a retry reuses this value",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
         ]
       },
       "BorrowBookDto": {

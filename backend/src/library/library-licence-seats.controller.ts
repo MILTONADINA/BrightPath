@@ -21,7 +21,10 @@ import { Request } from 'express';
 import { LibraryLicenceSeatsService } from './library-licence-seats.service';
 import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { GrantLicenceSeatDto } from './dto/library-licence.dto';
+import {
+  GrantLicenceSeatDto,
+  ReleaseLicenceSeatDto,
+} from './dto/library-licence.dto';
 import { LIBRARY_CAPABILITIES } from './library-capabilities';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
@@ -60,6 +63,7 @@ export class LibraryLicenceSeatsController {
       data.holder_id,
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),
+      data.intent_id,
     );
   }
 
@@ -71,12 +75,14 @@ export class LibraryLicenceSeatsController {
   @ApiParam({ name: 'seatId', format: 'uuid' })
   releaseSeat(
     @Param('seatId', ParseUUIDPipe) seatId: string,
+    @Body() data: ReleaseLicenceSeatDto,
     @Req() req: Request,
   ) {
     return this.seats.releaseSeat(
       seatId,
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),
+      data.intent_id,
     );
   }
 }

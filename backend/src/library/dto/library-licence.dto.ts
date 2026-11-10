@@ -95,4 +95,21 @@ export class GrantLicenceSeatDto {
   @ApiProperty({ description: 'User holding the seat', format: 'uuid' })
   @IsUUID()
   holder_id!: string;
+
+  @ApiProperty({
+    description: 'Client intent ID (FR-003); a retry reuses this value',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+}
+
+/** FR-003: a seat release names its intent, so a replayed release is one release. */
+export class ReleaseLicenceSeatDto {
+  @ApiProperty({
+    description: 'Client intent ID (FR-003); a retry reuses this value',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
 }

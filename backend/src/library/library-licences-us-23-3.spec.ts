@@ -197,6 +197,7 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
       'user-holder-1',
       'tenant-us233',
       'librarian-us233',
+      'intent-us233-seat-01',
     );
 
     expect(seat).toEqual(
@@ -221,12 +222,14 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
       'user-a',
       'tenant-us233',
       'librarian-us233',
+      'intent-us233-seat-02',
     );
     await seatsService.grantSeat(
       'lic-us233',
       'user-b',
       'tenant-us233',
       'librarian-us233',
+      'intent-us233-seat-03',
     );
 
     await expect(
@@ -235,6 +238,7 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
         'user-c',
         'tenant-us233',
         'librarian-us233',
+        'intent-us233-seat-04',
       ),
     ).rejects.toThrow(ForbiddenException);
     expect(seatRows).toHaveLength(2);
@@ -247,6 +251,7 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
       'user-a',
       'tenant-us233',
       'librarian-us233',
+      'intent-us233-seat-05',
     );
     licenceRow = { ...licenceRow, expires_at: new Date(Date.now() - 1000) };
 
@@ -256,6 +261,7 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
         'user-b',
         'tenant-us233',
         'librarian-us233',
+        'intent-us233-seat-06',
       ),
     ).rejects.toThrow('Licence is not active');
     expect(seatRows).toHaveLength(1);
@@ -264,6 +270,7 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
       'seat-1',
       'tenant-us233',
       'librarian-us233',
+      'intent-us233-seat-07',
     );
     expect(released).toEqual(
       expect.objectContaining({ released_at: expect.any(Date) }),
@@ -276,16 +283,19 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
       'user-a',
       'tenant-us233',
       'librarian-us233',
+      'intent-us233-seat-08',
     );
     const first = await seatsService.releaseSeat(
       'seat-1',
       'tenant-us233',
       'librarian-us233',
+      'intent-us233-release-01',
     );
     const replay = await seatsService.releaseSeat(
       'seat-1',
       'tenant-us233',
       'librarian-us233',
+      'intent-us233-release-01',
     );
 
     expect(replay.released_at).toEqual(first?.released_at);
@@ -307,6 +317,7 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
         'user-x',
         'tenant-us233',
         'librarian-us233',
+        'intent-us233-seat-11',
       ),
     ).rejects.toThrow(NotFoundException);
     expect(seatRows).toHaveLength(0);
@@ -318,12 +329,14 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
       'user-a',
       'tenant-us233',
       'librarian-us233',
+      'intent-us233-seat-12',
     );
     await seatsService.grantSeat(
       'lic-us233',
       'user-b',
       'tenant-us233',
       'librarian-us233',
+      'intent-us233-seat-13',
     );
 
     await expect(

@@ -157,7 +157,7 @@ export class AuditSearchSnapshotService {
     // Authority changed since the snapshot was made: typed restart, no rows.
     if (snapshot.scope_digest !== scopeDigest(scope)) throw snapshotExpired();
     if (snapshot.expires_at.getTime() <= now) throw snapshotExpired();
-    const filters = canonicalFilters(snapshot.filter as AuditSearchFilters);
+    const filters = canonicalFilters(snapshot.filter as unknown as AuditSearchFilters);
     const where = boundToAsOf(
       buildAuditSearchWhere(scope, filters),
       snapshot.as_of,

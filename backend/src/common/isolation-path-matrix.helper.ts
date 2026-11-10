@@ -128,9 +128,14 @@ export async function runIsolationMatrix(
   for (const probe of probes) {
     for (const actor of ISOLATION_ACTORS) {
       const baseline = detectLeak(await probe.run(actor, null), fixture);
-      const baseCell = { pathClass: probe.pathClass, actor, mutated: null };
-      report.cells.push({ ...baseCell, verdict: baseline });
-      if (leaked(baseline)) report.baselineLeaks.push(report.cells.at(-1)!);
+      const baseCell: MatrixCellResult = {
+        pathClass: probe.pathClass,
+        actor,
+        mutated: null,
+        verdict: baseline,
+      };
+      report.cells.push(baseCell);
+      if (leaked(baseline)) report.baselineLeaks.push(baseCell);
       for (const mutated of probe.predicates) {
         if (!mutationExposes(actor, mutated)) continue;
         const verdict = detectLeak(await probe.run(actor, mutated), fixture);

@@ -4,6 +4,7 @@ import {
   TENANT_RESTRICT_LIFT_OPERATION,
   TENANT_RESTRICT_OPERATION,
 } from '../auth/tenant-restriction-state';
+import { bumpAuthorityGeneration } from '../auth/authority-generation.helper';
 
 /// feature-36 FR-022 (BP-TENANT-RESTRICT-001, LB-06-F10). Writes are append-only
 /// transitions with compare-and-set on the restriction version, and a stable
@@ -31,7 +32,7 @@ export interface RestrictionTransitionRecord {
 
 type RestrictionDb = Pick<
   PrismaService,
-  'tenant_restriction_transitions' | 'tenants'
+  'tenant_restriction_transitions' | 'tenants' | '$transaction'
 >;
 
 function isUniqueViolation(err: unknown): boolean {
@@ -159,17 +160,22 @@ export async function applyRestrictionTransition(
   }
 
   try {
-    return await prisma.tenant_restriction_transitions.create({
-      data: {
-        tenant_id: tenantId,
-        version: currentVersion + 1,
-        operation,
-        restriction_id: restrictionId ?? null,
-        effective_at: effectiveAt,
-        reason: input.reason,
-        actor_id: actorId,
-        intent_id: input.intent_id,
-      },
+    // The transition and the authority generation bump commit together (FR-003).
+    return await prisma.$transaction(async (tx) => {
+      const row = await tx.tenant_restriction_transitions.create({
+        data: {
+          tenant_id: tenantId,
+          version: currentVersion + 1,
+          operation,
+          restriction_id: restrictionId ?? null,
+          effective_at: effectiveAt,
+          reason: input.reason,
+          actor_id: actorId,
+          intent_id: input.intent_id,
+        },
+      });
+      await bumpAuthorityGeneration(tx, tenantId);
+      return row;
     });
   } catch (err) {
     if (!isUniqueViolation(err)) throw err;

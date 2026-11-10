@@ -55,13 +55,39 @@ function fakeDb(seed: Partial<Row>[] = []) {
       return (r as Record<string, unknown>)[k] === v;
     });
   const byVersionDesc = (a: Row, b: Row) => b.version - a.version;
+  const generations = new Map<string, bigint>();
   const db = {
     rows,
+    generations,
     tenants: {
       findUnique: jest.fn(async ({ where }: { where: { id: string } }) =>
         where.id === TENANT ? { id: TENANT } : null,
       ),
     },
+    authority_generations: {
+      upsert: jest.fn(
+        async ({
+          where,
+          create,
+          update,
+        }: {
+          where: { tenant_id: string };
+          create: { tenant_id: string; generation: bigint };
+          update: { generation: { increment: number } };
+        }) => {
+          const current = generations.get(where.tenant_id);
+          const next =
+            current === undefined
+              ? create.generation
+              : current + BigInt(update.generation.increment);
+          generations.set(where.tenant_id, next);
+          return { generation: next };
+        },
+      ),
+    },
+    $transaction: jest.fn(async (cb: (client: unknown) => Promise<unknown>) =>
+      cb(db),
+    ),
     tenant_restriction_transitions: {
       findUnique: jest.fn(
         async ({
@@ -353,5 +379,65 @@ describe('FR-022 operator restrict and lift transitions (BP-TENANT-RESTRICT-001)
         new Date(future.getTime() + 1),
       ),
     ).toBe(true);
+  });
+});
+
+describe('FR-003 authority generation bumped with restriction transitions (BP-REVOCATION-001)', () => {
+  it('FR-003 a restrict bumps the tenant generation from 0 to 1 inside its transaction', async () => {
+    const db = fakeDb();
+    expect(db.generations.get(TENANT)).toBeUndefined();
+    await applyRestrictionTransition(asPrisma(db), {
+      tenantId: TENANT,
+      actorId: OPERATOR,
+      input: restrictInput(),
+    });
+    expect(db.generations.get(TENANT)).toBe(BigInt(1));
+    expect(db.$transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('FR-003 a lift bumps the generation again; a stale-base lift changes nothing', async () => {
+    const db = fakeDb();
+    const restrict = await applyRestrictionTransition(asPrisma(db), {
+      tenantId: TENANT,
+      actorId: OPERATOR,
+      input: restrictInput(),
+    });
+    expect(db.generations.get(TENANT)).toBe(BigInt(1));
+
+    await applyRestrictionTransition(asPrisma(db), {
+      tenantId: TENANT,
+      actorId: OPERATOR,
+      restrictionId: restrict.id,
+      input: restrictInput({ base_version: 1 }),
+    });
+    expect(db.generations.get(TENANT)).toBe(BigInt(2));
+
+    await expectDomain(
+      applyRestrictionTransition(asPrisma(db), {
+        tenantId: TENANT,
+        actorId: OPERATOR,
+        restrictionId: restrict.id,
+        input: restrictInput({ base_version: 1 }),
+      }),
+      ErrorCode.TENANT_RESTRICTION_CONFLICT,
+    );
+    expect(db.generations.get(TENANT)).toBe(BigInt(2));
+  });
+
+  it('FR-003 a replayed intent returns the original transition and does not bump again', async () => {
+    const db = fakeDb();
+    const input = restrictInput();
+    await applyRestrictionTransition(asPrisma(db), {
+      tenantId: TENANT,
+      actorId: OPERATOR,
+      input,
+    });
+    await applyRestrictionTransition(asPrisma(db), {
+      tenantId: TENANT,
+      actorId: OPERATOR,
+      input,
+    });
+    expect(db.generations.get(TENANT)).toBe(BigInt(1));
+    expect(db.$transaction).toHaveBeenCalledTimes(1);
   });
 });

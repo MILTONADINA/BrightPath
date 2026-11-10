@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { RolesGuard } from './roles.guard';
 import { Reflector } from '@nestjs/core';
-import { ExecutionContext } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES } from './app-roles';
 import { SKIP_ROLES_KEY } from './skip-roles.decorator';
@@ -675,5 +675,91 @@ describe('RolesGuard — additional coverage', () => {
         /* guard */
       }
     });
+  });
+});
+
+/**
+ * Feature 82 D3 anchor (BP-BLUEPRINT-0420-AC-001, FR-009, US-82.4). Authority
+ * is the LIVE user_roles read of this request: a cached rank, a role claim on
+ * the token or a still-visible navigation entry never keeps access alive, and
+ * a same-tenant other-school role is not unioned into the authority.
+ */
+describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
+  const SCHOOL_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const SCHOOL_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+  function build(rows: Array<{ role: string; organization_id: string | null }>) {
+    const prisma = {
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue(rows.map((r) => ({ ...r, tenant_id: 'tenant-1' }))),
+        findFirst: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      },
+      organizations: {
+        findMany: jest.fn(({ where }: { where: { id: { in: string[] } } }) =>
+          Promise.resolve(where.id.in.map((id) => ({ id }))),
+        ),
+      },
+      schools: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const reflector = {
+      getAllAndOverride: jest.fn((key: string) =>
+        key === SKIP_ROLES_KEY || key === IS_PUBLIC_KEY
+          ? undefined
+          : key === 'roles'
+            ? [APP_ROLES.ADMIN]
+            : undefined,
+      ),
+    } as unknown as Reflector;
+    return {
+      prisma,
+      guard: new RolesGuard(reflector, prisma as unknown as PrismaService),
+    };
+  }
+
+  function cachedAdminRequest(organizationId: string) {
+    const request: Record<string, unknown> = {
+      // Cached authority the client still holds: a rank claim on the token,
+      // a previously attached role list and a visible navigation entry.
+      user: { sub: 'admin-1', tenant_id: 'tenant-1', roles: ['admin'], role: 'admin' },
+      userRoles: [APP_ROLES.ADMIN],
+      headers: { 'x-nav-visible': 'admin.staff' },
+      params: {},
+      query: { organization_id: organizationId },
+      body: {},
+    };
+    const context = {
+      switchToHttp: () => ({ getRequest: () => request }),
+      getHandler: () => ({}),
+      getClass: () => ({}),
+    } as unknown as ExecutionContext;
+    return { request, context };
+  }
+
+  it('BP-BLUEPRINT-0420-AC-001 Cached admin rank does not survive revocation of the exact leaf or resource grant', async () => {
+    // Before revocation: the live admin@school-A row authorizes school A.
+    const before = build([{ role: 'admin', organization_id: SCHOOL_A }]);
+    await expect(
+      before.guard.canActivate(cachedAdminRequest(SCHOOL_A).context),
+    ).resolves.toBe(true);
+
+    // After revoking admin@school-A, only teacher@school-B is live: the cached
+    // rank, token role claim and navigation entry do not keep access alive.
+    const revoked = build([{ role: 'teacher', organization_id: SCHOOL_B }]);
+    await expect(
+      revoked.guard.canActivate(cachedAdminRequest(SCHOOL_A).context),
+    ).rejects.toThrow(ForbiddenException);
+    expect(revoked.prisma.user_roles.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { user_id: 'admin-1', tenant_id: 'tenant-1' },
+      }),
+    );
+
+    // A same-tenant admin row at ANOTHER school is not unioned into school A.
+    const otherSchool = build([{ role: 'admin', organization_id: SCHOOL_B }]);
+    await expect(
+      otherSchool.guard.canActivate(cachedAdminRequest(SCHOOL_A).context),
+    ).rejects.toThrow(ForbiddenException);
   });
 });

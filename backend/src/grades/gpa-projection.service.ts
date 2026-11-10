@@ -10,9 +10,9 @@ import { AuditService } from '../audit/audit.service';
 import { applyGpaRule, type GpaSummary } from './gpa-rule-apply.helper';
 import { loadCompleteGpaRows } from './grades-complete-read.helper';
 import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
-import { loadGradeRanges } from './grades-scale.helper';
 import { GpaProjectionDto } from './dto/gpa-projection.dto';
 import { freezeSourceRows, gpaContentAddress } from './gpa-projection.helper';
+import { loadVersionedLetterScale } from './gpa-scale-points.helper';
 import { appendGpaProjectionVersion } from './gpa-projection-write.helper';
 import { GpaRuleService } from './gpa-rule.service';
 
@@ -50,7 +50,8 @@ export class GpaProjectionService {
       }
       throw error;
     }
-    const scale = await loadGradeRanges(this.prisma, tenantId);
+    // FR-010: points come from the versioned scale in force, not grade_ranges.
+    const scale = await loadVersionedLetterScale(this.prisma, tenantId);
     if (!scale) {
       return this.refuse(tenantId, studentId, {
         code: 'GRADING.SCALE.NOT_CONFIGURED',

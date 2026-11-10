@@ -8,7 +8,6 @@ import { GpaProjectionDto } from './dto/gpa-projection.dto';
 import { ActivateGpaRuleDto } from './dto/gpa-rule.dto';
 import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
 import { loadCompleteGpaRows } from './grades-complete-read.helper';
-import { loadGradeRanges } from './grades-scale.helper';
 
 jest.mock('./grades-read-authorization.helper', () => ({
   gradeStaffSchoolWhere: jest.fn(),
@@ -16,10 +15,6 @@ jest.mock('./grades-read-authorization.helper', () => ({
 jest.mock('./grades-complete-read.helper', () => ({
   ...jest.requireActual('./grades-complete-read.helper'),
   loadCompleteGpaRows: jest.fn(),
-}));
-jest.mock('./grades-scale.helper', () => ({
-  ...jest.requireActual('./grades-scale.helper'),
-  loadGradeRanges: jest.fn(),
 }));
 
 /**
@@ -163,7 +158,6 @@ describe('US-90.4 a missing or unknown policy element refuses instead of guessin
     (gradeStaffSchoolWhere as jest.Mock).mockResolvedValue({
       students: { school_id: 'school-1' },
     });
-    (loadGradeRanges as jest.Mock).mockResolvedValue(SCALE);
     (loadCompleteGpaRows as jest.Mock).mockResolvedValue([
       {
         id: 'r-1',
@@ -196,6 +190,17 @@ describe('US-90.4 a missing or unknown policy element refuses instead of guessin
       },
       gpa_projections: {
         findFirst: jest.fn().mockResolvedValue(null),
+      },
+      grading_scale_versions: {
+        findFirst: jest.fn().mockResolvedValue({
+          version_no: 1,
+          spec: {
+            bands: SCALE.map(({ letter, points }) => ({
+              label: letter,
+              points: String(points),
+            })),
+          },
+        }),
       },
       $transaction: jest.fn((fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
     };

@@ -10,7 +10,6 @@ import { GpaRuleService } from './gpa-rule.service';
 import { GpaProjectionDto } from './dto/gpa-projection.dto';
 import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
 import { loadCompleteGpaRows } from './grades-complete-read.helper';
-import { loadGradeRanges } from './grades-scale.helper';
 
 jest.mock('./grades-read-authorization.helper', () => ({
   gradeStaffSchoolWhere: jest.fn(),
@@ -18,10 +17,6 @@ jest.mock('./grades-read-authorization.helper', () => ({
 jest.mock('./grades-complete-read.helper', () => ({
   ...jest.requireActual('./grades-complete-read.helper'),
   loadCompleteGpaRows: jest.fn(),
-}));
-jest.mock('./grades-scale.helper', () => ({
-  ...jest.requireActual('./grades-scale.helper'),
-  loadGradeRanges: jest.fn(),
 }));
 
 /**
@@ -59,6 +54,30 @@ const SCALE = [
   { letter: 'A', points: 4 },
   { letter: 'B', points: 3 },
 ];
+
+// Legacy unversioned table. FR-010: the projection must ignore it.
+const LEGACY_GRADE_RANGES = [
+  { letter: 'A', points: 9 },
+  { letter: 'B', points: 9 },
+];
+
+// The versioned scale in force: each band is labelled by the letter it grades.
+const versionRow = (scale: typeof SCALE | null) =>
+  scale === null
+    ? null
+    : {
+        version_no: 1,
+        spec: {
+          bands: scale.map(({ letter, points }) => ({
+            label: letter,
+            lower: '0',
+            upper: '100',
+            lower_inclusive: true,
+            upper_inclusive: true,
+            points: String(points),
+          })),
+        },
+      };
 
 const course = (id: string, grade: string, credits: number) => ({
   id,
@@ -102,9 +121,6 @@ function setup(opts: Opts = {}) {
     students: { school_id: 'school-1' },
   });
   (loadCompleteGpaRows as jest.Mock).mockResolvedValue(opts.rows ?? ROWS);
-  (loadGradeRanges as jest.Mock).mockResolvedValue(
-    opts.scale === undefined ? SCALE : opts.scale,
-  );
   const rule =
     opts.rule === undefined
       ? { version_no: 1, treatments: COMPLETE }
@@ -137,6 +153,18 @@ function setup(opts: Opts = {}) {
             ? { version_no: rule.version_no, treatments: rule.treatments }
             : null,
         ),
+    },
+    grading_scale_versions: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(
+          versionRow(opts.scale === undefined ? SCALE : opts.scale),
+        ),
+    },
+    grading_systems: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ grade_ranges: LEGACY_GRADE_RANGES }),
     },
     gpa_projections: {
       findFirst: jest.fn().mockImplementation(({ orderBy }) => {
@@ -284,6 +312,15 @@ describe('FR-010 the cumulative_gpa cache is never evidence and a race is a conf
     );
   });
 
+  it('FR-010 changing legacy grade_ranges does not change a projection', async () => {
+    const { service, prisma, tx } = setup();
+    await service.publish(TENANT, USER, STUDENT, dto());
+    expect(prisma.grading_systems.findFirst).not.toHaveBeenCalled();
+    expect(tx.gpa_projections.create.mock.calls[0][0].data.gpa).toEqual(
+      new Prisma.Decimal('3.5'),
+    );
+  });
+
   it('FR-010 a concurrent source correction that wins the version is an explicit 409, never a mixed row', async () => {
     const p2002 = new Prisma.PrismaClientKnownRequestError('unique', {
       code: 'P2002',
@@ -342,6 +379,21 @@ describe('FR-027 an incomplete calculation is refused and the last valid project
     expect(body).toMatchObject({
       code: 'GPA.SCALE.UNMAPPED_GRADE',
       missing: ['Z'],
+    });
+  });
+
+  it('FR-010 a letter that two scale bands both label is unmapped and refused, never guessed', async () => {
+    const body = await refusal({
+      scale: [
+        { letter: 'A', points: 4 },
+        { letter: 'A', points: 3 },
+        { letter: 'B', points: 3 },
+      ],
+    });
+    expect(body).toMatchObject({
+      code: 'GPA.SCALE.UNMAPPED_GRADE',
+      missing: ['A'],
+      retained_projection_id: RETAINED,
     });
   });
 

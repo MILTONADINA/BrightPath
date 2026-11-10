@@ -17,7 +17,8 @@ import {
   type ScreeningProtocolPort,
 } from './clinical-screening.ports';
 import {
-  assertSameScreeningIntent,
+  assertSameScreeningDigest,
+  screeningDigest,
   screeningReview,
   toScreeningResult,
   type ObservationRow,
@@ -58,15 +59,23 @@ export class ClinicalScreeningService {
     if (!learner || !scopeCoversOrganization(scope, learner.organization_id)) {
       throw new NotFoundException('Learner not found');
     }
+    // The group id is minted here, so a record digest binds no group or base version.
+    const digest = screeningDigest(
+      'clinical-screening.record',
+      {
+        tenantId,
+        organizationId: learner.organization_id,
+        actorId,
+        intentId: dto.intent_id,
+      },
+      learner.id,
+      '',
+      0,
+      dto,
+    );
     const prior = await this.findPrior(tenantId, scope, dto.intent_id);
     if (prior) {
-      assertSameScreeningIntent(
-        prior,
-        actorId,
-        learner.id,
-        prior.observation_group_id,
-        dto,
-      );
+      assertSameScreeningDigest(prior, digest);
       return toScreeningResult(prior, true);
     }
     const review = await this.review(
@@ -76,6 +85,7 @@ export class ClinicalScreeningService {
       dto,
     );
     const row = await this.persist({
+      effect_digest: digest,
       tenant_id: tenantId,
       organization_id: learner.organization_id,
       learner_id: learner.id,
@@ -102,8 +112,20 @@ export class ClinicalScreeningService {
     dto: CorrectScreeningObservationDto,
   ) {
     const prior = await this.findPrior(tenantId, scope, dto.intent_id);
+    const correctionDigest = (organizationId: string, learnerId: string) =>
+      screeningDigest(
+        'clinical-screening.correct',
+        { tenantId, organizationId, actorId, intentId: dto.intent_id },
+        learnerId,
+        groupId,
+        dto.base_version_no,
+        dto,
+      );
     if (prior) {
-      assertSameScreeningIntent(prior, actorId, prior.learner_id, groupId, dto);
+      assertSameScreeningDigest(
+        prior,
+        correctionDigest(prior.organization_id, prior.learner_id),
+      );
       return toScreeningResult(prior, true);
     }
     const latest = await this.prisma.clinical_screening_observations.findFirst({
@@ -125,6 +147,10 @@ export class ClinicalScreeningService {
       dto,
     );
     const row = await this.persist({
+      effect_digest: correctionDigest(
+        latest.organization_id,
+        latest.learner_id,
+      ),
       tenant_id: tenantId,
       organization_id: latest.organization_id,
       learner_id: latest.learner_id,

@@ -1,4 +1,5 @@
 import { ConflictException } from '@nestjs/common';
+import { effectDigest } from '../clinical-effects/clinical-effect.contract';
 import type {
   ScreeningConsentPort,
   ScreeningProtocolPort,
@@ -19,6 +20,7 @@ export type ObservationRow = {
   measured_unit: string;
   review_state: string;
   review_reason_codes: string[];
+  effect_digest: string;
 };
 
 export type ScreeningPayload = {
@@ -62,25 +64,42 @@ export async function screeningReview(
 }
 
 /**
+ * FR-011 effect digest for one screening write. It binds the operation, actor,
+ * school, intent, learner, observation group, base version and the measured content.
+ */
+export function screeningDigest(
+  operation: 'clinical-screening.record' | 'clinical-screening.correct',
+  binding: {
+    tenantId: string;
+    organizationId: string;
+    actorId: string;
+    intentId: string;
+  },
+  learnerId: string,
+  groupId: string,
+  baseVersionNo: number,
+  dto: ScreeningPayload,
+): string {
+  return effectDigest(operation, binding, {
+    learner_id: learnerId,
+    observation_group_id: groupId,
+    base_version_no: baseVersionNo,
+    protocol_id: dto.protocol_id,
+    protocol_version: dto.protocol_version,
+    measured_value: dto.measured_value,
+    measured_unit: dto.measured_unit,
+  });
+}
+
+/**
  * A replayed intent returns the original; a reused intent for another write
  * conflicts (the write is refused, the original is not altered).
  */
-export function assertSameScreeningIntent(
+export function assertSameScreeningDigest(
   prior: ObservationRow,
-  actorId: string,
-  learnerId: string,
-  groupId: string,
-  dto: ScreeningPayload,
+  digest: string,
 ): void {
-  const same =
-    prior.actor_id === actorId &&
-    prior.learner_id === learnerId &&
-    prior.observation_group_id === groupId &&
-    prior.protocol_id === dto.protocol_id &&
-    prior.protocol_version === dto.protocol_version &&
-    Number(prior.measured_value) === dto.measured_value &&
-    prior.measured_unit === dto.measured_unit;
-  if (!same) {
+  if (prior.effect_digest !== digest) {
     throw new ConflictException(
       'This intent id was used for a different screening observation',
     );

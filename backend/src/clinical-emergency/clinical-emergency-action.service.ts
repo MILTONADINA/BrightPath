@@ -15,6 +15,7 @@ import {
   type EmergencyWindowPort,
 } from './clinical-emergency.ports';
 import { RecordEmergencyActionDto } from './dto/record-emergency-action.dto';
+import { effectDigest } from '../clinical-effects/clinical-effect.contract';
 
 /**
  * US-07.5 / FR-005: an emergency or break-glass action is recorded with its
@@ -57,13 +58,19 @@ export class ClinicalEmergencyActionService {
     const prior = await this.prisma.clinical_emergency_actions.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
+    const digest = emergencyActionDigest(
+      {
+        tenantId,
+        organizationId: learner.organization_id,
+        actorId,
+        intentId: dto.intent_id,
+      },
+      learner.id,
+      dto,
+    );
     if (prior) {
-      const same =
-        prior.actor_id === actorId &&
-        prior.learner_id === dto.learner_id &&
-        prior.reason === dto.reason &&
-        prior.disclosure_scope === dto.disclosure_scope;
-      if (!same) {
+      // FR-011: a replay matches only the same operation, actor, school and content.
+      if (prior.effect_digest !== digest) {
         throw new ConflictException(
           'This intent id was used for a different emergency action',
         );
@@ -80,8 +87,27 @@ export class ClinicalEmergencyActionService {
         intent_id: dto.intent_id,
         reason: dto.reason,
         disclosure_scope: dto.disclosure_scope,
+        effect_digest: digest,
       },
     });
     return { id: row.id, review_state: row.review_state, replayed: false };
   }
+}
+
+/** FR-011 effect digest for one emergency action (operation, actor, school, intent, content). */
+export function emergencyActionDigest(
+  binding: {
+    tenantId: string;
+    organizationId: string;
+    actorId: string;
+    intentId: string;
+  },
+  learnerId: string,
+  dto: Pick<RecordEmergencyActionDto, 'reason' | 'disclosure_scope'>,
+): string {
+  return effectDigest('clinical-emergency-action.record', binding, {
+    learner_id: learnerId,
+    reason: dto.reason,
+    disclosure_scope: dto.disclosure_scope,
+  });
 }

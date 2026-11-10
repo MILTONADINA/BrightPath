@@ -3,7 +3,10 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { ClinicalEmergencyActionService } from './clinical-emergency-action.service';
+import {
+  ClinicalEmergencyActionService,
+  emergencyActionDigest,
+} from './clinical-emergency-action.service';
 import {
   UnconfiguredEmergencyWindow,
   type EmergencyWindowPort,
@@ -137,6 +140,16 @@ describe('US-07.5 emergency care action', () => {
       reason: 'Collapsed in playground; first aid given',
       disclosure_scope: 'minimum',
       review_state: 'review_required',
+      effect_digest: emergencyActionDigest(
+        {
+          tenantId: TENANT,
+          organizationId: SCHOOL,
+          actorId: ACTOR,
+          intentId: INTENT,
+        },
+        LEARNER,
+        dto(),
+      ),
     });
     const result = await service.record(TENANT, ACTOR, SCOPE, dto());
     expect(result.replayed).toBe(true);
@@ -151,6 +164,16 @@ describe('US-07.5 emergency care action', () => {
       reason: 'another reason',
       disclosure_scope: 'minimum',
       review_state: 'review_required',
+      effect_digest: emergencyActionDigest(
+        {
+          tenantId: TENANT,
+          organizationId: SCHOOL,
+          actorId: ACTOR,
+          intentId: INTENT,
+        },
+        LEARNER,
+        dto({ reason: 'another reason' }),
+      ),
     });
     await expect(
       service.record(TENANT, ACTOR, SCOPE, dto()),

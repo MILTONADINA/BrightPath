@@ -12,10 +12,12 @@ import 'package:brightpath_api/src/auth/oauth.dart';
 import 'package:brightpath_api/src/api/ai_api.dart';
 import 'package:brightpath_api/src/api/academic_api.dart';
 import 'package:brightpath_api/src/api/academic_enrollment_api.dart';
+import 'package:brightpath_api/src/api/academic_structure_api.dart';
 import 'package:brightpath_api/src/api/academic_timetable_api.dart';
 import 'package:brightpath_api/src/api/activities_api.dart';
 import 'package:brightpath_api/src/api/admin_api.dart';
 import 'package:brightpath_api/src/api/admin_db_browser_api.dart';
+import 'package:brightpath_api/src/api/admissions_api.dart';
 import 'package:brightpath_api/src/api/advanced_analytics_api.dart';
 import 'package:brightpath_api/src/api/alumni_api.dart';
 import 'package:brightpath_api/src/api/analytics_api.dart';
@@ -194,6 +196,12 @@ class BrightpathApi {
     return AcademicEnrollmentApi(dio, serializers);
   }
 
+  /// Get AcademicStructureApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AcademicStructureApi getAcademicStructureApi() {
+    return AcademicStructureApi(dio, serializers);
+  }
+
   /// Get AcademicTimetableApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   AcademicTimetableApi getAcademicTimetableApi() {
@@ -216,6 +224,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   AdminDBBrowserApi getAdminDBBrowserApi() {
     return AdminDBBrowserApi(dio, serializers);
+  }
+
+  /// Get AdmissionsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AdmissionsApi getAdmissionsApi() {
+    return AdmissionsApi(dio, serializers);
   }
 
   /// Get AdvancedAnalyticsApi instance, base route and serializer can be overridden by a given but be careful,

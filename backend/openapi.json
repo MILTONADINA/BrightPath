@@ -36962,6 +36962,121 @@
         ]
       }
     },
+    "/api/v1/library/copies": {
+      "post": {
+        "operationId": "LibraryCopiesController_registerCopy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterLibraryCopyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Copy registered"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Copy identifier already registered"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Register one physical copy of a title in a school",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/copies/{id}/retire": {
+      "post": {
+        "operationId": "LibraryCopiesController_retireCopy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetireLibraryCopyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Open loan, stale version or already retired"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Retire a copy at the custody version the caller read",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
     "/api/v1/library/borrow": {
       "post": {
         "operationId": "LibraryCirculationController_borrowBook",
@@ -102938,6 +103053,54 @@
             "description": "Whether the title is listed"
           }
         }
+      },
+      "RegisterLibraryCopyDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "Acquiring school (organization) ID",
+            "format": "uuid"
+          },
+          "title_id": {
+            "type": "string",
+            "description": "Catalogue title this copy embodies",
+            "format": "uuid"
+          },
+          "copy_identifier": {
+            "type": "string",
+            "description": "School-local copy identifier, unique within tenant and school",
+            "maxLength": 100,
+            "example": "C-001"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "good",
+              "fair",
+              "poor",
+              "damaged"
+            ],
+            "default": "good"
+          }
+        },
+        "required": [
+          "title_id",
+          "copy_identifier"
+        ]
+      },
+      "RetireLibraryCopyDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Custody version the caller last read",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "expected_version"
+        ]
       },
       "BorrowBookDto": {
         "type": "object",

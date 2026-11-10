@@ -109,6 +109,9 @@ describe('FR-005 library routes absent without a released profile row', () => {
         'POST /library/titles',
         'GET /library/titles/:id',
         'PATCH /library/titles/:id',
+        // US-23.2 / BP-LIBRARY-COPY-REGISTER-001: copy routes, gated like every library route.
+        'POST /library/copies',
+        'POST /library/copies/:id/retire',
       ].sort(),
     );
   });

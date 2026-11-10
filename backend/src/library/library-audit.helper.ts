@@ -8,7 +8,11 @@ import type { Prisma } from '@prisma/client';
  * diagnostic payloads (BP-GLOBAL-AC-007).
  */
 export type LibraryAuditResource =
-  'LibraryBorrowing' | 'LibraryFine' | 'LibraryReservation' | 'LibraryTitle';
+  | 'LibraryBorrowing'
+  | 'LibraryFine'
+  | 'LibraryReservation'
+  | 'LibraryTitle'
+  | 'LibraryCopy';
 
 export async function auditLibraryMutation(
   tx: Pick<Prisma.TransactionClient, 'audit_logs'>,

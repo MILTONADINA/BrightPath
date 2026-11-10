@@ -7,6 +7,7 @@ import {
   APPROVER,
   createPayrollFixture,
   createRunDto,
+  PAYROLL_ENV,
   PayrollFixture,
   PREPARER,
 } from './payroll-test-fixture';
@@ -91,16 +92,15 @@ describe('payroll provider acceptance is distinct from settlement (FR-030)', () 
   it('FR-030: acceptance is refused when the profile does not admit a sandbox provider environment', async () => {
     f.restoreEnv();
     const other = await createPayrollFixture({
-      PAYROLL_ENABLED: 'true',
-      PAYROLL_APPROVED_PROFILE_REF: 'profile:za-sandbox@v1',
-      PAYROLL_SEPARATION_OF_DUTIES: 'true',
-      PAYROLL_PROVIDER_ENVIRONMENT: undefined,
-      PAYROLL_SANDBOX_EVIDENCE_KEY: KEY,
+      ...PAYROLL_ENV,
+      PAYROLL_PROVIDER_ENVIRONMENT: 'SANDBOX',
     });
     const run = other.controller.createRun(other.req(PREPARER), createRunDto());
     other.controller.calculate(other.req(PREPARER), run.runId);
     other.controller.approve(other.req(APPROVER), run.runId);
     other.controller.createInstructions(other.req(APPROVER), run.runId);
+    // Initiation needs the sandbox (FR-015); acceptance then sees a profile that no longer admits it.
+    delete process.env.PAYROLL_PROVIDER_ENVIRONMENT;
     expect(() =>
       other.controller.acceptBatch(
         other.req(APPROVER),

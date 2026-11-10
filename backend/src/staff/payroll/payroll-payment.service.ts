@@ -36,7 +36,12 @@ export class PayrollPaymentService {
   ) {}
 
   createInstructions(actor: PayrollActor, runId: string) {
-    requireEnabled(this.profiles.current());
+    const profile = this.profiles.current();
+    requireEnabled(profile);
+    // FR-015: initiation is an admitted sandbox operation only; no live provider.
+    if (profile.providerEnvironment !== 'SANDBOX') {
+      throw refuse(403, 'payroll.provider_environment_not_admitted');
+    }
     requireFreshStepUp(actor);
     const run = findVisibleRun(this.store, actor, runId);
     if (!run.calculation || !hasCurrentApproval(run)) {

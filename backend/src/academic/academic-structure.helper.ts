@@ -52,6 +52,8 @@ const REFUSAL_STATUS: Record<AcademicStructureRefusal, HttpStatus> = {
   SCORE_OUT_OF_RANGE: HttpStatus.UNPROCESSABLE_ENTITY,
   WEIGHT_INVALID: HttpStatus.UNPROCESSABLE_ENTITY,
   WEIGHT_MISSING: HttpStatus.UNPROCESSABLE_ENTITY,
+  WEIGHT_POLICY_MISMATCH: HttpStatus.UNPROCESSABLE_ENTITY,
+  COMPONENT_UNKNOWN: HttpStatus.UNPROCESSABLE_ENTITY,
   WEIGHTS_OVERLAP: HttpStatus.UNPROCESSABLE_ENTITY,
   WEIGHTS_INCOMPLETE: HttpStatus.UNPROCESSABLE_ENTITY,
   POLICY_REQUIRED_TOTAL_MISSING: HttpStatus.UNPROCESSABLE_ENTITY,
@@ -74,6 +76,10 @@ const REFUSAL_MESSAGE: Record<AcademicStructureRefusal, string> = {
   SCORE_OUT_OF_RANGE: 'The score must be between zero and the maximum.',
   WEIGHT_INVALID: 'The weight must be greater than zero and at most 100.',
   WEIGHT_MISSING: 'A component has no weight. Calculation is refused.',
+  WEIGHT_POLICY_MISMATCH:
+    'This weight differs from the grading policy weight for this component.',
+  COMPONENT_UNKNOWN:
+    'This component is not configured in the current grading policy.',
   WEIGHTS_OVERLAP:
     'These weights overlap or leave gaps. Fix the weights so every component is counted exactly once.',
   WEIGHTS_INCOMPLETE:

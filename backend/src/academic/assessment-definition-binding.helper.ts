@@ -11,13 +11,16 @@
  * Spec: FR-002, FR-005, US-02.2 (BP-ASSESSMENT-DEFINE-001). Persistence needs
  * the catalogue rebind (STRUCT-CATALOGUE-REBIND).
  */
+import type { Prisma } from '@prisma/client';
 import {
   checkBaseVersion,
   parseCalendarDate,
   refuse,
   ok,
+  resolveComponentWeight,
   validateMaximum,
   validateWeight,
+  validateWeightSet,
   type Verdict,
 } from '../common/graph-academic-structure-policy-helper';
 import type { PolicyVersion } from './assessment-policy-versions.helper';
@@ -55,6 +58,23 @@ export interface DefinitionFacts {
   existing: DefinitionVersion[];
 }
 
+/**
+ * FR-002: the component must be configured by the bound policy and the definition's weight must
+ * equal the policy's exact weight for it. Unknown components refuse COMPONENT_UNKNOWN; a weight
+ * that differs refuses WEIGHT_POLICY_MISMATCH. The policy weight, never the submitted one, is used.
+ */
+export function resolvePolicyWeight(
+  policy: PolicyVersion,
+  componentKey: string,
+): Verdict<Prisma.Decimal> {
+  if (!policy.weights.some((w) => w.component_key === componentKey)) {
+    return refuse('COMPONENT_UNKNOWN');
+  }
+  const resolved = validateWeightSet(policy.weights, policy.required_total);
+  if (!resolved.ok) return refuse(resolved.refusal);
+  return resolveComponentWeight(resolved.value, componentKey);
+}
+
 /** Field validation shared by define and supersede. Exact decimals; a date inside the policy's effective range. */
 function validateFields(
   draft: DefinitionDraft,
@@ -65,6 +85,11 @@ function validateFields(
   if (!maximum.ok) return maximum;
   const weight = validateWeight(draft.weight);
   if (!weight.ok) return weight;
+  const policyWeight = resolvePolicyWeight(policy, draft.component_key);
+  if (!policyWeight.ok) return policyWeight;
+  if (!weight.value.equals(policyWeight.value)) {
+    return refuse('WEIGHT_POLICY_MISMATCH');
+  }
   if (typeof draft.unit !== 'string' || draft.unit.trim() === '') {
     return refuse('UNIT_REQUIRED');
   }

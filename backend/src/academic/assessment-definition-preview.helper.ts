@@ -12,6 +12,7 @@ import {
   throwIfRefused,
   toPolicyVersion,
 } from './academic-structure.helper';
+import { resolvePolicyWeight } from './assessment-definition-binding.helper';
 import {
   findDefinitionIdentity,
   latestDefinitionVersion,
@@ -63,7 +64,7 @@ export async function previewDefinition(
   const exact = computeContribution(
     scored.score,
     current.max_score,
-    current.weight,
+    throwIfRefused(resolvePolicyWeight(policy, identity.component_key)),
   );
   const rounded = throwIfRefused(
     applyNamedRounding(exact, policy.rounding_policy),

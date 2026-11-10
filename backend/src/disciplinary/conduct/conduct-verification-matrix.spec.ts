@@ -20,6 +20,13 @@ import {
   assertProtectiveMeasure,
 } from './conduct-protective-measure.policy';
 import { buildIntakeProvenance } from './conduct-intake-provenance.policy';
+import { intakeRequestDigest } from './conduct-intake.helper';
+import {
+  assertNotHeld,
+  executeRetentionPlan,
+  suppressSmallCells,
+} from './conduct-retention.policy';
+import { projectAfterAppeal } from './conduct-appeal.policy';
 import { ConductGateError } from './conduct-errors';
 
 /** Returns the ConductGateError code thrown by fn, or undefined if none. */
@@ -224,5 +231,171 @@ describe('FR-019 due-process verification matrix', () => {
         }),
       ),
     ).toBe('REVIEWER_CONFLICT');
+  });
+
+  it('FR-019 replayed report: the same body digests equally and a changed body does not, so a reused intent is refused', () => {
+    const body = {
+      intent_id: '44444444-4444-4444-8444-444444444444',
+      incident_id: '33333333-3333-4333-8333-333333333333',
+      narrative: 'Pushed a classmate on the stairs.',
+    };
+    expect(intakeRequestDigest({ ...body })).toBe(intakeRequestDigest(body));
+    expect(
+      intakeRequestDigest({ ...body, narrative: 'A different account.' }),
+    ).not.toBe(intakeRequestDigest(body));
+  });
+
+  it('FR-019 lawful hold: a held evidence purge is retained and reported as held; a direct purge is refused', () => {
+    const plan = {
+      id: 'plan-hold',
+      approvedBy: 'controller-1',
+      legalBasisRef: 'legal-basis-ref-7',
+      steps: [
+        {
+          copy: 'evidence' as const,
+          action: 'purge' as const,
+          itemId: 'ev-held',
+        },
+        {
+          copy: 'evidence' as const,
+          action: 'purge' as const,
+          itemId: 'ev-free',
+        },
+      ],
+    };
+    const held = new Set(['ev-held']);
+    expect(executeRetentionPlan(plan, held)).toEqual([
+      {
+        copy: 'evidence',
+        itemId: 'ev-held',
+        state: 'retained_held',
+        ordinaryReadAllowed: true,
+      },
+      {
+        copy: 'evidence',
+        itemId: 'ev-free',
+        state: 'purged',
+        ordinaryReadAllowed: false,
+      },
+    ]);
+    expect(codeOf(() => assertNotHeld('ev-held', held))).toBe('RETENTION_HELD');
+  });
+
+  it('FR-019 sealing: a sealed item is never reported as purged and denies ordinary access', () => {
+    const outcome = executeRetentionPlan(
+      {
+        id: 'plan-seal',
+        approvedBy: 'controller-1',
+        legalBasisRef: 'legal-basis-ref-7',
+        steps: [{ copy: 'evidence', action: 'seal', itemId: 'ev-sealed' }],
+      },
+      new Set<string>(),
+    );
+    expect(outcome).toEqual([
+      {
+        copy: 'evidence',
+        itemId: 'ev-sealed',
+        state: 'sealed',
+        ordinaryReadAllowed: false,
+      },
+    ]);
+  });
+
+  it('FR-019 copy-by-copy recovery: a purged backup is an explicit exception, never a silent completion', () => {
+    const [backup] = executeRetentionPlan(
+      {
+        id: 'plan-backup',
+        approvedBy: 'controller-1',
+        legalBasisRef: 'legal-basis-ref-7',
+        steps: [{ copy: 'backup', action: 'purge', itemId: 'bk-1' }],
+      },
+      new Set<string>(),
+    );
+    expect(backup.state).toBe('exception_backup_pending');
+  });
+
+  it('FR-019 unreviewed retention plan: no approver, no legal basis or no steps is refused before any copy is touched', () => {
+    const steps = [
+      { copy: 'evidence' as const, action: 'purge' as const, itemId: 'ev-1' },
+    ];
+    expect(
+      codeOf(() =>
+        executeRetentionPlan(
+          { id: 'p', approvedBy: '', legalBasisRef: 'ref', steps },
+          new Set<string>(),
+        ),
+      ),
+    ).toBe('POLICY_MISSING');
+    expect(
+      codeOf(() =>
+        executeRetentionPlan(
+          { id: 'p', approvedBy: 'c-1', legalBasisRef: '', steps },
+          new Set<string>(),
+        ),
+      ),
+    ).toBe('POLICY_MISSING');
+    expect(
+      codeOf(() =>
+        executeRetentionPlan(
+          { id: 'p', approvedBy: 'c-1', legalBasisRef: 'ref', steps: [] },
+          new Set<string>(),
+        ),
+      ),
+    ).toBe('POLICY_MISSING');
+  });
+
+  it('FR-019 aggregate re-identification: a small cell and its complement are withheld; no threshold refuses', () => {
+    const cells = [
+      { label: 'A', count: 2 },
+      { label: 'B', count: 9 },
+      { label: 'C', count: 12 },
+    ];
+    expect(suppressSmallCells(cells, 5)).toEqual([
+      { label: 'A', count: null },
+      { label: 'B', count: null },
+      { label: 'C', count: 12 },
+    ]);
+    expect(codeOf(() => suppressSmallCells(cells, undefined))).toBe(
+      'POLICY_MISSING',
+    );
+  });
+
+  it('FR-019 appeal and correction: an overturn keeps the finding in history; an upheld appeal leaves it substantiated', () => {
+    const decision = {
+      id: 'appeal-1',
+      findingId: 'finding-1',
+      reasons: 'Witness recanted',
+      decidedAt: '2026-11-09T00:00:00Z',
+      reviewerId: 'rev-2',
+    };
+    expect(
+      projectAfterAppeal('finding-1', 'substantiated', {
+        ...decision,
+        outcome: 'overturned',
+      }),
+    ).toEqual({
+      findingStatus: 'overturned',
+      correctedByAppealId: 'appeal-1',
+      historyDecisionIds: ['finding-1', 'appeal-1'],
+    });
+    expect(
+      projectAfterAppeal('finding-1', 'substantiated', {
+        ...decision,
+        outcome: 'upheld',
+      }),
+    ).toEqual({
+      findingStatus: 'substantiated',
+      correctedByAppealId: null,
+      historyDecisionIds: ['finding-1'],
+    });
+    expect(
+      codeOf(() =>
+        projectAfterAppeal('finding-1', 'substantiated', {
+          ...decision,
+          outcome: 'overturned',
+          reasons: '   ',
+        }),
+      ),
+    ).toBe('REASONS_MISSING');
   });
 });

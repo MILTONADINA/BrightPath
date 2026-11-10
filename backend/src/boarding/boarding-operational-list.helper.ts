@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { PrismaService } from '../prisma/prisma.service';
+import { physicalStateOf } from './boarding-physical-state.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   boardingBedAllocationWhere,
@@ -70,7 +71,13 @@ export async function listBedAllocations(
     }),
     prisma.bed_allocations.count({ where }),
   ]);
-  return boardingPage(rows, limit, total);
+  // FR-013: no occupancy observation source exists yet (US-06.3). A placement
+  // never proves presence, so every row is NOT_RECORDED, never present/absent.
+  const projected = rows.map((row) => ({
+    ...row,
+    physical_state: physicalStateOf(undefined),
+  }));
+  return boardingPage(projected, limit, total);
 }
 
 export async function listExeatRequests(

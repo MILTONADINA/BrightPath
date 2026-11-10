@@ -977,4 +977,27 @@ describe('BoardingAllocationsService', () => {
       await expect(service.allocateBed(allocInput)).resolves.toBe(expected);
     });
   });
+
+  describe('FR-013 physical state projection (BP-BOARDING-OCCUPANCY-001)', () => {
+    it('FR-013 a placement row never reports presence: physical_state is NOT_RECORDED', async () => {
+      mockPrismaService.bed_allocations.findMany.mockResolvedValue([
+        {
+          id: 'a1',
+          status: 'occupied',
+          created_at: new Date('2026-11-10T00:00:00Z'),
+        },
+      ]);
+      mockPrismaService.bed_allocations.count.mockResolvedValue(1);
+
+      const page = await service.findBedAllocations('tenant-1', {});
+
+      expect(page.data).toHaveLength(1);
+      expect(page.data[0]).toMatchObject({
+        id: 'a1',
+        physical_state: 'NOT_RECORDED',
+      });
+      expect(page.data[0].physical_state).not.toBe('PRESENT');
+      expect(page.data[0].physical_state).not.toBe('ABSENT');
+    });
+  });
 });

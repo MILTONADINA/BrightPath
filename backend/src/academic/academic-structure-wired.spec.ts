@@ -1,10 +1,13 @@
 import { HttpException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { AssessmentPolicyVersionsService } from './assessment-policy-versions.service';
 import { defineDefinition } from './assessment-definition-define.helper';
 import { changeDefinition } from './assessment-definition-change.helper';
 import type {
   ChangeAssessmentDto,
   DefineAssessmentDto,
+  PublishAssessmentPolicyDto,
+  SupersedeAssessmentPolicyDto,
 } from './dto/academic-structure.dto';
 
 /**
@@ -156,7 +159,25 @@ function makeTx(seed: Seed) {
     terms: table(seed.terms),
     classes: table(seed.classes),
     class_subjects: table(seed.class_subjects),
-    assessment_policy_versions: table(seed.policies),
+    assessment_policy_versions: {
+      ...table(seed.policies),
+      create: jest.fn(async ({ data }: { data: Row }) => {
+        const row = {
+          ...data,
+          required_total: new Prisma.Decimal(String(data.required_total)),
+          descriptor_profile_key: data.descriptor_profile_key ?? null,
+        };
+        seed.policies.push(row);
+        return row;
+      }),
+      update: jest.fn(async ({ where, data }: { where: Where; data: Row }) => {
+        const row = seed.policies.find((r) => matches(r, where));
+        if (!row) throw new Error('policy version not found in stub');
+        Object.assign(row, data);
+        return row;
+      }),
+    },
+
     assessment_definitions: definitionTable,
     assessment_definition_versions: versionTable,
     academic_effect_intents: {
@@ -200,26 +221,11 @@ function defineDto(overrides: Partial<DefineAssessmentDto> = {}) {
 }
 
 function defineWith(tx: Tx, dto: DefineAssessmentDto, key = IDEM) {
-  return defineDefinition(
-    tx as unknown as Prisma.TransactionClient,
-    USER,
-    dto,
-    scope,
-    TENANT,
-    key,
-  );
+  return defineDefinition(tx as never, USER, dto, scope, TENANT, key);
 }
 
 function changeWith(tx: Tx, id: string, dto: ChangeAssessmentDto, key = IDEM) {
-  return changeDefinition(
-    tx as unknown as Prisma.TransactionClient,
-    USER,
-    id,
-    dto,
-    scope,
-    TENANT,
-    key,
-  );
+  return changeDefinition(tx as never, USER, id, dto, scope, TENANT, key);
 }
 
 async function notFoundBody(promise: Promise<unknown>): Promise<unknown> {
@@ -434,5 +440,171 @@ describe('US-02.2', () => {
     const v1 = seed.versions.find((v) => v.version === 1);
     expect((v1?.max_score as Prisma.Decimal).toFixed(4)).toBe('20.0000');
     expect(seed.versions).toHaveLength(2);
+  });
+});
+
+describe('US-02.1', () => {
+  const POLICY_KEY_PUBLISH = 'idem-key-policy-01';
+
+  function policyService(tx: Tx) {
+    const prisma = {
+      $transaction: (fn: (t: Tx) => Promise<unknown>) => fn(tx),
+    };
+    return new AssessmentPolicyVersionsService(prisma as never);
+  }
+
+  function publishBody(
+    overrides: Partial<PublishAssessmentPolicyDto> = {},
+  ): PublishAssessmentPolicyDto {
+    return {
+      organization_id: ORG,
+      effective_from: '2026-01-01',
+      rounding_policy: 'HALF_UP_2DP',
+      required_total: '100',
+      weights: [
+        { component_key: 'test', weight: '30' },
+        { component_key: 'exam', weight: '70' },
+      ],
+      intent_id: '60000000-0000-4000-8000-0000000000a1',
+      ...overrides,
+    } as PublishAssessmentPolicyDto;
+  }
+
+  it('US-02.1: a weight set that overlaps or leaves a gap is refused with a typed error and no version is written', async () => {
+    const seed = seedWorld();
+    seed.policies.splice(0);
+    const tx = makeTx(seed);
+    const service = policyService(tx);
+    await expect(
+      notFoundOrRefusal(
+        service.publish(
+          USER,
+          publishBody({
+            weights: [
+              { component_key: 'test', weight: '30' },
+              { component_key: 'test', weight: '70' },
+            ],
+          }),
+          scope,
+          TENANT,
+          POLICY_KEY_PUBLISH,
+        ),
+      ),
+    ).resolves.toMatchObject({ code: 'WEIGHTS_OVERLAP' });
+    await expect(
+      notFoundOrRefusal(
+        service.publish(
+          USER,
+          publishBody({
+            weights: [
+              { component_key: 'test', weight: '30' },
+              { component_key: 'exam', weight: '60' },
+            ],
+          }),
+          scope,
+          TENANT,
+          'idem-key-policy-02',
+        ),
+      ),
+    ).resolves.toMatchObject({ code: 'WEIGHTS_INCOMPLETE' });
+    expect(seed.policies).toHaveLength(0);
+  });
+
+  it('US-02.1: a valid publish is version 1; publishing again while it is current is refused and nothing is written', async () => {
+    const seed = seedWorld();
+    seed.policies.splice(0);
+    const tx = makeTx(seed);
+    const service = policyService(tx);
+    const first = await service.publish(
+      USER,
+      publishBody(),
+      scope,
+      TENANT,
+      POLICY_KEY_PUBLISH,
+    );
+    expect(first).toMatchObject({
+      version: 1,
+      effective_to: null,
+      required_total: '100.0000',
+    });
+    await expect(
+      notFoundOrRefusal(
+        service.publish(
+          USER,
+          publishBody({ effective_from: '2026-02-01' }),
+          scope,
+          TENANT,
+          'idem-key-policy-03',
+        ),
+      ),
+    ).resolves.toMatchObject({ code: 'STALE_BASE_VERSION' });
+    expect(seed.policies).toHaveLength(1);
+  });
+
+  it('US-02.1: superseding the current version with its base closes version 1, creates version 2, and version 1 keeps its weights', async () => {
+    const seed = seedWorld();
+    const tx = makeTx(seed);
+    const service = policyService(tx);
+    const superseded = await service.supersede(
+      USER,
+      POLICY,
+      {
+        organization_id: ORG,
+        effective_from: '2026-07-01',
+        rounding_policy: 'HALF_UP_2DP',
+        required_total: '100',
+        weights: [
+          { component_key: 'test', weight: '40' },
+          { component_key: 'exam', weight: '60' },
+        ],
+        base_version: 1,
+        intent_id: '60000000-0000-4000-8000-0000000000a2',
+      } as SupersedeAssessmentPolicyDto,
+      scope,
+      TENANT,
+      'idem-key-policy-04',
+    );
+    expect(superseded).toMatchObject({ version: 2 });
+    const v1 = seed.policies.find((p) => p.version === 1) as Row;
+    const v2 = seed.policies.find((p) => p.version === 2) as Row;
+    // Half-open ranges (INV-TIME-006): version 1 ends exactly where version 2 starts, no gap.
+    expect(v1.effective_to).toEqual(new Date('2026-07-01T00:00:00.000Z'));
+    expect(v2.effective_from).toEqual(new Date('2026-07-01T00:00:00.000Z'));
+    expect(v1.weights).toEqual([
+      { component_key: 'test', weight: '30' },
+      { component_key: 'exam', weight: '70' },
+    ]);
+    expect(seed.policies).toHaveLength(2);
+  });
+
+  it('US-02.1: a supersede with a stale base is refused with STALE_BASE_VERSION and the current version stays in force', async () => {
+    const seed = seedWorld();
+    const tx = makeTx(seed);
+    const service = policyService(tx);
+    await expect(
+      notFoundOrRefusal(
+        service.supersede(
+          USER,
+          POLICY,
+          {
+            organization_id: ORG,
+            effective_from: '2026-07-01',
+            rounding_policy: 'HALF_UP_2DP',
+            required_total: '100',
+            weights: [
+              { component_key: 'test', weight: '40' },
+              { component_key: 'exam', weight: '60' },
+            ],
+            base_version: 9,
+            intent_id: '60000000-0000-4000-8000-0000000000a3',
+          } as SupersedeAssessmentPolicyDto,
+          scope,
+          TENANT,
+          'idem-key-policy-05',
+        ),
+      ),
+    ).resolves.toMatchObject({ code: 'STALE_BASE_VERSION' });
+    expect(seed.policies).toHaveLength(1);
+    expect((seed.policies[0] as Row).effective_to).toBeNull();
   });
 });

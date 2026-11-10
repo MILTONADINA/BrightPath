@@ -102,6 +102,9 @@ import 'package:brightpath_api/src/api/subjects_api.dart';
 import 'package:brightpath_api/src/api/sync_api.dart';
 import 'package:brightpath_api/src/api/tvet_api.dart';
 import 'package:brightpath_api/src/api/teacher_api.dart';
+import 'package:brightpath_api/src/api/tertiary_academic_periods_api.dart';
+import 'package:brightpath_api/src/api/tertiary_catalogue_api.dart';
+import 'package:brightpath_api/src/api/tertiary_registration_api.dart';
 import 'package:brightpath_api/src/api/timetables_api.dart';
 import 'package:brightpath_api/src/api/transport_api.dart';
 import 'package:brightpath_api/src/api/university_api.dart';
@@ -732,6 +735,24 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   TeacherApi getTeacherApi() {
     return TeacherApi(dio, serializers);
+  }
+
+  /// Get TertiaryAcademicPeriodsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  TertiaryAcademicPeriodsApi getTertiaryAcademicPeriodsApi() {
+    return TertiaryAcademicPeriodsApi(dio, serializers);
+  }
+
+  /// Get TertiaryCatalogueApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  TertiaryCatalogueApi getTertiaryCatalogueApi() {
+    return TertiaryCatalogueApi(dio, serializers);
+  }
+
+  /// Get TertiaryRegistrationApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  TertiaryRegistrationApi getTertiaryRegistrationApi() {
+    return TertiaryRegistrationApi(dio, serializers);
   }
 
   /// Get TimetablesApi instance, base route and serializer can be overridden by a given but be careful,

@@ -176,6 +176,7 @@ import 'package:brightpath_api/src/model/class_performance_grade_dto.dart';
 import 'package:brightpath_api/src/model/class_performance_report_response_dto.dart';
 import 'package:brightpath_api/src/model/class_performance_student_dto.dart';
 import 'package:brightpath_api/src/model/class_student_counts_dto.dart';
+import 'package:brightpath_api/src/model/classify_registration_coverage_dto.dart';
 import 'package:brightpath_api/src/model/clinic_visit_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/clinic_visit_page_response_dto.dart';
 import 'package:brightpath_api/src/model/collection_rate_analytics_response_dto.dart';
@@ -190,6 +191,7 @@ import 'package:brightpath_api/src/model/comm_message_recipient_dto.dart';
 import 'package:brightpath_api/src/model/comm_message_stats_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_announcement_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_message_dto.dart';
+import 'package:brightpath_api/src/model/commit_tertiary_registration_dto.dart';
 import 'package:brightpath_api/src/model/communication_config_controller_allowed_recipients200_response.dart';
 import 'package:brightpath_api/src/model/communication_messages_read_controller_get_messages200_response.dart';
 import 'package:brightpath_api/src/model/communication_operational_permission_response_dto.dart';
@@ -229,6 +231,7 @@ import 'package:brightpath_api/src/model/course_offering_summary_dto.dart';
 import 'package:brightpath_api/src/model/course_unit_import_row_dto.dart';
 import 'package:brightpath_api/src/model/courses_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/courses_page_response_dto.dart';
+import 'package:brightpath_api/src/model/create_academic_period_version_dto.dart';
 import 'package:brightpath_api/src/model/create_academic_year_calendar_dto.dart';
 import 'package:brightpath_api/src/model/create_academic_year_compat_dto.dart';
 import 'package:brightpath_api/src/model/create_academic_year_dto.dart';
@@ -269,6 +272,7 @@ import 'package:brightpath_api/src/model/create_contract_override_dto.dart';
 import 'package:brightpath_api/src/model/create_contribution_dto.dart';
 import 'package:brightpath_api/src/model/create_conversation_dto.dart';
 import 'package:brightpath_api/src/model/create_counseling_session_dto.dart';
+import 'package:brightpath_api/src/model/create_course_draft_version_dto.dart';
 import 'package:brightpath_api/src/model/create_course_dto.dart';
 import 'package:brightpath_api/src/model/create_course_material_dto.dart';
 import 'package:brightpath_api/src/model/create_course_offering_dto.dart';
@@ -466,6 +470,7 @@ import 'package:brightpath_api/src/model/escalate_incident_dto.dart';
 import 'package:brightpath_api/src/model/escalated_incident_dto.dart';
 import 'package:brightpath_api/src/model/escalation_record_dto.dart';
 import 'package:brightpath_api/src/model/escalation_response_dto.dart';
+import 'package:brightpath_api/src/model/evaluate_tertiary_registration_dto.dart';
 import 'package:brightpath_api/src/model/event_attendee_item_dto.dart';
 import 'package:brightpath_api/src/model/event_feed_item_dto.dart';
 import 'package:brightpath_api/src/model/event_feed_response_dto.dart';
@@ -838,6 +843,8 @@ import 'package:brightpath_api/src/model/regenerate_backup_codes_response_dto.da
 import 'package:brightpath_api/src/model/register_device_token_dto.dart';
 import 'package:brightpath_api/src/model/register_for_event_dto.dart';
 import 'package:brightpath_api/src/model/register_subject_combination_dto.dart';
+import 'package:brightpath_api/src/model/registration_coverage_mappings_dto.dart';
+import 'package:brightpath_api/src/model/registration_transition_dto.dart';
 import 'package:brightpath_api/src/model/reject_exeat_dto.dart';
 import 'package:brightpath_api/src/model/reject_leave_request_dto.dart';
 import 'package:brightpath_api/src/model/reject_payment_reversal_dto.dart';
@@ -1422,6 +1429,7 @@ part 'serializers.g.dart';
   ClassPerformanceReportResponseDto,
   ClassPerformanceStudentDto,
   ClassStudentCountsDto,
+  ClassifyRegistrationCoverageDto,
   ClinicVisitPageMetaDto,
   ClinicVisitPageResponseDto,
   CollectionRateAnalyticsResponseDto,
@@ -1436,6 +1444,7 @@ part 'serializers.g.dart';
   CommMessageStatsResponseDto,
   CommUpdateAnnouncementDto,
   CommUpdateMessageDto,
+  CommitTertiaryRegistrationDto,
   CommunicationConfigControllerAllowedRecipients200Response,
   CommunicationMessagesReadControllerGetMessages200Response,
   CommunicationOperationalPermissionResponseDto,
@@ -1475,6 +1484,7 @@ part 'serializers.g.dart';
   CourseUnitImportRowDto,
   CoursesPageMetaDto,
   CoursesPageResponseDto,
+  CreateAcademicPeriodVersionDto,
   CreateAcademicYearCalendarDto,
   CreateAcademicYearCompatDto,
   CreateAcademicYearDto,
@@ -1515,6 +1525,7 @@ part 'serializers.g.dart';
   CreateContributionDto,
   CreateConversationDto,
   CreateCounselingSessionDto,
+  CreateCourseDraftVersionDto,
   CreateCourseDto,
   CreateCourseMaterialDto,
   CreateCourseOfferingDto,
@@ -1712,6 +1723,7 @@ part 'serializers.g.dart';
   EscalatedIncidentDto,
   EscalationRecordDto,
   EscalationResponseDto,
+  EvaluateTertiaryRegistrationDto,
   EventAttendeeItemDto,
   EventFeedItemDto,
   EventFeedResponseDto,
@@ -2084,6 +2096,8 @@ part 'serializers.g.dart';
   RegisterDeviceTokenDto,
   RegisterForEventDto,
   RegisterSubjectCombinationDto,
+  RegistrationCoverageMappingsDto,
+  RegistrationTransitionDto,
   RejectExeatDto,
   RejectLeaveRequestDto,
   RejectPaymentReversalDto,

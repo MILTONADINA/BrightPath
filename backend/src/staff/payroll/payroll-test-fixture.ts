@@ -4,11 +4,9 @@ import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';
 import { PayrollController } from '../payroll.controller';
 import { PayrollRecoveryController } from '../payroll.recovery.controller';
 import { PayrollReturnController } from '../payroll.return.controller';
-import { PayrollSettlementController } from '../payroll.settlement.controller';
 import { PayrollReconciliationController } from '../payroll.reconciliation.controller';
 import { PayrollReconciliationService } from './payroll-reconciliation.service';
 import { PayrollProviderEvidenceService } from './payroll-provider-evidence.service';
-import { PayrollSettlementService } from './payroll-settlement.service';
 import { PayrollAggregateController } from '../payroll.aggregate.controller';
 import { PayrollAggregateService } from './payroll-aggregate.service';
 import { PayrollCorrectionController } from '../payroll.correction.controller';
@@ -62,7 +60,6 @@ export interface PayrollFixture {
   controller: PayrollController;
   recovery: PayrollRecoveryController;
   returns: PayrollReturnController;
-  settlements: PayrollSettlementController;
   reconciliation: PayrollReconciliationController;
   evidence: PayrollProviderEvidenceService;
   aggregates: PayrollAggregateController;
@@ -100,7 +97,6 @@ export async function createPayrollFixture(
       PayrollController,
       PayrollRecoveryController,
       PayrollReturnController,
-      PayrollSettlementController,
       PayrollReconciliationController,
       PayrollAggregateController,
       PayrollCorrectionController,
@@ -114,7 +110,6 @@ export async function createPayrollFixture(
       PayrollExportService,
       { provide: PayrollBankFileAdapter, useClass: SandboxBankFileAdapter },
       PayrollPaymentService,
-      PayrollSettlementService,
       PayrollReconciliationService,
       PayrollProviderEvidenceService,
       PayrollAggregateService,
@@ -146,7 +141,6 @@ export async function createPayrollFixture(
     controller: module.get(PayrollController),
     recovery: module.get(PayrollRecoveryController),
     returns: module.get(PayrollReturnController),
-    settlements: module.get(PayrollSettlementController),
     reconciliation: module.get(PayrollReconciliationController),
     evidence: module.get(PayrollProviderEvidenceService),
     aggregates: module.get(PayrollAggregateController),

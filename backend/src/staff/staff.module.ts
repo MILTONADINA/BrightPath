@@ -14,7 +14,6 @@ import { StaffHomeroomController } from './staff-homeroom.controller';
 import { PayrollController } from './payroll.controller';
 import { PayrollRecoveryController } from './payroll.recovery.controller';
 import { PayrollReturnController } from './payroll.return.controller';
-import { PayrollSettlementController } from './payroll.settlement.controller';
 import { PayrollAggregateController } from './payroll.aggregate.controller';
 import { PayrollCorrectionController } from './payroll.correction.controller';
 import { PayrollCorrectionService } from './payroll/payroll-correction.service';
@@ -24,7 +23,6 @@ import {
   PayrollStepUpGuard,
   PrismaPayrollStepUpReader,
 } from './payroll/payroll-step-up';
-import { PayrollSettlementService } from './payroll/payroll-settlement.service';
 import { PayrollReconciliationService } from './payroll/payroll-reconciliation.service';
 import { PayrollProviderEvidenceService } from './payroll/payroll-provider-evidence.service';
 import { PayrollReconciliationController } from './payroll.reconciliation.controller';
@@ -63,7 +61,6 @@ import { PrismaService } from '../prisma/prisma.service';
     PayrollExportService,
     { provide: PayrollBankFileAdapter, useClass: SandboxBankFileAdapter },
     PayrollPaymentService,
-    PayrollSettlementService,
     PayrollReconciliationService,
     PayrollProviderEvidenceService,
     PayrollAggregateService,
@@ -93,7 +90,6 @@ import { PrismaService } from '../prisma/prisma.service';
     PayrollController,
     PayrollRecoveryController,
     PayrollReturnController,
-    PayrollSettlementController,
     PayrollReconciliationController,
     PayrollAggregateController,
     PayrollCorrectionController,

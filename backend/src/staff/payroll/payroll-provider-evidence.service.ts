@@ -40,6 +40,10 @@ export class PayrollProviderEvidenceService {
     if (profile.providerEnvironment !== 'SANDBOX') {
       throw refuse(403, 'payroll.provider_environment_not_admitted');
     }
+    // A correctly signed LIVE statement is still not evidence in a sandbox profile.
+    if (input.environment !== profile.providerEnvironment) {
+      throw refuse(403, 'payroll.provider_environment_not_admitted');
+    }
     const run = findVisibleRun(this.store, actor, runId);
     const ledger = run.ledgers.find(
       (l) => l.instruction.id === input.instructionId,

@@ -1,4 +1,7 @@
-import { UnprocessableEntityException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { sandboxEvidenceSignature } from './payroll-evidence';
 import {
   APPROVER,
@@ -8,6 +11,7 @@ import {
   PREPARER,
 } from './payroll-test-fixture';
 
+const RECONCILER = 'recon-1';
 const SANDBOX_SIGNER = 'sandbox-test-key';
 const ACCEPT_BATCH = 'batch-2026-11-a';
 
@@ -23,29 +27,6 @@ function amountOf(
 /** ZAR has two minor units: unresolved totals are rendered at that scale. */
 const zar = (amount: string) => Number(amount).toFixed(2);
 
-function settlement(
-  settlementId: string,
-  instructionId: string,
-  amount: string,
-  currency = 'ZAR',
-  evidenceRef = `bank-settle-${settlementId}`,
-  environment: 'SANDBOX' | 'LIVE' = 'SANDBOX',
-) {
-  return {
-    settlementId,
-    instructionId,
-    amount,
-    currency,
-    evidenceRef,
-    environment,
-    signature: sandboxEvidenceSignature(SANDBOX_SIGNER, {
-      batchId: `settlement|${settlementId}|${instructionId}|${amount}|${currency}`,
-      evidenceRef,
-      environment,
-    }),
-  };
-}
-
 describe('payroll settlement results stay attributable and unresolved (FR-022)', () => {
   let f: PayrollFixture;
   let runId: string;
@@ -56,7 +37,14 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
 
   beforeEach(async () => {
     f = await createPayrollFixture();
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    const base = createRunDto();
+    const run = f.controller.createRun(f.req(PREPARER), {
+      ...base,
+      grants: [
+        ...base.grants,
+        { principalId: RECONCILER, capabilities: ['payroll.reconcile'] },
+      ],
+    });
     runId = run.runId;
     f.controller.calculate(f.req(PREPARER), runId);
     f.controller.approve(f.req(APPROVER), runId);
@@ -86,17 +74,59 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
       .paymentSummary(f.req(APPROVER), runId)
       .instructions.find((i) => i.employeeId === employeeId)?.state;
 
-  it('FR-022: a partial result leaves the instruction UNRESOLVED and its full amount visible as unresolved', () => {
-    const recorded = f.settlements.recordSettlement(
-      f.req(APPROVER),
+  /**
+   * Adapter-only ingestion: the sandbox adapter signs the statement and appends
+   * an evidence row. A result never settles on its own; the restricted
+   * reconciliation route must cite the row (FR-008, FR-017).
+   */
+  function ingest(
+    id: string,
+    instructionId: string,
+    amount: string,
+    currency = 'ZAR',
+    environment: 'SANDBOX' | 'LIVE' = 'SANDBOX',
+    signedAmount = amount,
+  ) {
+    const evidenceId = `pev-${id}`;
+    const evidenceRef = `bank-settle-${id}`;
+    const ingested = f.evidence.ingest(f.actor(APPROVER), runId, {
+      evidenceId,
+      instructionId,
+      kind: 'SETTLEMENT',
+      amount,
+      currency,
+      evidenceRef,
+      environment,
+      signature: sandboxEvidenceSignature(SANDBOX_SIGNER, {
+        batchId: `SETTLEMENT|${evidenceId}|${instructionId}|${signedAmount}|${currency}`,
+        evidenceRef,
+        environment,
+      }),
+    });
+    return { ingested, evidenceId };
+  }
+
+  function reconcile(
+    reconciliationId: string,
+    instructionId: string,
+    providerEvidenceId: string,
+  ) {
+    return f.reconciliation.record(f.req(RECONCILER), {
+      reconciliationId,
       runId,
-      settlement('set-partial', emp1, '0.01'),
-    );
+      instructionId,
+      providerEvidenceId,
+      outcome: 'SETTLED',
+    });
+  }
+
+  it('FR-022: a partial result leaves the instruction UNRESOLVED and its full amount visible as unresolved', () => {
+    const { evidenceId } = ingest('partial', emp1, '0.01');
+    const recorded = reconcile('rec-partial', emp1, evidenceId);
     expect(recorded).toMatchObject({
       instructionId: emp1,
       replay: false,
       state: 'UNRESOLVED',
-      facts: 2,
     });
     const summary = f.controller.paymentSummary(f.req(APPROVER), runId);
     expect(summary.unresolved).toEqual([
@@ -113,11 +143,8 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
   });
 
   it('FR-022: a wrong-currency result is attributed to its own employee and never settles or mixes currencies', () => {
-    f.settlements.recordSettlement(
-      f.req(APPROVER),
-      runId,
-      settlement('set-usd', emp2, amount2, 'USD'),
-    );
+    const { evidenceId } = ingest('usd', emp2, amount2, 'USD');
+    reconcile('rec-usd', emp2, evidenceId);
     expect(stateOf('emp-2')).toBe('UNRESOLVED');
     expect(stateOf('emp-1')).toBe('ACCEPTED');
     const summary = f.controller.paymentSummary(f.req(APPROVER), runId);
@@ -128,25 +155,17 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
   });
 
   it('FR-022: a replayed result is a no-op, and a second exact result for a settled instruction is contradictory, not a double settlement', () => {
-    const first = settlement('set-1', emp1, amount1);
-    f.settlements.recordSettlement(f.req(APPROVER), runId, first);
+    const first = ingest('1', emp1, amount1);
+    reconcile('rec-1', emp1, first.evidenceId);
     expect(stateOf('emp-1')).toBe('SETTLED');
-    const replay = f.settlements.recordSettlement(
-      f.req(APPROVER),
-      runId,
-      first,
-    );
-    expect(replay).toMatchObject({ replay: true, facts: 2 });
+    const replay = reconcile('rec-1', emp1, first.evidenceId);
+    expect(replay).toMatchObject({ replay: true });
 
-    const second = f.settlements.recordSettlement(
-      f.req(APPROVER),
-      runId,
-      settlement('set-2', emp1, amount1),
-    );
-    expect(second).toMatchObject({
+    const second = ingest('2', emp1, amount1);
+    const contradictory = reconcile('rec-2', emp1, second.evidenceId);
+    expect(contradictory).toMatchObject({
       replay: false,
       state: 'UNRESOLVED',
-      facts: 3,
     });
     const summary = f.controller.paymentSummary(f.req(APPROVER), runId);
     expect(summary.unresolved).toEqual([
@@ -156,34 +175,46 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
   });
 
   it('FR-022: an amount edited after signing is unauthenticated and leaves no fact behind', () => {
-    const tampered = {
-      ...settlement('set-t', emp1, amount1),
-      amount: '0.01',
-    };
-    expect(() =>
-      f.settlements.recordSettlement(f.req(APPROVER), runId, tampered),
-    ).toThrow(UnprocessableEntityException);
+    // Signed over the real amount, then the recorded amount is edited to 0.01.
+    const { ingested, evidenceId } = ingest(
+      't',
+      emp1,
+      '0.01',
+      'ZAR',
+      'SANDBOX',
+      amount1,
+    );
+    expect(ingested.authenticated).toBe(false);
+    expect(() => reconcile('rec-t', emp1, evidenceId)).toThrow(
+      UnprocessableEntityException,
+    );
     expect(stateOf('emp-1')).toBe('ACCEPTED');
     expect(
       f.controller.paymentSummary(f.req(APPROVER), runId).unresolved,
     ).toEqual([]);
   });
 
-  it('FR-022: an unknown instruction is refused and a LIVE result is refused by the sandbox environment', () => {
+  it('FR-022: an unknown instruction is refused and a LIVE result cannot settle in the sandbox', () => {
+    expect(() => ingest('x', `${runId}:emp-404`, '1.00')).toThrow(
+      UnprocessableEntityException,
+    );
+    expect(() => ingest('live', emp1, amount1, 'ZAR', 'LIVE')).toThrow(
+      ForbiddenException,
+    );
+    expect(stateOf('emp-1')).toBe('ACCEPTED');
+  });
+
+  it('FR-022: a preparer cannot record a settlement result even with authenticated evidence', () => {
+    const { evidenceId } = ingest('prep', emp1, amount1);
     expect(() =>
-      f.settlements.recordSettlement(
-        f.req(APPROVER),
+      f.reconciliation.record(f.req(PREPARER), {
+        reconciliationId: 'rec-prep',
         runId,
-        settlement('set-x', `${runId}:emp-404`, '1.00'),
-      ),
-    ).toThrow(UnprocessableEntityException);
-    expect(() =>
-      f.settlements.recordSettlement(
-        f.req(APPROVER),
-        runId,
-        settlement('set-live', emp1, amount1, 'ZAR', 'bank-live', 'LIVE'),
-      ),
-    ).toThrow(UnprocessableEntityException);
+        instructionId: emp1,
+        providerEvidenceId: evidenceId,
+        outcome: 'SETTLED',
+      }),
+    ).toThrow(ForbiddenException);
     expect(stateOf('emp-1')).toBe('ACCEPTED');
   });
 });

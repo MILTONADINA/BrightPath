@@ -160,55 +160,6 @@ export class PayrollReturnDto {
   signature!: string;
 }
 
-/**
- * Provider settlement result for one instruction (FR-021, FR-022). The signed
- * statement binds the instruction, the amount and the currency, so an edited
- * amount cannot pass as authenticated value. Partial, wrong-currency and
- * duplicate results are accepted and recorded as unresolved, never folded in.
- */
-export class PayrollSettlementDto {
-  @ApiProperty({
-    description: 'Replay key: the same settlement result is recorded once',
-  })
-  @IsString()
-  @MaxLength(128)
-  @Matches(/^[^|]+$/)
-  settlementId!: string;
-
-  @ApiProperty({ description: 'Instruction the provider reported on' })
-  @IsString()
-  @MaxLength(256)
-  @Matches(/^[^|]+$/)
-  instructionId!: string;
-
-  @ApiProperty({
-    example: '1000.00',
-    description: 'Exact non-negative decimal',
-  })
-  @IsString()
-  @Matches(/^(0|[1-9]\d*)(\.\d{1,4})?$/)
-  amount!: string;
-
-  @ApiProperty({ example: 'ZAR' })
-  @IsString()
-  @Matches(CURRENCY)
-  currency!: string;
-
-  @ApiProperty() @IsString() @MaxLength(128) evidenceRef!: string;
-
-  @ApiProperty({ enum: ['SANDBOX', 'LIVE'] })
-  @IsIn(['SANDBOX', 'LIVE'])
-  environment!: 'SANDBOX' | 'LIVE';
-
-  @ApiProperty({
-    description:
-      'HMAC-SHA256 over settlement|settlementId|instructionId|amount|currency|evidenceRef|environment',
-  })
-  @IsString()
-  @MaxLength(128)
-  signature!: string;
-}
-
 export class PayrollAggregateQueryDto {
   @ApiProperty({
     example: 'payroll.bank_file',

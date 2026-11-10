@@ -16,7 +16,6 @@ import { PayrollAggregateController } from '../payroll.aggregate.controller';
 import { PayrollController } from '../payroll.controller';
 import { PayrollRecoveryController } from '../payroll.recovery.controller';
 import { PayrollReturnController } from '../payroll.return.controller';
-import { PayrollSettlementController } from '../payroll.settlement.controller';
 import { PayrollApprovalService } from './payroll-approval.service';
 import {
   PayrollBankFileAdapter,
@@ -274,7 +273,6 @@ function payrollControllerPaths(): string[] {
     PayrollController,
     PayrollReturnController,
     PayrollRecoveryController,
-    PayrollSettlementController,
     PayrollAggregateController,
   ].flatMap((controller) =>
     Object.getOwnPropertyNames(controller.prototype)

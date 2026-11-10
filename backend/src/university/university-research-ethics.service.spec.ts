@@ -1,22 +1,17 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
 import { UniversityResearchEthicsService } from './university-research-ethics.service';
-import { UniversityResearchCollectionService } from './university-research-collection.service';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { universityTestContext } from './university-test-context.spec-helper';
 import {
-  RecordCollectionDto,
   RecordEthicsApprovalDto,
   RevokeEthicsApprovalDto,
 } from './dto/university-research-ethics.dto';
 import { ETHICS_SUBJECT_CLASSES } from './research-ethics-progress.helper';
-import {
-  collectionDigest,
-  transitionDigest,
-} from './university-research-ethics.helper';
+import { transitionDigest } from './university-research-ethics.helper';
 
 /**
  * FR-007 / US-77.4 - the ethics scope gate, exercised through
@@ -29,10 +24,8 @@ const USER = 'user-1';
 const ORG = 'org-a';
 const PROJECT = '11111111-1111-4111-8111-111111111111';
 const APPROVAL = '22222222-2222-4222-8222-222222222222';
-const COLLECTION = '33333333-3333-4333-8333-333333333333';
 const APPROVAL_INTENT = '44444444-4444-4444-8444-444444444444';
 const REVOKE_INTENT = '55555555-5555-4555-8555-555555555555';
-const COLLECTION_INTENT = '66666666-6666-4666-8666-666666666666';
 const OTHER_INTENT = '77777777-7777-4777-8777-777777777777';
 const SUSPEND_INTENT = '88888888-8888-4888-8888-888888888888';
 const REINSTATE_INTENT = '99999999-9999-4999-8999-999999999999';
@@ -83,7 +76,6 @@ function dto<T extends object>(cls: new () => T, value: object): T {
 
 describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)', () => {
   let service: UniversityResearchEthicsService;
-  let collections: UniversityResearchCollectionService;
 
   const mockTx = {
     research_ethics_approvals: {
@@ -91,7 +83,6 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
       updateMany: jest.fn(),
       findFirstOrThrow: jest.fn(),
     },
-    research_collection_events: { create: jest.fn() },
     audit_logs: { create: jest.fn() },
   };
 
@@ -105,7 +96,6 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
       findFirstOrThrow: jest.fn(),
       create: jest.fn(),
     },
-    research_collection_events: { findFirst: jest.fn(), create: jest.fn() },
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -115,19 +105,16 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UniversityResearchEthicsService,
-        UniversityResearchCollectionService,
         UniversityResearchCapabilityService,
         { provide: PrismaService, useValue: mockPrisma },
       ],
     }).compile();
     service = module.get(UniversityResearchEthicsService);
-    collections = module.get(UniversityResearchCollectionService);
     mockPrisma.research_projects.findFirst.mockResolvedValue(project);
     mockPrisma.research_capability_grants.findMany.mockResolvedValue([
       capabilityGrantRow(),
     ]);
     mockPrisma.research_ethics_approvals.findFirst.mockResolvedValue(null);
-    mockPrisma.research_collection_events.findFirst.mockResolvedValue(null);
     mockPrisma.research_ethics_approvals.findMany.mockResolvedValue([
       approvalRow(),
     ]);
@@ -138,9 +125,6 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
       async ({ data }: { data: Record<string, unknown> }) =>
         approvalRow({ scope: data.scope, site_ids: data.site_ids }),
     );
-    mockTx.research_collection_events.create.mockResolvedValue({
-      id: COLLECTION,
-    });
   });
 
   describe('research-ethics-progress.helper:ETHICS_SUBJECT_CLASSES', () => {
@@ -170,26 +154,6 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
       expect(accepted).toHaveLength(0);
     });
 
-    it('refuses a collection naming an unknown subject class before any effect', async () => {
-      await expect(
-        collections.recordCollection(
-          CONTEXT,
-          PROJECT,
-          dto(RecordCollectionDto, {
-            intent_id: COLLECTION_INTENT,
-            subjects: ['people', 'space_station'],
-            site_ids: ['site-north'],
-          }),
-        ),
-      ).rejects.toMatchObject({
-        code: ErrorCode.RESEARCH_AUTHORITY_MISSING,
-      });
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
-      expect(
-        mockPrisma.research_collection_events.create,
-      ).not.toHaveBeenCalled();
-    });
-
     it('records an approval whose scope uses only the closed vocabulary', async () => {
       const view = await service.recordApproval(
         CONTEXT,
@@ -212,111 +176,6 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
           }),
         }),
       );
-    });
-  });
-
-  describe('research-ethics-progress.helper:evaluateCollectionWrite', () => {
-    it('allows a collection inside the approved subject and site scope and records it with audit', async () => {
-      const result = await collections.recordCollection(
-        CONTEXT,
-        PROJECT,
-        dto(RecordCollectionDto, {
-          intent_id: COLLECTION_INTENT,
-          subjects: ['people'],
-          site_ids: ['site-north'],
-        }),
-      );
-      expect(result).toEqual({
-        recorded: true,
-        replayed: false,
-        id: COLLECTION,
-      });
-      expect(mockTx.research_collection_events.create).toHaveBeenCalledTimes(1);
-      expect(mockTx.audit_logs.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            action: 'research.collection.recorded',
-          }),
-        }),
-      );
-    });
-
-    it('fails a collection before effect after the ethics approval is revoked and exposes the review', async () => {
-      // The approval was revoked at an instant before the new collection.
-      mockPrisma.research_ethics_approvals.findMany.mockResolvedValue([
-        approvalRow({
-          state: 'revoked',
-          state_changed_at: new Date('2020-06-01T00:00:00Z'),
-          state_intent_id: REVOKE_INTENT,
-          state_intent_digest: 'b'.repeat(64),
-        }),
-      ]);
-      const failure = await collections
-        .recordCollection(
-          CONTEXT,
-          PROJECT,
-          dto(RecordCollectionDto, {
-            intent_id: COLLECTION_INTENT,
-            subjects: ['people'],
-            site_ids: ['site-north'],
-          }),
-        )
-        .catch((error: unknown) => error);
-      expect(failure).toBeInstanceOf(DomainException);
-      expect(failure).toMatchObject({
-        code: ErrorCode.RESEARCH_ETHICS_SCOPE_REVOKED,
-        details: { pendingDecision: 'ethics approval', reviewRequired: true },
-      });
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
-      expect(mockTx.research_collection_events.create).not.toHaveBeenCalled();
-      expect(mockPrisma.audit_logs.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            action: 'research.collection.denied',
-            changes: { code: 'ETHICS_SCOPE_REVOKED' },
-          }),
-        }),
-      );
-    });
-
-    it('refuses a subject outside the approved scope as AUTHORITY_MISSING naming the ethics approval', async () => {
-      await expect(
-        collections.recordCollection(
-          CONTEXT,
-          PROJECT,
-          dto(RecordCollectionDto, {
-            intent_id: COLLECTION_INTENT,
-            subjects: ['animals'],
-            site_ids: ['site-north'],
-          }),
-        ),
-      ).rejects.toMatchObject({
-        code: ErrorCode.RESEARCH_AUTHORITY_MISSING,
-        details: { pendingDecision: 'ethics approval' },
-      });
-      expect(mockTx.research_collection_events.create).not.toHaveBeenCalled();
-    });
-
-    it('replays a committed collection intent without a second collection row', async () => {
-      mockPrisma.research_collection_events.findFirst.mockResolvedValue({
-        id: COLLECTION,
-        intent_digest: collectionDigest(PROJECT, ['people'], ['site-north']),
-      });
-      const replay = await collections.recordCollection(
-        CONTEXT,
-        PROJECT,
-        dto(RecordCollectionDto, {
-          intent_id: COLLECTION_INTENT,
-          subjects: ['people'],
-          site_ids: ['site-north'],
-        }),
-      );
-      expect(replay).toEqual({
-        recorded: true,
-        replayed: true,
-        id: COLLECTION,
-      });
-      expect(mockTx.research_collection_events.create).not.toHaveBeenCalled();
     });
   });
 
@@ -463,7 +322,7 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
   });
 
   describe('FR-007 / US-77.4 suspension and reinstatement', () => {
-    it('FR-007 suspends an active approval; a collection after the suspension instant is refused before effect', async () => {
+    it('FR-007 suspends an active approval at its own state instant', async () => {
       mockPrisma.research_ethics_approvals.findFirst.mockResolvedValue(
         approvalRow(),
       );
@@ -493,33 +352,9 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
           }),
         }),
       );
-      mockPrisma.research_ethics_approvals.findMany.mockResolvedValue([
-        approvalRow({
-          state: 'suspended',
-          state_changed_at: new Date('2020-06-01T00:00:00Z'),
-          state_intent_id: SUSPEND_INTENT,
-          state_intent_digest: 'c'.repeat(64),
-        }),
-      ]);
-      const failure = await collections
-        .recordCollection(
-          CONTEXT,
-          PROJECT,
-          dto(RecordCollectionDto, {
-            intent_id: COLLECTION_INTENT,
-            subjects: ['people'],
-            site_ids: ['site-north'],
-          }),
-        )
-        .catch((error: unknown) => error);
-      expect(failure).toMatchObject({
-        code: ErrorCode.RESEARCH_ETHICS_SCOPE_REVOKED,
-        details: { pendingDecision: 'ethics approval', reviewRequired: true },
-      });
-      expect(mockTx.research_collection_events.create).not.toHaveBeenCalled();
     });
 
-    it('FR-007 reinstates a suspended approval and restores collection from the reinstatement instant', async () => {
+    it('FR-007 reinstates a suspended approval to active', async () => {
       mockPrisma.research_ethics_approvals.findFirst.mockResolvedValue(
         approvalRow({
           state: 'suspended',
@@ -550,28 +385,6 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
           where: expect.objectContaining({ state: { in: ['suspended'] } }),
         }),
       );
-      mockPrisma.research_ethics_approvals.findMany.mockResolvedValue([
-        approvalRow({
-          state: 'active',
-          state_changed_at: new Date('2020-07-01T00:00:00Z'),
-          state_intent_id: REINSTATE_INTENT,
-          state_intent_digest: 'd'.repeat(64),
-        }),
-      ]);
-      const result = await collections.recordCollection(
-        CONTEXT,
-        PROJECT,
-        dto(RecordCollectionDto, {
-          intent_id: COLLECTION_INTENT,
-          subjects: ['people'],
-          site_ids: ['site-north'],
-        }),
-      );
-      expect(result).toEqual({
-        recorded: true,
-        replayed: false,
-        id: COLLECTION,
-      });
     });
 
     it('FR-007 refuses to reinstate a revoked approval (revocation is terminal)', async () => {

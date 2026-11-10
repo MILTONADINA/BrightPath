@@ -29,7 +29,8 @@ type Db = Prisma.TransactionClient;
  * (subject classes and sites). Every write requires the ETHICS_APPROVE
  * capability in the project's school (deny by default; role labels grant
  * nothing). A suspension or revocation is a state change with its own instant,
- * so a later collection is refused by UniversityResearchCollectionService.
+ * so a later research-data collection is refused by the gate that the spec's
+ * collection operation applies (no such operation is in the API table yet).
  * Every write is tenant- and school-predicated, audited in the same transaction
  * and replays by intent_id.
  */

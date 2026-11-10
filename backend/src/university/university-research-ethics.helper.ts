@@ -1,12 +1,9 @@
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import { loadResearchProjectInScope } from './university-research-project-scope.helper';
 import {
   ETHICS_SUBJECT_CLASSES,
-  type CollectionVerdict,
   type EthicsSafetyApproval,
   type EthicsSubjectClass,
 } from './research-ethics-progress.helper';
@@ -110,44 +107,4 @@ export function transitionDigest(action: string, approvalId: string): string {
 
 export function revokeDigest(approvalId: string): string {
   return transitionDigest('revoke', approvalId);
-}
-
-export function collectionDigest(
-  projectId: string,
-  subjects: readonly string[],
-  siteIds: readonly string[],
-): string {
-  return intentDigest([projectId, [...subjects].sort(), [...siteIds].sort()]);
-}
-
-/** Maps a refused gate verdict to its stable domain error (FR-007, US-77.4). */
-export function ethicsDenial(
-  verdict: Extract<CollectionVerdict, { allowed: false }>,
-): DomainException {
-  if (verdict.code === 'ETHICS_SCOPE_REVOKED') {
-    return new DomainException(
-      ErrorCode.RESEARCH_ETHICS_SCOPE_REVOKED,
-      'Ethics approval for this collection was revoked or suspended; collection is refused',
-      { pendingDecision: 'ethics approval', reviewRequired: true },
-    );
-  }
-  return new DomainException(
-    ErrorCode.RESEARCH_AUTHORITY_MISSING,
-    'No ethics approval covers this collection',
-    { pendingDecision: 'ethics approval' },
-  );
-}
-
-/**
- * The request's subject classes, or null when any value is outside the closed
- * vocabulary. A request is never narrowed by dropping an unknown value: the
- * caller refuses instead.
- */
-export function requestSubjectClasses(
-  values: readonly string[],
-): EthicsSubjectClass[] | null {
-  const known = values.filter((value): value is EthicsSubjectClass =>
-    (ETHICS_SUBJECT_CLASSES as readonly string[]).includes(value),
-  );
-  return known.length === values.length ? known : null;
 }

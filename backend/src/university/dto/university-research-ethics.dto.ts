@@ -58,32 +58,3 @@ export class RevokeEthicsApprovalDto {
   @IsUUID()
   intent_id!: string;
 }
-
-/** Body for POST /university/research/:id/collections (research-data collection). */
-export class RecordCollectionDto {
-  @ApiProperty({ description: 'Idempotency key', format: 'uuid' })
-  @IsUUID()
-  intent_id!: string;
-
-  @ApiProperty({
-    description: 'Subject classes this collection touches',
-    enum: ETHICS_SUBJECT_CLASSES,
-    isArray: true,
-  })
-  @IsArray()
-  @ArrayMinSize(1)
-  @ArrayMaxSize(ETHICS_SUBJECT_CLASSES.length)
-  @IsIn(ETHICS_SUBJECT_CLASSES as readonly string[], { each: true })
-  subjects!: string[];
-
-  @ApiPropertyOptional({
-    description: 'Sites this collection touches',
-    type: [String],
-  })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsString({ each: true })
-  @MaxLength(100, { each: true })
-  site_ids?: string[];
-}

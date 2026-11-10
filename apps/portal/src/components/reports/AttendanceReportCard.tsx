@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -187,14 +188,16 @@ export function AttendanceReportCard() {
                 emptyMessage="No attendance data matches the selected class and dates."
                 onRetry={() => { void attendanceQuery.refetch(); }}
               />
-              <Button
-                onClick={() => { void handleExport(); }}
-                disabled={isLoading || Boolean(attendanceQuery.error) || !attendanceData}
-                title={attendanceQuery.error ? "Attendance report unavailable; retry before exporting" : undefined}
-              >
-                <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                Export Report
-              </Button>
+              {CLIENT_ROW_EXPORT_ADMITTED && (
+                <Button
+                  onClick={() => { void handleExport(); }}
+                  disabled={isLoading || Boolean(attendanceQuery.error) || !attendanceData}
+                  title={attendanceQuery.error ? "Attendance report unavailable; retry before exporting" : undefined}
+                >
+                  <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                  Export Report
+                </Button>
+              )}
             </>
           )}
         </CardContent>

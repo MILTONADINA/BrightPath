@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from '@/lib/release/clientRowExport';
 import { useState } from 'react';
 import DownloadIcon from "@mui/icons-material/Download";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -106,10 +107,12 @@ export default function AnalyticsDashboard() {
                             />
                         </PopoverContent>
                     </Popover>
-                    <Button variant="outline" onClick={() => { void handleExportAll(); }} disabled={exporting !== null}>
-                        <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                        {exporting === 'all' ? 'Exporting…' : 'Export'}
-                    </Button>
+                    {CLIENT_ROW_EXPORT_ADMITTED && (
+                      <Button variant="outline" onClick={() => { void handleExportAll(); }} disabled={exporting !== null}>
+                          <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                          {exporting === 'all' ? 'Exporting…' : 'Export'}
+                      </Button>
+                    )}
                 </Box>
             </Box>
 
@@ -141,15 +144,21 @@ export default function AnalyticsDashboard() {
                     <CardDescription>Common analytics tasks and reports</CardDescription>
                 </CardHeader>
                 <CardContent sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
-                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }} onClick={() => { void handleExportFunnel(); }} disabled={exporting !== null}>
-                        📊 {exporting === 'funnel' ? 'Downloading…' : 'Download Funnel Report'}
-                    </Button>
-                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }} onClick={() => { void handleExportEngagement(); }} disabled={exporting !== null}>
-                        📈 {exporting === 'engagement' ? 'Downloading…' : 'Download Engagement Report'}
-                    </Button>
-                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }} onClick={() => { void handleExportPayment(); }} disabled={exporting !== null}>
-                        💰 {exporting === 'payment' ? 'Downloading…' : 'Download Payment Report'}
-                    </Button>
+                    {CLIENT_ROW_EXPORT_ADMITTED && (
+                      <Button variant="outline" sx={{ justifyContent: 'flex-start' }} onClick={() => { void handleExportFunnel(); }} disabled={exporting !== null}>
+                          📊 {exporting === 'funnel' ? 'Downloading…' : 'Download Funnel Report'}
+                      </Button>
+                    )}
+                    {CLIENT_ROW_EXPORT_ADMITTED && (
+                      <Button variant="outline" sx={{ justifyContent: 'flex-start' }} onClick={() => { void handleExportEngagement(); }} disabled={exporting !== null}>
+                          📈 {exporting === 'engagement' ? 'Downloading…' : 'Download Engagement Report'}
+                      </Button>
+                    )}
+                    {CLIENT_ROW_EXPORT_ADMITTED && (
+                      <Button variant="outline" sx={{ justifyContent: 'flex-start' }} onClick={() => { void handleExportPayment(); }} disabled={exporting !== null}>
+                          💰 {exporting === 'payment' ? 'Downloading…' : 'Download Payment Report'}
+                      </Button>
+                    )}
                 </CardContent>
             </Card>
         </Box>

@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -125,13 +126,15 @@ export function GDPRTools() {
             </AlertDescription>
           </Alert>
 
-          <Button
-            onClick={() => exportTenantData.mutate()}
-            disabled={exportTenantData.isPending}
-          >
-            <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            {exportTenantData.isPending ? "Exporting..." : "Export All Data"}
-          </Button>
+          {CLIENT_ROW_EXPORT_ADMITTED && (
+            <Button
+              onClick={() => exportTenantData.mutate()}
+              disabled={exportTenantData.isPending}
+            >
+              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+              {exportTenantData.isPending ? "Exporting..." : "Export All Data"}
+            </Button>
+          )}
         </CardContent>
       </Card>
 

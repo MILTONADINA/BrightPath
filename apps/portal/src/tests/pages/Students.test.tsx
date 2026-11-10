@@ -45,6 +45,7 @@ vi.mock('@/components/students/StudentsTableSkeleton', () => ({
 vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 import Students from '@/pages/Students';
+vi.mock('@/lib/release/clientRowExport', () => ({ CLIENT_ROW_EXPORT_ADMITTED: true }));
 
 const makeStudent = (over: Record<string, unknown> = {}) => ({
   id: 's1',

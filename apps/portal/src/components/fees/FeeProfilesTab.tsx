@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
@@ -74,15 +75,17 @@ export function FeeProfilesTab() {
           <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { md: 1 } }}>
             <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Fee Profiles</CardTitle>
             <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, gap: { sm: 1 }, width: { sm: 'auto' } }}>
-              <Button
-                variant="outline"
-                onClick={() => { void handleExport(); }}
-                disabled={!feeProfiles || feeProfiles.length === 0}
-                sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
-              >
-                <DownloadIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
-                Export
-              </Button>
+              {CLIENT_ROW_EXPORT_ADMITTED && (
+                <Button
+                  variant="outline"
+                  onClick={() => { void handleExport(); }}
+                  disabled={!feeProfiles || feeProfiles.length === 0}
+                  sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
+                >
+                  <DownloadIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
+                  Export
+                </Button>
+              )}
               <Button onClick={() => {
                 setEditingProfile(null);
                 setIsDialogOpen(true);

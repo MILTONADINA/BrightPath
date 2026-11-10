@@ -9,6 +9,7 @@
  * out over the single useDeleteStudent mutation (each call enforces the same
  * permission check + audit log). Guarded by a confirm; clears the selection.
  */
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useExport } from "@/hooks/useExport";
 import { useDeleteStudent } from "@/hooks/useStudents";
 
@@ -41,6 +42,7 @@ export function useStudentBatchActions(
   const { mutate: deleteStudent } = useDeleteStudent();
 
   const exportSelected = () => {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
     const rows = students
       .filter((s) => selectedStudents.includes(s.id))
       .map((s) => ({

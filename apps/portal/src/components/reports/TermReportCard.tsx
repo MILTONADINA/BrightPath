@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import DownloadIcon from "@mui/icons-material/Download";
 import PrintIcon from "@mui/icons-material/Print";
@@ -106,15 +107,17 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
             <PrintIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: 1 }} />
             <Box component="span" sx={{ fontSize: { sm: '0.875rem' } }}>Print</Box>
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleDownload}
-            sx={{ flex: { xs: 1, sm: 'initial' }, minHeight: { sm: '36px' } }}
-          >
-            <DownloadIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: 1 }} />
-            <Box component="span" sx={{ fontSize: { sm: '0.875rem' } }}>Download</Box>
-          </Button>
+          {CLIENT_ROW_EXPORT_ADMITTED && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDownload}
+              sx={{ flex: { xs: 1, sm: 'initial' }, minHeight: { sm: '36px' } }}
+            >
+              <DownloadIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: 1 }} />
+              <Box component="span" sx={{ fontSize: { sm: '0.875rem' } }}>Download</Box>
+            </Button>
+          )}
         </Box>
       </CardHeader>
 

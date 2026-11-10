@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
@@ -89,13 +90,15 @@ export function AnalyticsOverview() {
             Comprehensive insights into school performance
           </Box>
         </Box>
-        <Button
-          onClick={() => setExportDialogOpen(true)}
-          disabled={isLoading || hasError || !analyticsData}
-        >
-          <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-          Export Report
-        </Button>
+        {CLIENT_ROW_EXPORT_ADMITTED && (
+          <Button
+            onClick={() => setExportDialogOpen(true)}
+            disabled={isLoading || hasError || !analyticsData}
+          >
+            <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+            Export Report
+          </Button>
+        )}
       </Box>
 
       <Tabs defaultValue="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

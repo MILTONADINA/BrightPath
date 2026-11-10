@@ -107,6 +107,7 @@ vi.mock('lucide-react', () => ({
 (globalThis as any).Wand2 = () => React.createElement('span', null, 'wand');
 
 import { ClassTimetableTab } from '@/components/timetable/ClassTimetableTab';
+vi.mock('@/lib/release/clientRowExport', () => ({ CLIENT_ROW_EXPORT_ADMITTED: true }));
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>

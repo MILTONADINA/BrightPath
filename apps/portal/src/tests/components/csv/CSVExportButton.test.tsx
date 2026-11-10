@@ -26,6 +26,7 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 import { CSVExportButton } from '@/components/csv/CSVExportButton';
+vi.mock('@/lib/release/clientRowExport', () => ({ CLIENT_ROW_EXPORT_ADMITTED: true }));
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(

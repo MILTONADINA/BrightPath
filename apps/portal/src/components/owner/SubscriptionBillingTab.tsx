@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import DescriptionIcon from "@mui/icons-material/Description";
@@ -120,10 +121,12 @@ export function SubscriptionBillingTab() {
               <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Bulk Generate
             </Button>
-            <Button variant="outline" onClick={handleExport}>
-              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              {selectedTab === "activity" ? "Export recent activity" : "Export"}
-            </Button>
+            {CLIENT_ROW_EXPORT_ADMITTED && (
+              <Button variant="outline" onClick={handleExport}>
+                <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                {selectedTab === "activity" ? "Export recent activity" : "Export"}
+              </Button>
+            )}
           </Box>
         }
       />

@@ -69,6 +69,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 import { act } from 'react';
+vi.mock('@/lib/release/clientRowExport', () => ({ CLIENT_ROW_EXPORT_ADMITTED: true }));
 
 describe('AttendanceReportsTab', () => {
   it('renders AttendanceReportsTab without crashing', () => {

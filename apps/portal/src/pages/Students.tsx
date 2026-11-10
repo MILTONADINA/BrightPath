@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState, useEffect } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -106,16 +107,18 @@ const Students = () => {
           </div>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: { xs: 2, sm: 1 } }}>
             <FeatureGate featureKey="bulk_operations">
-              <Button
-                variant="outline"
-                size="default"
-                disabled={!students?.length}
-                sx={{ minHeight: { sm: '44px' } }}
-                onClick={() => { handleExportStudents().catch(() => toast.error("Could not export students. Please try again.")); }}
-              >
-                <DownloadIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
-                <Box component="span" sx={{ fontSize: { sm: '1rem' } }}>Export</Box>
-              </Button>
+              {CLIENT_ROW_EXPORT_ADMITTED && (
+                <Button
+                  variant="outline"
+                  size="default"
+                  disabled={!students?.length}
+                  sx={{ minHeight: { sm: '44px' } }}
+                  onClick={() => { handleExportStudents().catch(() => toast.error("Could not export students. Please try again.")); }}
+                >
+                  <DownloadIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
+                  <Box component="span" sx={{ fontSize: { sm: '1rem' } }}>Export</Box>
+                </Button>
+              )}
             </FeatureGate>
             <Button variant="accent" size="default" onClick={() => setIsAddDialogOpen(true)} sx={{ minHeight: { sm: '44px' } }}>
               <AddIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />

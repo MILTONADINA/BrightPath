@@ -75,6 +75,7 @@ vi.mock('@mui/icons-material/Download', () => ({
 
 import { InvoiceExportDialog } from '@/components/fees/InvoiceExportDialog';
 import { exportInvoices } from '@/lib/exportUtils';
+vi.mock('@/lib/release/clientRowExport', () => ({ CLIENT_ROW_EXPORT_ADMITTED: true }));
 
 const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 

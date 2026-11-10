@@ -117,6 +117,7 @@ vi.mock('@/components/reports/ReportDatasetState', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { FinancialReportCard } from '@/components/reports/FinancialReportCard';
+vi.mock('@/lib/release/clientRowExport', () => ({ CLIENT_ROW_EXPORT_ADMITTED: true }));
 
 describe('FinancialReportCard tenant calendar export', () => {
   afterEach(() => {

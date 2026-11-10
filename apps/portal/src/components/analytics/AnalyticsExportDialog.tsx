@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -71,6 +72,7 @@ export function AnalyticsExportDialog({
   };
 
   const handleExport = async () => {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
     const selected = Object.entries(selectedSections)
       .filter(([_, included]) => included)
       .map(([key]) => key);

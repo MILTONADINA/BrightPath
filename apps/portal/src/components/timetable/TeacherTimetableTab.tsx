@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState, useEffect } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -116,10 +117,12 @@ export function TeacherTimetableTab() {
                 <AccessTimeIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Print Schedule
               </Button>
-              <Button variant="outline" onClick={handleExport}>
-                <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                Export PDF
-              </Button>
+              {CLIENT_ROW_EXPORT_ADMITTED && (
+                <Button variant="outline" onClick={handleExport}>
+                  <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                  Export PDF
+                </Button>
+              )}
             </Box>
           </Box>
         </CardContent>

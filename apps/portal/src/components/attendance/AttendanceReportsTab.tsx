@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
@@ -120,15 +121,17 @@ export function AttendanceReportsTab() {
 
           </Box>
 
-          <Button
-            variant="outline"
-            onClick={() => { void handleExport(); /* handleExport catches its own errors */ }}
-            disabled={!selectedClass || !classStats || isExporting}
-            sx={{ width: { sm: 'auto' }, height: { lg: 36 }, fontSize: { md: '0.875rem' } }}
-          >
-            <DownloadIcon sx={{ mr: 1, height: { md: 12 }, width: { md: 12 } }} />
-            {isExporting ? "Exporting..." : "Export to Excel"}
-          </Button>
+          {CLIENT_ROW_EXPORT_ADMITTED && (
+            <Button
+              variant="outline"
+              onClick={() => { void handleExport(); /* handleExport catches its own errors */ }}
+              disabled={!selectedClass || !classStats || isExporting}
+              sx={{ width: { sm: 'auto' }, height: { lg: 36 }, fontSize: { md: '0.875rem' } }}
+            >
+              <DownloadIcon sx={{ mr: 1, height: { md: 12 }, width: { md: 12 } }} />
+              {isExporting ? "Exporting..." : "Export to Excel"}
+            </Button>
+          )}
         </CardContent>
       </Card>
 

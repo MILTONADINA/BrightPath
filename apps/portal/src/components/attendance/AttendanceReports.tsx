@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -133,15 +134,17 @@ export function AttendanceReports() {
             </SelectContent>
           </Select>
 
-          <Button
-            variant="outline"
-            onClick={handleExport}
-            disabled={!reportData || reportData.length === 0}
-            sx={{ width: { sm: 'auto' }, ml: { sm: 'auto' }, fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
-          >
-            <DownloadIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
-            Export
-          </Button>
+          {CLIENT_ROW_EXPORT_ADMITTED && (
+            <Button
+              variant="outline"
+              onClick={handleExport}
+              disabled={!reportData || reportData.length === 0}
+              sx={{ width: { sm: 'auto' }, ml: { sm: 'auto' }, fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
+            >
+              <DownloadIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
+              Export
+            </Button>
+          )}
         </Box>
 
         {!reportData || reportData.length === 0 ? (

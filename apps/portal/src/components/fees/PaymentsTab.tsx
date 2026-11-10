@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -77,14 +78,16 @@ export function PaymentsTab() {
         <CardHeader>
           <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1 } }}>
             <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Payment History</CardTitle>
-            <Button
-              variant="outline"
-              onClick={() => setExportDialogOpen(true)}
-  sx={{ width: { sm: 'auto' }, height: { md: 36 } }}
-            >
-              <DownloadIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
-              Export
-            </Button>
+            {CLIENT_ROW_EXPORT_ADMITTED && (
+              <Button
+                variant="outline"
+                onClick={() => setExportDialogOpen(true)}
+    sx={{ width: { sm: 'auto' }, height: { md: 36 } }}
+              >
+                <DownloadIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
+                Export
+              </Button>
+            )}
           </Box>
         </CardHeader>
       <CardContent>

@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from '@/lib/release/clientRowExport';
 import { useState } from 'react';
 import Box from '@mui/material/Box';
 import DownloadIcon from '@mui/icons-material/Download';
@@ -78,6 +79,7 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
   });
 
   const handleExport = async () => {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
     setValidationError(null);
     setIsExporting(true);
 

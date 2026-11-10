@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState, useRef } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import CloseIcon from "@mui/icons-material/Close";
@@ -244,15 +245,17 @@ const Students = () => {
               {selectedStudents.length} selected
             </Box>
             <Box sx={{ display: 'flex', gap: 1, ml: 'auto' }}>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={exportSelected}
-                sx={{ minHeight: '40px' }}
-              >
-                <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                Export
-              </Button>
+              {CLIENT_ROW_EXPORT_ADMITTED && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={exportSelected}
+                  sx={{ minHeight: '40px' }}
+                >
+                  <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                  Export
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"

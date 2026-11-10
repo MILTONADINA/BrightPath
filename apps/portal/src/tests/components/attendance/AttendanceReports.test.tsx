@@ -41,6 +41,7 @@ vi.mock('@/components/ui/skeleton', () => ({
 }));
 
 import { AttendanceReports } from '@/components/attendance/AttendanceReports';
+vi.mock('@/lib/release/clientRowExport', () => ({ CLIENT_ROW_EXPORT_ADMITTED: true }));
 
 const makeWrap = () => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

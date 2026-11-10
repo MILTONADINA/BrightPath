@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useAuth } from "@/contexts/AuthContext";
 import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -88,15 +89,17 @@ export function StudentGradesView() {
               <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Academic Results</CardTitle>
               <CardDescription sx={{ fontSize: { md: '0.875rem' }, mt: { sm: 0.5 } }}>Your released assessment results organized by term</CardDescription>
             </Box>
-            <Button
-              variant="outline"
-              onClick={() => { void handleExport(); /* handleExport catches its own errors */ }}
-              disabled={releasedGrades.length === 0 || isExporting}
-sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
-            >
-              <DownloadIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
-              {isExporting ? "Exporting..." : "Export Report"}
-            </Button>
+            {CLIENT_ROW_EXPORT_ADMITTED && (
+              <Button
+                variant="outline"
+                onClick={() => { void handleExport(); /* handleExport catches its own errors */ }}
+                disabled={releasedGrades.length === 0 || isExporting}
+  sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
+              >
+                <DownloadIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
+                {isExporting ? "Exporting..." : "Export Report"}
+              </Button>
+            )}
           </Box>
         </CardHeader>
         <CardContent sx={{ p: { md: 3 } }}>

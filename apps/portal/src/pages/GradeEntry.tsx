@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import DownloadIcon from "@mui/icons-material/Download";
 import SaveIcon from "@mui/icons-material/Save";
@@ -156,14 +157,16 @@ const GradeEntry = () => {
                 Offline
               </Badge>
             )}
-            <Button
-              variant="outline"
-              onClick={() => { runAction(handleExport, "Failed to export grades"); }}
-              disabled={!existingGrades || existingGrades.length === 0 || isExporting}
-            >
-              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              {isExporting ? "Exporting..." : "Export"}
-            </Button>
+            {CLIENT_ROW_EXPORT_ADMITTED && (
+              <Button
+                variant="outline"
+                onClick={() => { runAction(handleExport, "Failed to export grades"); }}
+                disabled={!existingGrades || existingGrades.length === 0 || isExporting}
+              >
+                <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                {isExporting ? "Exporting..." : "Export"}
+              </Button>
+            )}
             <Button
               variant="outline"
               onClick={() => setImportDialogOpen(true)}

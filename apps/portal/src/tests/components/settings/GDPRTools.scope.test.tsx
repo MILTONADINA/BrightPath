@@ -65,6 +65,7 @@ vi.mock('sonner', () => ({
 }));
 
 import { GDPRTools } from '@/components/settings/GDPRTools';
+vi.mock('@/lib/release/clientRowExport', () => ({ CLIENT_ROW_EXPORT_ADMITTED: true }));
 
 const CONFIRM_PHRASE = 'REQUEST TENANT ERASURE';
 

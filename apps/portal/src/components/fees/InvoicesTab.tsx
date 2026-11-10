@@ -1,4 +1,5 @@
 ﻿import { useState } from "react";
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import Box from "@mui/material/Box";
 import ErrorIcon from "@mui/icons-material/Error";
 import AddIcon from "@mui/icons-material/Add";
@@ -127,14 +128,16 @@ export function InvoicesTab() {
                   </SelectContent>
                 </Select>
               </Box>
-              <Button
-                variant="outline"
-                onClick={() => setExportDialogOpen(true)}
-                sx={{ width: { sm: 'auto' }, height: { md: 36 } }}
-              >
-                <DownloadIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
-                Export
-              </Button>
+              {CLIENT_ROW_EXPORT_ADMITTED && (
+                <Button
+                  variant="outline"
+                  onClick={() => setExportDialogOpen(true)}
+                  sx={{ width: { sm: 'auto' }, height: { md: 36 } }}
+                >
+                  <DownloadIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
+                  Export
+                </Button>
+              )}
               <Button onClick={() => setIsCreateDialogOpen(true)} sx={{ width: { sm: 'auto' }, height: { md: 36 } }}>
                 <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
                 Create Invoice

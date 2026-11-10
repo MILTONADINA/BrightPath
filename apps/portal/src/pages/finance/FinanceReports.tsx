@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import DownloadIcon from "@mui/icons-material/Download";
 import Box from "@mui/material/Box";
 import { useNavigate } from "react-router-dom";
@@ -66,10 +67,12 @@ const FinanceReports = () => {
             Statements, aging, and collection efficiency
           </Box>
         </Box>
-        <Button onClick={() => setShowExportDialog(true)}>
-          <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-          Export Report
-        </Button>
+        {CLIENT_ROW_EXPORT_ADMITTED && (
+          <Button onClick={() => setShowExportDialog(true)}>
+            <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+            Export Report
+          </Button>
+        )}
       </Box>
 
       <ReportCards

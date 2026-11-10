@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
@@ -211,20 +212,22 @@ export default function PrivacySettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button
-            variant="outlined"
-            startIcon={
-              exportMyData.isPending ? (
-                <CircularProgress size={16} color="inherit" />
-              ) : (
-                <DownloadIcon />
-              )
-            }
-            onClick={() => exportMyData.mutate()}
-            disabled={exportMyData.isPending}
-          >
-            {exportMyData.isPending ? "Preparing export..." : "Download my data"}
-          </Button>
+          {CLIENT_ROW_EXPORT_ADMITTED && (
+            <Button
+              variant="outlined"
+              startIcon={
+                exportMyData.isPending ? (
+                  <CircularProgress size={16} color="inherit" />
+                ) : (
+                  <DownloadIcon />
+                )
+              }
+              onClick={() => exportMyData.mutate()}
+              disabled={exportMyData.isPending}
+            >
+              {exportMyData.isPending ? "Preparing export..." : "Download my data"}
+            </Button>
+          )}
         </CardContent>
       </Card>
 

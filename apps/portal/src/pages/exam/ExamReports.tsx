@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState, useEffect } from "react";
 import Box from "@mui/material/Box";
 import BarChartIcon from "@mui/icons-material/BarChart";
@@ -169,10 +170,12 @@ const ExamReports = () => {
             </Box>
           </Box>
 
-          <Button onClick={() => { void handleExportReport(); }} disabled={!selectedTerm} sx={{ width: { xs: '100%', md: 'auto' } }}>
-            <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            Export PDF Report
-          </Button>
+          {CLIENT_ROW_EXPORT_ADMITTED && (
+            <Button onClick={() => { void handleExportReport(); }} disabled={!selectedTerm} sx={{ width: { xs: '100%', md: 'auto' } }}>
+              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+              Export PDF Report
+            </Button>
+          )}
         </CardContent>
       </Card>
 

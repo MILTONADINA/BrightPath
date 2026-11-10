@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -118,9 +119,11 @@ export function AuditLogViewer() {
 
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{filteredLogs?.length || 0} entries found</Box>
-          <Button variant="outline" size="sm" onClick={exportLogs}>
-            <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />Export CSV
-          </Button>
+          {CLIENT_ROW_EXPORT_ADMITTED && (
+            <Button variant="outline" size="sm" onClick={exportLogs}>
+              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />Export CSV
+            </Button>
+          )}
         </Box>
 
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxHeight: 600, overflowY: 'auto' }}>

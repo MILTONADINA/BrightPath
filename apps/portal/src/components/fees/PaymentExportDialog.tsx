@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import DownloadIcon from "@mui/icons-material/Download";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -38,6 +39,7 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const handleExport = async () => {
+    if (!CLIENT_ROW_EXPORT_ADMITTED) return;
     setValidationError(null);
     setIsExporting(true);
 

@@ -95,6 +95,7 @@ import { FinancialReportCard } from '@/components/reports/FinancialReportCard';
 import { AttendanceReportCard } from '@/components/reports/AttendanceReportCard';
 import { ClassReportCard } from '@/components/reports/ClassReportCard';
 import { BulkReportGenerator } from '@/components/reports/BulkReportGenerator';
+vi.mock('@/lib/release/clientRowExport', () => ({ CLIENT_ROW_EXPORT_ADMITTED: true }));
 
 type QueryState = (typeof queryStates)[keyof typeof queryStates];
 

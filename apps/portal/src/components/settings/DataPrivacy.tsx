@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -74,9 +75,11 @@ export function DataPrivacy() {
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'flex', gap: 1.5 }}>
-            <Button variant="outline" onClick={() => { void handleExportData(); }} disabled={isExporting} sx={{ flex: 1 }}>
-              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />{isExporting ? "Exporting..." : "Export All Data"}
-            </Button>
+            {CLIENT_ROW_EXPORT_ADMITTED && (
+              <Button variant="outline" onClick={() => { void handleExportData(); }} disabled={isExporting} sx={{ flex: 1 }}>
+                <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />{isExporting ? "Exporting..." : "Export All Data"}
+              </Button>
+            )}
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="destructive" disabled={isDeleting} sx={{ flex: 1 }}><DeleteIcon sx={{ mr: 1, height: 16, width: 16 }} />Delete Data</Button>

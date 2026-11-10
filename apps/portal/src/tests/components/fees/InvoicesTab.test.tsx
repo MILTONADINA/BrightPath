@@ -80,6 +80,7 @@ vi.mock('@/components/fees/InvoiceDialog', () => ({
 
 import { InvoicesTab } from '@/components/fees/InvoicesTab';
 import { toast } from 'sonner';
+vi.mock('@/lib/release/clientRowExport', () => ({ CLIENT_ROW_EXPORT_ADMITTED: true }));
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(

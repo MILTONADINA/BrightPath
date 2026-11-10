@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
@@ -169,22 +170,26 @@ export function ClassTimetableTab() {
                 <AccessTimeIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Print Timetable
               </Button>
-              <Button
-                variant="outline"
-                onClick={() => { void handleExportExcel(); }}
-                disabled={!selectedClass || !timetable || timetable.length === 0}
-              >
-                <TableChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                Export Excel
-              </Button>
-              <Button
-                variant="outline"
-                onClick={handleExportCSV}
-                disabled={!selectedClass || !timetable || timetable.length === 0}
-              >
-                <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                Export CSV
-              </Button>
+              {CLIENT_ROW_EXPORT_ADMITTED && (
+                <Button
+                  variant="outline"
+                  onClick={() => { void handleExportExcel(); }}
+                  disabled={!selectedClass || !timetable || timetable.length === 0}
+                >
+                  <TableChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                  Export Excel
+                </Button>
+              )}
+              {CLIENT_ROW_EXPORT_ADMITTED && (
+                <Button
+                  variant="outline"
+                  onClick={handleExportCSV}
+                  disabled={!selectedClass || !timetable || timetable.length === 0}
+                >
+                  <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                  Export CSV
+                </Button>
+              )}
             </Box>
           </Box>
         </CardContent>

@@ -57,6 +57,7 @@ vi.mock('@/components/analytics/AnalyticsExportDialog', () => ({
 }));
 
 import { AnalyticsOverview } from '@/components/analytics/AnalyticsOverview';
+vi.mock('@/lib/release/clientRowExport', () => ({ CLIENT_ROW_EXPORT_ADMITTED: true }));
 
 const analyticsFixture = {
   totalStudents: 137,

@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from '@/lib/release/clientRowExport';
 import { useState } from 'react';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import DownloadIcon from '@mui/icons-material/Download';
@@ -198,23 +199,25 @@ export function FinancialReportCard() {
                   void financialQuery.refetch();
                 }}
               />
-              <Button
-                onClick={() => { void handleExport(); }}
-                disabled={
-                  tenantConfigLoading ||
-                  financialQuery.isLoading ||
-                  Boolean(financialQuery.error) ||
-                  !financialData
-                }
-                title={
-                  financialQuery.error
-                    ? 'Financial report unavailable; retry before exporting'
-                    : undefined
-                }
-              >
-                <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                Export Report
-              </Button>
+              {CLIENT_ROW_EXPORT_ADMITTED && (
+                <Button
+                  onClick={() => { void handleExport(); }}
+                  disabled={
+                    tenantConfigLoading ||
+                    financialQuery.isLoading ||
+                    Boolean(financialQuery.error) ||
+                    !financialData
+                  }
+                  title={
+                    financialQuery.error
+                      ? 'Financial report unavailable; retry before exporting'
+                      : undefined
+                  }
+                >
+                  <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                  Export Report
+                </Button>
+              )}
             </>
           )}
         </CardContent>

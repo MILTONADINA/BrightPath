@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -40,6 +41,8 @@ export function CSVExportButton({
       setExporting(false);
     }
   };
+
+  if (!CLIENT_ROW_EXPORT_ADMITTED) return null;
 
   return (
     <Button

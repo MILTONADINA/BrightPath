@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useState } from "react";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -58,6 +59,8 @@ export function ExportButton({
       setIsExporting(false);
     }
   };
+
+  if (!CLIENT_ROW_EXPORT_ADMITTED) return null;
 
   return (
     <DropdownMenu>

@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
@@ -97,13 +98,15 @@ export function BackupSettings() {
               <Box component="h4" sx={{ fontWeight: 600 }}>Manual Backup</Box>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Export all school data to a JSON file</Box>
             </Box>
-            <Button onClick={() => { void handleExportData(); }} disabled={isExporting} variant="outline">
-              {isExporting ? (
-                <><CircularProgress size={16} sx={{ mr: 1 }} />Exporting...</>
-              ) : (
-                <><DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />Export Data</>
-              )}
-            </Button>
+            {CLIENT_ROW_EXPORT_ADMITTED && (
+              <Button onClick={() => { void handleExportData(); }} disabled={isExporting} variant="outline">
+                {isExporting ? (
+                  <><CircularProgress size={16} sx={{ mr: 1 }} />Exporting...</>
+                ) : (
+                  <><DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />Export Data</>
+                )}
+              </Button>
+            )}
           </Box>
         </CardContent>
       </Card>

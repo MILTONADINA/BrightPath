@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from "@/lib/release/clientRowExport";
 import Box from "@mui/material/Box";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -167,10 +168,12 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
             {studentInfo?.admissionNumber} • {studentInfo?.class} • {studentInfo?.stream}
           </Box>
         </Box>
-        <Button onClick={handleDownload} disabled={academicHistory.length === 0}>
-          <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
-          Download Transcript
-        </Button>
+        {CLIENT_ROW_EXPORT_ADMITTED && (
+          <Button onClick={handleDownload} disabled={academicHistory.length === 0}>
+            <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
+            Download Transcript
+          </Button>
+        )}
       </Box>
 
       {/* Performance Summary - Using real aggregation */}

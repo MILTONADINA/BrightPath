@@ -1,3 +1,4 @@
+import { CLIENT_ROW_EXPORT_ADMITTED } from '@/lib/release/clientRowExport';
 import { useState } from 'react';
 
 import CircularProgress from "@mui/material/CircularProgress";
@@ -97,15 +98,17 @@ export function PaymentHistoryView() {
             <CardTitle>Payment History</CardTitle>
             <CardDescription>View all payment transactions and their statuses</CardDescription>
           </div>
-          <Button
-            onClick={exportToCSV}
-            variant="outline"
-            size="sm"
-            disabled={!isSuccess || isError || isLoading}
-          >
-            <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
-            Export CSV
-          </Button>
+          {CLIENT_ROW_EXPORT_ADMITTED && (
+            <Button
+              onClick={exportToCSV}
+              variant="outline"
+              size="sm"
+              disabled={!isSuccess || isError || isLoading}
+            >
+              <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
+              Export CSV
+            </Button>
+          )}
         </Box>
       </CardHeader>
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

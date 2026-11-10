@@ -103,6 +103,7 @@ vi.mock('lucide-react', () => ({ default: () => <svg /> }));
 
 import { AuditLogViewer } from '@/components/settings/AuditLogViewer';
 import { downloadBlob } from '@/lib/utils/download';
+vi.mock('@/lib/release/clientRowExport', () => ({ CLIENT_ROW_EXPORT_ADMITTED: true }));
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(

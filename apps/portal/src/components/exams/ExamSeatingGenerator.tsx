@@ -4,6 +4,7 @@
  * Automatic seating arrangement generation and management
  */
 
+import { CLIENT_ROW_EXPORT_ADMITTED } from '@/lib/release/clientRowExport';
 import { useState } from 'react';
 import DownloadIcon from "@mui/icons-material/Download";
 import GridViewIcon from "@mui/icons-material/GridView";
@@ -182,10 +183,12 @@ function SeatingGrid({ seating }: { seating: SeatingEntry[] }) {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Box component="h3" sx={{ fontWeight: 600 }}>Seating Map</Box>
-                <Button size="sm" variant="outline" onClick={handleExportPdf}>
-                    <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                    Export PDF
-                </Button>
+                {CLIENT_ROW_EXPORT_ADMITTED && (
+                  <Button size="sm" variant="outline" onClick={handleExportPdf}>
+                      <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                      Export PDF
+                  </Button>
+                )}
             </Box>
 
             <Box sx={{ overflowX: 'auto' }}>

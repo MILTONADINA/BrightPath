@@ -106,6 +106,7 @@ vi.stubGlobal('CalendarIcon', () => React.createElement('span', { 'data-testid':
 import { PaymentExportDialog } from '@/components/fees/PaymentExportDialog';
 import { toast } from 'sonner';
 import { exportPayments } from '@/lib/exportUtils';
+vi.mock('@/lib/release/clientRowExport', () => ({ CLIENT_ROW_EXPORT_ADMITTED: true }));
 
 const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 

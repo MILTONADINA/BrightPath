@@ -5518,6 +5518,25 @@ model transcript_requests {
   @@schema("public")
 }
 
+/// FR-011 (BP-BLUEPRINT-0584-001): append-only approved issuer schemas. allowed_fields
+/// is the only authority on transcript document fields. Migration:
+/// 20261110104904_transcript_issuer_schemas.sql. Backend-only; RLS deny-all.
+model transcript_issuer_schemas {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  issuer_id       String
+  schema_version  Int
+  intent_id       String   @db.Uuid
+  allowed_fields  String[]
+  approved_by     String   @db.Uuid
+  approved_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, issuer_id, schema_version], map: "transcript_issuer_schemas_version_unique")
+  @@unique([tenant_id, intent_id], map: "transcript_issuer_schemas_intent_unique")
+  @@index([approved_by], map: "transcript_issuer_schemas_approved_by_fk_idx")
+  @@schema("public")
+}
+
 /// FR-008 (BP-BLUEPRINT-0582-001): append-only GPA rule versions. Each row states
 /// every treatment element; incomplete rules are refused before insert. Migration:
 /// 20261110103236_gpa_rule_versions.sql. Backend-only; RLS deny-all.

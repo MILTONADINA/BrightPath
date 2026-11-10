@@ -36134,6 +36134,84 @@
         ]
       }
     },
+    "/api/v1/grades/transcript-issuer-schemas": {
+      "post": {
+        "operationId": "TranscriptIssuerController_approveSchema",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveIssuerSchemaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve a new transcript field allowlist version for an issuer (fields must come from the closed catalogue)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/transcript-documents/minimized": {
+      "post": {
+        "operationId": "TranscriptIssuerController_issueMinimized",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MinimizedTranscriptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Issue a transcript document minimized to the issuer approved schema; refused (422) when no schema is approved",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",
@@ -102393,6 +102471,58 @@
         "required": [
           "intent_id",
           "treatments"
+        ]
+      },
+      "ApproveIssuerSchemaDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          },
+          "issuer_id": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Approved transcript issuer identifier"
+          },
+          "allowed_fields": {
+            "description": "Fields this issuer may receive. Must come from the closed transcript catalogue: learner_name, student_number, programme_name, courses, credits_earned, cumulative_gpa, completion_status, issue_date.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "issuer_id",
+          "allowed_fields"
+        ]
+      },
+      "MinimizedTranscriptDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "issuer_id": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "requested_fields": {
+            "description": "Fields the issuer asked for. Fields the approved schema does not allow are omitted and named.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "student_id",
+          "issuer_id",
+          "requested_fields"
         ]
       },
       "CreateLeaveRequestDto": {

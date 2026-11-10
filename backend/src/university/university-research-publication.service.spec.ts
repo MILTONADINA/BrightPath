@@ -93,6 +93,32 @@ describe('FR-017 publication provenance (UniversityResearchPublicationService)',
     expect(data.verified_source).toBeNull();
   });
 
+  it('FR-017 a stored provenance outside the closed vocabulary is labelled UNVERIFIED, never verified', async () => {
+    mockTx.research_publication_records.create.mockImplementationOnce(
+      async ({ data }: { data: Record<string, unknown> }) => ({
+        id: 'pub-2',
+        ...data,
+        provenance_status: 'verified',
+      }),
+    );
+    const view = await service.createPublication(CONTEXT, PROJECT, dto());
+    expect(view.provenance_status).toBe('UNVERIFIED');
+    expect(view.label).toBe('Author-asserted; not verified by BrightPath');
+  });
+
+  it('FR-017 only the exact verified provenance value carries the verified label', async () => {
+    mockTx.research_publication_records.create.mockImplementationOnce(
+      async ({ data }: { data: Record<string, unknown> }) => ({
+        id: 'pub-3',
+        ...data,
+        provenance_status: 'VERIFIED_BY_CONFIGURED_SOURCE',
+      }),
+    );
+    const view = await service.createPublication(CONTEXT, PROJECT, dto());
+    expect(view.provenance_status).toBe('VERIFIED_BY_CONFIGURED_SOURCE');
+    expect(view.label).toBe('Verified by a configured source');
+  });
+
   it('FR-017 refuses a malformed DOI and writes nothing', async () => {
     await expect(
       service.createPublication(

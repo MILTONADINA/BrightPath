@@ -9,6 +9,8 @@ import { loadProjectForCaller } from './university-research-project-scope.helper
 import {
   containsPublicationClaim,
   evaluatePublicationRecord,
+  PUBLICATION_PROVENANCE,
+  type PublicationProvenance,
 } from './research-result-publication.helper';
 import { assertAssignedSupervisor } from './university-research-drafts.helper';
 import { isUniqueViolation } from './university-research-review.helper';
@@ -151,6 +153,16 @@ function publicationDigest(
     .digest('hex');
 }
 
+/**
+ * A stored provenance outside the closed vocabulary is read as UNVERIFIED: the
+ * label may only ever claim verification for an exact, known verified value.
+ */
+function provenanceOf(stored: string): PublicationProvenance {
+  return (
+    PUBLICATION_PROVENANCE.find((value) => value === stored) ?? 'UNVERIFIED'
+  );
+}
+
 function publicationView(row: {
   id: string;
   project_id: string;
@@ -163,7 +175,8 @@ function publicationView(row: {
 }) {
   // The label is derived from the stored provenance on every read, so a replay
   // and a first write present the same disclaimer.
-  const verified = row.provenance_status !== 'UNVERIFIED';
+  const provenance = provenanceOf(row.provenance_status);
+  const verified = provenance === 'VERIFIED_BY_CONFIGURED_SOURCE';
   return {
     id: row.id,
     label: verified
@@ -174,7 +187,7 @@ function publicationView(row: {
     identifier_value: row.identifier_value,
     contributor_roles: [...row.contributor_roles],
     venue: row.venue,
-    provenance_status: row.provenance_status,
+    provenance_status: provenance,
     public_disclosure: row.public_disclosure,
   };
 }

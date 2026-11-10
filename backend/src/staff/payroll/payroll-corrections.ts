@@ -106,7 +106,9 @@ export interface PayrollRunVersion {
 }
 
 /** Same intent id with a different body is refused, never replayed (FR-007). */
-export const PAYROLL_IDEMPOTENCY_KEY_REUSED = 'IDEMPOTENCY_KEY_REUSED';
+// Canonical code emitted by the shared IdempotencyInterceptor (backend/src/common).
+export const PAYROLL_IDEMPOTENCY_KEY_REUSED =
+  'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST';
 export const PAYROLL_CORRECTION_UNKNOWN = 'payroll.correction_unknown';
 export const PAYROLL_CORRECTION_PARENT_PENDING =
   'payroll.correction_parent_pending';

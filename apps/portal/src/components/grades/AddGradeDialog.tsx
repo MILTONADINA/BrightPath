@@ -53,6 +53,8 @@ interface AddGradeDialogProps {
     termId?: string;
     /** Existing assessment this grade is entered against (required by the backend grade-upsert contract). */
     assessmentId?: string;
+    /** The saved grade's updated_at the host last read for this student; sent as base_version. */
+    baseVersion?: string;
 }
 
 export function AddGradeDialog({
@@ -63,6 +65,7 @@ export function AddGradeDialog({
     classId,
     termId,
     assessmentId,
+    baseVersion,
 }: AddGradeDialogProps) {
     const createGrade = useUpsertGrade();
 
@@ -101,6 +104,8 @@ export function AddGradeDialog({
             max_marks: data.max_score,
             letter_grade: data.grade_letter,
             remarks: data.remarks,
+            // Sent only when the host read a saved grade; a refused stale write is reported by the hook.
+            ...(baseVersion ? { base_version: baseVersion } : {}),
         };
 
         try {

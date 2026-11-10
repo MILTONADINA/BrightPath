@@ -59,6 +59,8 @@ import {
   useBulkPromoteStudents,
 } from '@/hooks/useBulkOperations';
 import { toast } from 'sonner';
+import { AxiosError } from 'axios';
+import { STALE_GRADE_WRITE_MESSAGE } from '@/lib/api/grades/grade-base-version';
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -198,6 +200,32 @@ describe('useBulkOperations', () => {
 
       await waitFor(() => expect(result.current.isError).toBe(true));
       expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Grade update failed'));
+    });
+
+    it('refuses a stale base version: says nothing was saved, refetches grades, and does not report a generic failure', async () => {
+      mockBulkUpdateGrades.mockRejectedValueOnce(
+        new AxiosError('Conflict', 'ERR_BAD_REQUEST', undefined, undefined, {
+          status: 409,
+          statusText: 'Conflict',
+          headers: {},
+          config: {} as never,
+          data: { error: { code: 'GRADE.STALE_BASE_VERSION' } },
+        } as never),
+      );
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+      });
+      const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+      const wrapper = ({ children }: { children: React.ReactNode }) =>
+        React.createElement(QueryClientProvider, { client: queryClient }, children);
+
+      const { result } = renderHook(() => useBulkUpdateGrades(), { wrapper });
+      result.current.mutate({ grades: [] });
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(toast.error).toHaveBeenCalledWith(STALE_GRADE_WRITE_MESSAGE);
+      expect(toast.error).not.toHaveBeenCalledWith(expect.stringContaining('Bulk grade update failed'));
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['grades'] });
     });
   });
 

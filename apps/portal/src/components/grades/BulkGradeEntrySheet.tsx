@@ -24,6 +24,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
 import { Assessment } from "@/types/common";
 import { fetchEffectiveGradeScale } from "@/lib/api/grades";
+import { isStaleGradeBaseVersion } from "@/lib/api/grades/grade-base-version";
 import { letterFromScale } from "@/lib/grades/letter-from-scale";
 
 interface BulkGradeEntrySheetProps {
@@ -160,7 +161,13 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
       setSaveStatus("saved");
       setGradeEntries((prev) => prev.map((entry) => ({ ...entry, changed: false })));
       setTimeout(() => setSaveStatus("idle"), 2000);
-    } catch {
+    } catch (error) {
+      if (isStaleGradeBaseVersion(error)) {
+        // Nothing was saved and the hook has refetched the sheet. Clear the unsaved
+        // flags so the rows reload from the server, rather than re-sending a version
+        // the server no longer holds; the user was told the edits were not saved.
+        setGradeEntries((prev) => prev.map((entry) => ({ ...entry, changed: false })));
+      }
       setSaveStatus("error");
       setTimeout(() => setSaveStatus("idle"), 3000);
     }

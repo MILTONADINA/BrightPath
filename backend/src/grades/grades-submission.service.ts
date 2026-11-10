@@ -13,7 +13,6 @@ import {
 } from '../assessments/assessment-ownership';
 import { assertAssessmentStatusEdge } from '../assessments/assessment-status-graph';
 import { assessmentOrganizationScopeWhere } from '../assessments/assessment-read.helper';
-import { logGradeMutation } from './grade-audit.helper';
 import { SubmitAssessmentGradesDto } from './dto/submit-assessment-grades.dto';
 import {
   assertAssessmentVersionCurrent,
@@ -133,15 +132,23 @@ export class GradesSubmissionService {
             current_version: null,
           });
         }
+        // The audit row commits or rolls back with the status change (INV-CONC-002):
+        // a failed audit write fails the submit, never a submitted-but-unrecorded one.
+        await this.audit.logAwait(
+          {
+            tenantId,
+            userId: caller.userId,
+            action: 'UPDATE',
+            resourceType: 'Grade',
+            resourceId: assessment.id,
+            changes: { operation: 'submit', previousStatus: current, newStatus: 'submitted' },
+          },
+          { tx },
+        );
         return { id: assessment.id, status: 'submitted', updated_at: now };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
-    logGradeMutation(this.audit, tenantId, caller.userId, 'UPDATE', assessment.id, {
-      operation: 'submit',
-      previousStatus: current,
-      newStatus: 'submitted',
-    });
     return result;
   }
 }

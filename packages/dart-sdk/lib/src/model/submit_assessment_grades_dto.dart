@@ -11,12 +11,17 @@ part 'submit_assessment_grades_dto.g.dart';
 /// SubmitAssessmentGradesDto
 ///
 /// Properties:
+/// * [intentId] - Client intent id for this submit. Must equal the Idempotency-Key header. A replay with the same id returns the first committed response; the same id with a different body is refused by the idempotency layer.
 /// * [baseVersion] - The assessment updated_at the teacher reviewed (assessment version). Required. A changed assessment is refused with 409 GRADE.STALE_BASE_VERSION.
 /// * [gradesBaseVersion] - The latest updated_at across the assessment grades the teacher reviewed (grade version). Required. A changed grade is refused with 409 GRADE.STALE_BASE_VERSION.
 @BuiltValue()
 abstract class SubmitAssessmentGradesDto
     implements
         Built<SubmitAssessmentGradesDto, SubmitAssessmentGradesDtoBuilder> {
+  /// Client intent id for this submit. Must equal the Idempotency-Key header. A replay with the same id returns the first committed response; the same id with a different body is refused by the idempotency layer.
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
+
   /// The assessment updated_at the teacher reviewed (assessment version). Required. A changed assessment is refused with 409 GRADE.STALE_BASE_VERSION.
   @BuiltValueField(wireName: r'base_version')
   DateTime get baseVersion;
@@ -55,6 +60,11 @@ class _$SubmitAssessmentGradesDtoSerializer
     SubmitAssessmentGradesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
     yield r'base_version';
     yield serializers.serialize(
       object.baseVersion,
@@ -92,6 +102,13 @@ class _$SubmitAssessmentGradesDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
+          break;
         case r'base_version':
           final valueDes = serializers.deserialize(
             value,

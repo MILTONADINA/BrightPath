@@ -2752,6 +2752,7 @@ class GradesApi {
   ///
   /// Parameters:
   /// * [id]
+  /// * [idempotencyKey] - Must equal intent_id. The global idempotency layer collapses a replay with the same key and body to the first committed response.
   /// * [submitAssessmentGradesDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -2764,6 +2765,7 @@ class GradesApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> gradesSubmissionControllerSubmit({
     required String id,
+    required String idempotencyKey,
     required SubmitAssessmentGradesDto submitAssessmentGradesDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2780,7 +2782,10 @@ class GradesApi {
     );
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        r'Idempotency-Key': idempotencyKey,
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},

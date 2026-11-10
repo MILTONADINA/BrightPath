@@ -11,6 +11,7 @@ import { useNetworkStatus } from "@/hooks/useOffline";
 import { trackEvent } from "@/lib/posthog";
 import { toast } from "sonner";
 import type { GradeScaleItem } from "@/lib/api/grades";
+import { isStaleGradeBaseVersion } from "@/lib/api/grades/grade-base-version";
 import { letterFromScale } from "@/lib/grades/letter-from-scale";
 import type { GradeData, StudentInfo } from "./helpers";
 import { useAssessmentGradeExport } from "@/hooks/useGradeExportActions";
@@ -129,6 +130,8 @@ export function useGradeEntry(
         });
       }
     } catch (error: unknown) {
+      // Stale base version: the hook has refetched the grades and told the user.
+      if (isStaleGradeBaseVersion(error)) return;
       const errorMessage = error instanceof Error ? error.message : String(error);
       if (
         !navigator.onLine ||
@@ -214,6 +217,8 @@ export function useGradeEntry(
         toast.success("Grades saved successfully");
       }
     } catch (error: unknown) {
+      // Stale base version: the hook has refetched the grades and told the user.
+      if (isStaleGradeBaseVersion(error)) return;
       const errorMessage = error instanceof Error ? error.message : String(error);
       if (
         !navigator.onLine ||

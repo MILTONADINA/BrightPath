@@ -251,4 +251,56 @@ describe('AddGradeDialog', () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(mutateAsync).not.toHaveBeenCalled();
   });
+
+  it('sends the base_version the host read when the grade already exists (BP-GRADE-DRAFT-001)', async () => {
+    const READ_AT = '2026-11-09T10:00:00.000Z';
+    wrap(
+      <AddGradeDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        studentId={UUID_A}
+        subjectId={UUID_B}
+        classId={UUID_C}
+        termId={UUID_D}
+        assessmentId={UUID_E}
+        baseVersion={READ_AT}
+      />,
+    );
+
+    fireEvent.change(screen.getByTestId('select').querySelector('select')!, {
+      target: { value: 'quiz' },
+    });
+    fireEvent.change(screen.getByTestId('input-assessment_name'), { target: { value: 'Quiz 1' } });
+    fireEvent.change(screen.getByTestId('input-score'), { target: { value: '70' } });
+    fireEvent.change(screen.getByTestId('input-max_score'), { target: { value: '100' } });
+    fireEvent.click(screen.getByRole('button', { name: /add grade/i }));
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    expect(mutateAsync.mock.calls[0][0]).toMatchObject({ base_version: READ_AT, marks_obtained: 70 });
+  });
+
+  it('sends no base_version on a first entry when the host read no saved grade', async () => {
+    wrap(
+      <AddGradeDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        studentId={UUID_A}
+        subjectId={UUID_B}
+        classId={UUID_C}
+        termId={UUID_D}
+        assessmentId={UUID_E}
+      />,
+    );
+
+    fireEvent.change(screen.getByTestId('select').querySelector('select')!, {
+      target: { value: 'quiz' },
+    });
+    fireEvent.change(screen.getByTestId('input-assessment_name'), { target: { value: 'Quiz 1' } });
+    fireEvent.change(screen.getByTestId('input-score'), { target: { value: '70' } });
+    fireEvent.change(screen.getByTestId('input-max_score'), { target: { value: '100' } });
+    fireEvent.click(screen.getByRole('button', { name: /add grade/i }));
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    expect(mutateAsync.mock.calls[0][0]).not.toHaveProperty('base_version');
+  });
 });

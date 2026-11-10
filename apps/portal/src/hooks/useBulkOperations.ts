@@ -6,6 +6,10 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import {
+  isStaleGradeBaseVersion,
+  STALE_GRADE_WRITE_MESSAGE,
+} from "@/lib/api/grades/grade-base-version";
 
 export function useBulkEnrollStudents() {
   const queryClient = useQueryClient();
@@ -103,7 +107,15 @@ export function useBulkUpdateGrades() {
       toast.success(`Successfully saved ${success} grades`);
       void queryClient.invalidateQueries({ queryKey: ["grades"] });
     },
-    onError: (error: Error) => { toast.error(`Bulk grade update failed: ${error.message}`); },
+    onError: (error: Error) => {
+      if (isStaleGradeBaseVersion(error)) {
+        // Nothing was written: refetch the rows the editor shows and say so.
+        void queryClient.invalidateQueries({ queryKey: ["grades"] });
+        toast.error(STALE_GRADE_WRITE_MESSAGE);
+        return;
+      }
+      toast.error(`Bulk grade update failed: ${error.message}`);
+    },
   });
 }
 

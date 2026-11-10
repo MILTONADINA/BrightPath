@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AxiosError } from 'axios';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -341,5 +342,52 @@ describe('BulkGradeEntrySheet', () => {
     expect(bulkMutateAsync.mock.calls[0][0].grades[0].letter_grade).toBe(
       'MERIT',
     );
+  });
+
+  it('sends the base_version it read for a grade that already exists (BP-GRADE-DRAFT-001)', async () => {
+    const READ_AT = '2026-11-09T10:00:00.000Z';
+    bulkMutateAsync.mockClear();
+    stableHookData.existingGrades = [
+      { id: 'g-1', student_id: 'stu-1', score: 40, grade: 'PASS', remarks: '', updated_at: READ_AT },
+    ];
+    try {
+      wrap(<BulkGradeEntrySheet assessment={mockAssessment as never} />);
+
+      await screen.findByText('Alice Mwangi');
+      fireEvent.change(screen.getByTestId('input-number'), { target: { value: '45' } });
+      fireEvent.click(screen.getByText('Save All').closest('button')!);
+
+      await waitFor(() => expect(bulkMutateAsync).toHaveBeenCalledTimes(1));
+      expect(bulkMutateAsync.mock.calls[0][0].grades[0]).toMatchObject({
+        student_id: 'stu-1',
+        marks_obtained: 45,
+        base_version: READ_AT,
+      });
+    } finally {
+      stableHookData.existingGrades = [];
+    }
+  });
+
+  it('a stale refusal keeps nothing unsaved and does not resend the stale edit', async () => {
+    bulkMutateAsync.mockClear();
+    bulkMutateAsync.mockRejectedValueOnce(
+      new AxiosError('Conflict', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 409,
+        statusText: 'Conflict',
+        headers: {},
+        config: {} as never,
+        data: { code: 'GRADE.STALE_BASE_VERSION' },
+      } as never),
+    );
+    wrap(<BulkGradeEntrySheet assessment={mockAssessment as never} />);
+
+    await screen.findByText('Alice Mwangi');
+    fireEvent.change(screen.getByTestId('input-number'), { target: { value: '45' } });
+    expect(screen.getByText('1 unsaved')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Save All').closest('button')!);
+
+    await waitFor(() => expect(screen.queryByText('1 unsaved')).toBeNull());
+    expect(bulkMutateAsync).toHaveBeenCalledTimes(1);
   });
 });

@@ -159,14 +159,16 @@ function setup(opts: {
     assessments: { findFirst: assessmentsFindFirst },
     $transaction: jest.fn(async (fn: (c: unknown) => unknown) => fn(tx)),
   };
-  const audit = { log: jest.fn() };
+  const audit = { log: jest.fn(), logAwait: jest.fn(async () => undefined) };
   const service = new GradesSubmissionService(prisma as never, audit as never);
   return { service, prisma, tx, audit, assessment, updateMany, assessmentsFindFirst };
 }
 
 const CALLER = { userId: 'teacher-1', roles: ['teacher'] };
+const INTENT = '5d1f0e2a-6c1b-4a8e-9b1f-2f3a4b5c6d7e';
 const SUBMIT = (over: Partial<SubmitAssessmentGradesDto> = {}) =>
   ({
+    intent_id: INTENT,
     base_version: T.toISOString(),
     grades_base_version: T.toISOString(),
     ...over,
@@ -195,7 +197,46 @@ describe('BP-GRADE-SUBMIT-001 submit one assessment draft to the next review sta
     expect(data).not.toHaveProperty('verified_by');
     expect(assessment.status).toBe('submitted');
     expect(result).toMatchObject({ id: ASSESSMENT_ID, status: 'submitted' });
-    expect(audit.log).toHaveBeenCalledTimes(1);
+    expect(audit.log).not.toHaveBeenCalled();
+    expect(audit.logAwait).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes the submit audit inside the submit transaction, never after commit', async () => {
+    const { service, audit, tx, prisma } = setup({
+      grades: LEARNERS.map((s) => gradeRow(s)),
+      enrolments: LEARNERS.map((s) => enrolment(s)),
+    });
+
+    await service.submitAssessment(ASSESSMENT_ID, 't1', SUBMIT(), CALLER);
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(audit.logAwait).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 't1',
+        userId: 'teacher-1',
+        action: 'UPDATE',
+        resourceType: 'Grade',
+        resourceId: ASSESSMENT_ID,
+        changes: { operation: 'submit', previousStatus: 'draft', newStatus: 'submitted' },
+      }),
+      { tx },
+    );
+  });
+
+  it('a failed submit audit write fails the whole submit instead of leaving an unrecorded status change', async () => {
+    const { service, audit, assessment } = setup({
+      grades: LEARNERS.map((s) => gradeRow(s)),
+      enrolments: LEARNERS.map((s) => enrolment(s)),
+    });
+    audit.logAwait.mockRejectedValueOnce(new Error('audit store down'));
+
+    await expect(
+      service.submitAssessment(ASSESSMENT_ID, 't1', SUBMIT(), CALLER),
+    ).rejects.toThrow('audit store down');
+    expect(audit.log).not.toHaveBeenCalled();
+    // The fake transaction has no rollback; the real Serializable transaction rolls
+    // the claimed status back when the awaited audit write throws.
+    expect(assessment.status).toBe('submitted');
   });
 
   it('asks the teaching-assignment check for the caller before any write', async () => {
@@ -304,7 +345,7 @@ describe('BP-GRADE-SUBMIT-001 submit one assessment draft to the next review sta
       code: 'GRADE.SUBMISSION_ALREADY_SUBMITTED',
     });
     expect(updateMany).toHaveBeenCalledTimes(1);
-    expect(audit.log).toHaveBeenCalledTimes(1);
+    expect(audit.logAwait).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a plain teacher submitting an assessment already verified by the HOD', async () => {
@@ -330,7 +371,7 @@ describe('BP-GRADE-SUBMIT-001 submit one assessment draft to the next review sta
     await expect(
       service.submitAssessment(ASSESSMENT_ID, 't1', SUBMIT(), CALLER),
     ).rejects.toBeInstanceOf(ConflictException);
-    expect(audit.log).not.toHaveBeenCalled();
+    expect(audit.logAwait).not.toHaveBeenCalled();
   });
 
   it('refuses an assessment with no cohort class rather than passing an empty completeness check', async () => {
@@ -381,16 +422,30 @@ describe('BP-GRADE-SUBMIT-001 submit one assessment draft to the next review sta
   });
 });
 
-describe('SubmitAssessmentGradesDto requires both review bases', () => {
-  it('refuses a submit that names no base versions', async () => {
+describe('SubmitAssessmentGradesDto requires an intent and both review bases', () => {
+  it('refuses a submit that names no intent or base versions', async () => {
     const errors = await validate(Object.assign(new SubmitAssessmentGradesDto(), {}));
     const props = errors.map((e) => e.property);
-    expect(props).toEqual(expect.arrayContaining(['base_version', 'grades_base_version']));
+    expect(props).toEqual(
+      expect.arrayContaining(['intent_id', 'base_version', 'grades_base_version']),
+    );
   });
 
-  it('accepts a submit that names both versions it reviewed', async () => {
+  it('refuses an intent_id that is not a UUID', async () => {
     const errors = await validate(
       Object.assign(new SubmitAssessmentGradesDto(), {
+        intent_id: 'invoice-123',
+        base_version: T.toISOString(),
+        grades_base_version: T.toISOString(),
+      }),
+    );
+    expect(errors.map((e) => e.property)).toEqual(['intent_id']);
+  });
+
+  it('accepts a submit that names an intent and both versions it reviewed', async () => {
+    const errors = await validate(
+      Object.assign(new SubmitAssessmentGradesDto(), {
+        intent_id: INTENT,
         base_version: T.toISOString(),
         grades_base_version: T.toISOString(),
       }),
@@ -398,3 +453,4 @@ describe('SubmitAssessmentGradesDto requires both review bases', () => {
     expect(errors).toHaveLength(0);
   });
 });
+

@@ -137,6 +137,12 @@ export interface EnterGradeInput {
   letter_grade?: string;
   points?: number;
   remarks?: string;
+  /**
+   * The grade updated_at the editor last read. Required when the grade already
+   * exists (a save against a changed grade is refused as GRADE.STALE_BASE_VERSION);
+   * absent on a first entry.
+   */
+  base_version?: string;
 }
 
 export interface GradeStatistics {

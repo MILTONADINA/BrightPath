@@ -36029,6 +36029,15 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Must equal intent_id. The global idempotency layer collapses a replay with the same key and body to the first committed response.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -102228,6 +102237,11 @@
       "SubmitAssessmentGradesDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id for this submit. Must equal the Idempotency-Key header. A replay with the same id returns the first committed response; the same id with a different body is refused by the idempotency layer."
+          },
           "base_version": {
             "type": "string",
             "format": "date-time",
@@ -102240,6 +102254,7 @@
           }
         },
         "required": [
+          "intent_id",
           "base_version",
           "grades_base_version"
         ]

@@ -8,7 +8,10 @@
 type Row = Record<string, any>;
 type Where = Record<string, any>;
 
-const UNIQUE_KEYS: Record<string, Array<{ fields: string[]; when?: (r: Row) => boolean }>> = {
+const UNIQUE_KEYS: Record<
+  string,
+  Array<{ fields: string[]; when?: (r: Row) => boolean }>
+> = {
   academic_level_structures: [
     { fields: ['tenant_id', 'organization_id', 'version'] },
     { fields: ['tenant_id', 'intent_id'] },
@@ -30,7 +33,11 @@ function matches(row: Row, where: Where = {}): boolean {
   return Object.entries(where).every(([key, expected]) => {
     if (expected === undefined) return true;
     const cell = row[key];
-    if (expected !== null && typeof expected === 'object' && !(expected instanceof Date)) {
+    if (
+      expected !== null &&
+      typeof expected === 'object' &&
+      !(expected instanceof Date)
+    ) {
       if ('not' in expected) return cell !== expected.not;
       if ('gt' in expected) return cell > expected.gt;
       throw new Error(`fake db: unsupported operator for ${key}`);
@@ -65,7 +72,10 @@ export function createFakeDb() {
           (!key.when || key.when(other)) &&
           key.fields.every((field) => other[field] === row[field]),
       );
-      if (clash) throw Object.assign(new Error(`unique ${key.fields.join(',')}`), { code: 'P2002' });
+      if (clash)
+        throw Object.assign(new Error(`unique ${key.fields.join(',')}`), {
+          code: 'P2002',
+        });
     }
   };
 
@@ -81,10 +91,17 @@ export function createFakeDb() {
         select?: Record<string, unknown>;
         orderBy?: Record<string, 'asc' | 'desc'>;
       } = {}) => {
-        const [hit] = await delegate(name).findMany({ where, orderBy, take: 1, select });
+        const [hit] = await delegate(name).findMany({
+          where,
+          orderBy,
+          take: 1,
+          select,
+        });
         return hit ?? null;
       },
-      findFirstOrThrow: async (args: { where?: Where; select?: Record<string, unknown> } = {}) => {
+      findFirstOrThrow: async (
+        args: { where?: Where; select?: Record<string, unknown> } = {},
+      ) => {
         const hit = rows().find((row) => matches(row, args.where));
         if (!hit) throw new Error('not found');
         return project(hit, args.select);
@@ -104,7 +121,9 @@ export function createFakeDb() {
         const [field, dir] = Object.entries(orderBy ?? {})[0] ?? [];
         if (field) {
           hits = [...hits].sort((a, b) =>
-            a[field] === b[field] ? 0 : (a[field] < b[field] ? -1 : 1) * (dir === 'desc' ? -1 : 1),
+            a[field] === b[field]
+              ? 0
+              : (a[field] < b[field] ? -1 : 1) * (dir === 'desc' ? -1 : 1),
           );
         }
         if (take !== undefined) hits = hits.slice(0, take);
@@ -113,7 +132,11 @@ export function createFakeDb() {
       count: async ({ where }: { where?: Where } = {}) =>
         rows().filter((row) => matches(row, where)).length,
       create: async ({ data }: { data: Row }) => {
-        const row: Row = { id: data.id ?? `${name}-${++seq}`, created_at: new Date(), ...data };
+        const row: Row = {
+          id: data.id ?? `${name}-${++seq}`,
+          created_at: new Date(),
+          ...data,
+        };
         assertUnique(name, row, rows());
         rows().push(row);
         return project(row);
@@ -126,7 +149,11 @@ export function createFakeDb() {
         const hits = rows().filter((row) => matches(row, where));
         for (const hit of hits) {
           const next = { ...hit, ...data };
-          assertUnique(name, next, rows().filter((row) => row !== hit));
+          assertUnique(
+            name,
+            next,
+            rows().filter((row) => row !== hit),
+          );
           Object.assign(hit, data);
         }
         return { count: hits.length };
@@ -151,8 +178,12 @@ export function createFakeDb() {
       for (const name of Object.keys(tables)) {
         tables[name] = snapshot[name].map((row: Row) => ({
           ...row,
-          created_at: row.created_at ? new Date(row.created_at) : row.created_at,
-          effective_from: row.effective_from ? new Date(row.effective_from) : row.effective_from,
+          created_at: row.created_at
+            ? new Date(row.created_at)
+            : row.created_at,
+          effective_from: row.effective_from
+            ? new Date(row.effective_from)
+            : row.effective_from,
         }));
       }
       throw error;

@@ -46,9 +46,14 @@ export class SubjectQuarantineController {
 
   @Get()
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'List subjects needing a school assignment (keyset, max 100)' })
+  @ApiOperation({
+    summary: 'List subjects needing a school assignment (keyset, max 100)',
+  })
   @ApiResponse({ status: 200, description: 'Page of quarantined subjects' })
-  list(@Request() req: RoleScopedRequest, @Query() query: SubjectQuarantineQueryDto) {
+  list(
+    @Request() req: RoleScopedRequest,
+    @Query() query: SubjectQuarantineQueryDto,
+  ) {
     return this.quarantine.listQuarantined(this.actor(req), query);
   }
 
@@ -58,7 +63,10 @@ export class SubjectQuarantineController {
   @ApiOperation({ summary: 'Assign a quarantined subject to one school' })
   @ApiResponse({ status: 201, description: 'Subject assigned to the school' })
   @ApiResponse({ status: 404, description: 'Subject not in quarantine' })
-  @ApiResponse({ status: 409, description: 'Code already in use in the target school' })
+  @ApiResponse({
+    status: 409,
+    description: 'Code already in use in the target school',
+  })
   assign(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: RoleScopedRequest,
@@ -71,7 +79,10 @@ export class SubjectQuarantineController {
     return {
       tenantId: requireTenantId(req.user?.tenant_id),
       actorUserId: requireActorId(req.user?.sub),
-      scope: req.organizationScope ?? { tenantWide: false, organizationIds: [] },
+      scope: req.organizationScope ?? {
+        tenantWide: false,
+        organizationIds: [],
+      },
     };
   }
 }

@@ -25,7 +25,9 @@ function stableJson(value: unknown): string {
 }
 
 /** SHA-256 of the canonical JSON of the semantic request (key order independent). */
-export function academicRequestDigest(payload: Record<string, unknown>): string {
+export function academicRequestDigest(
+  payload: Record<string, unknown>,
+): string {
   return createHash('sha256').update(stableJson(payload)).digest('hex');
 }
 
@@ -45,7 +47,9 @@ export function decideIntentReplay<T extends IntentReplayRow>(
 ): T | null {
   if (!existing) return null;
   if (existing.request_digest !== digest) {
-    throw new ConflictException('This intent was already used for another request');
+    throw new ConflictException(
+      'This intent was already used for another request',
+    );
   }
   return existing;
 }

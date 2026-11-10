@@ -99,7 +99,9 @@ describe('SubjectsController', () => {
       SubjectsAdminController &
       SubjectsEnrollmentsController;
     const mockPrisma = {
-      organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'school-a' }) },
+      organizations: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'school-a' }),
+      },
       audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
       subjects: {
         findMany: jest.fn().mockResolvedValue([{ id: 's1', name: 'Math' }]),

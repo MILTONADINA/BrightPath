@@ -46,10 +46,16 @@ export class SubjectDefinitionsController {
   @Post(':id/supersede')
   @Roles(UserRole.ADMIN)
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiOperation({ summary: 'Supersede a subject with a new curriculum version (prior row kept)' })
+  @ApiOperation({
+    summary:
+      'Supersede a subject with a new curriculum version (prior row kept)',
+  })
   @ApiResponse({ status: 201, description: 'New active version created' })
   @ApiResponse({ status: 404, description: 'Subject not found' })
-  @ApiResponse({ status: 409, description: 'Not active, or code already in use in the school' })
+  @ApiResponse({
+    status: 409,
+    description: 'Not active, or code already in use in the school',
+  })
   supersede(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: RoleScopedRequest,
@@ -77,7 +83,10 @@ export class SubjectDefinitionsController {
     return {
       tenantId: requireTenantId(req.user?.tenant_id),
       actorUserId: requireActorId(req.user?.sub),
-      scope: req.organizationScope ?? { tenantWide: false, organizationIds: [] },
+      scope: req.organizationScope ?? {
+        tenantWide: false,
+        organizationIds: [],
+      },
     };
   }
 }

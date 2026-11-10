@@ -81,7 +81,9 @@ describe('SubjectsAdminController', () => {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
-    organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'school-a' }) },
+    organizations: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'school-a' }),
+    },
     audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
     $queryRaw: jest.fn(),
     $transaction: jest.fn(),

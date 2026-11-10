@@ -1,6 +1,10 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { normalizeSubjectCode, planSubjectArchive, planSubjectSupersession } from './academic-subject-version.helper';
+import {
+  normalizeSubjectCode,
+  planSubjectArchive,
+  planSubjectSupersession,
+} from './academic-subject-version.helper';
 import {
   academicRequestDigest,
   decideIntentReplay,
@@ -48,10 +52,18 @@ export class SubjectDefinitionsService {
       category: dto.category ?? null,
       curriculum_version: dto.curriculum_version ?? null,
     });
-    const replay = decideIntentReplay(await findSubjectByIntent(this.prisma, actor, dto.intent_id), digest);
+    const replay = decideIntentReplay(
+      await findSubjectByIntent(this.prisma, actor, dto.intent_id),
+      digest,
+    );
     if (replay) return subjectView(replay);
 
-    await assertSubjectCodeFree(this.prisma, actor.tenantId, dto.organization_id, code);
+    await assertSubjectCodeFree(
+      this.prisma,
+      actor.tenantId,
+      dto.organization_id,
+      code,
+    );
     const created = await mapUniqueViolation(
       this.prisma.$transaction(async (tx) => {
         const row = await tx.subjects.create({
@@ -91,7 +103,11 @@ export class SubjectDefinitionsService {
     return subjectView(created);
   }
 
-  async supersede(actor: SubjectActor, id: string, dto: SupersedeSubjectDefinitionDto) {
+  async supersede(
+    actor: SubjectActor,
+    id: string,
+    dto: SupersedeSubjectDefinitionDto,
+  ) {
     const current = await findScopedSubject(this.prisma, actor, id);
     const name = dto.name.trim();
     const curriculumVersion = dto.curriculum_version.trim();
@@ -104,7 +120,10 @@ export class SubjectDefinitionsService {
       description: dto.description ?? null,
       category: dto.category ?? null,
     });
-    const replay = decideIntentReplay(await findSubjectByIntent(this.prisma, actor, dto.intent_id), digest);
+    const replay = decideIntentReplay(
+      await findSubjectByIntent(this.prisma, actor, dto.intent_id),
+      digest,
+    );
     if (replay) return subjectView(replay);
 
     const plan = planSubjectSupersession(toSubjectRef(current), {
@@ -120,7 +139,9 @@ export class SubjectDefinitionsService {
           data: { status: plan.prior_status, is_active: false },
         });
         if (flipped.count !== 1) {
-          throw new ConflictException('Only an active subject can be superseded');
+          throw new ConflictException(
+            'Only an active subject can be superseded',
+          );
         }
         const row = await tx.subjects.create({
           data: {
@@ -150,7 +171,10 @@ export class SubjectDefinitionsService {
             resource_type: 'subject',
             resource_id: row.id,
             status: 'success',
-            changes: { prior_version_id: plan.prior_version_id, version: plan.next_version },
+            changes: {
+              prior_version_id: plan.prior_version_id,
+              version: plan.next_version,
+            },
           },
         });
         return row;
@@ -160,7 +184,11 @@ export class SubjectDefinitionsService {
     return subjectView(created);
   }
 
-  async archive(actor: SubjectActor, id: string, _dto: ArchiveSubjectDefinitionDto) {
+  async archive(
+    actor: SubjectActor,
+    id: string,
+    _dto: ArchiveSubjectDefinitionDto,
+  ) {
     const current = await findScopedSubject(this.prisma, actor, id);
     planSubjectArchive(toSubjectRef(current));
     await this.prisma.$transaction(async (tx) => {
@@ -168,7 +196,8 @@ export class SubjectDefinitionsService {
         where: { id, tenant_id: actor.tenantId, status: { not: 'archived' } },
         data: { status: 'archived', is_active: false },
       });
-      if (flipped.count !== 1) throw new ConflictException('Subject is already archived');
+      if (flipped.count !== 1)
+        throw new ConflictException('Subject is already archived');
       await tx.audit_logs.create({
         data: {
           tenant_id: actor.tenantId,
@@ -177,7 +206,10 @@ export class SubjectDefinitionsService {
           resource_type: 'subject',
           resource_id: id,
           status: 'success',
-          changes: { organization_id: current.organization_id, version: current.version },
+          changes: {
+            organization_id: current.organization_id,
+            version: current.version,
+          },
         },
       });
     });

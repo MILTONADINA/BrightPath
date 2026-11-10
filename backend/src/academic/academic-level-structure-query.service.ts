@@ -33,7 +33,10 @@ export class AcademicLevelStructureQueryService {
     };
     const [rows, total] = await Promise.all([
       this.prisma.academic_level_structures.findMany({
-        where: { ...where, ...(query.after ? { id: { gt: query.after } } : {}) },
+        where: {
+          ...where,
+          ...(query.after ? { id: { gt: query.after } } : {}),
+        },
         select: STRUCTURE_SELECT,
         orderBy: { id: 'asc' },
         take: limit + 1,
@@ -48,20 +51,32 @@ export class AcademicLevelStructureQueryService {
   }
 
   /** The version in force for a school on a calendar date (historical labels). */
-  async inForce(actor: AcademicLevelActor, query: LevelStructureInForceQueryDto) {
+  async inForce(
+    actor: AcademicLevelActor,
+    query: LevelStructureInForceQueryDto,
+  ) {
     await assertSchoolVisible(this.prisma, actor, query.organization_id);
     const versions = await this.prisma.academic_level_structures.findMany({
-      where: { tenant_id: actor.tenantId, organization_id: query.organization_id },
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: query.organization_id,
+      },
       select: STRUCTURE_SELECT,
       orderBy: { version: 'asc' },
     });
     const refs = versions.map((row, index) =>
       toRef(
         row,
-        versions[index + 1] ? toIsoDateString(versions[index + 1].effective_from) : null,
+        versions[index + 1]
+          ? toIsoDateString(versions[index + 1].effective_from)
+          : null,
       ),
     );
-    const match = resolveLevelVersionInForce(refs, query.on, query.organization_id);
+    const match = resolveLevelVersionInForce(
+      refs,
+      query.on,
+      query.organization_id,
+    );
     return viewStructure(this.prisma, actor, match.id);
   }
 }

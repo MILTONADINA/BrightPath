@@ -1,4 +1,8 @@
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
 import { createFakeDb } from './academic-version-test-db';
@@ -23,7 +27,8 @@ const SCHOOL_B = '44444444-4444-4444-8444-444444444444';
 const ACTOR = '55555555-5555-4555-8555-555555555555';
 const SUBJECT_ROW = '20000000-0000-4000-8000-000000000001';
 const GRADE_ROW = '30000000-0000-4000-8000-000000000001';
-const I = (n: number) => `aaaaaaaa-aaaa-4aaa-8aaa-${String(n).padStart(12, '0')}`;
+const I = (n: number) =>
+  `aaaaaaaa-aaaa-4aaa-8aaa-${String(n).padStart(12, '0')}`;
 
 const schoolAdminA: SubjectActor = {
   tenantId: TENANT,
@@ -36,7 +41,9 @@ const tenantAdmin: SubjectActor = {
   scope: { tenantWide: true, organizationIds: [] },
 };
 
-function createDto(overrides: Partial<CreateSubjectDefinitionDto> = {}): CreateSubjectDefinitionDto {
+function createDto(
+  overrides: Partial<CreateSubjectDefinitionDto> = {},
+): CreateSubjectDefinitionDto {
   return {
     intent_id: I(1),
     organization_id: SCHOOL_A,
@@ -57,12 +64,18 @@ async function setup() {
   }).compile();
   const service = moduleRef.get(SubjectDefinitionsService);
   const quarantine = moduleRef.get(SubjectQuarantineService);
-  db.tables.organizations.push({ id: SCHOOL_A, tenant_id: TENANT }, { id: SCHOOL_B, tenant_id: TENANT });
+  db.tables.organizations.push(
+    { id: SCHOOL_A, tenant_id: TENANT },
+    { id: SCHOOL_B, tenant_id: TENANT },
+  );
   return { db, service, quarantine };
 }
 
 /** A subject that is referenced by a grade: the reference must survive every change. */
-function seedReferencedSubject(db: ReturnType<typeof createFakeDb>, organizationId: string | null) {
+function seedReferencedSubject(
+  db: ReturnType<typeof createFakeDb>,
+  organizationId: string | null,
+) {
   db.tables.subjects.push({
     id: SUBJECT_ROW,
     tenant_id: TENANT,
@@ -92,7 +105,10 @@ describe('SubjectDefinitionsService (feature-24 US-24.2)', () => {
     const snapshot = JSON.stringify(db.tables.subjects);
 
     await expect(
-      service.create(schoolAdminA, createDto({ intent_id: I(2), code: '  math101 ' })),
+      service.create(
+        schoolAdminA,
+        createDto({ intent_id: I(2), code: '  math101 ' }),
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(JSON.stringify(db.tables.subjects)).toBe(snapshot);
   });
@@ -100,10 +116,15 @@ describe('SubjectDefinitionsService (feature-24 US-24.2)', () => {
   it('BP-ACADEMIC-SUBJECT-AC-001: the same code in a sibling school is independent and is created', async () => {
     const { db, service } = await setup();
     await service.create(schoolAdminA, createDto());
-    const tenantView = await service.create(tenantAdmin, createDto({ intent_id: I(3), organization_id: SCHOOL_B }));
+    const tenantView = await service.create(
+      tenantAdmin,
+      createDto({ intent_id: I(3), organization_id: SCHOOL_B }),
+    );
 
     expect(tenantView.organization_id).toBe(SCHOOL_B);
-    expect(db.tables.subjects.filter((row) => row.code_normalized === 'MATH101')).toHaveLength(2);
+    expect(
+      db.tables.subjects.filter((row) => row.code_normalized === 'MATH101'),
+    ).toHaveLength(2);
   });
 
   it('BP-ACADEMIC-SUBJECT-AC-001: supersession keeps the prior row readable and links the successor to it', async () => {
@@ -118,7 +139,13 @@ describe('SubjectDefinitionsService (feature-24 US-24.2)', () => {
     expect(successor.version).toBe(2);
     expect(successor.prior_version_id).toBe(first.id);
     const prior = db.tables.subjects.find((row) => row.id === first.id);
-    expect(prior).toEqual(expect.objectContaining({ status: 'superseded', name: 'Mathematics', is_active: false }));
+    expect(prior).toEqual(
+      expect.objectContaining({
+        status: 'superseded',
+        name: 'Mathematics',
+        is_active: false,
+      }),
+    );
     expect(db.tables.subjects).toHaveLength(2);
   });
 
@@ -127,7 +154,9 @@ describe('SubjectDefinitionsService (feature-24 US-24.2)', () => {
     const created = await service.create(schoolAdminA, createDto());
     const reference = { grade_subject_id: created.id };
 
-    const archived = await service.archive(schoolAdminA, created.id, { intent_id: I(5) } as ArchiveSubjectDefinitionDto);
+    const archived = await service.archive(schoolAdminA, created.id, {
+      intent_id: I(5),
+    } as ArchiveSubjectDefinitionDto);
 
     expect(archived.status).toBe('archived');
     expect(db.tables.subjects.find((row) => row.id === created.id)).toEqual(
@@ -135,15 +164,22 @@ describe('SubjectDefinitionsService (feature-24 US-24.2)', () => {
     );
     expect(reference.grade_subject_id).toBe(created.id);
     await expect(
-      service.archive(schoolAdminA, created.id, { intent_id: I(6) } as ArchiveSubjectDefinitionDto),
+      service.archive(schoolAdminA, created.id, {
+        intent_id: I(6),
+      } as ArchiveSubjectDefinitionDto),
     ).rejects.toThrow('Subject is already archived');
   });
 
   it('BP-ACADEMIC-SUBJECT-AC-001: an archived code is freed for reuse in the same school', async () => {
     const { service } = await setup();
     const created = await service.create(schoolAdminA, createDto());
-    await service.archive(schoolAdminA, created.id, { intent_id: I(7) } as ArchiveSubjectDefinitionDto);
-    const reissued = await service.create(schoolAdminA, createDto({ intent_id: I(8) }));
+    await service.archive(schoolAdminA, created.id, {
+      intent_id: I(7),
+    } as ArchiveSubjectDefinitionDto);
+    const reissued = await service.create(
+      schoolAdminA,
+      createDto({ intent_id: I(8) }),
+    );
     expect(reissued.code).toBe('MATH101');
   });
 
@@ -160,7 +196,9 @@ describe('SubjectDefinitionsService (feature-24 US-24.2)', () => {
       } as SupersedeSubjectDefinitionDto),
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
-      service.archive(tenantAdmin, SUBJECT_ROW, { intent_id: I(10) } as ArchiveSubjectDefinitionDto),
+      service.archive(tenantAdmin, SUBJECT_ROW, {
+        intent_id: I(10),
+      } as ArchiveSubjectDefinitionDto),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(JSON.stringify(db.tables.subjects)).toBe(snapshot);
   });
@@ -169,7 +207,9 @@ describe('SubjectDefinitionsService (feature-24 US-24.2)', () => {
     const { db, service, quarantine } = await setup();
     seedReferencedSubject(db, null);
 
-    await expect(quarantine.listQuarantined(schoolAdminA, {})).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      quarantine.listQuarantined(schoolAdminA, {}),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     const page = await quarantine.listQuarantined(tenantAdmin, { limit: 100 });
     expect(page.data.map((row) => row.id)).toEqual([SUBJECT_ROW]);
     expect(page.meta.hasMore).toBe(false);
@@ -186,7 +226,9 @@ describe('SubjectDefinitionsService (feature-24 US-24.2)', () => {
         organization_id: SCHOOL_A,
       } as AssignSubjectSchoolDto),
     ).rejects.toBeInstanceOf(ConflictException);
-    expect(db.tables.subjects.find((row) => row.id === SUBJECT_ROW)?.organization_id).toBeNull();
+    expect(
+      db.tables.subjects.find((row) => row.id === SUBJECT_ROW)?.organization_id,
+    ).toBeNull();
 
     const assigned = await quarantine.assignSchool(tenantAdmin, SUBJECT_ROW, {
       intent_id: I(13),
@@ -194,10 +236,16 @@ describe('SubjectDefinitionsService (feature-24 US-24.2)', () => {
     } as AssignSubjectSchoolDto);
     expect(assigned.organization_id).toBe(SCHOOL_B);
     expect(db.tables.subjects.find((row) => row.id === SUBJECT_ROW)).toEqual(
-      expect.objectContaining({ organization_id: SCHOOL_B, needs_school_assignment: false }),
+      expect.objectContaining({
+        organization_id: SCHOOL_B,
+        needs_school_assignment: false,
+      }),
     );
     await expect(
-      quarantine.assignSchool(tenantAdmin, SUBJECT_ROW, { intent_id: I(14), organization_id: SCHOOL_B } as AssignSubjectSchoolDto),
+      quarantine.assignSchool(tenantAdmin, SUBJECT_ROW, {
+        intent_id: I(14),
+        organization_id: SCHOOL_B,
+      } as AssignSubjectSchoolDto),
     ).rejects.toThrow('Subject not found');
   });
 
@@ -249,9 +297,9 @@ describe('SubjectDefinitionsService (feature-24 US-24.2)', () => {
 
   it('FR-001: a school-scoped admin cannot create a subject in a school outside the scope, and nothing is written', async () => {
     const { db, service } = await setup();
-    await expect(service.create(schoolAdminA, createDto({ organization_id: SCHOOL_B }))).rejects.toThrow(
-      'School not found',
-    );
+    await expect(
+      service.create(schoolAdminA, createDto({ organization_id: SCHOOL_B })),
+    ).rejects.toThrow('School not found');
     expect(db.tables.subjects).toHaveLength(0);
   });
 });

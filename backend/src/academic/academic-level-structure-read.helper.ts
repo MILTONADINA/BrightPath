@@ -1,6 +1,9 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { ActorOrganizationScope, scopeCoversOrganization } from '../common/organization-scope.helper';
+import {
+  ActorOrganizationScope,
+  scopeCoversOrganization,
+} from '../common/organization-scope.helper';
 import { LevelStructureVersionRef } from './academic-level-version.helper';
 import { toIsoDateString } from './academic-version-intent.helper';
 
@@ -64,7 +67,11 @@ export async function assertSchoolVisible(
 }
 
 /** The newest version of one school, or null when the school has none. */
-export function headOf(prisma: PrismaService, tenantId: string, organizationId: string) {
+export function headOf(
+  prisma: PrismaService,
+  tenantId: string,
+  organizationId: string,
+) {
   return prisma.academic_level_structures.findFirst({
     where: { tenant_id: tenantId, organization_id: organizationId },
     select: STRUCTURE_SELECT,
@@ -73,7 +80,11 @@ export function headOf(prisma: PrismaService, tenantId: string, organizationId: 
 }
 
 /** Reads one version with its levels; `effective_to` is the next version's start. */
-export async function viewStructure(prisma: PrismaService, actor: AcademicLevelActor, id: string) {
+export async function viewStructure(
+  prisma: PrismaService,
+  actor: AcademicLevelActor,
+  id: string,
+) {
   const row = await findScopedStructure(prisma, actor, id);
   const [levels, next] = await Promise.all([
     prisma.academic_levels.findMany({
@@ -97,11 +108,15 @@ export async function viewStructure(prisma: PrismaService, actor: AcademicLevelA
   };
 }
 
-export function toRef(row: StructureRow, effectiveTo: string | null): LevelStructureVersionRef {
+export function toRef(
+  row: StructureRow,
+  effectiveTo: string | null,
+): LevelStructureVersionRef {
   return {
     id: row.id,
     organization_id: row.organization_id,
-    institution_type: row.institution_type as LevelStructureVersionRef['institution_type'],
+    institution_type:
+      row.institution_type as LevelStructureVersionRef['institution_type'],
     version: row.version,
     effective_from: toIsoDateString(row.effective_from),
     effective_to: effectiveTo,

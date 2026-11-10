@@ -4,8 +4,15 @@ import {
   ActorOrganizationScope,
   scopeCoversOrganization,
 } from '../common/organization-scope.helper';
-import { normalizeSubjectCode, assertSubjectCodeAvailable } from './academic-subject-version.helper';
-import { SUBJECT_SELECT, SubjectRow, toSubjectRef } from './subject-definition.helper';
+import {
+  normalizeSubjectCode,
+  assertSubjectCodeAvailable,
+} from './academic-subject-version.helper';
+import {
+  SUBJECT_SELECT,
+  SubjectRow,
+  toSubjectRef,
+} from './subject-definition.helper';
 
 export interface SubjectActor {
   tenantId: string;
@@ -34,7 +41,11 @@ export async function findScopedSubject(
   return row;
 }
 
-export function findSubjectByIntent(prisma: PrismaService, actor: SubjectActor, intentId: string) {
+export function findSubjectByIntent(
+  prisma: PrismaService,
+  actor: SubjectActor,
+  intentId: string,
+) {
   return prisma.subjects.findFirst({
     where: { tenant_id: actor.tenantId, intent_id: intentId },
     select: { ...SUBJECT_SELECT, request_digest: true },

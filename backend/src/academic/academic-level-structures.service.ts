@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertIsoDate, planLevelStructureSupersession } from './academic-level-version.helper';
+import {
+  assertIsoDate,
+  planLevelStructureSupersession,
+} from './academic-level-version.helper';
 import {
   decideIntentReplay,
   mapUniqueViolation,
@@ -22,7 +25,10 @@ import {
   toRef,
   viewStructure,
 } from './academic-level-structure-read.helper';
-import { CreateLevelStructureDto, SupersedeLevelStructureDto } from './dto/level-structure.dto';
+import {
+  CreateLevelStructureDto,
+  SupersedeLevelStructureDto,
+} from './dto/level-structure.dto';
 
 /**
  * Writes for versioned level structures (BP-ACADEMIC-LEVEL-001, US-24.1, FR-012).
@@ -54,7 +60,9 @@ export class AcademicLevelStructuresService {
     );
     if (replay) return viewStructure(this.prisma, actor, replay.id);
 
-    assertNoStructureForSchool(await headOf(this.prisma, actor.tenantId, dto.organization_id));
+    assertNoStructureForSchool(
+      await headOf(this.prisma, actor.tenantId, dto.organization_id),
+    );
     return this.insertVersion(actor, {
       organization_id: dto.organization_id,
       institution_type: dto.institution_type,
@@ -68,7 +76,11 @@ export class AcademicLevelStructuresService {
     });
   }
 
-  async supersede(actor: AcademicLevelActor, structureId: string, dto: SupersedeLevelStructureDto) {
+  async supersede(
+    actor: AcademicLevelActor,
+    structureId: string,
+    dto: SupersedeLevelStructureDto,
+  ) {
     const current = await findScopedStructure(this.prisma, actor, structureId);
     assertIsoDate(dto.effective_from, 'effective_from');
     const levels = normalizeLevelRows(dto.levels);
@@ -89,12 +101,21 @@ export class AcademicLevelStructuresService {
     );
     if (replay) return viewStructure(this.prisma, actor, replay.id);
 
-    assertInstitutionTypeUnchanged(current.institution_type, dto.institution_type);
-    const head = await headOf(this.prisma, actor.tenantId, current.organization_id);
+    assertInstitutionTypeUnchanged(
+      current.institution_type,
+      dto.institution_type,
+    );
+    const head = await headOf(
+      this.prisma,
+      actor.tenantId,
+      current.organization_id,
+    );
     const plan = planLevelStructureSupersession({
       current: toRef(
         current,
-        head && head.id !== current.id ? toIsoDateString(head.effective_from) : null,
+        head && head.id !== current.id
+          ? toIsoDateString(head.effective_from)
+          : null,
       ),
       actorOrganizationId: current.organization_id,
       effectiveFrom: dto.effective_from,

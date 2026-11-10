@@ -4,7 +4,8 @@ import type {
 } from './academic-subject-version.helper';
 
 /** Message for a code already active in the school (409, BP-ACADEMIC-SUBJECT-AC-001). */
-export const SUBJECT_CODE_TAKEN = 'Subject code is already in use in this school';
+export const SUBJECT_CODE_TAKEN =
+  'Subject code is already in use in this school';
 
 export const SUBJECT_SELECT = {
   id: true,

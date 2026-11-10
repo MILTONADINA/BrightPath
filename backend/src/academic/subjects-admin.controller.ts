@@ -56,13 +56,18 @@ export class SubjectsAdminController {
    * and intent come from the body; the actor's scope must cover the school.
    */
   @Post()
-  @ApiOperation({ summary: 'Create a subject in one school (ZERO_OR_ONE by intent_id)' })
+  @ApiOperation({
+    summary: 'Create a subject in one school (ZERO_OR_ONE by intent_id)',
+  })
   @ApiResponse({ status: 201, description: 'Subject created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — admin only' })
   @ApiResponse({ status: 404, description: 'School not found' })
-  @ApiResponse({ status: 409, description: 'Code already in use in the school' })
+  @ApiResponse({
+    status: 409,
+    description: 'Code already in use in the school',
+  })
   @Roles(UserRole.ADMIN)
   async create(
     @Request() req: RoleScopedRequest,
@@ -72,7 +77,10 @@ export class SubjectsAdminController {
       {
         tenantId: requireTenantId(req.user.tenant_id),
         actorUserId: requireActorId(req.user.sub),
-        scope: req.organizationScope ?? { tenantWide: false, organizationIds: [] },
+        scope: req.organizationScope ?? {
+          tenantWide: false,
+          organizationIds: [],
+        },
       },
       data,
     );

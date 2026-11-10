@@ -33,7 +33,10 @@ export class SubjectQuarantineService {
     const where = { tenant_id: actor.tenantId, needs_school_assignment: true };
     const [rows, total] = await Promise.all([
       this.prisma.subjects.findMany({
-        where: { ...where, ...(query.after ? { id: { gt: query.after } } : {}) },
+        where: {
+          ...where,
+          ...(query.after ? { id: { gt: query.after } } : {}),
+        },
         select: quarantineSelect,
         orderBy: { id: 'asc' },
         take: limit + 1,
@@ -43,22 +46,45 @@ export class SubjectQuarantineService {
     return toIdCursorPage(rows, limit, total);
   }
 
-  async assignSchool(actor: SubjectActor, id: string, dto: AssignSubjectSchoolDto) {
+  async assignSchool(
+    actor: SubjectActor,
+    id: string,
+    dto: AssignSubjectSchoolDto,
+  ) {
     assertTenantWideOrganizationScope(actor.scope);
     await assertSubjectSchoolVisible(this.prisma, actor, dto.organization_id);
     const quarantined = await this.prisma.subjects.findFirst({
-      where: { id, tenant_id: actor.tenantId, needs_school_assignment: true, organization_id: null },
+      where: {
+        id,
+        tenant_id: actor.tenantId,
+        needs_school_assignment: true,
+        organization_id: null,
+      },
       select: SUBJECT_SELECT,
     });
     if (!quarantined) throw new NotFoundException('Subject not found');
-    await assertSubjectCodeFree(this.prisma, actor.tenantId, dto.organization_id, quarantined.code);
+    await assertSubjectCodeFree(
+      this.prisma,
+      actor.tenantId,
+      dto.organization_id,
+      quarantined.code,
+    );
     const assigned = await mapUniqueViolation(
       this.prisma.$transaction(async (tx) => {
         const flipped = await tx.subjects.updateMany({
-          where: { id, tenant_id: actor.tenantId, needs_school_assignment: true, organization_id: null },
-          data: { organization_id: dto.organization_id, needs_school_assignment: false },
+          where: {
+            id,
+            tenant_id: actor.tenantId,
+            needs_school_assignment: true,
+            organization_id: null,
+          },
+          data: {
+            organization_id: dto.organization_id,
+            needs_school_assignment: false,
+          },
         });
-        if (flipped.count !== 1) throw new NotFoundException('Subject not found');
+        if (flipped.count !== 1)
+          throw new NotFoundException('Subject not found');
         await tx.audit_logs.create({
           data: {
             tenant_id: actor.tenantId,
@@ -70,7 +96,10 @@ export class SubjectQuarantineService {
             changes: { organization_id: dto.organization_id },
           },
         });
-        return tx.subjects.findFirstOrThrow({ where: { id }, select: SUBJECT_SELECT });
+        return tx.subjects.findFirstOrThrow({
+          where: { id },
+          select: SUBJECT_SELECT,
+        });
       }),
       SUBJECT_CODE_TAKEN,
     );

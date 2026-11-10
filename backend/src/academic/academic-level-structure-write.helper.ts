@@ -1,4 +1,7 @@
-import { ConflictException, UnprocessableEntityException } from '@nestjs/common';
+import {
+  ConflictException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import {
   ADMITTED_SCHEMA_VARIANTS,
   assertLevelCodesUnique,
@@ -24,7 +27,9 @@ export interface LevelRowData {
  * NFC normalisation, trim and case folding, and a duplicate is refused before any
  * write (BP-ACADEMIC-LEVEL-AC-001).
  */
-export function normalizeLevelRows(levels: readonly LevelRowInput[]): LevelRowData[] {
+export function normalizeLevelRows(
+  levels: readonly LevelRowInput[],
+): LevelRowData[] {
   const codes = levels.map((level) => level.code.normalize('NFC').trim());
   assertLevelCodesUnique(codes);
   return levels.map((level, index) => {

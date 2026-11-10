@@ -80,6 +80,17 @@ describe('FR-001 every route binds a request DTO and a response schema', () => {
     expect(readBaseline().filter((entry) => !live.has(entry))).toEqual([]);
   });
 
+  it('FR-006 recognises routes that project onto their response DTO (enforcement for every route is an open owner question)', () => {
+    const projected = routes.filter((route) => route.projectsResponse);
+    expect(projected.map((route) => route.id)).toEqual(
+      expect.arrayContaining([
+        'auth/auth-session.controller.ts::AuthSessionController.updateSessionSettings',
+        'auth/auth.controller.ts::AuthController.getCurrentUserRoles',
+        'app-version/app-version.controller.ts::AppVersionController.versionCheck',
+      ]),
+    );
+  });
+
   it('FR-001 the verdict can fail: a synthetic route without a schema is inadmissible', () => {
     const synthetic = evaluateApiDtoErrorsOperationPolicy({
       operationId: 'synthetic',

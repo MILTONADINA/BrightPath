@@ -16,7 +16,8 @@ export type ApiDtoErrorsPolicyViolation =
   | 'REQUEST_DTO_MISSING'
   | 'RESPONSE_SCHEMA_MISSING'
   | 'AUTHORITY_DENYLIST_MISSING'
-  | 'AUTHORITY_DENYLIST_STALE';
+  | 'AUTHORITY_DENYLIST_STALE'
+  | 'RESPONSE_NOT_PROJECTED';
 
 export interface ApiDtoErrorsOperationPolicy {
   operationId: string;
@@ -28,6 +29,11 @@ export interface ApiDtoErrorsOperationPolicy {
   hasResponseSchema: boolean;
   /** Version of the authority-field denylist the operation relies on. */
   authorityDenylistVersion: number | null | undefined;
+  /**
+   * FR-006: the operation's body is projected onto its response DTO (or it
+   * has no body). Leave undefined where the caller does not assess it.
+   */
+  projectsResponse?: boolean;
 }
 
 export interface ApiDtoErrorsPolicyVerdict {
@@ -59,8 +65,13 @@ export function evaluateApiDtoErrorsOperationPolicy(
   if (!policy.hasResponseSchema) violations.push('RESPONSE_SCHEMA_MISSING');
   if (policy.authorityDenylistVersion == null) {
     violations.push('AUTHORITY_DENYLIST_MISSING');
-  } else if (policy.authorityDenylistVersion !== AUTHORITY_FIELD_DENYLIST_VERSION) {
+  } else if (
+    policy.authorityDenylistVersion !== AUTHORITY_FIELD_DENYLIST_VERSION
+  ) {
     violations.push('AUTHORITY_DENYLIST_STALE');
+  }
+  if (policy.projectsResponse === false) {
+    violations.push('RESPONSE_NOT_PROJECTED');
   }
   return { admissible: violations.length === 0, violations };
 }

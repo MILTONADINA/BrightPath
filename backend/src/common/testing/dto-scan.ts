@@ -67,14 +67,20 @@ export function scanDtoProperties(srcRoot: string): DtoProperty[] {
   for (const file of sourceFilesUnder(srcRoot)) {
     const text = readFileSync(file, 'utf8');
     if (!text.includes('class-validator')) continue;
-    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    const source = ts.createSourceFile(
+      file,
+      text,
+      ts.ScriptTarget.Latest,
+      true,
+    );
     const imported = classValidatorImports(source);
     const rel = relative(srcRoot, file);
     const visit = (node: ts.Node): void => {
       if (ts.isClassDeclaration(node) && node.name) {
         for (const member of node.members) {
           if (!ts.isPropertyDeclaration(member)) continue;
-          if (!ts.isIdentifier(member.name) && !ts.isStringLiteral(member.name)) continue;
+          if (!ts.isIdentifier(member.name) && !ts.isStringLiteral(member.name))
+            continue;
           const validators = new Set<string>();
           for (const decorator of ts.canHaveDecorators(member)
             ? (ts.getDecorators(member) ?? [])
@@ -126,18 +132,26 @@ const STRING_BOUNDS = [
   'IsIP',
 ];
 
-export type BoundKind = 'array-unbounded' | 'string-unbounded' | 'integer-unbounded';
+export type BoundKind =
+  'array-unbounded' | 'string-unbounded' | 'integer-unbounded';
 
 /** The unbounded-input classes of FR-003 a property exhibits. */
 export function unboundedKinds(property: DtoProperty): BoundKind[] {
   const v = property.validators;
   const kinds: BoundKind[] = [];
-  const isArray = v.has('IsArray') || v.has('ArrayMinSize') || v.has('ArrayNotEmpty');
+  const isArray =
+    v.has('IsArray') || v.has('ArrayMinSize') || v.has('ArrayNotEmpty');
   if (isArray && !v.has('ArrayMaxSize')) kinds.push('array-unbounded');
   if (v.has('IsString') && !isArray && !STRING_BOUNDS.some((n) => v.has(n))) {
     kinds.push('string-unbounded');
   }
-  if (v.has('IsInt') && !isArray && !(v.has('Min') && v.has('Max')) && !v.has('IsIn') && !v.has('IsEnum')) {
+  if (
+    v.has('IsInt') &&
+    !isArray &&
+    !(v.has('Min') && v.has('Max')) &&
+    !v.has('IsIn') &&
+    !v.has('IsEnum')
+  ) {
     kinds.push('integer-unbounded');
   }
   return kinds;

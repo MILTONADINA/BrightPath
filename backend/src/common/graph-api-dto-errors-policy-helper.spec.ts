@@ -57,6 +57,21 @@ describe('BPB-API-DTO-ERRORS policy input', () => {
     ]);
   });
 
+  it('FR-006 flags an operation whose body is not projected onto its response DTO', () => {
+    expect(
+      evaluateApiDtoErrorsOperationPolicy({
+        ...complete,
+        projectsResponse: false,
+      }).violations,
+    ).toEqual(['RESPONSE_NOT_PROJECTED']);
+    expect(
+      evaluateApiDtoErrorsOperationPolicy({
+        ...complete,
+        projectsResponse: true,
+      }).admissible,
+    ).toBe(true);
+  });
+
   it('BP-BLUEPRINT-0387-AC-001 does not require a request DTO for a body-less operation', () => {
     expect(
       evaluateApiDtoErrorsOperationPolicy({

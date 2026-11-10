@@ -20,6 +20,10 @@ export interface ControllerRoute {
   /** Parameter decorated @Body() that is typed by a named class, if any. */
   bodyTypeName: string | undefined;
   hasBodyParameter: boolean;
+  /** Route binds @ProjectedResponse / @ProjectResponseOnto (FR-006). */
+  projectsResponse: boolean;
+  /** Route answers 204 / declares no content, so it has no body to project. */
+  noContent: boolean;
 }
 
 const HTTP_VERBS = new Set(['Get', 'Post', 'Put', 'Patch', 'Delete']);
@@ -67,7 +71,9 @@ function declaresSuccessSchema(decorators: readonly ts.Decorator[]): boolean {
     const name = nameOf(decorator);
     if (name && RESPONSE_SCHEMA_DECORATORS.has(name)) return true;
     // Project composites such as ApiStudentScopeResponses / ApiPaginated*.
-    return Boolean(name && /^Api\w*(Ok|Created|Paginated|Success|Json)\w*$/.test(name));
+    return Boolean(
+      name && /^Api\w*(Ok|Created|Paginated|Success|Json)\w*$/.test(name),
+    );
   });
 }
 
@@ -76,7 +82,12 @@ export function scanControllerRoutes(srcRoot: string): ControllerRoute[] {
   for (const file of sourceFiles(srcRoot)) {
     const text = readFileSync(file, 'utf8');
     if (!text.includes('@Controller')) continue;
-    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    const source = ts.createSourceFile(
+      file,
+      text,
+      ts.ScriptTarget.Latest,
+      true,
+    );
     const rel = relative(srcRoot, file);
     const visit = (node: ts.Node): void => {
       if (
@@ -86,7 +97,8 @@ export function scanControllerRoutes(srcRoot: string): ControllerRoute[] {
       ) {
         const classDeclares = declaresSuccessSchema(decoratorsOf(node));
         for (const member of node.members) {
-          if (!ts.isMethodDeclaration(member) || !ts.isIdentifier(member.name)) continue;
+          if (!ts.isMethodDeclaration(member) || !ts.isIdentifier(member.name))
+            continue;
           const decorators = decoratorsOf(member);
           const verb = decorators
             .map(nameOf)
@@ -95,7 +107,8 @@ export function scanControllerRoutes(srcRoot: string): ControllerRoute[] {
           let bodyTypeName: string | undefined;
           let hasBodyParameter = false;
           for (const parameter of member.parameters) {
-            if (!decoratorsOf(parameter).some((d) => nameOf(d) === 'Body')) continue;
+            if (!decoratorsOf(parameter).some((d) => nameOf(d) === 'Body'))
+              continue;
             hasBodyParameter = true;
             const bodyDecorator = decoratorsOf(parameter).find(
               (d) => nameOf(d) === 'Body',
@@ -124,9 +137,23 @@ export function scanControllerRoutes(srcRoot: string): ControllerRoute[] {
             className: node.name.text,
             method: member.name.text,
             verb,
-            hasResponseSchema: classDeclares || declaresSuccessSchema(decorators),
+            hasResponseSchema:
+              classDeclares || declaresSuccessSchema(decorators),
             bodyTypeName,
             hasBodyParameter,
+            projectsResponse: decorators.some((d) => {
+              const name = nameOf(d);
+              return (
+                name === 'ProjectedResponse' || name === 'ProjectResponseOnto'
+              );
+            }),
+            noContent:
+              decorators.some((d) => nameOf(d) === 'ApiNoContentResponse') ||
+              decorators.some(
+                (d) =>
+                  nameOf(d) === 'HttpCode' &&
+                  d.expression.getText(source).includes('204'),
+              ),
           });
         }
       }

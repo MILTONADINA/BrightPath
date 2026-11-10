@@ -17,11 +17,12 @@ import {
 export class UniversityResearchCapabilityService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async requireCapability(
+  /** Non-throwing check: true only for a current grant in the school. */
+  async holdsCapability(
     context: UniversityAuthorizationContext,
     capability: ResearchCapability,
     organizationId: string,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const { tenantId, userId } = context;
     const grants = await this.prisma.research_capability_grants.findMany({
       where: {
@@ -32,12 +33,18 @@ export class UniversityResearchCapabilityService {
       },
     });
     const nowMs = Date.now();
-    if (
-      grants.some((grant) =>
-        isCapabilityGrantCurrent(grant, organizationId, nowMs),
-      )
-    )
-      return;
+    return grants.some((grant) =>
+      isCapabilityGrantCurrent(grant, organizationId, nowMs),
+    );
+  }
+
+  async requireCapability(
+    context: UniversityAuthorizationContext,
+    capability: ResearchCapability,
+    organizationId: string,
+  ): Promise<void> {
+    const { tenantId, userId } = context;
+    if (await this.holdsCapability(context, capability, organizationId)) return;
     await this.prisma.audit_logs.create({
       data: {
         tenant_id: tenantId,

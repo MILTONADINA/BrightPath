@@ -66686,6 +66686,64 @@
         ]
       }
     },
+    "/api/v1/university/research/{id}/results": {
+      "post": {
+        "operationId": "UniversityResearchResultController_issue",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueResearchResultDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Result version recorded; the award stays pending unless the graduation rule consumes it"
+          },
+          "400": {
+            "description": "Validation failed or a reason has no source"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "409": {
+            "description": "RESEARCH.OUTCOME.NOT_ISSUED, RESEARCH.REVIEW.REASON_REQUIRED, RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Issue an immutable, source-bound research result (graduate board)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/registrar/stats": {
       "get": {
         "operationId": "UniversityRegistrarController_getRegistrarStats",
@@ -116083,6 +116141,52 @@
           "role",
           "proposal_version",
           "reason"
+        ]
+      },
+      "ResultReasonDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Reason stated by the board",
+            "maxLength": 1000
+          },
+          "source_ref": {
+            "type": "string",
+            "description": "Source the reason cites (document, minute or rule reference)",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "text",
+          "source_ref"
+        ]
+      },
+      "IssueResearchResultDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "outcome_label": {
+            "type": "string",
+            "description": "Outcome the graduate board issues for the project",
+            "maxLength": 200
+          },
+          "reasons": {
+            "description": "Reasons, each with its source reference (at least one)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultReasonDto"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "outcome_label",
+          "reasons"
         ]
       },
       "ReplaceTimetableEntryDto": {

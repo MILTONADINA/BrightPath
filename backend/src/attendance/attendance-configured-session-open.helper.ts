@@ -108,9 +108,8 @@ export async function createOpenAggregate(
     req.sessionDate,
   );
   try {
-    const row: ConfiguredSessionRow = await runAttendanceSerializableTransaction(
-      prisma,
-      async (tx) => {
+    const row: ConfiguredSessionRow =
+      await runAttendanceSerializableTransaction(prisma, async (tx) => {
         const created = await tx.attendance_sessions.create({
           data: {
             tenant_id: req.tenantId,
@@ -144,8 +143,7 @@ export async function createOpenAggregate(
           },
           select: CONFIGURED_SESSION_SELECT,
         });
-      },
-    );
+      });
     return toConfiguredSessionView(row);
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;

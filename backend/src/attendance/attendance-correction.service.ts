@@ -9,7 +9,10 @@ import {
   ATTENDANCE_CORRECTIONS_MIGRATION,
   isUniqueViolation,
 } from './attendance-intent.helper';
-import { COMMIT_SELECT, CommitRow } from './attendance-configured-commit.helper';
+import {
+  COMMIT_SELECT,
+  CommitRow,
+} from './attendance-configured-commit.helper';
 import {
   CORRECTION_SELECT,
   CorrectionView,
@@ -74,12 +77,23 @@ export class AttendanceCorrectionService {
           roles,
         );
         if (classOrg !== organizationId) {
-          throw new ForbiddenException('Attendance class is outside your scope');
+          throw new ForbiddenException(
+            'Attendance class is outside your scope',
+          );
         }
-        const replay = await this.correctionByIntent(tenantId, organizationId, commit, dto);
+        const replay = await this.correctionByIntent(
+          tenantId,
+          organizationId,
+          commit,
+          dto,
+        );
         if (replay) return replay;
 
-        const window = await correctionWindowDays(this.prisma, tenantId, organizationId);
+        const window = await correctionWindowDays(
+          this.prisma,
+          tenantId,
+          organizationId,
+        );
         if (Date.now() > commit.committed_at.getTime() + window * DAY_MS) {
           throw new DomainException(
             ErrorCode.ATTENDANCE_CORRECTION_WINDOW_CLOSED,
@@ -101,7 +115,13 @@ export class AttendanceCorrectionService {
             'The learner has no committed mark in this commit',
           );
         }
-        return this.appendCorrection(actorId, tenantId, organizationId, commit, dto);
+        return this.appendCorrection(
+          actorId,
+          tenantId,
+          organizationId,
+          commit,
+          dto,
+        );
       },
     );
   }
@@ -114,7 +134,11 @@ export class AttendanceCorrectionService {
     dto: CorrectAttendanceMarkDto,
   ): Promise<CorrectionView | null> {
     const row = await this.prisma.attendance_corrections.findFirst({
-      where: { tenant_id: tenantId, organization_id: organizationId, intent_id: dto.intent_id },
+      where: {
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        intent_id: dto.intent_id,
+      },
       select: CORRECTION_SELECT,
     });
     if (!row) return null;
@@ -171,7 +195,12 @@ export class AttendanceCorrectionService {
       if (!isUniqueViolation(error)) throw error;
       // A concurrent correction took this version number, or the same intent won.
       // The same intent returns its own correction; anything else is a lost race.
-      const winner = await this.correctionByIntent(tenantId, organizationId, commit, dto);
+      const winner = await this.correctionByIntent(
+        tenantId,
+        organizationId,
+        commit,
+        dto,
+      );
       if (winner) return winner;
       throw new DomainException(
         ErrorCode.ATTENDANCE_CORRECTION_CONFLICT,

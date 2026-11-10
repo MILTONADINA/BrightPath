@@ -16,7 +16,10 @@ export const CONFIGURED_SESSION_ID_PATTERN = /^[a-z][a-z0-9_-]{0,63}$/;
 export const SESSION_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export class OpenConfiguredSessionDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; replays return the same aggregate' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; replays return the same aggregate',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -38,7 +41,10 @@ export class OpenConfiguredSessionDto {
 }
 
 export class ConfiguredSessionsQueryDto {
-  @ApiProperty({ format: 'uuid', description: 'Cohort whose sessions are listed' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Cohort whose sessions are listed',
+  })
   @IsUUID()
   cohort_id!: string;
 
@@ -50,7 +56,10 @@ export class ConfiguredSessionsQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Exclusive cursor: last id of the previous page' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Exclusive cursor: last id of the previous page',
+  })
   @IsOptional()
   @IsUUID()
   after?: string;
@@ -65,7 +74,10 @@ export class ConfiguredRosterQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Exclusive cursor: last learner_id of the previous page' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Exclusive cursor: last learner_id of the previous page',
+  })
   @IsOptional()
   @IsUUID()
   after?: string;
@@ -79,7 +91,9 @@ export class ConfiguredSessionViewDto {
   @ApiProperty() configured_session_id!: string;
   @ApiProperty({ format: 'uuid' }) policy_version_id!: string;
   @ApiProperty({ example: 1 }) roster_version!: number;
-  @ApiProperty({ enum: ['open', 'committed'] }) @IsIn(['open', 'committed']) status!: string;
+  @ApiProperty({ enum: ['open', 'committed'] })
+  @IsIn(['open', 'committed'])
+  status!: string;
   @ApiProperty({ format: 'date-time' }) opened_at!: string;
 }
 
@@ -96,11 +110,13 @@ export class PageMetaDto {
 }
 
 export class ConfiguredSessionPageDto {
-  @ApiProperty({ type: [ConfiguredSessionViewDto] }) data!: ConfiguredSessionViewDto[];
+  @ApiProperty({ type: [ConfiguredSessionViewDto] })
+  data!: ConfiguredSessionViewDto[];
   @ApiProperty({ type: PageMetaDto }) meta!: PageMetaDto;
 }
 
 export class ConfiguredRosterPageDto {
-  @ApiProperty({ type: [ConfiguredRosterEntryDto] }) data!: ConfiguredRosterEntryDto[];
+  @ApiProperty({ type: [ConfiguredRosterEntryDto] })
+  data!: ConfiguredRosterEntryDto[];
   @ApiProperty({ type: PageMetaDto }) meta!: PageMetaDto;
 }

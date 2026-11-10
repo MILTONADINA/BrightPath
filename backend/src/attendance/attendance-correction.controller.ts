@@ -1,4 +1,12 @@
-import { Body, Controller, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
@@ -32,8 +40,15 @@ export class AttendanceCorrectionController {
     summary:
       'Append a reasoned correction of one committed mark (idempotent by intent_id; never overwrites)',
   })
-  @ApiResponse({ status: 201, description: 'Correction appended (or replayed)' })
-  @ApiResponse({ status: 409, description: 'ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_CORRECTION_WINDOW_CLOSED, ATTENDANCE_CORRECTION_CONFLICT or ATTENDANCE_INTENT_CONFLICT' })
+  @ApiResponse({
+    status: 201,
+    description: 'Correction appended (or replayed)',
+  })
+  @ApiResponse({
+    status: 409,
+    description:
+      'ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_CORRECTION_WINDOW_CLOSED, ATTENDANCE_CORRECTION_CONFLICT or ATTENDANCE_INTENT_CONFLICT',
+  })
   correct(
     @Req() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,

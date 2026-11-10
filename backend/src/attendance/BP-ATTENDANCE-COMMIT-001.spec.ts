@@ -107,16 +107,23 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
       ],
     }).compile();
     service = module.get(AttendanceConfiguredCommitService);
-    (resolveAuthorizedAttendanceClassOrganization as jest.Mock).mockResolvedValue(ORG);
+    (
+      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+    ).mockResolvedValue(ORG);
     prisma.attendance_sessions.findFirst.mockResolvedValue(sessionRow());
     prisma.attendance_commits.findFirst.mockResolvedValue(null);
-    prisma.attendance_policy_versions.findFirst.mockResolvedValue({ id: POLICY });
+    prisma.attendance_policy_versions.findFirst.mockResolvedValue({
+      id: POLICY,
+    });
     prisma.attendance_session_marks.findMany.mockResolvedValue([
       { learner_id: LEARNER_A },
       { learner_id: LEARNER_B },
     ]);
     prisma.attendance_commit_marks.findMany.mockResolvedValue(
-      marksFor([[LEARNER_A, 'PRESENT'], [LEARNER_B, 'ABSENT']]),
+      marksFor([
+        [LEARNER_A, 'PRESENT'],
+        [LEARNER_B, 'ABSENT'],
+      ]),
     );
     tx.attendance_commits.create.mockResolvedValue(commitRow());
   });
@@ -156,7 +163,13 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
 
   it('refuses an incomplete aggregate (a roster learner without a mark) before any write', async () => {
     await expect(
-      service.commit(ACTOR, TENANT, [], SESSION, dtoFor({ marks: [{ learner_id: LEARNER_A, status: 'PRESENT' }] })),
+      service.commit(
+        ACTOR,
+        TENANT,
+        [],
+        SESSION,
+        dtoFor({ marks: [{ learner_id: LEARNER_A, status: 'PRESENT' }] }),
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.ATTENDANCE_COMMIT_INCOMPLETE });
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
@@ -196,7 +209,13 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
 
   it('refuses a stale roster as ATTENDANCE_ROSTER_CONFLICT and never overwrites', async () => {
     await expect(
-      service.commit(ACTOR, TENANT, [], SESSION, dtoFor({ base_roster_version: 2 })),
+      service.commit(
+        ACTOR,
+        TENANT,
+        [],
+        SESSION,
+        dtoFor({ base_roster_version: 2 }),
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.ATTENDANCE_ROSTER_CONFLICT });
     expect(tx.attendance_commits.create).not.toHaveBeenCalled();
   });
@@ -206,7 +225,9 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
       id: '00000000-0000-4000-8000-00000000000a',
     });
 
-    await expect(service.commit(ACTOR, TENANT, [], SESSION, dtoFor())).rejects.toMatchObject({
+    await expect(
+      service.commit(ACTOR, TENANT, [], SESSION, dtoFor()),
+    ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_POLICY_CONFLICT,
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -215,7 +236,9 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
   it('refuses with ATTENDANCE_POLICY_NOT_CONFIGURED when no policy is published (no default)', async () => {
     prisma.attendance_policy_versions.findFirst.mockResolvedValueOnce(null);
 
-    await expect(service.commit(ACTOR, TENANT, [], SESSION, dtoFor())).rejects.toMatchObject({
+    await expect(
+      service.commit(ACTOR, TENANT, [], SESSION, dtoFor()),
+    ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_POLICY_NOT_CONFIGURED,
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -225,28 +248,38 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
     await service.commit(ACTOR, TENANT, [], SESSION, dtoFor());
 
     expect(prisma.attendance_sessions.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ id: SESSION, tenant_id: TENANT }) }),
+      expect.objectContaining({
+        where: expect.objectContaining({ id: SESSION, tenant_id: TENANT }),
+      }),
     );
     expect(prisma.attendance_policy_versions.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: TENANT, organization_id: ORG, status: 'published' }),
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          organization_id: ORG,
+          status: 'published',
+        }),
       }),
     );
     expect(prisma.attendance_commits.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: TENANT, organization_id: ORG, intent_id: INTENT }),
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          organization_id: ORG,
+          intent_id: INTENT,
+        }),
       }),
     );
   });
 
   it('refuses a session whose school is not the actor authorized school', async () => {
-    (resolveAuthorizedAttendanceClassOrganization as jest.Mock).mockResolvedValueOnce(
-      '99999999-9999-4999-8999-000000000000',
-    );
+    (
+      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+    ).mockResolvedValueOnce('99999999-9999-4999-8999-000000000000');
 
-    await expect(service.commit(ACTOR, TENANT, [], SESSION, dtoFor())).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(
+      service.commit(ACTOR, TENANT, [], SESSION, dtoFor()),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
@@ -263,10 +296,15 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
   it('refuses a different request on a used intent as ATTENDANCE_INTENT_CONFLICT', async () => {
     prisma.attendance_commits.findFirst.mockResolvedValueOnce(commitRow());
     prisma.attendance_commit_marks.findMany.mockResolvedValueOnce(
-      marksFor([[LEARNER_A, 'ABSENT'], [LEARNER_B, 'ABSENT']]),
+      marksFor([
+        [LEARNER_A, 'ABSENT'],
+        [LEARNER_B, 'ABSENT'],
+      ]),
     );
 
-    await expect(service.commit(ACTOR, TENANT, [], SESSION, dtoFor())).rejects.toMatchObject({
+    await expect(
+      service.commit(ACTOR, TENANT, [], SESSION, dtoFor()),
+    ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_INTENT_CONFLICT,
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -277,7 +315,9 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
       new Error('attendance.roster_conflict'),
     );
 
-    await expect(service.commit(ACTOR, TENANT, [], SESSION, dtoFor())).rejects.toMatchObject({
+    await expect(
+      service.commit(ACTOR, TENANT, [], SESSION, dtoFor()),
+    ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_ROSTER_CONFLICT,
     });
   });
@@ -294,9 +334,13 @@ describe('BP-ATTENDANCE-COMMIT-001 configured session commit', () => {
   });
 
   it('refuses a committed session under a new intent as ATTENDANCE_SESSION_COMMITTED', async () => {
-    prisma.attendance_sessions.findFirst.mockResolvedValueOnce(sessionRow({ status: 'committed' }));
+    prisma.attendance_sessions.findFirst.mockResolvedValueOnce(
+      sessionRow({ status: 'committed' }),
+    );
 
-    await expect(service.commit(ACTOR, TENANT, [], SESSION, dtoFor())).rejects.toMatchObject({
+    await expect(
+      service.commit(ACTOR, TENANT, [], SESSION, dtoFor()),
+    ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_SESSION_COMMITTED,
     });
   });

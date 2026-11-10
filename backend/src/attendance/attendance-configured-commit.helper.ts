@@ -74,7 +74,11 @@ export async function sameCommitRequest(
   organizationId: string,
   commit: CommitRow,
   sessionId: string,
-  dto: { base_roster_version: number; policy_version_id: string; marks: CommitMarkDto[] },
+  dto: {
+    base_roster_version: number;
+    policy_version_id: string;
+    marks: CommitMarkDto[];
+  },
 ): Promise<boolean> {
   if (
     commit.session_id !== sessionId ||
@@ -87,7 +91,11 @@ export async function sameCommitRequest(
   const stored = await prisma.attendance_commit_marks.findMany({
     // prisma-scan-allow-unbounded -- one commit's marks, bounded by entry_count
     // (checked above); the replay must compare the complete aggregate.
-    where: { tenant_id: tenantId, organization_id: organizationId, commit_id: commit.id },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      commit_id: commit.id,
+    },
     select: { learner_id: true, status: true },
   });
   return normalizeMarks(stored) === normalizeMarks(dto.marks);

@@ -1,5 +1,8 @@
 import { Prisma } from '@prisma/client';
-import { COMMIT_MARK_STATUSES, CommitConfiguredSessionDto } from './dto/attendance-configured-commit.dto';
+import {
+  COMMIT_MARK_STATUSES,
+  CommitConfiguredSessionDto,
+} from './dto/attendance-configured-commit.dto';
 import { COMMIT_SELECT } from './attendance-configured-commit.helper';
 
 /**

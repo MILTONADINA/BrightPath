@@ -46,7 +46,11 @@ export async function readScopedSession(
 ): Promise<ConfiguredSessionRow> {
   const organizationId = await attendanceSchoolScope(prisma, actorId, tenantId);
   const row = await prisma.attendance_sessions.findFirst({
-    where: { id: sessionId, tenant_id: tenantId, organization_id: organizationId },
+    where: {
+      id: sessionId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
     select: CONFIGURED_SESSION_SELECT,
   });
   if (!row) {
@@ -55,7 +59,13 @@ export async function readScopedSession(
       'Attendance session not found',
     );
   }
-  await assertAttendanceClassReadable(prisma, tenantId, actorId, row.cohort_id, roles);
+  await assertAttendanceClassReadable(
+    prisma,
+    tenantId,
+    actorId,
+    row.cohort_id,
+    roles,
+  );
   return row;
 }
 
@@ -67,7 +77,13 @@ export async function listConfiguredSessions(
   query: ConfiguredSessionsQueryDto,
 ): Promise<CursorPage<ConfiguredSessionView>> {
   const organizationId = await attendanceSchoolScope(prisma, actorId, tenantId);
-  await assertAttendanceClassReadable(prisma, tenantId, actorId, query.cohort_id, roles);
+  await assertAttendanceClassReadable(
+    prisma,
+    tenantId,
+    actorId,
+    query.cohort_id,
+    roles,
+  );
   const limit = query.limit ?? 20;
   const rows = await prisma.attendance_sessions.findMany({
     where: {
@@ -92,7 +108,13 @@ export async function listSessionRoster(
   sessionId: string,
   query: ConfiguredRosterQueryDto,
 ): Promise<CursorPage<{ learner_id: string; status: string }>> {
-  const row = await readScopedSession(prisma, actorId, tenantId, roles, sessionId);
+  const row = await readScopedSession(
+    prisma,
+    actorId,
+    tenantId,
+    roles,
+    sessionId,
+  );
   const limit = query.limit ?? 50;
   const marks = await prisma.attendance_session_marks.findMany({
     where: {

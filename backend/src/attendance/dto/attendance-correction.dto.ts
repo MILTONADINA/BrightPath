@@ -1,10 +1,4 @@
-import {
-  IsIn,
-  IsString,
-  IsUUID,
-  Length,
-  Matches,
-} from 'class-validator';
+import { IsIn, IsString, IsUUID, Length, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { COMMIT_MARK_STATUSES } from './attendance-configured-commit.dto';
 
@@ -13,7 +7,10 @@ import { COMMIT_MARK_STATUSES } from './attendance-configured-commit.dto';
  * (LB-07-ATTENDANCE) and must contain a non-blank character.
  */
 export class CorrectAttendanceMarkDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; a replay returns the same correction' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; a replay returns the same correction',
+  })
   @IsUUID()
   intent_id!: string;
 

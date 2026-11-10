@@ -31,16 +31,26 @@ export class CommitMarkDto {
  * opened against (a stale roster or policy is a typed conflict, never an overwrite).
  */
 export class CommitConfiguredSessionDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; a replay returns the same commit' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; a replay returns the same commit',
+  })
   @IsUUID()
   intent_id!: string;
 
-  @ApiProperty({ example: 1, minimum: 1, description: 'roster_version the marks were taken against' })
+  @ApiProperty({
+    example: 1,
+    minimum: 1,
+    description: 'roster_version the marks were taken against',
+  })
   @IsInt()
   @Min(1)
   base_roster_version!: number;
 
-  @ApiProperty({ format: 'uuid', description: 'policy_version_id the session was opened against' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'policy_version_id the session was opened against',
+  })
   @IsUUID()
   policy_version_id!: string;
 

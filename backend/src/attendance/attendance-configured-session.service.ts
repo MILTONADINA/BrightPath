@@ -60,7 +60,9 @@ export class AttendanceConfiguredSessionService {
             roles,
           );
         if (!organizationId) {
-          throw new ForbiddenException('Attendance class is outside your scope');
+          throw new ForbiddenException(
+            'Attendance class is outside your scope',
+          );
         }
         const req: OpenRequest = {
           tenantId,
@@ -89,7 +91,8 @@ export class AttendanceConfiguredSessionService {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,
       ATTENDANCE_OPEN_INTENT_MIGRATION,
-      () => listConfiguredSessions(this.prisma, actorId, tenantId, roles, query),
+      () =>
+        listConfiguredSessions(this.prisma, actorId, tenantId, roles, query),
     );
   }
 
@@ -104,7 +107,13 @@ export class AttendanceConfiguredSessionService {
       ATTENDANCE_OPEN_INTENT_MIGRATION,
       async () =>
         toConfiguredSessionView(
-          await readScopedSession(this.prisma, actorId, tenantId, roles, sessionId),
+          await readScopedSession(
+            this.prisma,
+            actorId,
+            tenantId,
+            roles,
+            sessionId,
+          ),
         ),
     );
   }
@@ -120,7 +129,14 @@ export class AttendanceConfiguredSessionService {
       ATTENDANCE_CONFIGURED_FEATURE,
       ATTENDANCE_OPEN_INTENT_MIGRATION,
       () =>
-        listSessionRoster(this.prisma, actorId, tenantId, roles, sessionId, query),
+        listSessionRoster(
+          this.prisma,
+          actorId,
+          tenantId,
+          roles,
+          sessionId,
+          query,
+        ),
     );
   }
 }

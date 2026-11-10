@@ -1,9 +1,7 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
-import {
-  AttendancePolicyConfigurationDto,
-} from './dto/attendance-policy.dto';
+import { AttendancePolicyConfigurationDto } from './dto/attendance-policy.dto';
 
 export const POLICY_SELECT = {
   id: true,

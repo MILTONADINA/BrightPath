@@ -57,9 +57,20 @@ export class AttendanceConfiguredSessionController {
     summary:
       'Open a configured session for a cohort and day (idempotent by intent_id)',
   })
-  @ApiResponse({ status: 201, description: 'Session aggregate opened or replayed', type: ConfiguredSessionViewDto })
-  @ApiResponse({ status: 409, description: 'ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_SESSION_NOT_CONFIGURED or ATTENDANCE_INTENT_CONFLICT' })
-  open(@Req() req: AuthenticatedRequest, @Body() dto: OpenConfiguredSessionDto) {
+  @ApiResponse({
+    status: 201,
+    description: 'Session aggregate opened or replayed',
+    type: ConfiguredSessionViewDto,
+  })
+  @ApiResponse({
+    status: 409,
+    description:
+      'ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_SESSION_NOT_CONFIGURED or ATTENDANCE_INTENT_CONFLICT',
+  })
+  open(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: OpenConfiguredSessionDto,
+  ) {
     return this.sessions.open(
       requestActorId(req),
       requestTenantId(req),
@@ -73,7 +84,10 @@ export class AttendanceConfiguredSessionController {
   @ApiOperation({
     summary: 'List configured sessions of one cohort (max 100 per page)',
   })
-  @ApiOkResponse({ description: 'Cursor page of sessions', type: ConfiguredSessionPageDto })
+  @ApiOkResponse({
+    description: 'Cursor page of sessions',
+    type: ConfiguredSessionPageDto,
+  })
   list(
     @Req() req: AuthenticatedRequest,
     @Query() query: ConfiguredSessionsQueryDto,
@@ -89,9 +103,15 @@ export class AttendanceConfiguredSessionController {
   @Get(':id')
   @Roles(...ATTENDANCE_STAFF_READ_ROLES)
   @ApiOperation({ summary: 'Get one configured session aggregate' })
-  @ApiOkResponse({ description: 'Configured session', type: ConfiguredSessionViewDto })
+  @ApiOkResponse({
+    description: 'Configured session',
+    type: ConfiguredSessionViewDto,
+  })
   @ApiResponse({ status: 404, description: 'ATTENDANCE_SESSION_NOT_FOUND' })
-  get(@Req() req: AuthenticatedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  get(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.sessions.get(
       requestActorId(req),
       requestTenantId(req),
@@ -103,9 +123,13 @@ export class AttendanceConfiguredSessionController {
   @Get(':id/roster')
   @Roles(...ATTENDANCE_STAFF_READ_ROLES)
   @ApiOperation({
-    summary: 'List the session roster with each learner mark (max 100 per page)',
+    summary:
+      'List the session roster with each learner mark (max 100 per page)',
   })
-  @ApiOkResponse({ description: 'Cursor page of roster marks', type: ConfiguredRosterPageDto })
+  @ApiOkResponse({
+    description: 'Cursor page of roster marks',
+    type: ConfiguredRosterPageDto,
+  })
   @ApiResponse({ status: 404, description: 'ATTENDANCE_SESSION_NOT_FOUND' })
   roster(
     @Req() req: AuthenticatedRequest,

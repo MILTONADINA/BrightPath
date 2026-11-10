@@ -19,7 +19,11 @@ export function findPolicyVersion(
   versionId: string,
 ): Promise<PolicyRow | null> {
   return prisma.attendance_policy_versions.findFirst({
-    where: { id: versionId, tenant_id: tenantId, organization_id: organizationId },
+    where: {
+      id: versionId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
     select: POLICY_SELECT,
   });
 }
@@ -32,7 +36,11 @@ export async function currentPolicy(
 ): Promise<AttendancePolicyView> {
   const organizationId = await attendanceSchoolScope(prisma, actorId, tenantId);
   const row = await prisma.attendance_policy_versions.findFirst({
-    where: { tenant_id: tenantId, organization_id: organizationId, status: 'published' },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      status: 'published',
+    },
     select: POLICY_SELECT,
   });
   if (!row) {
@@ -57,7 +65,9 @@ export async function listPolicies(
     where: {
       tenant_id: tenantId,
       organization_id: organizationId,
-      ...(query.before_version_no ? { version_no: { lt: query.before_version_no } } : {}),
+      ...(query.before_version_no
+        ? { version_no: { lt: query.before_version_no } }
+        : {}),
     },
     select: POLICY_SELECT,
     orderBy: { version_no: 'desc' },

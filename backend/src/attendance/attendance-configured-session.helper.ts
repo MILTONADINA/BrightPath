@@ -51,7 +51,10 @@ export function toConfiguredSessionView(
 /** Parse a YYYY-MM-DD local day to the UTC-midnight instant that stores it. */
 export function parseSessionDate(value: string): Date {
   const date = new Date(`${value}T00:00:00Z`);
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value
+  ) {
     throw new DomainException(
       ErrorCode.ATTENDANCE_DATE_INVALID,
       'session_date must be a real calendar date (YYYY-MM-DD)',
@@ -65,7 +68,11 @@ export function policyConfiguresSession(
   configuration: Prisma.JsonValue | null,
   configuredSessionId: string,
 ): boolean {
-  if (!configuration || typeof configuration !== 'object' || Array.isArray(configuration)) {
+  if (
+    !configuration ||
+    typeof configuration !== 'object' ||
+    Array.isArray(configuration)
+  ) {
     return false;
   }
   const sessions = (configuration as Record<string, unknown>).sessions;
@@ -98,7 +105,10 @@ export async function loadConfiguredRoster(
       class_sections: { class_id: cohortId, tenant_id: tenantId },
       students: { tenant_id: tenantId, organization_id: organizationId },
       enrollment_date: { lte: sessionDate },
-      OR: [{ completion_date: null }, { completion_date: { gte: sessionDate } }],
+      OR: [
+        { completion_date: null },
+        { completion_date: { gte: sessionDate } },
+      ],
       AND: [
         { OR: [{ deleted_at: null }, { deleted_at: { gte: sessionDate } }] },
       ],

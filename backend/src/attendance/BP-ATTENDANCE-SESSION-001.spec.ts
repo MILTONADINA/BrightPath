@@ -101,7 +101,9 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
       ],
     }).compile();
     service = module.get(AttendanceConfiguredSessionService);
-    (resolveAuthorizedAttendanceClassOrganization as jest.Mock).mockResolvedValue(ORG);
+    (
+      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+    ).mockResolvedValue(ORG);
     (resolveAttendanceScope as jest.Mock).mockResolvedValue({
       tenantId: TENANT,
       organizationId: ORG,
@@ -137,9 +139,12 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
       opened_by: ACTOR,
       open_intent_id: INTENT,
     });
-    const marks = prisma.attendance_session_marks.createMany.mock.calls[0][0].data;
+    const marks =
+      prisma.attendance_session_marks.createMany.mock.calls[0][0].data;
     expect(marks).toHaveLength(2);
-    expect(marks.every((m: { status: string }) => m.status === 'UNMARKED')).toBe(true);
+    expect(
+      marks.every((m: { status: string }) => m.status === 'UNMARKED'),
+    ).toBe(true);
     expect(view.policy_version_id).toBe(POLICY);
     expect(view.roster_version).toBe(3);
   });
@@ -182,7 +187,9 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
       sessionRow({ session_date: new Date('2026-11-09T00:00:00Z') }),
     );
 
-    await expect(service.open(ACTOR, TENANT, [], openDto())).rejects.toMatchObject({
+    await expect(
+      service.open(ACTOR, TENANT, [], openDto()),
+    ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_INTENT_CONFLICT,
     });
     expect(prisma.attendance_sessions.create).not.toHaveBeenCalled();
@@ -193,7 +200,12 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(sessionRow({ open_intent_id: null }));
 
-    const view = await service.open(ACTOR, TENANT, [], openDto({ intent_id: '00000000-0000-4000-8000-000000000001' }));
+    const view = await service.open(
+      ACTOR,
+      TENANT,
+      [],
+      openDto({ intent_id: '00000000-0000-4000-8000-000000000001' }),
+    );
 
     expect(view.id).toBe(SESSION);
     expect(prisma.attendance_sessions.create).not.toHaveBeenCalled();
@@ -202,7 +214,9 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
   it('refuses with ATTENDANCE_POLICY_NOT_CONFIGURED when no published policy exists (no default policy)', async () => {
     prisma.attendance_policy_versions.findFirst.mockResolvedValueOnce(null);
 
-    await expect(service.open(ACTOR, TENANT, [], openDto())).rejects.toMatchObject({
+    await expect(
+      service.open(ACTOR, TENANT, [], openDto()),
+    ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_POLICY_NOT_CONFIGURED,
     });
     expect(prisma.attendance_sessions.create).not.toHaveBeenCalled();
@@ -210,20 +224,34 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
 
   it('refuses a configured session id the published policy does not configure', async () => {
     await expect(
-      service.open(ACTOR, TENANT, [], openDto({ configured_session_id: 'evening' })),
+      service.open(
+        ACTOR,
+        TENANT,
+        [],
+        openDto({ configured_session_id: 'evening' }),
+      ),
     ).rejects.toBeInstanceOf(DomainException);
     await expect(
-      service.open(ACTOR, TENANT, [], openDto({ configured_session_id: 'evening' })),
-    ).rejects.toMatchObject({ code: ErrorCode.ATTENDANCE_SESSION_NOT_CONFIGURED });
+      service.open(
+        ACTOR,
+        TENANT,
+        [],
+        openDto({ configured_session_id: 'evening' }),
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.ATTENDANCE_SESSION_NOT_CONFIGURED,
+    });
     expect(prisma.attendance_sessions.create).not.toHaveBeenCalled();
   });
 
   it('refuses a cohort outside the caller scope before any read or write', async () => {
-    (resolveAuthorizedAttendanceClassOrganization as jest.Mock).mockResolvedValueOnce(undefined);
+    (
+      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+    ).mockResolvedValueOnce(undefined);
 
-    await expect(service.open(ACTOR, TENANT, [], openDto())).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(
+      service.open(ACTOR, TENANT, [], openDto()),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.attendance_sessions.findFirst).not.toHaveBeenCalled();
     expect(prisma.attendance_sessions.create).not.toHaveBeenCalled();
   });
@@ -264,9 +292,11 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
   it('refuses a session outside the caller school as not found', async () => {
     prisma.attendance_sessions.findFirst.mockResolvedValueOnce(null);
 
-    await expect(service.get(ACTOR, TENANT, [], SESSION)).rejects.toMatchObject({
-      code: ErrorCode.ATTENDANCE_SESSION_NOT_FOUND,
-    });
+    await expect(service.get(ACTOR, TENANT, [], SESSION)).rejects.toMatchObject(
+      {
+        code: ErrorCode.ATTENDANCE_SESSION_NOT_FOUND,
+      },
+    );
     expect(prisma.attendance_sessions.findFirst).toHaveBeenLastCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({

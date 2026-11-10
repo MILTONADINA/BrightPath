@@ -95,13 +95,23 @@ describe('BP-ATTENDANCE-CORRECT-001 committed mark corrections', () => {
       ],
     }).compile();
     service = module.get(AttendanceCorrectionService);
-    (resolveAuthorizedAttendanceClassOrganization as jest.Mock).mockResolvedValue(ORG);
+    (
+      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+    ).mockResolvedValue(ORG);
     prisma.attendance_commits.findFirst.mockResolvedValue(commitRow());
-    prisma.attendance_sessions.findFirst.mockResolvedValue({ cohort_id: COHORT });
-    prisma.attendance_policy_versions.findFirst.mockResolvedValue({
-      configuration: { sessions: [{ id: 'morning' }], statuses: ['PRESENT'], correction_window_days: 7 },
+    prisma.attendance_sessions.findFirst.mockResolvedValue({
+      cohort_id: COHORT,
     });
-    prisma.attendance_commit_marks.findFirst.mockResolvedValue({ learner_id: LEARNER });
+    prisma.attendance_policy_versions.findFirst.mockResolvedValue({
+      configuration: {
+        sessions: [{ id: 'morning' }],
+        statuses: ['PRESENT'],
+        correction_window_days: 7,
+      },
+    });
+    prisma.attendance_commit_marks.findFirst.mockResolvedValue({
+      learner_id: LEARNER,
+    });
     prisma.attendance_corrections.findFirst.mockResolvedValue(null);
     prisma.attendance_corrections.create.mockResolvedValue(correctionRow());
   });
@@ -110,7 +120,9 @@ describe('BP-ATTENDANCE-CORRECT-001 committed mark corrections', () => {
     const view = await service.correct(ACTOR, TENANT, [], COMMIT, dtoFor());
 
     expect(prisma.attendance_corrections.create).toHaveBeenCalledTimes(1);
-    expect(prisma.attendance_corrections.create.mock.calls[0][0].data).toMatchObject({
+    expect(
+      prisma.attendance_corrections.create.mock.calls[0][0].data,
+    ).toMatchObject({
       tenant_id: TENANT,
       organization_id: ORG,
       commit_id: COMMIT,
@@ -129,11 +141,21 @@ describe('BP-ATTENDANCE-CORRECT-001 committed mark corrections', () => {
     prisma.attendance_corrections.findFirst
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ version_no: 2 });
-    prisma.attendance_corrections.create.mockResolvedValueOnce(correctionRow({ version_no: 3 }));
+    prisma.attendance_corrections.create.mockResolvedValueOnce(
+      correctionRow({ version_no: 3 }),
+    );
 
-    await service.correct(ACTOR, TENANT, [], COMMIT, dtoFor({ intent_id: '00000000-0000-4000-8000-000000000003' }));
+    await service.correct(
+      ACTOR,
+      TENANT,
+      [],
+      COMMIT,
+      dtoFor({ intent_id: '00000000-0000-4000-8000-000000000003' }),
+    );
 
-    expect(prisma.attendance_corrections.create.mock.calls[0][0].data.version_no).toBe(3);
+    expect(
+      prisma.attendance_corrections.create.mock.calls[0][0].data.version_no,
+    ).toBe(3);
   });
 
   it('refuses a blank reason at the DTO boundary', async () => {
@@ -146,7 +168,9 @@ describe('BP-ATTENDANCE-CORRECT-001 committed mark corrections', () => {
   it('refuses with ATTENDANCE_POLICY_NOT_CONFIGURED when no policy is published', async () => {
     prisma.attendance_policy_versions.findFirst.mockResolvedValueOnce(null);
 
-    await expect(service.correct(ACTOR, TENANT, [], COMMIT, dtoFor())).rejects.toMatchObject({
+    await expect(
+      service.correct(ACTOR, TENANT, [], COMMIT, dtoFor()),
+    ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_POLICY_NOT_CONFIGURED,
     });
     expect(prisma.attendance_corrections.create).not.toHaveBeenCalled();
@@ -157,7 +181,9 @@ describe('BP-ATTENDANCE-CORRECT-001 committed mark corrections', () => {
       configuration: { sessions: [{ id: 'morning' }], statuses: ['PRESENT'] },
     });
 
-    await expect(service.correct(ACTOR, TENANT, [], COMMIT, dtoFor())).rejects.toMatchObject({
+    await expect(
+      service.correct(ACTOR, TENANT, [], COMMIT, dtoFor()),
+    ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_POLICY_NOT_CONFIGURED,
     });
     expect(prisma.attendance_corrections.create).not.toHaveBeenCalled();
@@ -168,7 +194,9 @@ describe('BP-ATTENDANCE-CORRECT-001 committed mark corrections', () => {
       commitRow({ committed_at: new Date(Date.now() - 30 * DAY) }),
     );
 
-    await expect(service.correct(ACTOR, TENANT, [], COMMIT, dtoFor())).rejects.toMatchObject({
+    await expect(
+      service.correct(ACTOR, TENANT, [], COMMIT, dtoFor()),
+    ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_CORRECTION_WINDOW_CLOSED,
     });
     expect(prisma.attendance_corrections.create).not.toHaveBeenCalled();
@@ -177,18 +205,22 @@ describe('BP-ATTENDANCE-CORRECT-001 committed mark corrections', () => {
   it('refuses a correction for a learner with no committed mark in the commit', async () => {
     prisma.attendance_commit_marks.findFirst.mockResolvedValueOnce(null);
 
-    await expect(service.correct(ACTOR, TENANT, [], COMMIT, dtoFor())).rejects.toMatchObject({
+    await expect(
+      service.correct(ACTOR, TENANT, [], COMMIT, dtoFor()),
+    ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_MARK_NOT_FOUND,
     });
     expect(prisma.attendance_corrections.create).not.toHaveBeenCalled();
   });
 
   it('re-checks the actor authority for the cohort and refuses when it is gone', async () => {
-    (resolveAuthorizedAttendanceClassOrganization as jest.Mock).mockResolvedValueOnce(undefined);
+    (
+      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+    ).mockResolvedValueOnce(undefined);
 
-    await expect(service.correct(ACTOR, TENANT, [], COMMIT, dtoFor())).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(
+      service.correct(ACTOR, TENANT, [], COMMIT, dtoFor()),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.attendance_corrections.create).not.toHaveBeenCalled();
   });
 
@@ -203,23 +235,37 @@ describe('BP-ATTENDANCE-CORRECT-001 committed mark corrections', () => {
     );
     expect(prisma.attendance_sessions.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ id: SESSION, tenant_id: TENANT, organization_id: ORG }),
+        where: expect.objectContaining({
+          id: SESSION,
+          tenant_id: TENANT,
+          organization_id: ORG,
+        }),
       }),
     );
     expect(prisma.attendance_policy_versions.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: TENANT, organization_id: ORG, status: 'published' }),
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          organization_id: ORG,
+          status: 'published',
+        }),
       }),
     );
     expect(prisma.attendance_corrections.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: TENANT, organization_id: ORG, intent_id: INTENT }),
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          organization_id: ORG,
+          intent_id: INTENT,
+        }),
       }),
     );
   });
 
   it('replays the same intent as the same correction, with no second append', async () => {
-    prisma.attendance_corrections.findFirst.mockResolvedValueOnce(correctionRow());
+    prisma.attendance_corrections.findFirst.mockResolvedValueOnce(
+      correctionRow(),
+    );
 
     const view = await service.correct(ACTOR, TENANT, [], COMMIT, dtoFor());
 
@@ -228,7 +274,9 @@ describe('BP-ATTENDANCE-CORRECT-001 committed mark corrections', () => {
   });
 
   it('refuses a different correction on a used intent as ATTENDANCE_INTENT_CONFLICT', async () => {
-    prisma.attendance_corrections.findFirst.mockResolvedValueOnce(correctionRow());
+    prisma.attendance_corrections.findFirst.mockResolvedValueOnce(
+      correctionRow(),
+    );
 
     await expect(
       service.correct(ACTOR, TENANT, [], COMMIT, dtoFor({ status: 'ABSENT' })),
@@ -237,9 +285,13 @@ describe('BP-ATTENDANCE-CORRECT-001 committed mark corrections', () => {
   });
 
   it('turns a concurrent correction of the same version into ATTENDANCE_CORRECTION_CONFLICT (one wins)', async () => {
-    prisma.attendance_corrections.create.mockRejectedValueOnce(uniqueViolation());
+    prisma.attendance_corrections.create.mockRejectedValueOnce(
+      uniqueViolation(),
+    );
 
-    await expect(service.correct(ACTOR, TENANT, [], COMMIT, dtoFor())).rejects.toMatchObject({
+    await expect(
+      service.correct(ACTOR, TENANT, [], COMMIT, dtoFor()),
+    ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_CORRECTION_CONFLICT,
     });
   });
@@ -247,7 +299,9 @@ describe('BP-ATTENDANCE-CORRECT-001 committed mark corrections', () => {
   it('refuses an unknown commit as not found', async () => {
     prisma.attendance_commits.findFirst.mockResolvedValueOnce(null);
 
-    await expect(service.correct(ACTOR, TENANT, [], COMMIT, dtoFor())).rejects.toMatchObject({
+    await expect(
+      service.correct(ACTOR, TENANT, [], COMMIT, dtoFor()),
+    ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_COMMIT_NOT_FOUND,
     });
   });

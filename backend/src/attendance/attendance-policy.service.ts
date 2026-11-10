@@ -19,7 +19,11 @@ import {
   policyPublishRefusal,
   toPolicyView,
 } from './attendance-policy.helper';
-import { currentPolicy, findPolicyVersion, listPolicies } from './attendance-policy-read.helper';
+import {
+  currentPolicy,
+  findPolicyVersion,
+  listPolicies,
+} from './attendance-policy-read.helper';
 import {
   CreatePolicyDraftDto,
   PoliciesQueryDto,
@@ -44,7 +48,11 @@ export class AttendancePolicyService {
       ATTENDANCE_CONFIGURED_FEATURE,
       ATTENDANCE_POLICY_INTENTS_MIGRATION,
       async () => {
-        const organizationId = await attendanceSchoolScope(this.prisma, actorId, tenantId);
+        const organizationId = await attendanceSchoolScope(
+          this.prisma,
+          actorId,
+          tenantId,
+        );
         const replay = await this.draftByIntent(tenantId, organizationId, dto);
         if (replay) return replay;
         const latest = await this.prisma.attendance_policy_versions.findFirst({
@@ -68,7 +76,11 @@ export class AttendancePolicyService {
         } catch (error) {
           if (!isUniqueViolation(error)) throw error;
           // Lost race: the same intent, or another draft took this version number.
-          const winner = await this.draftByIntent(tenantId, organizationId, dto);
+          const winner = await this.draftByIntent(
+            tenantId,
+            organizationId,
+            dto,
+          );
           if (winner) return winner;
           throw new DomainException(
             ErrorCode.ATTENDANCE_POLICY_VERSION_CONFLICT,
@@ -114,8 +126,17 @@ export class AttendancePolicyService {
       ATTENDANCE_CONFIGURED_FEATURE,
       ATTENDANCE_POLICY_INTENTS_MIGRATION,
       async () => {
-        const organizationId = await attendanceSchoolScope(this.prisma, actorId, tenantId);
-        const row = await findPolicyVersion(this.prisma, tenantId, organizationId, versionId);
+        const organizationId = await attendanceSchoolScope(
+          this.prisma,
+          actorId,
+          tenantId,
+        );
+        const row = await findPolicyVersion(
+          this.prisma,
+          tenantId,
+          organizationId,
+          versionId,
+        );
         if (!row) {
           throw new DomainException(
             ErrorCode.ATTENDANCE_POLICY_NOT_FOUND,
@@ -133,11 +154,23 @@ export class AttendancePolicyService {
         try {
           // The database function validates the configuration and supersedes the
           // previous published version in the same transaction.
-          await this.prisma.$executeRaw`SELECT public.attendance_policy_publish(${tenantId}::uuid, ${organizationId}::uuid, ${versionId}::uuid, ${actorId}::uuid, ${dto.intent_id}::uuid)`;
+          await this.prisma
+            .$executeRaw`SELECT public.attendance_policy_publish(${tenantId}::uuid, ${organizationId}::uuid, ${versionId}::uuid, ${actorId}::uuid, ${dto.intent_id}::uuid)`;
         } catch (error) {
-          return this.publishRefusal(error, tenantId, organizationId, versionId, dto);
+          return this.publishRefusal(
+            error,
+            tenantId,
+            organizationId,
+            versionId,
+            dto,
+          );
         }
-        const published = await findPolicyVersion(this.prisma, tenantId, organizationId, versionId);
+        const published = await findPolicyVersion(
+          this.prisma,
+          tenantId,
+          organizationId,
+          versionId,
+        );
         if (!published) {
           throw new DomainException(
             ErrorCode.ATTENDANCE_POLICY_NOT_FOUND,
@@ -167,8 +200,14 @@ export class AttendancePolicyService {
     const refusal = policyPublishRefusal(error);
     if (!refusal) throw error;
     // A concurrent retry of this same publish intent won the race: return its result.
-    const row = await findPolicyVersion(this.prisma, tenantId, organizationId, versionId);
-    if (row && row.publish_intent_id === dto.intent_id) return toPolicyView(row);
+    const row = await findPolicyVersion(
+      this.prisma,
+      tenantId,
+      organizationId,
+      versionId,
+    );
+    if (row && row.publish_intent_id === dto.intent_id)
+      return toPolicyView(row);
     throw refusal;
   }
 

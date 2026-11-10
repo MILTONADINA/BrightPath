@@ -20,7 +20,10 @@ import { CONFIGURED_SESSION_ID_PATTERN } from './attendance-configured-session.d
 export const POLICY_STATUSES = ['PRESENT', 'ABSENT', 'EXCUSED'] as const;
 
 export class PolicySessionDto {
-  @ApiProperty({ pattern: CONFIGURED_SESSION_ID_PATTERN.source, example: 'morning' })
+  @ApiProperty({
+    pattern: CONFIGURED_SESSION_ID_PATTERN.source,
+    example: 'morning',
+  })
   @Matches(CONFIGURED_SESSION_ID_PATTERN)
   id!: string;
 }
@@ -45,7 +48,11 @@ export class AttendancePolicyConfigurationDto {
   @IsIn(POLICY_STATUSES, { each: true })
   statuses!: (typeof POLICY_STATUSES)[number][];
 
-  @ApiPropertyOptional({ minimum: 0, maximum: 365, description: 'Whole days after commit a correction is allowed' })
+  @ApiPropertyOptional({
+    minimum: 0,
+    maximum: 365,
+    description: 'Whole days after commit a correction is allowed',
+  })
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -54,7 +61,10 @@ export class AttendancePolicyConfigurationDto {
 }
 
 export class CreatePolicyDraftDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; a replay returns the same draft' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; a replay returns the same draft',
+  })
   @IsUUID()
   intent_id!: string;
 
@@ -66,7 +76,10 @@ export class CreatePolicyDraftDto {
 }
 
 export class PublishPolicyDto {
-  @ApiProperty({ format: 'uuid', description: 'Client intent; a replay returns the same published version' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; a replay returns the same published version',
+  })
   @IsUUID()
   intent_id!: string;
 }
@@ -80,7 +93,10 @@ export class PoliciesQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ minimum: 1, description: 'Return versions numbered below this one' })
+  @ApiPropertyOptional({
+    minimum: 1,
+    description: 'Return versions numbered below this one',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -94,7 +110,9 @@ export class AttendancePolicyViewDto {
   @ApiProperty({ enum: ['draft', 'published', 'superseded'] }) status!: string;
   @ApiProperty({ type: AttendancePolicyConfigurationDto, nullable: true })
   configuration!: AttendancePolicyConfigurationDto | null;
-  @ApiProperty({ format: 'uuid', nullable: true, type: String }) published_by!: string | null;
-  @ApiProperty({ format: 'date-time', nullable: true, type: String }) published_at!: string | null;
+  @ApiProperty({ format: 'uuid', nullable: true, type: String }) published_by!:
+    string | null;
+  @ApiProperty({ format: 'date-time', nullable: true, type: String })
+  published_at!: string | null;
   @ApiProperty({ format: 'date-time' }) created_at!: string;
 }

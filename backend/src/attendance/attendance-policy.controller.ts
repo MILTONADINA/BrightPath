@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
@@ -41,17 +51,35 @@ export class AttendancePolicyController {
   @Post()
   @Roles(...ATTENDANCE_APPROVER_ROLES)
   @ApiOperation({
-    summary: 'Draft a new attendance policy version (no default; idempotent by intent_id)',
+    summary:
+      'Draft a new attendance policy version (no default; idempotent by intent_id)',
   })
-  @ApiResponse({ status: 201, description: 'Draft created or replayed', type: AttendancePolicyViewDto })
-  @ApiResponse({ status: 409, description: 'ATTENDANCE_INTENT_CONFLICT or ATTENDANCE_POLICY_VERSION_CONFLICT' })
-  createDraft(@Req() req: AuthenticatedRequest, @Body() dto: CreatePolicyDraftDto) {
-    return this.policies.createDraft(requestActorId(req), requestTenantId(req), dto);
+  @ApiResponse({
+    status: 201,
+    description: 'Draft created or replayed',
+    type: AttendancePolicyViewDto,
+  })
+  @ApiResponse({
+    status: 409,
+    description:
+      'ATTENDANCE_INTENT_CONFLICT or ATTENDANCE_POLICY_VERSION_CONFLICT',
+  })
+  createDraft(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: CreatePolicyDraftDto,
+  ) {
+    return this.policies.createDraft(
+      requestActorId(req),
+      requestTenantId(req),
+      dto,
+    );
   }
 
   @Get()
   @Roles(...ATTENDANCE_STAFF_READ_ROLES)
-  @ApiOperation({ summary: 'List policy versions, newest first (max 100 per page)' })
+  @ApiOperation({
+    summary: 'List policy versions, newest first (max 100 per page)',
+  })
   @ApiOkResponse({ description: 'Cursor page of policy versions' })
   list(@Req() req: AuthenticatedRequest, @Query() query: PoliciesQueryDto) {
     return this.policies.list(requestActorId(req), requestTenantId(req), query);
@@ -59,9 +87,17 @@ export class AttendancePolicyController {
 
   @Get('current')
   @Roles(...ATTENDANCE_STAFF_READ_ROLES)
-  @ApiOperation({ summary: 'The published attendance policy of the caller school' })
-  @ApiOkResponse({ description: 'Published policy', type: AttendancePolicyViewDto })
-  @ApiResponse({ status: 409, description: 'ATTENDANCE_POLICY_NOT_CONFIGURED: no published policy' })
+  @ApiOperation({
+    summary: 'The published attendance policy of the caller school',
+  })
+  @ApiOkResponse({
+    description: 'Published policy',
+    type: AttendancePolicyViewDto,
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'ATTENDANCE_POLICY_NOT_CONFIGURED: no published policy',
+  })
   current(@Req() req: AuthenticatedRequest) {
     return this.policies.current(requestActorId(req), requestTenantId(req));
   }
@@ -69,15 +105,29 @@ export class AttendancePolicyController {
   @Post(':id/publish')
   @Roles(...ATTENDANCE_APPROVER_ROLES)
   @ApiOperation({
-    summary: 'Publish a draft policy and supersede the previous one (idempotent by intent_id)',
+    summary:
+      'Publish a draft policy and supersede the previous one (idempotent by intent_id)',
   })
-  @ApiResponse({ status: 201, description: 'Policy published (or replayed)', type: AttendancePolicyViewDto })
-  @ApiResponse({ status: 409, description: 'ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_POLICY_NOT_DRAFT or ATTENDANCE_INTENT_CONFLICT' })
+  @ApiResponse({
+    status: 201,
+    description: 'Policy published (or replayed)',
+    type: AttendancePolicyViewDto,
+  })
+  @ApiResponse({
+    status: 409,
+    description:
+      'ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_POLICY_NOT_DRAFT or ATTENDANCE_INTENT_CONFLICT',
+  })
   publish(
     @Req() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PublishPolicyDto,
   ) {
-    return this.policies.publish(requestActorId(req), requestTenantId(req), id, dto);
+    return this.policies.publish(
+      requestActorId(req),
+      requestTenantId(req),
+      id,
+      dto,
+    );
   }
 }

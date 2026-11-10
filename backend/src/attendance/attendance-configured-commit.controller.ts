@@ -1,4 +1,12 @@
-import { Body, Controller, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
@@ -36,8 +44,15 @@ export class AttendanceConfiguredCommitController {
     summary:
       'Commit a configured session: every roster learner marked explicitly, idempotent by intent_id',
   })
-  @ApiResponse({ status: 201, description: 'Commit recorded (or replayed) with its effect_id' })
-  @ApiResponse({ status: 409, description: 'ATTENDANCE_ROSTER_CONFLICT, ATTENDANCE_POLICY_CONFLICT, ATTENDANCE_COMMIT_INCOMPLETE, ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_SESSION_COMMITTED or ATTENDANCE_INTENT_CONFLICT' })
+  @ApiResponse({
+    status: 201,
+    description: 'Commit recorded (or replayed) with its effect_id',
+  })
+  @ApiResponse({
+    status: 409,
+    description:
+      'ATTENDANCE_ROSTER_CONFLICT, ATTENDANCE_POLICY_CONFLICT, ATTENDANCE_COMMIT_INCOMPLETE, ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_SESSION_COMMITTED or ATTENDANCE_INTENT_CONFLICT',
+  })
   commit(
     @Req() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,

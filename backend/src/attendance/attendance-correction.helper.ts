@@ -69,12 +69,18 @@ export async function correctionWindowDays(
   organizationId: string,
 ): Promise<number> {
   const policy = await prisma.attendance_policy_versions.findFirst({
-    where: { tenant_id: tenantId, organization_id: organizationId, status: 'published' },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      status: 'published',
+    },
     select: { configuration: true },
   });
   const configuration = policy?.configuration;
   const window =
-    configuration && typeof configuration === 'object' && !Array.isArray(configuration)
+    configuration &&
+    typeof configuration === 'object' &&
+    !Array.isArray(configuration)
       ? configuration.correction_window_days
       : undefined;
   if (typeof window !== 'number' || !Number.isInteger(window)) {

@@ -67,12 +67,19 @@ export class AttendanceConfiguredCommitService {
           roles,
         );
         if (classOrg !== session.organization_id) {
-          throw new ForbiddenException('Attendance class is outside your scope');
+          throw new ForbiddenException(
+            'Attendance class is outside your scope',
+          );
         }
         const scope = { tenantId, organizationId: session.organization_id };
         const replay = await this.commitByIntent(sessionId, scope, dto);
         if (replay) return replay;
-        await this.assertCommittable(session, scope.organizationId, tenantId, dto);
+        await this.assertCommittable(
+          session,
+          scope.organizationId,
+          tenantId,
+          dto,
+        );
 
         const roster = await loadRosterLearnerIds(
           this.prisma,
@@ -158,7 +165,11 @@ export class AttendanceConfiguredCommitService {
       );
     }
     const published = await this.prisma.attendance_policy_versions.findFirst({
-      where: { tenant_id: tenantId, organization_id: organizationId, status: 'published' },
+      where: {
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        status: 'published',
+      },
       select: { id: true },
     });
     if (!published) {

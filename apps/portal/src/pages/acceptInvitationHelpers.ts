@@ -6,6 +6,7 @@ import {
 } from "@/lib/invitations/invitationEmail";
 import { setupSchema } from "./acceptInvitationSchema";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
+import { bffStatus, isBffWebSessionEnabled } from "@/lib/auth/bff-web-session";
 
 export type ValidationErrors = Record<string, string>;
 
@@ -47,6 +48,11 @@ type InvitedAuthResult = {
 const DIFFERENT_ACCOUNT_MESSAGE =
   "You are signed in with a different email. Sign out before accepting this invitation.";
 
+// TODO: account creation for an invitee with no BrightPath account has no BFF
+// route on this branch (ADR-005). Until one exists, the invitee signs in first.
+const BFF_INVITATION_SIGN_IN_MESSAGE =
+  "Sign in to your BrightPath account, then open this invitation again. Accepting an invitation for a new account is not available in this portal yet.";
+
 async function findAuthenticatedInvitee(
   invitationEmail: string,
 ): Promise<InvitedAuthResult | null> {
@@ -77,6 +83,16 @@ export async function signUpInvitedUser(
     };
   }
   const normalizedEmail = email.toLowerCase();
+
+  // ADR-005: under the BFF the browser cannot create a provider identity. The
+  // invitee's cookie session supplies the principal; the backend acceptance
+  // ceremony (setupService.acceptInvitation) then checks the JWT email matches.
+  if (isBffWebSessionEnabled()) {
+    const principal = await bffStatus().catch(() => null);
+    return principal
+      ? { userId: principal.userId, error: null }
+      : { userId: null, error: BFF_INVITATION_SIGN_IN_MESSAGE };
+  }
 
   const authenticatedInvitee = await findAuthenticatedInvitee(normalizedEmail);
   if (authenticatedInvitee) return authenticatedInvitee;
@@ -129,6 +145,8 @@ export async function signUpInvitedUser(
  * Sign the user in after accepting the invitation.
  */
 export async function signInInvitedUser(email: string, password: string): Promise<void> {
+  // ADR-005: the BFF session adopted before acceptance is the sign-in; no provider call.
+  if (isBffWebSessionEnabled()) return;
   const normalizedEmail = email.trim().toLowerCase();
   const authenticatedInvitee = await findAuthenticatedInvitee(normalizedEmail);
   if (authenticatedInvitee?.userId) return;

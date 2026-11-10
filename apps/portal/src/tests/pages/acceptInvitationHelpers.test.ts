@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const authMocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -19,7 +19,9 @@ import {
 import { USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE } from "@/lib/invitations/invitationEmail";
 
 describe("signUpInvitedUser", () => {
+  // BP-TENANT-PROVISION-001 / ADR-005: these cases pin the legacy provider path, kept only when the BFF is disabled.
   beforeEach(() => {
+    vi.stubEnv("VITE_BFF_WEB_SESSION", "false");
     vi.clearAllMocks();
     authMocks.getSession.mockResolvedValue({
       data: { session: null },
@@ -29,6 +31,9 @@ describe("signUpInvitedUser", () => {
       data: { user: { id: "auth-user-1" } },
       error: null,
     });
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("does not send a null invitation email to Supabase Auth", async () => {
@@ -153,12 +158,17 @@ describe("signUpInvitedUser", () => {
 });
 
 describe("signInInvitedUser", () => {
+  // BP-TENANT-PROVISION-001 / ADR-005: legacy provider sign-in, kept only when the BFF is disabled.
   beforeEach(() => {
+    vi.stubEnv("VITE_BFF_WEB_SESSION", "false");
     vi.clearAllMocks();
     authMocks.getSession.mockResolvedValue({
       data: { session: null },
       error: null,
     });
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("maps a resolved provider diagnostic to the stable credential failure", async () => {

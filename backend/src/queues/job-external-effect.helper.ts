@@ -1,6 +1,7 @@
 import { PrismaService } from '../prisma/prisma.service';
-import { QUEUE_NAMES } from './queue.constants';
 import { persistJobCompletion } from './job-completion';
+import { operationPolicyFor } from './job-operation-policy';
+import { fencedJobUpdate, RELEASED_LEASE } from './job-lease.helper';
 
 interface ExternalEffectJob {
   id: string;
@@ -8,27 +9,25 @@ interface ExternalEffectJob {
 }
 
 export function isExternalDelivery(job: ExternalEffectJob): boolean {
-  return job.queue === QUEUE_NAMES.EMAIL || job.queue === QUEUE_NAMES.SMS;
+  return operationPolicyFor(job.queue)?.external === true;
 }
 
 /**
- * Persist an at-most-once marker before a billed outbound delivery. The reaper
- * only reclaims `processing`, so a worker death after this write is surfaced as
- * `dispatching` for manual reconciliation and can never auto-send twice.
+ * Persist an at-most-once marker before a billed outbound delivery, under the
+ * caller's lease. The reaper never re-queues `dispatching`: an expired lease
+ * there becomes `effect_state = 'indeterminate'` for reconciliation by effect
+ * id (FR-005). A dispatch error or timeout is NEVER recorded as success.
  */
 export async function dispatchExternalDeliveryOnce(
   prisma: PrismaService,
-  job: ExternalEffectJob & { payload: unknown },
+  job: ExternalEffectJob & { payload: unknown; lease_token: string },
   dispatch: () => Promise<unknown>,
   reportUncertain: (stage: 'dispatch' | 'completion') => void,
 ): Promise<'done' | 'failed'> {
-  await prisma.job_queue.update({
-    where: { id: job.id },
-    data: {
-      status: 'dispatching',
-      last_error: null,
-      updated_at: new Date(),
-    },
+  await fencedJobUpdate(prisma, job, {
+    status: 'dispatching',
+    effect_state: 'dispatched',
+    last_error: null,
   });
 
   let result: unknown;
@@ -37,23 +36,20 @@ export async function dispatchExternalDeliveryOnce(
   } catch {
     reportUncertain('dispatch');
     try {
-      await prisma.job_queue.update({
-        where: { id: job.id },
-        data: {
-          status: 'failed',
-          last_error:
-            'External delivery outcome is uncertain; reconcile manually',
-          updated_at: new Date(),
-        },
+      await fencedJobUpdate(prisma, job, {
+        status: 'failed',
+        effect_state: 'indeterminate',
+        last_error: 'JOB.EFFECT.INDETERMINATE',
+        ...RELEASED_LEASE,
       });
     } catch {
-      // Keep `dispatching`: it is intentionally outside the reaper retry set.
+      // Keep `dispatching`: the reaper marks it indeterminate on lease expiry.
     }
     return 'failed';
   }
 
   try {
-    await persistJobCompletion(prisma, job, result);
+    await persistJobCompletion(prisma, job, result, true);
     return 'done';
   } catch {
     reportUncertain('completion');

@@ -46,6 +46,32 @@ Re-audit round (acceptance text checked against tests, smallest rows first):
   FR-002 targets quality/rank derived from message or activity volume, so grade
   ranking may be out of scope; needs an owner/spec ruling before changing it.
 
+Re-audit round 2 (CTO 10:07 and 10:12; acceptance text checked against tests):
+- FR-002: DONE (CTO ruling 10:12). FR-002 covers values derived from message
+  quantity, message content or activity volume. A grade-based ranking is not
+  derived from those, so the portal StudentRankingCard (advanced-analytics-overview.helper.ts:180)
+  is out of FR-002 scope and is left unchanged. Forbidden-field guard
+  (fr-002-response-shape.spec.ts) is called at the response boundary by
+  advanced-analytics.controller.ts and analytics-risk.controller.ts.
+  Jest (5 suites, run in this round with FR-006, FR-010, FR-001):
+  "Tests:       34 passed, 34 total"
+- FR-006: DONE. evaluateEngagementUse is called by the legacy projection
+  (legacy-risk-cue.helper.ts:46); the only automatic output is a SUGGESTED cue;
+  AT_RISK/SUSPENSION/GRADE/PLACEMENT/REFERRAL/FEE/notification uses are denied
+  (fr-006-no-automatic-decision.spec.ts). Jest: same 34-test run above.
+- FR-010: DONE. Append-only is enforced in the DB by the recognition_append_only_guard
+  trigger (migration 20261110085400), proven by
+  supabase/migrations/tests/lms_analytics_recognition_projections.test.mjs (FR-010 test,
+  UPDATE/DELETE rejected). Service + correction route + audience history are in
+  fr-010-award-corrections.spec.ts and fr-010-correction-endpoint.spec.ts. Jest: same 34-test run.
+- FR-001: DONE. Values carry definition id, version, window and completeness; NO_DATA
+  is null, not zero; no rank field; the route is tenant+class predicated
+  (fr-001-participation-indicators.spec.ts). Release gate: the route is refused by the
+  global ReleaseAdmissionGuard (APP_GUARD, app.module) in deployed/production runtimes
+  and when NODE_ENV is unset. ReleaseOperationDisabledGuard does not exist on this
+  branch or on origin/dev, so the existing release gate is the control
+  (fr-001-release-gate.spec.ts). Jest: "Tests:       3 passed, 3 total".
+
 Open items:
 - The row specs are not evidence that the full canonical verification passes; that
   is the CTO milestone run.

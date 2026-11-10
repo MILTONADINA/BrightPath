@@ -45,6 +45,7 @@ export function classifySyncBatchError(err: unknown): SyncBatchItemOutcome {
 function classifyByDomainCode(code: ErrorCode): SyncBatchItemStatus | null {
   switch (code) {
     case ErrorCode.SYNC_CONFLICT:
+    case ErrorCode.SYNC_BASE_VERSION_STALE:
       return 'CONFLICTED';
     case ErrorCode.SYNC_DEPENDENCY_MISSING:
     case ErrorCode.SYNC_QUEUE_FULL:

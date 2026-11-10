@@ -4,6 +4,7 @@ import {
   IsArray,
   IsIn,
   IsInt,
+  IsISO8601,
   IsObject,
   IsOptional,
   IsString,
@@ -77,6 +78,15 @@ export class SyncOperationRecordDto {
   })
   @IsUUID('all')
   record_id!: string;
+
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description:
+      'Server updated_at the client authored against (FR-007). A newer server record refuses the operation with SYNC.BASE_VERSION.STALE before any write.',
+  })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  base_version?: string;
 
   @ApiPropertyOptional({ type: SyncPushRecordDto })
   @IsOptional()

@@ -17,6 +17,8 @@ import {
 } from './sync-operation-journey';
 import { OfflineJourneyDescriptor } from '../offline/offline-journey-descriptor';
 import { semanticDigest } from './sync-operation-digest.helper';
+import { assertOperationBaseCurrent } from './sync-operation-base.helper';
+import { PrismaService } from '../prisma/prisma.service';
 import {
   SYNC_OFFLINE_RELEASE_PROFILE,
   SyncOfflineProfile,
@@ -37,6 +39,7 @@ export class SyncOperationService {
     private readonly helper: SyncHelperService,
     private readonly upsertService: SyncUpsertService,
     private readonly deleteAuthz: SyncDeleteAuthzService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async submit(
@@ -86,6 +89,16 @@ export class SyncOperationService {
       throw new DomainException(
         ErrorCode.SYNC_OPERATION_DIGEST_MISMATCH,
         'Semantic digest does not match the operation payload',
+      );
+    }
+    // FR-007: a stale base is refused before any write, for upserts and deletes.
+    if (dto.base_version !== undefined) {
+      await assertOperationBaseCurrent(
+        this.prisma,
+        descriptor.table,
+        dto.record_id,
+        tenantId,
+        dto.base_version,
       );
     }
     if (descriptor.action === 'delete') {

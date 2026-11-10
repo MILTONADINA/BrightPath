@@ -119999,6 +119999,11 @@
             "format": "uuid",
             "description": "Target record id (client-generated for upserts)"
           },
+          "base_version": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Server updated_at the client authored against (FR-007). A newer server record refuses the operation with SYNC.BASE_VERSION.STALE before any write."
+          },
           "payload": {
             "$ref": "#/components/schemas/SyncPushRecordDto"
           }

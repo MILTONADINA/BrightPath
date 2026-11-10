@@ -3,6 +3,7 @@ import { SyncHelperService } from './sync-helper.service';
 import { SyncUpsertService } from './sync-upsert.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncOperationService } from './sync-operation.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { semanticDigest } from './sync-operation-digest.helper';
 import {
@@ -49,6 +50,7 @@ describe('FR-006: per-operation journey admission (BP-OFFLINE-JOURNEY-ADMISSION-
       mockHelper as unknown as SyncHelperService,
       mockUpsert as unknown as SyncUpsertService,
       mockAuthz as unknown as SyncDeleteAuthzService,
+      {} as unknown as PrismaService,
     );
   });
 

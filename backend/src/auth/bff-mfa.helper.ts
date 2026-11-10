@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  ForbiddenException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import type { BffProviderExchange } from './bff-provider-exchange.helper';
 import type { BffProviderCredentials } from './bff-session-crypto.helper';
 import type { BffSessionAuthenticator } from './bff-session-authenticator';
@@ -39,11 +35,6 @@ const notEnrolled = () =>
   new ForbiddenException({
     code: 'MFA_FACTOR_NOT_ENROLLED',
     message: 'No authenticator is set up for this account.',
-  });
-const conflict = () =>
-  new ConflictException({
-    code: 'MFA_ENROLMENT_CONFLICT',
-    message: 'Authenticator setup is already in progress.',
   });
 
 /**
@@ -84,19 +75,29 @@ export class BffMfaLifecycle {
     private readonly now: () => number = Date.now,
   ) {}
 
-  /** Returns the factor material once; a second pending enrolment is refused. */
+  /**
+   * Returns the factor material once. A stale unverified TOTP factor is replaced
+   * (its secret was shown once and cannot be recovered), so a lost enrolment
+   * never blocks the account.
+   */
   async enroll(handle: string): Promise<EnrolledTotp> {
     const { accessToken } = await this.current(handle);
     const factors = await this.provider.listFactors(accessToken);
-    if (factors.some((f) => f.type === 'totp' && f.status !== 'verified'))
-      throw conflict();
+    for (const f of factors) {
+      if (f.type === 'totp' && f.status !== 'verified')
+        await this.provider.deleteFactor(accessToken, f.id);
+    }
     return this.provider.enrollTotp(accessToken);
   }
 
-  /** Verifies a TOTP code for the current session and rotates to aal2 tokens. */
+  /**
+   * Verifies a TOTP code for the current session and rotates to aal2 tokens.
+   * A pending (unverified) factor is activated by its first correct code; a
+   * verified factor is preferred when one exists.
+   */
   async challenge(handle: string, code: string): Promise<BffRotatedSession> {
     const { accessToken } = await this.current(handle);
-    const factor = await this.verifiedTotp(accessToken);
+    const factor = await this.challengeableTotp(accessToken);
     const tokens = await this.verifyCode(accessToken, factor, code);
     return this.rotate(handle, tokens);
   }
@@ -160,6 +161,19 @@ export class BffMfaLifecycle {
     );
     if (totp.length === 0) throw notEnrolled();
     return totp[0];
+  }
+
+  /** Verified factor first; otherwise the pending one being activated. */
+  private async challengeableTotp(
+    accessToken: string,
+  ): Promise<MfaFactorSummary> {
+    const factors = await this.provider.listFactors(accessToken);
+    const totp = factors.filter((f) => f.type === 'totp');
+    const chosen =
+      totp.find((f) => f.status === 'verified') ??
+      totp.find((f) => f.status !== 'verified');
+    if (!chosen) throw notEnrolled();
+    return chosen;
   }
 
   private async verifyCode(

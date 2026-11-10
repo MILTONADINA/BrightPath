@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  ForbiddenException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { BffMfaLifecycle } from './bff-mfa.helper';
 import { ELEVATION_WINDOW_SECONDS } from './bff-mfa-proof.helper';
 
@@ -125,17 +121,18 @@ describe('BffMfaLifecycle (provider TOTP on the BFF session, FR-004)', () => {
       expect(provider.enrollTotp).toHaveBeenCalledWith('old-access');
     });
 
-    it('refuses a second enrolment while one is pending, without material', async () => {
+    it('replaces a stale pending factor on re-enrolment, without leaking material', async () => {
       const { lifecycle, provider } = build({ clock: { now: T0 } });
       provider.listFactors.mockResolvedValueOnce([
         { id: factorId, type: 'totp', status: 'unverified' },
       ]);
-      const error = await failureOf(lifecycle.enroll('handle'));
-      expect(error).toBeInstanceOf(ConflictException);
-      expect(
-        JSON.stringify((error as ConflictException).getResponse()),
-      ).not.toMatch(/secret|qr|otpauth/i);
-      expect(provider.enrollTotp).not.toHaveBeenCalled();
+      const material = await lifecycle.enroll('handle');
+      expect(provider.deleteFactor).toHaveBeenCalledWith(
+        'old-access',
+        factorId,
+      );
+      expect(provider.enrollTotp).toHaveBeenCalledWith('old-access');
+      expect(material.secret).toBe('JBSWY3DPEHPK3PXP');
     });
   });
 

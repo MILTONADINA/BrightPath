@@ -23,7 +23,7 @@ export interface PayrollRequester extends PayrollScope {
 }
 
 /** Capability that authorizes reading aggregates for a declared purpose (FR-028). */
-export const PAYROLL_AGGREGATE_READ = 'PAYROLL_AGGREGATE_READ';
+export const PAYROLL_AGGREGATE_READ = 'payroll.aggregate.read';
 const PURPOSE_CAPABILITY = new Map<string, string>([
   ['payroll', PAYROLL_AGGREGATE_READ],
 ]);

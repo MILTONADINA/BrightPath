@@ -12,6 +12,7 @@ import { StaffHodController } from './staff-hod.controller';
 import { StaffByUserController } from './staff-by-user.controller';
 import { StaffHomeroomController } from './staff-homeroom.controller';
 import { PayrollController } from './payroll.controller';
+import { PayrollPayslipController } from './payroll.payslip.controller';
 import { PayrollRecoveryController } from './payroll.recovery.controller';
 import { PayrollReturnController } from './payroll.return.controller';
 import { PayrollAggregateController } from './payroll.aggregate.controller';
@@ -27,6 +28,11 @@ import { PayrollReconciliationService } from './payroll/payroll-reconciliation.s
 import { PayrollProviderEvidenceService } from './payroll/payroll-provider-evidence.service';
 import { PayrollProviderEvidenceRepository } from './payroll/payroll-provider-evidence.repository';
 import { PayrollReconciliationController } from './payroll.reconciliation.controller';
+import {
+  DenyAllPayrollGrantSource,
+  PAYROLL_GRANT_SOURCE,
+  PayrollCapabilityGuard,
+} from './payroll/payroll-capability.guard';
 import { PayrollRecoveryService } from './payroll/payroll-recovery.service';
 import { PayrollProfileService } from './payroll/payroll-profile';
 import { PayrollSandboxStore } from './payroll/payroll-run-context';
@@ -77,6 +83,8 @@ import { PrismaService } from '../prisma/prisma.service';
     PayrollStepUpGuard,
     { provide: PAYROLL_STEP_UP_READER, useClass: PrismaPayrollStepUpReader },
     PayrollPrincipalLimitGuard,
+    PayrollCapabilityGuard,
+    { provide: PAYROLL_GRANT_SOURCE, useClass: DenyAllPayrollGrantSource },
     {
       provide: PAYROLL_PRINCIPAL_COUNTER,
       inject: [PrismaService],
@@ -98,6 +106,7 @@ import { PrismaService } from '../prisma/prisma.service';
     StaffAssignmentsController,
     StaffHomeroomController,
     PayrollController,
+    PayrollPayslipController,
     PayrollRecoveryController,
     PayrollReturnController,
     PayrollReconciliationController,

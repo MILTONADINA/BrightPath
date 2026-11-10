@@ -6,8 +6,11 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { type RoleScopedRequest } from '../auth/roles.guard';
+import {
+  PayrollCapabilityGuard,
+  RequiresPayrollCapability,
+} from './payroll/payroll-capability.guard';
 import { PayrollReconciliationDto } from './dto/payroll-reconciliation.dto';
 import { PayrollReconciliationService } from './payroll/payroll-reconciliation.service';
 import { actorFromRequest } from './payroll/payroll-run-view';
@@ -15,17 +18,17 @@ import { PayrollStepUpGuard } from './payroll/payroll-step-up';
 
 /**
  * Restricted payment reconciliation (FR-008, FR-017). The payroll.reconcile
- * capability decides access; the role list only narrows the presentation.
+ * capability decides access; a role label grants nothing.
  */
 @ApiTags('Payroll')
 @ApiBearerAuth('supabase-jwt')
 @Controller('payroll')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, PayrollCapabilityGuard)
 export class PayrollReconciliationController {
   constructor(private readonly reconciliation: PayrollReconciliationService) {}
 
   @Post('payment-reconciliations')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
+  @RequiresPayrollCapability('payroll.reconcile')
   @UseGuards(PayrollStepUpGuard)
   @ApiOperation({
     summary:

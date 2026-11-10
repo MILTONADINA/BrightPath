@@ -1,7 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';
+import { type RoleScopedRequest } from '../../auth/roles.guard';
+import {
+  DenyAllPayrollGrantSource,
+  PAYROLL_GRANT_SOURCE,
+  PayrollCapabilityGuard,
+} from './payroll-capability.guard';
 import { PayrollController } from '../payroll.controller';
+import { PayrollPayslipController } from '../payroll.payslip.controller';
 import { PayrollRecoveryController } from '../payroll.recovery.controller';
 import { PayrollReturnController } from '../payroll.return.controller';
 import { PayrollReconciliationController } from '../payroll.reconciliation.controller';
@@ -68,6 +74,7 @@ const freshStepUpReader = {
 
 export interface PayrollFixture {
   controller: PayrollController;
+  payslips: PayrollPayslipController;
   recovery: PayrollRecoveryController;
   returns: PayrollReturnController;
   reconciliation: PayrollReconciliationController;
@@ -146,6 +153,7 @@ export async function createPayrollFixture(
       PayrollController,
       PayrollRecoveryController,
       PayrollReturnController,
+      PayrollPayslipController,
       PayrollReconciliationController,
       PayrollAggregateController,
       PayrollCorrectionController,
@@ -175,11 +183,13 @@ export async function createPayrollFixture(
         useValue: memoryPrincipalCounter(),
       },
       PayrollPayslipService,
+      PayrollCapabilityGuard,
+      { provide: PAYROLL_GRANT_SOURCE, useClass: DenyAllPayrollGrantSource },
     ],
   })
     .overrideGuard(SupabaseGuard)
     .useValue({ canActivate: () => true })
-    .overrideGuard(RolesGuard)
+    .overrideGuard(PayrollCapabilityGuard)
     .useValue({ canActivate: () => true })
     .compile();
   const scope = { tenantWide: false, organizationIds: [ORG] };
@@ -191,6 +201,7 @@ export async function createPayrollFixture(
     }) as RoleScopedRequest;
   return {
     controller: module.get(PayrollController),
+    payslips: module.get(PayrollPayslipController),
     recovery: module.get(PayrollRecoveryController),
     returns: module.get(PayrollReturnController),
     reconciliation: module.get(PayrollReconciliationController),
@@ -260,7 +271,7 @@ export function createRunDto(): PayrollRunCreateDto {
         capabilities: [
           'payroll.approve',
           'payroll.export',
-          'PAYROLL_AGGREGATE_READ',
+          'payroll.aggregate.read',
         ],
       },
       { principalId: RECOVERY, capabilities: ['payroll.recovery'] },

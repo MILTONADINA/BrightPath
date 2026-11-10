@@ -6,8 +6,11 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { type RoleScopedRequest } from '../auth/roles.guard';
+import {
+  PayrollCapabilityGuard,
+  RequiresPayrollCapability,
+} from './payroll/payroll-capability.guard';
 import { PayrollAggregateQueryDto } from './dto/payroll.dto';
 import { actorFromRequest } from './payroll/payroll-run-view';
 import { PayrollAggregateService } from './payroll/payroll-aggregate.service';
@@ -16,12 +19,12 @@ import { PayrollAggregateService } from './payroll/payroll-aggregate.service';
 @ApiTags('Payroll')
 @ApiBearerAuth('supabase-jwt')
 @Controller('payroll')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, PayrollCapabilityGuard)
 export class PayrollAggregateController {
   constructor(private readonly aggregates: PayrollAggregateService) {}
 
   @Get('runs/:runId/aggregates')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
+  @RequiresPayrollCapability('payroll.aggregate.read')
   @ApiOperation({
     summary:
       'Per-currency payroll totals; small cohorts suppressed and other purposes denied (FR-028)',

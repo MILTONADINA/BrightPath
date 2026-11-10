@@ -44,18 +44,16 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
 
   it('FR-009: only an approved snapshot yields a payslip or bank export; the payslip is content-addressed and stable on re-read', () => {
     expect(
-      refusalOf(() => f.controller.payslip(f.req(EMP1_USER), runId, 'emp-1')),
+      refusalOf(() => f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1')),
     ).toEqual({ status: 404, code: 'NOT_FOUND' });
     expect(
       refusalOf(() => f.exports.generateBankFile(f.actor(APPROVER), runId)),
     ).toEqual({ status: 409, code: 'payroll.approval_stale' });
 
     f.controller.approve(f.req(APPROVER), runId);
-    const slip = f.controller.payslip(f.req(EMP1_USER), runId, 'emp-1');
+    const slip = f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1');
     expect(slip.contentDigest).toMatch(/^sha256:/);
-    expect(f.controller.payslip(f.req(EMP1_USER), runId, 'emp-1')).toEqual(
-      slip,
-    );
+    expect(f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1')).toEqual(slip);
 
     const meta = f.exports.generateBankFile(f.actor(APPROVER), runId);
     const retrieved = f.exports.retrieveBankFile(

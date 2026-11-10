@@ -23,7 +23,7 @@ describe('payslip issue scoping (FR-024)', () => {
     const calc = f.controller.calculate(f.req(PREPARER), run.runId);
     f.controller.approve(f.req(APPROVER), run.runId);
 
-    const slip = f.controller.payslip(f.req(EMP1_USER), run.runId, 'emp-1');
+    const slip = f.payslips.payslip(f.req(EMP1_USER), run.runId, 'emp-1');
 
     expect(slip.employeeId).toBe('emp-1');
     expect(slip.currency).toBe('ZAR');
@@ -40,11 +40,11 @@ describe('payslip issue scoping (FR-024)', () => {
 
     // The approved run does not expose emp-1's slip to the unrelated employee.
     expect(() =>
-      f.controller.payslip(f.req(EMP2_USER), run.runId, 'emp-1'),
+      f.payslips.payslip(f.req(EMP2_USER), run.runId, 'emp-1'),
     ).toThrow(NotFoundException);
     // Another tenant cannot see the run at all.
     expect(() =>
-      f.controller.payslip(f.req(EMP1_USER, 'tenant-b'), run.runId, 'emp-1'),
+      f.payslips.payslip(f.req(EMP1_USER, 'tenant-b'), run.runId, 'emp-1'),
     ).toThrow(NotFoundException);
   });
 
@@ -53,7 +53,7 @@ describe('payslip issue scoping (FR-024)', () => {
     f.controller.calculate(f.req(PREPARER), run.runId);
     f.controller.approve(f.req(APPROVER), run.runId);
     expect(
-      f.controller.payslip(f.req(EMP1_USER), run.runId, 'emp-1').employeeId,
+      f.payslips.payslip(f.req(EMP1_USER), run.runId, 'emp-1').employeeId,
     ).toBe('emp-1');
 
     const changed = f.controller.sourceChange(f.req(PREPARER), run.runId, {
@@ -66,7 +66,7 @@ describe('payslip issue scoping (FR-024)', () => {
     expect(changed.changed).toBe(true);
 
     expect(() =>
-      f.controller.payslip(f.req(EMP1_USER), run.runId, 'emp-1'),
+      f.payslips.payslip(f.req(EMP1_USER), run.runId, 'emp-1'),
     ).toThrow(NotFoundException);
   });
 });

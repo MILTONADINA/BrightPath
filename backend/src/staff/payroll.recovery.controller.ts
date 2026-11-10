@@ -6,8 +6,11 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { SkipRoles } from '../auth/skip-roles.decorator';
-import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
+import { type RoleScopedRequest } from '../auth/roles.guard';
+import {
+  PayrollCapabilityGuard,
+  RequiresPayrollCapability,
+} from './payroll/payroll-capability.guard';
 import { actorFromRequest } from './payroll/payroll-run-view';
 import { PayrollRecoveryService } from './payroll/payroll-recovery.service';
 
@@ -19,12 +22,12 @@ import { PayrollRecoveryService } from './payroll/payroll-recovery.service';
 @ApiTags('Payroll')
 @ApiBearerAuth('supabase-jwt')
 @Controller('payroll')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, PayrollCapabilityGuard)
 export class PayrollRecoveryController {
   constructor(private readonly recovery: PayrollRecoveryService) {}
 
   @Get('runs/:runId/recovery/instructions')
-  @SkipRoles()
+  @RequiresPayrollCapability('payroll.recovery')
   @ApiOperation({
     summary:
       'Restricted view of initiated instructions for reconciliation (FR-018)',

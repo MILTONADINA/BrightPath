@@ -6,8 +6,11 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { type RoleScopedRequest } from '../auth/roles.guard';
+import {
+  PayrollCapabilityGuard,
+  RequiresPayrollCapability,
+} from './payroll/payroll-capability.guard';
 import { PayrollReturnDto } from './dto/payroll.dto';
 import { actorFromRequest } from './payroll/payroll-run-view';
 import { PayrollPaymentService } from './payroll/payroll-payment.service';
@@ -19,12 +22,12 @@ import { PayrollPaymentService } from './payroll/payroll-payment.service';
 @ApiTags('Payroll')
 @ApiBearerAuth('supabase-jwt')
 @Controller('payroll')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, PayrollCapabilityGuard)
 export class PayrollReturnController {
   constructor(private readonly payments: PayrollPaymentService) {}
 
   @Post('runs/:runId/payment-returns')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
+  @RequiresPayrollCapability('payroll.reconcile')
   @ApiOperation({
     summary:
       'Record an authenticated return as a new fact; triggers employee-safe recovery (FR-019, FR-020)',

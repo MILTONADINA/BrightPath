@@ -6,8 +6,11 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { type RoleScopedRequest } from '../auth/roles.guard';
+import {
+  PayrollCapabilityGuard,
+  RequiresPayrollCapability,
+} from './payroll/payroll-capability.guard';
 import { PayrollCorrectionDto } from './dto/payroll-correction.dto';
 import { PayrollCorrectionService } from './payroll/payroll-correction.service';
 import { actorFromRequest } from './payroll/payroll-run-view';
@@ -21,12 +24,12 @@ import { PayrollLimited } from './payroll/payroll-principal-limit';
 @ApiTags('Payroll')
 @ApiBearerAuth('supabase-jwt')
 @Controller('payroll')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, PayrollCapabilityGuard)
 export class PayrollCorrectionController {
   constructor(private readonly corrections: PayrollCorrectionService) {}
 
   @Post('runs/:runId/corrections')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
+  @RequiresPayrollCapability('payroll.prepare')
   @ApiOperation({
     summary:
       'Append a linked correction version and report exact remaining payable headroom (FR-007, FR-008)',
@@ -47,7 +50,7 @@ export class PayrollCorrectionController {
   }
 
   @Post('runs/:runId/corrections/:correctionId/approval')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
+  @RequiresPayrollCapability('payroll.approve')
   @PayrollLimited('approve') // FR-032: configured approvals/principal/hour
   @UseGuards(PayrollStepUpGuard)
   @ApiOperation({

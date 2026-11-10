@@ -5287,7 +5287,7 @@
     },
     "/api/v1/payroll/runs/{runId}/employees/{employeeId}/payslip": {
       "get": {
-        "operationId": "PayrollController_payslip",
+        "operationId": "PayrollPayslipController_payslip",
         "parameters": [
           {
             "name": "runId",

@@ -51,7 +51,7 @@ export interface PayrollCalculationPolicy {
   minorUnits: number;
   roundingMode: 'HALF_UP' | 'HALF_EVEN';
   effectiveFrom: string;
-  effectiveTo: string;
+  effectiveTo: string | null;
 }
 
 export interface PayrollCalculationResult {

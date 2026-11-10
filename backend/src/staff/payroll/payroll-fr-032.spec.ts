@@ -11,7 +11,8 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import request = require('supertest');
 import { PATH_METADATA } from '@nestjs/common/constants';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';
+import { type RoleScopedRequest } from '../../auth/roles.guard';
+import { PayrollCapabilityGuard } from './payroll-capability.guard';
 import { PayrollAggregateController } from '../payroll.aggregate.controller';
 import { PayrollController } from '../payroll.controller';
 import { PayrollRecoveryController } from '../payroll.recovery.controller';
@@ -23,6 +24,10 @@ import {
 } from './payroll-bank-file.adapter';
 import { PayrollExportService } from './payroll-export.service';
 import { PayrollPaymentService } from './payroll-payment.service';
+import {
+  PayrollInitiationAdapter,
+  SandboxInitiationAdapter,
+} from './payroll-initiation.adapter';
 import { PayrollPayslipService } from './payroll-payslip.service';
 import { PayrollProfileService } from './payroll-profile';
 import { PayrollRunService } from './payroll-run.service';
@@ -35,6 +40,7 @@ import {
 import {
   APPROVER,
   createRunDto,
+  INITIATE_BODY,
   memoryPrincipalCounter,
   ORG,
   PAYROLL_ENV,
@@ -83,6 +89,10 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
         PayrollExportService,
         { provide: PayrollBankFileAdapter, useClass: SandboxBankFileAdapter },
         PayrollPaymentService,
+        {
+          provide: PayrollInitiationAdapter,
+          useClass: SandboxInitiationAdapter,
+        },
         PayrollPayslipService,
         PayrollStepUpGuard,
         { provide: PAYROLL_STEP_UP_READER, useValue: reader },
@@ -111,7 +121,7 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
           return true;
         },
       })
-      .overrideGuard(RolesGuard)
+      .overrideGuard(PayrollCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
     app = module.createNestApplication();
@@ -142,7 +152,8 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
   const initiate = () =>
     request(app.getHttpServer())
       .post(`/payroll/runs/${runId}/instructions`)
-      .set('x-principal', APPROVER);
+      .set('x-principal', APPROVER)
+      .send(INITIATE_BODY);
 
   it('FR-032: approval with no re-auth in this session is refused and records no approval', async () => {
     reauthAt = null;

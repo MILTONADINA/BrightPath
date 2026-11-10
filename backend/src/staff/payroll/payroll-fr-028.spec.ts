@@ -91,7 +91,7 @@ describe('payroll aggregates protect small cohorts and other purposes (FR-028)',
     ).toThrow(NotFoundException);
   });
 
-  it('FR-028: the payroll purpose is refused for an actor with no PAYROLL_AGGREGATE_READ capability, even though the query names it', async () => {
+  it('FR-028: the payroll purpose is refused for an actor with no payroll.aggregate.read capability, even though the query names it', async () => {
     ({ f, runId } = await setup('2'));
     for (const principal of [PREPARER, RECOVERY]) {
       let thrown: unknown = null;

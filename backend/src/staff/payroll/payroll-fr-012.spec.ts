@@ -34,7 +34,7 @@ describe('payroll calculation non-effects (FR-012)', () => {
     expect(calc.run.calculationDigest).not.toBeNull();
 
     expect(() =>
-      f.controller.payslip(f.req(EMP1_USER), run.runId, 'emp-1'),
+      f.payslips.payslip(f.req(EMP1_USER), run.runId, 'emp-1'),
     ).toThrow(NotFoundException);
     expect(() =>
       f.exports.generateBankFile(f.actor(APPROVER), run.runId),

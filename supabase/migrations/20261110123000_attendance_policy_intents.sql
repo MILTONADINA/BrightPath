@@ -5,7 +5,7 @@
 --     correction window that is not a whole number of days in 0..365. The window is
 --     school-supplied; a policy without one publishes, and corrections refuse with
 --     ATTENDANCE_POLICY_NOT_CONFIGURED until it is configured (no default window).
--- The publish function body below is the 20261110120000 body plus those two changes.
+-- The publish function body below is the 20261110083001 body plus those two changes.
 BEGIN;
 
 ALTER TABLE public.attendance_policy_versions

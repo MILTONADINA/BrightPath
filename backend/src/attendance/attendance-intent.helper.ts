@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 /** Feature label and the applied migration the configured-session layer depends on. */
 export const ATTENDANCE_CONFIGURED_FEATURE = 'Attendance configured sessions';
 export const ATTENDANCE_CONFIGURED_SESSIONS_MIGRATION =
-  '20261110120000_attendance_configured_sessions.sql';
+  '20261110083001_attendance_configured_sessions.sql';
 /** Introduces sessions.open_intent_id: needed by every session and commit read. */
 export const ATTENDANCE_OPEN_INTENT_MIGRATION =
   '20261110122000_attendance_session_open_intent.sql';

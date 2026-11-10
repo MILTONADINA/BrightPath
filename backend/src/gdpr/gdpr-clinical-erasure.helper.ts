@@ -1,5 +1,8 @@
 import { Prisma } from '@prisma/client';
 
+/** Postgres custom setting read by clinic_visit_versions_immutable(). */
+export const GDPR_ERASURE_SETTING = 'app.gdpr_erasure';
+
 /**
  * Delete every table that holds the subject's clinical PII.
  *
@@ -24,6 +27,11 @@ export async function eraseClinicalRecords(
   clinicVisitsErased: number;
   immunizationRecordsErased: number;
 }> {
+  // clinic_visit_versions is append-only; its trigger lets the FK cascade from
+  // a visit delete through only while this transaction-local setting is on
+  // (set_config is_local = true: cleared at commit/rollback). This is the only
+  // place that sets it, and it must run before the visit delete.
+  await tx.$queryRaw`SELECT set_config(${GDPR_ERASURE_SETTING}, ${'on'}, true)`;
   const where = { student_id: { in: studentIds }, tenant_id: tenantId };
   const [medical, clinic, immunization] = await Promise.all([
     tx.student_medical_records.deleteMany({ where }),

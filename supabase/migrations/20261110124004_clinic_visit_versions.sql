@@ -34,12 +34,22 @@ CREATE INDEX IF NOT EXISTS idx_clinic_visit_versions_scope
   ON public.clinic_visit_versions (tenant_id, organization_id, visit_id, version_no);
 
 -- Versions are attributable history: they can be read and added, never edited
--- or deleted.
+-- or deleted. The single exception is GDPR erasure: deleting a subject's
+-- clinic_visits row cascades to its versions. That cascade is allowed only when
+-- (a) the transaction set `app.gdpr_erasure` = 'on' with set_config(..., true)
+-- (transaction-local; set by the backend eraseClinicalRecords path) and (b) the
+-- delete arrives through the FK cascade (trigger depth > 1), so a direct
+-- DELETE or any UPDATE of a version row stays refused even under the setting.
 CREATE OR REPLACE FUNCTION public.clinic_visit_versions_immutable()
 RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
+  IF TG_OP = 'DELETE'
+     AND pg_trigger_depth() > 1
+     AND coalesce(current_setting('app.gdpr_erasure', true), '') = 'on' THEN
+    RETURN OLD;
+  END IF;
   RAISE EXCEPTION 'clinic visit versions are append-only'
     USING ERRCODE = 'check_violation';
 END;

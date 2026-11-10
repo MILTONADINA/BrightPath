@@ -308,19 +308,20 @@ function scanControllerContracts(virtual?: VirtualSource): ScanResult {
   );
   const host = ts.createCompilerHost(config.options);
   if (virtual) {
+    const fixture = virtual;
     // The fixture never exists on disk, so it is neither scanned as a real
     // controller nor compiled into the backend build.
     const getSourceFile = host.getSourceFile.bind(host);
     const fileExists = host.fileExists.bind(host);
     const readFile = host.readFile.bind(host);
     host.getSourceFile = (fileName, languageVersion, ...rest) =>
-      fileName === virtual.fileName
-        ? ts.createSourceFile(fileName, virtual.text, languageVersion, true)
+      fileName === fixture.fileName
+        ? ts.createSourceFile(fileName, fixture.text, languageVersion, true)
         : getSourceFile(fileName, languageVersion, ...rest);
     host.fileExists = (fileName) =>
-      fileName === virtual.fileName || fileExists(fileName);
+      fileName === fixture.fileName || fileExists(fileName);
     host.readFile = (fileName) =>
-      fileName === virtual.fileName ? virtual.text : readFile(fileName);
+      fileName === fixture.fileName ? fixture.text : readFile(fileName);
   }
   const program = ts.createProgram(rootFiles, config.options, host);
   const checker = program.getTypeChecker();

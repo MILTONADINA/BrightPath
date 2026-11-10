@@ -1,11 +1,38 @@
 // BPB-RESEARCH-SUPERVISION FR-004 / FR-018 / US-77.2 / BP-BLUEPRINT-0606-AC-001 - supervision.
 import {
-  admitCapacityRequests,
   bindSupervisionApproval,
   evaluateSupervisionAssignment,
   type SupervisionRule,
   type SupervisorFacts,
 } from './research-supervision-eligibility.helper';
+
+/**
+ * Serial-order oracle for the capacity race (0606-AC-001): requests are admitted
+ * one at a time and the load never exceeds the versioned capacity. The service
+ * arbitrates the same order under a row lock; this oracle is spec-only.
+ */
+function admitCapacityRequests(
+  currentLoad: number,
+  capacity: number,
+  requestIds: readonly string[],
+): {
+  readonly admitted: readonly string[];
+  readonly rejected: readonly string[];
+  readonly finalLoad: number;
+} {
+  let load = currentLoad;
+  const admitted: string[] = [];
+  const rejected: string[] = [];
+  for (const requestId of requestIds) {
+    if (load < capacity) {
+      load += 1;
+      admitted.push(requestId);
+    } else {
+      rejected.push(requestId);
+    }
+  }
+  return { admitted, rejected, finalLoad: load };
+}
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-11-10T08:00:00Z');

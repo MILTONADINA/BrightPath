@@ -10,9 +10,8 @@
  * denies the dependent approval while the proposal version itself remains.
  *
  * The capacity race (0606-AC-001) is arbitrated by the DATABASE in the service
- * layer (serialised per supervisor). `admitCapacityRequests` is the reference
- * model of that serial order used by the spec: it admits requests one at a time
- * and never lets the load exceed the versioned capacity.
+ * layer: the supervisor's staff row is locked FOR UPDATE and the load is counted
+ * inside the same transaction, so requests admit one at a time.
  *
  * Spec: features/feature-77-research-supervision.md FR-004, FR-018, US-77.2, and
  * Edge Cases (qualification expires the day before approval; two chairs race for
@@ -132,34 +131,6 @@ export function evaluateSupervisionAssignment(
   if (supervisor.currentLoad >= rule.capacity)
     return refuse('CAPACITY_EXCEEDED');
   return { ok: true, ruleVersion: rule.version, continuityRequired: false };
-}
-
-/**
- * Reference model of the serialised capacity race: requests are admitted in the
- * given order; each admission requires the load to be below the versioned
- * capacity at that moment. Returns one outcome per request.
- */
-export function admitCapacityRequests(
-  currentLoad: number,
-  capacity: number,
-  requestIds: readonly string[],
-): {
-  readonly admitted: readonly string[];
-  readonly rejected: readonly string[];
-  readonly finalLoad: number;
-} {
-  let load = currentLoad;
-  const admitted: string[] = [];
-  const rejected: string[] = [];
-  for (const requestId of requestIds) {
-    if (load < capacity) {
-      load += 1;
-      admitted.push(requestId);
-    } else {
-      rejected.push(requestId);
-    }
-  }
-  return { admitted, rejected, finalLoad: load };
 }
 
 /** Approval binds the exact examined proposal version and a reason (FR-004). */

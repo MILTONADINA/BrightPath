@@ -5664,6 +5664,30 @@ model result_mappings {
   @@schema("public")
 }
 
+/// FR-014 (BP-BLUEPRINT-0586-001): append-only scope/authenticity labels per transcript
+/// request. Migration: 20261110132350_transcript_label_records.sql. Backend-only; RLS deny-all.
+model transcript_label_records {
+  id                          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String    @db.Uuid
+  request_id                  String    @db.Uuid
+  intent_id                   String    @db.Uuid
+  scope                       String
+  authenticity                String
+  as_of                       DateTime? @db.Timestamptz(6)
+  completeness_rule_satisfied Boolean
+  pending_results             String[]  @default([])
+  appealed_results            String[]  @default([])
+  omitted_results             String[]  @default([])
+  recorded_by                 String    @db.Uuid
+  recorded_at                 DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_label_intent_unique")
+  @@index([tenant_id, request_id], map: "transcript_label_records_request_idx")
+  @@index([request_id], map: "transcript_label_records_request_id_fk_idx")
+  @@index([recorded_by], map: "transcript_label_records_recorded_by_fk_idx")
+  @@schema("public")
+}
+
 /// FR-017 (BP-BLUEPRINT-0587-001): append-only delivery records for a transcript
 /// request. Delivery never implies acceptance; outcome_status stays not_evidenced
 /// unless an authenticated outcome source writes it. Migration:

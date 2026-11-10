@@ -36066,6 +36066,55 @@
         ]
       }
     },
+    "/api/v1/grades/transcript-requests/{id}/labels": {
+      "post": {
+        "operationId": "TranscriptLabelController_recordLabels",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordTranscriptLabelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record transcript scope (interim/final) and authenticity (official/unofficial) labels with pending, appealed and omitted results",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/grades/gpa-rules": {
       "post": {
         "operationId": "GpaRuleController_activateRule",
@@ -103248,6 +103297,74 @@
           "purpose_code",
           "recipient_id",
           "delivered_at"
+        ]
+      },
+      "TranscriptLabelResultDto": {
+        "type": "object",
+        "properties": {
+          "course_code": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "released",
+              "pending",
+              "appealed",
+              "omitted"
+            ]
+          }
+        },
+        "required": [
+          "course_code",
+          "state"
+        ]
+      },
+      "RecordTranscriptLabelDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key. A retry with the same key returns the same label record."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "interim",
+              "final"
+            ]
+          },
+          "authenticity": {
+            "type": "string",
+            "enum": [
+              "official",
+              "unofficial"
+            ]
+          },
+          "as_of": {
+            "type": "object",
+            "format": "date-time",
+            "description": "Exact as-of boundary; required for an interim transcript"
+          },
+          "completeness_rule_satisfied": {
+            "type": "boolean",
+            "description": "Whether the issuer completeness rule is satisfied. Required true for final."
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptLabelResultDto"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "scope",
+          "authenticity",
+          "completeness_rule_satisfied",
+          "results"
         ]
       },
       "ActivateGpaRuleDto": {

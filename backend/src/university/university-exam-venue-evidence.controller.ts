@@ -23,6 +23,7 @@ import { EXAM_ADMIN_ROLES } from './university-exams.roles';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import { UniversityExamVenueEvidenceService } from './university-exam-venue-evidence.service';
 import { RecordVenueEvidenceDto } from './dto/university-exam-venue-evidence.dto';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** FR-009 venue safety evidence (record and withdraw). */
 @ApiTags('University')
@@ -34,6 +35,7 @@ export class UniversityExamVenueEvidenceController {
 
   @Post(':id/evidence')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_CONFIG_ADMINISTER')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary:
@@ -55,6 +57,7 @@ export class UniversityExamVenueEvidenceController {
 
   @Post('evidence/:evidenceId/withdraw')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_CONFIG_ADMINISTER')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Withdraw venue evidence (recorded, never deleted)',

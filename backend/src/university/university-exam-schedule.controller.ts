@@ -21,6 +21,7 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { EXAM_ADMIN_ROLES } from './university-exams.roles';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import { UniversityExamScheduleService } from './university-exam-schedule.service';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** FR-007 publication of a drafted tertiary timetable slot. */
 @ApiTags('University')
@@ -32,6 +33,7 @@ export class UniversityExamScheduleController {
 
   @Post(':id/publish')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_SCHEDULE_PUBLISH')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:

@@ -27,6 +27,7 @@ import {
   RecordReportPolicyDto,
 } from './dto/university-exam-report.dto';
 import { EXAM_ADMIN_ROLES } from './university-exams.roles';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** Suppression policy is set by senior authority only (FR-020). */
 const REPORT_POLICY_ROLES = [UserRole.VICE_CHANCELLOR, UserRole.DEAN] as const;
@@ -43,6 +44,7 @@ export class UniversityExamReportsController {
 
   @Post('report-policies')
   @Roles(...REPORT_POLICY_ROLES)
+  @RequiresExamCapability('EXAM_CONFIG_ADMINISTER')
   @ApiOperation({
     summary: 'Record a versioned small-cohort suppression policy (FR-020)',
   })

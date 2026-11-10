@@ -11,7 +11,7 @@
 
 ## Rows not yet built on this branch
 
-- FR-017 moderated immutable results: built (6bdc3f7d2). Blocked on owner items: grading, moderation and board policy values (no default; publication refuses POLICY_MISSING until configured); exam capability catalogue (OWNER-GRANT-001: grader, moderator and board routes reuse EXAM_ADMIN_ROLES); conflict source (conflict attestation is self-declared 'clear').
+- FR-017 moderated immutable results: built (6bdc3f7d2). Blocked on owner items: grading, moderation and board policy values (no default; publication refuses POLICY_MISSING until configured); conflict source (conflict attestation is self-declared 'clear').
 - FR-020 reports: built for registration and venue-utilisation (REPORT_KINDS). NOT BUILT, blocked on source: sitting-attendance report (no attendance source for tertiary sittings) and grading-version report (no grading-version source). The minimum cohort size is unset, so every report refuses until configured (owner item, logged).
 - FR-022 adverse-case suite: partial. Built (university-exam-adverse-cases.spec.ts, university-exam-results.service.spec.ts): window boundary, venue race, accommodation disclosure and stale decision, result supersession, reviewer conflict, script separation. Not built, source missing in this repo:
   - duplicate or swapped applicant identity (no applicant identity source)
@@ -23,7 +23,7 @@
   - script custody interruption end to end (custody-gap record exists in FR-018; no sitting-to-custody link)
 - US-87.8, US-87.10, US-87.13 follow FR-014..FR-017 and FR-022 respectively.
 - Helper wiring (CTO 09:42): MAX_PLAN_INVIGILATORS now bound in the proposal DTO (1f518bada). Other exports are reached through a service entry point: examClockFor, publishScheduleVersionTx, proposeSeatPlanTx, buildViewManifest.
-- Exam-admin capability: the CTO 09:42 instruction to replace EXAM_ADMIN_ROLES with one backend catalogue capability is NOT done; no catalogue exists in this repo. Owner item OWNER-GRANT-001.
+- Exam capabilities (CTO 10:20): vocabulary in backend/src/common/capabilities/university-exam.capabilities.ts; every mutating route of the feature controllers carries @RequiresExamCapability and refuses (403) until a grant source exists (DenyAllExamCapabilityGrants, OWNER-GRANT-001). @Roles stays on each route only because RolesGuard populates the school-scope rows the services read; it no longer authorises a write. Read routes and the pre-existing exam/venue routes keep their role gate.
 - Helper, OpenAPI and Dart: openapi.json and packages/dart-sdk/lib regenerated after FR-017 (additive only).
 
 ## Done in the latest round

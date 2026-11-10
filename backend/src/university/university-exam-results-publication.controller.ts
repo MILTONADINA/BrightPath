@@ -28,6 +28,7 @@ import {
   PublishResultDto,
   RecordResultDecisionDto,
 } from './dto/university-exam-results.dto';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** FR-017 immutable result publication, corrections and result decisions. */
 @ApiTags('University')
@@ -42,6 +43,7 @@ export class UniversityExamResultsPublicationController {
 
   @Post('marks/:id/publish')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_RESULT_PUBLISH')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Publish an immutable result version for a mark' })
   @ApiResponse({ status: 201, description: 'Result version published' })
@@ -63,6 +65,7 @@ export class UniversityExamResultsPublicationController {
 
   @Post('versions/:id/corrections')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_RESULT_PUBLISH')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Supersede a result version with a linked correction',
@@ -82,6 +85,7 @@ export class UniversityExamResultsPublicationController {
 
   @Post('versions/:id/decisions')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_RESULT_PUBLISH')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary:

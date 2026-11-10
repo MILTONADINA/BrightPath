@@ -28,6 +28,7 @@ import {
   ConfigureGradingPolicyDto,
   EnterResultMarkDto,
 } from './dto/university-exam-results.dto';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** FR-017 grading policy, mark entry and moderation/board approvals. */
 @ApiTags('University')
@@ -42,6 +43,7 @@ export class UniversityExamResultsController {
 
   @Post('policies')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_CONFIG_ADMINISTER')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Configure the next grading policy version' })
   @ApiResponse({ status: 201, description: 'Policy version configured' })
@@ -58,6 +60,7 @@ export class UniversityExamResultsController {
 
   @Post('marks')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_RESULT_RECORD')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Enter a versioned mark against a pseudonymous script',
@@ -73,6 +76,7 @@ export class UniversityExamResultsController {
 
   @Post('marks/:id/moderation')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_RESULT_MODERATE')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Record a moderation approval for a mark' })
   @ApiResponse({ status: 201, description: 'Moderation approval recorded' })
@@ -92,6 +96,7 @@ export class UniversityExamResultsController {
 
   @Post('marks/:id/board')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_RESULT_MODERATE')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Record a board approval for a moderated mark' })
   @ApiResponse({ status: 201, description: 'Board approval recorded' })

@@ -13,6 +13,7 @@ import { universityAuthorizationContext } from './university-authorization-conte
 import { UniversityExamViewsService } from './university-exam-views.service';
 import { RecordViewCachePolicyDto } from './dto/university-exam-view-cache.dto';
 import { EXAM_ADMIN_ROLES } from './university-exams.roles';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** Cache windows are a profile decision: senior authority only (FR-021). */
 const VIEW_POLICY_ROLES = [UserRole.VICE_CHANCELLOR, UserRole.DEAN] as const;
@@ -26,6 +27,7 @@ export class UniversityExamViewsController {
 
   @Post('view-cache-policies')
   @Roles(...VIEW_POLICY_ROLES)
+  @RequiresExamCapability('EXAM_CONFIG_ADMINISTER')
   @ApiOperation({
     summary: 'Record a cache and exposure window for one exam view (FR-021)',
   })

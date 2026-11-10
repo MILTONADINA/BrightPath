@@ -27,6 +27,7 @@ import {
   RecordExamRestrictionDto,
 } from './dto/university-exam-eligibility.dto';
 import { EXAM_ADMIN_ROLES } from './university-exams.roles';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** Policy and restriction decisions need separate senior authority (FR-014). */
 const ELIGIBILITY_DECISION_ROLES = [
@@ -46,6 +47,7 @@ export class UniversityExamEligibilityController {
 
   @Post('eligibility-policies')
   @Roles(...ELIGIBILITY_DECISION_ROLES)
+  @RequiresExamCapability('EXAM_ELIGIBILITY_DECIDE')
   @ApiOperation({
     summary: 'Record a versioned exam eligibility policy (FR-014)',
   })
@@ -59,6 +61,7 @@ export class UniversityExamEligibilityController {
 
   @Post('registrations/:id/restrictions')
   @Roles(...ELIGIBILITY_DECISION_ROLES)
+  @RequiresExamCapability('EXAM_ELIGIBILITY_DECIDE')
   @ApiOperation({
     summary: 'Record a least-impact, noticed exam restriction (FR-014)',
   })
@@ -77,6 +80,7 @@ export class UniversityExamEligibilityController {
 
   @Post('restrictions/:id/appeals')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_ELIGIBILITY_DECIDE')
   @ApiOperation({ summary: 'Appeal an exam restriction (FR-014)' })
   @ApiResponse({ status: 201, description: 'Restriction placed under appeal' })
   appealRestriction(

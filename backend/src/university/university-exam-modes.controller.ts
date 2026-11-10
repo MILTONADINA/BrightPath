@@ -22,6 +22,7 @@ import { EXAM_ADMIN_ROLES } from './university-exams.roles';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import { UniversityExamModesService } from './university-exam-modes.service';
 import { SetExamModeDto } from './dto/university-exam-mode.dto';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** FR-001 examination mode activation (written, practical, oral, competency, external). */
 @ApiTags('University')
@@ -43,6 +44,7 @@ export class UniversityExamModesController {
 
   @Post()
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_CONFIG_ADMINISTER')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Approve or withdraw one examination mode' })
   @ApiResponse({ status: 201, description: 'Mode decision recorded' })

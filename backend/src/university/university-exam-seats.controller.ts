@@ -24,6 +24,7 @@ import { EXAM_ADMIN_ROLES } from './university-exams.roles';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import { UniversityExamSeatsService } from './university-exam-seats.service';
 import { ReserveExamSeatDto } from './dto/university-exam-seat.dto';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** FR-010 per-candidate seat reservations for a timetable slot. */
 @ApiTags('University')
@@ -49,6 +50,7 @@ export class UniversityExamSeatsController {
 
   @Post(':id/seats')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_SEAT_RESERVE')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Reserve one exact seat for an approved candidate' })
   @ApiResponse({ status: 201, description: 'Seat reserved' })

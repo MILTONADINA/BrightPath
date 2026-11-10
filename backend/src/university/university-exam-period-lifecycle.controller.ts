@@ -23,6 +23,7 @@ import { EXAM_ADMIN_ROLES } from './university-exams.roles';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import { UniversityExamPeriodLifecycleService } from './university-exam-period-lifecycle.service';
 import { SupersedeExamPeriodDto } from './dto/university-exam-period-lifecycle.dto';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /**
  * FR-003 publication lifecycle for tertiary exam periods (publish, cancel,
@@ -40,6 +41,7 @@ export class UniversityExamPeriodLifecycleController {
 
   @Post(':id/publish')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_PERIOD_ADMINISTER')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Publish a draft exam period (opens its window)' })
   @ApiResponse({ status: 200, description: 'Exam period published' })
@@ -56,6 +58,7 @@ export class UniversityExamPeriodLifecycleController {
 
   @Post(':id/cancel')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_PERIOD_ADMINISTER')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Cancel an exam period' })
   @ApiResponse({ status: 200, description: 'Exam period cancelled' })
@@ -72,6 +75,7 @@ export class UniversityExamPeriodLifecycleController {
 
   @Post(':id/supersede')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_PERIOD_ADMINISTER')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Supersede a published exam period with a new draft version',

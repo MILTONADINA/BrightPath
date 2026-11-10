@@ -27,6 +27,7 @@ import {
   ProposeExamSeatPlanDto,
   PublishExamSeatPlanDto,
 } from './dto/university-exam-seat-plan.dto';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** FR-015 seat and invigilator plans for a timetable slot. */
 @ApiTags('University')
@@ -38,6 +39,7 @@ export class UniversityExamSeatPlansController {
 
   @Post(':id/seat-plans')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_SEAT_PLAN_PUBLISH')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary:
@@ -78,6 +80,7 @@ export class UniversityExamSeatPlansController {
 
   @Post(':id/seat-plans/:planId/publish')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_SEAT_PLAN_PUBLISH')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:

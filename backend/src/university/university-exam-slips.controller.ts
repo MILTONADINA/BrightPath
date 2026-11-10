@@ -27,6 +27,7 @@ import {
   IssueExamSlipDto,
   RequestExamArrangementDto,
 } from './dto/university-exam-slip.dto';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** FR-013 admission slips and special-arrangement requests (staff-recorded). */
 @ApiTags('University')
@@ -41,6 +42,7 @@ export class UniversityExamSlipsController {
 
   @Post(':id/slips')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_REGISTRATION_DECIDE')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Issue an admission slip for an approved registration',
@@ -63,6 +65,7 @@ export class UniversityExamSlipsController {
 
   @Post(':id/arrangements')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_REGISTRATION_DECIDE')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Record a special-arrangements request',

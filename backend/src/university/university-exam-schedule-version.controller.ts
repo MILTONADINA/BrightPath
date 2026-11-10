@@ -13,6 +13,7 @@ import { EXAM_ADMIN_ROLES } from './university-exams.roles';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import { UniversityExamScheduleVersionService } from './university-exam-schedule-version.service';
 import { PublishScheduleVersionDto } from './dto/university-exam-schedule-version.dto';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** FR-012 atomic publication of an immutable schedule version. */
 @ApiTags('University')
@@ -26,6 +27,7 @@ export class UniversityExamScheduleVersionController {
 
   @Post()
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_SCHEDULE_PUBLISH')
   @ApiOperation({
     summary:
       'Publish drafted slots atomically as one immutable schedule version (FR-012)',

@@ -26,6 +26,7 @@ import {
   CreateExamComponentDto,
   ListExamComponentsQueryDto,
 } from './dto/university-exam-component.dto';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** FR-008 assessment components for tertiary exam periods. */
 @ApiTags('University')
@@ -53,6 +54,7 @@ export class UniversityExamComponentsController {
 
   @Post()
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_CONFIG_ADMINISTER')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Create an assessment component under a course and period',

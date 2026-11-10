@@ -25,6 +25,7 @@ import { UniversityExamDecisionsService } from './university-exam-decisions.serv
 import { UniversityExamAttemptsService } from './university-exam-attempts.service';
 import { RecordRegistrationDecisionDto } from './dto/university-exam-decision.dto';
 import { RecordExamAttemptDto } from './dto/university-exam-attempt.dto';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** FR-004 registration decisions and FR-006 attempt history. */
 @ApiTags('University')
@@ -39,6 +40,7 @@ export class UniversityExamDecisionsController {
 
   @Post(':id/attempts')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_REGISTRATION_DECIDE')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Record a supplementary, retake or deferred attempt',
@@ -62,6 +64,7 @@ export class UniversityExamDecisionsController {
 
   @Post(':id/decisions')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_REGISTRATION_DECIDE')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Record an approval, denial, cancellation, expiry or correction',

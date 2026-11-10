@@ -22,6 +22,7 @@ import { universityAuthorizationContext } from './university-authorization-conte
 import { UniversityExamAccommodationService } from './university-exam-accommodation.service';
 import { RecordAccommodationDecisionDto } from './dto/university-exam-accommodation.dto';
 import { EXAM_ADMIN_ROLES } from './university-exams.roles';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /**
  * FR-019 accommodation decisions. Recording is limited to the separately
@@ -44,6 +45,7 @@ export class UniversityExamAccommodationController {
 
   @Post('registrations/:id/accommodation-decisions')
   @Roles(...ACCOMMODATION_DECISION_ROLES)
+  @RequiresExamCapability('EXAM_ACCOMMODATION_DECIDE')
   @ApiOperation({
     summary: 'Record an operational accommodation decision (FR-019)',
   })

@@ -12,6 +12,7 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import { UniversityExamModeCustodyService } from './university-exam-mode-custody.service';
 import { RecordModeCustodyProfileDto } from './dto/university-exam-mode-custody.dto';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** A mode's custody and recovery rules are an institutional decision: senior authority only (FR-016). */
 const CUSTODY_PROFILE_ROLES = [
@@ -28,6 +29,7 @@ export class UniversityExamModeCustodyController {
 
   @Post()
   @Roles(...CUSTODY_PROFILE_ROLES)
+  @RequiresExamCapability('EXAM_CONFIG_ADMINISTER')
   @ApiOperation({
     summary:
       'Record the custody, identity, timing, submission and recovery profile for one exam mode (FR-016)',

@@ -8,6 +8,7 @@ import {
   DVCPendingKind,
   DVCPendingQueryDto,
 } from './dto/dvc-pending-query.dto';
+import { buildExamClockProvenance } from './university-exam-clock.helper';
 import { UniversityChairController } from './university-chair.controller';
 import {
   universityRoleNames,
@@ -308,10 +309,21 @@ describe('university coverage contracts', () => {
       } as unknown as PrismaService;
 
       await expect(
-        createExamRegistration(prisma, 'tenant-a', {
-          exam_period_id: 'period-a',
-          course_registration_id: 'course-registration-a',
-        }),
+        createExamRegistration(
+          prisma,
+          'tenant-a',
+          {
+            exam_period_id: 'period-a',
+            course_registration_id: 'course-registration-a',
+          },
+          {
+            ...buildExamClockProvenance(
+              new Date('2026-09-01T09:00:00.000Z'),
+              'UTC',
+            ),
+            period_version: 1,
+          },
+        ),
       ).rejects.toBe(databaseFailure);
     });
 
@@ -337,6 +349,12 @@ describe('university coverage contracts', () => {
           },
           new Date('2026-09-01T09:00:00.000Z'),
           new Date('2026-09-01T11:00:00.000Z'),
+          {
+            school_timezone: 'UTC',
+            calendar_id: 'gregorian',
+            start_instant: new Date('2026-09-01T09:00:00.000Z'),
+            end_instant: new Date('2026-09-01T11:00:00.000Z'),
+          },
         ),
       ).rejects.toBe(databaseFailure);
       expect(prisma.university_exam_timetable.findFirst).not.toHaveBeenCalled();

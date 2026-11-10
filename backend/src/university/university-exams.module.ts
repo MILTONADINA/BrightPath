@@ -54,6 +54,10 @@ import { UniversityExamResultMarksService } from './university-exam-result-marks
 import { UniversityExamResultsPublishService } from './university-exam-results-publish.service';
 import { UniversityExamResultDecisionsService } from './university-exam-result-decisions.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import {
+  DenyAllExamCapabilityGrants,
+  ExamCapabilityGrants,
+} from './university-exam-capability.guard';
 
 /**
  * UniversityExamsModule — tertiary exam periods, registrations, timetable,
@@ -87,6 +91,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityExamResultsPublicationController,
   ],
   providers: [
+    { provide: ExamCapabilityGrants, useClass: DenyAllExamCapabilityGrants },
     UniversityExamSlipsService,
     UniversityExamArrangementsService,
     UniversityExamClockService,

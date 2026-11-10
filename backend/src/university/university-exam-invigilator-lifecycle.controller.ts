@@ -32,6 +32,7 @@ import {
   SetInvigilatorPolicyDto,
   TransitionInvigilatorDto,
 } from './dto/university-exam-invigilator-lifecycle.dto';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** FR-011 invigilator lifecycle transitions, corrections, replacement and policy. */
 @ApiTags('University')
@@ -48,6 +49,7 @@ export class UniversityExamInvigilatorLifecycleController {
 
   @Post('policy')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_INVIGILATOR_ADMINISTER')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Set the invigilator acknowledgment policy (new version)',
@@ -62,6 +64,7 @@ export class UniversityExamInvigilatorLifecycleController {
 
   @Post('acknowledgments')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_INVIGILATOR_ADMINISTER')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Record a staff acknowledgment for a timetable slot (FR-011)',
@@ -77,6 +80,7 @@ export class UniversityExamInvigilatorLifecycleController {
 
   @Post(':id/transitions')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_INVIGILATOR_ADMINISTER')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Transition an invigilator assignment along its lifecycle',
@@ -100,6 +104,7 @@ export class UniversityExamInvigilatorLifecycleController {
 
   @Post(':id/corrections')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_INVIGILATOR_ADMINISTER')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Correct the latest invigilator transition' })
   @ApiResponse({ status: 201, description: 'Correction recorded' })
@@ -113,6 +118,7 @@ export class UniversityExamInvigilatorLifecycleController {
 
   @Post(':id/replacement')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_INVIGILATOR_ADMINISTER')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Replace an invigilator under the acknowledgment policy',

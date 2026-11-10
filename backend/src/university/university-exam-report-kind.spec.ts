@@ -2,6 +2,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
+import {
+  DenyAllExamCapabilityGrants,
+  ExamCapabilityGrants,
+} from './university-exam-capability.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -33,6 +37,10 @@ describe('FR-020 report kinds wired to the single report route', () => {
         UniversityExamReportsService,
         UniversityExamReportPolicyService,
         { provide: PrismaService, useValue: {} },
+        {
+          provide: ExamCapabilityGrants,
+          useClass: DenyAllExamCapabilityGrants,
+        },
       ],
     })
       .overrideGuard(SupabaseGuard)

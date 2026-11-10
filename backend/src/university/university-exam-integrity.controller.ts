@@ -28,6 +28,7 @@ import {
   RecordIntegrityIncidentDto,
 } from './dto/university-exam-integrity.dto';
 import { EXAM_ADMIN_ROLES } from './university-exams.roles';
+import { RequiresExamCapability } from './university-exam-capability.guard';
 
 /** Integrity incidents are restricted to senior authority (FR-018). */
 const INCIDENT_READ_ROLES = [UserRole.VICE_CHANCELLOR, UserRole.DEAN] as const;
@@ -44,6 +45,7 @@ export class UniversityExamIntegrityController {
 
   @Post('integrity/incidents')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_INTEGRITY_DECIDE')
   @ApiOperation({
     summary: 'Record an integrity suspicion or a denied substitution (FR-018)',
   })
@@ -81,6 +83,7 @@ export class UniversityExamIntegrityController {
 
   @Post('timetable/:id/custody-gaps')
   @Roles(...EXAM_ADMIN_ROLES)
+  @RequiresExamCapability('EXAM_INTEGRITY_DECIDE')
   @ApiOperation({
     summary:
       'Record an attributable custody gap for an interrupted handover (FR-018)',

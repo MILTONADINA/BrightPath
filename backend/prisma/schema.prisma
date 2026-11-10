@@ -8849,3 +8849,116 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+// ---------------------------------------------------------------------------
+// Feature 55 (BPB-API-PROVIDER-OBSERVABILITY): provider callbacks, abuse
+// budgets and artifact-bound operation evidence. Foreign keys (including the
+// composite same-scope ones) live in the migration; no back-relations are
+// added to existing models.
+// ---------------------------------------------------------------------------
+
+/// Control plane (closed catalogue class PROVIDER_OPERATION_CONTRACT): enabled only by migration/review.
+model provider_operation_contracts {
+  provider_operation    String   @db.VarChar(96)
+  contract_version      Int
+  callback_class        String   @db.VarChar(20)
+  algorithm             String   @db.VarChar(20)
+  replay_window_seconds Int
+  payload_max_bytes     Int
+  enabled               Boolean  @default(false)
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([provider_operation, contract_version], map: "provider_operation_contracts_pkey")
+  @@schema("public")
+}
+
+/// Server-held routing (closed catalogue class PROVIDER_CALLBACK_ROUTING): provider account + environment -> tenant/school.
+model provider_callback_accounts {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String?  @db.Uuid
+  provider_operation   String   @db.VarChar(96)
+  provider_account_ref String   @db.VarChar(128)
+  environment          String   @db.VarChar(16)
+  key_refs             String[] @db.VarChar(64)
+  enabled              Boolean  @default(false)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([provider_operation, provider_account_ref, environment], map: "uq_provider_callback_accounts_route")
+  @@index([tenant_id, organization_id], map: "idx_provider_callback_accounts_scope")
+  @@schema("public")
+}
+
+model provider_callback_receipts {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String?   @db.Uuid
+  provider_operation   String    @db.VarChar(96)
+  contract_version     Int
+  provider_account_ref String    @db.VarChar(128)
+  environment          String    @db.VarChar(16)
+  provider_event_id    String    @db.VarChar(128)
+  raw_body_sha256      String    @db.Char(64)
+  key_id               String    @db.VarChar(64)
+  delivery_nonces      String[]  @db.Char(64)
+  duplicate_count      Int       @default(0)
+  received_at          DateTime  @db.Timestamptz(6)
+  verified_at          DateTime  @db.Timestamptz(6)
+  state                String    @db.VarChar(20)
+  retained_result      Json      @default("{}")
+  intent_id            String?   @db.Uuid
+  effect_id            String?   @db.Uuid
+  version              Int       @default(1)
+  updated_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([provider_operation, provider_account_ref, environment, provider_event_id], map: "uq_provider_callback_receipts_event")
+  @@unique([tenant_id, id], map: "uq_provider_callback_receipts_tenant_identity")
+  @@index([tenant_id, organization_id, state, received_at], map: "idx_provider_callback_receipts_scope_state")
+  @@schema("public")
+}
+
+model provider_callback_reconciliations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String?  @db.Uuid
+  receipt_id      String   @db.Uuid
+  kind            String   @db.VarChar(20)
+  raw_body_sha256 String?  @db.Char(64)
+  outcome         String?  @db.VarChar(20)
+  reason          String?  @db.VarChar(500)
+  actor_id        String?  @db.Uuid
+  intent_id       String?  @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "uq_provider_callback_reconciliations_intent")
+  @@index([tenant_id, receipt_id], map: "idx_provider_callback_reconciliations_receipt")
+  @@schema("public")
+}
+
+/// Pre-auth counters are control plane (tenant_id nullable, closed class ABUSE_BUDGET); keys are opaque hashes.
+model abuse_budget_counters {
+  key_hash     String   @db.Char(64)
+  window_start DateTime @db.Timestamptz(6)
+  count        Int
+  expires_at   DateTime @db.Timestamptz(6)
+  tenant_id    String?  @db.Uuid
+
+  @@id([key_hash, window_start], map: "abuse_budget_counters_pkey")
+  @@index([expires_at], map: "idx_abuse_budget_counters_expires")
+  @@schema("public")
+}
+
+/// Control plane (closed class OPERATION_EVIDENCE): opaque ids and digests only, no tenant records.
+model operation_evidence_links {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  operation_id            String   @db.VarChar(160)
+  link_kind               String   @db.VarChar(20)
+  evidence_kind           String?  @db.VarChar(40)
+  declared_evidence_kinds String[] @default([]) @db.VarChar(40)
+  reference               String   @db.VarChar(255)
+  artifact_digest         String?  @db.Char(64)
+  recorded_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([operation_id, link_kind], map: "idx_operation_evidence_links_operation")
+  @@schema("public")
+}

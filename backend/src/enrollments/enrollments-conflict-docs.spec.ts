@@ -1,6 +1,7 @@
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
 import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
+import { EnrollmentsWithdrawController } from './enrollments-withdraw.controller';
 import { EnrollmentsClassQueriesController } from './enrollments-class-queries.controller';
 import { EnrollmentsController } from './enrollments.controller';
 import { StudentEnrollmentsCompatController } from './student-enrollments-compat.controller';
@@ -34,7 +35,7 @@ describe('conflict-throwing mutations publish 409', () => {
     [StudentsBulkImportController, 'bulkImportStudents'],
     [EnrollmentsMutationsController, 'create'],
     [EnrollmentsMutationsController, 'update'],
-    [EnrollmentsMutationsController, 'withdraw'],
+    [EnrollmentsWithdrawController, 'withdraw'],
     [EnrollmentsMutationsController, 'transfer'],
     [EnrollmentsMutationsController, 'complete'],
     [EnrollmentsBulkController, 'bulkEnroll'],

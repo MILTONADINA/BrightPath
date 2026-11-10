@@ -127,7 +127,7 @@ export class EnrollmentsMutationsService {
   async withdraw(
     tenantId: string,
     id: string,
-    input: { reason: string; effective_date: string },
+    input: { reason: string; effective_date: string; intent_id: string },
     actorId?: string | null,
   ) {
     await this.querySvc.verifyEnrollmentOwnership(id, tenantId);

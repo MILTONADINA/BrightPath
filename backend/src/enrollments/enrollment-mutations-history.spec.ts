@@ -16,6 +16,7 @@ import { EnrollmentsMutationsService } from './enrollments-mutations.service';
  */
 const TENANT = 'tenant-1';
 const ID = '00000000-0000-4000-8000-0000000000aa';
+const INTENT = '00000000-0000-4000-8000-0000000000dd';
 
 function build(status: string) {
   const rows: Row[] = [
@@ -72,6 +73,7 @@ describe('c1r3/c2r4 repro: official enrolment transitions must be audited (INV-V
     await service.withdraw(TENANT, ID, {
       reason: 'moved away',
       effective_date: '2026-01-15',
+      intent_id: INTENT,
     });
     expect(auditCalls()).toBeGreaterThan(0);
   });
@@ -97,7 +99,7 @@ describe('official transitions audit inside the mutation transaction (INV-CONC-0
         s.withdraw(
           TENANT,
           ID,
-          { reason: 'x', effective_date: '2026-01-15' },
+          { reason: 'x', effective_date: '2026-01-15', intent_id: INTENT },
           'u1',
         ),
     ],
@@ -122,7 +124,7 @@ describe('official transitions audit inside the mutation transaction (INV-CONC-0
       service.withdraw(
         TENANT,
         ID,
-        { reason: 'x', effective_date: '2026-01-15' },
+        { reason: 'x', effective_date: '2026-01-15', intent_id: INTENT },
         'u1',
       ),
     ).rejects.toThrow('audit insert failed');
@@ -133,7 +135,11 @@ describe('official transitions audit inside the mutation transaction (INV-CONC-0
     await service.withdraw(
       TENANT,
       ID,
-      { reason: 'moved away', effective_date: '2026-01-15' },
+      {
+        reason: 'moved away',
+        effective_date: '2026-01-15',
+        intent_id: INTENT,
+      },
       'u1',
     );
     expect(audit.logAwait).toHaveBeenCalledWith(
@@ -143,6 +149,8 @@ describe('official transitions audit inside the mutation transaction (INV-CONC-0
           status: 'withdrawn',
           reason: 'moved away',
           effective_date: '2026-01-15',
+          policy_version: 'BP-PROGRESSION-WITHDRAW-001/v1',
+          intent_id: INTENT,
         },
       }),
       expect.objectContaining({ tx: expect.anything() }),

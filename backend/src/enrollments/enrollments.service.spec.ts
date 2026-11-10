@@ -578,6 +578,7 @@ describe('EnrollmentsService', () => {
       const result = await service.update('tenant-1', 'enroll-1', {
         status: 'withdrawn',
         withdrawal_date: '2026-02-03',
+        withdrawal_reason: 'Family relocated',
         intent_id: '00000000-0000-4000-8000-0000000000cc',
       });
 
@@ -673,6 +674,7 @@ describe('EnrollmentsService', () => {
       await service.update('tenant-1', 'enroll-1', {
         status: 'withdrawn',
         withdrawal_date: '2026-02-03T00:00:00+03:00',
+        withdrawal_reason: 'Family relocated',
         intent_id: '00000000-0000-4000-8000-0000000000cc',
       });
 
@@ -827,6 +829,7 @@ describe('EnrollmentsService', () => {
       const result = await service.withdraw('tenant-1', 'enroll-1', {
         reason: 'Family relocated',
         effective_date: '2026-01-15',
+        intent_id: '00000000-0000-4000-8000-0000000000ee',
       });
 
       expect(result.status).toBe('withdrawn');
@@ -865,6 +868,7 @@ describe('EnrollmentsService', () => {
         service.withdraw('tenant-1', 'enroll-1', {
           reason: 'again',
           effective_date: '2026-01-15',
+          intent_id: '00000000-0000-4000-8000-0000000000ee',
         }),
       ).rejects.toThrow(ConflictException);
     });

@@ -29,7 +29,6 @@ import {
 } from '../common/decorators/api-student-scope-responses.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
-import { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
 import { EnrollmentsTransferEnrollmentDto } from './dto/transfer-enrollment.dto';
 import { UpdateEnrollmentDto } from './dto/bulk-enroll.dto';
 import { mutationIdentity } from './enrollment-mutation-identity';
@@ -79,25 +78,7 @@ export class EnrollmentsMutationsController {
     return this.enrollmentsService.update(tenantId, id, dto, actorId);
   }
 
-  @Post(':id/withdraw')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Withdraw an enrollment' })
-  @ApiResponse({
-    status: 201,
-    description: 'Enrollment withdrawn successfully',
-  })
-  @ApiBadRequestUnauthorized()
-  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
-  @ApiResponse({ status: 404, description: 'Enrollment not found' })
-  @ApiConflictState()
-  async withdraw(
-    @Req() req: Request,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: WithdrawEnrollmentDto,
-  ) {
-    const { tenant_id, actorId } = mutationIdentity(req);
-    return this.enrollmentsService.withdraw(tenant_id, id, dto, actorId);
-  }
+  // POST :id/withdraw lives in EnrollmentsWithdrawController (line cap).
 
   @Post(':id/transfer')
   @Roles(UserRole.ADMIN)

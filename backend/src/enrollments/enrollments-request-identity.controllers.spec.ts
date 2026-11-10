@@ -8,6 +8,7 @@ import { EnrollmentsBulkController } from './enrollments-bulk.controller';
 import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsClassQueriesController } from './enrollments-class-queries.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
+import { EnrollmentsWithdrawController } from './enrollments-withdraw.controller';
 import { EnrollmentsController } from './enrollments.controller';
 import { StudentEnrollmentsCompatController } from './student-enrollments-compat.controller';
 
@@ -42,7 +43,12 @@ const CASES: IdentityCase[] = [
   },
   {
     controller: EnrollmentsMutationsController,
-    tenant: ['create', 'update', 'withdraw', 'transfer', 'complete', 'delete'],
+    tenant: ['create', 'update', 'transfer', 'complete', 'delete'],
+    actor: [],
+  },
+  {
+    controller: EnrollmentsWithdrawController,
+    tenant: ['withdraw'],
     actor: [],
   },
   {

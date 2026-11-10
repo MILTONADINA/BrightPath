@@ -8,6 +8,7 @@ import { EnrollmentsController } from './enrollments.controller';
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
 import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
+import { EnrollmentsWithdrawController } from './enrollments-withdraw.controller';
 import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
 import { EnrollmentsService } from './enrollments.service';
 
@@ -41,6 +42,7 @@ describe('enrollment controllers derive scope from the request', () => {
   let svc: Record<string, jest.Mock>;
   let reads: EnrollmentsController;
   let mutations: EnrollmentsMutationsController;
+  let withdrawCtrl: EnrollmentsWithdrawController;
   let bulk: EnrollmentsBulkController;
   let batchWithdraw: EnrollmentsBatchWithdrawController;
 
@@ -50,6 +52,7 @@ describe('enrollment controllers derive scope from the request', () => {
       controllers: [
         EnrollmentsController,
         EnrollmentsMutationsController,
+        EnrollmentsWithdrawController,
         EnrollmentsBulkController,
         EnrollmentsBatchWithdrawController,
       ],
@@ -68,6 +71,7 @@ describe('enrollment controllers derive scope from the request', () => {
       .compile();
     reads = module.get(EnrollmentsController);
     mutations = module.get(EnrollmentsMutationsController);
+    withdrawCtrl = module.get(EnrollmentsWithdrawController);
     bulk = module.get(EnrollmentsBulkController);
     batchWithdraw = module.get(EnrollmentsBatchWithdrawController);
   });
@@ -106,6 +110,7 @@ describe('enrollment controllers derive scope from the request', () => {
 
   describe.each([
     ['EnrollmentsMutationsController', EnrollmentsMutationsController],
+    ['EnrollmentsWithdrawController', EnrollmentsWithdrawController],
     ['EnrollmentsBulkController', EnrollmentsBulkController],
   ])('%s', (_name, controller) => {
     it('applies EnrollmentWriteScopeGuard after RolesGuard', () => {
@@ -123,7 +128,7 @@ describe('enrollment controllers derive scope from the request', () => {
     const calls = [
       mutations.create({} as never, noTenant),
       mutations.update(noTenant, 'e', {}),
-      mutations.withdraw(noTenant, 'e', { reason: 'r' } as never),
+      withdrawCtrl.withdraw(noTenant, 'e', { reason: 'r' } as never),
       mutations.transfer(noTenant, 'e', {} as never),
       mutations.complete(noTenant, 'e'),
       mutations.delete(noTenant, 'e'),

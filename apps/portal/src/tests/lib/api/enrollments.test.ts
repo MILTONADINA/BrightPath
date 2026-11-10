@@ -53,6 +53,7 @@ const mockGet = vi.mocked(backendApi.get);
 const mockPost = vi.mocked(backendApi.post);
 const mockPatch = vi.mocked(backendApi.patch);
 const mockDelete = vi.mocked(backendApi.delete);
+const INTENT_ID = '00000000-0000-4000-8000-0000000000ab';
 
 describe('enrollments API', () => {
   beforeEach(() => {
@@ -181,13 +182,14 @@ describe('enrollments API', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('withdrawEnrollment posts the reason and the required effective date', async () => {
+  it('withdrawEnrollment posts the reason, the effective date and the intent id, bound to the Idempotency-Key header', async () => {
     mockPost.mockResolvedValueOnce({} as any);
-    await withdrawEnrollment('e1', 'Moving away', '2026-11-09');
-    expect(mockPost).toHaveBeenCalledWith('/enrollments/e1/withdraw', {
-      reason: 'Moving away',
-      effective_date: '2026-11-09',
-    });
+    await withdrawEnrollment('e1', 'Moving away', '2026-11-09', INTENT_ID);
+    expect(mockPost).toHaveBeenCalledWith(
+      '/enrollments/e1/withdraw',
+      { reason: 'Moving away', effective_date: '2026-11-09', intent_id: INTENT_ID },
+      { headers: { 'idempotency-key': INTENT_ID } },
+    );
   });
 
   it('transferEnrollment posts transfer data', async () => {
@@ -335,10 +337,16 @@ describe('enrollments API', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('batchWithdrawStudents posts IDs and reason', async () => {
+  it('batchWithdrawStudents posts IDs, reason, effective date and intent id', async () => {
     mockPost.mockResolvedValueOnce({ data: [{ enrollmentId: 'e1', success: true }] } as any);
-    const result = await batchWithdrawStudents(['e1'], 'Graduated');
+    const result = await batchWithdrawStudents(['e1'], 'Graduated', '2026-11-09', INTENT_ID);
     expect(result).toHaveLength(1);
+    expect(mockPost).toHaveBeenCalledWith('/enrollments/batch-withdraw', {
+      enrollmentIds: ['e1'],
+      reason: 'Graduated',
+      effective_date: '2026-11-09',
+      intent_id: INTENT_ID,
+    });
   });
 
   // ========== School/Tenant Lookup ==========

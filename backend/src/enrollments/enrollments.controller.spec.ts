@@ -5,6 +5,7 @@ import { EnrollmentsClassQueriesController } from './enrollments-class-queries.c
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
 import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
+import { EnrollmentsWithdrawController } from './enrollments-withdraw.controller';
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -91,7 +92,8 @@ describe('EnrollmentsController', () => {
     EnrollmentsClassQueriesController &
     EnrollmentsBulkController &
     EnrollmentsBatchWithdrawController &
-    EnrollmentsMutationsController;
+    EnrollmentsMutationsController &
+    EnrollmentsWithdrawController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -101,6 +103,7 @@ describe('EnrollmentsController', () => {
         EnrollmentsBulkController,
         EnrollmentsBatchWithdrawController,
         EnrollmentsMutationsController,
+        EnrollmentsWithdrawController,
       ],
       providers: [{ provide: EnrollmentsService, useValue: {} }],
     })
@@ -133,6 +136,9 @@ describe('EnrollmentsController', () => {
     _mutationsCtrl = module.get<EnrollmentsMutationsController>(
       EnrollmentsMutationsController,
     );
+    const _withdrawCtrl = module.get<EnrollmentsWithdrawController>(
+      EnrollmentsWithdrawController,
+    );
     controller = Object.assign(
       Object.create(null),
       _baseCtrl,
@@ -140,6 +146,7 @@ describe('EnrollmentsController', () => {
       _bulkCtrl,
       _batchWithdrawCtrl,
       _mutationsCtrl,
+      _withdrawCtrl,
     ) as any;
     // Bind methods from each sub-controller to their own instance for correct `this`
     for (const ctrl of [
@@ -148,6 +155,7 @@ describe('EnrollmentsController', () => {
       _bulkCtrl,
       _batchWithdrawCtrl,
       _mutationsCtrl,
+      _withdrawCtrl,
     ]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
@@ -209,7 +217,12 @@ describe('EnrollmentsController', () => {
     });
 
     it('matches the withdraw/transfer/complete ADMIN-only siblings', () => {
-      expect(rolesFor('withdraw')).toEqual(['admin']);
+      expect(
+        Reflect.getMetadata(
+          'roles',
+          EnrollmentsWithdrawController.prototype.withdraw,
+        ),
+      ).toEqual(['admin']);
       expect(rolesFor('transfer')).toEqual(['admin']);
       expect(rolesFor('complete')).toEqual(['admin']);
     });
@@ -219,7 +232,10 @@ describe('EnrollmentsController', () => {
   // Helpers
   // =========================================================================
   const mockReq = (overrides?: Partial<{ tenant_id: string }>) =>
-    ({ user: { sub: 'u1', tenant_id: 'tenant-1', ...overrides } }) as never;
+    ({
+      user: { sub: 'u1', tenant_id: 'tenant-1', ...overrides },
+      headers: {},
+    }) as never;
 
   // getSvc retrieves the shared EnrollmentsService mock from whichever sub-controller holds it
   let _baseCtrl: EnrollmentsController;

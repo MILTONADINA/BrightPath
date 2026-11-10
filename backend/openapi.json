@@ -76915,63 +76915,6 @@
         ]
       }
     },
-    "/api/v1/enrollments/{id}/withdraw": {
-      "post": {
-        "operationId": "EnrollmentsMutationsController_withdraw",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WithdrawEnrollmentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Enrollment withdrawn successfully"
-          },
-          "400": {
-            "description": "Invalid path or query parameter"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden - admin only"
-          },
-          "404": {
-            "description": "Enrollment not found"
-          },
-          "409": {
-            "description": "Conflict - the record is not in a state that allows this"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Withdraw an enrollment",
-        "tags": [
-          "Enrollments"
-        ]
-      }
-    },
     "/api/v1/enrollments/{id}/transfer": {
       "post": {
         "operationId": "EnrollmentsMutationsController_transfer",
@@ -77071,6 +77014,63 @@
           }
         ],
         "summary": "Mark an enrollment as complete",
+        "tags": [
+          "Enrollments"
+        ]
+      }
+    },
+    "/api/v1/enrollments/{id}/withdraw": {
+      "post": {
+        "operationId": "EnrollmentsMutationsController_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawEnrollmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Enrollment withdrawn successfully"
+          },
+          "400": {
+            "description": "Invalid path or query parameter"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - admin only"
+          },
+          "404": {
+            "description": "Enrollment not found"
+          },
+          "409": {
+            "description": "Conflict - the record is not in a state that allows this"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Withdraw an enrollment",
         "tags": [
           "Enrollments"
         ]
@@ -119573,26 +119573,6 @@
           }
         }
       },
-      "WithdrawEnrollmentDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "description": "Reason for withdrawal",
-            "maxLength": 500
-          },
-          "effective_date": {
-            "type": "string",
-            "description": "Date the withdrawal takes effect (YYYY-MM-DD, tenant-local calendar day). Required; there is no server default. Must not be after today.",
-            "format": "date",
-            "example": "2026-11-09"
-          }
-        },
-        "required": [
-          "reason",
-          "effective_date"
-        ]
-      },
       "EnrollmentsTransferEnrollmentDto": {
         "type": "object",
         "properties": {
@@ -119609,6 +119589,32 @@
         },
         "required": [
           "newClassSectionId"
+        ]
+      },
+      "WithdrawEnrollmentDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Reason for withdrawal",
+            "maxLength": 500
+          },
+          "effective_date": {
+            "type": "string",
+            "description": "Date the withdrawal takes effect (YYYY-MM-DD, tenant-local calendar day). Required; there is no server default. Must not be after today.",
+            "format": "date",
+            "example": "2026-11-09"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id for this withdrawal (UUID v4). Required; when the Idempotency-Key header is sent it must carry the same value. Recorded on the withdrawal audit fact.",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "reason",
+          "effective_date",
+          "intent_id"
         ]
       },
       "CreateMembershipBatchRowDto": {

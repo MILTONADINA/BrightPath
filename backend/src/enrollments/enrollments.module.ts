@@ -4,6 +4,7 @@ import { EnrollmentsClassQueriesController } from './enrollments-class-queries.c
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
 import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
+import { EnrollmentsWithdrawController } from './enrollments-withdraw.controller';
 import { EnrollmentsService } from './enrollments.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import { EnrollmentsListsService } from './enrollments-lists.service';
@@ -23,6 +24,7 @@ import { PrismaService } from '../prisma/prisma.service';
     EnrollmentsBulkController,
     EnrollmentsBatchWithdrawController,
     EnrollmentsMutationsController,
+    EnrollmentsWithdrawController,
     EnrollmentsMembershipBatchController,
     StudentEnrollmentsCompatController,
   ],

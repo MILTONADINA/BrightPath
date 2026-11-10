@@ -168,11 +168,17 @@ export async function bulkEnroll(enrollments: EnrollmentFormData[], _tenantId?: 
 }
 
 /**
- * POST /enrollments/:id/withdraw. The effective day is required (FR-009): the
- * caller chooses it (the UI defaults the picker to today) and it is always sent.
+ * POST /enrollments/:id/withdraw. The effective day and the reason are required
+ * (FR-009) and come from the admin's entry; the intent id (FR-003) is sent in
+ * the body and bound to the Idempotency-Key header, so a retry replays the same
+ * decision.
  */
-export async function withdrawEnrollment(id: string, reason: string, effectiveDate: string): Promise<void> {
-  await backendApi.post(`/enrollments/${id}/withdraw`, { reason, effective_date: effectiveDate });
+export async function withdrawEnrollment(id: string, reason: string, effectiveDate: string, intentId: string): Promise<void> {
+  await backendApi.post(
+    `/enrollments/${id}/withdraw`,
+    { reason, effective_date: effectiveDate, intent_id: intentId },
+    { headers: { 'idempotency-key': intentId } },
+  );
 }
 
 export async function transferEnrollment(id: string, newClassSectionId: string, newGradeLevelId?: string): Promise<Enrollment> {

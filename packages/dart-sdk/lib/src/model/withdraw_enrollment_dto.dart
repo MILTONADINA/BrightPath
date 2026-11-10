@@ -14,6 +14,7 @@ part 'withdraw_enrollment_dto.g.dart';
 /// Properties:
 /// * [reason] - Reason for withdrawal
 /// * [effectiveDate] - Date the withdrawal takes effect (YYYY-MM-DD, tenant-local calendar day). Required; there is no server default. Must not be after today.
+/// * [intentId] - Client intent id for this withdrawal (UUID v4). Required; when the Idempotency-Key header is sent it must carry the same value. Recorded on the withdrawal audit fact.
 @BuiltValue()
 abstract class WithdrawEnrollmentDto
     implements Built<WithdrawEnrollmentDto, WithdrawEnrollmentDtoBuilder> {
@@ -24,6 +25,10 @@ abstract class WithdrawEnrollmentDto
   /// Date the withdrawal takes effect (YYYY-MM-DD, tenant-local calendar day). Required; there is no server default. Must not be after today.
   @BuiltValueField(wireName: r'effective_date')
   Date get effectiveDate;
+
+  /// Client intent id for this withdrawal (UUID v4). Required; when the Idempotency-Key header is sent it must carry the same value. Recorded on the withdrawal audit fact.
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
 
   WithdrawEnrollmentDto._();
 
@@ -65,6 +70,11 @@ class _$WithdrawEnrollmentDtoSerializer
       object.effectiveDate,
       specifiedType: const FullType(Date),
     );
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override
@@ -105,6 +115,13 @@ class _$WithdrawEnrollmentDtoSerializer
             specifiedType: const FullType(Date),
           ) as Date;
           result.effectiveDate = valueDes;
+          break;
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -63,8 +63,8 @@ export async function batchPromoteStudents(params: { enrollmentIds: string[]; to
 
 export interface BatchWithdrawResult { enrollmentId: string; success: boolean; error?: string; }
 
-export async function batchWithdrawStudents(enrollmentIds: string[], reason: string): Promise<BatchWithdrawResult[]> {
-  const { data } = await backendApi.post<BatchWithdrawResult[]>('/enrollments/batch-withdraw', { enrollmentIds, reason }); return data;
+export async function batchWithdrawStudents(enrollmentIds: string[], reason: string, effectiveDate: string, intentId: string): Promise<BatchWithdrawResult[]> {
+  const { data } = await backendApi.post<BatchWithdrawResult[]>('/enrollments/batch-withdraw', { enrollmentIds, reason, effective_date: effectiveDate, intent_id: intentId }); return data;
 }
 
 // ============================================

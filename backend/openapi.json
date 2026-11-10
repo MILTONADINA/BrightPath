@@ -85433,6 +85433,92 @@
         ]
       }
     },
+    "/api/v1/university/exams/registrations/{id}/accommodation-decisions": {
+      "post": {
+        "operationId": "UniversityExamAccommodationController_recordDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordAccommodationDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Decision version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an operational accommodation decision (FR-019)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/timetable/{id}/accommodations": {
+      "get": {
+        "operationId": "UniversityExamAccommodationController_projectForTimetable",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operational projection rows"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Operational accommodation projection for a timetable slot (FR-019)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/exams/timetable/slots": {
       "get": {
         "operationId": "ExamTimetableSlotsController_listSlots",
@@ -124369,6 +124455,52 @@
           "clock_timezone",
           "calendar_id",
           "clock_source"
+        ]
+      },
+      "RecordAccommodationDecisionDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Latest decision version the caller read (0 when none exists); a stale value is refused",
+            "minimum": 0
+          },
+          "decision_status": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "withdrawn"
+            ]
+          },
+          "operational_adjustments": {
+            "type": "array",
+            "description": "Operational adjustments only; no clinical detail is accepted",
+            "items": {
+              "type": "string",
+              "enum": [
+                "extra_time",
+                "accessible_room",
+                "scribe"
+              ]
+            }
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the decision",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expected_version",
+          "decision_status",
+          "operational_adjustments",
+          "reason",
+          "intent_id"
         ]
       },
       "CreateExamSlotDto": {

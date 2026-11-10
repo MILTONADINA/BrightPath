@@ -21,6 +21,8 @@ import { UniversityExamInvigilatorLifecycleService } from './university-exam-inv
 import { UniversityExamInvigilatorReplaceService } from './university-exam-invigilator-replace.service';
 import { UniversityExamInvigilatorPolicyService } from './university-exam-invigilator-policy.service';
 import { UniversityExamInvigilatorAcknowledgmentService } from './university-exam-invigilator-acknowledgment.service';
+import { UniversityExamAccommodationController } from './university-exam-accommodation.controller';
+import { UniversityExamAccommodationService } from './university-exam-accommodation.service';
 import { UniversityExamClockController } from './university-exam-clock.controller';
 import { UniversityExamClockService } from './university-exam-clock.service';
 import { UniversityExamSlipsController } from './university-exam-slips.controller';
@@ -50,11 +52,13 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityExamInvigilatorLifecycleController,
     UniversityExamSlipsController,
     UniversityExamClockController,
+    UniversityExamAccommodationController,
   ],
   providers: [
     UniversityExamSlipsService,
     UniversityExamArrangementsService,
     UniversityExamClockService,
+    UniversityExamAccommodationService,
     UniversityExamsService,
     UniversityExamVenuesService,
     UniversityExamPeriodLifecycleService,

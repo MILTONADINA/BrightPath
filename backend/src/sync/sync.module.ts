@@ -11,6 +11,8 @@ import { SyncPullCursorService } from './sync-pull-cursor.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncConflictReadController } from './sync-conflict-read.controller';
 import { SyncConflictReadService } from './sync-conflict-read.service';
+import { SyncRetainedReportController } from './sync-retained-report.controller';
+import { SyncRetainedReportService } from './sync-retained-report.service';
 
 @Module({
   // SyncOperationController and SyncOfflineController are listed before
@@ -19,6 +21,7 @@ import { SyncConflictReadService } from './sync-conflict-read.service';
   // would otherwise shadow them. All share @Controller('sync').
   controllers: [
     SyncConflictReadController,
+    SyncRetainedReportController,
     SyncOfflineController,
     SyncOperationController,
     SyncController,
@@ -31,6 +34,7 @@ import { SyncConflictReadService } from './sync-conflict-read.service';
     SyncOperationBatchService,
     SyncPullCursorService,
     SyncConflictReadService,
+    SyncRetainedReportService,
     PrismaService,
   ],
 })

@@ -78207,6 +78207,46 @@
         ]
       }
     },
+    "/api/v1/sync/retained-reports/{reportId}": {
+      "get": {
+        "operationId": "SyncRetainedReportController_read",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "description": "Retained report id (FR-005)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read a retained offline report as-of identity; lock and purge at expiry or revocation (FR-005)",
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
     "/api/v1/sync/offline-pack": {
       "post": {
         "operationId": "SyncOfflineController_getOfflinePack",

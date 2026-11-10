@@ -8341,3 +8341,23 @@ model parent_verifications {
 
   @@schema("public")
 }
+
+/// BP-OFFLINE-DOCUMENT-CUSTODY-001 (FR-005). Mirrors
+/// supabase/migrations/20261110143209_sync_retained_reports.sql. Checks and RLS
+/// live in the migration.
+model sync_retained_reports {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  organization_id   String    @db.Uuid
+  principal_id      String    @db.Uuid
+  report_kind       String
+  as_of_identity    String
+  as_of_observed_at DateTime  @db.Timestamptz(6)
+  expires_at        DateTime  @db.Timestamptz(6)
+  revoked_at        DateTime? @db.Timestamptz(6)
+  created_at        DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id])
+  @@index([tenant_id, principal_id, organization_id], map: "idx_sync_retained_reports_principal")
+  @@schema("public")
+}

@@ -25,7 +25,18 @@ describe('TermsService', () => {
     profiles: {
       findUnique: jest.fn(),
     },
-    $queryRaw: jest.fn().mockResolvedValue([{ id: 'locked-parent' }]),
+    // US-52.1 / FR-002: a `SELECT now()` read (list snapshot) gets a timestamp;
+    // every other raw read keeps returning the locked-parent row.
+    $queryRaw: jest.fn((query: unknown) =>
+      Promise.resolve(
+        (Array.isArray(query)
+          ? (query as string[]).join('')
+          : String((query as { sql?: string }).sql ?? '')
+        ).includes('now()')
+          ? [{ now: new Date(0) }]
+          : [{ id: 'locked-parent' }],
+      ),
+    ),
     // Mirror Prisma's interactive $transaction: run the callback with a tx
     // client backed by the same mocks so updateMany/create/update are observed.
     $transaction: jest.fn((cb: any) => cb(mockPrismaService)),
@@ -272,7 +283,7 @@ describe('TermsService', () => {
       expect(result.data).toHaveLength(1);
     });
 
-    it('INV-TRUTH-004: 101 terms give a newest-first page of 100 with hasMore', async () => {
+    it('US-52.1 FR-002 INV-TRUTH-004: 101 terms give a newest-first page of 100 with page_count and cohort_total from one snapshot', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -284,14 +295,22 @@ describe('TermsService', () => {
         async (args: { take: number }) => rows.slice(0, args.take),
       );
       mockPrismaService.terms.count.mockResolvedValueOnce(101);
+      // US-52.1 / FR-002: the snapshot reads `SELECT now()` first.
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([
+        { now: new Date('2026-11-10T07:00:00.000Z') },
+      ]);
 
       const result = await service.findAll('user-1');
 
       expect(result.data).toHaveLength(100);
       expect(result.meta).toMatchObject({
         total: 101,
+        cohort_total: 101,
+        page_count: 100,
         limit: 100,
         hasMore: true,
+        completeness: 'SNAPSHOT',
+        as_of: '2026-11-10T07:00:00.000Z',
       });
       expect(mockPrismaService.terms.findMany).toHaveBeenCalledWith(
         expect.objectContaining({

@@ -16,6 +16,7 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import type { AcademicListPage } from './dto/academic-list-page.dto';
+import { readListSnapshot, scopeDigest } from '../common/list-snapshot.helper';
 
 @Injectable()
 export class TermsService {
@@ -49,16 +50,31 @@ export class TermsService {
     // Newest terms first, so a capped page can only drop the oldest history.
     const limit = Math.min(Math.max(page.limit ?? 100, 1), 100);
     const cursor = decodeCreatedAtCursor(page.after);
-    const [rows, total] = await Promise.all([
-      this.prisma.terms.findMany({
-        where,
-        orderBy: [{ start_date: 'desc' }, { id: 'desc' }],
-        take: limit + 1,
-        ...createdAtCursorArgs(cursor),
-      }),
-      this.prisma.terms.count({ where }),
-    ]);
-    return toCursorPage(rows, limit, total);
+    // US-52.1 / FR-001 / FR-002: rows and cohort count share one snapshot.
+    const { value, as_of } = await readListSnapshot(this.prisma, async (tx) => {
+      const [rows, count] = await Promise.all([
+        tx.terms.findMany({
+          where,
+          orderBy: [{ start_date: 'desc' }, { id: 'desc' }],
+          take: limit + 1,
+          ...createdAtCursorArgs(cursor),
+        }),
+        tx.terms.count({ where }),
+      ]);
+      return { rows, count };
+    });
+    const termsPage = toCursorPage(value.rows, limit, value.count);
+    return {
+      ...termsPage,
+      meta: {
+        ...termsPage.meta,
+        cohort_total: value.count,
+        page_count: termsPage.data.length,
+        completeness: 'SNAPSHOT' as const,
+        as_of,
+        scope_digest: scopeDigest({ where }),
+      },
+    };
   }
 
   async findOne(id: string, tenantId: string) {

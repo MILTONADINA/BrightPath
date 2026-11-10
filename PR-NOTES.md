@@ -1,0 +1,42 @@
+# Feature 63 (LMS analytics and recognition): per-row spec results on HEAD
+
+Recorded by the round that added audience cursor paging (FR-011). Each row lists
+the spec files named for it and the result of running them on HEAD in that
+round. "PASS" means the named spec files passed in that run. It does not mean
+the row's acceptance text was re-audited line by line.
+
+Commands run:
+- backend: npx jest --maxWorkers=3 <23 row spec files> -> Test Suites: 23 passed, 23 total; Tests: 140 passed, 140 total
+- backend: npx jest --maxWorkers=3 src/analytics/fr-011-recognition-audience.spec.ts -> Tests: 9 passed, 9 total
+- portal: npx vitest run src/tests/security/lms-analytics-offline-fr-012.test.ts --maxWorkers=3 -> Tests 3 passed (3)
+
+| Row | Spec files (on HEAD) | Result | Notes |
+|---|---|---|---|
+| FR-012 | apps/portal/src/tests/security/lms-analytics-offline-fr-012.test.ts | PASS (3/3) | Analytics projections online-only; product analytics off |
+| FR-002 | fr-002-response-shape.spec.ts | PASS | Response-shape guard |
+| FR-004 | fr-004-collection-withdrawal.spec.ts, fr-004-field-allowlist.spec.ts | PASS | Withdrawal purge runs in commitVersion transaction via planWithdrawalPurge |
+| FR-006 | fr-006-no-automatic-decision.spec.ts | PASS | |
+| FR-010 | fr-010-award-corrections.spec.ts, fr-010-correction-endpoint.spec.ts | PASS | |
+| FR-001 | fr-001-participation-indicators.spec.ts | PASS | |
+| FR-003 | fr-003-participation-contests.spec.ts, fr-003-learner-contest.spec.ts | PASS | |
+| FR-005 | fr-005-support-cues.spec.ts, fr-005-cue-generation.spec.ts | PASS | |
+| FR-007 | fr-007-legacy-risk-relabel.spec.ts | PASS | |
+| FR-008 | fr-008-recognition-definitions.spec.ts | PASS | |
+| FR-009 | fr-009-recognition-publication.spec.ts | PASS | |
+| FR-011 | fr-011-recognition-audience.spec.ts, fr-011-recognition-award-endpoint.spec.ts, fr-011-recognition-contract.spec.ts, fr-011-recognition-definition-endpoint.spec.ts | PASS | Audience cursor paging (max 100, opaque, tenant+school bound) added this round |
+| US-63.1 | us-63-1-participation-indicators.spec.ts | PASS | |
+| US-63.2 | us-63-2-support-cues.spec.ts | PASS | |
+| US-63.3 | us-63-3-recognition-acceptance.spec.ts | PASS | |
+
+Shared specs (not row-named): graph-lms-analytics-recognition-policy-helper.spec.ts
+(in src/common, kept there pending a graph trace check), feature-63-export-wiring.spec.ts,
+recognition-awards.service.spec.ts: all PASS in the same run.
+
+Open items:
+- The row specs are not evidence that the full canonical verification passes; that
+  is the CTO milestone run.
+- graph-lms-analytics-recognition-policy-helper.spec.ts still lives in src/common.
+  It tests analytics helpers; moving it changes its graph trace path, which I have
+  not verified.
+- Guardian/learner consent for recognition publication stays denied (CONSENT_STALE)
+  until P3 (LB-08), per CTO 09:45.

@@ -12,6 +12,7 @@ import { recordHearingOutcome } from './disciplinary-hearing-outcome.helper';
 import { completeSanction } from './disciplinary-sanction-complete.helper';
 import { assertSanctionNotReopened } from './disciplinary-sanction-update.helper';
 import { assertPresiderInTenant } from './disciplinary-presider.guard';
+import { assertSanctionFindingValid } from './conduct/conduct-sanction-gate';
 import { findHearingPage, findSanctionPage } from './disciplinary-page.helper';
 
 @Injectable()
@@ -106,6 +107,12 @@ export class DisciplinaryHearingsService {
     await assertStudentInTenant(this.prisma, data.tenant_id, data.student_id);
     if (data.hearing_id) {
       await assertHearingInTenant(this.prisma, data.tenant_id, data.hearing_id);
+      // US-60.5 / FR-012: a sanction applies only to a valid, unstayed finding.
+      await assertSanctionFindingValid(
+        this.prisma,
+        data.tenant_id,
+        data.hearing_id,
+      );
     }
     return this.prisma.disciplinary_sanctions.create({ data });
   }

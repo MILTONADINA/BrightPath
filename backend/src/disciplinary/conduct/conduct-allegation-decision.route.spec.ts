@@ -338,6 +338,30 @@ describe('FR-011 reasoned per-allegation decisions (route level)', () => {
 });
 
 describe('US-60.4 finalization waits for every allegation decision', () => {
+  it('FR-006 absence of the learner is not a waiver: finalization refused without a participation receipt', async () => {
+    const prisma = prismaWith({
+      allegations: [{ id: ALLEGATION_ID }],
+      decided: [{ allegation_id: ALLEGATION_ID }],
+    });
+    // Notice only: no learner or advocate participation or recorded absence.
+    prisma.conduct_hearing_receipts.findMany.mockResolvedValueOnce([
+      {
+        receipt_kind: 'notice_delivered',
+        party_role: null,
+        accessible: true,
+        delivered_on: HEARING_DATE,
+      },
+    ]);
+
+    await expect(
+      recordHearingOutcome(await outcomeService(prisma), HEARING_ID, 'tenant-1', {
+        decision: 'substantiated',
+        notes: 'Learner did not attend',
+      }),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect(prisma.disciplinary_hearings.updateMany).not.toHaveBeenCalled();
+  });
+
   // The finalization gate runs inside the hearing outcome helper, which the
   // hearing outcome route calls. The real PrismaService token is resolved from
   // the testing module so the helper receives its declared type.

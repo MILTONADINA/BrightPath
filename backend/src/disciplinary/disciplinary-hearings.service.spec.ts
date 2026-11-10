@@ -9,6 +9,12 @@ describe('DisciplinaryHearingsService', () => {
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
     },
+    conduct_appeals: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    conduct_appeal_decisions: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     disciplinary_hearings: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -259,9 +265,14 @@ describe('DisciplinaryHearingsService', () => {
       mockPrismaService.students.findFirst.mockResolvedValue({
         id: 'student-1',
       });
+      // US-60.5 / FR-012: the finding must be final and substantiated, with no
+      // appeal filed against it.
       mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValue({
         id: 'hearing-1',
+        is_final: true,
+        decision: 'substantiated',
       });
+      mockPrismaService.conduct_appeals.findMany.mockResolvedValue([]);
       mockPrismaService.disciplinary_sanctions.create.mockResolvedValue({
         id: 'sanction-1',
       });

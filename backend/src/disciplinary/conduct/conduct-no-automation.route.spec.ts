@@ -27,6 +27,7 @@ function requestFor(tenantId: string, sub: string): Request {
 }
 
 const INCIDENT_ID = '11111111-1111-4111-8111-111111111111';
+const APPROVER_ID = '22222222-2222-4222-8222-222222222222';
 
 const proposalDto = (): CreateDecisionSupportDto =>
   Object.assign(new CreateDecisionSupportDto(), {
@@ -139,6 +140,7 @@ describe('FR-016 no automatic conduct effect (route level)', () => {
       student_id: 's1',
       sanction_type: 'suspension',
       start_date: '2026-11-10',
+      approver_user_id: APPROVER_ID,
     };
 
     async function build(createSanction: jest.Mock) {
@@ -169,6 +171,22 @@ describe('FR-016 no automatic conduct effect (route level)', () => {
       expect(createSanction).not.toHaveBeenCalled();
     });
 
+    it('US-60.5 the approver of a sanction must differ from the executor (422, no write)', async () => {
+      const createSanction = jest.fn();
+      const controller = await build(createSanction);
+
+      expect(() =>
+        controller.createSanction(
+          Object.assign({}, baseDto, {
+            approval_reference: 'approval-7',
+            approver_user_id: 'user-1',
+          }),
+          requestFor('tenant-1', 'user-1'),
+        ),
+      ).toThrow(UnprocessableEntityException);
+      expect(createSanction).not.toHaveBeenCalled();
+    });
+
     it('FR-016 stores the sanction approval reference with the sanction it authorises', async () => {
       const createSanction = jest.fn().mockReturnValue({ id: 'sanc-1' });
       const controller = await build(createSanction);
@@ -181,6 +199,7 @@ describe('FR-016 no automatic conduct effect (route level)', () => {
       const persisted = createSanction.mock.calls[0][0];
       // Validated and persisted, not discarded: the column carries the reference.
       expect(persisted.approval_reference).toBe('approval-7');
+      expect(persisted.approved_by).toBe(APPROVER_ID);
       expect(persisted.imposed_by).toBe('user-1');
       expect(persisted.tenant_id).toBe('tenant-1');
     });

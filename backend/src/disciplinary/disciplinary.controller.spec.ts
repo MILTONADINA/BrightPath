@@ -444,11 +444,14 @@ describe('DisciplinaryController', () => {
         student_id: 's1',
         sanction_type: 'suspension',
         approval_reference: 'approval-1',
+        approver_user_id: 'user-2',
       } as any;
       controller.createSanction(data, mockReq());
       expect(mockDisciplinaryService.createSanction).toHaveBeenCalledWith({
         student_id: 's1',
         sanction_type: 'suspension',
+        approval_reference: 'approval-1',
+        approved_by: 'user-2',
         tenant_id: 'tenant-1',
         imposed_by: 'user-1',
       });
@@ -982,7 +985,7 @@ describe('DisciplinaryController', () => {
     // ── createSanction: sub present ──
     it('createSanction uses sub when present', () => {
       controller.createSanction(
-        { approval_reference: 'approval-1' } as any,
+        { approval_reference: 'approval-1', approver_user_id: 'user-2' } as any,
         mockReq(),
       );
       expect(mockDisciplinaryService.createSanction).toHaveBeenCalledWith(

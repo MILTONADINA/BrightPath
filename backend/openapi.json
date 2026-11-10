@@ -108768,6 +108768,11 @@
             "description": "FR-016: approval reference of the named human applying this sanction",
             "maxLength": 100
           },
+          "approver_user_id": {
+            "type": "string",
+            "description": "US-60.5: the named human who approves this sanction; must differ from the executor",
+            "format": "uuid"
+          },
           "start_date": {
             "type": "string",
             "description": "Start date of sanction"
@@ -108804,6 +108809,7 @@
           "student_id",
           "sanction_type",
           "approval_reference",
+          "approver_user_id",
           "start_date"
         ]
       },

@@ -38,6 +38,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 import { runConductGate } from './conduct/conduct-intake.helper';
 import { assertNoAutomaticEffect } from './conduct/conduct-no-automation.policy';
+import { assertApproverSeparate } from './conduct/conduct-sanction-gate';
 
 /**
  * Disciplinary Sanctions Controller (split from DisciplinaryHearingsController)
@@ -60,7 +61,11 @@ export class DisciplinarySanctionsController {
     const imposedBy = requireActorId(req.user?.sub);
     // FR-016: a sanction is a conduct effect and may only be applied by a named
     // human carrying an approval reference; no category, history or model can.
-    const { approval_reference: approvalReference, ...sanction } = data;
+    const {
+      approval_reference: approvalReference,
+      approver_user_id: approverId,
+      ...sanction
+    } = data;
     runConductGate(() =>
       assertNoAutomaticEffect({
         effect: 'sanction',
@@ -68,10 +73,13 @@ export class DisciplinarySanctionsController {
         humanApprovalId: approvalReference,
       }),
     );
-    // FR-016 / US-60.5: the approval reference is stored with the sanction.
+    // US-60.5 / FR-012: the approver is a different named human from the executor.
+    runConductGate(() => assertApproverSeparate(imposedBy, approverId));
+    // FR-016 / US-60.5: the approval reference and approver are stored with the sanction.
     return this.disciplinaryService.createSanction({
       ...sanction,
       approval_reference: approvalReference,
+      approved_by: approverId,
       tenant_id: tenantId,
       imposed_by: imposedBy,
     });

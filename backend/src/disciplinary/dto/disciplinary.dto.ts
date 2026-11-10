@@ -427,6 +427,14 @@ export class CreateSanctionDto {
   @MaxLength(100)
   approval_reference!: string;
 
+  @ApiProperty({
+    description:
+      'US-60.5: the named human who approves this sanction; must differ from the executor',
+    format: 'uuid',
+  })
+  @IsUUID()
+  approver_user_id!: string;
+
   @ApiProperty({ description: 'Start date of sanction' })
   @IsDateString()
   start_date!: string;

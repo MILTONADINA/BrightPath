@@ -1,44 +1,29 @@
 import {
-  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   ChangeRecipientLinkDto,
   EstablishRecipientLinkDto,
-  RecipientLinkAction,
   RecipientLinkPurpose,
 } from './dto/comm-recipient-link.dto';
-
-const ACTIVE_STATES = ['established', 'narrowed'];
-const OPEN_STATES = ['established', 'narrowed', 'disputed'];
-
-/**
- * The next state for an action, or null when the transition is refused. A revoked
- * relationship is closed; a disputed one is only suspended, never reopened here.
- */
-export function nextRecipientLinkState(
-  action: RecipientLinkAction,
-  current: string,
-): string | null {
-  if (current === 'revoked') return null;
-  if (action === 'dispute') return current === 'disputed' ? null : 'disputed';
-  if (action === 'narrow') return 'narrowed';
-  return 'revoked';
-}
+import {
+  ACTIVE_STATES,
+  auditRecipientLink,
+  establishDigest,
+  nextRecipientLinkEnd,
+  nextRecipientLinkState,
+  OPEN_STATES,
+} from './recipient-link-rules.helper';
 
 /**
  * features/feature-09 FR-015 (BP-COMMS-RECIPIENT-LINK-001, BP-COMMS-RECIPIENT-LINK-AC-001).
- * Establishes, disputes, narrows and revokes purpose-specific recipient
- * relationships. Every query predicates on tenant; the learner must sit inside the
- * actor's school scope. Changes are compare-and-set on version, and each one writes
- * its audit row in the same transaction.
+ * Establish, dispute, narrow and revoke purpose-specific relationships. Tenant and
+ * learner school scope on every query; compare-and-set changes; audit in-transaction.
  */
 @Injectable()
 export class RecipientLinkService {
@@ -82,16 +67,7 @@ export class RecipientLinkService {
       throw new NotFoundException('Recipient person is unavailable');
 
     const from = new Date(dto.effective_from);
-    const digest = createHash('sha256')
-      .update(
-        JSON.stringify([
-          dto.learner_ref,
-          dto.person_ref,
-          dto.purpose,
-          from.toISOString(),
-        ]),
-      )
-      .digest('hex');
+    const digest = establishDigest(dto, from);
 
     return this.prisma.$transaction(async (tx) => {
       const replay = await tx.comm_recipient_relationships.findFirst({
@@ -130,9 +106,12 @@ export class RecipientLinkService {
           actor_id: actorId,
         },
       });
-      await this.audit(tx, tenantId, actorId, 'CREATE', row.id, {
-        purpose: row.purpose,
-        state: row.state,
+      await auditRecipientLink(tx, {
+        tenantId,
+        actorId,
+        action: 'CREATE',
+        resourceId: row.id,
+        changes: { purpose: row.purpose, state: row.state },
       });
       return row;
     });
@@ -154,22 +133,12 @@ export class RecipientLinkService {
     const now = new Date();
     const state = nextRecipientLinkState(dto.action, row.state);
     if (!state) throw new ConflictException('RECIPIENT_LINK_STATE_REFUSED');
-
-    let effectiveTo: Date | null = row.effective_to;
-    if (dto.action === 'narrow') {
-      if (!dto.effective_to) {
-        throw new BadRequestException('RECIPIENT_LINK_NARROW_REQUIRES_END');
-      }
-      const end = new Date(dto.effective_to);
-      const beforeCurrent = !row.effective_to || end < row.effective_to;
-      if (end <= row.effective_from || !beforeCurrent) {
-        throw new BadRequestException('RECIPIENT_LINK_NARROW_OUTSIDE_INTERVAL');
-      }
-      effectiveTo = end;
-    } else if (dto.action === 'revoke') {
-      effectiveTo =
-        !row.effective_to || row.effective_to > now ? now : row.effective_to;
-    }
+    const effectiveTo = nextRecipientLinkEnd(
+      dto.action,
+      row,
+      dto.effective_to,
+      now,
+    );
 
     return this.prisma.$transaction(async (tx) => {
       const result = await tx.comm_recipient_relationships.updateMany({
@@ -184,10 +153,16 @@ export class RecipientLinkService {
       if (result.count !== 1) {
         throw new ConflictException('RECIPIENT_LINK_VERSION_CONFLICT');
       }
-      await this.audit(tx, tenantId, actorId, 'UPDATE', id, {
-        action: dto.action,
-        state,
-        version: dto.base_version + 1,
+      await auditRecipientLink(tx, {
+        tenantId,
+        actorId,
+        action: 'UPDATE',
+        resourceId: id,
+        changes: {
+          action: dto.action,
+          state,
+          version: dto.base_version + 1,
+        },
       });
       return tx.comm_recipient_relationships.findFirst({
         where: { id, tenant_id: tenantId },
@@ -220,26 +195,5 @@ export class RecipientLinkService {
       select: { id: true },
     });
     return match !== null;
-  }
-
-  private async audit(
-    tx: Pick<Prisma.TransactionClient, 'audit_logs'>,
-    tenantId: string,
-    actorId: string,
-    action: string,
-    resourceId: string,
-    changes: Prisma.InputJsonObject,
-  ): Promise<void> {
-    await tx.audit_logs.create({
-      data: {
-        tenant_id: tenantId,
-        user_id: actorId,
-        action,
-        resource_type: 'comm_recipient_relationship',
-        resource_id: resourceId,
-        changes,
-        status: 'success',
-      },
-    });
   }
 }

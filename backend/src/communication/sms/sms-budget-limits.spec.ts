@@ -1,4 +1,5 @@
 import { SmsSenderService } from './sms-sender.service';
+import type { AfricasTalkingClient } from './sms-provider-adapter';
 import { createSmsDispatchContext } from './sms-dispatch-governance.helper';
 import {
   SMS_BUDGET_EXCEEDED,
@@ -47,20 +48,18 @@ function harness(options: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
     },
     communication_sms_budget_policies: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue(
-          options.limits === undefined
-            ? {
-                version: 1,
-                max_bytes_per_message: 1120,
-                max_segments_per_message: 10,
-                period_segment_allowance: 1000,
-              }
-            : options.limits
-              ? { version: 1, ...options.limits }
-              : null,
-        ),
+      findFirst: jest.fn().mockResolvedValue(
+        options.limits === undefined
+          ? {
+              version: 1,
+              max_bytes_per_message: 1120,
+              max_segments_per_message: 10,
+              period_segment_allowance: 1000,
+            }
+          : options.limits
+            ? { version: 1, ...options.limits }
+            : null,
+      ),
     },
     communication_provider_acceptances: {
       aggregate: options.aggregateFails
@@ -83,9 +82,8 @@ function harness(options: {
       })),
     },
   }));
-  sender.africastalking = {
-    SMS: { send },
-  } as unknown as typeof sender.africastalking;
+  const client: AfricasTalkingClient = { SMS: { send } };
+  sender.africastalking = client;
   return { prisma, sender, send };
 }
 

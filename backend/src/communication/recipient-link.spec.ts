@@ -1,9 +1,7 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
-import {
-  RecipientLinkService,
-  nextRecipientLinkState,
-} from './recipient-link.service';
+import { RecipientLinkService } from './recipient-link.service';
+import { nextRecipientLinkState } from './recipient-link-rules.helper';
 import { RecipientLinkController } from './recipient-link.controller';
 
 /**
@@ -63,7 +61,7 @@ function harness(options: { rows?: Row[]; learnerInScope?: boolean } = {}) {
           matches(row, clause),
         );
       }
-      const actual = (row as unknown as Record<string, unknown>)[key];
+      const actual: unknown = row[key as keyof Row];
       if (value && typeof value === 'object' && !(value instanceof Date)) {
         const op = value as Record<string, unknown>;
         if ('in' in op) return (op.in as unknown[]).includes(actual);
@@ -308,7 +306,7 @@ describe('BP-COMMS-RECIPIENT-LINK-AC-001: a stored address or guardian link cann
       ALL_SCHOOLS,
       ESTABLISH,
     );
-    const replay = harness({ rows: [created as unknown as Row] });
+    const replay = harness({ rows: [created] });
 
     const again = await replay.service.establish(
       TENANT,

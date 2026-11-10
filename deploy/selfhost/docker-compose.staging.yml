@@ -1,0 +1,28 @@
+# LOCAL STAGING ONLY. Never deploy this file.
+#
+# Own compose project: docker compose -p bp-par-v1synth -f docker-compose.yml -f docker-compose.staging.yml ...
+# Never use the bp-m3-staging project. Do not bring this up against production or any Cloudflare tunnel.
+#
+# Step 1 (TLS): Caddy terminates local HTTPS on 127.0.0.1:18443 for bp-staging.localhost. The alias on the
+# app network lets the backend reach the same origin (https) that the browser uses. Certificates come from
+# ./staging/gen-staging-certs.sh.
+#
+# Cloudflare Tunnel is excluded by profile (no token here).
+
+services:
+  caddy:
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    networks:
+      app:
+        aliases: [bp-staging.localhost]
+      edge: {}
+    ports:
+      - "127.0.0.1:18443:18443"
+    volumes:
+      - ./staging/Caddyfile.staging:/etc/caddy/Caddyfile:ro
+      - ./staging/certs/leaf.crt:/etc/caddy/certs/leaf.crt:ro
+      - ./staging/certs/leaf.key:/etc/caddy/certs/leaf.key:ro
+      - ./portal-dist:/srv/portal:ro
+
+  cloudflared:
+    profiles: ["tunnel"]

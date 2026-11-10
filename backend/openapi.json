@@ -66056,6 +66056,54 @@
         ]
       }
     },
+    "/api/v1/tertiary/registrations/evaluate": {
+      "post": {
+        "operationId": "TertiaryRegistrationEvaluateController_evaluateRegistration",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluateTertiaryRegistrationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Predicates evaluated"
+          },
+          "400": {
+            "description": "Invalid registration"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Learner not found"
+          },
+          "422": {
+            "description": "Offering cannot be registered"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Evaluate a learner registration against one consistent snapshot, reporting each failing predicate per offering (read-only)",
+        "tags": [
+          "Tertiary Registration"
+        ]
+      }
+    },
     "/api/v1/timetables/options/classes": {
       "get": {
         "operationId": "TimetableOptionsController_classes",
@@ -114708,6 +114756,38 @@
           "organization_id",
           "period_key",
           "base_version"
+        ]
+      },
+      "EvaluateTertiaryRegistrationDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "semester": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "offering_ids": {
+            "description": "Course offerings to evaluate together",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "student_id",
+          "academic_year_id",
+          "semester",
+          "offering_ids"
         ]
       },
       "ReplaceTimetableEntryDto": {

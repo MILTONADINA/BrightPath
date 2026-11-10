@@ -6,6 +6,7 @@ import { ConductAllegationReadController } from './conduct-allegation-read.contr
 import { ConductAllegationReadService } from './conduct-allegation-read.service';
 import {
   assertNoDangerousnessLabel,
+  CONDUCT_PARTITIONS,
   projectConductForExport,
 } from './conduct-disclosure.policy';
 import { ConductGateError } from './conduct-errors';
@@ -98,6 +99,27 @@ async function build(prisma: object) {
 }
 
 describe('FR-021 minimum disclosure of conduct data (route level)', () => {
+  it('FR-008 a school admin without a purpose grant gets only the withheld-by-class list', async () => {
+    // A school-admin role grants nothing: no grant row means every partition is
+    // withheld by class, and the reader sees only the allegation id and status.
+    const prisma = prismaWith({ grants: [] });
+    const controller = await build(prisma);
+
+    const result = await controller.readAllegation(
+      ALLEGATION_ID,
+      requestFor('tenant-1', 'school-admin-1'),
+    );
+
+    expect(result.denied_partitions).toEqual([...CONDUCT_PARTITIONS]);
+    expect(result.granted_partitions).toEqual([]);
+    expect(result.view).toEqual({
+      allegationId: ALLEGATION_ID,
+      learnerStatus: 'allegation',
+    });
+    expect(result.view).not.toHaveProperty('narrative');
+    expect(result.view).not.toHaveProperty('witnessNames');
+  });
+
   it('a role with no purpose grant sees only the allegation id and learner status', async () => {
     const prisma = prismaWith({ grants: [] });
     const controller = await build(prisma);

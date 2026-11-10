@@ -153,6 +153,7 @@ export function fakePrisma(schools: string[] = [SCHOOL]) {
       state_changed_at: new Date(),
       created_at: new Date(),
     })),
+    audit_logs: new FakeTable(),
     organizations: {
       findFirst: async (args: { where: { tenant_id: string; id?: string } }) =>
         args.where.tenant_id === TENANT && args.where.id && schools.includes(args.where.id)

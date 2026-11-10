@@ -3,6 +3,7 @@ import {
   SyncGradeClientIntent,
   SyncPushGradeDto,
 } from './dto/sync-push-grade.dto';
+import { validatedSecret } from '../config/validated-secrets';
 
 interface GradeRevivalCandidate {
   deletedAt: Date | null;
@@ -21,8 +22,8 @@ export interface GradeTombstoneCapability {
 }
 
 function capabilitySecret(): string {
-  const secret = process.env.ENCRYPTION_KEY;
-  if (!secret) throw new Error('ENCRYPTION_KEY is required for grade revival');
+  // FR-020: read through the validated configuration, never process.env.
+  const secret = readValidatedSecret('ENCRYPTION_KEY is required for grade revival');
   return secret;
 }
 
@@ -87,4 +88,13 @@ export function isStrictGradeReplay({
     !baseUpdatedAt && !intentionalOverwrite && !intentionalRevival;
 
   return tombstoneReplay || noBaseReplay;
+}
+
+/** Validated ENCRYPTION_KEY; the error names the use, never the value. */
+function readValidatedSecret(message: string): string {
+  try {
+    return validatedSecret('ENCRYPTION_KEY');
+  } catch {
+    throw new Error(message);
+  }
 }

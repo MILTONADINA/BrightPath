@@ -14,6 +14,7 @@ import type {
   VerifyPasskeyRegistrationDto,
 } from './dto/passkey.dto';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
+import { validatedSecret } from '../config/validated-secrets';
 
 export function registrationResponse(
   input: VerifyPasskeyRegistrationDto,
@@ -61,8 +62,8 @@ export function sensitiveIdentifierDigest(
   namespace: string,
   value: string,
 ): string {
-  const secret = process.env.ENCRYPTION_KEY;
-  if (!secret) throw new Error('Passkey identifier key is unavailable');
+  // FR-020: read through the validated configuration, never process.env.
+  const secret = readValidatedSecret('Passkey identifier key is unavailable');
   return createHmac('sha256', secret)
     .update(namespace)
     .update('\0')
@@ -129,4 +130,13 @@ export function opaqueUserHandle(): string {
 
 export function passkeyAuditFingerprint(credentialId: string): string {
   return createHash('sha256').update(credentialId).digest('hex').slice(0, 16);
+}
+
+/** Validated ENCRYPTION_KEY; the error names the use, never the value. */
+function readValidatedSecret(message: string): string {
+  try {
+    return validatedSecret('ENCRYPTION_KEY');
+  } catch {
+    throw new Error(message);
+  }
 }

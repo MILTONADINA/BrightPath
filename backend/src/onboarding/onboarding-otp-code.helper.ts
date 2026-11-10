@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'crypto';
+import { validatedSecret } from '../config/validated-secrets';
 
 /** Domain separator so this key cannot be replayed against another ENCRYPTION_KEY use. */
 const OTP_CODE_DIGEST_NAMESPACE = 'onboarding-otp-code:v1';
@@ -10,8 +11,8 @@ const OTP_CODE_DIGEST_NAMESPACE = 'onboarding-otp-code:v1';
  * recover a live code. The raw code exists only in the delivered message.
  */
 export function hashOnboardingOtpCode(code: string): string {
-  const secret = process.env.ENCRYPTION_KEY;
-  if (!secret) throw new Error('OTP code key is unavailable');
+  // FR-020: read through the validated configuration, never process.env.
+  const secret = readValidatedSecret('OTP code key is unavailable');
   return createHmac('sha256', secret)
     .update(OTP_CODE_DIGEST_NAMESPACE)
     .update('\0')
@@ -31,4 +32,13 @@ export function matchesOnboardingOtpCode(
   const expected = Buffer.from(hashOnboardingOtpCode(code), 'utf8');
   const stored = Buffer.from(storedDigest, 'utf8');
   return stored.length === expected.length && timingSafeEqual(stored, expected);
+}
+
+/** Validated ENCRYPTION_KEY; the error names the use, never the value. */
+function readValidatedSecret(message: string): string {
+  try {
+    return validatedSecret('ENCRYPTION_KEY');
+  } catch {
+    throw new Error(message);
+  }
 }

@@ -39,7 +39,7 @@ export function useCreateIncident() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (incident: disciplinaryApi.CreateIncidentInput) => {
+    mutationFn: async (incident: Record<string, unknown>) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "create", "behavior_incidents");

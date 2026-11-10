@@ -3090,6 +3090,7 @@
 "backend/src/common/encryption.service.ts",
 "backend/src/common/errors/domain.exception.ts",
 "backend/src/common/errors/error-codes.ts",
+"backend/src/common/errors/proven-no-effect-conflict.exception.ts",
 "backend/src/common/errors/sanitize-import-error.ts",
 "backend/src/common/escape-html.ts",
 "backend/src/common/exact-money.decorator.ts",

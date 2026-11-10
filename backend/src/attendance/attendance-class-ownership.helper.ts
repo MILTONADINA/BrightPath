@@ -15,6 +15,12 @@ type AttendanceClassScopeReader = Pick<
   'classes' | 'staff' | 'class_sections' | 'class_subjects'
 >;
 
+/** Denial messages for a class the caller cannot see in their school scope. */
+export const ATTENDANCE_CLASS_SCOPE_UNRESOLVED =
+  'Attendance class scope cannot be resolved';
+export const ATTENDANCE_SCHOOL_SCOPE_DENIED =
+  'No role row authorizes attendance in this school';
+
 // Roles allowed to mark ANY class's attendance in the tenant. A plain teacher
 // may only mark a class they are assigned to (mirrors GradesOwnershipService).
 // R76: `hod` intentionally removed — attendance is class-based (no clean
@@ -53,7 +59,7 @@ async function resolveAuthorizedAttendanceClassOrganizationFromRows(
     select: { class_teacher_id: true, organization_id: true },
   });
   if (!assignedClass) {
-    throw new ForbiddenException('Attendance class scope cannot be resolved');
+    throw new ForbiddenException(ATTENDANCE_CLASS_SCOPE_UNRESOLVED);
   }
   const requested = new Set(
     (roles ?? [])
@@ -78,9 +84,7 @@ async function resolveAuthorizedAttendanceClassOrganizationFromRows(
     return assignedClass.organization_id;
   }
   if (effectiveRoles.length === 0) {
-    throw new ForbiddenException(
-      'No role row authorizes attendance in this school',
-    );
+    throw new ForbiddenException(ATTENDANCE_SCHOOL_SCOPE_DENIED);
   }
   const staff = await prisma.staff.findFirst({
     where: {

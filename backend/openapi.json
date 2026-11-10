@@ -106964,11 +106964,6 @@
             "description": "Description of the contribution",
             "maxLength": 2000
           },
-          "amount": {
-            "type": "string",
-            "description": "Exact decimal amount",
-            "example": "50000.00"
-          },
           "contribution_date": {
             "type": "string",
             "description": "Date of contribution"

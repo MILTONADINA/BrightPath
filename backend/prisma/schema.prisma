@@ -1511,6 +1511,30 @@ model communication_provider_acceptances {
   @@schema("public")
 }
 
+/// Purpose-specific recipient relationship (migration 20261110144308, FR-015).
+/// Dispatchable only while active and inside its effective interval; overlap is
+/// refused by the service inside its transaction.
+model comm_recipient_relationships {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  learner_ref    String    @db.Uuid
+  person_ref     String    @db.Uuid
+  purpose        String    @db.Text
+  state          String    @db.Text
+  effective_from DateTime  @db.Timestamptz(6)
+  effective_to   DateTime? @db.Timestamptz(6)
+  version        Int       @default(1)
+  intent_id      String    @db.Uuid
+  request_digest String    @db.Text
+  actor_id       String    @db.Uuid
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "comm_recipient_relationships_intent_key")
+  @@index([tenant_id, learner_ref, person_ref, purpose], map: "comm_recipient_relationships_lookup_idx")
+  @@schema("public")
+}
+
 /// Reviewed communication template for one language (migration 20261110124956).
 /// Append-only; reviewed_by is required, so an unreviewed text is not admissible.
 model communication_locale_templates {

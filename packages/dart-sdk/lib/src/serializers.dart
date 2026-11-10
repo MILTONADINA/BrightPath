@@ -161,6 +161,7 @@ import 'package:brightpath_api/src/model/cancel_plan_dto.dart';
 import 'package:brightpath_api/src/model/cancel_session_dto.dart';
 import 'package:brightpath_api/src/model/capped_list_meta_dto.dart';
 import 'package:brightpath_api/src/model/change_plan_dto.dart';
+import 'package:brightpath_api/src/model/change_recipient_link_dto.dart';
 import 'package:brightpath_api/src/model/check_conflict_dto.dart';
 import 'package:brightpath_api/src/model/check_conflicts_dto.dart';
 import 'package:brightpath_api/src/model/check_in_visitor_dto.dart';
@@ -474,6 +475,7 @@ import 'package:brightpath_api/src/model/escalate_incident_dto.dart';
 import 'package:brightpath_api/src/model/escalated_incident_dto.dart';
 import 'package:brightpath_api/src/model/escalation_record_dto.dart';
 import 'package:brightpath_api/src/model/escalation_response_dto.dart';
+import 'package:brightpath_api/src/model/establish_recipient_link_dto.dart';
 import 'package:brightpath_api/src/model/event_attendee_item_dto.dart';
 import 'package:brightpath_api/src/model/event_feed_item_dto.dart';
 import 'package:brightpath_api/src/model/event_feed_response_dto.dart';
@@ -822,6 +824,8 @@ import 'package:brightpath_api/src/model/real_time_messages_controller_send_mess
 import 'package:brightpath_api/src/model/receipt_email_dto.dart';
 import 'package:brightpath_api/src/model/receipt_pdf_dto.dart';
 import 'package:brightpath_api/src/model/recipient_item_dto.dart';
+import 'package:brightpath_api/src/model/recipient_link_controller_establish200_response.dart';
+import 'package:brightpath_api/src/model/recipient_link_response_dto.dart';
 import 'package:brightpath_api/src/model/reconcile_payment_dto.dart';
 import 'package:brightpath_api/src/model/reconcile_with_receipt_dto.dart';
 import 'package:brightpath_api/src/model/record_alighting_dto.dart';
@@ -922,12 +926,15 @@ import 'package:brightpath_api/src/model/session_list_item_dto.dart';
 import 'package:brightpath_api/src/model/session_page_info_dto.dart';
 import 'package:brightpath_api/src/model/session_page_response_dto.dart';
 import 'package:brightpath_api/src/model/session_with_details_dto.dart';
+import 'package:brightpath_api/src/model/set_sms_budget_dto.dart';
 import 'package:brightpath_api/src/model/set_tenant_override_dto.dart';
 import 'package:brightpath_api/src/model/set_user_roles_dto.dart';
 import 'package:brightpath_api/src/model/set_username_dto.dart';
 import 'package:brightpath_api/src/model/setup_default_templates_dto.dart';
 import 'package:brightpath_api/src/model/setup_grading_systems_dto.dart';
 import 'package:brightpath_api/src/model/setup_template_dto.dart';
+import 'package:brightpath_api/src/model/sms_budget_controller_active200_response.dart';
+import 'package:brightpath_api/src/model/sms_budget_response_dto.dart';
 import 'package:brightpath_api/src/model/sms_recipient_dto.dart';
 import 'package:brightpath_api/src/model/staff_import_assign_class_teacher_dto.dart';
 import 'package:brightpath_api/src/model/staff_import_assign_hod_dto.dart';
@@ -1421,6 +1428,7 @@ part 'serializers.g.dart';
   CancelSessionDto,
   CappedListMetaDto,
   ChangePlanDto,
+  ChangeRecipientLinkDto,
   CheckConflictDto,
   CheckConflictsDto,
   CheckInVisitorDto,
@@ -1734,6 +1742,7 @@ part 'serializers.g.dart';
   EscalatedIncidentDto,
   EscalationRecordDto,
   EscalationResponseDto,
+  EstablishRecipientLinkDto,
   EventAttendeeItemDto,
   EventFeedItemDto,
   EventFeedResponseDto,
@@ -2082,6 +2091,8 @@ part 'serializers.g.dart';
   ReceiptEmailDto,
   ReceiptPdfDto,
   RecipientItemDto,
+  RecipientLinkControllerEstablish200Response,
+  RecipientLinkResponseDto,
   ReconcilePaymentDto,
   ReconcileWithReceiptDto,
   RecordAlightingDto,
@@ -2182,12 +2193,15 @@ part 'serializers.g.dart';
   SessionPageInfoDto,
   SessionPageResponseDto,
   SessionWithDetailsDto,
+  SetSmsBudgetDto,
   SetTenantOverrideDto,
   SetUserRolesDto,
   SetUsernameDto,
   SetupDefaultTemplatesDto,
   SetupGradingSystemsDto,
   SetupTemplateDto,
+  SmsBudgetControllerActive200Response,
+  SmsBudgetResponseDto,
   SmsRecipientDto,
   StaffImportAssignClassTeacherDto,
   StaffImportAssignHodDto,

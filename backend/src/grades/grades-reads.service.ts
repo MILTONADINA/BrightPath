@@ -11,6 +11,10 @@ import {
 } from './grades-student-pagination.helper';
 import { exhaustIdCursorPages } from './grades-complete-read.helper';
 import {
+  cohortListMeta,
+  readListSnapshot,
+} from '../common/list-snapshot.helper';
+import {
   assertStudentGradeAccess,
   gradeReadScopeWhere,
   type GradeReadCaller,
@@ -70,33 +74,54 @@ export class GradesReadsService {
     if (filters?.termId) where.term_id = filters.termId;
     if (filters?.assessmentId) where.assessment_id = filters.assessmentId;
 
-    const [data, total] = await Promise.all([
-      this.prisma.grades.findMany({
-        where,
-        include: {
-          students: {
-            select: {
-              id: true,
-              admission_number: true,
-              first_name: true,
-              last_name: true,
+    // US-52.1 / FR-002: rows and cohort count share one REPEATABLE READ snapshot.
+    const snapshot = await readListSnapshot(this.prisma, async (tx) => {
+      const [rows, count] = await Promise.all([
+        tx.grades.findMany({
+          where,
+          include: {
+            students: {
+              select: {
+                id: true,
+                admission_number: true,
+                first_name: true,
+                last_name: true,
+              },
             },
+            subjects: { select: { id: true, name: true, code: true } },
           },
-          subjects: { select: { id: true, name: true, code: true } },
-        },
-        orderBy: [
-          { entered_at: 'desc' },
-          { created_at: 'desc' },
-          { id: 'desc' },
-        ],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      this.prisma.grades.count({ where }),
-    ]);
+          orderBy: [
+            { entered_at: 'desc' },
+            { created_at: 'desc' },
+            { id: 'desc' },
+          ],
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+        tx.grades.count({ where }),
+      ]);
+      return { rows, count };
+    });
+    const { rows: data, count: total } = snapshot.value;
     return {
       data,
-      meta: { total, page, limit, hasMore: page * limit < total },
+      meta: cohortListMeta({
+        page,
+        limit,
+        cohortTotal: total,
+        pageCount: data.length,
+        asOf: snapshot.as_of,
+        scope: {
+          tenant_id: tenantId,
+          caller: caller ? caller.userId : null,
+          student_id: filters?.studentId ?? null,
+          subject_id: filters?.subjectId ?? null,
+          class_id: filters?.classId ?? null,
+          term_id: filters?.termId ?? null,
+          assessment_id: filters?.assessmentId ?? null,
+          learner_only: filters?.learnerOnly === true,
+        },
+      }),
     };
   }
 

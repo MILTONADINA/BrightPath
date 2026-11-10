@@ -6,6 +6,10 @@ import {
   ATTENDANCE_LIST_INCLUDE,
 } from './attendance-entries-include';
 import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
+import {
+  cohortListMeta,
+  readListSnapshot,
+} from '../common/list-snapshot.helper';
 
 async function tenantFor(prisma: PrismaService, userId: string) {
   const user = await prisma.profiles.findUnique({
@@ -48,24 +52,38 @@ export async function findAttendanceRecords(
   }
   const take = Math.min(options.limit, 100);
   const skip = (options.page - 1) * take;
-  const [data, total] = await Promise.all([
-    prisma.attendance_records.findMany({
-      where,
-      take,
-      skip,
-      include: ATTENDANCE_LIST_INCLUDE,
-      orderBy: [{ date: 'desc' }, { id: 'desc' }],
-    }),
-    prisma.attendance_records.count({ where }),
-  ]);
+  // US-52.1 / FR-002: rows and cohort count share one REPEATABLE READ snapshot.
+  const snapshot = await readListSnapshot(prisma, async (tx) => {
+    const [rows, count] = await Promise.all([
+      tx.attendance_records.findMany({
+        where,
+        take,
+        skip,
+        include: ATTENDANCE_LIST_INCLUDE,
+        orderBy: [{ date: 'desc' }, { id: 'desc' }],
+      }),
+      tx.attendance_records.count({ where }),
+    ]);
+    return { rows, count };
+  });
+  const { rows: data, count: total } = snapshot.value;
   return {
     data,
-    meta: {
-      total,
+    meta: cohortListMeta({
       page: options.page,
       limit: take,
-      hasMore: options.page * take < total,
-    },
+      cohortTotal: total,
+      pageCount: data.length,
+      asOf: snapshot.as_of,
+      scope: {
+        tenant_id: tenantId,
+        class_id: options.classId ?? null,
+        date: options.date?.toISOString() ?? null,
+        startDate: options.startDate?.toISOString() ?? null,
+        endDate: options.endDate?.toISOString() ?? null,
+        roles: [...options.roles].sort(),
+      },
+    }),
   };
 }
 

@@ -1338,6 +1338,19 @@ describe('GradesService', () => {
   });
 
   describe('findAll', () => {
+    beforeEach(() => {
+      // US-52.1 / FR-002: the list reads rows and count in one snapshot.
+      Object.assign(mockPrismaService, {
+        $transaction: jest.fn(async (fn: (tx: unknown) => unknown) =>
+          fn(mockPrismaService),
+        ),
+      });
+
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { now: new Date('2026-11-10T12:00:00.000Z') },
+      ]);
+    });
+
     it('should return paginated grades with default pagination', async () => {
       const mockData = [{ id: 'g1' }, { id: 'g2' }];
       mockPrismaService.grades.findMany.mockResolvedValue(mockData);
@@ -1346,11 +1359,15 @@ describe('GradesService', () => {
       const result = await service.findAll('tenant-1');
 
       expect(result.data).toEqual(mockData);
-      expect(result.meta).toEqual({
+      expect(result.meta).toMatchObject({
         total: 2,
+        cohort_total: 2,
+        page_count: 2,
         page: 1,
         limit: 25,
         hasMore: false,
+        completeness: 'SNAPSHOT',
+        as_of: '2026-11-10T12:00:00.000Z',
       });
     });
 

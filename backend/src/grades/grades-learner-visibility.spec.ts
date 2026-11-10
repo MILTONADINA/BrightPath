@@ -18,6 +18,18 @@ const LEARNER_VISIBILITY = {
   OR: [{ verified_at: { not: null } }, { assessments: { status: 'released' } }],
 };
 
+/** US-52.1 / FR-002: the list reads rows and count in one snapshot transaction. */
+const snapshotClient = <T extends object>(client: T) => {
+  const tx = {
+    ...client,
+    $queryRaw: jest.fn().mockResolvedValue([{ now: new Date(0) }]),
+  };
+  return {
+    ...tx,
+    $transaction: jest.fn(async (fn: (inner: unknown) => unknown) => fn(tx)),
+  };
+};
+
 describe('learner grade visibility', () => {
   it('classifies grade reads from route-authorized roles only', () => {
     const grades = {
@@ -106,9 +118,9 @@ describe('learner grade visibility', () => {
   it('adds both valid publication paths to list and student queries', async () => {
     const findMany = jest.fn().mockResolvedValue([]);
     const count = jest.fn().mockResolvedValue(0);
-    const service = new GradesReadsService({
-      grades: { findMany, count },
-    } as any);
+    const service = new GradesReadsService(
+      snapshotClient({ grades: { findMany, count } }) as any,
+    );
 
     await service.findAll('tenant-1', {
       studentId: 'student-1',
@@ -124,9 +136,9 @@ describe('learner grade visibility', () => {
   it('preserves the staff draft-grade view', async () => {
     const findMany = jest.fn().mockResolvedValue([]);
     const count = jest.fn().mockResolvedValue(0);
-    const service = new GradesReadsService({
-      grades: { findMany, count },
-    } as any);
+    const service = new GradesReadsService(
+      snapshotClient({ grades: { findMany, count } }) as any,
+    );
 
     await service.findByStudent('student-1', 'tenant-1');
 

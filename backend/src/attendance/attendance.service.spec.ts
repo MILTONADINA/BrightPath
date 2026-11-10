@@ -808,6 +808,16 @@ describe('AttendanceService', () => {
   // ===== findAllRecords =====
 
   describe('findAllRecords', () => {
+    beforeEach(() => {
+      // US-52.1 / FR-002: rows and count are read in one snapshot transaction.
+      Object.assign(mockPrismaService, {
+        $transaction: jest.fn(async (fn: (tx: unknown) => unknown) =>
+          fn(mockPrismaService),
+        ),
+        $queryRaw: jest.fn().mockResolvedValue([{ now: new Date(0) }]),
+      });
+    });
+
     it('should return paginated records', async () => {
       mockUserProfile('tenant-1');
       mockPrismaService.attendance_records.findMany.mockResolvedValue([

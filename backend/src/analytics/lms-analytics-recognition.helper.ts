@@ -1,3 +1,8 @@
+import {
+  ConflictException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+
 /**
  * Feature 63 (LMS analytics and recognition) policy helper.
  *
@@ -272,4 +277,113 @@ export function evaluateRecognitionPublication(
     return { allowed: false, code: 'CONSENT_STALE' };
   }
   return { allowed: true };
+}
+
+// ---- Persistence contract and denial mapping (used by recognition-awards.service.ts) ----
+
+/** Tenant and school-leaf predicate every recognition read and write carries (FR-011). */
+export interface RecognitionScope {
+  tenantId: string;
+  organizationId: string;
+}
+
+export interface RecognitionDefinitionRow {
+  id: string;
+  createdBy: string;
+  approvedBy: string | null;
+  altText: string;
+  consentRef: string;
+  effectiveFrom: Date;
+  effectiveTo: Date | null;
+  criteriaKind: string;
+}
+
+export interface RecognitionAwardRow {
+  id: string;
+  tenantId: string;
+  organizationId: string;
+  definitionId: string;
+  studentId: string;
+  versionNo: number;
+  supersedesId: string | null;
+  intentId: string;
+  state: 'PUBLISHED' | 'CORRECTED';
+  createdBy: string;
+}
+
+/**
+ * Persistence port for recognition. Every method takes the scope and must
+ * predicate tenant_id and organization_id. `insertAwardVersion` writes the award
+ * row and its audience-history row in one transaction with the audit event, and
+ * throws `INTENT_ALREADY_RECORDED` when the unique (tenant_id, intent_id) row
+ * already exists, so a concurrent retry returns the existing award.
+ */
+export interface RecognitionStore {
+  findDefinition(
+    scope: RecognitionScope,
+    definitionId: string,
+  ): Promise<RecognitionDefinitionRow | null>;
+  findAwardByIntent(
+    scope: RecognitionScope,
+    intentId: string,
+  ): Promise<RecognitionAwardRow | null>;
+  findAward(
+    scope: RecognitionScope,
+    awardId: string,
+  ): Promise<RecognitionAwardRow | null>;
+  findLatestAward(
+    scope: RecognitionScope,
+    studentId: string,
+    definitionId: string,
+  ): Promise<RecognitionAwardRow | null>;
+  isConsentCurrent(
+    scope: RecognitionScope,
+    studentId: string,
+    consentRef: string,
+  ): Promise<boolean>;
+  insertAwardVersion(
+    scope: RecognitionScope,
+    row: RecognitionAwardRow,
+    permittedFrom: Date,
+    auditReason: string,
+  ): Promise<void>;
+}
+
+export const RECOGNITION_STORE = Symbol('RECOGNITION_STORE');
+
+export interface AwardRef {
+  awardId: string;
+  version: number;
+}
+
+export interface PublishAwardInput {
+  intentId: string;
+  definitionId: string;
+  studentId: string;
+}
+
+export interface CorrectAwardInput {
+  intentId: string;
+  reason: string;
+}
+
+const DENIAL_STATUS: Record<
+  RecognitionDenialCode,
+  'unprocessable' | 'conflict'
+> = {
+  DEFINITION_NOT_APPROVED: 'unprocessable',
+  RANKING_FORBIDDEN: 'unprocessable',
+  CONSENT_STALE: 'conflict',
+};
+
+/** Typed denial: the body carries the registered code, never learner data. */
+export function denial(code: RecognitionDenialCode): Error {
+  const body = { code };
+  return DENIAL_STATUS[code] === 'conflict'
+    ? new ConflictException(body)
+    : new UnprocessableEntityException(body);
+}
+
+export function isIntentRace(error: unknown): boolean {
+  return error instanceof Error && error.message === 'INTENT_ALREADY_RECORDED';
 }

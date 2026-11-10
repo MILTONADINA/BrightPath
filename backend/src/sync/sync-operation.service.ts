@@ -11,6 +11,11 @@ import {
   SyncOperationDescriptor,
 } from './sync-operation-catalogue';
 import { semanticDigest } from './sync-operation-digest.helper';
+import {
+  SYNC_OFFLINE_RELEASE_PROFILE,
+  SyncOfflineProfile,
+  isOperationListed,
+} from './sync-offline-profile';
 
 export type SyncOperationResult = SyncUpsertResult | { success: true };
 
@@ -33,6 +38,7 @@ export class SyncOperationService {
     userId: string,
     tenantId: string,
     roles?: string[],
+    profile: SyncOfflineProfile = SYNC_OFFLINE_RELEASE_PROFILE,
   ): Promise<SyncOperationResult> {
     // The DTO already restricts operation_id to the catalogue keys; the lookup
     // is still checked so a wider runtime value can never reach a write.
@@ -47,6 +53,13 @@ export class SyncOperationService {
       throw new DomainException(
         ErrorCode.SYNC_ENVELOPE_REFUSED,
         'Operation is not in the sync catalogue',
+      );
+    }
+    // FR-029: the signed release profile must list the operation (no write before this).
+    if (!isOperationListed(profile, dto.operation_id)) {
+      throw new DomainException(
+        ErrorCode.SYNC_OPERATION_NOT_LISTED,
+        'Operation is not listed in the offline release profile',
       );
     }
     if (dto.dependencies.includes(dto.intent_id)) {

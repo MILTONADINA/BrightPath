@@ -17,7 +17,12 @@ import {
   asStringArray,
   type RequisitionActor,
 } from './recruitment-requisition-model.helper';
-import { evaluateDecision } from './recruitment-policy.helper';
+import {
+  evaluateDecision,
+  RECRUITMENT_REFUSAL,
+} from './recruitment-policy.helper';
+import { APPLICATION_STATUS } from './recruitment-application-model.helper';
+import { recruitmentRefusal } from './recruitment-refusal.helper';
 
 /**
  * BPA-RECRUITMENT human decision (features/feature-32-recruitment.md FR-016,
@@ -89,6 +94,13 @@ export class RecruitmentDecisionsService {
     }
 
     const application = await reloadApplication(tx, actor, applicationId);
+    if (application.status === APPLICATION_STATUS.WITHDRAWN) {
+      // The applicant withdrew: processing stops (FR-013); existing decisions stay as records.
+      throw recruitmentRefusal({
+        ok: false,
+        reason: RECRUITMENT_REFUSAL.APPLICATION_WITHDRAWN,
+      });
+    }
     const requisition = await tx.recruitment_requisitions.findFirst({
       where: {
         tenant_id: actor.tenantId,

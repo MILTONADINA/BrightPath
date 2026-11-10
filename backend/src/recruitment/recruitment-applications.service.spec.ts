@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { UnverifiedRecruitmentFileContract } from './recruitment-file-contract';
 import { RecruitmentApplicationsService } from './recruitment-applications.service';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 import type { SubmitRecruitmentApplicationDto } from './recruitment-application.dto';
@@ -141,7 +142,11 @@ function setup(
     Object.create(AuditService.prototype),
     audit,
   );
-  const service = new RecruitmentApplicationsService(prisma, auditService);
+  const service = new RecruitmentApplicationsService(
+    prisma,
+    auditService,
+    new UnverifiedRecruitmentFileContract(),
+  );
   const actor: RequisitionActor = {
     tenantId: TENANT,
     userId: ACTOR,

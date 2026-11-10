@@ -112,3 +112,19 @@ export async function runPolicyIntent(
     return reloadPolicy(prisma, actor, winnerId);
   }
 }
+
+/** The school's latest PUBLISHED policy version, or null: no default is ever supplied (LB-07). */
+export async function publishedPolicyOf(
+  db: Pick<Prisma.TransactionClient, 'recruitment_policy_versions'>,
+  tenantId: string,
+  organizationId: string,
+): Promise<PolicyRow | null> {
+  return db.recruitment_policy_versions.findFirst({
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      status: 'published',
+    },
+    orderBy: { version_no: 'desc' },
+  });
+}

@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { RECRUITMENT_REFUSAL, type Verdict } from './recruitment-policy.helper';
+import { permittedPacketFields } from './recruitment-application-model.helper';
 import { intentDigest } from './recruitment-requisition-model.helper';
 
 export const DECISION_OPERATION = 'decision.record';
@@ -43,7 +44,12 @@ export function applicationEvidenceDigest(app: {
   fields: Prisma.JsonValue;
 }): string {
   return createHash('sha256')
-    .update(canonical({ version: app.version, fields: app.fields }))
+    .update(
+      canonical({
+        version: app.version,
+        fields: permittedPacketFields(app.fields),
+      }),
+    )
     .digest('hex');
 }
 

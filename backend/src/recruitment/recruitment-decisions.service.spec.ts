@@ -255,6 +255,17 @@ describe('BPA-RECRUITMENT human decisions (FR-016, FR-017)', () => {
     expect(store.decisions()).toHaveLength(0);
   });
 
+  it('FR-013 refuses a decision on a withdrawn application: processing stops and no decision is written', async () => {
+    const { service, store, actor } = setup({
+      applications: [application({ status: 'withdrawn' })],
+    });
+
+    const code = await codeOf(service.record(actor, APPLICATION, decision()));
+
+    expect(code).toBe('RECRUITMENT.APPLICATION.WITHDRAWN');
+    expect(store.decisions()).toHaveLength(0);
+  });
+
   it('FR-017 refuses a decision against stale criteria (an older requisition revision)', async () => {
     const { service, store, actor } = setup();
 

@@ -45945,6 +45945,182 @@
         ]
       }
     },
+    "/api/v1/recruitment/applications/{id}/corrections": {
+      "post": {
+        "operationId": "RecruitmentApplicationVersionsController_correct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectRecruitmentApplicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append a corrected application version over the version seen; the superseded version is retained (idempotent by intent_id)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/applications/{id}/withdrawals": {
+      "post": {
+        "operationId": "RecruitmentApplicationVersionsController_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawRecruitmentApplicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record that the applicant withdrew: processing stops, nothing is deleted (idempotent by intent_id)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/applications/{id}/packet": {
+      "get": {
+        "operationId": "RecruitmentApplicationVersionsController_packet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Reviewer packet: permitted fields only, with the evidence digest a decision must quote",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/applications/{id}/completeness": {
+      "get": {
+        "operationId": "RecruitmentApplicationVersionsController_completeness",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Factual completeness against the school policy; reports missing fields only and never ranks or decides",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
     "/api/v1/recruitment/applications/{id}/decisions": {
       "post": {
         "operationId": "RecruitmentDecisionsController_record",
@@ -110207,6 +110383,44 @@
         "required": [
           "intent_id",
           "fields"
+        ]
+      },
+      "CorrectRecruitmentApplicationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same corrected application."
+          },
+          "expected_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The application version being corrected; a newer version refuses."
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The complete allowlisted fields of the corrected version."
+          }
+        },
+        "required": [
+          "intent_id",
+          "expected_version",
+          "fields"
+        ]
+      },
+      "WithdrawRecruitmentApplicationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same withdrawal."
+          }
+        },
+        "required": [
+          "intent_id"
         ]
       },
       "RecordRecruitmentDecisionDto": {

@@ -5,6 +5,8 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SubmitRecruitmentApplicationDto } from './recruitment-application.dto';
+import { assertFileReferencesUsable } from './recruitment-application-file.helper';
+import { RecruitmentFileContract } from './recruitment-file-contract';
 import {
   APPLICATION_OPERATION,
   applicationContactHash,
@@ -39,6 +41,7 @@ export class RecruitmentApplicationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly files: RecruitmentFileContract,
   ) {}
 
   async submit(
@@ -122,6 +125,12 @@ export class RecruitmentApplicationsService {
         RECRUITMENT_REFUSAL.APPLICATION_FIELD_NOT_PERMITTED,
       );
     }
+    await assertFileReferencesUsable(
+      this.files,
+      actor,
+      requisition.organization_id,
+      screen.accepted,
+    );
     const contactHash = applicationContactHash(screen.accepted);
     const contactMatchCount = contactHash
       ? await tx.recruitment_applications.count({

@@ -1,9 +1,38 @@
 import { createHash } from 'crypto';
 import type { Prisma } from '@prisma/client';
 import {
+  APPLICATION_FIELD_ALLOWLIST,
+  PROTECTED_FIELD_KEYS,
+} from './recruitment-policy.helper';
+import {
   intentDigest,
   type RequisitionActor,
 } from './recruitment-requisition-model.helper';
+
+export const APPLICATION_STATUS = {
+  SUBMITTED: 'submitted',
+  CORRECTED: 'corrected',
+  WITHDRAWN: 'withdrawn',
+} as const;
+
+/**
+ * FR-011 / SC-002: the fields a reviewer packet may show. Only allowlisted keys
+ * pass, and a protected or proxy key is dropped even if one were ever stored.
+ */
+export function permittedPacketFields(
+  fields: Prisma.JsonValue,
+): Record<string, unknown> {
+  if (fields === null || typeof fields !== 'object' || Array.isArray(fields)) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(fields).filter(
+      ([key]) =>
+        APPLICATION_FIELD_ALLOWLIST.includes(key) &&
+        !PROTECTED_FIELD_KEYS.includes(key),
+    ),
+  );
+}
 
 /** Stored application (the columns the submission service reads and writes). */
 export interface ApplicationRow {
@@ -18,6 +47,7 @@ export interface ApplicationRow {
   duplicate_review_flag: boolean;
   status: string;
   submitted_at: Date;
+  withdrawn_at?: Date | null;
 }
 
 export const APPLICATION_OPERATION = 'application.submit';
@@ -66,5 +96,6 @@ export function projectApplication(row: ApplicationRow) {
     duplicate_review_flag: row.duplicate_review_flag,
     status: row.status,
     submitted_at: row.submitted_at.toISOString(),
+    withdrawn_at: row.withdrawn_at?.toISOString() ?? null,
   };
 }

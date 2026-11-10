@@ -8772,9 +8772,26 @@ model recruitment_applications {
   status                 String   @default("submitted") @db.Text
   submitted_by_user_id   String   @db.Uuid
   submitted_at           DateTime @default(now()) @db.Timestamptz(6)
+  withdrawn_at           DateTime? @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, id], map: "recruitment_applications_scope_identity")
   @@index([tenant_id], map: "idx_recruitment_applications_tenant")
+  @@schema("public")
+}
+
+/// BPA-RECRUITMENT (FR-011, FR-013): append-only history of every superseded application version; a correction never overwrites the original evidence.
+model recruitment_application_versions {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  application_id      String   @db.Uuid
+  version             Int
+  fields              Json
+  superseded_by_user_id String @db.Uuid
+  superseded_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, application_id, version], map: "recruitment_application_versions_one_per_version")
+  @@index([tenant_id], map: "idx_recruitment_application_versions_tenant")
   @@schema("public")
 }
 

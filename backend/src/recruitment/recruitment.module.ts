@@ -1,5 +1,12 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
+import { RecruitmentApplicationReviewService } from './recruitment-application-review.service';
+import { RecruitmentApplicationVersionsController } from './recruitment-application-versions.controller';
+import { RecruitmentApplicationVersionsService } from './recruitment-application-versions.service';
+import {
+  RecruitmentFileContract,
+  UnverifiedRecruitmentFileContract,
+} from './recruitment-file-contract';
 import { RecruitmentApplicationsController } from './recruitment-applications.controller';
 import { RecruitmentApplicationsService } from './recruitment-applications.service';
 import { RecruitmentDeliveriesController } from './recruitment-deliveries.controller';
@@ -33,6 +40,7 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentRequisitionsController,
     RecruitmentRequisitionReviewController,
     RecruitmentApplicationsController,
+    RecruitmentApplicationVersionsController,
     RecruitmentDecisionsController,
     RecruitmentAssessmentsController,
     RecruitmentOffersController,
@@ -48,7 +56,13 @@ import { RecruitmentRequisitionsService } from './recruitment-requisitions.servi
     RecruitmentPoliciesService,
     RecruitmentRequisitionReviewService,
     RecruitmentRequisitionsService,
+    {
+      provide: RecruitmentFileContract,
+      useClass: UnverifiedRecruitmentFileContract,
+    },
     RecruitmentApplicationsService,
+    RecruitmentApplicationVersionsService,
+    RecruitmentApplicationReviewService,
     RecruitmentDecisionsService,
     RecruitmentAssessmentsService,
     RecruitmentAccommodationsService,

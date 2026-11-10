@@ -26,10 +26,9 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import {
   BOARDING_EXEAT_REQUEST_ROLES,
-  BOARDING_WELFARE_MANAGE_ROLES,
   BOARDING_WELFARE_READ_ROLES,
 } from './boarding-welfare.access';
-import { CreateExeatRequestDto, RejectExeatDto } from './dto/boarding.dto';
+import { CreateExeatRequestDto } from './dto/boarding.dto';
 import {
   type BoardingRequest,
   boardingRequestScope,
@@ -94,43 +93,6 @@ export class BoardingExeatMessController {
       boardingRequestScope(req),
     );
   }
-  @Post('exeats/:id/approve')
-  @Roles(...BOARDING_WELFARE_MANAGE_ROLES)
-  @ApiOperation({ summary: 'Approve an exeat request' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Exeat approved' })
-  approveExeat(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: BoardingRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const approverId = requireActorId(req.user?.sub);
-    return this.boardingService.approveExeatRequest(
-      id,
-      tenantId,
-      approverId,
-      boardingRequestScope(req),
-    );
-  }
-  @Post('exeats/:id/reject')
-  @Roles(...BOARDING_WELFARE_MANAGE_ROLES)
-  @ApiOperation({ summary: 'Reject an exeat request' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Exeat rejected' })
-  rejectExeat(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: RejectExeatDto,
-    @Req() req: BoardingRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.boardingService.rejectExeatRequest(
-      id,
-      tenantId,
-      data.reason,
-      boardingRequestScope(req),
-    );
-  }
-
   @Post('exeats/:id/return')
   @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({ summary: 'Record student return from exeat' })

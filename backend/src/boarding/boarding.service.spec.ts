@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { BoardingService } from './boarding.service';
@@ -6,6 +7,11 @@ import { BoardingAllocationsService } from './boarding-allocations.service';
 import { BoardingExeatService } from './boarding-exeat.service';
 import { BoardingStatsService } from './boarding-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
+
+/** sha256 of the empty custody link set: the digest of a learner with no guardian links. */
+const EMPTY_CUSTODY_FINGERPRINT = createHash('sha256')
+  .update('[]')
+  .digest('hex');
 
 describe('BoardingService', () => {
   let service: BoardingService;
@@ -65,6 +71,9 @@ describe('BoardingService', () => {
     },
     guardians: {
       findFirst: jest.fn(),
+    },
+    student_guardians: {
+      findMany: jest.fn().mockResolvedValue([]),
     },
     hostel_allocations: {
       findFirst: jest.fn(),
@@ -622,7 +631,12 @@ describe('BoardingService', () => {
   // =========================================================================
   describe('approveExeatRequest', () => {
     it('should approve a pending exeat request', async () => {
-      const request = { id: 'e1', status: 'pending' };
+      const request = {
+        id: 'e1',
+        status: 'pending',
+        student_id: 's1',
+        custody_fingerprint: EMPTY_CUSTODY_FINGERPRINT,
+      };
       const approved = {
         ...request,
         status: 'approved',
@@ -657,6 +671,7 @@ describe('BoardingService', () => {
             id: 'e1',
             tenant_id: 'tenant-1',
             status: 'pending',
+            custody_fingerprint: EMPTY_CUSTODY_FINGERPRINT,
             students: { tenant_id: 'tenant-1', deleted_at: null },
           },
           data: expect.objectContaining({
@@ -679,6 +694,8 @@ describe('BoardingService', () => {
       mockPrismaService.exeat_requests.findFirst.mockResolvedValue({
         id: 'e1',
         status: 'pending',
+        student_id: 's1',
+        custody_fingerprint: EMPTY_CUSTODY_FINGERPRINT,
       });
       // Concurrent approver already flipped it -> guarded write matches 0 rows.
       mockPrismaService.exeat_requests.updateMany.mockResolvedValue({
@@ -788,7 +805,7 @@ describe('BoardingService', () => {
         select: { id: true },
       });
       expect(mockPrismaService.exeat_requests.create).toHaveBeenCalledWith({
-        data,
+        data: { ...data, custody_fingerprint: EMPTY_CUSTODY_FINGERPRINT },
       });
     });
 

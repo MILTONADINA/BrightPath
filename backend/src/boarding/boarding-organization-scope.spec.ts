@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { BoardingAllocationsService } from './boarding-allocations.service';
 import { BoardingExeatService } from './boarding-exeat.service';
@@ -171,11 +172,24 @@ describe('R123 boarding organization isolation', () => {
     ).transitionAllocationStatus('bed-a', TENANT, 'active', SCHOOL_A_SCOPE);
 
     const exeatUpdate = jest.fn().mockResolvedValue({ count: 1 });
+    const EMPTY_CUSTODY_FINGERPRINT = createHash('sha256')
+      .update('[]')
+      .digest('hex');
     const exeatPrisma = {
       exeat_requests: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'exeat-a' }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'exeat-a',
+          student_id: 'student-a',
+          status: 'pending',
+          custody_fingerprint: EMPTY_CUSTODY_FINGERPRINT,
+        }),
         updateMany: exeatUpdate,
       },
+      student_guardians: { findMany: jest.fn().mockResolvedValue([]) },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'student-a' }]),
+      $transaction: jest.fn((run: (tx: unknown) => unknown) =>
+        run(exeatPrisma),
+      ),
     };
     await new BoardingExeatService(exeatPrisma as never).approveExeatRequest(
       'exeat-a',

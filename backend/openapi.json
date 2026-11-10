@@ -44982,9 +44982,48 @@
         ]
       }
     },
+    "/api/v1/boarding/exeats/{id}/return": {
+      "post": {
+        "operationId": "BoardingExeatMessController_recordExeatReturn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Return recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record student return from exeat",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
     "/api/v1/boarding/exeats/{id}/approve": {
       "post": {
-        "operationId": "BoardingExeatMessController_approveExeat",
+        "operationId": "BoardingExeatReviewController_approveExeat",
         "parameters": [
           {
             "name": "id",
@@ -45006,6 +45045,9 @@
           "403": {
             "description": "Forbidden"
           },
+          "409": {
+            "description": "CUSTODY_CHANGED, CUSTODY_REVIEW_REQUIRED or request no longer pending"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -45015,7 +45057,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Approve an exeat request",
+        "summary": "Approve an exeat request against the custody facts it was reviewed on",
         "tags": [
           "Boarding"
         ]
@@ -45023,7 +45065,7 @@
     },
     "/api/v1/boarding/exeats/{id}/reject": {
       "post": {
-        "operationId": "BoardingExeatMessController_rejectExeat",
+        "operationId": "BoardingExeatReviewController_rejectExeat",
         "parameters": [
           {
             "name": "id",
@@ -45070,9 +45112,9 @@
         ]
       }
     },
-    "/api/v1/boarding/exeats/{id}/return": {
+    "/api/v1/boarding/exeats/{id}/custody-review": {
       "post": {
-        "operationId": "BoardingExeatMessController_recordExeatReturn",
+        "operationId": "BoardingExeatReviewController_recordCustodyReview",
         "parameters": [
           {
             "name": "id",
@@ -45084,9 +45126,19 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExeatReasonDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Return recorded"
+            "description": "Custody review recorded"
           },
           "401": {
             "description": "Unauthorized"
@@ -45103,7 +45155,59 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Record student return from exeat",
+        "summary": "Record a fresh human custody review of a pending exeat request with a reason",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/exeats/{id}/appeal": {
+      "post": {
+        "operationId": "BoardingExeatReviewController_appealExeat",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExeatReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Request reopened for decision"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Only a rejected request can be appealed"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Reopen a rejected exeat request for a fresh decision; the rejection and appeal reasons are kept",
         "tags": [
           "Boarding"
         ]
@@ -107500,6 +107604,19 @@
           "reason": {
             "type": "string",
             "description": "Reason for rejection"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ExeatReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Reason for the review or appeal",
+            "maxLength": 1000
           }
         },
         "required": [

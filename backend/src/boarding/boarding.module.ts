@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { BoardingController } from './boarding.controller';
 import { BoardingRoomsController } from './boarding-rooms.controller';
 import { BoardingExeatMessController } from './boarding-exeat-mess.controller';
+import { BoardingExeatReviewController } from './boarding-exeat-review.controller';
 import { BoardingMessController } from './boarding-mess.controller';
 import { BoardingAllocationsController } from './boarding-allocations.controller';
 import { BoardingHostelsController } from './boarding-hostels.controller';
@@ -24,6 +25,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     BoardingController,
     BoardingRoomsController,
     BoardingExeatMessController,
+    BoardingExeatReviewController,
     BoardingMessController,
     BoardingAllocationsController,
     BoardingHostelsController,

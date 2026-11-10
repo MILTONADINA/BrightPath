@@ -1,6 +1,7 @@
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { BoardingAllocationsController } from './boarding-allocations.controller';
 import { BoardingExeatMessController } from './boarding-exeat-mess.controller';
+import { BoardingExeatReviewController } from './boarding-exeat-review.controller';
 import { BoardingMessController } from './boarding-mess.controller';
 import { BoardingController } from './boarding.controller';
 
@@ -11,7 +12,7 @@ describe('canonical matron welfare authorization profile', () => {
     BoardingAllocationsController.prototype.findAllocations,
     BoardingExeatMessController.prototype.createExeat,
     BoardingExeatMessController.prototype.findExeats,
-    BoardingExeatMessController.prototype.rejectExeat,
+    BoardingExeatReviewController.prototype.rejectExeat,
     BoardingExeatMessController.prototype.recordExeatReturn,
   ];
 

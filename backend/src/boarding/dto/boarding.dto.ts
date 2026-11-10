@@ -551,3 +551,15 @@ export class UpdateMessBillDto {
   @IsString()
   notes?: string;
 }
+
+/** Reason recorded with a custody review or an appeal of a leave request. */
+export class ExeatReasonDto {
+  @ApiProperty({
+    description: 'Reason for the review or appeal',
+    maxLength: 1000,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1000)
+  reason!: string;
+}

@@ -8,6 +8,11 @@ import { Prisma } from '@prisma/client';
 import { assertMessBillBounds } from './boarding-range-validation';
 import { createExeatRequest } from './boarding-exeat-create.helper';
 import {
+  appealRejectedExeat,
+  approveExeatWithCustodyCheck,
+  recordCustodyReview,
+} from './boarding-exeat-review.helper';
+import {
   createMessBillInScope,
   updateMessBillWithDerivedState,
 } from './mess-bill-payment-state';
@@ -59,29 +64,31 @@ export class BoardingExeatService {
     approverId: string,
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
-    const students = boardingStudentWhere(tenantId, scope);
-    const request = await this.prisma.exeat_requests.findFirst({
-      where: { id, tenant_id: tenantId, students },
-    });
-    if (!request) throw new NotFoundException('Exeat request not found');
-    const transitioned = await this.prisma.exeat_requests.updateMany({
-      where: {
-        id,
-        tenant_id: tenantId,
-        status: 'pending',
-        students,
-      },
-      data: {
-        status: 'approved',
-        approved_by: approverId,
-        approved_at: new Date(),
-      },
-    });
-    if (transitioned.count === 0)
-      throw new ConflictException('Request is no longer pending');
-    return this.prisma.exeat_requests.findFirst({
-      where: { id, tenant_id: tenantId, students },
-    });
+    return approveExeatWithCustodyCheck(
+      this.prisma,
+      id,
+      tenantId,
+      approverId,
+      scope,
+    );
+  }
+
+  async recordCustodyReview(
+    id: string,
+    tenantId: string,
+    reason: string,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+  ) {
+    return recordCustodyReview(this.prisma, id, tenantId, reason, scope);
+  }
+
+  async appealRejectedExeat(
+    id: string,
+    tenantId: string,
+    reason: string,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+  ) {
+    return appealRejectedExeat(this.prisma, id, tenantId, reason, scope);
   }
 
   async rejectExeatRequest(

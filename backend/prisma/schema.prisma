@@ -2167,6 +2167,11 @@ model exeat_requests {
   sign_in_by                               String?       @db.Uuid
   is_late_return                           Boolean?      @default(false)
   notes                                    String?
+  custody_fingerprint                      String?       @db.VarChar(64)
+  custody_reviewed_at                      DateTime?     @db.Timestamptz(6)
+  custody_review_reason                    String?       @db.VarChar(1000)
+  appeal_reason                            String?       @db.VarChar(1000)
+  appealed_at                              DateTime?     @db.Timestamptz(6)
   created_at                               DateTime      @default(now()) @db.Timestamptz(6)
   updated_at                               DateTime      @default(now()) @db.Timestamptz(6)
   users_exeat_requests_approved_byTousers  public_users? @relation("exeat_requests_approved_byTousers", fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)

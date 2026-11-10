@@ -1,0 +1,158 @@
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { lockLiveBoardingStudent } from './boarding-student-lock.helper';
+import { computeLeaveCustodyFingerprint } from './boarding-custody-fingerprint.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  boardingStudentWhere,
+  TENANT_WIDE_BOARDING_SCOPE,
+} from './boarding-organization-scope.helper';
+
+/**
+ * Leave-request decisions (BP-BOARDING-LEAVE-APPROVE-001). Approval is granted
+ * only against the custody facts the request was judged on: a changed custody
+ * or a missing review refuses with a typed code and leaves the request pending
+ * for a fresh human review. A parent message or a requested time is never an
+ * input to these functions.
+ */
+
+const PENDING_MESSAGE = 'Request is no longer pending';
+
+/** Refusal body: a stable code the clients can branch on, plus a human message. */
+function custodyRefusal(code: string, message: string) {
+  return new ConflictException({ code, message });
+}
+
+export async function approveExeatWithCustodyCheck(
+  prisma: PrismaService,
+  id: string,
+  tenantId: string,
+  approverId: string,
+  scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+) {
+  const students = boardingStudentWhere(tenantId, scope);
+  return prisma.$transaction(async (tx) => {
+    const request = await tx.exeat_requests.findFirst({
+      where: { id, tenant_id: tenantId, students },
+      select: { student_id: true, status: true, custody_fingerprint: true },
+    });
+    if (!request) throw new NotFoundException('Exeat request not found');
+    if (request.status !== 'pending') {
+      throw new ConflictException(PENDING_MESSAGE);
+    }
+    await lockLiveBoardingStudent(tx, request.student_id, tenantId);
+    const current = await computeLeaveCustodyFingerprint(
+      tx,
+      tenantId,
+      request.student_id,
+      scope,
+    );
+    if (!request.custody_fingerprint) {
+      throw custodyRefusal(
+        'CUSTODY_REVIEW_REQUIRED',
+        'Custody has not been reviewed for this request',
+      );
+    }
+    if (request.custody_fingerprint !== current) {
+      throw custodyRefusal(
+        'CUSTODY_CHANGED',
+        'Custody changed since this request was filed; fresh review required',
+      );
+    }
+    const transitioned = await tx.exeat_requests.updateMany({
+      where: {
+        id,
+        tenant_id: tenantId,
+        status: 'pending',
+        custody_fingerprint: current,
+        students,
+      },
+      data: {
+        status: 'approved',
+        approved_by: approverId,
+        approved_at: new Date(),
+      },
+    });
+    if (transitioned.count === 0) {
+      throw new ConflictException(PENDING_MESSAGE);
+    }
+    return tx.exeat_requests.findFirst({
+      where: { id, tenant_id: tenantId, students },
+    });
+  });
+}
+
+/**
+ * Records a human custody review of a pending request: the reviewer
+ * acknowledges the current custody facts and a reason. Only then can approval
+ * succeed against them.
+ */
+export async function recordCustodyReview(
+  prisma: PrismaService,
+  id: string,
+  tenantId: string,
+  reason: string,
+  scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+) {
+  const students = boardingStudentWhere(tenantId, scope);
+  return prisma.$transaction(async (tx) => {
+    const request = await tx.exeat_requests.findFirst({
+      where: { id, tenant_id: tenantId, students },
+      select: { student_id: true, status: true },
+    });
+    if (!request) throw new NotFoundException('Exeat request not found');
+    if (request.status !== 'pending') {
+      throw new ConflictException(PENDING_MESSAGE);
+    }
+    await lockLiveBoardingStudent(tx, request.student_id, tenantId);
+    const current = await computeLeaveCustodyFingerprint(
+      tx,
+      tenantId,
+      request.student_id,
+      scope,
+    );
+    const transitioned = await tx.exeat_requests.updateMany({
+      where: { id, tenant_id: tenantId, status: 'pending', students },
+      data: {
+        custody_fingerprint: current,
+        custody_reviewed_at: new Date(),
+        custody_review_reason: reason,
+      },
+    });
+    if (transitioned.count === 0) {
+      throw new ConflictException(PENDING_MESSAGE);
+    }
+    return tx.exeat_requests.findFirst({
+      where: { id, tenant_id: tenantId, students },
+    });
+  });
+}
+
+/**
+ * Reopens a rejected request for a fresh decision. The rejection reason and
+ * the appeal reason both stay on the row; the request is not approved.
+ */
+export async function appealRejectedExeat(
+  prisma: PrismaService,
+  id: string,
+  tenantId: string,
+  reason: string,
+  scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+) {
+  const students = boardingStudentWhere(tenantId, scope);
+  const request = await prisma.exeat_requests.findFirst({
+    where: { id, tenant_id: tenantId, students },
+    select: { id: true },
+  });
+  if (!request) throw new NotFoundException('Exeat request not found');
+  const transitioned = await prisma.exeat_requests.updateMany({
+    where: { id, tenant_id: tenantId, status: 'rejected', students },
+    data: { status: 'pending', appeal_reason: reason, appealed_at: new Date() },
+  });
+  if (transitioned.count === 0) {
+    throw new ConflictException('Only a rejected request can be appealed');
+  }
+  return prisma.exeat_requests.findFirst({
+    where: { id, tenant_id: tenantId, students },
+  });
+}

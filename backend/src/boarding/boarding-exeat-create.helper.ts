@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import { assertExeatDateRange } from './boarding-range-validation';
 import { lockLiveBoardingStudent } from './boarding-student-lock.helper';
+import { computeLeaveCustodyFingerprint } from './boarding-custody-fingerprint.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   boardingStudentWhere,
@@ -88,6 +89,16 @@ export async function createExeatRequest(
       },
     });
     if (dup) return dup;
-    return tx.exeat_requests.create({ data });
+    // The request is judged against the custody facts current at filing; the
+    // approver's decision is refused if they have changed since (US-06.5).
+    const custodyFingerprint = await computeLeaveCustodyFingerprint(
+      tx,
+      data.tenant_id,
+      data.student_id,
+      scope,
+    );
+    return tx.exeat_requests.create({
+      data: { ...data, custody_fingerprint: custodyFingerprint },
+    });
   });
 }

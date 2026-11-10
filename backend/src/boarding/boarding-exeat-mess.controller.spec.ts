@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException, ForbiddenException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { BoardingExeatMessController } from './boarding-exeat-mess.controller';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -17,8 +17,6 @@ describe('BoardingExeatMessController', () => {
   const mockBoardingService = {
     createExeatRequest: jest.fn(),
     findExeatRequests: jest.fn(),
-    approveExeatRequest: jest.fn(),
-    rejectExeatRequest: jest.fn(),
     recordExeatReturn: jest.fn(),
   };
 
@@ -162,34 +160,6 @@ describe('BoardingExeatMessController', () => {
     });
   });
 
-  describe('approveExeat', () => {
-    it('should call service with id, tenant_id, and approver sub', () => {
-      controller.approveExeat('e1', mockReq());
-      expect(mockBoardingService.approveExeatRequest).toHaveBeenCalledWith(
-        'e1',
-        'tenant-1',
-        'user-1',
-        schoolAScope,
-      );
-    });
-  });
-
-  describe('rejectExeat', () => {
-    it('should call service with id, tenant_id, and reason', () => {
-      controller.rejectExeat(
-        'e1',
-        { reason: 'Insufficient notice' } as any,
-        mockReq(),
-      );
-      expect(mockBoardingService.rejectExeatRequest).toHaveBeenCalledWith(
-        'e1',
-        'tenant-1',
-        'Insufficient notice',
-        schoolAScope,
-      );
-    });
-  });
-
   describe('recordExeatReturn', () => {
     it('should call service with id and tenant_id', () => {
       controller.recordExeatReturn('e1', mockReq());
@@ -212,31 +182,6 @@ describe('BoardingExeatMessController', () => {
       expect(() => controller.createExeat({} as any, reqNoTenant())).toThrow(
         ForbiddenException,
       );
-      Object.values(mockBoardingService).forEach((fn) =>
-        expect(fn).not.toHaveBeenCalled(),
-      );
-    });
-    it('approveExeat with missing sub', async () => {
-      const req = {
-        user: { tenant_id: 'tenant-1' },
-        organizationScope: emptyScope,
-      } as unknown as Request;
-      await expect(
-        (async () => controller.approveExeat('e1', req))(),
-      ).rejects.toThrow(UnauthorizedException);
-      Object.values(mockBoardingService).forEach((fn) =>
-        expect(fn).not.toHaveBeenCalled(),
-      );
-    });
-    it('rejectExeat with missing tenant_id', async () => {
-      await expect(
-        (async () =>
-          controller.rejectExeat(
-            'e1',
-            { reason: 'No' } as never,
-            reqNoTenant(),
-          ))(),
-      ).rejects.toThrow(ForbiddenException);
       Object.values(mockBoardingService).forEach((fn) =>
         expect(fn).not.toHaveBeenCalled(),
       );

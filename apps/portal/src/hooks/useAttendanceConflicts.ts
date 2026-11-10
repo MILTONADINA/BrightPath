@@ -5,6 +5,7 @@ import {
   isMarkedAttendanceStatus,
   requireCompleteAttendanceEntries,
 } from '@/pages/attendance-marking-guard';
+import type { AttendanceEntryInput, CreateAttendanceInput } from '@/hooks/useAttendance';
 
 const ATTENDANCE_NOT_SAVED_OFFLINE =
   'Attendance not saved: you are offline. Reconnect and save again.';
@@ -77,17 +78,13 @@ interface UseAttendanceConflictsOptions {
       }>
     | undefined;
   createAttendanceSession: (
-    data: {
-      class_id: string;
-      date: string;
-      entries: unknown[];
-    },
+    data: CreateAttendanceInput,
     options?: AttendanceSaveOptions,
   ) => Promise<{ id: string; updated_at?: string }>;
   bulkUpsertAttendance: (
-    records: unknown[],
+    records: AttendanceEntryInput[],
     options?: AttendanceSaveOptions,
-  ) => Promise<void>;
+  ) => Promise<unknown>;
   isOnline: boolean;
 }
 

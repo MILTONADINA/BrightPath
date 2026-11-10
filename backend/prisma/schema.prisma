@@ -1979,6 +1979,26 @@ model conduct_hearing_receipts {
   @@schema("public")
 }
 
+model conduct_case_facts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  incident_id     String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String
+  fact_kind       String
+  fact_version    Int
+  reason_code     String
+  authority_actor String   @db.Uuid
+  recorded_by     String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  tenants         tenants  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "conduct_case_facts_intent_key")
+  @@unique([tenant_id, incident_id, fact_kind, fact_version], map: "conduct_case_facts_version_key")
+  @@index([tenant_id, incident_id, fact_kind, fact_version], map: "idx_conduct_case_facts_incident")
+  @@schema("public")
+}
+
 model conduct_allegations {
   id                         String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                  String             @db.Uuid
@@ -5171,6 +5191,7 @@ model tenant_subscription {
 model tenants {
   conduct_allegations                 conduct_allegations[]
   conduct_hearing_receipts            conduct_hearing_receipts[]
+  conduct_case_facts                  conduct_case_facts[]
   id                                 String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name                               String                               @db.VarChar(255)
   type                               String                               @db.VarChar(50)

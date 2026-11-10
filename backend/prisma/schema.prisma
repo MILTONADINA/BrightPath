@@ -7061,9 +7061,12 @@ model clinic_visit_versions {
   actor_id        String   @db.Uuid
   reason          String   @db.Text
   content         Json     @db.JsonB
+  intent_id       String?  @db.Uuid
+  effect_digest   String?  @db.Char(64)
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([visit_id, version_no], map: "clinic_visit_versions_visit_no_key")
+  @@unique([tenant_id, intent_id], map: "clinic_visit_versions_tenant_intent_key")
   @@index([tenant_id, organization_id, visit_id, version_no], map: "idx_clinic_visit_versions_scope")
   @@schema("public")
 }

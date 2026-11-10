@@ -100726,11 +100726,17 @@
             "type": "string",
             "description": "Attributable reason for the correction",
             "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id for replay"
           }
         },
         "required": [
           "base_version",
-          "reason"
+          "reason",
+          "intent_id"
         ]
       },
       "RecordEmergencyActionDto": {

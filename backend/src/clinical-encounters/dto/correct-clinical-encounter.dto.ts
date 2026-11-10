@@ -3,6 +3,7 @@ import {
   IsInt,
   IsNotEmpty,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -38,4 +39,8 @@ export class CorrectClinicalEncounterDto extends OmitType(
   @IsNotEmpty()
   @MaxLength(500)
   reason!: string;
+
+  @ApiProperty({ format: 'uuid', description: 'Client intent id for replay' })
+  @IsUUID()
+  intent_id!: string;
 }

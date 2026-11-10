@@ -19,27 +19,16 @@ import {
 } from '../clinic-visits/clinic-visit-items.helper';
 import { CorrectClinicalEncounterDto } from './dto/correct-clinical-encounter.dto';
 import {
+  correctionDigest,
+  fieldsOf,
+  snapshotOf,
+} from './clinical-encounter-correction.helper';
+import {
   CLINICAL_AUTHORITY_PORT,
   CLINICAL_CONSENT_PORT,
   type ClinicalAuthorityPort,
   type ClinicalConsentPort,
 } from './clinical-encounter.ports';
-
-const CLINICAL_SNAPSHOT_KEYS = [
-  'visit_date',
-  'visit_time',
-  'complaint',
-  'status',
-  'diagnosis',
-  'treatment',
-  'prescription',
-  'temperature',
-  'blood_pressure',
-  'weight',
-  'referred_to',
-  'return_to_class',
-  'notes',
-] as const;
 
 /**
  * US-07.2 / FR-002: a correction is an attributable, append-only version of one
@@ -81,6 +70,24 @@ export class ClinicalEncounterCorrectionService {
     };
     if (!(await this.authority.hasEncounterCorrectionAuthority(grant))) {
       throw new ForbiddenException('Clinical correction authority is required');
+    }
+    const digest = correctionDigest(
+      { ...grant, intentId: dto.intent_id },
+      encounterId,
+      dto,
+    );
+    // FR-011: a replayed intent matches only this encounter, operation, actor,
+    // school and content; a reused intent for another correction conflicts.
+    const prior = await this.prisma.clinic_visit_versions.findFirst({
+      where: { tenant_id: tenantId, intent_id: dto.intent_id },
+    });
+    if (prior) {
+      if (prior.visit_id !== encounterId || prior.effect_digest !== digest) {
+        throw new ConflictException(
+          'This intent id was used for a different encounter correction',
+        );
+      }
+      return { ...clinicVisitResponse(existing), replayed: true };
     }
     const assented = await this.consent.assentForCorrection({
       ...grant,
@@ -142,28 +149,12 @@ export class ClinicalEncounterCorrectionService {
           base_version_no: dto.base_version,
           actor_id: actorId,
           reason: dto.reason,
+          intent_id: dto.intent_id,
+          effect_digest: digest,
           content: snapshotOf(merged) as Prisma.InputJsonObject,
         },
       });
-      return clinicVisitResponse(row);
+      return { ...clinicVisitResponse(row), replayed: false };
     });
   }
-}
-
-type SnapshotKey = (typeof CLINICAL_SNAPSHOT_KEYS)[number];
-
-function fieldsOf(
-  dto: Partial<Record<SnapshotKey, unknown>>,
-): Partial<Record<SnapshotKey, unknown>> {
-  const out: Partial<Record<SnapshotKey, unknown>> = {};
-  for (const key of CLINICAL_SNAPSHOT_KEYS) {
-    if (dto[key] !== undefined) out[key] = dto[key];
-  }
-  return out;
-}
-
-function snapshotOf(merged: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const key of CLINICAL_SNAPSHOT_KEYS) out[key] = merged[key] ?? null;
-  return out;
 }

@@ -221,6 +221,17 @@ export async function getInvoiceTenantId(invoiceId: string): Promise<string | nu
 }
 
 /**
+ * Send a payment reminder for one invoice through the backend
+ * (POST /finance/invoices/{id}/send-reminder, SendInvoiceReminderDto.channel).
+ */
+export async function sendPaymentReminder(invoiceId: string, method: string) {
+  const { data } = await backendApi.post(`/finance/invoices/${invoiceId}/send-reminder`, {
+    channel: method,
+  });
+  return data;
+}
+
+/**
  * Search students by name or admission number (for fee lookup)
  */
 export async function searchStudentsForFees(

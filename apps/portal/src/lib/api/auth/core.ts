@@ -40,6 +40,23 @@ export async function signInWithOAuth(provider: 'google' | 'azure' | 'facebook' 
 
 export async function getProfileForOAuthCallback(userId: string) { return fetchUserProfile(userId); }
 
+export interface CurrentUserProfile {
+  id: string;
+  tenant_id?: string;
+}
+
+/**
+ * Current user's id and tenant via the backend (GET /users/me/profile).
+ * The portal does not call Supabase Auth directly for business context.
+ */
+export async function fetchCurrentUser(): Promise<CurrentUserProfile | null> {
+  const { data } = await backendApi.get<{ id: string; tenant_id: string | null } | null>(
+    '/users/me/profile'
+  );
+  if (!data) return null;
+  return { id: data.id, tenant_id: data.tenant_id ?? undefined };
+}
+
 export async function getUserRolesForOAuthCallback(_userId: string, _tenantId: string) {
     // The OAuth session is already established, so the user's own roles come from
     // GET /auth/roles ({ roles: string[] }). The legacy /users/:id/roles route

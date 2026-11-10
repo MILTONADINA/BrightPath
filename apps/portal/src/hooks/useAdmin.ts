@@ -23,8 +23,7 @@ import {
   fetchTenantConfig,
   saveTenantConfig,
   type SchoolProfileData,
-  type CommunicationSettings,
-  _type } from '@/lib/api/admin';
+  type CommunicationSettings } from '@/lib/api/admin';
 import type {
   AdminStats,
   UserProfile,

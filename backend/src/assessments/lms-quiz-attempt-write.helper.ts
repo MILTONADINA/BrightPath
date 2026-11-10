@@ -12,7 +12,7 @@ import {
 } from '../common/graph-lms-quiz-model-policy-helper';
 import { validateAnswerResponse } from './lms-quiz-key-answer-schema.helper';
 import type { LmsQuestionType } from './lms-quiz-question-schema.helper';
-import { isUniqueViolation, writeQuizAudit } from './lms-quiz-model.helper';
+import { intentReused, isUniqueViolation, writeQuizAudit } from './lms-quiz-model.helper';
 import { latestQuizVersion } from './lms-quiz-version.helper';
 import type { LearnerScope } from './lms-quiz-attempt.helper';
 import type { LmsQuizAnswerSaveDto } from './dto/lms-quiz-model.dto';
@@ -37,9 +37,7 @@ async function replayAllocation(prisma: PrismaService, learner: LearnerScope, qu
     where: { tenant_id: learner.tenantId, organization_id: learner.organizationId, intent_id: intentId },
   });
   if (!prior) return null;
-  if (prior.student_id !== learner.studentId || prior.quiz_id !== quizId) {
-    throw new DomainException(ErrorCode.QUIZ_INTENT_CONFLICT, 'Intent reused with a different request');
-  }
+  if (prior.student_id !== learner.studentId || prior.quiz_id !== quizId) intentReused();
   return prior;
 }
 
@@ -132,7 +130,7 @@ export async function saveAnswerTx(
   const prior = await prisma.lms_answer_entries.findFirst({ where: { ...scope, intent_id: dto.intent_id } });
   if (prior) {
     if (prior.attempt_id !== attempt.id || prior.question_id !== questionId || prior.sequence_no !== dto.sequence_no) {
-      throw new DomainException(ErrorCode.QUIZ_INTENT_CONFLICT, 'Intent reused with a different request');
+      intentReused();
     }
     return view(prior);
   }

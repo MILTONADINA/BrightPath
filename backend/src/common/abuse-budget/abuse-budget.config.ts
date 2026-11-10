@@ -59,7 +59,7 @@ export const ABUSE_BUDGET_CONFIG: AbuseBudgetConfig = Object.freeze({
   approved: false,
   calibration: null,
   degradedOriginCapPerWindow: 20,
-  operations: Object.freeze({
+  operations: Object.freeze<Record<string, BudgetOperationConfig>>({
     // Origin limits are sized for a school or carrier NAT (many users behind
     // one address); the per-target bound is what stops amplification.
     'auth.recovery.request': {

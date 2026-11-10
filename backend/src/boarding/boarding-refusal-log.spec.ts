@@ -1,17 +1,24 @@
-import { Logger } from '@nestjs/common';
-import { Test, TestingModule } from '@nestjs/testing';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  INestApplication,
+  Logger,
+} from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
 import { BoardingPlacementsController } from './boarding-placements.controller';
 import { BoardingService } from './boarding.service';
 import { allocateBedAtomic } from './boarding-bed-allocation-write.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Request } from 'express';
 
 /**
  * FR-013 (INV-SEC-005, INV-TRUTH-015): a boarding refusal logs its status,
- * typed code and route only. The learner id and the free-text reason in the
- * request must never reach the log line. The refusal here is a real one: the
- * placement write refuses bed 9 in a 4-bed room (BED_INVALID).
+ * typed code and route template only, through the boarding exception filter
+ * that every boarding controller carries. The learner id and the free-text
+ * reason in the request must never reach the log line. These cases run the
+ * real route over HTTP, so the filter is the one that logs.
  */
 describe('FR-013 refusal log (BP-BOARDING-PLACE-001)', () => {
   const TENANT = 'tenant-1';
@@ -63,7 +70,7 @@ describe('FR-013 refusal log (BP-BOARDING-PLACE-001)', () => {
     const prisma = {
       $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
     };
-    return { prisma, tx };
+    return { prisma };
   }
 
   const body = {
@@ -76,42 +83,56 @@ describe('FR-013 refusal log (BP-BOARDING-PLACE-001)', () => {
     intent_id: INTENT,
   };
 
-  const req = {
-    user: { tenant_id: TENANT, sub: ACTOR },
-    organizationScope: { tenantWide: false, organizationIds: [SCHOOL] },
-  } as unknown as Request;
+  const authenticate: CanActivate = {
+    canActivate: (context: ExecutionContext) => {
+      const req = context.switchToHttp().getRequest<Record<string, unknown>>();
+      req.user = { tenant_id: TENANT, sub: ACTOR };
+      req.organizationScope = {
+        tenantWide: false,
+        organizationIds: [SCHOOL],
+      };
+      return true;
+    },
+  };
 
-  let controller: BoardingPlacementsController;
+  let app: INestApplication;
   let warn: jest.SpyInstance;
+  const allocateBed = jest.fn();
 
   beforeEach(async () => {
     warn = jest
       .spyOn(Logger.prototype, 'warn')
       .mockImplementation(() => undefined);
     const fake = writeDouble();
-    const service = {
-      allocateBed: (data: Parameters<typeof allocateBedAtomic>[1]) =>
+    allocateBed.mockImplementation(
+      (data: Parameters<typeof allocateBedAtomic>[1]) =>
         allocateBedAtomic(fake.prisma as never, data, { id: 'y1' }),
-    };
-    const module: TestingModule = await Test.createTestingModule({
+    );
+    const module = await Test.createTestingModule({
       controllers: [BoardingPlacementsController],
-      providers: [{ provide: BoardingService, useValue: service }],
+      providers: [{ provide: BoardingService, useValue: { allocateBed } }],
     })
       .overrideGuard(SupabaseGuard)
-      .useValue({ canActivate: () => true })
+      .useValue(authenticate)
       .overrideGuard(RolesGuard)
-      .useValue({ canActivate: () => true })
+      .useValue(authenticate)
       .compile();
-    controller = module.get(BoardingPlacementsController);
+    app = module.createNestApplication();
+    await app.init();
   });
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(async () => {
+    await app.close();
+    jest.restoreAllMocks();
+  });
 
   it('FR-013 refusal log: a refused placement logs status, code and route only, with no learner id or reason text', async () => {
-    await expect(
-      controller.placeLearner(body as never, req as never),
-    ).rejects.toThrow('Bed is not a bed of this room');
+    const res = await request(app.getHttpServer())
+      .post('/boarding/placements')
+      .send(body);
 
+    expect(res.status).toBe(400);
+    expect(res.body.code ?? res.body.error?.code).toBe('BED_INVALID');
     expect(warn).toHaveBeenCalledTimes(1);
     const line = warn.mock.calls[0][0] as string;
     expect(line).toBe(
@@ -122,10 +143,30 @@ describe('FR-013 refusal log (BP-BOARDING-PLACE-001)', () => {
     expect(line).not.toContain('far village');
   });
 
-  it('FR-013 refusal log: a successful placement writes no refusal line', async () => {
-    const okBody = { ...body, bed_number: '4' };
-    await controller.placeLearner(okBody as never, req as never);
+  it('FR-013 refusal log: a denial raised by a guard or service is logged by the same filter, with its status and code', async () => {
+    allocateBed.mockRejectedValueOnce(
+      new ForbiddenException({
+        code: 'BOARDING_CAPABILITY_REQUIRED',
+        message: 'Capability required',
+      }),
+    );
+    const res = await request(app.getHttpServer())
+      .post('/boarding/placements')
+      .send(body);
 
+    expect(res.status).toBe(403);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toBe(
+      'boarding refusal status=403 code=BOARDING_CAPABILITY_REQUIRED route=POST /boarding/placements',
+    );
+  });
+
+  it('FR-013 refusal log: a successful placement writes no refusal line', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/boarding/placements')
+      .send({ ...body, bed_number: '4' });
+
+    expect(res.status).toBeLessThan(400);
     expect(warn).not.toHaveBeenCalled();
   });
 });

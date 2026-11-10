@@ -22,6 +22,7 @@ export function boardingRefusalCode(error: unknown): string | null {
   return typeof code === 'string' && REFUSAL_CODE.test(code) ? code : null;
 }
 
+/** Per-request refusal log: the route label is the template, never the URL. */
 export function logBoardingRefusal(route: string, error: unknown): void {
   if (!(error instanceof HttpException)) return;
   const code = boardingRefusalCode(error) ?? 'none';
@@ -30,17 +31,4 @@ export function logBoardingRefusal(route: string, error: unknown): void {
       `boarding refusal status=${error.getStatus()} code=${code} route=${route}`,
     ),
   );
-}
-
-/** Runs the write and logs any typed refusal it throws, then rethrows it. */
-export async function withBoardingRefusalLog<T>(
-  route: string,
-  work: () => Promise<T>,
-): Promise<T> {
-  try {
-    return await work();
-  } catch (error) {
-    logBoardingRefusal(route, error);
-    throw error;
-  }
 }

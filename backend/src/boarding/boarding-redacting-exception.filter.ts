@@ -8,6 +8,7 @@ import { Request, Response } from 'express';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { SentryService } from '../common/monitoring/sentry.service';
 import { redactBoardingValue } from './boarding-redaction.helper';
+import { logBoardingRefusal } from './boarding-refusal-log.helper';
 
 /**
  * FR-013: wraps the shared error envelope for boarding routes. The shared
@@ -27,6 +28,12 @@ export class BoardingRedactingExceptionFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
+    // FR-013: every boarding denial (guard, pipe, service) is logged here, once,
+    // with status, code and the route template only.
+    logBoardingRefusal(
+      `${request.method} ${request.route?.path ?? 'unmatched'}`,
+      exception,
+    );
     const redacting = redactingResponse(response);
     this.inner.catch(exception, {
       ...host,

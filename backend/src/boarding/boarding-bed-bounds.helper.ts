@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { ErrorCode } from '../common/errors/error-codes';
 
 /**
  * US-06.2 bed identity (BP-BOARDING-PLACE-001): a bed is (room_id, bed_number),
@@ -8,7 +9,7 @@ import { BadRequestException } from '@nestjs/common';
  */
 export function bedInvalid() {
   return new BadRequestException({
-    code: 'BED_INVALID',
+    code: ErrorCode.BOARDING_BED_INVALID,
     message: 'Bed is not a bed of this room',
   });
 }

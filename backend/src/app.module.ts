@@ -6,6 +6,7 @@ import { PrismaService } from './prisma/prisma.service';
 import { PostgresThrottlerStorage } from './cache/postgres-throttler.storage';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { IdempotencyInterceptor } from './common/interceptors/idempotency.interceptor';
+import { DeviceClaimStripInterceptor } from './common/interceptors/device-claim-strip.interceptor';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -292,6 +293,10 @@ import { ImportModule } from './import/import.module';
     // Global response format interceptor (A3.3)
     // ResponseInterceptor is provided once by the @Global CommonModule
     // (BDB-15: this second APP_INTERCEPTOR registration ran it twice per request).
+    // Feature 81 FR-004/US-81.2: strip untrusted client device claims before
+    // the idempotency fingerprint and every pipe (must stay BEFORE the
+    // idempotency interceptor so rooted:true/false fingerprint identically).
+    { provide: APP_INTERCEPTOR, useClass: DeviceClaimStripInterceptor },
     // Global idempotency interceptor (Batch 6.5)
     { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
   ],

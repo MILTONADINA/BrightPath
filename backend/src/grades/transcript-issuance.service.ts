@@ -27,6 +27,10 @@ import {
   type TranscriptSigner,
 } from './transcript-signer.adapter';
 import { verifyEd25519Signature } from './transcript-signature.helper';
+import {
+  requiredTranscriptTtlMs,
+  TRANSCRIPT_RETENTION_ENV,
+} from './transcript-ttl-config.helper';
 import { transcriptRequestSchoolWhere } from './transcript-request-scope.helper';
 
 const REFUSED_REQUEST_STATUSES = ['rejected', 'cancelled'];
@@ -58,6 +62,8 @@ export class TranscriptIssuanceService {
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
     if (replay) return assertSameIssuance(replay, requestId, dto.issuer_id);
+    // FR-018: the retention window is institution configuration with no default.
+    const retentionTtlMs = requiredTranscriptTtlMs(TRANSCRIPT_RETENTION_ENV);
 
     const request = await this.prisma.transcript_requests.findFirst({
       where: {
@@ -137,6 +143,7 @@ export class TranscriptIssuanceService {
 
     return persistIssuance(this.prisma, this.audit, {
       tenantId,
+      retentionTtlMs,
       userId: caller.userId,
       requestId,
       intentId: dto.intent_id,

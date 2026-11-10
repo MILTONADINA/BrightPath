@@ -7,8 +7,6 @@ import { createHash, randomBytes } from 'crypto';
  * token, the bytes or a digest, so no transcript is sent as an attachment.
  */
 
-export const CAPABILITY_TTL_MS = 5 * 60 * 1000;
-
 export function newCapabilityToken(): string {
   return randomBytes(32).toString('base64url');
 }

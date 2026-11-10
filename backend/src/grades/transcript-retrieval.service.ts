@@ -8,11 +8,14 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import {
+  requiredTranscriptTtlMs,
+  TRANSCRIPT_RETRIEVAL_TTL_ENV,
+} from './transcript-ttl-config.helper';
+import {
   assertIssuanceInScope,
   findTenantIssuance,
 } from './transcript-issuance-scope.helper';
 import {
-  CAPABILITY_TTL_MS,
   hashCapability,
   newCapabilityToken,
   retrievalEmailNotice,
@@ -69,9 +72,13 @@ export class TranscriptRetrievalService {
       };
     }
     const token = newCapabilityToken();
+    // FR-019: the capability lifetime is institution configuration with no default.
+    const capabilityTtlMs = requiredTranscriptTtlMs(
+      TRANSCRIPT_RETRIEVAL_TTL_ENV,
+    );
     const expiresAt = new Date(
       Math.min(
-        now.getTime() + CAPABILITY_TTL_MS,
+        now.getTime() + capabilityTtlMs,
         issuance.retrieval_expires_at.getTime(),
       ),
     );

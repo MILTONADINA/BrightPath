@@ -3,9 +3,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import type { IssuanceTransition } from './transcript-issuance-state.helper';
 
-/** FR-018: the provisional retrieval window; the owner confirms the value (open question). */
-export const TRANSCRIPT_RETRIEVAL_TTL_MS = 14 * 24 * 60 * 60 * 1000;
-
 export interface IssuanceWrite {
   tenantId: string;
   userId: string;
@@ -21,6 +18,8 @@ export interface IssuanceWrite {
   signature: string;
   trail: IssuanceTransition[];
   issuedAt: Date;
+  /** FR-018: the configured retention window (required; no default). */
+  retentionTtlMs: number;
 }
 
 /**
@@ -60,9 +59,7 @@ export function persistIssuance(
         supersedes: latest?.id ?? null,
         issued_by: w.userId,
         issued_at: w.issuedAt,
-        retrieval_expires_at: new Date(
-          w.issuedAt.getTime() + TRANSCRIPT_RETRIEVAL_TTL_MS,
-        ),
+        retrieval_expires_at: new Date(w.issuedAt.getTime() + w.retentionTtlMs),
       },
     });
     await tx.transcript_requests.updateMany({

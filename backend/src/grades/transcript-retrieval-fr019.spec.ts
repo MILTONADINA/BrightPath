@@ -42,6 +42,7 @@ const TENANT = 'tenant-A';
 const ISSUER = 'univ-issuer-01';
 const PREPARER = 'registrar-1';
 const HOLDER = 'principal-1';
+const SCHOOL = 'school-1';
 const OTHER_USER = 'exam-officer-9';
 const STUDENT = '30000000-0000-4000-8000-000000000001';
 const REQUEST = '40000000-0000-4000-8000-000000000001';
@@ -60,6 +61,7 @@ async function setup(opts: { inScope?: boolean } = {}) {
       tenant_id: TENANT,
       student_id: STUDENT,
       requested_by: PREPARER,
+      organization_id: SCHOOL,
       status: 'pending',
       processed_by: null,
       processed_at: null,
@@ -92,6 +94,21 @@ async function setup(opts: { inScope?: boolean } = {}) {
     transcript_download_capabilities: makeTable(capabilities, [
       (r, d) => r.tenant_id === d.tenant_id && r.intent_id === d.intent_id,
       (r, d) => r.token_sha256 === d.token_sha256,
+    ]),
+    // ADR-006: the actor's school rows; the request predicate reads these.
+    user_roles: makeTable([
+      {
+        user_id: PREPARER,
+        tenant_id: TENANT,
+        role: 'registrar',
+        organization_id: SCHOOL,
+      },
+      {
+        user_id: HOLDER,
+        tenant_id: TENANT,
+        role: 'principal',
+        organization_id: SCHOOL,
+      },
     ]),
     transcript_custody_records: makeTable(custody, [
       (r, d) => r.tenant_id === d.tenant_id && r.intent_id === d.intent_id,
@@ -193,9 +210,45 @@ async function readStream(file: StreamableFile): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
+const TTL_ENV_NAMES = [
+  'TRANSCRIPT_RETENTION_MS',
+  'TRANSCRIPT_RETRIEVAL_TTL_MS',
+];
+const priorTtlEnv = new Map<string, string | undefined>();
+beforeAll(() => {
+  for (const name of TTL_ENV_NAMES) priorTtlEnv.set(name, process.env[name]);
+  process.env.TRANSCRIPT_RETENTION_MS = String(14 * 24 * 60 * 60 * 1000);
+  process.env.TRANSCRIPT_RETRIEVAL_TTL_MS = String(5 * 60 * 1000);
+});
+afterAll(() => {
+  for (const [name, value] of priorTtlEnv) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
+});
+
 describe('FR-019 (BP-BLUEPRINT-0588-001) retrieval capability, notice, retention and custody', () => {
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it('FR-019 refuses a new capability with TRANSCRIPT.TTL.NOT_CONFIGURED when the lifetime is unset', async () => {
+    const env = await setup();
+    delete process.env.TRANSCRIPT_RETRIEVAL_TTL_MS;
+    try {
+      const error = await env.controller
+        .mint(
+          env.row.id,
+          { intent_id: randomUUID() } as MintRetrievalCapabilityDto,
+          env.as(HOLDER),
+        )
+        .catch((e: unknown) => e);
+      expect((error as { getResponse(): unknown }).getResponse()).toMatchObject(
+        { code: 'TRANSCRIPT.TTL.NOT_CONFIGURED' },
+      );
+    } finally {
+      process.env.TRANSCRIPT_RETRIEVAL_TTL_MS = String(5 * MINUTE);
+    }
   });
 
   it('mints a 5-minute capability returned once, stores only its SHA-256, and the notice carries no transcript', async () => {

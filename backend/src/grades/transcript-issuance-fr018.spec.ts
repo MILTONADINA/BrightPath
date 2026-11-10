@@ -212,6 +212,23 @@ async function setup(opts: SetupOpts = {}) {
   };
 }
 
+const TTL_ENV_NAMES = [
+  'TRANSCRIPT_RETENTION_MS',
+  'TRANSCRIPT_RETRIEVAL_TTL_MS',
+];
+const priorTtlEnv = new Map<string, string | undefined>();
+beforeAll(() => {
+  for (const name of TTL_ENV_NAMES) priorTtlEnv.set(name, process.env[name]);
+  process.env.TRANSCRIPT_RETENTION_MS = String(14 * 24 * 60 * 60 * 1000);
+  process.env.TRANSCRIPT_RETRIEVAL_TTL_MS = String(5 * 60 * 1000);
+});
+afterAll(() => {
+  for (const [name, value] of priorTtlEnv) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
+});
+
 describe('FR-018 (BP-BLUEPRINT-0588-001) official issuance state machine and signed artifact', () => {
   it('issues through the controller: states in order, server-built digest, a signature that verifies (FR-012), a retrieval expiry', async () => {
     const { controller, req, issuances, verifier, requests } = await setup();
@@ -321,6 +338,23 @@ describe('FR-018 (BP-BLUEPRINT-0588-001) official issuance state machine and sig
     await expect(controller.issue(REQUEST, dto(), req)).rejects.toBeInstanceOf(
       ServiceUnavailableException,
     );
+    expect(issuances).toHaveLength(0);
+    expect(requests[0].status).toBe('pending');
+  });
+
+  it('FR-018 refuses issuance with TRANSCRIPT.TTL.NOT_CONFIGURED when the retention window is unset, and writes nothing', async () => {
+    const { controller, req, issuances, requests } = await setup();
+    delete process.env.TRANSCRIPT_RETENTION_MS;
+    try {
+      const error = await controller
+        .issue(REQUEST, dto(), req)
+        .catch((e: unknown) => e);
+      expect((error as { getResponse(): unknown }).getResponse()).toMatchObject(
+        { code: 'TRANSCRIPT.TTL.NOT_CONFIGURED' },
+      );
+    } finally {
+      process.env.TRANSCRIPT_RETENTION_MS = String(14 * 24 * 60 * 60 * 1000);
+    }
     expect(issuances).toHaveLength(0);
     expect(requests[0].status).toBe('pending');
   });

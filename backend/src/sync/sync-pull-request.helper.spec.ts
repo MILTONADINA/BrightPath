@@ -13,6 +13,7 @@ const CURSOR_SIGNING_FIXTURE = 'cursor-fixture-signing-01';
 const NOW = Date.UTC(2026, 10, 10, 12, 0, 0);
 const CHECKPOINT = '2026-11-10T11:59:00.000Z';
 const TABLES = ['classes', 'students'];
+const TENANT_WIDE_SCOPE = { tenantWide: true, organizationIds: [] };
 
 function cursors(): SyncPullCursorService {
   const config = {
@@ -53,6 +54,7 @@ describe('resolvePullRequest (FR-016, FR-017, FR-019 CTO-pull-binding)', () => {
       request(token),
       'user-1',
       'tenant-1',
+      TENANT_WIDE_SCOPE,
     );
     expect(since?.toISOString()).toBe(CHECKPOINT);
   });
@@ -65,10 +67,22 @@ describe('resolvePullRequest (FR-016, FR-017, FR-019 CTO-pull-binding)', () => {
       NOW,
     );
     expect(() =>
-      resolvePullRequest(svc, request(token), 'user-1', 'tenant-1'),
+      resolvePullRequest(
+        svc,
+        request(token),
+        'user-1',
+        'tenant-1',
+        TENANT_WIDE_SCOPE,
+      ),
     ).toThrow(DomainException);
     try {
-      resolvePullRequest(svc, request(token), 'user-1', 'tenant-1');
+      resolvePullRequest(
+        svc,
+        request(token),
+        'user-1',
+        'tenant-1',
+        TENANT_WIDE_SCOPE,
+      );
     } catch (e) {
       expect(e).toMatchObject({ code: ErrorCode.SYNC_CURSOR_RESYNC_REQUIRED });
     }
@@ -82,7 +96,13 @@ describe('resolvePullRequest (FR-016, FR-017, FR-019 CTO-pull-binding)', () => {
       NOW,
     );
     expect(() =>
-      resolvePullRequest(svc, request(token), 'user-1', 'tenant-1'),
+      resolvePullRequest(
+        svc,
+        request(token),
+        'user-1',
+        'tenant-1',
+        TENANT_WIDE_SCOPE,
+      ),
     ).toThrow(DomainException);
   });
 
@@ -94,7 +114,13 @@ describe('resolvePullRequest (FR-016, FR-017, FR-019 CTO-pull-binding)', () => {
       NOW,
     );
     expect(() =>
-      resolvePullRequest(svc, request(token), 'user-1', 'tenant-1'),
+      resolvePullRequest(
+        svc,
+        request(token),
+        'user-1',
+        'tenant-1',
+        TENANT_WIDE_SCOPE,
+      ),
     ).toThrow(DomainException);
   });
 
@@ -106,7 +132,13 @@ describe('resolvePullRequest (FR-016, FR-017, FR-019 CTO-pull-binding)', () => {
       NOW,
     );
     expect(() =>
-      resolvePullRequest(svc, request(token), 'user-1', 'tenant-1'),
+      resolvePullRequest(
+        svc,
+        request(token),
+        'user-1',
+        'tenant-1',
+        TENANT_WIDE_SCOPE,
+      ),
     ).toThrow(DomainException);
   });
 
@@ -132,6 +164,7 @@ describe('resolvePullRequest (FR-016, FR-017, FR-019 CTO-pull-binding)', () => {
         request(`${forged}.${mac}`),
         'user-1',
         'tenant-1',
+        TENANT_WIDE_SCOPE,
       ),
     ).toThrow(DomainException);
   });
@@ -144,6 +177,7 @@ describe('resolvePullRequest (FR-016, FR-017, FR-019 CTO-pull-binding)', () => {
         request(undefined, '2026-01-01T00:00:00.000Z'),
         'user-1',
         'tenant-1',
+        TENANT_WIDE_SCOPE,
       ),
     ).toThrow(DomainException);
   });

@@ -4,6 +4,10 @@ import { softDeleteClassCascade } from '../classes/class-soft-delete.helper';
 import { pullOfflineTable, pullOfflineTombstones } from './sync-pull.util';
 import { softDeleteStudentCascade } from '../students/student-soft-delete.helper';
 import { deleteUnapprovedAttendanceRecord } from './sync-attendance-record-delete.helper';
+import {
+  ActorOrganizationScope,
+  resolveActorOrganizationScope,
+} from '../common/organization-scope.helper';
 
 const ALLOWED_SYNC_TABLES = [
   'attendance_records',
@@ -32,8 +36,20 @@ export class SyncHelperService {
     table: string,
     tenantId: string,
     since: Date | null,
+    scope: ActorOrganizationScope,
   ): Promise<unknown[]> {
-    return pullOfflineTable(this.prisma, table, tenantId, since);
+    return pullOfflineTable(this.prisma, table, tenantId, since, scope);
+  }
+
+  /**
+   * FR-028: the school leaf the caller may pull, derived from its own role rows
+   * (never from the request body). Fails closed to an empty school list.
+   */
+  async resolvePullScope(
+    tenantId: string,
+    userId: string,
+  ): Promise<ActorOrganizationScope> {
+    return resolveActorOrganizationScope(this.prisma, tenantId, userId);
   }
 
   /**
@@ -45,8 +61,9 @@ export class SyncHelperService {
     table: string,
     tenantId: string,
     since: Date,
+    scope: ActorOrganizationScope,
   ): Promise<string[]> {
-    return pullOfflineTombstones(this.prisma, table, tenantId, since);
+    return pullOfflineTombstones(this.prisma, table, tenantId, since, scope);
   }
 
   /**

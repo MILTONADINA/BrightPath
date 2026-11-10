@@ -1,5 +1,6 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { OfflinePackRequestDto } from './dto/offline-pack-request.dto';
 import {
   SYNC_PULL_SCHEMA_VERSION,
@@ -8,11 +9,14 @@ import {
 } from './sync-pull-cursor.service';
 
 /**
- * The offline pack is tenant-wide today: there is no school leaf predicate on
- * the pull (FR-028 open). The school binding still exists so a cursor from a
- * school-scoped pull is denied once that scope lands.
+ * The school leaf a pull cursor is bound to (FR-016, FR-028). A tenant-wide
+ * actor binds to 'tenant-wide'; a school-scoped actor binds to its sorted school
+ * ids, so a cursor minted for school A is denied to school B.
  */
-const SYNC_PULL_TENANT_SCHOOL_SCOPE = 'tenant-wide';
+export function pullSchoolBinding(scope: ActorOrganizationScope): string {
+  if (scope.tenantWide) return 'tenant-wide';
+  return `schools:${[...scope.organizationIds].sort().join(',')}`;
+}
 
 export interface SyncPullRequest {
   binding: SyncPullBinding;
@@ -46,11 +50,12 @@ export function resolvePullRequest(
   data: OfflinePackRequestDto,
   principal: string,
   tenant: string,
+  scope: ActorOrganizationScope,
 ): SyncPullRequest {
   const binding: SyncPullBinding = {
     principal,
     tenant,
-    school: SYNC_PULL_TENANT_SCHOOL_SCOPE,
+    school: pullSchoolBinding(scope),
     dataset: [...new Set(data.tables)].sort().join(','),
     schemaVersion: SYNC_PULL_SCHEMA_VERSION,
   };

@@ -18,7 +18,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { type AppRole } from '../auth/app-roles';
 import { SyncHelperService } from './sync-helper.service';
 import { OfflinePackRequestDto } from './dto/offline-pack-request.dto';
-import { canReadOfflineTable } from './sync-offline-authz';
+import { canReadOfflineTable, ALLOWED_READ_TABLES } from './sync-offline-authz';
+import type { AllowedReadTable } from './sync-offline-authz';
 import { SyncPullCursorService } from './sync-pull-cursor.service';
 import {
   resolvePullRequest,
@@ -29,14 +30,6 @@ interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
   userRoles?: AppRole[];
 }
-
-const ALLOWED_READ_TABLES = [
-  'students',
-  'classes',
-  'subjects',
-  'staff',
-] as const;
-type AllowedReadTable = (typeof ALLOWED_READ_TABLES)[number];
 
 /**
  * Sync Offline Pack Controller
@@ -87,11 +80,13 @@ export class SyncOfflineController {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
 
+    const scope = await this.helper.resolvePullScope(tenantId, req.user.sub);
     const { binding, since } = resolvePullRequest(
       this.cursors,
       data,
       req.user.sub,
       tenantId,
+      scope,
     );
     const result: Record<string, unknown[]> = {};
     const deletes: Record<string, string[]> = {};
@@ -113,6 +108,7 @@ export class SyncOfflineController {
           table,
           tenantId,
           since,
+          scope,
         );
         // Incremental pulls also need soft-deletions (tombstones): a row deleted
         // after the device's lastSync is excluded by the live-only predicate, so
@@ -123,6 +119,7 @@ export class SyncOfflineController {
             table,
             tenantId,
             since,
+            scope,
           );
           if (gone.length) deletes[table] = gone;
         }

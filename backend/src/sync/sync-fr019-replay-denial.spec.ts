@@ -102,6 +102,7 @@ describe('FR-019 cross-tenant replay denial', () => {
       'students',
       TENANT_A,
       new Date('2026-08-01T00:00:00Z'),
+      { tenantWide: true, organizationIds: [] },
     );
 
     const flat = values.flat().map(String);

@@ -28,7 +28,7 @@ import { PayrollApprovalService } from './payroll/payroll-approval.service';
 import { PayrollPaymentService } from './payroll/payroll-payment.service';
 import { PayrollPayslipService } from './payroll/payroll-payslip.service';
 import { PayrollStepUpGuard } from './payroll/payroll-step-up';
-import { Throttle } from '@nestjs/throttler';
+import { PayrollLimited } from './payroll/payroll-principal-limit';
 
 /**
  * Payroll sandbox routes. Every route is refused with RELEASE.OPERATION.DISABLED
@@ -86,8 +86,8 @@ export class PayrollController {
 
   @Post('runs/:runId/approvals')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
+  @PayrollLimited('approve') // FR-032: configured approvals/principal/hour
   @UseGuards(PayrollStepUpGuard)
-  @Throttle({ long: { limit: 10, ttl: 3_600_000 } }) // FR-032: 10 approvals/principal/hour
   @ApiOperation({ summary: 'Approve the exact calculated run (FR-001)' })
   approve(@Req() req: RoleScopedRequest, @Param('runId') runId: string) {
     return this.approvals.approve(actorFromRequest(req), runId);
@@ -95,8 +95,8 @@ export class PayrollController {
 
   @Post('runs/:runId/instructions')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
+  @PayrollLimited('initiate') // FR-032: configured initiation batches/principal/hour
   @UseGuards(PayrollStepUpGuard)
-  @Throttle({ long: { limit: 5, ttl: 3_600_000 } }) // FR-032: 5 initiation batches/principal/hour
   @ApiOperation({
     summary: 'Create per-employee payment instructions for an approved run',
   })

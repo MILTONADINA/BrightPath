@@ -95,10 +95,6 @@ export function sumSingleCurrency(
   return { ok: true, value: { amount: total, currency } };
 }
 
-export function formatExact(amount: Prisma.Decimal): string {
-  return amount.toFixed();
-}
-
 /**
  * ISO 4217 minor units of a currency (UGX 0, KES 2, TND 3). Derived from the
  * currency of the money value itself; never a fixed two-digit assumption.

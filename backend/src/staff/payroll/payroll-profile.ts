@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { isReleaseRestrictedRuntime } from '../../common/guards/release-admission.guard';
+import { payrollRuntimeBlockers } from './payroll-register-gate';
 import { PayrollProfile } from './payroll-profile-gate';
 
 /**
@@ -32,7 +34,28 @@ export function payrollProfileFromEnv(
 
 @Injectable()
 export class PayrollProfileService {
+  /**
+   * Fail closed in a restricted (production) runtime while any BP-PAYROLL
+   * register cell is PENDING (FR-031). Local and test sandbox routes stay
+   * usable because the check applies only to restricted runtimes.
+   */
   current(): PayrollRuntimeProfile {
-    return payrollProfileFromEnv(process.env);
+    const profile = payrollProfileFromEnv(process.env);
+    if (
+      profile.payrollEnabled === true &&
+      isReleaseRestrictedRuntime(process.env)
+    ) {
+      const blockers = payrollRuntimeBlockers();
+      if (blockers.length > 0) {
+        throw new ServiceUnavailableException({
+          statusCode: 503,
+          error: 'Service Unavailable',
+          code: 'PAYROLL_REGISTER_PENDING',
+          message: 'Payroll activation is blocked by pending register cells.',
+          blockers,
+        });
+      }
+    }
+    return profile;
   }
 }

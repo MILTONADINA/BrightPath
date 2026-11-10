@@ -160,9 +160,9 @@ export class PayrollPaymentService {
     return {
       currencies: [...totals.entries()].map(([currency, t]) => ({
         currency,
-        instructed: t.instructed.toFixed(),
-        accepted: t.accepted.toFixed(),
-        settled: t.settled.toFixed(),
+        instructed: formatMinorUnits(t.instructed, currency),
+        accepted: formatMinorUnits(t.accepted, currency),
+        settled: formatMinorUnits(t.settled, currency),
       })),
       unresolved: [...unresolved.entries()].map(([currency, amount]) => ({
         currency,

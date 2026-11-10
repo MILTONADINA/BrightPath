@@ -57,13 +57,23 @@ describe('payroll provider acceptance is distinct from settlement (FR-030)', () 
       f.controller.acceptBatch(req, runId, statement('LIVE')),
     ).toThrow(UnprocessableEntityException);
     expect(f.controller.paymentSummary(req, runId).currencies).toEqual([
-      { currency: 'ZAR', instructed: '2690', accepted: '0', settled: '0' },
+      {
+        currency: 'ZAR',
+        instructed: '2690.00',
+        accepted: '0.00',
+        settled: '0.00',
+      },
     ]);
 
     const accepted = f.controller.acceptBatch(req, runId, statement('SANDBOX'));
 
     expect(accepted.currencies).toEqual([
-      { currency: 'ZAR', instructed: '2690', accepted: '2690', settled: '0' },
+      {
+        currency: 'ZAR',
+        instructed: '2690.00',
+        accepted: '2690.00',
+        settled: '0.00',
+      },
     ]);
     expect(accepted.instructions.every((i) => i.state === 'ACCEPTED')).toBe(
       true,
@@ -75,7 +85,7 @@ describe('payroll provider acceptance is distinct from settlement (FR-030)', () 
     const first = f.controller.acceptBatch(req, runId, statement('SANDBOX'));
     const replay = f.controller.acceptBatch(req, runId, statement('SANDBOX'));
     expect(replay).toEqual(first);
-    expect(replay.currencies[0].settled).toBe('0');
+    expect(replay.currencies[0].settled).toBe('0.00');
   });
 
   it('FR-030: acceptance is refused when the profile does not admit a sandbox provider environment', async () => {

@@ -18,7 +18,15 @@ export interface PayrollScope {
 
 export interface PayrollRequester extends PayrollScope {
   purpose: string;
+  /** Capabilities the actor holds on this run; the purpose must match one (FR-028). */
+  capabilities: string[];
 }
+
+/** Capability that authorizes reading aggregates for a declared purpose (FR-028). */
+export const PAYROLL_AGGREGATE_READ = 'PAYROLL_AGGREGATE_READ';
+const PURPOSE_CAPABILITY = new Map<string, string>([
+  ['payroll', PAYROLL_AGGREGATE_READ],
+]);
 
 export type AggregateOutcome =
   | { status: 'OK'; totals: Record<string, string>; employeeCount: number }
@@ -35,7 +43,13 @@ export function payrollAggregate(input: {
   const sameScope =
     input.requester.tenantId === input.run.tenantId &&
     input.requester.organizationId === input.run.organizationId;
-  if (!sameScope || input.requester.purpose !== 'payroll') {
+  // The declared purpose is only a label: a held capability for it authorizes.
+  const required = PURPOSE_CAPABILITY.get(input.requester.purpose);
+  if (
+    !sameScope ||
+    required === undefined ||
+    !input.requester.capabilities.includes(required)
+  ) {
     return { status: 'DENIED' };
   }
   if (input.minCohortSize === undefined) {

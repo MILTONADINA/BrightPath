@@ -35,6 +35,12 @@ import {
 } from './payroll/payroll-bank-file.adapter';
 import { PayrollPaymentService } from './payroll/payroll-payment.service';
 import { PayrollPayslipService } from './payroll/payroll-payslip.service';
+import {
+  PAYROLL_PRINCIPAL_COUNTER,
+  PayrollPrincipalLimitGuard,
+} from './payroll/payroll-principal-limit';
+import { PostgresThrottlerStorage } from '../cache/postgres-throttler.storage';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Module({
   providers: [
@@ -56,6 +62,13 @@ import { PayrollPayslipService } from './payroll/payroll-payslip.service';
     PayrollAggregateService,
     PayrollStepUpGuard,
     { provide: PAYROLL_STEP_UP_READER, useClass: PrismaPayrollStepUpReader },
+    PayrollPrincipalLimitGuard,
+    {
+      provide: PAYROLL_PRINCIPAL_COUNTER,
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) =>
+        new PostgresThrottlerStorage(prisma),
+    },
     PayrollPayslipService,
     PayrollRecoveryService,
   ],

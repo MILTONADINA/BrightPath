@@ -9,6 +9,11 @@ import { PayrollSettlementService } from './payroll-settlement.service';
 import { PayrollAggregateController } from '../payroll.aggregate.controller';
 import { PayrollAggregateService } from './payroll-aggregate.service';
 import { PAYROLL_STEP_UP_READER, PayrollStepUpGuard } from './payroll-step-up';
+import {
+  PAYROLL_PRINCIPAL_COUNTER,
+  PayrollPrincipalLimitGuard,
+} from './payroll-principal-limit';
+import { ConfigService } from '@nestjs/config';
 import { PayrollRecoveryService } from './payroll-recovery.service';
 import { PayrollRunCreateDto } from '../dto/payroll.dto';
 import { PayrollProfileService } from './payroll-profile';
@@ -60,6 +65,18 @@ export interface PayrollFixture {
   restoreEnv: () => void;
 }
 
+/** In-memory stand-in for PostgresThrottlerStorage (FR-032): counts hits per key. */
+export function memoryPrincipalCounter() {
+  const hits = new Map<string, number>();
+  return {
+    increment: (key: string) => {
+      const totalHits = (hits.get(key) ?? 0) + 1;
+      hits.set(key, totalHits);
+      return Promise.resolve({ totalHits });
+    },
+  };
+}
+
 export async function createPayrollFixture(
   env: Record<string, string | undefined> = PAYROLL_ENV,
 ): Promise<PayrollFixture> {
@@ -91,6 +108,12 @@ export async function createPayrollFixture(
       PayrollAggregateService,
       PayrollStepUpGuard,
       { provide: PAYROLL_STEP_UP_READER, useValue: freshStepUpReader },
+      PayrollPrincipalLimitGuard,
+      { provide: ConfigService, useValue: new ConfigService() },
+      {
+        provide: PAYROLL_PRINCIPAL_COUNTER,
+        useValue: memoryPrincipalCounter(),
+      },
       PayrollPayslipService,
     ],
   })
@@ -172,7 +195,11 @@ export function createRunDto(): PayrollRunCreateDto {
     grants: [
       {
         principalId: APPROVER,
-        capabilities: ['payroll.approve', 'payroll.export'],
+        capabilities: [
+          'payroll.approve',
+          'payroll.export',
+          'PAYROLL_AGGREGATE_READ',
+        ],
       },
       { principalId: RECOVERY, capabilities: ['payroll.recovery'] },
     ],

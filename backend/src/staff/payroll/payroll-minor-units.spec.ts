@@ -4,7 +4,7 @@ import {
   PayrollRunVersion,
 } from './payroll-corrections';
 import { currencyMinorUnits, formatMinorUnits } from './payroll-money';
-import { payrollAggregate } from './payroll-privacy';
+import { PAYROLL_AGGREGATE_READ, payrollAggregate } from './payroll-privacy';
 import { Prisma } from '@prisma/client';
 
 /**
@@ -130,7 +130,12 @@ describe('payroll amounts use the currency minor units (MONEY)', () => {
       sourceRef: `member:${employeeId}:net`,
     });
     const outcome = payrollAggregate({
-      requester: { tenantId: 't1', organizationId: 'o1', purpose: 'payroll' },
+      requester: {
+        tenantId: 't1',
+        organizationId: 'o1',
+        purpose: 'payroll',
+        capabilities: [PAYROLL_AGGREGATE_READ],
+      },
       run: { tenantId: 't1', organizationId: 'o1' },
       lines: [
         net('UGX', '3000', 'emp-1'),

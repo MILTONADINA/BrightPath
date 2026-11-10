@@ -7,6 +7,7 @@ import {
   withinPrincipalLimit,
 } from './payroll-access';
 import {
+  PAYROLL_AGGREGATE_READ,
   payrollAggregate,
   payrollLogFields,
   PayrollLogEvent,
@@ -164,6 +165,7 @@ describe('payroll privacy (aggregates, logs and scope)', () => {
     tenantId: 't1',
     organizationId: 'school-a',
     purpose: 'payroll',
+    capabilities: [PAYROLL_AGGREGATE_READ],
   };
   const run = { tenantId: 't1', organizationId: 'school-a' };
 

@@ -105,9 +105,9 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
     expect(summary.currencies).toEqual([
       {
         currency: 'ZAR',
-        instructed: String(Number(amount1) + Number(amount2)),
-        accepted: String(Number(amount2)),
-        settled: '0',
+        instructed: zar(String(Number(amount1) + Number(amount2))),
+        accepted: zar(String(Number(amount2))),
+        settled: zar('0'),
       },
     ]);
   });
@@ -152,7 +152,7 @@ describe('payroll settlement results stay attributable and unresolved (FR-022)',
     expect(summary.unresolved).toEqual([
       { currency: 'ZAR', amount: zar(amount1) },
     ]);
-    expect(summary.currencies[0].settled).toBe('0');
+    expect(summary.currencies[0].settled).toBe('0.00');
   });
 
   it('FR-022: an amount edited after signing is unauthenticated and leaves no fact behind', () => {

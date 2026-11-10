@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { payrollAggregate } from './payroll-privacy';
 import { PayrollProfileService } from './payroll-profile';
 import {
+  capabilitiesOf,
   findVisibleRun,
   PayrollActor,
   PayrollSandboxStore,
@@ -32,6 +33,7 @@ export class PayrollAggregateService {
         tenantId: actor.tenantId,
         organizationId: run.organizationId,
         purpose,
+        capabilities: capabilitiesOf(run, actor.principalId),
       },
       run: { tenantId: run.tenantId, organizationId: run.organizationId },
       lines: run.calculation.lines,

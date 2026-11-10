@@ -10,6 +10,7 @@ import {
   PAYROLL_ENV,
   PayrollFixture,
   PREPARER,
+  RECOVERY,
   TENANT,
 } from './payroll-test-fixture';
 
@@ -88,5 +89,21 @@ describe('payroll aggregates protect small cohorts and other purposes (FR-028)',
         purpose: 'payroll',
       }),
     ).toThrow(NotFoundException);
+  });
+
+  it('FR-028: the payroll purpose is refused for an actor with no PAYROLL_AGGREGATE_READ capability, even though the query names it', async () => {
+    ({ f, runId } = await setup('2'));
+    for (const principal of [PREPARER, RECOVERY]) {
+      let thrown: unknown = null;
+      try {
+        f.aggregates.aggregate(f.req(principal), runId, { purpose: 'payroll' });
+      } catch (e) {
+        thrown = e;
+      }
+      expect(thrown).toBeInstanceOf(ForbiddenException);
+      expect((thrown as ForbiddenException).getResponse()).toEqual({
+        code: 'payroll.aggregate_denied',
+      });
+    }
   });
 });

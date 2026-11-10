@@ -1,7 +1,10 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { ServiceUnavailableException } from '@nestjs/common';
+import { PayrollProfileService } from './payroll-profile';
 import {
   activationBlockers,
+  payrollRegisterBlockers,
   PAYROLL_AC_CELLS,
   PAYROLL_APPLICABILITY_CELL,
 } from './payroll-register-gate';
@@ -73,5 +76,62 @@ describe('payroll register applicability blocks activation (FR-031)', () => {
       activationBlockers(row({ [PAYROLL_APPLICABILITY_CELL]: 'PENDING' })),
     ).toEqual([PAYROLL_APPLICABILITY_CELL]);
     expect(activationBlockers(row({}))).toEqual([]);
+  });
+});
+
+describe('payroll activation fails closed in production while a register cell is PENDING (FR-031)', () => {
+  const keys = [
+    'PAYROLL_ENABLED',
+    'PAYROLL_APPROVED_PROFILE_REF',
+    'VERCEL_ENV',
+  ];
+  const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+
+  beforeEach(() => {
+    process.env.PAYROLL_ENABLED = 'true';
+    process.env.PAYROLL_APPROVED_PROFILE_REF = 'profile:test-sandbox@v1';
+  });
+
+  afterEach(() => {
+    for (const k of keys) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  });
+
+  it('FR-031: a production runtime refuses activation with the real register blockers', () => {
+    process.env.VERCEL_ENV = 'production';
+    let thrown: unknown = null;
+    try {
+      new PayrollProfileService().current();
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toBeInstanceOf(ServiceUnavailableException);
+    const body = (thrown as ServiceUnavailableException).getResponse() as {
+      code: string;
+      blockers: string[];
+    };
+    expect(body.code).toBe('PAYROLL_REGISTER_PENDING');
+    expect(body.blockers.length).toBeGreaterThan(0);
+    expect(body.blockers.every((b) => b.startsWith('BP-PAYROLL-'))).toBe(true);
+  });
+
+  it('FR-031: a non-production sandbox runtime keeps the enabled payroll profile usable', () => {
+    delete process.env.VERCEL_ENV;
+    expect(new PayrollProfileService().current().payrollEnabled).toBe(true);
+  });
+
+  it('FR-031: an unreadable register blocks production activation (fail closed, no default)', () => {
+    expect(
+      payrollRegisterBlockers(() => {
+        throw new Error('ENOENT');
+      }),
+    ).toEqual(['REGISTER_UNREADABLE']);
+    expect(
+      payrollRegisterBlockers(
+        () => 'requirement_id,BP_GLOBAL_AC_001\nBP-GOV-1,APPLIES',
+      ),
+    ).toEqual(['NO_PAYROLL_ROWS']);
   });
 });

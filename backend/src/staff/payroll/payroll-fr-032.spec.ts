@@ -4,14 +4,19 @@ import {
   INestApplication,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import request = require('supertest');
+import { PATH_METADATA } from '@nestjs/common/constants';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';
+import { PayrollAggregateController } from '../payroll.aggregate.controller';
 import { PayrollController } from '../payroll.controller';
+import { PayrollRecoveryController } from '../payroll.recovery.controller';
 import { PayrollReturnController } from '../payroll.return.controller';
+import { PayrollSettlementController } from '../payroll.settlement.controller';
 import { PayrollApprovalService } from './payroll-approval.service';
 import {
   PayrollBankFileAdapter,
@@ -25,8 +30,13 @@ import { PayrollRunService } from './payroll-run.service';
 import { PayrollActor, PayrollSandboxStore } from './payroll-run-context';
 import { PAYROLL_STEP_UP_READER, PayrollStepUpGuard } from './payroll-step-up';
 import {
+  PAYROLL_PRINCIPAL_COUNTER,
+  PayrollPrincipalLimitGuard,
+} from './payroll-principal-limit';
+import {
   APPROVER,
   createRunDto,
+  memoryPrincipalCounter,
   ORG,
   PAYROLL_ENV,
   PREPARER,
@@ -77,6 +87,12 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
         PayrollPayslipService,
         PayrollStepUpGuard,
         { provide: PAYROLL_STEP_UP_READER, useValue: reader },
+        PayrollPrincipalLimitGuard,
+        { provide: ConfigService, useValue: new ConfigService() },
+        {
+          provide: PAYROLL_PRINCIPAL_COUNTER,
+          useValue: memoryPrincipalCounter(),
+        },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -222,4 +238,54 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
     reauthAt = fresh();
     expect((await initiate()).status).toBe(429);
   });
+
+  it('FR-032: a configured approval limit moves the refusal point (LB-34)', async () => {
+    const saved = process.env.PAYROLL_APPROVAL_LIMIT_PER_HOUR;
+    process.env.PAYROLL_APPROVAL_LIMIT_PER_HOUR = '2';
+    try {
+      for (let i = 0; i < 2; i += 1) {
+        reauthAt = fresh();
+        expect((await approve()).status).toBe(201);
+      }
+      reauthAt = fresh();
+      expect((await approve()).status).toBe(429);
+    } finally {
+      if (saved === undefined)
+        delete process.env.PAYROLL_APPROVAL_LIMIT_PER_HOUR;
+      else process.env.PAYROLL_APPROVAL_LIMIT_PER_HOUR = saved;
+    }
+  });
+
+  it('FR-032 (NA export part): no payroll export route is registered in Release 1, so there is nothing to throttle (OWNER-EXPORT-001)', () => {
+    const paths = payrollControllerPaths();
+    expect(paths.length).toBeGreaterThan(0);
+    expect(paths.filter((p) => /export|bank/i.test(p))).toEqual([]);
+  });
+
+  it('FR-032 (NA provider-callback part): no payroll provider callback route is registered, so none is throttled', () => {
+    expect(payrollControllerPaths().filter((p) => /callback/i.test(p))).toEqual(
+      [],
+    );
+  });
 });
+
+function payrollControllerPaths(): string[] {
+  return [
+    PayrollController,
+    PayrollReturnController,
+    PayrollRecoveryController,
+    PayrollSettlementController,
+    PayrollAggregateController,
+  ].flatMap((controller) =>
+    Object.getOwnPropertyNames(controller.prototype)
+      .filter((name) => name !== 'constructor')
+      .map(
+        (name) =>
+          Reflect.getMetadata(
+            PATH_METADATA,
+            Reflect.get(controller.prototype, name) as object,
+          ) as unknown,
+      )
+      .filter((path): path is string => typeof path === 'string'),
+  );
+}

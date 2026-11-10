@@ -1,3 +1,5 @@
+import { PAYROLL_LIMIT_DEFAULTS } from './payroll-limits';
+
 /**
  * Payroll access rules (FR-018, FR-023, FR-032). Relationship and capability
  * decide access, never a role label. Staff exit fences ordinary payroll
@@ -7,11 +9,15 @@
 export const PAYROLL_STEP_UP_REQUIRED = 'payroll.step_up_required';
 export const PAYROLL_STEP_UP_MAX_AGE_MS = 15 * 60 * 1000;
 
-/** Provisional per-principal limits (FR-032, LB-34): 10 approvals, 10 exports, 5 initiations per hour. */
+/**
+ * Per-principal limits per hour (FR-032, LB-34). Approval and initiation take
+ * their values from configuration (payroll-limits.ts); the export entry has no
+ * route in Release 1 (OWNER-EXPORT-001), so it stays a spec default.
+ */
 export const PAYROLL_PRINCIPAL_LIMITS = Object.freeze({
-  approve: { max: 10, windowMs: 60 * 60 * 1000 },
+  approve: { max: PAYROLL_LIMIT_DEFAULTS.approve, windowMs: 60 * 60 * 1000 },
   export: { max: 10, windowMs: 60 * 60 * 1000 },
-  initiate: { max: 5, windowMs: 60 * 60 * 1000 },
+  initiate: { max: PAYROLL_LIMIT_DEFAULTS.initiate, windowMs: 60 * 60 * 1000 },
 } as const);
 
 export interface PayrollGrant {

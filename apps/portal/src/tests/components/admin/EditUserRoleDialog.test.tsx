@@ -63,7 +63,7 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/checkbox', () => ({
-  Checkbox: ({ id, checked, onCheckedChange, disabled }: any) => (
+  Checkbox: ({ id, checked, onCheckedChange, disabled, inputProps }: any) => (
     <input
       type="checkbox"
       id={id}
@@ -72,6 +72,7 @@ vi.mock('@/components/ui/checkbox', () => ({
       onChange={() => onCheckedChange?.()}
       readOnly={!onCheckedChange}
       data-testid={`checkbox-${id}`}
+      {...inputProps}
     />
   ),
 }));
@@ -273,5 +274,18 @@ describe('EditUserRoleDialog', () => {
       phone: '+254712345678',
       roles: ['teacher'],
     });
+  });
+});
+
+describe('BPA-UX-ACCESSIBILITY D3 BP-UX-FORM-INPUT-AC-001: autofill cannot select role, consent, payer link or destructive confirmation', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('autofill cannot select role, consent, payer link or destructive confirmation', () => {
+    wrap(<EditUserRoleDialog open={true} onOpenChange={vi.fn()} user={sampleUser} />);
+    const roleBoxes = Array.from(document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+    expect(roleBoxes.length).toBeGreaterThan(0);
+    for (const box of roleBoxes) {
+      expect(box.getAttribute('autocomplete')).toBe('off');
+    }
   });
 });

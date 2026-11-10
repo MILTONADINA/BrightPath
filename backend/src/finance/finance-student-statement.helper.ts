@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { decimalFromUnknown } from './exact-decimal.helper';
 import { PrismaService } from '../prisma/prisma.service';
@@ -46,6 +47,12 @@ export async function getStudentStatementSnapshot(
         invoiceCount: 0,
         paymentCount: 0,
         complete: true as const,
+        ...statementDisclosure({
+          actorScope,
+          currencies: [],
+          invoices: [],
+          payments: [],
+        }),
       },
     };
   }
@@ -193,6 +200,12 @@ export async function getStudentStatementSnapshot(
           invoiceCount: invoices.length,
           paymentCount: payments.length,
           complete: true as const,
+          ...statementDisclosure({
+            actorScope,
+            currencies: byCurrency.map((c) => c.currency),
+            invoices: invoiceRows,
+            payments: paymentRows,
+          }),
         },
       };
     },
@@ -211,6 +224,53 @@ export interface StatementCurrencyTotal {
   totalInvoiced: string;
   totalPaid: string;
   totalOutstanding: string;
+}
+
+interface StatementDisclosureRow {
+  id: string;
+  status: string;
+  [key: string]: unknown;
+}
+
+/**
+ * Explicit disclosure of what the statement covers (BP-STATEMENT-VIEW-001 /
+ * FR-033): the complete cohort is loaded without a page cap or estimate, the
+ * authorization scope is named, and `sourceVersion` is a content digest of the
+ * exact rows read, so two reads that report the same digest saw the same
+ * cohort and any change to a row is visible as a new version.
+ */
+function statementDisclosure(input: {
+  actorScope: ActorOrganizationScope | undefined;
+  currencies: string[];
+  invoices: StatementDisclosureRow[];
+  payments: StatementDisclosureRow[];
+}) {
+  const scope: 'school' | 'tenant' =
+    input.actorScope && !input.actorScope.tenantWide ? 'school' : 'tenant';
+  return {
+    generatedAt: new Date().toISOString(),
+    sourceVersion: statementSourceVersion(input.invoices, input.payments),
+    currencies: input.currencies,
+    coverage: { capped: false as const, estimated: false as const },
+    authorization: { scope },
+  };
+}
+
+function statementSourceVersion(
+  invoices: StatementDisclosureRow[],
+  payments: StatementDisclosureRow[],
+): string {
+  const byId = (a: unknown[], b: unknown[]) =>
+    a[0] === b[0] ? 0 : String(a[0]) < String(b[0]) ? -1 : 1;
+  const canonical = {
+    invoices: invoices
+      .map((i) => [i.id, i.status, i.currency, i.total_amount, i.amount_paid])
+      .sort(byId),
+    payments: payments
+      .map((p) => [p.id, p.status, p.amount, p.currency, p.invoice_id])
+      .sort(byId),
+  };
+  return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
 }
 
 /**

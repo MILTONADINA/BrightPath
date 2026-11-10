@@ -94510,6 +94510,42 @@
           "summary"
         ]
       },
+      "StatementCoverageResponseDto": {
+        "type": "object",
+        "properties": {
+          "capped": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "estimated": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          }
+        },
+        "required": [
+          "capped",
+          "estimated"
+        ]
+      },
+      "StatementAuthorizationResponseDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "tenant",
+              "school"
+            ]
+          }
+        },
+        "required": [
+          "scope"
+        ]
+      },
       "StudentStatementMetaResponseDto": {
         "type": "object",
         "properties": {
@@ -94526,12 +94562,40 @@
             "enum": [
               true
             ]
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sourceVersion": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 digest of the exact invoice and payment rows read"
+          },
+          "currencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 3,
+              "minLength": 3
+            }
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/StatementCoverageResponseDto"
+          },
+          "authorization": {
+            "$ref": "#/components/schemas/StatementAuthorizationResponseDto"
           }
         },
         "required": [
           "invoiceCount",
           "paymentCount",
-          "complete"
+          "complete",
+          "generatedAt",
+          "sourceVersion",
+          "currencies",
+          "coverage",
+          "authorization"
         ]
       },
       "StudentStatementResponseDto": {

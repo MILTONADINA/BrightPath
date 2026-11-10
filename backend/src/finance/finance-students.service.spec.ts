@@ -663,6 +663,11 @@ describe('FinanceStudentsService', () => {
       invoiceCount: 501,
       paymentCount: 2,
       complete: true,
+      generatedAt: expect.any(String),
+      sourceVersion: expect.stringMatching(/^[0-9a-f]{64}$/),
+      currencies: [],
+      coverage: { capped: false, estimated: false },
+      authorization: { scope: 'tenant' },
     });
     expect(prisma.invoices.findMany).toHaveBeenCalledTimes(2);
     expect(prisma.payments.findMany).toHaveBeenCalledTimes(1);
@@ -692,6 +697,11 @@ describe('FinanceStudentsService', () => {
       invoiceCount: 0,
       paymentCount: 0,
       complete: true,
+      generatedAt: expect.any(String),
+      sourceVersion: expect.stringMatching(/^[0-9a-f]{64}$/),
+      currencies: [],
+      coverage: { capped: false, estimated: false },
+      authorization: { scope: 'tenant' },
     });
     expect(prisma.invoices.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ take: 500 }),
@@ -708,5 +718,99 @@ describe('FinanceStudentsService', () => {
     expect(
       (await service.getStatement(U, 's')).data.summary.totalInvoiced,
     ).toBe('0.00');
+  });
+
+  // BP-STATEMENT-VIEW-001 (feature-31 FR-033/FR-034, BP-STATEMENT-VIEW-AC-001,
+  // BP-BLUEPRINT-0249-R01-AC-001, BP-BLUEPRINT-0274-R03-AC-001).
+  describe('statement disclosure and completeness (BP-STATEMENT-VIEW-001)', () => {
+    const invoiceRow = (over = {}) => ({
+      id: 'inv-1',
+      status: 'pending',
+      currency: 'KES',
+      total_amount: 1000,
+      amount_paid: 0,
+      ...over,
+    });
+
+    it('discloses cohort coverage, authorization scope and a content-addressed source version', async () => {
+      prisma.invoices.findMany.mockResolvedValueOnce([
+        invoiceRow(),
+        invoiceRow({ id: 'inv-2', currency: 'USD', total_amount: 50 }),
+      ]);
+      prisma.invoices.groupBy.mockResolvedValueOnce([
+        { currency: 'KES', _sum: { total_amount: 1000, amount_paid: 0 } },
+        { currency: 'USD', _sum: { total_amount: 50, amount_paid: 0 } },
+      ]);
+      prisma.payments.findMany.mockResolvedValueOnce([
+        statementPayment({ amount: 100, currency: 'KES', status: 'completed' }),
+      ]);
+
+      const tenantWide = await service.getStatement(U, 's-1');
+      expect(tenantWide.meta).toMatchObject({
+        invoiceCount: 2,
+        paymentCount: 1,
+        complete: true,
+        currencies: ['KES', 'USD'],
+        coverage: { capped: false, estimated: false },
+        authorization: { scope: 'tenant' },
+      });
+      expect(tenantWide.meta.sourceVersion).toMatch(/^[0-9a-f]{64}$/);
+      expect(new Date(tenantWide.meta.generatedAt).toISOString()).toBe(
+        tenantWide.meta.generatedAt,
+      );
+      // Row currency stays on each row; the disclosure never converts it.
+      expect(tenantWide.data.invoices).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: 'inv-1', currency: 'KES' }),
+          expect.objectContaining({ id: 'inv-2', currency: 'USD' }),
+        ]),
+      );
+
+      prisma.invoices.findMany.mockResolvedValueOnce([invoiceRow()]);
+      prisma.payments.findMany.mockResolvedValueOnce([]);
+      const schoolScoped = await service.getStatement(U, 's-1', {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      });
+      expect(schoolScoped.meta.authorization).toEqual({ scope: 'school' });
+    });
+
+    it('keeps the source version stable for the same cohort and changes it when a row changes', async () => {
+      const rows = [invoiceRow(), invoiceRow({ id: 'inv-2' })];
+      const payment = statementPayment({ amount: 100, status: 'completed' });
+      prisma.invoices.findMany.mockResolvedValue(rows);
+      prisma.payments.findMany.mockResolvedValue([payment]);
+
+      const first = await service.getStatement(U, 's-1');
+      const again = await service.getStatement(U, 's-1');
+      expect(again.meta.sourceVersion).toBe(first.meta.sourceVersion);
+
+      prisma.payments.findMany.mockResolvedValue([
+        statementPayment({ amount: 100, status: 'pending' }),
+      ]);
+      const changed = await service.getStatement(U, 's-1');
+      expect(changed.meta.sourceVersion).not.toBe(first.meta.sourceVersion);
+      prisma.invoices.findMany.mockResolvedValue([]);
+      prisma.payments.findMany.mockResolvedValue([]);
+    });
+
+    it('keeps every obligation past the internal page boundary in the rows and the count', async () => {
+      const page = (start: number, size: number) =>
+        Array.from({ length: size }, (_, i) =>
+          invoiceRow({ id: `inv-${String(start + i).padStart(4, '0')}` }),
+        );
+      // STATEMENT_INTERNAL_BATCH_SIZE is 500: a full first page must trigger a
+      // second read, and the last obligation must not be dropped by paging.
+      prisma.invoices.findMany
+        .mockResolvedValueOnce(page(0, 500))
+        .mockResolvedValueOnce(page(500, 1));
+      prisma.payments.findMany.mockResolvedValueOnce([]);
+
+      const res = await service.getStatement(U, 's-1');
+      expect(res.meta.invoiceCount).toBe(501);
+      expect(res.data.invoices).toHaveLength(501);
+      expect(res.data.invoices.at(-1)).toMatchObject({ id: 'inv-0500' });
+      expect(prisma.invoices.findMany).toHaveBeenCalledTimes(2);
+    });
   });
 });

@@ -103,11 +103,11 @@ export class ActivityFactsReader implements ActivityFactsPort {
       : { state: 'UNRESOLVED', custodyRef: null, checkedAt };
   }
 
-  async readMediaScan(): Promise<ScanState> {
-    return 'UNKNOWN';
+  readMediaScan(): Promise<ScanState> {
+    return Promise.resolve('UNKNOWN');
   }
 
-  async readConfiguredCorrector(): Promise<string | null> {
-    return null;
+  readConfiguredCorrector(): Promise<string | null> {
+    return Promise.resolve(null);
   }
 }

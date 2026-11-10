@@ -3578,6 +3578,7 @@ model organizations {
   tertiary_academic_period_versions tertiary_academic_period_versions[]
   tertiary_course_versions tertiary_course_versions[]
   tertiary_programme_versions tertiary_programme_versions[]
+  tertiary_catalogue_publications tertiary_catalogue_publications[]
   tertiary_registration_transitions tertiary_registration_transitions[]
   course_offerings course_offerings[]
   tertiary_registration_aggregates tertiary_registration_aggregates[]
@@ -5131,6 +5132,7 @@ model tenants {
   tertiary_academic_period_versions tertiary_academic_period_versions[]
   tertiary_course_versions tertiary_course_versions[]
   tertiary_programme_versions tertiary_programme_versions[]
+  tertiary_catalogue_publications tertiary_catalogue_publications[]
   tertiary_registration_transitions tertiary_registration_transitions[]
   tertiary_registration_aggregates tertiary_registration_aggregates[]
   tertiary_course_reservations tertiary_course_reservations[]
@@ -8500,6 +8502,24 @@ model tertiary_programme_versions {
 
   @@unique([tenant_id, organization_id, programme_key, version], map: "tertiary_programme_versions_version_key")
   @@unique([tenant_id, intent_id], map: "tertiary_programme_versions_intent_key")
+  @@schema("public")
+}
+
+model tertiary_catalogue_publications {
+  id                  String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String        @db.Uuid
+  organization_id     String        @db.Uuid
+  publication_version Int
+  item_count          Int
+  manifest            Json
+  intent_id           String        @db.VarChar(128)
+  actor_id            String        @db.Uuid
+  created_at          DateTime      @default(now()) @db.Timestamptz(6)
+  tenants             tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations       organizations @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, organization_id, publication_version], map: "tertiary_catalogue_publications_version_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_catalogue_publications_intent_key")
   @@schema("public")
 }
 

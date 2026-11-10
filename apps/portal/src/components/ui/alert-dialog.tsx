@@ -119,13 +119,15 @@ AlertDialogContent.displayName = "AlertDialogContent";
 export interface AlertDialogHeaderProps {
   children: React.ReactNode;
   className?: string;
+  sx?: SxProps<Theme>;
 }
 
 export const AlertDialogHeader: React.FC<AlertDialogHeaderProps> = ({
   children,
   className,
+  sx,
 }) => (
-  <MuiDialogTitle id="alert-dialog-title" className={className}>
+  <MuiDialogTitle id="alert-dialog-title" className={className} sx={sx}>
     {children}
   </MuiDialogTitle>
 );
@@ -135,13 +137,14 @@ export const AlertDialogHeader: React.FC<AlertDialogHeaderProps> = ({
 export interface AlertDialogTitleProps {
   children: React.ReactNode;
   className?: string;
+  sx?: SxProps<Theme>;
 }
 
 export const AlertDialogTitle = React.forwardRef<
   HTMLHeadingElement,
   AlertDialogTitleProps
->(({ children, className }, ref) => (
-  <MuiDialogTitle ref={ref} id="alert-dialog-title" className={className}>
+>(({ children, className, sx }, ref) => (
+  <MuiDialogTitle ref={ref} id="alert-dialog-title" className={className} sx={sx}>
     {children}
   </MuiDialogTitle>
 ));
@@ -153,17 +156,19 @@ AlertDialogTitle.displayName = "AlertDialogTitle";
 export interface AlertDialogDescriptionProps {
   children: React.ReactNode;
   className?: string;
+  sx?: SxProps<Theme>;
 }
 
 export const AlertDialogDescription = React.forwardRef<
   HTMLParagraphElement,
   AlertDialogDescriptionProps
->(({ children, className }, ref) => (
+>(({ children, className, sx }, ref) => (
   <MuiDialogContent>
     <MuiDialogContentText
       ref={ref}
       id="alert-dialog-description"
       className={className}
+      sx={sx}
     >
       {children}
     </MuiDialogContentText>
@@ -177,12 +182,18 @@ AlertDialogDescription.displayName = "AlertDialogDescription";
 export interface AlertDialogFooterProps {
   children: React.ReactNode;
   className?: string;
+  sx?: SxProps<Theme>;
 }
 
 export const AlertDialogFooter: React.FC<AlertDialogFooterProps> = ({
   children,
   className,
-}) => <MuiDialogActions className={className}>{children}</MuiDialogActions>;
+  sx,
+}) => (
+  <MuiDialogActions className={className} sx={sx}>
+    {children}
+  </MuiDialogActions>
+);
 
 // ── AlertDialogAction ────────────────────────────────────────────────────────
 

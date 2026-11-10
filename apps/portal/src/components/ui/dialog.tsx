@@ -186,13 +186,18 @@ export const DialogFooter = ({ children, className, sx }: DialogFooterProps) => 
 export interface DialogTitleProps {
   children: React.ReactNode;
   className?: string;
-  sx?: object;
+  id?: string;
+  sx?: SxProps<Theme>;
 }
 
-export const DialogTitle = ({ children, className, sx }: DialogTitleProps) => (
+export const DialogTitle = ({ children, className, id, sx }: DialogTitleProps) => (
   <MuiDialogTitle
+    id={id}
     className={className}
-    sx={{ p: 0, fontSize: "1.125rem", fontWeight: 600, lineHeight: 1.4, ...sx }}
+    sx={[
+      { p: 0, fontSize: "1.125rem", fontWeight: 600, lineHeight: 1.4 },
+      ...(Array.isArray(sx) ? sx : [sx]),
+    ]}
   >
     {children}
   </MuiDialogTitle>
@@ -206,15 +211,18 @@ export interface DialogDescriptionProps {
   children: React.ReactNode;
   className?: string;
   sx?: SxProps<Theme>;
+  id?: string;
 }
 
 export const DialogDescription = ({
   children,
   className,
   sx,
+  id,
 }: DialogDescriptionProps) => (
   <Typography
     variant="body2"
+    id={id}
     className={className}
     sx={[{ color: "text.secondary", mt: 0.5 }, ...(Array.isArray(sx) ? sx : [sx])]}
   >

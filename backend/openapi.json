@@ -65962,6 +65962,69 @@
         ]
       }
     },
+    "/api/v1/university/research/{id}": {
+      "get": {
+        "operationId": "UniversityResearchAccessController_readProject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "purpose",
+            "required": true,
+            "in": "query",
+            "description": "Purpose of the read; each purpose needs its own relationship",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "proposal_review",
+                "supervision",
+                "draft_access",
+                "participant_data",
+                "examination",
+                "result",
+                "publication"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Project summary for the purpose"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read a research project for one purpose, if the caller holds that relationship",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/registrar/stats": {
       "get": {
         "operationId": "UniversityRegistrarController_getRegistrarStats",

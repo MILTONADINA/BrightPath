@@ -1,5 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
@@ -9,6 +8,10 @@ import {
 } from '../common/organization-scope.helper';
 import { CreateEnrolmentPolicyDraftDto } from './dto/create-enrolment-policy-draft.dto';
 import { PublishEnrolmentPolicyDto } from './dto/publish-enrolment-policy.dto';
+import {
+  callPublishFunction,
+  mapPolicyWriteError,
+} from './enrolment-policy-write.helper';
 import {
   ENROLMENT_POLICY_WRITE_ROLES,
   loadPolicyVersion,
@@ -185,38 +188,4 @@ export class EnrolmentPolicyService {
       },
     );
   }
-}
-
-/** Runs the database publish function, which validates the draft and supersedes the prior version. */
-async function callPublishFunction(
-  tx: Prisma.TransactionClient,
-  tenantId: string,
-  dto: PublishEnrolmentPolicyDto,
-  versionId: string,
-  actorId: string,
-): Promise<void> {
-  try {
-    await tx.$executeRaw(
-      Prisma.sql`SELECT public.enrolment_prerequisite_policy_publish(${tenantId}::uuid, ${dto.organization_id}::uuid, ${versionId}::uuid, ${actorId}::uuid, ${dto.intent_id}::uuid)`,
-    );
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('enrolment.policy_')) {
-      throw new ConflictException({
-        code: 'ENROLMENT_POLICY_NOT_PUBLISHABLE',
-        message: 'The draft policy cannot be published as configured',
-      });
-    }
-    throw error;
-  }
-}
-
-/** A unique violation here is a concurrent draft with the same intent that won the race. */
-function mapPolicyWriteError(error: unknown): unknown {
-  if (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === 'P2002'
-  ) {
-    return policyIntentReused();
-  }
-  return error;
 }

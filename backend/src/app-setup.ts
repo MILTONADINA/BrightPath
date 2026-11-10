@@ -164,7 +164,11 @@ export function configureApp(
   const rawCallbackBody = express.raw({ type: () => true, limit: '64kb' });
   app.use(
     '/api/v1/integrations/callbacks',
-    (req: express.Request, res: express.Response, next: express.NextFunction) =>
+    (
+      req: express.Request,
+      res: express.Response,
+      next: express.NextFunction,
+    ) =>
       req.path.startsWith('/receipts/')
         ? next()
         : rawCallbackBody(req, res, next),

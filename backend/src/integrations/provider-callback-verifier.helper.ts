@@ -159,7 +159,8 @@ export function verifyProviderCallback(
   const keyIdHeader = contract.headers.keyId
     ? header(headers, contract.headers.keyId)
     : undefined;
-  if (!eventId || !EVENT_ID.test(eventId)) return { ok: false, reason: 'header_format' };
+  if (!eventId || !EVENT_ID.test(eventId))
+    return { ok: false, reason: 'header_format' };
   if (!timestamp || !TIMESTAMP.test(timestamp))
     return { ok: false, reason: 'header_format' };
   if (contract.headers.keyId && (!keyIdHeader || !KEY_ID.test(keyIdHeader)))
@@ -175,7 +176,8 @@ export function verifyProviderCallback(
     return { ok: false, reason: 'replay_window' };
 
   const candidates = narrowCandidates(input);
-  if (!candidates || candidates.length === 0) return { ok: false, reason: 'routing' };
+  if (!candidates || candidates.length === 0)
+    return { ok: false, reason: 'routing' };
   const signed = canonicalSignedBytes(contract, headers, rawBody);
   if (!signed) return { ok: false, reason: 'header_format' };
 

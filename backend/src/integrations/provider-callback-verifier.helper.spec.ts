@@ -58,7 +58,13 @@ describe('FR-002 raw-byte verification with non-revealing denial', () => {
     const route = candidate();
     const req = signResend(route.keys[0].secret, BODY, { ts: TS });
     expect(
-      verifyProviderCallback({ contract: resend, rawBody: JSON.parse(BODY), headers: req.headers, candidates: [route], nowMs: NOW }).ok,
+      verifyProviderCallback({
+        contract: resend,
+        rawBody: JSON.parse(BODY),
+        headers: req.headers,
+        candidates: [route],
+        nowMs: NOW,
+      }).ok,
     ).toBe(false);
   });
 
@@ -66,12 +72,25 @@ describe('FR-002 raw-byte verification with non-revealing denial', () => {
     const route = candidate();
     const secret = route.keys[0].secret;
     const wrongKey = signPayment(fixtureKey().secret, BODY, { ts: TS });
-    const wrongAccount = signPayment(secret, BODY, { ts: TS, account: 'acct_other' });
-    const wrongEnv = signPayment(secret, BODY, { ts: TS, environment: 'sandbox' });
-    const stale = signPayment(secret, BODY, { ts: TS - payment.replayWindowSeconds - 1 });
-    const results = [wrongKey, wrongAccount, wrongEnv, stale].map(
-      (req) =>
-        verifyProviderCallback({ contract: payment, rawBody: req.rawBody, headers: req.headers, candidates: [route], nowMs: NOW }),
+    const wrongAccount = signPayment(secret, BODY, {
+      ts: TS,
+      account: 'acct_other',
+    });
+    const wrongEnv = signPayment(secret, BODY, {
+      ts: TS,
+      environment: 'sandbox',
+    });
+    const stale = signPayment(secret, BODY, {
+      ts: TS - payment.replayWindowSeconds - 1,
+    });
+    const results = [wrongKey, wrongAccount, wrongEnv, stale].map((req) =>
+      verifyProviderCallback({
+        contract: payment,
+        rawBody: req.rawBody,
+        headers: req.headers,
+        candidates: [route],
+        nowMs: NOW,
+      }),
     );
     expect(results.map((r) => r.ok)).toEqual([false, false, false, false]);
     expect(results.map((r) => (r.ok ? '' : r.reason))).toEqual([
@@ -85,7 +104,10 @@ describe('FR-002 raw-byte verification with non-revealing denial', () => {
   it('FR-002 denies a key belonging to another environment of the same account', () => {
     const sandbox = candidate({ environment: 'sandbox' });
     const production = candidate({ keys: [fixtureKey()] });
-    const req = signPayment(sandbox.keys[0].secret, BODY, { ts: TS, environment: 'production' });
+    const req = signPayment(sandbox.keys[0].secret, BODY, {
+      ts: TS,
+      environment: 'production',
+    });
     const verdict = verifyProviderCallback({
       contract: payment,
       rawBody: req.rawBody,
@@ -99,52 +121,100 @@ describe('FR-002 raw-byte verification with non-revealing denial', () => {
   it('FR-002 denies ambiguous routing when two mappings share a key', () => {
     const shared = fixtureKey();
     const a = candidate({ keys: [shared] });
-    const b = candidate({ tenantId: TENANT_B, providerAccountRef: 'acct_b', keys: [shared] });
+    const b = candidate({
+      tenantId: TENANT_B,
+      providerAccountRef: 'acct_b',
+      keys: [shared],
+    });
     const req = signResend(shared.secret, BODY, { ts: TS });
     expect(
-      verifyProviderCallback({ contract: resend, rawBody: req.rawBody, headers: req.headers, candidates: [a, b], nowMs: NOW }),
+      verifyProviderCallback({
+        contract: resend,
+        rawBody: req.rawBody,
+        headers: req.headers,
+        candidates: [a, b],
+        nowMs: NOW,
+      }),
     ).toEqual({ ok: false, reason: 'ambiguous_routing' });
   });
 
   it('FR-002 enforces strict header formats and payload bounds', () => {
     const route = candidate();
     const req = signResend(route.keys[0].secret, BODY, { ts: TS });
-    const bad = (headers: Record<string, string | string[]>, rawBody: Buffer = req.rawBody) =>
-      verifyProviderCallback({ contract: resend, rawBody, headers, candidates: [route], nowMs: NOW });
-    expect(bad({ ...req.headers, 'svix-signature': 'v1,short' })).toEqual({ ok: false, reason: 'header_format' });
-    expect(bad({ ...req.headers, 'svix-id': ['a', 'b'] })).toEqual({ ok: false, reason: 'header_format' });
-    expect(bad({ ...req.headers, 'svix-timestamp': 'abc' })).toEqual({ ok: false, reason: 'header_format' });
+    const bad = (
+      headers: Record<string, string | string[]>,
+      rawBody: Buffer = req.rawBody,
+    ) =>
+      verifyProviderCallback({
+        contract: resend,
+        rawBody,
+        headers,
+        candidates: [route],
+        nowMs: NOW,
+      });
+    expect(bad({ ...req.headers, 'svix-signature': 'v1,short' })).toEqual({
+      ok: false,
+      reason: 'header_format',
+    });
+    expect(bad({ ...req.headers, 'svix-id': ['a', 'b'] })).toEqual({
+      ok: false,
+      reason: 'header_format',
+    });
+    expect(bad({ ...req.headers, 'svix-timestamp': 'abc' })).toEqual({
+      ok: false,
+      reason: 'header_format',
+    });
     expect(bad(req.headers, Buffer.alloc(resend.payloadMaxBytes + 1))).toEqual({
       ok: false,
       reason: 'payload_bounds',
     });
-    expect(bad(req.headers, Buffer.alloc(0))).toEqual({ ok: false, reason: 'payload_bounds' });
+    expect(bad(req.headers, Buffer.alloc(0))).toEqual({
+      ok: false,
+      reason: 'payload_bounds',
+    });
   });
 
   it('FR-002 accepts the overlapping previous key during rotation', () => {
     const previous = fixtureKey('k0');
     const route = candidate({ keys: [fixtureKey('k1'), previous] });
     const req = signResend(previous.secret, BODY, { ts: TS });
-    const verdict = verifyProviderCallback({ contract: resend, rawBody: req.rawBody, headers: req.headers, candidates: [route], nowMs: NOW });
+    const verdict = verifyProviderCallback({
+      contract: resend,
+      rawBody: req.rawBody,
+      headers: req.headers,
+      candidates: [route],
+      nowMs: NOW,
+    });
     expect(verdict.ok && verdict.keyId).toBe('k0');
   });
 
   it('FR-002 compares in constant time only equal-length non-empty digests', () => {
     expect(constantTimeEqual(Buffer.from('ab'), Buffer.from('ab'))).toBe(true);
-    expect(constantTimeEqual(Buffer.from('ab'), Buffer.from('abc'))).toBe(false);
+    expect(constantTimeEqual(Buffer.from('ab'), Buffer.from('abc'))).toBe(
+      false,
+    );
     expect(constantTimeEqual(Buffer.alloc(0), Buffer.alloc(0))).toBe(false);
   });
 
   it('FR-002 builds signed bytes from the contract tokens and refuses missing headers', () => {
-    expect(canonicalSignedBytes(resend, { 'svix-id': 'i', 'svix-timestamp': '1' }, Buffer.from('b'))?.toString()).toBe(
-      'i.1.b',
-    );
+    expect(
+      canonicalSignedBytes(
+        resend,
+        { 'svix-id': 'i', 'svix-timestamp': '1' },
+        Buffer.from('b'),
+      )?.toString(),
+    ).toBe('i.1.b');
     expect(canonicalSignedBytes(resend, {}, Buffer.from('b'))).toBeNull();
   });
 
   it('FR-002 decodes only well-formed svix secrets', () => {
-    expect(decodeSvixSecret(`whsec_${Buffer.alloc(24, 1).toString('base64')}`)?.length).toBe(24);
+    expect(
+      decodeSvixSecret(`whsec_${Buffer.alloc(24, 1).toString('base64')}`)
+        ?.length,
+    ).toBe(24);
     expect(decodeSvixSecret('plain')).toBeNull();
-    expect(decodeSvixSecret(`whsec_${Buffer.alloc(4).toString('base64')}`)).toBeNull();
+    expect(
+      decodeSvixSecret(`whsec_${Buffer.alloc(4).toString('base64')}`),
+    ).toBeNull();
   });
 });

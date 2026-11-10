@@ -920,6 +920,8 @@ import 'package:brightpath_api/src/model/staff_import_assign_hod_dto.dart';
 import 'package:brightpath_api/src/model/staff_import_profile_dto.dart';
 import 'package:brightpath_api/src/model/staff_import_staff_record_dto.dart';
 import 'package:brightpath_api/src/model/start_impersonation_dto.dart';
+import 'package:brightpath_api/src/model/statement_authorization_response_dto.dart';
+import 'package:brightpath_api/src/model/statement_coverage_response_dto.dart';
 import 'package:brightpath_api/src/model/statement_currency_total_response_dto.dart';
 import 'package:brightpath_api/src/model/statement_invoice_summary_response_dto.dart';
 import 'package:brightpath_api/src/model/statement_term_response_dto.dart';
@@ -2164,6 +2166,8 @@ part 'serializers.g.dart';
   StaffImportProfileDto,
   StaffImportStaffRecordDto,
   StartImpersonationDto,
+  StatementAuthorizationResponseDto,
+  StatementCoverageResponseDto,
   StatementCurrencyTotalResponseDto,
   StatementInvoiceSummaryResponseDto,
   StatementTermResponseDto,

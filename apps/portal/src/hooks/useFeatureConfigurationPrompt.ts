@@ -27,7 +27,7 @@ export function useFeatureConfigurationPrompt() {
     queryKey: ["mpesa-config", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
-      const configured = await communicationApi.checkMpesaConfigured(profile.tenant_id);
+      const configured = await communicationApi.checkMpesaConfigured();
       return { configured };
     },
     enabled: !!profile?.tenant_id,
@@ -38,7 +38,7 @@ export function useFeatureConfigurationPrompt() {
     queryKey: ["sms-config", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
-      const configured = await communicationApi.checkSmsConfigured(profile.tenant_id);
+      const configured = await communicationApi.checkSmsConfigured();
       return { configured };
     },
     enabled: !!profile?.tenant_id,
@@ -49,7 +49,7 @@ export function useFeatureConfigurationPrompt() {
     queryKey: ["whatsapp-config", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
-      const configured = await communicationApi.checkWhatsappConfigured(profile.tenant_id);
+      const configured = await communicationApi.checkWhatsappConfigured();
       return { configured };
     },
     enabled: !!profile?.tenant_id,
@@ -60,7 +60,7 @@ export function useFeatureConfigurationPrompt() {
     queryKey: ["airtel-config", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
-      const configured = await communicationApi.checkAirtelConfigured(profile.tenant_id);
+      const configured = await communicationApi.checkAirtelConfigured();
       return { configured };
     },
     enabled: !!profile?.tenant_id,
@@ -71,7 +71,7 @@ export function useFeatureConfigurationPrompt() {
     queryKey: ["mtn-config", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
-      const configured = await communicationApi.checkMtnConfigured(profile.tenant_id);
+      const configured = await communicationApi.checkMtnConfigured();
       return { configured };
     },
     enabled: !!profile?.tenant_id,

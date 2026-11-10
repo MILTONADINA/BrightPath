@@ -74,7 +74,7 @@ log "unpacking $(basename "$archive")"
 unpack_archive "$archive" "$work"
 
 log "restoring"
-if ! db_exec pg_restore -U "$BP_DB_ADMIN" -d postgres --clean --if-exists --no-owner < "$work/dump.custom"; then
+if ! restore_dump "$work/dump.custom"; then
   log "drill FAIL: pg_restore reported errors"
   exit 1
 fi

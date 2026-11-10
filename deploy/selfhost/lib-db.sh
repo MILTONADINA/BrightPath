@@ -25,6 +25,35 @@ db_scalar() {
   db_exec psql -X -A -t -U "$BP_DB_ADMIN" -d postgres -v ON_ERROR_STOP=1 -c "$1"
 }
 
+# Restores a custom-format dump ($1) into the database with --clean --if-exists. The pinned supabase/postgres
+# image creates schema "extensions" and its extension functions at first boot. The dump's own
+# "SCHEMA - extensions" entry then fails ("cannot drop schema extensions because other objects depend on it")
+# and pg_restore exits non-zero although the rows restore. That one TOC entry is left out of the restore list;
+# the schema already exists in the image. Every other entry is restored. The list file lives in the container
+# and is removed afterwards.
+restore_dump() {
+  local dump="$1" toc_raw toc_file list_path="/tmp/bp-restore-$$.list" rc=0
+  toc_raw="$(mktemp "${TMPDIR:-/tmp}/bp-restore-toc.XXXXXX")"
+  toc_file="$toc_raw.list"
+  if ! db_exec pg_restore -l < "$dump" > "$toc_raw"; then
+    rm -f "$toc_raw"
+    log "could not read the dump table of contents"
+    return 1
+  fi
+  grep -v -E ' SCHEMA - extensions ' "$toc_raw" > "$toc_file" || true
+  rm -f "$toc_raw"
+  [ -s "$toc_file" ] || { rm -f "$toc_file"; log "dump table of contents is empty"; return 1; }
+  if ! db_exec sh -c "cat > $list_path" < "$toc_file"; then
+    rm -f "$toc_file"
+    log "could not write the restore list into the database container"
+    return 1
+  fi
+  rm -f "$toc_file"
+  db_exec pg_restore -U "$BP_DB_ADMIN" -d postgres --clean --if-exists --no-owner -L "$list_path" < "$dump" || rc=$?
+  db_exec rm -f "$list_path" || true
+  return "$rc"
+}
+
 log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2; }
 
 # sha256sum where available (Linux), shasum on macOS.

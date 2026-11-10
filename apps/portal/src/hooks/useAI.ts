@@ -189,7 +189,7 @@ export function useAITranslation() {
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
         action: "ai.translation_generated", entityType: "ai_translation",
-        details: { targetLanguage: input.targetLanguage },
+        details: { targetLanguage: input.to },
       });
 
       return result;

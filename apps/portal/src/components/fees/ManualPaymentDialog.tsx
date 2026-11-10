@@ -14,7 +14,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
 import { verifyReceiptUniquenessViaBackend } from "@/lib/api/financial";
 import { formatStoredFeeMoney, resolveStoredFeeCurrency } from "@/lib/fee-currency";
 import { useAuth } from "@/contexts/AuthContext";
@@ -43,7 +42,6 @@ export function ManualPaymentDialog({
   currency,
 }: ManualPaymentDialogProps) {
   useAuth();
-  const _queryClient = useQueryClient();
   const [receiptImage, setReceiptImage] = useState<File | null>(null);
   const [verificationStatus, setVerificationStatus] = useState<'checking' | 'valid' | 'duplicate' | null>(null);
   const { locale, isLoading: configLoading } = useTenantConfig();

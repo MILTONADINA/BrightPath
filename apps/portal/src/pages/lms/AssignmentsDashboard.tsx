@@ -43,7 +43,6 @@ export default function AssignmentsDashboard() {
   const typedAssignments = (assignments || []) as Assignment[];
   const published = typedAssignments.filter(a => a.status === "published");
   const draft = typedAssignments.filter(a => a.status === "draft");
-  const _closed = typedAssignments.filter(a => a.status === "closed");
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { published: "success", draft: "outline", closed: "secondary" };
 

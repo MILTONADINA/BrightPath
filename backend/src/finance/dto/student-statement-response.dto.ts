@@ -69,9 +69,18 @@ export class StatementCurrencyTotalResponseDto {
 }
 
 export class StudentStatementSummaryResponseDto {
-  @ApiProperty({ type: String, pattern: FIXED_2 }) totalInvoiced!: string;
-  @ApiProperty({ type: String, pattern: FIXED_2 }) totalPaid!: string;
-  @ApiProperty({ type: String, pattern: FIXED_2 }) totalOutstanding!: string;
+  @ApiProperty({
+    type: String,
+    pattern: FIXED_2,
+    nullable: true,
+    description:
+      'Scalar only when exactly one currency; otherwise null (FR-033)',
+  })
+  totalInvoiced!: string | null;
+  @ApiProperty({ type: String, pattern: FIXED_2, nullable: true })
+  totalPaid!: string | null;
+  @ApiProperty({ type: String, pattern: FIXED_2, nullable: true })
+  totalOutstanding!: string | null;
   @ApiProperty({ type: [String], minLength: 3, maxLength: 3 })
   currencies!: string[];
   @ApiProperty({ type: () => [StatementCurrencyTotalResponseDto] })
@@ -87,10 +96,32 @@ export class StudentStatementSnapshotResponseDto {
   summary!: StudentStatementSummaryResponseDto;
 }
 
+export class StatementCoverageResponseDto {
+  @ApiProperty({ enum: [false] }) capped!: false;
+  @ApiProperty({ enum: [false] }) estimated!: false;
+}
+
+export class StatementAuthorizationResponseDto {
+  @ApiProperty({ enum: ['tenant', 'school'] }) scope!: 'tenant' | 'school';
+}
+
 export class StudentStatementMetaResponseDto {
   @ApiProperty({ type: 'integer', minimum: 0 }) invoiceCount!: number;
   @ApiProperty({ type: 'integer', minimum: 0 }) paymentCount!: number;
   @ApiProperty({ enum: [true] }) complete!: true;
+  @ApiProperty({ type: String, format: 'date-time' }) generatedAt!: string;
+  @ApiProperty({
+    type: String,
+    pattern: '^[0-9a-f]{64}$',
+    description: 'SHA-256 digest of the exact invoice and payment rows read',
+  })
+  sourceVersion!: string;
+  @ApiProperty({ type: [String], minLength: 3, maxLength: 3 })
+  currencies!: string[];
+  @ApiProperty({ type: StatementCoverageResponseDto })
+  coverage!: StatementCoverageResponseDto;
+  @ApiProperty({ type: StatementAuthorizationResponseDto })
+  authorization!: StatementAuthorizationResponseDto;
 }
 
 export class StudentStatementResponseDto {
@@ -101,9 +132,12 @@ export class StudentStatementResponseDto {
 }
 
 export class StudentFinancialSummaryTotalsResponseDto {
-  @ApiProperty({ type: String, pattern: FIXED_2 }) totalInvoiced!: string;
-  @ApiProperty({ type: String, pattern: FIXED_2 }) totalPaid!: string;
-  @ApiProperty({ type: String, pattern: FIXED_2 }) balance!: string;
+  @ApiProperty({ type: String, pattern: FIXED_2, nullable: true })
+  totalInvoiced!: string | null;
+  @ApiProperty({ type: String, pattern: FIXED_2, nullable: true })
+  totalPaid!: string | null;
+  @ApiProperty({ type: String, pattern: FIXED_2, nullable: true })
+  balance!: string | null;
   @ApiProperty({ type: [String], minLength: 3, maxLength: 3 })
   currencies!: string[];
   @ApiProperty({ type: () => [StatementCurrencyTotalResponseDto] })

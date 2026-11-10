@@ -3725,6 +3725,7 @@
 "backend/src/finance/finance-report-data.helper.ts",
 "backend/src/finance/finance-report-workbook.helper.ts",
 "backend/src/finance/finance-reports.controller.ts",
+"backend/src/finance/finance-statement-digest.helper.ts",
 "backend/src/finance/finance-statement-students-scope.helper.ts",
 "backend/src/finance/finance-stats-docs.decorator.ts",
 "backend/src/finance/finance-student-fees.controller.ts",

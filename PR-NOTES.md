@@ -8,6 +8,9 @@
 - FR-010 expiry (CTO round): commit 2d3a1d54e. A pending appeal or an accommodation state other than CLEAR holds a due offer. A scheduled sweep (internal/cron/admissions-offer-expiry) runs under CRON_SECRET and the release guard.
 - Generated: backend/openapi.json (FR-008/FR-011 paths), packages/dart-sdk (fb30d8d2e).
 
+- FR-005 capacity reservation: migration 20261110165515, route POST /admissions/offers/:id/capacity-reservations (10/min per principal, Idempotency-Key, capability admissions.capacity_reserve). Each active reservation holds one slot in 1..capacity of the latest published capacity version; the database refuses a second holder of a slot, a slot above the capacity, and a second active reservation per offer. Offer supersession releases (RELEASED) and offer expiry releases (EXPIRED) the held place in the same transaction, once.
+- Capability gating: commit d97e6207e. ADMISSIONS_SCHOOL_ROLES is gone; capabilities live in backend/src/common/capabilities/admissions.capabilities.ts and the bound grant source denies everything (OWNER-GRANT-001 open) until a reviewed source is bound to ADMISSIONS_CAPABILITY_GRANTS.
+
 ## Skipped on purpose (not done in this branch)
 
 - FR-007 offer acceptance, decline, withdrawal: P3, applicant-facing (LB-08). Not built.
@@ -19,15 +22,16 @@
 ## Not done this round (open rows)
 
 - FR-021 state, idempotency and outbox commit: audit and intent are committed in the same transaction for every mutation (each service spec proves rollback on audit failure). No admission outbox exists, because no admissions path has an external effect yet. Outbox is an open gap, not closed.
-- FR-005 capacity reservation: not started (L).
 - FR-001 school application, offer and settlement aggregate: not started (L).
 
 ## Spec gaps recorded (do not invent values)
 
+- Capacity programme and period (FR-005): admission_applications has no programme_id or period_id, and no capacity source exists. admission_capacity_versions is an append-only record with no default and no writer route (a school-policy value, LB-07); the reserve DTO names programme_id and period_id as selectors, with no foreign key to a programme table. Which table owns programmes and periods for school admissions is an open question.
+- Capacity release route (FR-005): the spec lists only the reserve route. Release happens through offer supersession and offer expiry; no separate release route was built.
+
 - Proxy list contents (BP-ADMISSION review, CTO 09:34): no published list exists. Recorded as a gap; no list was invented.
 - Accommodation source: no table exists. Expiry fails closed (UNEVALUATED port default, admissions-expiry-hold.ts). No offer expires until a reviewed source is bound to ADMISSIONS_ACCOMMODATION_STATE.
 - Request digest (FR-019): intent replay compares stored fields, not a stored digest column. A digest column needs a migration per admissions table.
-- Capacity-reservation throttle (10/min): not applied, because the route does not exist (FR-005 not started).
 - Appeal evidence and notice content (FR-011): not built. The appeal records a stated ground only.
 
 ## Verification

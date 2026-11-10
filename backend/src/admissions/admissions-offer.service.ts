@@ -3,6 +3,7 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { releaseOfferReservation } from './admissions-capacity-helper';
 import { AdmissionsSchoolScope } from './admissions-school-scope.helper';
 import { IssueOfferDto } from './dto/issue-offer.dto';
 import {
@@ -118,6 +119,18 @@ export class AdmissionsOfferService {
             data: { offer_state: 'SUPERSEDED', superseded_at: new Date() },
           });
           if (superseded.count !== 1) throw staleBase();
+          await releaseOfferReservation(
+            tx,
+            this.audit,
+            {
+              tenantId,
+              organizationId: dto.organization_id,
+              offerId: current.id,
+              actorId: issuerId,
+            },
+            'RELEASED',
+            new Date(),
+          );
         }
         const row = await tx.admission_offers.create({
           data: {

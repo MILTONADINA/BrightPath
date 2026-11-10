@@ -10,6 +10,7 @@
 export const ADMISSIONS_CAPABILITIES = [
   'admissions.evidence_request',
   'admissions.review',
+  'admissions.capacity_reserve',
   'admissions.decide',
   'admissions.offer_issue',
   'admissions.correct',

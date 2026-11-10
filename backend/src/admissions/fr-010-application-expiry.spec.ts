@@ -5,6 +5,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { PrismaService } from '../prisma/prisma.service';
+import { capacityReservationsDelegate } from './admissions-capacity-test-double';
 import { AdmissionsExpiryService } from './admissions-expiry.service';
 import { AdmissionsExpiryCronController } from './admissions-expiry-cron.controller';
 import {
@@ -47,6 +48,7 @@ interface Seed {
   accommodation?: AccommodationState;
   unevaluatedPort?: boolean;
   extraOffers?: Row[];
+  reservations?: Row[];
 }
 
 function matchValue(actual: unknown, expected: unknown): boolean {
@@ -105,6 +107,7 @@ function createPrismaDouble(seed: Seed = {}) {
         ]
       : [],
     admission_expiry_policy_versions: [...(seed.policies ?? [])],
+    admission_capacity_reservations: [...(seed.reservations ?? [])],
     tenants: [{ id: TENANT, timezone: seed.timezone ?? TIMEZONE }],
   };
   const reads = { anyRead: 0 };
@@ -116,6 +119,9 @@ function createPrismaDouble(seed: Seed = {}) {
         return tables.tenants.find((row) => matches(row, args.where)) ?? null;
       },
     },
+    admission_capacity_reservations: capacityReservationsDelegate(
+      () => tables.admission_capacity_reservations,
+    ),
     admission_appeals: {
       findFirst: async (args: { where?: Row }) =>
         tables.admission_appeals.find((row) => matches(row, args.where)) ??
@@ -359,6 +365,64 @@ describe('BP-APPLICATION-EXPIRE-001 (FR-010)', () => {
       offer: { offer_state: 'EXPIRED', expired_at: LOCAL_DAY_ENDED },
     });
     expect(audit.logAwait).toHaveBeenCalledTimes(1);
+  });
+
+  it('releases the offer place as EXPIRED in the same transaction and only once (FR-005)', async () => {
+    const { service, double, audit } = await buildService({
+      policies: [POLICY_V1],
+      reservations: [
+        {
+          id: 'reservation-expiring',
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          offer_id: OFFER,
+          slot_no: 1,
+          state: 'RESERVED',
+          released_at: null,
+        },
+      ],
+    });
+
+    await service.evaluateOfferExpiry(TENANT, SCHOOL, OFFER, LOCAL_DAY_ENDED);
+    await service.evaluateOfferExpiry(
+      TENANT,
+      SCHOOL,
+      OFFER,
+      new Date('2026-11-12T00:00:00Z'),
+    );
+
+    expect(double.tables.admission_capacity_reservations[0]).toMatchObject({
+      state: 'EXPIRED',
+      released_at: LOCAL_DAY_ENDED,
+    });
+    const released = audit.logAwait.mock.calls.filter(
+      ([fact]) => fact.resourceType === 'AdmissionCapacityReservation',
+    );
+    expect(released).toHaveLength(1);
+  });
+
+  it('keeps the place reserved when the offer is held from expiry (FR-005)', async () => {
+    const { service, double } = await buildService({
+      policies: [POLICY_V1],
+      pendingAppeal: true,
+      reservations: [
+        {
+          id: 'reservation-held-by-appeal',
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          offer_id: OFFER,
+          slot_no: 1,
+          state: 'RESERVED',
+          released_at: null,
+        },
+      ],
+    });
+
+    await service.evaluateOfferExpiry(TENANT, SCHOOL, OFFER, LOCAL_DAY_ENDED);
+
+    expect(double.tables.admission_capacity_reservations[0].state).toBe(
+      'RESERVED',
+    );
   });
 
   it('answers the identical not-found for a foreign school', async () => {

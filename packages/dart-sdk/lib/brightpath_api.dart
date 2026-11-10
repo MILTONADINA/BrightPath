@@ -981,6 +981,7 @@ export 'package:brightpath_api/src/model/requisition_page_response_dto.dart';
 export 'package:brightpath_api/src/model/research_projects_controller_find_all200_response.dart';
 export 'package:brightpath_api/src/model/research_projects_page_response_dto.dart';
 export 'package:brightpath_api/src/model/resend_verification_dto.dart';
+export 'package:brightpath_api/src/model/reserve_capacity_dto.dart';
 export 'package:brightpath_api/src/model/resolve_alert_dto.dart';
 export 'package:brightpath_api/src/model/resolve_appeal_dto.dart';
 export 'package:brightpath_api/src/model/resolve_handover_dto.dart';

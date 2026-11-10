@@ -12,6 +12,7 @@ import {
   admissionsScopeProviders,
   userRolesDouble,
 } from './admissions-scope-test-double';
+import { capacityReservationsDelegate } from './admissions-capacity-test-double';
 import { AdmissionsOfferController } from './admissions-offer.controller';
 import { AdmissionsOfferService } from './admissions-offer.service';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
@@ -43,6 +44,7 @@ interface Seed {
   decisions?: Row[];
   policies?: Row[];
   offers?: Row[];
+  reservations?: Row[];
   loseNextSupersession?: boolean;
 }
 
@@ -59,6 +61,7 @@ function createPrismaDouble(seed: Seed = {}) {
     admission_decisions: [...(seed.decisions ?? [])],
     admission_policy_versions: [...(seed.policies ?? [])],
     admission_offers: [...(seed.offers ?? [])],
+    admission_capacity_reservations: [...(seed.reservations ?? [])],
   };
   let loseSupersession = seed.loseNextSupersession === true;
   const reads = { anyRead: 0 };
@@ -108,6 +111,9 @@ function createPrismaDouble(seed: Seed = {}) {
         return found[0] ?? null;
       },
     },
+    admission_capacity_reservations: capacityReservationsDelegate(
+      () => tables.admission_capacity_reservations,
+    ),
     admission_offers: {
       findFirst: async (args: { where?: Row }) => {
         reads.anyRead += 1;
@@ -272,6 +278,7 @@ describe('BP-ADMISSION-OFFER-ISSUE-001 (FR-006)', () => {
     });
     expect(Object.keys(double.tables).sort()).toEqual([
       'admission_applications',
+      'admission_capacity_reservations',
       'admission_decisions',
       'admission_offers',
       'admission_policy_versions',
@@ -369,6 +376,42 @@ describe('BP-ADMISSION-OFFER-ISSUE-001 (FR-006)', () => {
     ]);
     expect(versions[0].terms_version).toBe(TERMS);
     expect(versions[0].superseded_at).toBeInstanceOf(Date);
+  });
+
+  it('releases the place held by a superseded offer in the same transaction (FR-005)', async () => {
+    const { controller, double, audit } = await buildHandler(baseSeed());
+    const first = await controller.issueOffer(
+      requestAs(TENANT),
+      DECISION,
+      dto(),
+    );
+    double.tables.admission_capacity_reservations.push({
+      id: 'reservation-held',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      offer_id: first.id,
+      slot_no: 1,
+      state: 'RESERVED',
+      released_at: null,
+    });
+
+    await controller.issueOffer(
+      requestAs(TENANT),
+      DECISION,
+      dto({ intent_id: 'intent-offer-f006-release', base_offer_version: 1 }),
+    );
+
+    const [reservation] = double.tables.admission_capacity_reservations;
+    expect(reservation.state).toBe('RELEASED');
+    expect(reservation.released_at).toBeInstanceOf(Date);
+    expect(audit.logAwait).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resourceType: 'AdmissionCapacityReservation',
+        resourceId: 'reservation-held',
+        changes: { state: 'RELEASED' },
+      }),
+      expect.anything(),
+    );
   });
 
   it('answers an unknown, cross-tenant and cross-school decision with one identical not-found body', async () => {

@@ -2,6 +2,7 @@ import { Reflector } from '@nestjs/core';
 import { ThrottlerModuleOptions, ThrottlerStorage } from '@nestjs/throttler';
 import { AppThrottlerGuard } from '../common/guards/app-throttler.guard';
 import { resolveAuthenticatedUserId } from '../common/guards/subscription-tenant-resolver';
+import { AdmissionsCapacityController } from './admissions-capacity.controller';
 import { AdmissionsCorrectionController } from './admissions-correction.controller';
 import { AdmissionsDecisionController } from './admissions-decision.controller';
 import { AdmissionsEvidenceController } from './admissions-evidence.controller';
@@ -84,4 +85,11 @@ describe('BP-ADMISSION-THROTTLE (FR-019 API throttle clause)', () => {
       expect(Reflect.getMetadata(LONG_TTL, handler)).toBe(60000);
     },
   );
+
+  it('gives the capacity reservation the 10 per minute long budget', () => {
+    const handler = AdmissionsCapacityController.prototype.reserve;
+
+    expect(Reflect.getMetadata(LONG_LIMIT, handler)).toBe(10);
+    expect(Reflect.getMetadata(LONG_TTL, handler)).toBe(60000);
+  });
 });

@@ -45,6 +45,7 @@ import { AdmissionsEvidenceModule } from './admissions/admissions-evidence.modul
 import { AdmissionsReviewModule } from './admissions/admissions-review.module';
 import { AdmissionsDecisionModule } from './admissions/admissions-decision.module';
 import { AdmissionsOfferModule } from './admissions/admissions-offer.module';
+import { AdmissionsCapacityModule } from './admissions/admissions-capacity.module';
 import { AdmissionsCorrectionModule } from './admissions/admissions-correction.module';
 import { AdmissionsAppealModule } from './admissions/admissions-appeal.module';
 import { AdmissionsExpiryModule } from './admissions/admissions-expiry.module';
@@ -191,6 +192,7 @@ import { ImportModule } from './import/import.module';
     AdmissionsReviewModule,
     AdmissionsDecisionModule,
     AdmissionsOfferModule,
+    AdmissionsCapacityModule,
     AdmissionsCorrectionModule,
     AdmissionsAppealModule,
     AdmissionsExpiryModule,

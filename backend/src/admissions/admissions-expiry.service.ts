@@ -4,6 +4,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import { PrismaService } from '../prisma/prisma.service';
+import { releaseOfferReservation } from './admissions-capacity-helper';
 import {
   ExpiryResult,
   isOfferDue,
@@ -84,6 +85,13 @@ export class AdmissionsExpiryService {
         data: { offer_state: 'EXPIRED', expired_at: now },
       });
       if (moved.count !== 1) return null;
+      await releaseOfferReservation(
+        tx,
+        this.audit,
+        { tenantId, organizationId, offerId: offer.id, actorId: null },
+        'EXPIRED',
+        now,
+      );
       await this.audit.logAwait(
         {
           tenantId,

@@ -38591,6 +38591,62 @@
         ]
       }
     },
+    "/api/v1/admissions/offers/{id}/capacity-reservations": {
+      "post": {
+        "operationId": "AdmissionsCapacityController_reserve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Offer id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReserveCapacityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Place reserved (or original replayed)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED (profile) or RESOURCE.NOT_FOUND (unknown or out-of-scope offer)"
+          },
+          "409": {
+            "description": "ADMISSIONS.CAPACITY.EXHAUSTED, ADMISSIONS.CAPACITY.NOT_CONFIGURED, ADMISSIONS.CAPACITY.ALREADY_RESERVED, ADMISSIONS.APPLICATION.STATE_CONFLICT or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Reserve one exact admission place for a current offer",
+        "tags": [
+          "Admissions"
+        ]
+      }
+    },
     "/api/v1/admissions/applications/{id}/corrections": {
       "post": {
         "operationId": "AdmissionsCorrectionController_correctApplication",
@@ -105404,6 +105460,37 @@
           "expires_at",
           "local_deadline",
           "base_offer_version"
+        ]
+      },
+      "ReserveCapacityDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Client-generated stable intent identifier for replay"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School leaf organization id"
+          },
+          "programme_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Programme the place is in"
+          },
+          "period_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Admission period of the place"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "programme_id",
+          "period_id"
         ]
       },
       "CorrectApplicationDto": {

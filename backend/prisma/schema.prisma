@@ -7969,6 +7969,40 @@ model university_exam_invigilator_acknowledgments {
   @@schema("public")
 }
 
+model university_exam_slips {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  registration_id      String   @db.Uuid
+  recipient_student_id String   @db.Uuid
+  issued_by            String
+  intent_id            String   @db.Uuid
+  local_time           DateTime @db.Timestamp(6)
+  clock_timezone       String   @db.VarChar(100)
+  issued_instant       DateTime @db.Timestamptz(6)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, registration_id])
+  @@schema("public")
+}
+
+model university_exam_arrangement_requests {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  registration_id    String   @db.Uuid
+  requested_by       String
+  reason             String
+  intent_id          String   @db.Uuid
+  local_time         DateTime @db.Timestamp(6)
+  clock_timezone     String   @db.VarChar(100)
+  requested_instant  DateTime @db.Timestamptz(6)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, registration_id])
+  @@schema("public")
+}
+
 model practice_test_results {
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String   @db.Uuid

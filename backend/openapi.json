@@ -85246,6 +85246,116 @@
         ]
       }
     },
+    "/api/v1/university/exams/registrations/{id}/slips": {
+      "post": {
+        "description": "Payment is not checked; a slip never proves settlement (FR-013).",
+        "operationId": "UniversityExamSlipsController_issueSlip",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueExamSlipDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Slip issued"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Registration not found"
+          },
+          "409": {
+            "description": "Registration not approved or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Issue an admission slip for an approved registration",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/registrations/{id}/arrangements": {
+      "post": {
+        "description": "Recording a request does not approve an arrangement or change the registration (FR-013).",
+        "operationId": "UniversityExamSlipsController_requestArrangement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestExamArrangementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Request recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Registration not found"
+          },
+          "409": {
+            "description": "Intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a special-arrangements request",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/exams/timetable/slots": {
       "get": {
         "operationId": "ExamTimetableSlotsController_listSlots",
@@ -124110,6 +124220,38 @@
         "required": [
           "expected_version",
           "replacement_staff_id",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "IssueExamSlipDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key; a replay returns the original slip",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "RequestExamArrangementDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Special arrangement requested; recording a request does not approve it",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key; a replay returns the original request",
+            "format": "uuid"
+          }
+        },
+        "required": [
           "reason",
           "intent_id"
         ]

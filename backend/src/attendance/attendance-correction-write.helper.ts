@@ -31,11 +31,13 @@ export async function correctionByIntent(
     select: CORRECTION_SELECT,
   });
   if (!row) return null;
+  // Version n was reviewed against base n-1: the base is the version before it.
   if (
     row.commit_id !== commit.id ||
     row.learner_id !== dto.learner_id ||
     row.status !== dto.status ||
-    row.reason !== dto.reason.trim()
+    row.reason !== dto.reason.trim() ||
+    row.version_no - 1 !== dto.base_version_no
   ) {
     throw new DomainException(
       ErrorCode.ATTENDANCE_INTENT_CONFLICT,
@@ -85,6 +87,14 @@ export async function appendCorrection(
     select: { version_no: true },
     orderBy: { version_no: 'desc' },
   });
+  // The reviewer's base must still be the latest version (the commit mark is version 1).
+  // A stale base is refused, never rebased onto the newer version.
+  if (dto.base_version_no !== (latest?.version_no ?? 1)) {
+    throw new DomainException(
+      ErrorCode.ATTENDANCE_CORRECTION_CONFLICT,
+      'This mark was corrected since you reviewed it; reload and review',
+    );
+  }
   try {
     const row = await prisma.attendance_corrections.create({
       data: {
@@ -94,7 +104,7 @@ export async function appendCorrection(
         session_id: commit.session_id,
         learner_id: dto.learner_id,
         intent_id: dto.intent_id,
-        version_no: (latest?.version_no ?? 1) + 1,
+        version_no: dto.base_version_no + 1,
         status: dto.status,
         reason: dto.reason.trim(),
         policy_version_id: commit.policy_version_id,

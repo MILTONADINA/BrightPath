@@ -100377,6 +100377,12 @@
             "type": "string",
             "format": "uuid"
           },
+          "base_version_no": {
+            "type": "number",
+            "example": 1,
+            "minimum": 1,
+            "description": "version_no of the mark the reviewer saw: 1 is the commit mark, n is correction n. A stale base is refused with ATTENDANCE_CORRECTION_CONFLICT."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -100394,6 +100400,7 @@
         "required": [
           "intent_id",
           "learner_id",
+          "base_version_no",
           "status",
           "reason"
         ]

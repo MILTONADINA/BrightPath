@@ -32,6 +32,7 @@ const dtoFor = (status: string) =>
     learner_id: LEARNER,
     status,
     reason: 'Registered late after the gate log was reconciled',
+    base_version_no: 1,
   });
 
 describe('BP-ATTENDANCE-CORRECT-001 enabled statuses on correction', () => {

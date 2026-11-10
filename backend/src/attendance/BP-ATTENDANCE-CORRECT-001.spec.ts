@@ -67,6 +67,7 @@ const dtoFor = (overrides: Record<string, unknown> = {}) =>
     learner_id: LEARNER,
     status: 'PRESENT',
     reason: 'Registered late after the gate log was reconciled',
+    base_version_no: 1,
     ...overrides,
   });
 
@@ -150,7 +151,10 @@ describe('BP-ATTENDANCE-CORRECT-001 committed mark corrections', () => {
       TENANT,
       [],
       COMMIT,
-      dtoFor({ intent_id: '00000000-0000-4000-8000-000000000003' }),
+      dtoFor({
+        intent_id: '00000000-0000-4000-8000-000000000003',
+        base_version_no: 2,
+      }),
     );
 
     expect(

@@ -185,7 +185,7 @@ describe('SubjectsController', () => {
       );
       expect(result).toEqual({
         data: [{ id: 's1', name: 'Math' }],
-        meta: expect.objectContaining({
+        meta: {
           total: 1,
           cohort_total: 1,
           page_count: 1,
@@ -194,7 +194,8 @@ describe('SubjectsController', () => {
           hasMore: false,
           completeness: 'SNAPSHOT',
           as_of: '2026-11-10T07:00:00.000Z',
-        }),
+          scope_digest: expect.stringMatching(/^[a-f0-9]{64}$/),
+        },
         categoryCounts: [{ category: 'core', count: 1 }],
       });
     });
@@ -207,16 +208,17 @@ describe('SubjectsController', () => {
 
       const result = await ctrl.findAll(req, { page: 1, limit: 1 });
 
-      expect(result.meta).toMatchObject({
+      expect(result.meta).toEqual({
         total: 3,
         cohort_total: 3,
         page_count: 1,
+        page: 1,
+        limit: 1,
         hasMore: true,
+        completeness: 'SNAPSHOT',
+        as_of: '2026-11-10T07:00:00.000Z',
+        scope_digest: expect.stringMatching(/^[a-f0-9]{64}$/),
       });
-      expect(result.meta).toHaveProperty(
-        'scope_digest',
-        expect.stringMatching(/^[a-f0-9]{64}$/),
-      );
     });
 
     it('returns a stable page and authoritative total beyond the old 200-row ceiling', async () => {
@@ -237,13 +239,16 @@ describe('SubjectsController', () => {
           orderBy: [{ name: 'asc' }, { id: 'asc' }],
         }),
       );
-      expect(result.meta).toMatchObject({
+      expect(result.meta).toEqual({
         total: 201,
         cohort_total: 201,
         page_count: 1,
         page: 3,
         limit: 100,
         hasMore: false,
+        completeness: 'SNAPSHOT',
+        as_of: '2026-11-10T07:00:00.000Z',
+        scope_digest: expect.stringMatching(/^[a-f0-9]{64}$/),
       });
       expect(result.categoryCounts).toEqual([{ category: 'core', count: 201 }]);
     });

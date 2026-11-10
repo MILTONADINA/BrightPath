@@ -655,13 +655,16 @@ describe('StaffCoreCrudService', () => {
       const call = prisma.staff.findMany.mock.calls[0][0];
       expect(call.take).toBe(50);
       expect(call.skip).toBe(0);
-      expect(result.meta).toMatchObject({
+      expect(result.meta).toEqual({
         total: 0,
         cohort_total: 0,
         page_count: 0,
         page: 1,
         limit: 50,
+        hasMore: false,
         completeness: 'SNAPSHOT',
+        as_of: expect.any(String),
+        scope_digest: expect.stringMatching(/^[a-f0-9]{64}$/),
       });
     });
   });

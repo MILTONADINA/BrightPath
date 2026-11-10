@@ -1359,7 +1359,7 @@ describe('GradesService', () => {
       const result = await service.findAll('tenant-1');
 
       expect(result.data).toEqual(mockData);
-      expect(result.meta).toMatchObject({
+      expect(result.meta).toEqual({
         total: 2,
         cohort_total: 2,
         page_count: 2,
@@ -1368,6 +1368,7 @@ describe('GradesService', () => {
         hasMore: false,
         completeness: 'SNAPSHOT',
         as_of: '2026-11-10T12:00:00.000Z',
+        scope_digest: expect.stringMatching(/^[a-f0-9]{64}$/),
       });
     });
 

@@ -112,7 +112,7 @@ describe('InvitationsManagementService.list cursor pagination (INV-TRUTH-022)', 
   it('US-52.1 FR-002 signals completeness (not a bare array) with page_count and cohort_total when a tenant has more than 100 pending invitations', async () => {
     const result = await service.list(TENANT, 'pending', ACTOR);
     expect(Array.isArray(result)).toBe(false);
-    expect(result.meta).toMatchObject({
+    expect(result.meta).toEqual({
       total: 101,
       cohort_total: 101,
       page_count: 25,
@@ -120,6 +120,8 @@ describe('InvitationsManagementService.list cursor pagination (INV-TRUTH-022)', 
       hasMore: true,
       nextCursor: 'inv-76',
       completeness: 'SNAPSHOT',
+      as_of: expect.any(String),
+      scope_digest: expect.stringMatching(/^[a-f0-9]{64}$/),
     });
     expect(result.data).toHaveLength(25);
     // Newest first: the page starts with the most recent row.

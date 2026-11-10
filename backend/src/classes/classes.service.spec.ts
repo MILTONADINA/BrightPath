@@ -378,6 +378,13 @@ describe('ClassesService', () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'admin', organization_id: null },
       ]);
+      // US-52.1 / FR-002: the list reads rows and count in one snapshot.
+      (mockPrismaService as any).$queryRaw = jest.fn(async () => [
+        { now: new Date('2026-11-10T07:00:00.000Z') },
+      ]);
+      (mockPrismaService as any).$transaction = jest.fn((cb) =>
+        cb(mockPrismaService),
+      );
     });
 
     it('should return paginated classes for a user', async () => {
@@ -640,7 +647,7 @@ describe('ClassesService', () => {
           orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         }),
       );
-      expect(result.meta).toMatchObject({
+      expect(result.meta).toEqual({
         total: 205,
         cohort_total: 205,
         page: 3,
@@ -649,6 +656,7 @@ describe('ClassesService', () => {
         page_count: 0,
         completeness: 'SNAPSHOT',
         as_of: '2026-11-10T07:00:00.000Z',
+        scope_digest: expect.stringMatching(/^[a-f0-9]{64}$/),
       });
     });
 

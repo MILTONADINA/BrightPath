@@ -6,6 +6,7 @@ import '../../features/messaging/data/message_replay.dart' show MessageReplay;
 import '../../features/messaging/data/message_replay_dispatch.dart';
 import '../../features/messaging/repositories/messages_repository.dart';
 import '../../features/security/data/security_api.dart';
+import '../../features/transport/data/transport_api.dart';
 import '../api/api_client.dart';
 import '../auth/app_secure_storage.dart';
 import '../auth/sync_session_fence.dart';
@@ -69,6 +70,7 @@ MessageReplay _backgroundMessageReplay(ApiClient api) {
       repo,
       op,
       createIncident: SecurityApi(api).createIncident,
+      transportCapture: (queued) => TransportApi(api).send(queued),
     );
   };
 }

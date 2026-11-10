@@ -7,7 +7,7 @@ export const CACHEABLE_VIEW_KEYS = ['exam_periods', 'exam_timetable'] as const;
 
 export type CacheableViewKey = (typeof CACHEABLE_VIEW_KEYS)[number];
 
-export const CONNECTED_ONLY_CEREMONIES = [
+const CONNECTED_ONLY_CEREMONIES = [
   'registration_decisions',
   'publication',
   'authoritative_custody',

@@ -74,11 +74,7 @@ export async function proposeSeatPlanTx(
 }
 
 /** Maps one planned item to its stored row (seat or invigilator proposal). */
-export function planItemRow(
-  tenantId: string,
-  planId: string,
-  item: SeatPlanItem,
-) {
+function planItemRow(tenantId: string, planId: string, item: SeatPlanItem) {
   if (item.kind === 'seat') {
     return {
       tenant_id: tenantId,

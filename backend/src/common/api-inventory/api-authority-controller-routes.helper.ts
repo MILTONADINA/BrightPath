@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import ts = require('typescript');
+import * as ts from 'typescript';
 import { apiAuthorityOperationKey } from './api-authority-inventory.builder';
 
 /**

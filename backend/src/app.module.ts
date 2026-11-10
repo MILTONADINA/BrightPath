@@ -9,6 +9,7 @@ import { IdempotencyInterceptor } from './common/interceptors/idempotency.interc
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
+import { PrincipalCapabilitiesModule } from './auth/principal-capabilities.module';
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
@@ -158,6 +159,7 @@ import { ImportModule } from './import/import.module';
     NotificationModule,
     CalendarModule,
     AuthModule,
+    PrincipalCapabilitiesModule,
     UsersModule,
     AcademicModule,
     FinanceModule,

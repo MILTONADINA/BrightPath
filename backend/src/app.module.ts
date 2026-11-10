@@ -107,6 +107,7 @@ import { UniversityExamsModule } from './university/university-exams.module';
 import { ExamTimetableSlotsModule } from './exams/exam-timetable-slots.module';
 import { KcseAnalyticsModule } from './analytics/kcse-analytics.module';
 import { SignupIntentsModule } from './auth/signup-intents.module';
+import { AuthCeremoniesModule } from './auth-ceremonies/auth-ceremonies.module';
 import { ReportCardEmailModule } from './notifications/report-card-email.module';
 import { AutomationWorkflowsModule } from './communication/automation-workflows.module';
 import { MiscModule } from './misc/misc.module';
@@ -252,6 +253,7 @@ import { ImportModule } from './import/import.module';
     ExamTimetableSlotsModule,
     KcseAnalyticsModule,
     SignupIntentsModule,
+    AuthCeremoniesModule,
     ReportCardEmailModule,
     AutomationWorkflowsModule,
     ImportModule,

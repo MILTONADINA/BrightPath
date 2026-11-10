@@ -38,6 +38,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/admin/users-roles',
       '/admin/school-settings',
       '/admin/academic-structure',
+      '/academic/assessment-policies',
       '/admin/enrollment',
       '/admin/enrollments',
       '/admin/student-import',

@@ -115,7 +115,7 @@ export class AssessmentsGradesService {
       this.prisma,
       id,
       tenantId,
-      assessment.max_marks,
+      Number(assessment.max_marks_exact),
       updateDto.total_marks,
       {
         name: updateDto.name,
@@ -125,7 +125,6 @@ export class AssessmentsGradesService {
         course_id: updateDto.course_id,
         class_section_id: classSectionId,
         term_id: updateDto.term_id, // was omitted → term edit silently dropped
-        max_marks: updateDto.total_marks,
         passing_marks: updateDto.passing_marks,
         weight: updateDto.weight,
         due_date: dueDate,

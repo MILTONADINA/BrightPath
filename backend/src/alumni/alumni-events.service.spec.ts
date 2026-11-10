@@ -93,6 +93,18 @@ describe('AlumniEventsService — @db.Date upcoming boundary', () => {
     expect(gte.getUTCHours()).toBe(0);
     expect(gte.getUTCMilliseconds()).toBe(0);
   });
+
+  it('feature-44 FR-006 / US-44.3: overview totals sum only finance-proved settled contributions, never LEGACY_UNVERIFIED claims', async () => {
+    await service.getAlumniStats(T, TENANT_WIDE);
+    const totalsCall = prisma.alumni_contributions.groupBy.mock.calls.at(-1)[0];
+    expect(totalsCall.by).toEqual(['currency']);
+    expect(totalsCall.where).toMatchObject({
+      tenant_id: T,
+      alumni_contribution_families: {
+        is: { family: 'finance', state: 'RECEIVED_SETTLED' },
+      },
+    });
+  });
 });
 
 // ===========================================================================

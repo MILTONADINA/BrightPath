@@ -30,6 +30,9 @@ export const CASCADE_DESCENDANTS: Record<string, readonly string[]> = {
   academic_years: [
     'activity_participation',
     'assessments',
+    // LIVE CASCADE via assessment_definitions_cohort_fk (classes ← academic_years)
+    // in 20261110081422_assessment_policy_definition_versions.sql.
+    'assessment_definitions',
     // LIVE CASCADE with NO Prisma @relation: baseline.sql:13275
     // student_pathway_selections_academic_year_id_fkey ... ON DELETE CASCADE,
     // but model student_pathway_selections (schema.prisma:5531) declares every
@@ -79,9 +82,10 @@ export const CASCADE_DESCENDANTS: Record<string, readonly string[]> = {
     'timetables',
     'transport_assignments',
   ],
-  // terms.id ← 11 tables (assessments/exam_sessions/grades/invoices/timetables
+  // terms.id ← 12 tables (assessments/assessment_definitions/exam_sessions/grades/invoices/timetables
   // and their own cascade children).
   terms: [
+    'assessment_definitions',
     'assessments',
     'credit_note_applications',
     'exam_seating',
@@ -94,9 +98,10 @@ export const CASCADE_DESCENDANTS: Record<string, readonly string[]> = {
     'timetable_entries',
     'timetables',
   ],
-  // subjects.id ← 11 tables.
+  // subjects.id ← 12 tables.
   subjects: [
     // See the academic_years note: Restrict is unapplied, live is Cascade.
+    'assessment_definitions',
     'assignment_submissions',
     'class_subjects',
     'course_materials',

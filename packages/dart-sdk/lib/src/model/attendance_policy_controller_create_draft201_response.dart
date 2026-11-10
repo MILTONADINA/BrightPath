@@ -1,0 +1,179 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+
+// ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
+import 'package:brightpath_api/src/model/attendance_policy_view_dto.dart';
+import 'package:built_value/built_value.dart';
+import 'package:built_value/serializer.dart';
+
+part 'attendance_policy_controller_create_draft201_response.g.dart';
+
+/// AttendancePolicyControllerCreateDraft201Response
+///
+/// Properties:
+/// * [success]
+/// * [data]
+/// * [message]
+/// * [meta]
+@BuiltValue()
+abstract class AttendancePolicyControllerCreateDraft201Response
+    implements
+        Built<
+          AttendancePolicyControllerCreateDraft201Response,
+          AttendancePolicyControllerCreateDraft201ResponseBuilder
+        > {
+  @BuiltValueField(wireName: r'success')
+  bool get success;
+
+  @BuiltValueField(wireName: r'data')
+  AttendancePolicyViewDto get data;
+
+  @BuiltValueField(wireName: r'message')
+  String? get message;
+
+  @BuiltValueField(wireName: r'meta')
+  BrightPathResponseMeta? get meta;
+
+  AttendancePolicyControllerCreateDraft201Response._();
+
+  factory AttendancePolicyControllerCreateDraft201Response([
+    void updates(AttendancePolicyControllerCreateDraft201ResponseBuilder b),
+  ]) = _$AttendancePolicyControllerCreateDraft201Response;
+
+  @BuiltValueHook(initializeBuilder: true)
+  static void _defaults(
+    AttendancePolicyControllerCreateDraft201ResponseBuilder b,
+  ) => b;
+
+  @BuiltValueSerializer(custom: true)
+  static Serializer<AttendancePolicyControllerCreateDraft201Response>
+  get serializer =>
+      _$AttendancePolicyControllerCreateDraft201ResponseSerializer();
+}
+
+class _$AttendancePolicyControllerCreateDraft201ResponseSerializer
+    implements
+        PrimitiveSerializer<AttendancePolicyControllerCreateDraft201Response> {
+  @override
+  final Iterable<Type> types = const [
+    AttendancePolicyControllerCreateDraft201Response,
+    _$AttendancePolicyControllerCreateDraft201Response,
+  ];
+
+  @override
+  final String wireName = r'AttendancePolicyControllerCreateDraft201Response';
+
+  Iterable<Object?> _serializeProperties(
+    Serializers serializers,
+    AttendancePolicyControllerCreateDraft201Response object, {
+    FullType specifiedType = FullType.unspecified,
+  }) sync* {
+    yield r'success';
+    yield serializers.serialize(
+      object.success,
+      specifiedType: const FullType(bool),
+    );
+    yield r'data';
+    yield serializers.serialize(
+      object.data,
+      specifiedType: const FullType(AttendancePolicyViewDto),
+    );
+    if (object.message != null) {
+      yield r'message';
+      yield serializers.serialize(
+        object.message,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.meta != null) {
+      yield r'meta';
+      yield serializers.serialize(
+        object.meta,
+        specifiedType: const FullType(BrightPathResponseMeta),
+      );
+    }
+  }
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    AttendancePolicyControllerCreateDraft201Response object, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
+  }
+
+  void _deserializeProperties(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+    required List<Object?> serializedList,
+    required AttendancePolicyControllerCreateDraft201ResponseBuilder result,
+    required List<Object?> unhandled,
+  }) {
+    for (var i = 0; i < serializedList.length; i += 2) {
+      final key = serializedList[i] as String;
+      final value = serializedList[i + 1];
+      switch (key) {
+        case r'success':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.success = valueDes;
+          break;
+        case r'data':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AttendancePolicyViewDto),
+          ) as AttendancePolicyViewDto;
+          result.data.replace(valueDes);
+          break;
+        case r'message':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.message = valueDes;
+          break;
+        case r'meta':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BrightPathResponseMeta),
+          ) as BrightPathResponseMeta;
+          result.meta.replace(valueDes);
+          break;
+        default:
+          unhandled.add(key);
+          unhandled.add(value);
+          break;
+      }
+    }
+  }
+
+  @override
+  AttendancePolicyControllerCreateDraft201Response deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    final result = AttendancePolicyControllerCreateDraft201ResponseBuilder();
+    final serializedList = (serialized as Iterable<Object?>).toList();
+    final unhandled = <Object?>[];
+    _deserializeProperties(
+      serializers,
+      serialized,
+      specifiedType: specifiedType,
+      serializedList: serializedList,
+      unhandled: unhandled,
+      result: result,
+    );
+    return result.build();
+  }
+}

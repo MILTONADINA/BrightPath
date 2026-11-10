@@ -52,6 +52,11 @@ export function addAcademicNavItems(addItem: AddItemFn, canAccessRoute: CanAcces
       icon: QuizIcon,
     });
     addItem({
+      label: "Define Assessment",
+      href: "/academic/assessment-definitions",
+      icon: QuizIcon,
+    });
+    addItem({
       label: "Grade Entry",
       href: "/teacher/grade-entry",
       icon: DescriptionIcon,

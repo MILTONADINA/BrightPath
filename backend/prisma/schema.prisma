@@ -8638,3 +8638,51 @@ model tertiary_lecturer_assignments {
   @@index([tenant_id, organization_id, staff_id], map: "idx_tertiary_lecturer_assignments_staff")
   @@schema("public")
 }
+
+/// BP-BLUEPRINT-0512-001 (FR-018): versioned section placement policy, no default.
+model tertiary_section_policies {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  programme_key   String   @db.VarChar(64)
+  version         Int
+  mode            String   @db.VarChar(32)
+  effective_from  DateTime @db.Date
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, programme_key, version], map: "tertiary_section_policies_version_key")
+  @@schema("public")
+}
+
+model tertiary_offering_sections {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  offering_id     String   @db.Uuid
+  section_label   String   @db.VarChar(32)
+  capacity        Int
+  allocated_count Int      @default(0)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, offering_id, section_label], map: "tertiary_offering_sections_label_key")
+  @@unique([id, tenant_id], map: "tertiary_offering_sections_id_tenant_key")
+  @@schema("public")
+}
+
+model tertiary_section_allocations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  offering_id     String   @db.Uuid
+  section_id      String   @db.Uuid
+  student_id      String   @db.Uuid
+  policy_version  Int
+  placed_by       String   @db.VarChar(16)
+  intent_id       String   @db.VarChar(128)
+  actor_id        String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, offering_id, student_id], map: "tertiary_section_allocations_once_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_section_allocations_intent_key")
+  @@schema("public")
+}

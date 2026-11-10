@@ -39,6 +39,7 @@ describe('feature-63 export wiring', () => {
 
     const store: ParticipationIndicatorStore = {
       isStaffAssignedToClass: async () => true,
+      collectionAvailability: async () => 'ACTIVE',
       findDefinition: async () => definition,
       findClassLearnerIds: async (_scope, _classId, cursor) =>
         cursor === null ? ['s1'] : [],

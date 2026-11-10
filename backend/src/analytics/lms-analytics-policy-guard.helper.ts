@@ -1,4 +1,8 @@
-import { InternalServerErrorException, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import {
   ANALYTICS_FIELD_DENIED,
   applyFieldAllowlist,
@@ -101,21 +105,65 @@ export interface WithdrawalPurgeStep {
 }
 
 /**
- * FR-004: on policy withdrawal, every affected projection stops and each copy is
- * deleted or reconciled. The action is required and has no default: the
- * retention choice belongs to the school policy (open question in the feature
- * spec, not invented here).
+ * FR-004 CTO decision (2026-11-09, features/feature-63 lines 56, 93): on policy
+ * withdrawal collection and projections stop at once. Indicator values and
+ * their copies (contests, cues derived from values) are DELETED: they are
+ * short-lived and no retention period is invented. Recognition awards and
+ * audience history are RECONCILED: removed from the audience view while the
+ * award and prior audience history stay for the lawful record.
+ */
+export const WITHDRAWAL_PROJECTION_ACTIONS: Readonly<
+  Record<string, PurgeAction>
+> = {
+  participation_indicator_values: 'DELETE',
+  participation_contests: 'DELETE',
+  support_cues: 'DELETE',
+  recognition_awards: 'RECONCILE',
+  recognition_audience_history: 'RECONCILE',
+};
+
+/**
+ * Builds the purge plan for a withdrawal. Every projection must be registered;
+ * an unregistered projection has no decided action and is refused rather than
+ * defaulted (no invented retention rule).
  */
 export function planWithdrawalPurge(
   projections: readonly string[],
-  action: string,
 ): WithdrawalPurgeStep[] {
-  if (action !== 'DELETE' && action !== 'RECONCILE') {
-    throw new InternalServerErrorException({
-      code: 'ANALYTICS.WITHDRAWAL.PURGE_ACTION_REQUIRED',
-    });
-  }
-  return projections.map((projection) => ({ projection, action }));
+  return projections.map((projection) => {
+    const action = Object.prototype.hasOwnProperty.call(
+      WITHDRAWAL_PROJECTION_ACTIONS,
+      projection,
+    )
+      ? WITHDRAWAL_PROJECTION_ACTIONS[projection]
+      : undefined;
+    if (action === undefined) {
+      throw new InternalServerErrorException({
+        code: 'ANALYTICS.WITHDRAWAL.PROJECTION_UNREGISTERED',
+      });
+    }
+    return { projection, action };
+  });
+}
+
+/** FR-004 / LB-07: the collection is configured per school by a signed version. */
+export const PARTICIPATION_COLLECTION = 'participation.indicators';
+
+export type CollectionAvailability = 'ACTIVE' | 'WITHDRAWN' | 'NOT_CONFIGURED';
+
+/**
+ * FR-004 / LB-07: collection runs only under a configured, unwithdrawn policy
+ * version. A missing or withdrawn version stops the collection immediately; no
+ * default is assumed.
+ */
+export function assertCollectionActive(state: CollectionAvailability): void {
+  if (state === 'ACTIVE') return;
+  throw new ConflictException({
+    code:
+      state === 'WITHDRAWN'
+        ? 'ANALYTICS.COLLECTION.WITHDRAWN'
+        : 'ANALYTICS.COLLECTION.NOT_CONFIGURED',
+  });
 }
 
 /** Engagement signal use categories (FR-006). */

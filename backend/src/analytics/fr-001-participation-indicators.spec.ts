@@ -78,6 +78,11 @@ class FakeIndicatorStore implements ParticipationIndicatorStore {
     );
   }
 
+  /** FR-004: the collection is configured for the school in this fixture. */
+  async collectionAvailability() {
+    return 'ACTIVE' as const;
+  }
+
   async findDefinition(scope: IndicatorScope, definitionId: string) {
     const found = this.defs.find(
       (d) =>

@@ -16,7 +16,10 @@ import {
 } from './participation-indicator.helper';
 import {
   AnalyticsFieldDenialCounter,
+  CollectionAvailability,
+  PARTICIPATION_COLLECTION,
   assertAnalyticsResponseShape,
+  assertCollectionActive,
   collectAllowlistedFields,
 } from './lms-analytics-policy-guard.helper';
 import { INDICATOR_VALUE_ALLOWLIST } from './lms-analytics-recognition.helper';
@@ -57,6 +60,11 @@ export interface ParticipationIndicatorStore {
     actorId: string,
     classId: string,
   ): Promise<boolean>;
+  /** FR-004 / LB-07: the school's collection state (no default when unconfigured). */
+  collectionAvailability(
+    scope: IndicatorScope,
+    collectionCode: string,
+  ): Promise<CollectionAvailability>;
   findDefinition(
     scope: IndicatorScope,
     definitionId: string,
@@ -127,6 +135,10 @@ export class ParticipationIndicatorsService {
     if (!assigned) {
       throw new NotFoundException({ code: 'ANALYTICS.CLASS.NOT_FOUND' });
     }
+    // FR-004: a withdrawn or unconfigured collection stops before any read or write.
+    assertCollectionActive(
+      await this.store.collectionAvailability(scope, PARTICIPATION_COLLECTION),
+    );
     const found = await this.store.findDefinition(scope, query.definitionId);
     if (!found) {
       throw new NotFoundException({ code: 'ANALYTICS.DEFINITION.NOT_FOUND' });

@@ -59,6 +59,24 @@ import { SupportCuesReviewController } from './support-cues-review.controller';
 import { SupportCuesService, SUPPORT_CUE_STORE } from './support-cues.service';
 import { SupportCueGenerationService } from './support-cue-generation.service';
 import { SupportCuesPrismaStore } from './support-cues-prisma.store';
+import { AnalyticsCollectionPolicyController } from './analytics-collection-policy.controller';
+import {
+  AnalyticsCollectionPolicyService,
+  COLLECTION_POLICY_STORE,
+} from './analytics-collection-policy.service';
+import { AnalyticsCollectionPolicyPrismaStore } from './analytics-collection-policy-prisma.store';
+import { ParticipationIndicatorsController } from './participation-indicators.controller';
+import {
+  ParticipationIndicatorsService,
+  PARTICIPATION_INDICATOR_STORE,
+} from './participation-indicators.service';
+import { ParticipationIndicatorPrismaStore } from './participation-indicator-prisma.store';
+import { ParticipationContestsController } from './participation-contests.controller';
+import {
+  ParticipationContestsService,
+  PARTICIPATION_CONTEST_STORE,
+} from './participation-contests.service';
+import { ParticipationContestPrismaStore } from './participation-contest-prisma.store';
 
 @Module({
   imports: [PrismaModule, EntitlementsModule],
@@ -82,6 +100,9 @@ import { SupportCuesPrismaStore } from './support-cues-prisma.store';
     RecognitionDefinitionsController,
     SupportCuesController,
     SupportCuesReviewController,
+    AnalyticsCollectionPolicyController,
+    ParticipationIndicatorsController,
+    ParticipationContestsController,
   ],
   providers: [
     ActivityFeedService,
@@ -122,6 +143,21 @@ import { SupportCuesPrismaStore } from './support-cues-prisma.store';
     SupportCuesService,
     SupportCueGenerationService,
     { provide: SUPPORT_CUE_STORE, useClass: SupportCuesPrismaStore },
+    AnalyticsCollectionPolicyService,
+    {
+      provide: COLLECTION_POLICY_STORE,
+      useClass: AnalyticsCollectionPolicyPrismaStore,
+    },
+    ParticipationIndicatorsService,
+    {
+      provide: PARTICIPATION_INDICATOR_STORE,
+      useClass: ParticipationIndicatorPrismaStore,
+    },
+    ParticipationContestsService,
+    {
+      provide: PARTICIPATION_CONTEST_STORE,
+      useClass: ParticipationContestPrismaStore,
+    },
   ],
 })
 export class AnalyticsModule {}

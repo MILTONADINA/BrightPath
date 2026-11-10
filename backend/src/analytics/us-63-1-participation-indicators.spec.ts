@@ -73,6 +73,10 @@ class IndicatorFakeStore implements ParticipationIndicatorStore {
     void scope;
     return actorId === TEACHER && classId === CLASS;
   }
+  /** FR-004: the collection is configured for the school in this fixture. */
+  async collectionAvailability() {
+    return 'ACTIVE' as const;
+  }
   async findDefinition(scope: IndicatorScope, definitionId: string) {
     void scope;
     return definitionId === DEFINITION.id ? { ...DEFINITION } : null;

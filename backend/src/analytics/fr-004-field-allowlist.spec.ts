@@ -59,19 +59,19 @@ describe('FR-004 field allowlist and withdrawal', () => {
     expect(counter.total()).toBe(0);
   });
 
-  it('plans a stop and purge step for every affected projection with an explicit action', () => {
-    const plan = planWithdrawalPurge(
-      ['participation_indicator_values', 'support_cues'],
-      'RECONCILE',
-    );
+  it('plans a stop and purge step for every affected projection with its CTO-decided action', () => {
+    const plan = planWithdrawalPurge([
+      'participation_indicator_values',
+      'recognition_awards',
+    ]);
     expect(plan).toEqual([
-      { projection: 'participation_indicator_values', action: 'RECONCILE' },
-      { projection: 'support_cues', action: 'RECONCILE' },
+      { projection: 'participation_indicator_values', action: 'DELETE' },
+      { projection: 'recognition_awards', action: 'RECONCILE' },
     ]);
   });
 
-  it('refuses a purge plan without a registered action (no invented default)', () => {
-    expect(() => planWithdrawalPurge(['support_cues'], 'ARCHIVE')).toThrow(
+  it('refuses a purge plan for an unregistered projection (no invented retention default)', () => {
+    expect(() => planWithdrawalPurge(['unregistered_projection'])).toThrow(
       InternalServerErrorException,
     );
   });

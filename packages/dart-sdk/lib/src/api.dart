@@ -84,6 +84,7 @@ import 'package:brightpath_api/src/api/predictive_analytics_api.dart';
 import 'package:brightpath_api/src/api/principal_api.dart';
 import 'package:brightpath_api/src/api/queues_api.dart';
 import 'package:brightpath_api/src/api/real_time_messages_api.dart';
+import 'package:brightpath_api/src/api/recognition_api.dart';
 import 'package:brightpath_api/src/api/report_cards_api.dart';
 import 'package:brightpath_api/src/api/report_datasets_api.dart';
 import 'package:brightpath_api/src/api/reports_api.dart';
@@ -624,6 +625,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   RealTimeMessagesApi getRealTimeMessagesApi() {
     return RealTimeMessagesApi(dio, serializers);
+  }
+
+  /// Get RecognitionApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  RecognitionApi getRecognitionApi() {
+    return RecognitionApi(dio, serializers);
   }
 
   /// Get ReportCardsApi instance, base route and serializer can be overridden by a given but be careful,

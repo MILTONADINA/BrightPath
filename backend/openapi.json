@@ -31182,6 +31182,285 @@
         ]
       }
     },
+    "/api/v1/analytics/participation/collection-policy/versions": {
+      "post": {
+        "operationId": "AnalyticsCollectionPolicyController_configure",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigureCollectionPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "ACTIVE version recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No single school leaf for the caller"
+          },
+          "409": {
+            "description": "Collection already active or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Configure the participation collection under a signed policy version",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/participation/collection-policy/withdrawals": {
+      "post": {
+        "operationId": "AnalyticsCollectionPolicyController_withdraw",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawCollectionPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "WITHDRAWN version recorded with purge counts"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No single school leaf for the caller"
+          },
+          "409": {
+            "description": "No active collection or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Withdraw the participation collection: stop, delete indicator copies, reconcile recognition audience",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/participation/indicators": {
+      "get": {
+        "operationId": "ParticipationIndicatorsController_readIndicators",
+        "parameters": [
+          {
+            "name": "classId",
+            "required": true,
+            "in": "query",
+            "description": "Class section id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "definitionId",
+            "required": true,
+            "in": "query",
+            "description": "Approved indicator definition id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Keyset cursor (last learner id)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of indicator values (<= 100 rows)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller not scoped to the school"
+          },
+          "404": {
+            "description": "Class not found or not assigned"
+          },
+          "409": {
+            "description": "Collection withdrawn or not configured"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read versioned participation indicator values with a completeness block (raw counts only)",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/participation/contests": {
+      "post": {
+        "operationId": "ParticipationContestsController_raise",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaiseParticipationContestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Contest recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller not scoped to the school"
+          },
+          "404": {
+            "description": "Value not found or not raisable by caller"
+          },
+          "409": {
+            "description": "Open contest exists or intent reused"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Contest an indicator value (human-reviewed, idempotent)",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/participation/contests/{contestId}/review": {
+      "post": {
+        "operationId": "ParticipationContestsController_review",
+        "parameters": [
+          {
+            "name": "contestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewParticipationContestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Review recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Caller not scoped to the school"
+          },
+          "404": {
+            "description": "Contest not found in scope"
+          },
+          "409": {
+            "description": "Contest already closed"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a human review outcome for an open contest",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
     "/api/v1/medical-records": {
       "get": {
         "operationId": "MedicalRecordsReadController_findAll",
@@ -100229,6 +100508,98 @@
             "enum": [
               "CONFIRM",
               "DISMISS",
+              "NEEDS_INFO"
+            ]
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "ConfigureCollectionPolicyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency key for this version"
+          },
+          "collection_code": {
+            "type": "string",
+            "enum": [
+              "participation.indicators"
+            ]
+          },
+          "policy_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Reference to the signed school policy version"
+          }
+        },
+        "required": [
+          "intent_id",
+          "collection_code",
+          "policy_ref"
+        ]
+      },
+      "WithdrawCollectionPolicyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency key for this withdrawal"
+          },
+          "collection_code": {
+            "type": "string",
+            "enum": [
+              "participation.indicators"
+            ]
+          },
+          "policy_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Reference to the signed withdrawal record"
+          }
+        },
+        "required": [
+          "intent_id",
+          "collection_code",
+          "policy_ref"
+        ]
+      },
+      "RaiseParticipationContestDto": {
+        "type": "object",
+        "properties": {
+          "value_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Indicator value being contested"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency key for this contest"
+          }
+        },
+        "required": [
+          "value_id",
+          "reason",
+          "intent_id"
+        ]
+      },
+      "ReviewParticipationContestDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "UPHELD",
+              "REJECTED",
               "NEEDS_INFO"
             ]
           }

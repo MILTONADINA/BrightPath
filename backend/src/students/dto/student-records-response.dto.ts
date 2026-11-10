@@ -5,8 +5,8 @@ export class StudentRecordOwnerResponseDto {
   @ApiProperty()
   first_name!: string;
 
-  @ApiProperty()
-  last_name!: string;
+  @ApiProperty({ type: String, nullable: true })
+  last_name!: string | null;
 
   @ApiProperty()
   admission_number!: string;

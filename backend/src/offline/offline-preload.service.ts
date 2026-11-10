@@ -28,7 +28,7 @@ export interface PreloadStudent {
   organization_id: string;
   admission_number: string;
   first_name: string;
-  last_name: string;
+  last_name: string | null;
   current_status: string;
   photo_url: string | null;
   updated_at: Date;

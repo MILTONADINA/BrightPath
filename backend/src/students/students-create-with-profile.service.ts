@@ -6,8 +6,7 @@ import { CreateStudentWithProfileDto } from './dto/create-student-with-profile.d
 /** Splits "First Middle Last" into first + last (last token is the surname). */
 function splitName(full: string): { first: string; last: string } {
   const parts = full.trim().split(/\s+/).filter(Boolean);
-  if (parts.length <= 1)
-    return { first: parts[0] ?? full, last: parts[0] ?? '' };
+  if (parts.length <= 1) return { first: parts[0] ?? full, last: '' };
   return { first: parts[0], last: parts[parts.length - 1] };
 }
 
@@ -50,7 +49,8 @@ export class StudentsCreateWithProfileService {
     assertNameFits(g.last || g.first, 'Guardian last name');
     const studentDto: CreateStudentDto = {
       first_name: name.first,
-      last_name: name.last,
+      // FR-016: a single-part name has no surname; store NULL, never ''.
+      last_name: name.last || null,
       admission_number: dto.p_admission_number,
       // A blank/null CSV cell stays blank ('') and is rejected with a clean 400
       // by StudentsMutationsService.parseRequiredDate (the shared sink) — never

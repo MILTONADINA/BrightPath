@@ -16,7 +16,7 @@ export type WelfareRow = Prisma.welfare_recordsGetPayload<
 /** Minimal student identity surfaced alongside counseling/welfare rows. */
 export interface StudentName {
   first_name: string;
-  last_name: string;
+  last_name: string | null;
   admission_number: string;
 }
 

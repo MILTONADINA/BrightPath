@@ -85991,8 +85991,10 @@
           },
           "last_name": {
             "type": "string",
-            "description": "Student last name",
-            "example": "Doe"
+            "description": "Student last name. Omit or leave blank for a single-part name (stored as null, never an empty string).",
+            "example": "Doe",
+            "nullable": true,
+            "maxLength": 100
           },
           "preferred_name": {
             "type": "string",
@@ -86200,7 +86202,6 @@
         },
         "required": [
           "first_name",
-          "last_name",
           "admission_number",
           "date_of_birth",
           "gender",
@@ -86224,8 +86225,10 @@
           },
           "last_name": {
             "type": "string",
-            "description": "Student last name",
-            "example": "Doe"
+            "description": "Student last name. Omit or leave blank for a single-part name (stored as null, never an empty string).",
+            "example": "Doe",
+            "nullable": true,
+            "maxLength": 100
           },
           "preferred_name": {
             "type": "string",
@@ -86428,7 +86431,6 @@
         },
         "required": [
           "first_name",
-          "last_name",
           "admission_number",
           "date_of_birth",
           "gender",
@@ -86517,8 +86519,10 @@
           },
           "last_name": {
             "type": "string",
-            "description": "Student last name",
-            "example": "Doe"
+            "description": "Student last name. Omit or leave blank for a single-part name (stored as null, never an empty string).",
+            "example": "Doe",
+            "nullable": true,
+            "maxLength": 100
           },
           "preferred_name": {
             "type": "string",
@@ -86721,7 +86725,6 @@
         },
         "required": [
           "first_name",
-          "last_name",
           "admission_number",
           "date_of_birth",
           "gender",
@@ -86793,7 +86796,8 @@
             "type": "string"
           },
           "last_name": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "phone_primary": {
             "type": "string"
@@ -86836,7 +86840,8 @@
             "type": "string"
           },
           "last_name": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "current_status": {
             "type": "string",
@@ -86974,7 +86979,8 @@
             "type": "string"
           },
           "last_name": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "phone_primary": {
             "type": "string"
@@ -87043,7 +87049,8 @@
             "nullable": true
           },
           "last_name": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "preferred_name": {
             "type": "string",
@@ -87184,8 +87191,9 @@
           },
           "last_name": {
             "type": "string",
-            "description": "Last name",
-            "maxLength": 100
+            "description": "Last name. A blank value clears it (stored as null); single-part names are valid.",
+            "maxLength": 100,
+            "nullable": true
           },
           "date_of_birth": {
             "type": "string",
@@ -87438,7 +87446,8 @@
             "type": "string"
           },
           "last_name": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "admission_number": {
             "type": "string"

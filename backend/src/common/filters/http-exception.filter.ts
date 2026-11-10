@@ -9,6 +9,8 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { DomainException } from '../errors/domain.exception';
+import { guidanceFor } from '../errors/error-user-guidance';
+import { toFieldErrors } from './validation-field-errors.helper';
 import { SentryService } from '../monitoring/sentry.service';
 import { mapPrismaError } from './prisma-error.mapper';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
@@ -37,7 +39,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     let message = 'An unexpected error occurred';
     let code: string = 'INTERNAL_SERVER_ERROR';
     let details: Record<string, unknown> | null = null;
-    let validationErrors: Record<string, string[]> | null = null;
+    let validationErrors: Record<string, unknown> | null = null;
 
     const prismaMapped = mapPrismaError(exception);
 
@@ -64,9 +66,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
           validationErrors = { validation: responseObj.message as string[] };
           code = 'VALIDATION.FAILED';
         } else if (responseObj.errors && Array.isArray(responseObj.errors)) {
-          // Handle structured validation errors from our custom exceptionFactory
+          // Handle structured validation errors from our custom exceptionFactory.
+          // `fields` keeps its existing wire shape; `field_errors` is additive
+          // (FR-009) and carries the code, never the submitted value.
           message = (responseObj.message as string) || 'Validation failed';
-          validationErrors = { fields: responseObj.errors as string[] };
+          validationErrors = {
+            fields: responseObj.errors as string[],
+            field_errors: toFieldErrors(responseObj.errors),
+          };
           code = 'VALIDATION.FAILED';
         } else if (
           typeof responseObj.code === 'string' &&
@@ -165,12 +172,16 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     // justified: canonical error-envelope builder — this is the ONE place
     // success:false is correct, paired with the real HTTP status set below.
+    const guidance = guidanceFor(code);
     const errorResponse = {
       success: false,
       data: null,
       error: {
         code,
         message,
+        // FR-009 / FR-010: typed, plain-language next action for the client.
+        user_key: guidance.user_key,
+        next_action: guidance.next_action,
         ...(details && { details }),
         ...(validationErrors && { errors: validationErrors }),
       },

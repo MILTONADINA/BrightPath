@@ -39,8 +39,8 @@ export class StudentListGuardianRefDto {
   @ApiProperty()
   first_name!: string;
 
-  @ApiProperty()
-  last_name!: string;
+  @ApiProperty({ type: String, nullable: true })
+  last_name!: string | null;
 
   @ApiProperty()
   phone_primary!: string;
@@ -65,8 +65,8 @@ export class StudentListItemResponseDto {
   @ApiProperty()
   first_name!: string;
 
-  @ApiProperty()
-  last_name!: string;
+  @ApiProperty({ type: String, nullable: true })
+  last_name!: string | null;
 
   @ApiPropertyOptional({
     description: 'Absent from the WARDEN identity-only projection',
@@ -158,8 +158,8 @@ export class StudentDetailGuardianRefDto {
   @ApiProperty()
   first_name!: string;
 
-  @ApiProperty()
-  last_name!: string;
+  @ApiProperty({ type: String, nullable: true })
+  last_name!: string | null;
 
   @ApiProperty()
   phone_primary!: string;
@@ -202,8 +202,8 @@ export class StudentDetailResponseDto {
   @ApiProperty({ type: String, nullable: true })
   middle_name!: string | null;
 
-  @ApiProperty()
-  last_name!: string;
+  @ApiProperty({ type: String, nullable: true })
+  last_name!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
   preferred_name!: string | null;

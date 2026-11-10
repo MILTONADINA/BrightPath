@@ -114,9 +114,10 @@ describe('StudentsCreateWithProfileService', () => {
 
     expect(res).toEqual({ id: 's-2' });
     const studentArg = students.create.mock.calls[0][0];
-    // single token -> first === last.
+    // FR-016 (BP-UX-PLAIN-CONTENT-001): a single token is a valid mononym. It is
+    // the first name only; the surname is NULL, never a copy of the first name.
     expect(studentArg.first_name).toBe('Madonna');
-    expect(studentArg.last_name).toBe('Madonna');
+    expect(studentArg.last_name).toBeNull();
     // nullish fallbacks.
     expect(studentArg.date_of_birth).toBe('');
     expect(studentArg.email).toBeUndefined();

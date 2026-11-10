@@ -223,8 +223,11 @@ describe('HttpExceptionFilter', () => {
 
       const body = mockResponse.json.mock.calls[0][0];
       expect(body.error.code).toBe('VALIDATION.FAILED');
+      // FR-009 (BP-UX-ERROR-RECOVERY-AC-001): field_errors is additive; plain
+      // string entries are not validation objects, so none is invented for them.
       expect(body.error.errors).toEqual({
         fields: ['name is required', 'age must be positive'],
+        field_errors: [],
       });
     });
   });

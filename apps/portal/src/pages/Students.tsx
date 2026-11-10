@@ -35,7 +35,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useStudentsSearch } from './useStudentsSearch';
 import Box from "@mui/material/Box";
 import { ErrorState } from '@/components/shared/ErrorState';
-
+import { formatPersonName } from '@/lib/person-name';
 const Students = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -73,9 +73,9 @@ const Students = () => {
         const g = s.student_guardians?.[0]?.guardians;
         return {
           id: s.id, admission_number: s.admission_number, enrollment_date: s.enrollment_date,
-          status: s.current_status, full_name: `${s.first_name} ${s.last_name}`,
+          status: s.current_status, full_name: formatPersonName(s.first_name, s.last_name),
           date_of_birth: s.date_of_birth, gender: s.gender,
-          guardian_name: g ? `${g.first_name} ${g.last_name}` : '',
+          guardian_name: g ? formatPersonName(g.first_name, g.last_name) : '',
           guardian_phone: g?.phone_primary || '', guardian_email: g?.email || '',
           created_at: s.created_at, updated_at: s.updated_at,
         };
@@ -203,13 +203,13 @@ const Students = () => {
                     // Get primary guardian info
                     const primaryGuardian = student.student_guardians?.[0]?.guardians;
                     const guardianName = primaryGuardian
-                      ? `${primaryGuardian.first_name} ${primaryGuardian.last_name}`
+                      ? formatPersonName(primaryGuardian.first_name, primaryGuardian.last_name)
                       : 'N/A';
                     const guardianPhone = primaryGuardian?.phone_primary || 'N/A';
                     // Get current enrollment
                     const currentEnrollment = student.student_enrollments?.[0];
                     const className = currentEnrollment?.class_sections?.classes?.name || 'Not Enrolled';
-                    const fullName = `${student.first_name} ${student.last_name}`;
+                    const fullName = formatPersonName(student.first_name, student.last_name);
 
                     return (
                     <TableRow key={student.id} sx={{ '&:hover': { bgcolor: 'action.hover' } }}>

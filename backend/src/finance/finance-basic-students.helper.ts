@@ -5,6 +5,7 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { formatStudentName } from '../students/student-name.helper';
 import { studentOrganizationWhere } from './finance-organization-scope.helper';
 
 export interface BasicStudentPageRequest {
@@ -16,13 +17,14 @@ const mapRow = (row: {
   id: string;
   admission_number: string | null;
   first_name: string;
-  last_name: string;
+  last_name: string | null;
   profiles: { full_name: string | null } | null;
 }) => ({
   id: row.id,
   admission_number: row.admission_number,
   profiles: {
-    full_name: row.profiles?.full_name ?? `${row.first_name} ${row.last_name}`,
+    full_name:
+      row.profiles?.full_name ?? formatStudentName(row.first_name, row.last_name),
   },
 });
 

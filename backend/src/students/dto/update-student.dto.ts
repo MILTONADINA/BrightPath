@@ -1,4 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsString,
   IsOptional,
@@ -6,6 +7,7 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
+import { blankLastNameToNull } from '../student-name.helper';
 
 // R48-03: this DTO is spread straight into prisma.students.update, so EVERY
 // field here must be a real `students` scalar column — otherwise the write
@@ -24,11 +26,18 @@ export class UpdateStudentDto {
   @MaxLength(100)
   first_name?: string;
 
-  @ApiPropertyOptional({ description: 'Last name', maxLength: 100 })
+  @ApiPropertyOptional({
+    description:
+      'Last name. A blank value clears it (stored as null); single-part names are valid.',
+    type: String,
+    maxLength: 100,
+    nullable: true,
+  })
+  @Transform(({ value }: { value: unknown }) => blankLastNameToNull(value))
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  last_name?: string;
+  last_name?: string | null;
 
   @ApiPropertyOptional({ description: 'Date of birth (ISO string)' })
   @IsOptional()

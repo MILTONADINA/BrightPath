@@ -11,6 +11,8 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import { blankLastNameToNull } from '../student-name.helper';
 
 // Enums matching DB constraints
 export enum BloodGroup {
@@ -48,10 +50,19 @@ export class CreateStudentDto {
   @IsOptional()
   middle_name?: string;
 
-  @ApiProperty({ description: 'Student last name', example: 'Doe' })
+  @ApiPropertyOptional({
+    description:
+      'Student last name. Omit or leave blank for a single-part name (stored as null, never an empty string).',
+    type: String,
+    example: 'Doe',
+    nullable: true,
+    maxLength: 100,
+  })
+  @Transform(({ value }: { value: unknown }) => blankLastNameToNull(value))
   @IsString()
   @MaxLength(100)
-  last_name!: string;
+  @IsOptional()
+  last_name?: string | null;
 
   @ApiPropertyOptional({
     description: 'Preferred / nickname',

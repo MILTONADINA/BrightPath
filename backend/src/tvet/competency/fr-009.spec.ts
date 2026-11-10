@@ -1,0 +1,47 @@
+import { evaluateTvetAttemptOpening } from './tvet-competency-attempt-policy';
+import { tvetRuleFixture } from './tvet-competency-fixtures.spec-helper';
+
+const err = (fn: () => unknown) => {
+  try {
+    fn();
+  } catch (e) {
+    const r = (e as { getResponse?: () => unknown }).getResponse?.() as
+      | { code?: string; details?: Record<string, unknown> }
+      | undefined;
+    return { code: (e as { code?: string }).code, details: r?.details };
+  }
+  return { code: 'none', details: undefined };
+};
+
+describe('FR-009 reassessment governed by policy, attempts never unlimited', () => {
+  const policy = tvetRuleFixture().attemptPolicy!;
+  const now = new Date('2026-03-01T00:00:00Z');
+  const ok = { costSettlementRef: null, safetyConfirmed: [] };
+  it('each opening gets the next stable attempt number and remedial support on a retry', () => {
+    const first = evaluateTvetAttemptOpening(policy, [], now, ok);
+    expect(first.attemptNo).toBe(1);
+    expect(first.supportOffered).toBeNull();
+    const second = evaluateTvetAttemptOpening(policy, [{ attemptNo: 1, openedAt: now }], now, ok);
+    expect(second.attemptNo).toBe(2);
+    expect(second.supportOffered).toBe('tutor');
+    expect(second.snapshot.appealRoute).toBe('appeals-office');
+  });
+  it('an exhausted limit refuses with the appeal route and creates nothing', () => {
+    const prior = [1, 2, 3].map((n) => ({ attemptNo: n, openedAt: now }));
+    const r = err(() => evaluateTvetAttemptOpening(policy, prior, now, ok));
+    expect(r.code).toBe('COMPETENCY.ATTEMPTS_EXHAUSTED');
+    expect(r.details).toMatchObject({ appealRoute: 'appeals-office', remedialSupport: 'tutor' });
+  });
+  it('the window closes on the last allowed day boundary', () => {
+    const first = new Date('2026-01-01T00:00:00Z');
+    const after = new Date(first.getTime() + 90 * 24 * 3600 * 1000);
+    expect(err(() => evaluateTvetAttemptOpening(policy, [{ attemptNo: 1, openedAt: first }], after, ok)).code).toBe(
+      'COMPETENCY.ATTEMPTS_EXHAUSTED',
+    );
+  });
+  it('a reassessment without any approved policy is refused', () => {
+    expect(err(() => evaluateTvetAttemptOpening(null, [{ attemptNo: 1, openedAt: now }], now, ok)).code).toBe(
+      'COMPETENCY.POLICY_PRECONDITION_FAILED',
+    );
+  });
+});

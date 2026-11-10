@@ -47,6 +47,14 @@ export function safeConstraintMessage(
     return message.includes(JSON.stringify(value)) ? undefined : message;
   }
   if (value === undefined || value === null) return message;
+  if (
+    typeof value !== 'string' &&
+    typeof value !== 'number' &&
+    typeof value !== 'boolean' &&
+    typeof value !== 'bigint'
+  ) {
+    return message;
+  }
   const text = String(value);
   if (text === '') return message;
   const quoted =

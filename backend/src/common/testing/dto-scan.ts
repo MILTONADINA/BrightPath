@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'fs';
 import { join, relative } from 'path';
-import ts = require('typescript');
+import * as ts from 'typescript';
 
 /**
  * Spec-support AST scan of every request/response DTO class under src. It

@@ -64,7 +64,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
         message = (responseObj.message as string) || message;
         // A JSON parse failure from the body parser quotes a fragment of the
         // rejected body; never echo it (feature 53 FR-007).
-        if (status === 400 && MALFORMED_JSON_MESSAGE.test(message)) {
+        if (
+          status === HttpStatus.BAD_REQUEST &&
+          MALFORMED_JSON_MESSAGE.test(message)
+        ) {
           message = 'Request body is not valid JSON';
         }
 

@@ -281,7 +281,7 @@ it('policy: BP-RECRUITMENT-CRITERIA-AC-002: Given a complete approved requisitio
   ).toEqual({ ok: false, reason: RECRUITMENT_REFUSAL.REQUISITION_SCOPE });
   expect(evaluatePublication(publication({ actorConflicted: true }))).toEqual({
     ok: false,
-    reason: RECRUITMENT_REFUSAL.DECISION_REVIEWER_CONFLICTED,
+    reason: RECRUITMENT_REFUSAL.REQUISITION_ACTOR_CONFLICTED,
   });
   expect(
     evaluatePublication(publication({ approvedPolicyVersion: 6 })),
@@ -517,7 +517,7 @@ it('FR-008: publication is refused for an actor without the publish capability a
     evaluatePublication(publication({ actorHasPublishCapability: false })),
   ).toEqual({
     ok: false,
-    reason: RECRUITMENT_REFUSAL.OFFER_NOT_AUTHORIZED,
+    reason: RECRUITMENT_REFUSAL.REQUISITION_NOT_AUTHORIZED,
   });
   expect(evaluatePublication(publication())).toEqual({ ok: true });
 });

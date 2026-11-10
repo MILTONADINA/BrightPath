@@ -12,6 +12,7 @@ import 'package:brightpath_api/src/auth/oauth.dart';
 import 'package:brightpath_api/src/api/ai_api.dart';
 import 'package:brightpath_api/src/api/academic_api.dart';
 import 'package:brightpath_api/src/api/academic_enrollment_api.dart';
+import 'package:brightpath_api/src/api/academic_structure_api.dart';
 import 'package:brightpath_api/src/api/academic_timetable_api.dart';
 import 'package:brightpath_api/src/api/activities_api.dart';
 import 'package:brightpath_api/src/api/admin_api.dart';
@@ -84,6 +85,7 @@ import 'package:brightpath_api/src/api/predictive_analytics_api.dart';
 import 'package:brightpath_api/src/api/principal_api.dart';
 import 'package:brightpath_api/src/api/queues_api.dart';
 import 'package:brightpath_api/src/api/real_time_messages_api.dart';
+import 'package:brightpath_api/src/api/recruitment_api.dart';
 import 'package:brightpath_api/src/api/report_cards_api.dart';
 import 'package:brightpath_api/src/api/report_datasets_api.dart';
 import 'package:brightpath_api/src/api/reports_api.dart';
@@ -192,6 +194,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   AcademicEnrollmentApi getAcademicEnrollmentApi() {
     return AcademicEnrollmentApi(dio, serializers);
+  }
+
+  /// Get AcademicStructureApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AcademicStructureApi getAcademicStructureApi() {
+    return AcademicStructureApi(dio, serializers);
   }
 
   /// Get AcademicTimetableApi instance, base route and serializer can be overridden by a given but be careful,
@@ -624,6 +632,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   RealTimeMessagesApi getRealTimeMessagesApi() {
     return RealTimeMessagesApi(dio, serializers);
+  }
+
+  /// Get RecruitmentApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  RecruitmentApi getRecruitmentApi() {
+    return RecruitmentApi(dio, serializers);
   }
 
   /// Get ReportCardsApi instance, base route and serializer can be overridden by a given but be careful,

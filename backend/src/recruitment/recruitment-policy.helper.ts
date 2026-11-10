@@ -18,6 +18,12 @@ export const RECRUITMENT_REFUSAL = {
   REQUISITION_STALE: 'RECRUITMENT.REQUISITION.STALE_DRAFT',
   REQUISITION_SCOPE: 'RECRUITMENT.REQUISITION.SCOPE_MISMATCH',
   REQUISITION_NOT_PUBLISHED: 'RECRUITMENT.REQUISITION.NOT_PUBLISHED',
+  REQUISITION_NOT_DRAFT: 'RECRUITMENT.REQUISITION.NOT_DRAFT',
+  REQUISITION_NOT_AUTHORIZED: 'RECRUITMENT.REQUISITION.NOT_AUTHORIZED',
+  REQUISITION_ACTOR_CONFLICTED: 'RECRUITMENT.REQUISITION.ACTOR_CONFLICTED',
+  REQUISITION_POLICY_NOT_CONFIGURED:
+    'RECRUITMENT.REQUISITION.POLICY_NOT_CONFIGURED',
+  INTENT_CONFLICT: 'RECRUITMENT.INTENT.CONFLICT',
   APPLICATION_FIELD_NOT_PERMITTED:
     'RECRUITMENT.APPLICATION.FIELD_NOT_PERMITTED',
   APPLICATION_FILE_NOT_USABLE: 'RECRUITMENT.APPLICATION.FILE_NOT_USABLE',
@@ -95,7 +101,10 @@ export function requisitionMissingParts(draft: RequisitionDraft): string[] {
     missing.push('reviewer_ids');
   }
   if (!draft.conflict_declarations) missing.push('conflict_declarations');
-  if (!draft.outreach_channels) missing.push('outreach_channels');
+  // An empty list is not an approved outreach choice: it is incomplete.
+  if (!draft.outreach_channels || draft.outreach_channels.length === 0) {
+    missing.push('outreach_channels');
+  }
   if (!draft.currency || !CURRENCY_PATTERN.test(draft.currency)) {
     missing.push('currency');
   }
@@ -143,12 +152,15 @@ export function evaluatePublication(facts: PublicationFacts): Verdict {
     return { ok: false, reason: RECRUITMENT_REFUSAL.REQUISITION_SCOPE };
   }
   if (!facts.actorHasPublishCapability) {
-    return { ok: false, reason: RECRUITMENT_REFUSAL.OFFER_NOT_AUTHORIZED };
+    return {
+      ok: false,
+      reason: RECRUITMENT_REFUSAL.REQUISITION_NOT_AUTHORIZED,
+    };
   }
   if (facts.actorConflicted) {
     return {
       ok: false,
-      reason: RECRUITMENT_REFUSAL.DECISION_REVIEWER_CONFLICTED,
+      reason: RECRUITMENT_REFUSAL.REQUISITION_ACTOR_CONFLICTED,
     };
   }
   if (

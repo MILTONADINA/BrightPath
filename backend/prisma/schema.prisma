@@ -8598,3 +8598,69 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+/// BPA-RECRUITMENT (FR-007..FR-010): approved school policy per leaf school; no seed, no default.
+model recruitment_policy_versions {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  version_no          Int
+  policy_reference    String   @db.Text
+  approved_by_user_id String?  @db.Uuid
+  approved_at         DateTime @db.Timestamptz(6)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, version_no], map: "recruitment_policy_versions_one_per_version")
+  @@unique([tenant_id, organization_id, id], map: "recruitment_policy_versions_scope_identity")
+  @@index([tenant_id], map: "idx_recruitment_policy_versions_tenant")
+  @@schema("public")
+}
+
+/// BPA-RECRUITMENT (FR-007..FR-010): one row per requisition version.
+model recruitment_requisitions {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  requisition_key       String    @db.Uuid
+  version_no            Int
+  /// Incremented by every draft edit; publication compares against it (stale review refusal).
+  revision              Int       @default(1)
+  status                String    @db.Text
+  purpose               String?   @db.Text
+  essential_criteria    Json      @default("[]")
+  location              String?   @db.Text
+  terms_ref             String?   @db.Text
+  compensation_min      Decimal?  @db.Decimal(20, 4)
+  compensation_max      Decimal?  @db.Decimal(20, 4)
+  currency              String?   @db.Char(3)
+  reviewer_ids          Json      @default("[]")
+  conflict_declarations Json      @default("[]")
+  outreach_channels     Json      @default("[]")
+  policy_version_no     Int?
+  created_by_user_id    String?   @db.Uuid
+  published_by_user_id  String?   @db.Uuid
+  published_at          DateTime? @db.Timestamptz(6)
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, requisition_key, version_no], map: "recruitment_requisitions_one_per_version")
+  @@unique([tenant_id, organization_id, id], map: "recruitment_requisitions_scope_identity")
+  @@index([tenant_id], map: "idx_recruitment_requisitions_tenant")
+  @@schema("public")
+}
+
+/// BPA-RECRUITMENT: durable idempotency for requisition mutations (intent_id + semantic digest).
+model recruitment_operation_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  operation       String   @db.Text
+  digest          String   @db.Char(64)
+  requisition_id  String   @db.Uuid
+  actor_user_id   String?  @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "recruitment_operation_intents_tenant_intent")
+  @@schema("public")
+}

@@ -45477,6 +45477,143 @@
         ]
       }
     },
+    "/api/v1/recruitment/requisitions": {
+      "post": {
+        "operationId": "RecruitmentRequisitionsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecruitmentRequisitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a draft requisition version (idempotent by intent_id)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/requisitions/{id}": {
+      "patch": {
+        "operationId": "RecruitmentRequisitionsController_edit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditRecruitmentRequisitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Edit a draft requisition; the revision advances so earlier reviews go stale (FR-009)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
+    "/api/v1/recruitment/requisitions/{id}/publish": {
+      "post": {
+        "operationId": "RecruitmentRequisitionsController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishRecruitmentRequisitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish exactly the reviewed draft revision; refused when incomplete, stale, conflicted or unconfigured (FR-008/FR-009)",
+        "tags": [
+          "Recruitment"
+        ]
+      }
+    },
     "/api/v1/boarding/dormitories": {
       "post": {
         "operationId": "BoardingController_createDormitory",
@@ -108948,6 +109085,173 @@
         },
         "required": [
           "graduationYear"
+        ]
+      },
+      "CreateRecruitmentRequisitionDto": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "essential_criteria": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "terms_ref": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "compensation_min": {
+            "type": "string",
+            "example": "1200.00"
+          },
+          "compensation_max": {
+            "type": "string",
+            "example": "1500.00"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES",
+            "description": "ISO 4217 code"
+          },
+          "reviewer_ids": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "conflict_declarations": {
+            "maxItems": 50,
+            "description": "Staff user ids declared conflicted with this requisition.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "outreach_channels": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id; a replay returns the same requisition."
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school of the requisition."
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id"
+        ]
+      },
+      "EditRecruitmentRequisitionDto": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "essential_criteria": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "terms_ref": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "compensation_min": {
+            "type": "string",
+            "example": "1200.00"
+          },
+          "compensation_max": {
+            "type": "string",
+            "example": "1500.00"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES",
+            "description": "ISO 4217 code"
+          },
+          "reviewer_ids": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "conflict_declarations": {
+            "maxItems": 50,
+            "description": "Staff user ids declared conflicted with this requisition.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "outreach_channels": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_revision": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Draft revision being edited."
+          }
+        },
+        "required": [
+          "intent_id",
+          "expected_revision"
+        ]
+      },
+      "PublishRecruitmentRequisitionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewed_revision": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The draft revision the publisher reviewed (stale review is refused)."
+          }
+        },
+        "required": [
+          "intent_id",
+          "reviewed_revision"
         ]
       },
       "CreateDormitoryDto": {

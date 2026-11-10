@@ -1,3 +1,8 @@
+/*
+ * PENDING-MIGRATION-COVERAGE: privacy_incident_events @ 20261110184757_81_privacy_incident_register.sql
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -62,5 +67,15 @@ describe('FR-013 incident access is least-privilege, time-bounded and audited; r
       w.helper.transition(STRANGER, w.id, { intent_id: randomUUID(), to: 'TRIAGE', baseVersion: 1 }, 't', NOW),
     );
     expect(r.code).toBe('RESOURCE.NOT_FOUND');
+  });
+});
+
+describe('feature 81 incident register is not yet deployed', () => {
+  // The tables come from 20261110184757_81_privacy_incident_register.sql; this file's fixtures model them
+  // before deployment, so the deployment-catalog gate requires this label.
+  const pendingSchema = () =>
+    readFileSync(join(__dirname, '../../prisma/schema.prisma'), 'utf8');
+  it('declares the Prisma model the pending migration creates [PENDING MIGRATION — NOT DEPLOYED: privacy_incident_events]', () => {
+    expect(pendingSchema()).toMatch(/^model privacy_incident_events \{/m);
   });
 });

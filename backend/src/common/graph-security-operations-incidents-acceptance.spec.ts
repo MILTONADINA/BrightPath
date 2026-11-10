@@ -1,3 +1,8 @@
+/*
+ * PENDING-MIGRATION-COVERAGE: privacy_incident_events @ 20261110184757_81_privacy_incident_register.sql
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { lastValueFrom, of } from 'rxjs';
@@ -167,5 +172,15 @@ describe('BPB-SECURITY-OPERATIONS-INCIDENTS acceptance', () => {
     const w = await privacyIncidentWorld();
     expect(await w.helper.get(HANDLER, w.id, NOW)).toMatchObject({ suspectedOrConfirmed: 'SUSPECTED', scopeUncertain: true, deadlineState: 'UNDECIDED', open: true });
     expect((await refusalOf(w.helper.get(STRANGER, w.id, NOW))).code).toBe('RESOURCE.NOT_FOUND');
+  });
+});
+
+describe('feature 81 incident register is not yet deployed', () => {
+  // The tables come from 20261110184757_81_privacy_incident_register.sql; this file's fixtures model them
+  // before deployment, so the deployment-catalog gate requires this label.
+  const pendingSchema = () =>
+    readFileSync(join(__dirname, '../../prisma/schema.prisma'), 'utf8');
+  it('declares the Prisma model the pending migration creates [PENDING MIGRATION — NOT DEPLOYED: privacy_incident_events]', () => {
+    expect(pendingSchema()).toMatch(/^model privacy_incident_events \{/m);
   });
 });

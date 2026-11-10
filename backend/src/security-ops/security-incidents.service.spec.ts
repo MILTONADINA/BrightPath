@@ -1,3 +1,9 @@
+/*
+ * PENDING-MIGRATION-COVERAGE: privacy_incidents @ 20261110184757_81_privacy_incident_register.sql
+ * PENDING-MIGRATION-COVERAGE: privacy_incident_events @ 20261110184757_81_privacy_incident_register.sql
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { SecurityIncidentsService } from './security-incidents.service';
@@ -254,5 +260,18 @@ describe('BPB-SECURITY-OPERATIONS-INCIDENTS domain', () => {
     const w = await f81World();
     expect(await w.helper.get(F81_HANDLER, w.id, F81_NOW)).toMatchObject({ suspectedOrConfirmed: 'SUSPECTED', scopeUncertain: true, open: true });
     expect((await f81Refusal(w.helper.get(F81_STRANGER, w.id, F81_NOW))).code).toBe('RESOURCE.NOT_FOUND');
+  });
+});
+
+describe('feature 81 incident register is not yet deployed', () => {
+  // The tables come from 20261110184757_81_privacy_incident_register.sql; this file's fixtures model them
+  // before deployment, so the deployment-catalog gate requires this label.
+  const pendingSchema = () =>
+    readFileSync(join(__dirname, '../../prisma/schema.prisma'), 'utf8');
+  it('declares the Prisma model the pending migration creates [PENDING MIGRATION — NOT DEPLOYED: privacy_incidents]', () => {
+    expect(pendingSchema()).toMatch(/^model privacy_incidents \{/m);
+  });
+  it('declares the Prisma model the pending migration creates [PENDING MIGRATION — NOT DEPLOYED: privacy_incident_events]', () => {
+    expect(pendingSchema()).toMatch(/^model privacy_incident_events \{/m);
   });
 });

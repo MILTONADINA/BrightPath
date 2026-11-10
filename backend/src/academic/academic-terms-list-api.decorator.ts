@@ -26,6 +26,7 @@ export const ApiTermsPageOk = () =>
 export const ApiCoursesPageOk = () =>
   ApiResponse({
     status: 200,
-    description: 'Page: { data, meta: { total, page, limit, hasMore } }',
+    description:
+      'Page: { data, meta: { total (live), page, limit, hasMore, page_count, completeness: LIVE, as_of } }',
     type: CoursesPageResponseDto,
   });

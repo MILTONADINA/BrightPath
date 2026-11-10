@@ -12754,7 +12754,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Page: { data, meta: { total, page, limit, hasMore } }",
+            "description": "Page: { data, meta: { total (live), page, limit, hasMore, page_count, completeness: LIVE, as_of } }",
             "content": {
               "application/json": {
                 "schema": {
@@ -91548,13 +91548,31 @@
           },
           "hasMore": {
             "type": "boolean"
+          },
+          "page_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "completeness": {
+            "type": "string",
+            "enum": [
+              "LIVE"
+            ]
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
           "total",
           "page",
           "limit",
-          "hasMore"
+          "hasMore",
+          "page_count",
+          "completeness",
+          "as_of"
         ]
       },
       "CoursesPageResponseDto": {

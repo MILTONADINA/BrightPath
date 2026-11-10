@@ -79,6 +79,7 @@ export class ProgramEnrollmentsPageResponseDto {
 
 /** `meta` of the numbered-page course list. */
 export class CoursesPageMetaDto {
+  /** Live count of the whole matching set; not a snapshot (US-52.1 / FR-002). */
   @ApiProperty({ type: 'integer' })
   total!: number;
 
@@ -90,6 +91,18 @@ export class CoursesPageMetaDto {
 
   @ApiProperty()
   hasMore!: boolean;
+
+  /** Rows in THIS response only. Never a cohort total. */
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: 100 })
+  page_count!: number;
+
+  /** `LIVE`: `total` may change while the list is viewed. */
+  @ApiProperty({ enum: ['LIVE'] })
+  completeness!: 'LIVE';
+
+  /** ISO-8601 instant the live counts were read. */
+  @ApiProperty({ type: 'string', format: 'date-time' })
+  as_of!: string;
 }
 
 /** `GET /academic/courses`: always the envelope, never a bare array. */

@@ -1,10 +1,11 @@
 import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 import {
   assertProgramInActorScope,
   COURSE_READ_ROLES,
-  resolveProgramCourseWhere,
+  programCourseWhereForScope,
 } from './course-program-organization-scope.helper';
 
 export interface CoursesPageQuery {
@@ -32,13 +33,21 @@ export async function listCoursesPage(
 
   const page = query.page ?? 1;
   const limit = Math.min(query.limit ?? 100, 100);
-  const programCourseWhere = await resolveProgramCourseWhere(
+  const scope = await resolveActorCapabilityOrganizationScope(
     prisma,
     user.tenant_id,
     userId,
     COURSE_READ_ROLES,
   );
+  const programCourseWhere = programCourseWhereForScope(user.tenant_id, scope);
   const where: Prisma.coursesWhereInput = { tenant_id: user.tenant_id };
+  // US-52.1 / FR-001: the actor's school predicate is part of the courses
+  // WHERE, so `skip`/`take` and `count` see only courses the actor may see.
+  // Before this, only the nested include was scoped and `total` counted
+  // courses in schools the actor cannot read.
+  if (!scope.tenantWide) {
+    where.program_courses = { some: programCourseWhere };
+  }
   if (query.search?.trim()) {
     const search = query.search.trim();
     where.OR = [
@@ -83,5 +92,19 @@ export async function listCoursesPage(
         }
       : null,
   }));
-  return { data, meta: { total, page, limit, hasMore: page * limit < total } };
+  // US-52.1 / FR-002: `total` is a live count (no snapshot), so it is labelled
+  // `completeness: 'LIVE'` with `as_of`; `page_count` is the size of THIS page
+  // and never a cohort total. Additive: `total` is kept until the contract step.
+  return {
+    data,
+    meta: {
+      total,
+      page,
+      limit,
+      hasMore: page * limit < total,
+      page_count: data.length,
+      completeness: 'LIVE' as const,
+      as_of: new Date().toISOString(),
+    },
+  };
 }

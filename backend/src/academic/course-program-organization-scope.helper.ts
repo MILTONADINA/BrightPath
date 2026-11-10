@@ -16,6 +16,19 @@ export const COURSE_READ_ROLES = [
   'exam_officer',
 ] as const;
 
+/** Program-course predicate for an already-resolved actor scope (US-52.1). */
+export function programCourseWhereForScope(
+  tenantId: string,
+  scope: Awaited<ReturnType<typeof resolveActorCapabilityOrganizationScope>>,
+): Prisma.program_coursesWhereInput {
+  return {
+    tenant_id: tenantId,
+    ...(scope.tenantWide
+      ? {}
+      : { programs: { organization_id: { in: scope.organizationIds } } }),
+  };
+}
+
 export async function resolveProgramCourseWhere(
   prisma: PrismaService,
   tenantId: string,
@@ -28,12 +41,7 @@ export async function resolveProgramCourseWhere(
     actorUserId,
     capabilityRoles,
   );
-  return {
-    tenant_id: tenantId,
-    ...(scope.tenantWide
-      ? {}
-      : { programs: { organization_id: { in: scope.organizationIds } } }),
-  };
+  return programCourseWhereForScope(tenantId, scope);
 }
 
 export async function assertProgramInActorScope(

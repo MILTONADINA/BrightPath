@@ -42,6 +42,25 @@ interface AttendanceTableProps {
   onRemarksChange: (studentId: string, remarks: string) => void;
 }
 
+// FR-004 / BP-UX-ATTENDANCE-RESEARCH-001: every per-learner control is a
+// 48 CSS px minimum target. SelectTrigger sx lands on the FormControl wrapper,
+// so the inner MUI input root and clickable select box are sized explicitly.
+export const ATTENDANCE_TOUCH_TARGET_PX = 48;
+const statusTriggerSx = {
+  minHeight: ATTENDANCE_TOUCH_TARGET_PX,
+  width: "100%",
+  "& .MuiInputBase-root": { minHeight: ATTENDANCE_TOUCH_TARGET_PX },
+  "& .MuiSelect-select": {
+    minHeight: ATTENDANCE_TOUCH_TARGET_PX,
+    boxSizing: "border-box",
+  },
+};
+const remarksInputSx = {
+  minHeight: ATTENDANCE_TOUCH_TARGET_PX,
+  height: ATTENDANCE_TOUCH_TARGET_PX,
+};
+const statusLabelFor = (name: string) => `Attendance status for ${name}`;
+
 const statusSelectOptions = [
   { value: "unmarked", label: "Not marked", icon: null },
   { value: "present", label: "Present", icon: <HowToRegIcon sx={{ height: 16, width: 16, color: 'success.main' }} /> },
@@ -73,16 +92,17 @@ export function AttendanceTable({ enrollments, attendance, onStatusChange, onRem
               {enrollments.map((enrollment, index) => {
                 const studentId = enrollment.student_id;
                 const attendanceData = attendance[studentId] || { status: "unmarked", remarks: "" };
+                const learnerName = enrollment.students?.profiles?.full_name || "N/A";
                 return (
                   <TableRow key={studentId}>
                     <TableCell>{index + 1}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>
-                      {enrollment.students?.profiles?.full_name || "N/A"}
+                      {learnerName}
                     </TableCell>
                     <TableCell>{enrollment.students?.admission_number}</TableCell>
                     <TableCell>
                       <Select value={attendanceData.status} onValueChange={(value) => onStatusChange(studentId, value as AttendanceDraftStatus)}>
-                        <SelectTrigger sx={{ minHeight: '44px' }}>
+                        <SelectTrigger aria-label={statusLabelFor(learnerName)} sx={statusTriggerSx}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -101,7 +121,8 @@ export function AttendanceTable({ enrollments, attendance, onStatusChange, onRem
                         placeholder="Optional remarks..."
                         value={attendanceData.remarks}
                         onChange={(e) => onRemarksChange(studentId, e.target.value)}
-                        sx={{ minHeight: '44px' }}
+                        aria-label={`Remarks for ${learnerName}`}
+                        sx={remarksInputSx}
                       />
                     </TableCell>
                   </TableRow>
@@ -129,7 +150,7 @@ export function AttendanceTable({ enrollments, attendance, onStatusChange, onRem
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label sx={{ fontSize: '0.875rem' }}>Status</Label>
                     <Select value={ad.status} onValueChange={(v) => onStatusChange(studentId, v as AttendanceDraftStatus)}>
-                      <SelectTrigger sx={{ minHeight: '48px', width: '100%' }}><SelectValue /></SelectTrigger>
+                      <SelectTrigger aria-label={statusLabelFor(enrollment.students?.profiles?.full_name || "N/A")} sx={statusTriggerSx}><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {statusSelectOptions.map((opt) => (
                           <SelectItem key={opt.value} value={opt.value}>
@@ -141,7 +162,7 @@ export function AttendanceTable({ enrollments, attendance, onStatusChange, onRem
                   </Box>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label sx={{ fontSize: '0.875rem' }}>Remarks (Optional)</Label>
-                    <Input placeholder="Add remarks..." value={ad.remarks} onChange={(e) => onRemarksChange(studentId, e.target.value)} sx={{ minHeight: '48px' }} />
+                    <Input placeholder="Add remarks..." value={ad.remarks} onChange={(e) => onRemarksChange(studentId, e.target.value)} aria-label={`Remarks for ${enrollment.students?.profiles?.full_name || "N/A"}`} sx={remarksInputSx} />
                   </Box>
                 </Box>
               </Card>

@@ -217,7 +217,7 @@ const MarkAttendance = () => {
                 Offline
               </Badge>
             )}
-            <Button onClick={() => { Promise.resolve(handleSave()).catch((error: unknown) => { toast.error(error instanceof Error ? error.message : "Failed to save attendance"); }); }} disabled={isCreating || !attendanceComplete} sx={{ minHeight: '44px' }}>
+            <Button onClick={() => { Promise.resolve(handleSave()).catch((error: unknown) => { toast.error(error instanceof Error ? error.message : "Failed to save attendance"); }); }} disabled={isCreating || !attendanceComplete} sx={{ minHeight: 48 }}>
               <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
               {isCreating ? "Saving..." : "Save Attendance"}
             </Button>
@@ -248,11 +248,11 @@ const MarkAttendance = () => {
         <Card>
           <CardContent sx={{ pt: 3 }}>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-              <Button variant="outline" size="sm" onClick={() => handleMarkAll("present")} sx={{ minHeight: '44px' }}>
+              <Button variant="outline" size="sm" onClick={() => handleMarkAll("present")} sx={{ minHeight: 48 }}>
                 <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16, color: 'success.main' }} />
                 Mark All Present
               </Button>
-              <Button variant="outline" size="sm" onClick={() => handleMarkAll("absent")} sx={{ minHeight: '44px' }}>
+              <Button variant="outline" size="sm" onClick={() => handleMarkAll("absent")} sx={{ minHeight: 48 }}>
                 <PersonOffIcon sx={{ mr: 1, height: 16, width: 16, color: 'error.main' }} />
                 Mark All Absent
               </Button>

@@ -37,8 +37,6 @@ import { GRADE_WRITE_ROLES } from '../grades/grades-access';
  *                         (grades-ownership.service)
  *  - students           → ADMIN                     (students.controller @Delete)
  *  - classes            → ADMIN                     (classes.controller @Delete)
- *  - clinic_visits      → ADMIN | PRINCIPAL         (clinic-visits.controller @Delete;
- *                         NURSE may create but NOT delete)
  *  - security_rounds    → SECURITY | ADMIN | PRINCIPAL (no online DELETE exists;
  *                         mirrors the rounds create roles), and a plain SECURITY
  *                         officer may delete ONLY their own rounds (officer_id)
@@ -66,7 +64,6 @@ const DELETE_ROLE_MAP: Record<SyncableTable, readonly string[]> = {
   grades: GRADE_WRITE_ROLES,
   students: ['admin'],
   classes: ['admin'],
-  clinic_visits: ['admin', 'principal'],
   security_rounds: ['security', 'admin', 'principal'],
 };
 

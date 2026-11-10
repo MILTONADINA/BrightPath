@@ -103,6 +103,20 @@ describe('SyncController', () => {
       );
     });
 
+    it('FR-009 refuses POST /sync/clinic_visits with zero writes', async () => {
+      const data = {
+        id: 'rec-1',
+        student_id: 'stu-1',
+        complaint: 'headache',
+        diagnosis: 'dx',
+        prescription: 'rx',
+      } as any;
+      await expect(
+        controller.syncTable(mockReq, 'clinic_visits', data),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockUpsert.upsert).not.toHaveBeenCalled();
+    });
+
     it('should throw BadRequestException for disallowed table via legacy route', async () => {
       const data = { id: 'rec-1' } as any;
       await expect(

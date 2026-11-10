@@ -20,6 +20,7 @@ import {
   clinicTenantOrThrow,
 } from './clinic-visits-controller.helper';
 import { requireActorId } from '../common/require-actor-id';
+import { ReleaseOperationDisabled } from '../common/decorators/release-operation-disabled.decorator';
 
 const CLINIC_ROLES = [UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL];
 type ClinicRequest = Request & RoleScopedRequest;
@@ -31,6 +32,9 @@ function clinicScope(req: ClinicRequest) {
 @ApiTags('Clinic Visits')
 @ApiBearerAuth('supabase-jwt')
 @Controller('clinic-visits')
+// FR-009: legacy clinical routes stay denied until a release profile admits a
+// per-operation clinical record; no clinical operation is enabled today.
+@ReleaseOperationDisabled('clinic-visits')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ClinicVisitsController {
   constructor(

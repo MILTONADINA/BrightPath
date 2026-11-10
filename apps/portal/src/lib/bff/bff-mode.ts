@@ -8,7 +8,7 @@
  * runtime path that turns the browser token path back on once it is set.
  */
 export function isBffWebSessionMode(
-  env: { VITE_BFF_WEB_SESSION?: string } = import.meta.env,
+  env: Pick<ImportMetaEnv, 'VITE_BFF_WEB_SESSION'> = import.meta.env,
 ): boolean {
   return env.VITE_BFF_WEB_SESSION === 'true';
 }

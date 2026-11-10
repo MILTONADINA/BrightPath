@@ -84,6 +84,8 @@ import { TranscriptVerifyController } from './transcript-verify.controller';
 import { TranscriptVerifyService } from './transcript-verify.service';
 import { TranscriptIssuanceController } from './transcript-issuance.controller';
 import { TranscriptIssuanceService } from './transcript-issuance.service';
+import { TranscriptIssuanceRecordController } from './transcript-issuance-record.controller';
+import { TranscriptIssuanceRecordService } from './transcript-issuance-record.service';
 import { TranscriptRetrievalController } from './transcript-retrieval.controller';
 import { TranscriptRetrievalService } from './transcript-retrieval.service';
 import { TranscriptCustodyService } from './transcript-custody.service';
@@ -131,6 +133,7 @@ import {
     TranscriptIssuerKeyController,
     TranscriptVerifyController,
     TranscriptIssuanceController,
+    TranscriptIssuanceRecordController,
     TranscriptRetrievalController,
   ],
   providers: [
@@ -182,6 +185,7 @@ import {
     TranscriptIssuerKeyService,
     TranscriptVerifyService,
     TranscriptIssuanceService,
+    TranscriptIssuanceRecordService,
     TranscriptRetrievalService,
     TranscriptCustodyService,
     { provide: TRANSCRIPT_SIGNER, useClass: UnconfiguredTranscriptSigner },

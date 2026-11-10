@@ -8849,3 +8849,117 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+/// Feature 96 (BP-INVITATION-REVOKE-001): one immutable revocation fact per invitation.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model invitation_revocations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String?  @db.Uuid
+  invitation_id   String   @unique(map: "invitation_revocations_invitation_key") @db.Uuid
+  base_version    String   @db.VarChar(40)
+  revoked_version String   @db.VarChar(40)
+  actor_id        String   @db.Uuid
+  reason_class    String   @db.VarChar(40)
+  intended_grant  String   @db.VarChar(50)
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "invitation_revocations_intent_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "idx_invitation_revocations_scope")
+  @@schema("public")
+}
+
+/// Feature 96 (BP-BLUEPRINT-0472-001): bounded learner roster batch aggregate.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model learner_batches {
+  id                      String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String                @db.Uuid
+  organization_id         String                @db.Uuid
+  academic_year_id        String                @db.Uuid
+  created_by              String                @db.Uuid
+  intent_id               String                @db.Uuid
+  idempotency_key         String                @db.Char(64)
+  request_fingerprint     String                @db.Char(64)
+  state                   String                @default("validated") @db.VarChar(32)
+  total_items             Int
+  next_item_index         Int                   @default(0)
+  pending_count           Int                   @default(0)
+  committed_count         Int                   @default(0)
+  rejected_count          Int                   @default(0)
+  conflicted_count        Int                   @default(0)
+  indeterminate_count     Int                   @default(0)
+  skipped_duplicate_count Int                   @default(0)
+  lease_owner             String?               @db.Uuid
+  lease_expires_at        DateTime?             @db.Timestamptz(6)
+  contract_version        Int                   @default(1)
+  created_at              DateTime              @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime              @default(now()) @db.Timestamptz(6)
+  completed_at            DateTime?             @db.Timestamptz(6)
+  cancelled_at            DateTime?             @db.Timestamptz(6)
+  learner_batch_items     learner_batch_items[]
+
+  @@unique([tenant_id, organization_id, id], map: "learner_batches_scope_identity_key")
+  @@unique([tenant_id, created_by, idempotency_key], map: "learner_batches_idempotency_key")
+  @@unique([tenant_id, intent_id], map: "learner_batches_intent_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "idx_learner_batches_scope_created")
+  @@schema("public")
+}
+
+/// Feature 96: one learner item of a batch with its independent outcome (FR-001).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model learner_batch_items {
+  tenant_id          String          @db.Uuid
+  organization_id    String          @db.Uuid
+  batch_id           String          @db.Uuid
+  item_index         Int
+  item_id            String          @unique(map: "learner_batch_items_item_id_key") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  learner_number     String          @db.VarChar(100)
+  first_name         String          @db.VarChar(100)
+  last_name          String          @db.VarChar(100)
+  grade_level_id     String          @db.Uuid
+  class_section_id   String          @db.Uuid
+  requested_status   String          @db.VarChar(32)
+  date_of_birth      DateTime?       @db.Date
+  gender             String?         @db.VarChar(20)
+  duplicate_of_index Int?
+  validation_code    String?         @db.VarChar(80)
+  outcome            String          @default("pending") @db.VarChar(32)
+  error_code         String?         @db.VarChar(80)
+  policy_version     String?         @db.VarChar(80)
+  capacity_snapshot  Json?
+  effect_id          String?         @unique(map: "learner_batch_items_effect_id_key") @db.Uuid
+  student_id         String?         @db.Uuid
+  enrollment_id      String?         @db.Uuid
+  decided_at         DateTime?       @db.Timestamptz(6)
+  created_at         DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime        @default(now()) @db.Timestamptz(6)
+  learner_batches    learner_batches @relation(fields: [tenant_id, organization_id, batch_id], references: [tenant_id, organization_id, id], onDelete: Cascade, onUpdate: NoAction, map: "learner_batch_items_batch_fk")
+
+  @@id([tenant_id, batch_id, item_index])
+  @@index([tenant_id, batch_id, outcome, item_index], map: "idx_learner_batch_items_outcome")
+  @@schema("public")
+}
+
+/// Feature 96 (FR-005): append-only superseding outcome on a batch item.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model learner_batch_item_supersessions {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String   @db.Uuid
+  organization_id         String   @db.Uuid
+  batch_id                String   @db.Uuid
+  item_index              Int
+  sequence                Int
+  kind                    String   @db.VarChar(20)
+  reason_class            String   @db.VarChar(40)
+  prior_outcome           String   @db.VarChar(32)
+  outcome                 String   @db.VarChar(32)
+  withdrawn_enrollment_id String?  @db.Uuid
+  actor_id                String   @db.Uuid
+  intent_id               String   @db.Uuid
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, batch_id, item_index, sequence], map: "learner_batch_item_supersessions_sequence_key")
+  @@unique([tenant_id, intent_id], map: "learner_batch_item_supersessions_intent_key")
+  @@schema("public")
+}

@@ -58,7 +58,11 @@ export class MessageReportService {
         created_at: true,
       },
     });
-    if (!message) throw new NotFoundException(REPORT_MESSAGE_UNAVAILABLE);
+    // An undated message cannot yield a stable evidence digest, so it is not reportable.
+    const createdAt = message?.created_at;
+    if (!message || !createdAt) {
+      throw new NotFoundException(REPORT_MESSAGE_UNAVAILABLE);
+    }
     if (message.sender_id === reporterId) {
       throw new BadRequestException('REPORT_OWN_MESSAGE_REFUSED');
     }
@@ -102,7 +106,10 @@ export class MessageReportService {
             purpose: dto.purpose,
             reason_code: dto.reason_code,
             status: 'open',
-            evidence_digest: evidenceDigest(message),
+            evidence_digest: evidenceDigest({
+              ...message,
+              created_at: createdAt,
+            }),
             intent_id: dto.intent_id,
             request_digest: digest,
           },

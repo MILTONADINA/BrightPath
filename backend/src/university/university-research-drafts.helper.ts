@@ -3,9 +3,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ResearchProjectInScope } from './university-research-project-scope.helper';
-import type {
-  DraftObject,
-  PurposeGrant,
+import {
+  quarantineStateOf,
+  type DraftObject,
+  type PurposeGrant,
 } from './research-draft-partition.helper';
 import type { CreateResearchDraftDto } from './dto/university-research-drafts.dto';
 
@@ -54,7 +55,7 @@ export function toDraftObject(row: DraftRow): DraftObject {
     version: row.version,
     parentVersion: row.parent_version,
     contentDigest: row.content_digest,
-    quarantineState: row.quarantine_state as DraftObject['quarantineState'],
+    quarantineState: quarantineStateOf(row.quarantine_state),
     classification: row.classification as DraftObject['classification'],
     retentionDays: row.retention_days,
   };

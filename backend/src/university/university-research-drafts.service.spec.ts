@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import { universityTestContext } from './university-test-context.spec-helper';
 import { draftDigest } from './university-research-drafts.helper';
+import { quarantineStateOf } from './research-draft-partition.helper';
 import {
   CreateResearchDraftDto,
   CreatePurposeGrantDto,
@@ -202,6 +203,20 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
     await expect(
       access.capability(COLLAB_CONTEXT, PROJECT, DRAFT, 600),
     ).rejects.toMatchObject({ code: ErrorCode.RESEARCH_DRAFT_NOT_USABLE });
+  });
+
+  it('FR-010 a stored quarantine state outside the closed vocabulary fails closed: no capability', async () => {
+    mockPrisma.research_data_grants.findMany.mockResolvedValue(
+      grantRows(['draft_access']),
+    );
+    mockPrisma.research_draft_objects.findFirst.mockResolvedValue(
+      draftRow({ quarantine_state: 'USABLE' }),
+    );
+    await expect(
+      access.capability(COLLAB_CONTEXT, PROJECT, DRAFT, 600),
+    ).rejects.toMatchObject({ code: ErrorCode.RESEARCH_DRAFT_NOT_USABLE });
+    expect(quarantineStateOf('USABLE')).toBe('quarantined');
+    expect(quarantineStateOf('usable')).toBe('usable');
   });
 
   it('FR-009 a usable draft yields an exact capability that expires after the required ttl', async () => {

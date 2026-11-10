@@ -23,6 +23,20 @@ export const DRAFT_QUARANTINE_STATES = [
 ] as const;
 export type DraftQuarantineState = (typeof DRAFT_QUARANTINE_STATES)[number];
 
+export function isDraftQuarantineState(
+  value: string,
+): value is DraftQuarantineState {
+  return (DRAFT_QUARANTINE_STATES as readonly string[]).includes(value);
+}
+
+/**
+ * Reads a stored quarantine state. A value outside the closed vocabulary is not
+ * usable, so it maps to 'quarantined' (fail closed): it can never open a draft.
+ */
+export function quarantineStateOf(stored: string): DraftQuarantineState {
+  return isDraftQuarantineState(stored) ? stored : 'quarantined';
+}
+
 export const DRAFT_CLASSIFICATIONS = ['confidential', 'ip_restricted'] as const;
 export type DraftClassification = (typeof DRAFT_CLASSIFICATIONS)[number];
 

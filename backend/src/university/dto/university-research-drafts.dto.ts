@@ -13,11 +13,18 @@ import {
 } from 'class-validator';
 import {
   DRAFT_CLASSIFICATIONS,
+  DRAFT_QUARANTINE_STATES,
   type DraftClassification,
+  type DraftQuarantineState,
 } from '../research-draft-partition.helper';
 
+/** A scan may record only a terminal quarantine outcome. */
+type ScanOutcome = Exclude<DraftQuarantineState, 'pending_scan'>;
+
 /** Quarantine outcomes a scan may record; a draft never returns to pending_scan. */
-export const SCAN_OUTCOMES = ['usable', 'quarantined', 'rejected'] as const;
+export const SCAN_OUTCOMES: ScanOutcome[] = DRAFT_QUARANTINE_STATES.filter(
+  (state): state is ScanOutcome => state !== 'pending_scan',
+);
 
 /** Purposes a grant may name. Each is separate; none inherits from another. */
 export const GRANT_PURPOSES = [

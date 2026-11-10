@@ -114,20 +114,17 @@ export class TvetAttachmentsService extends TvetAttachmentsCrudHelper {
     });
   }
 
-  async completeAttachment(
-    id: string,
-    tenantId: string,
-    evaluationScore: number,
-    caller?: TvetOrganizationCaller,
-  ) {
-    return transitionAttachmentStatus(
-      this.prisma,
-      id,
-      tenantId,
-      'ongoing',
-      { status: 'completed', final_score: evaluationScore },
-      'Attachment is not ongoing',
-      caller?.organizationScope,
+  /**
+   * FR-012: completing a placement by writing a score is retired. `completed`
+   * is only ever recorded by the outcome transition
+   * (POST /tvet/attachments/:id/outcomes) after the approved schema's rule is
+   * met; nothing here writes a status or a final score.
+   */
+  completeAttachment(): never {
+    throw new DomainException(
+      ErrorCode.PLACEMENT_OUTCOME_REQUIRED,
+      'Completing a placement by score is retired; record an outcome with a reason and evidence',
+      { replacement: 'POST /tvet/attachments/:id/outcomes' },
     );
   }
 

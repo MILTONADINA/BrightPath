@@ -92,18 +92,8 @@ export class TvetAttachmentFacadeHelper {
     );
   }
 
-  completeAttachment(
-    id: string,
-    tenantId: string,
-    evaluationScore: number,
-    caller?: TvetOrganizationCaller,
-  ) {
-    return this.attachments.completeAttachment(
-      id,
-      tenantId,
-      evaluationScore,
-      caller,
-    );
+  completeAttachment() {
+    return this.attachments.completeAttachment();
   }
 
   gradeAttachment() {

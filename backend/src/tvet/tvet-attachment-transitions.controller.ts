@@ -93,21 +93,23 @@ export class TvetAttachmentTransitionsController {
     );
   }
 
+  // Retired routes still authenticate the caller's tenant, then refuse with a
+  // coded error that names the replacement; the bodies are not read.
   @Post('attachments/:id/complete')
   @Roles(...ATTACHMENT_APPROVAL_ROLES)
-  @ApiOperation({ summary: 'Complete an attachment with evaluation score' })
+  @ApiOperation({
+    summary:
+      'Retired: completing by score. Use POST /tvet/attachments/:id/outcomes',
+    deprecated: true,
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   completeAttachment(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: CompleteAttachmentDto,
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Body() _dto: CompleteAttachmentDto,
     @Req() req: Request,
   ) {
-    return this.tvetService.completeAttachment(
-      id,
-      requireTenantId(req.user?.tenant_id),
-      dto.evaluationScore,
-      caller(req),
-    );
+    requireTenantId(req.user?.tenant_id);
+    return this.tvetService.completeAttachment();
   }
 
   @Post('attachments/:id/grade')

@@ -477,15 +477,10 @@ describe('TvetController', () => {
   });
 
   describe('completeAttachment', () => {
-    it('should call service with id, tenant_id, and evaluation score', () => {
+    it('FR-012 delegates to the retired-route refusal without passing a score', () => {
       const dto = { evaluationScore: 85 } as any;
       controller.completeAttachment('att1', dto, mockReq());
-      expect(mockTvetService.completeAttachment).toHaveBeenCalledWith(
-        'att1',
-        'tenant-1',
-        85,
-        emptyOrganizationCaller,
-      );
+      expect(mockTvetService.completeAttachment).toHaveBeenCalledWith();
     });
   });
 
@@ -1490,18 +1485,13 @@ describe('TvetController', () => {
     });
 
     // ── completeAttachment: tenant present ──
-    it('completeAttachment with tenant present', () => {
+    it('completeAttachment with tenant present passes no score to the retired route', () => {
       controller.completeAttachment(
         'a1',
         { evaluationScore: 85 } as any,
         mockReq(),
       );
-      expect(mockTvetService.completeAttachment).toHaveBeenCalledWith(
-        'a1',
-        'tenant-1',
-        85,
-        emptyOrganizationCaller,
-      );
+      expect(mockTvetService.completeAttachment).toHaveBeenCalledWith();
     });
 
     // ── gradeAttachment: tenant present ──

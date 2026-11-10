@@ -1268,43 +1268,24 @@ describe('TvetService', () => {
   });
 
   describe('completeAttachment', () => {
-    it('should complete an ongoing attachment', async () => {
-      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
-        count: 1,
-      });
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'ia1',
-        status: 'completed',
-        final_score: 85,
-      });
-
-      const result = (await service.completeAttachment('ia1', 't1', 85)) as {
-        status: string;
-        final_score: number;
-      };
-
-      expect(result.status).toBe('completed');
-      expect(result.final_score).toBe(85);
-      const claim =
-        mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
-      expect(claim.where).toEqual({
-        id: 'ia1',
-        tenant_id: 't1',
-        status: 'ongoing',
-      });
-    });
-
-    it('should throw ConflictException when not ongoing', async () => {
-      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
-        count: 0,
-      });
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'ia1',
-      });
-
-      await expect(service.completeAttachment('ia1', 't1', 85)).rejects.toThrow(
-        'Attachment is not ongoing',
-      );
+    it('FR-012 refuses completion by score and writes neither a status nor a final score', () => {
+      expect.assertions(3);
+      try {
+        service.completeAttachment();
+      } catch (err) {
+        expect(err).toMatchObject({
+          code: 'PLACEMENT.OUTCOME.REQUIRED',
+          response: {
+            details: { replacement: 'POST /tvet/attachments/:id/outcomes' },
+          },
+        });
+      }
+      expect(
+        mockPrismaService.industry_attachments.updateMany,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.industry_attachments.update,
+      ).not.toHaveBeenCalled();
     });
   });
 

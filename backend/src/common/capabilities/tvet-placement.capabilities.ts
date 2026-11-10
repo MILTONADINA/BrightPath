@@ -10,6 +10,7 @@ export const TVET_PLACEMENT_CAPABILITIES = [
   'placement.dispute.adjudicate',
   'placement.assessment.schema.publish',
   'placement.assessment.record',
+  'placement.outcome.record',
 ] as const;
 
 export type TvetPlacementCapability =

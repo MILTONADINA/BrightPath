@@ -2835,6 +2835,7 @@ model industry_attachments {
   placement_conflict_declarations placement_conflict_declarations[]
   placement_supervisor_assignments placement_supervisor_assignments[]
   placement_assessment_components placement_assessment_components[]
+  placement_outcomes          placement_outcomes[]
   placement_plan_obligations  placement_plan_obligations[]
   placement_starts            placement_starts[]
   industry_partners           industry_partners?          @relation(fields: [site_partner_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
@@ -5798,6 +5799,32 @@ model placement_assessment_components {
   @@unique([tenant_id, placement_id, schema_id, component_key, assessor_id], map: "placement_assessment_components_assessor_key")
   @@unique([tenant_id, placement_id, intent_id, component_key], map: "placement_assessment_components_intent_key")
   @@index([tenant_id, placement_id], map: "placement_assessment_components_placement_idx")
+  @@schema("public")
+}
+
+/// feature-92 FR-012: immutable, reasoned placement outcome decision. Never written by an end date or timer.
+model placement_outcomes {
+  id              String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                @db.Uuid
+  organization_id String                @db.Uuid
+  placement_id    String                @db.Uuid
+  outcome_kind    String                @db.VarChar(16)
+  base_version    Int
+  reason          String
+  evidence_refs   Json                  @default("[]")
+  schema_version  Int?
+  rule_snapshot   Json                  @default("{}")
+  decided_by      String                @db.Uuid
+  intent_id       String                @db.VarChar(128)
+  supersedes      String?               @db.Uuid
+  created_at      DateTime              @default(now()) @db.Timestamptz(6)
+  industry_attachments industry_attachments @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  predecessor     placement_outcomes?   @relation("placement_outcome_supersedes", fields: [supersedes], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  successors      placement_outcomes[]  @relation("placement_outcome_supersedes")
+
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_outcomes_intent_key")
+  @@unique([tenant_id, placement_id, base_version], map: "placement_outcomes_base_version_key")
+  @@index([tenant_id, placement_id, created_at(sort: Desc)], map: "placement_outcomes_placement_idx")
   @@schema("public")
 }
 

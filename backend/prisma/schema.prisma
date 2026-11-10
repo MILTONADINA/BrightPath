@@ -3575,6 +3575,7 @@ model org_users {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model organizations {
+  tertiary_academic_period_versions tertiary_academic_period_versions[]
   tertiary_registration_transitions tertiary_registration_transitions[]
   course_offerings course_offerings[]
   tertiary_registration_aggregates tertiary_registration_aggregates[]
@@ -5125,6 +5126,7 @@ model tenant_subscription {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model tenants {
+  tertiary_academic_period_versions tertiary_academic_period_versions[]
   tertiary_registration_transitions tertiary_registration_transitions[]
   tertiary_registration_aggregates tertiary_registration_aggregates[]
   tertiary_course_reservations tertiary_course_reservations[]
@@ -8439,5 +8441,39 @@ model tertiary_registration_transitions {
 
   @@unique([id, tenant_id], map: "tertiary_registration_transitions_id_tenant_key")
   @@unique([tenant_id, intent_id], map: "tertiary_registration_transitions_intent_key")
+  @@schema("public")
+}
+
+/// BP-BLUEPRINT-0504-001 (FR-002 / US-88.2): one effective-dated academic period
+/// version for a leaf school. Managed by supabase/migrations (RLS deny-direct,
+/// tenant_id + organization_id).
+model tertiary_academic_period_versions {
+  id                      String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String        @db.Uuid
+  organization_id         String        @db.Uuid
+  period_key              String        @db.VarChar(64)
+  version                 Int
+  model                   String        @db.VarChar(16)
+  timezone                String
+  start_date              DateTime      @db.Date
+  end_date                DateTime      @db.Date
+  registration_start      DateTime      @db.Date
+  registration_end        DateTime      @db.Date
+  add_drop_end            DateTime      @db.Date
+  mid_break_start         DateTime?     @db.Date
+  mid_break_end           DateTime?     @db.Date
+  exam_start              DateTime      @db.Date
+  exam_end                DateTime      @db.Date
+  result_publication_date DateTime      @db.Date
+  effective_from          DateTime      @db.Date
+  intent_id               String        @db.VarChar(128)
+  actor_id                String        @db.Uuid
+  created_at              DateTime      @default(now()) @db.Timestamptz(6)
+  tenants                 tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations           organizations @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, organization_id, period_key, version], map: "tertiary_academic_period_versions_version_key")
+  @@unique([tenant_id, organization_id, period_key, effective_from], map: "tertiary_academic_period_versions_effective_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_academic_period_versions_intent_key")
   @@schema("public")
 }

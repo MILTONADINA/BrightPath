@@ -18,6 +18,9 @@ import { TertiaryRegistrationController } from './tertiary-registration.controll
 import { TertiaryRegistrationTransitionController } from './tertiary-registration-transition.controller';
 import { UniversityTertiaryRegistrationService } from './university-registration-commit.service';
 import { UniversityRegistrationTransitionService } from './university-registration-transition.service';
+import { TertiaryAcademicPeriodController } from './tertiary-academic-period.controller';
+import { UniversityAcademicPeriodService } from './university-academic-period.service';
+import { UniversityAcademicPeriodReadService } from './university-academic-period-read.service';
 import { UniversityExamInvigilatorsReadService } from './university-exam-invigilators-read.service';
 import { UniversityService } from './university.service';
 import { UniversityChairSectionsService } from './university-chair-sections.service';
@@ -51,6 +54,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityRegistrationCoverageController,
     TertiaryRegistrationController,
     TertiaryRegistrationTransitionController,
+    TertiaryAcademicPeriodController,
   ],
   providers: [
     UniversityService,
@@ -68,6 +72,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityRegistrationCoverageService,
     UniversityTertiaryRegistrationService,
     UniversityRegistrationTransitionService,
+    UniversityAcademicPeriodService,
+    UniversityAcademicPeriodReadService,
   ],
   exports: [UniversityService],
 })

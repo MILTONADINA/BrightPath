@@ -1,0 +1,190 @@
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  appendAcademicPeriodVersion,
+  publishCalendarDate,
+  type AcademicPeriodVersion,
+} from '../academic/tertiary-registration.helper';
+import { scopeCoversOrganization } from '../common/organization-scope.helper';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import type { CreateAcademicPeriodVersionDto } from './dto/tertiary-academic-period.dto';
+import {
+  dayOf,
+  periodInputOf,
+  periodRefusalError,
+  requiredDayOf,
+  toPeriodVersion,
+} from './university-academic-period.helper';
+
+export interface AcademicPeriodWriteResult {
+  status: 'applied' | 'replayed';
+  period_key: string;
+  organization_id: string;
+  version: number;
+  model: string;
+  calendar: { calendarPublished: true; resultsPublished: false };
+}
+
+/**
+ * UniversityAcademicPeriodService — FR-002 / BP-BLUEPRINT-0504-001.
+ * Appends one effective-dated period version in one Serializable transaction:
+ * replay by intent, school scope, the caller's base version, the pure validation
+ * (no default model, no inferred dates), then the row and an audit row. Prior
+ * versions are never changed. Reads are scoped to the tenant and the school.
+ */
+@Injectable()
+export class UniversityAcademicPeriodService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async createVersion(
+    context: UniversityAuthorizationContext,
+    dto: CreateAcademicPeriodVersionDto,
+  ): Promise<AcademicPeriodWriteResult> {
+    try {
+      return await this.prisma.$transaction(
+        (tx) => this.createInTransaction(tx, context, dto),
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        (error.code === 'P2034' || error.code === 'P2002')
+      ) {
+        throw new ConflictException({
+          code: 'ACADEMIC_PERIOD_CHANGED_CONCURRENTLY',
+          message:
+            'The academic period changed concurrently; re-read and retry',
+        });
+      }
+      throw error;
+    }
+  }
+
+  private async createInTransaction(
+    tx: Prisma.TransactionClient,
+    context: UniversityAuthorizationContext,
+    dto: CreateAcademicPeriodVersionDto,
+  ): Promise<AcademicPeriodWriteResult> {
+    const tenantId = context.tenantId;
+    const prior = await tx.tertiary_academic_period_versions.findFirst({
+      where: { tenant_id: tenantId, intent_id: dto.intent_id },
+    });
+    if (prior) {
+      if (
+        prior.period_key !== dto.period_key ||
+        prior.organization_id !== dto.organization_id
+      ) {
+        throw new ConflictException({
+          code: 'INTENT_ID_REUSED',
+          message: 'intent_id was already used for a different period version',
+        });
+      }
+      return this.resultOf(prior, 'replayed');
+    }
+    if (
+      !scopeCoversOrganization(context.organizationScope, dto.organization_id)
+    ) {
+      throw new ForbiddenException({
+        code: 'ACADEMIC_PERIOD_SCHOOL_SCOPE_REFUSED',
+        message: 'Your role is not scoped to this school',
+      });
+    }
+    const school = await tx.organizations.findFirst({
+      where: { id: dto.organization_id, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!school) {
+      throw new UnprocessableEntityException({
+        code: 'ACADEMIC_PERIOD_SCHOOL_NOT_FOUND',
+        message: 'The school is not defined for this tenant',
+      });
+    }
+    const last = await tx.tertiary_academic_period_versions.findFirst({
+      where: {
+        tenant_id: tenantId,
+        organization_id: dto.organization_id,
+        period_key: dto.period_key,
+      },
+      orderBy: { version: 'desc' },
+    });
+    if ((last?.version ?? 0) !== dto.base_version) {
+      throw new ConflictException({
+        code: 'STALE_PERIOD_BASE',
+        message: 'The academic period changed since it was read',
+      });
+    }
+    const history: AcademicPeriodVersion[] = last
+      ? [toPeriodVersion(last)]
+      : [];
+    const appended = appendAcademicPeriodVersion(history, periodInputOf(dto));
+    if (!appended.ok) throw periodRefusalError(appended.reason);
+    const next = appended.version;
+
+    const row = await tx.tertiary_academic_period_versions.create({
+      data: {
+        tenant_id: tenantId,
+        organization_id: dto.organization_id,
+        period_key: dto.period_key,
+        version: next.version,
+        model: next.model,
+        timezone: next.timezone,
+        start_date: requiredDayOf(next.startDate),
+        end_date: requiredDayOf(next.endDate),
+        registration_start: requiredDayOf(next.registrationStart),
+        registration_end: requiredDayOf(next.registrationEnd),
+        add_drop_end: requiredDayOf(next.addDropEnd),
+        mid_break_start: next.midBreakStart ? dayOf(next.midBreakStart) : null,
+        mid_break_end: next.midBreakEnd ? dayOf(next.midBreakEnd) : null,
+        exam_start: requiredDayOf(next.examStart),
+        exam_end: requiredDayOf(next.examEnd),
+        result_publication_date: requiredDayOf(next.resultPublicationDate),
+        effective_from: requiredDayOf(next.effectiveFrom),
+        intent_id: dto.intent_id,
+        actor_id: context.userId,
+      },
+    });
+    await tx.audit_logs.create({
+      data: {
+        tenant_id: tenantId,
+        user_id: context.userId,
+        action: 'tertiary.academic_period.version_published',
+        resource_type: 'tertiary_academic_period_version',
+        resource_id: row.id,
+        school_id: dto.organization_id,
+        changes: {
+          period_key: dto.period_key,
+          version: next.version,
+          model: next.model,
+          effective_from: next.effectiveFrom,
+        },
+        status: 'success',
+      },
+    });
+    return this.resultOf(row, 'applied');
+  }
+
+  private resultOf(
+    row: {
+      period_key: string;
+      organization_id: string;
+      version: number;
+      model: string;
+    },
+    status: 'applied' | 'replayed',
+  ): AcademicPeriodWriteResult {
+    return {
+      status,
+      period_key: row.period_key,
+      organization_id: row.organization_id,
+      version: row.version,
+      model: row.model,
+      calendar: publishCalendarDate(),
+    };
+  }
+}

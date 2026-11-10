@@ -65798,6 +65798,168 @@
         ]
       }
     },
+    "/api/v1/tertiary/academic-periods/versions": {
+      "post": {
+        "operationId": "TertiaryAcademicPeriodController_createVersion",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAcademicPeriodVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Version applied or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Stale base or reused intent"
+          },
+          "422": {
+            "description": "Model not selected, invalid timezone, missing or invalid date, invalid interval order or break outside term"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append an effective-dated academic period version and publish its calendar (FR-002)",
+        "tags": [
+          "Tertiary Academic Periods"
+        ]
+      }
+    },
+    "/api/v1/tertiary/academic-periods/{periodKey}/versions": {
+      "get": {
+        "operationId": "TertiaryAcademicPeriodController_listVersions",
+        "parameters": [
+          {
+            "name": "periodKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "on",
+            "required": false,
+            "in": "query",
+            "description": "Calendar date to resolve",
+            "schema": {
+              "example": "2026-10-01",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Versions returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List up to 100 versions of one academic period, oldest first (FR-002)",
+        "tags": [
+          "Tertiary Academic Periods"
+        ]
+      }
+    },
+    "/api/v1/tertiary/academic-periods/{periodKey}/effective": {
+      "get": {
+        "operationId": "TertiaryAcademicPeriodController_effectiveOn",
+        "parameters": [
+          {
+            "name": "periodKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "on",
+            "required": false,
+            "in": "query",
+            "description": "Calendar date to resolve",
+            "schema": {
+              "example": "2026-10-01",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Governing version returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "No version takes effect that day"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resolve the academic period version effective on a calendar date (FR-002)",
+        "tags": [
+          "Tertiary Academic Periods"
+        ]
+      }
+    },
     "/api/v1/timetables/options/classes": {
       "get": {
         "operationId": "TimetableOptionsController_classes",
@@ -114361,6 +114523,95 @@
           "base_version",
           "offering_id",
           "capacity_version"
+        ]
+      },
+      "CreateAcademicPeriodVersionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this version intent"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school the period belongs to"
+          },
+          "period_key": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Stable key of the academic period"
+          },
+          "base_version": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Version the caller based this append on (0 when none exists)"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "semester",
+              "trimester",
+              "block",
+              "other"
+            ],
+            "description": "Selected period model; no default is applied"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA timezone of the school"
+          },
+          "start_date": {
+            "type": "string",
+            "example": "2026-09-01"
+          },
+          "end_date": {
+            "type": "string",
+            "example": "2026-12-15"
+          },
+          "registration_start": {
+            "type": "string",
+            "example": "2026-08-10"
+          },
+          "registration_end": {
+            "type": "string",
+            "example": "2026-09-10"
+          },
+          "add_drop_end": {
+            "type": "string",
+            "example": "2026-09-20"
+          },
+          "mid_break_start": {
+            "type": "string",
+            "example": "2026-10-12"
+          },
+          "mid_break_end": {
+            "type": "string",
+            "example": "2026-10-16"
+          },
+          "exam_start": {
+            "type": "string",
+            "example": "2026-11-23"
+          },
+          "exam_end": {
+            "type": "string",
+            "example": "2026-12-05"
+          },
+          "result_publication_date": {
+            "type": "string",
+            "example": "2026-12-18"
+          },
+          "effective_from": {
+            "type": "string",
+            "example": "2026-09-01",
+            "description": "First day this version applies; must be after the prior version"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "period_key",
+          "base_version"
         ]
       },
       "ReplaceTimetableEntryDto": {

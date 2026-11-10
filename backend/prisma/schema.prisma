@@ -8849,3 +8849,140 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+/// FEATURE-30 effective-dated scoped grants of catalogued operations. Authority
+/// comes only from these rows; user_roles labels stay display-only.
+model access_grants {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  scope_kind         String    @db.VarChar(16)
+  organization_id    String?   @db.Uuid
+  principal_id       String    @db.Uuid
+  operations         String[]
+  purposes           String[]  @default([])
+  forbidden_purposes String[]  @default([])
+  delegable          Boolean   @default(false)
+  mfa_condition      String    @default("NONE") @db.VarChar(16)
+  effective_from     DateTime  @db.Timestamptz(6)
+  effective_to       DateTime? @db.Timestamptz(6)
+  status             String    @db.VarChar(16)
+  version            Int       @default(1)
+  parent_grant_id    String?   @db.Uuid
+  granted_by         String    @db.Uuid
+  intent_id          String    @db.Uuid
+  request_digest     String    @db.VarChar(64)
+  grant_key          String    @db.VarChar(64)
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "access_grants_tenant_intent_key")
+  @@index([tenant_id, principal_id, status, effective_from], map: "idx_access_grants_principal_window")
+  @@index([tenant_id, organization_id, id], map: "idx_access_grants_org_keyset")
+  @@schema("public")
+}
+
+/// FEATURE-30 append-only grant transitions, written with the grant change.
+model access_grant_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String?  @db.Uuid
+  grant_id        String   @db.Uuid
+  kind            String   @db.VarChar(16)
+  from_version    Int?
+  to_version      Int
+  effective_at    DateTime @db.Timestamptz(6)
+  actor_id        String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  reason          String?  @db.VarChar(500)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "access_grant_events_tenant_intent_key")
+  @@index([tenant_id, grant_id], map: "idx_access_grant_events_grant")
+  @@schema("public")
+}
+
+/// FEATURE-30 notification delivery facts, separate from grant state.
+model access_grant_deliveries {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String?   @db.Uuid
+  grant_id        String    @db.Uuid
+  channel         String    @db.VarChar(32)
+  state           String    @db.VarChar(16)
+  failure_code    String?   @db.VarChar(64)
+  attempted_at    DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, grant_id], map: "idx_access_grant_deliveries_grant")
+  @@schema("public")
+}
+
+/// FEATURE-30 school-named forbidden duty combinations (O-30-2: none until named).
+model access_duty_conflicts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String?  @db.Uuid
+  operation_a     String   @db.VarChar(100)
+  operation_b     String   @db.VarChar(100)
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id], map: "idx_access_duty_conflicts_scope")
+  @@schema("public")
+}
+
+/// FEATURE-30 custom role compositions (post-V1; disabled operation).
+model access_custom_roles {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  name               String   @db.VarChar(100)
+  components         Json
+  operations         String[]
+  forbidden_purposes String[] @default([])
+  created_by         String   @db.Uuid
+  intent_id          String   @db.Uuid
+  request_digest     String   @db.VarChar(64)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "access_custom_roles_tenant_intent_key")
+  @@schema("public")
+}
+
+/// FEATURE-30 scheduled staff exit fences.
+model access_exit_fences {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  principal_id    String   @db.Uuid
+  effective_at    DateTime @db.Timestamptz(6)
+  status          String   @db.VarChar(16)
+  created_by      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "access_exit_fences_tenant_intent_key")
+  @@index([status, effective_at], map: "idx_access_exit_fences_due")
+  @@schema("public")
+}
+
+/// FEATURE-30 exit work items, one state per duty.
+model access_exit_work_items {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  fence_id        String   @db.Uuid
+  kind            String   @db.VarChar(32)
+  state           String   @db.VarChar(16)
+  detail          String?  @db.VarChar(100)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([fence_id, kind], map: "access_exit_work_items_fence_kind_key")
+  @@index([tenant_id, organization_id, fence_id], map: "idx_access_exit_work_items_scope")
+  @@schema("public")
+}

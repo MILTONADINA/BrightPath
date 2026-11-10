@@ -23,8 +23,7 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateBookDto, UpdateBookDto } from './dto/library.dto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -37,7 +36,7 @@ import { requireActorId } from '../common/require-actor-id';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('library')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(...LIBRARY_ROUTE_GUARDS)
 export class LibraryController {
   constructor(
     private readonly libraryService: LibraryService,

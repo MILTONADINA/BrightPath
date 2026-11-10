@@ -22,8 +22,7 @@ import {
 import { Request } from 'express';
 import { LibraryService } from './library.service';
 import { LibraryCirculationService } from './library-circulation.service';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { BorrowBookDto, CreateReservationDto } from './dto/library.dto';
 import {
@@ -34,7 +33,7 @@ import { actorIdOf, tenantIdOf } from './library-request-identity.helper';
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
 @Controller('library')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(...LIBRARY_ROUTE_GUARDS)
 export class LibraryCirculationController {
   constructor(
     private readonly libraryService: LibraryService,

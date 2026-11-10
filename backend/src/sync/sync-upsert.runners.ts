@@ -313,6 +313,14 @@ export async function upsertAttendance(
         },
       });
       if (winner) throwSyncConflict(winner);
+      // No same-tenant winner: the client id belongs to another tenant (or a
+      // record this caller cannot see). Deny generically, with no foreign
+      // record, owner or raw database error (FR-019).
+      throw new DomainException(
+        ErrorCode.SYNC_CONFLICT,
+        'Record id is already in use',
+        {},
+      );
     }
     throw error;
   }

@@ -1,7 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import PersonOffIcon from "@mui/icons-material/PersonOff";
 import SaveIcon from "@mui/icons-material/Save";
 import WifiOffIcon from "@mui/icons-material/WifiOff";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
@@ -22,7 +20,9 @@ import { useStableTenantDay } from "@/hooks/useStableTenantDay";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { toast } from "sonner";
 import { MarkAttendanceReadFailure } from "./MarkAttendanceLoadState";
-import { type AttendanceDraft, type AttendanceDraftStatus, hydrateAttendanceDraft, isAttendanceDraftComplete } from "./attendance-marking-guard";
+import { type AttendanceDraft, type AttendanceDraftStatus, type MarkedAttendanceStatus, hydrateAttendanceDraft, isAttendanceDraftComplete } from "./attendance-marking-guard";
+import { applyBulkStatus, isAttendanceBulkMarkingApproved, unmarkedStudentIds } from "./attendance-bulk-mark";
+import { MarkAttendanceBulkControl } from "./MarkAttendanceBulkControl";
 
 const MarkAttendance = () => {
   const { classId } = useParams<{ classId: string }>();
@@ -55,6 +55,9 @@ const MarkAttendance = () => {
   );
 
   const [attendance, setAttendance] = useState<AttendanceDraft>({});
+  // BP-ATTENDANCE-BULK-001: the pre-bulk draft (undo) and the review hold.
+  const [bulkUndo, setBulkUndo] = useState<AttendanceDraft | null>(null);
+  const [bulkReviewPending, setBulkReviewPending] = useState(false);
   const studentIds = useMemo(
     () => enrollments?.map((enrollment) => enrollment.student_id) ?? [],
     [enrollments],
@@ -94,6 +97,8 @@ const MarkAttendance = () => {
         existingSession?.attendance_entries ?? [],
       ),
     );
+    setBulkUndo(null);
+    setBulkReviewPending(false);
   }, [enrollments, existingSession, classId, attendanceError, studentIds]);
 
   if (!classId) {
@@ -109,6 +114,7 @@ const MarkAttendance = () => {
   }
 
   const handleStatusChange = (studentId: string, status: AttendanceDraftStatus) => {
+    setBulkUndo(null);
     setAttendance({ ...attendance, [studentId]: { ...attendance[studentId], status } });
   };
 
@@ -116,18 +122,18 @@ const MarkAttendance = () => {
     setAttendance({ ...attendance, [studentId]: { ...attendance[studentId], remarks } });
   };
 
-  const handleMarkAll = (status: string) => {
-    if (enrollments && enrollments.length > 20) {
-      const confirmed = window.confirm(
-        `Are you sure you want to mark all ${enrollments.length} students as ${status}?`
-      );
-      if (!confirmed) return;
-    }
-    const newAttendance = { ...attendance };
-    Object.keys(newAttendance).forEach((studentId) => {
-      if (newAttendance[studentId]) newAttendance[studentId].status = status;
-    });
-    setAttendance(newAttendance);
+  // Scope is announced and confirmed by MarkAttendanceBulkControl; this applies it
+  // to the unmarked learners only and keeps the pre-bulk draft for undo.
+  const handleBulkMark = (status: MarkedAttendanceStatus) => {
+    setBulkUndo(attendance);
+    setAttendance(applyBulkStatus(attendance, studentIds, status));
+    setBulkReviewPending(true);
+  };
+
+  const handleBulkUndo = () => {
+    if (bulkUndo) setAttendance(bulkUndo);
+    setBulkUndo(null);
+    setBulkReviewPending(false);
   };
 
   if ((tenantConfigLoading && !explicitDate) || enrollmentsLoading || attendanceLoading) {
@@ -217,7 +223,7 @@ const MarkAttendance = () => {
                 Offline
               </Badge>
             )}
-            <Button onClick={() => { Promise.resolve(handleSave()).catch((error: unknown) => { toast.error(error instanceof Error ? error.message : "Failed to save attendance"); }); }} disabled={isCreating || !attendanceComplete} sx={{ minHeight: '44px' }}>
+            <Button onClick={() => { Promise.resolve(handleSave()).catch((error: unknown) => { toast.error(error instanceof Error ? error.message : "Failed to save attendance"); }); }} disabled={isCreating || !attendanceComplete || bulkReviewPending} sx={{ minHeight: '44px' }}>
               <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
               {isCreating ? "Saving..." : "Save Attendance"}
             </Button>
@@ -244,21 +250,16 @@ const MarkAttendance = () => {
 
         <AttendanceStatsCards enrollmentCount={enrollments.length} stats={stats} />
 
-        {/* Quick Actions */}
-        <Card>
-          <CardContent sx={{ pt: 3 }}>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-              <Button variant="outline" size="sm" onClick={() => handleMarkAll("present")} sx={{ minHeight: '44px' }}>
-                <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16, color: 'success.main' }} />
-                Mark All Present
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => handleMarkAll("absent")} sx={{ minHeight: '44px' }}>
-                <PersonOffIcon sx={{ mr: 1, height: 16, width: 16, color: 'error.main' }} />
-                Mark All Absent
-              </Button>
-            </Box>
-          </CardContent>
-        </Card>
+        {/* Quick Actions: bulk marking is absent unless the school approved it */}
+        <MarkAttendanceBulkControl
+          approved={isAttendanceBulkMarkingApproved()}
+          unmarkedCount={unmarkedStudentIds(attendance, studentIds).length}
+          undoAvailable={bulkUndo !== null}
+          reviewPending={bulkReviewPending}
+          onConfirm={handleBulkMark}
+          onUndo={handleBulkUndo}
+          onConfirmReview={() => setBulkReviewPending(false)}
+        />
 
         <AttendanceTable
           enrollments={enrollments}

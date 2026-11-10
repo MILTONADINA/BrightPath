@@ -27,6 +27,7 @@ import { ClassesModule } from './classes/classes.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { EnrolmentCreateModule } from './enrolment-create/enrolment-create.module';
 import { AttendanceConfiguredModule } from './attendance/attendance-configured.module';
+import { AcademicVersionsModule } from './academic-versions/academic-versions.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { GuardiansModule } from './guardians/guardians.module';
 import { HealthModule } from './health/health.module';
@@ -168,6 +169,7 @@ import { ImportModule } from './import/import.module';
     AttendanceModule,
     EnrolmentCreateModule,
     AttendanceConfiguredModule,
+    AcademicVersionsModule,
     AnalyticsModule,
     GuardiansModule,
     MedicalRecordsModule,

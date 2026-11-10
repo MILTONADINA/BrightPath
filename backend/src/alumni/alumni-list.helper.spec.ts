@@ -92,7 +92,6 @@ describe('listAlumniPage', () => {
     expect(where.AND).toHaveLength(2);
     expect(where.AND[0]).toEqual({
       OR: [
-        { current_email: { contains: 'John', mode: 'insensitive' } },
         {
           students: {
             is: {
@@ -111,8 +110,20 @@ describe('listAlumniPage', () => {
         },
       ],
     });
-    expect(where.AND[1].OR[1].students.is.OR[0].first_name.contains).toBe(
+    expect(where.AND[1].OR[0].students.is.OR[0].first_name.contains).toBe(
       'Doe',
     );
+  });
+
+  it('graph-alumni-directory-mentorship FR-002 never matches a contact point (current_email)', async () => {
+    findMany.mockResolvedValue([]);
+
+    await listAlumniPage(prisma, 'tenant-tag', TENANT_WIDE, {
+      search: 'grad@example.com',
+    });
+
+    const where = findMany.mock.calls[0][0].where;
+    expect(JSON.stringify(where)).not.toContain('current_email');
+    expect(JSON.stringify(where)).not.toContain('current_phone');
   });
 });

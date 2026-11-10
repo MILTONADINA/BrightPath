@@ -79,6 +79,8 @@ async function drainTable(
   // never prove what happened to a pending/indeterminate effect. Retain every
   // unresolved marker for reconciliation; otherwise the reaper turns an
   // unknown outcome into a clean key that can execute the effect again.
+  // BPB-API-REPLAY FR-008: a row carrying retain_until is never reaped at or
+  // before it (database clock), whatever its legacy expires_at says.
   const terminalOnly =
     table === 'idempotency_keys'
       ? Prisma.sql`
@@ -91,6 +93,8 @@ async function drainTable(
               AND NOT (response @> '{"__idempotencyIndeterminate":true}'::jsonb)
             )
           )
+          AND (retain_until IS NULL OR retain_until < now())
+          AND (state IS NULL OR state IN ('COMPLETED', 'RECONCILED'))
         `
       : Prisma.empty;
   for (let batchNo = 0; batchNo < REAP_MAX_BATCHES_PER_TABLE; batchNo += 1) {

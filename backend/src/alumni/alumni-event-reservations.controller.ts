@@ -1,0 +1,116 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiForbiddenResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import {
+  AlumniEventCapabilityGuard,
+  RequiresAlumniEventCapability,
+} from './alumni-event-capability.guard';
+import { alumniEventContext } from './alumni-event-model.helper';
+import { AlumniEventModelService } from './alumni-event-model.service';
+import {
+  cancelGuest,
+  cancelReservation,
+  listEventReservations,
+  listReservationTransitions,
+  requestReservation,
+} from './alumni-reservation-transition.helper';
+import {
+  AlumniEventIntentDto,
+  AlumniEventPageQueryDto,
+  AlumniEventReservationCreateDto,
+} from './dto/alumni-event-model.dto';
+
+/**
+ * BPB-ALUMNI-EVENT-MODEL FR-007, FR-008, FR-010: reservations. The alumnus
+ * self-service path needs a principal-to-alumnus relationship that does not
+ * exist yet, so only an operator holding `alumni.event.reserve` may act.
+ */
+@ApiTags('Alumni Events')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Capability not granted' })
+@Controller('alumni')
+@UseGuards(SupabaseGuard, AlumniEventCapabilityGuard)
+export class AlumniEventReservationsController {
+  constructor(private readonly model: AlumniEventModelService) {}
+
+  @Post('events/:id/reservations')
+  @HttpCode(HttpStatus.CREATED)
+  @Throttle({ medium: { limit: 30, ttl: 10000 } })
+  @RequiresAlumniEventCapability('alumni.event.reserve')
+  @ApiOperation({ summary: 'Request a place (and individual guests); a replay returns the original receipt' })
+  @ApiConflictResponse({ description: 'Duplicate active reservation or reused intent' })
+  @ApiUnprocessableEntityResponse({ description: 'Audience, window, capacity, policy or guest refusal' })
+  request(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: AlumniEventReservationCreateDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return requestReservation(this.model.deps, alumniEventContext(req), id, body);
+  }
+
+  @Post('reservations/:id/cancel')
+  @HttpCode(HttpStatus.OK)
+  @RequiresAlumniEventCapability('alumni.event.reserve', 'alumni.event.operate')
+  @ApiOperation({ summary: 'Cancel by appending a transition (history kept)' })
+  cancel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: AlumniEventIntentDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return cancelReservation(this.model.deps, alumniEventContext(req), id, body.intent_id);
+  }
+
+  @Post('reservations/:id/guests/:guestId/cancel')
+  @HttpCode(HttpStatus.OK)
+  @RequiresAlumniEventCapability('alumni.event.reserve', 'alumni.event.operate')
+  @ApiOperation({ summary: 'Cancel one guest; releases exactly one capacity unit' })
+  cancelGuest(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('guestId', ParseUUIDPipe) guestId: string,
+    @Body() body: AlumniEventIntentDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return cancelGuest(this.model.deps, alumniEventContext(req), id, guestId, body.intent_id);
+  }
+
+  @Get('events/:id/reservations')
+  @RequiresAlumniEventCapability('alumni.event.operate')
+  @ApiOperation({ summary: 'Keyset page of reservations with individual guests (limit <= 100)' })
+  list(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: AlumniEventPageQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return listEventReservations(this.model.deps, alumniEventContext(req), id, query);
+  }
+
+  @Get('reservations/:id/transitions')
+  @RequiresAlumniEventCapability('alumni.event.reserve', 'alumni.event.operate')
+  @ApiOperation({ summary: 'Append-only transition history of one reservation' })
+  transitions(@Param('id', ParseUUIDPipe) id: string, @Req() req: RoleScopedRequest) {
+    return listReservationTransitions(this.model.deps, alumniEventContext(req), id);
+  }
+}

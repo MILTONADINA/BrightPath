@@ -65606,6 +65606,54 @@
         ]
       }
     },
+    "/api/v1/tertiary/registrations": {
+      "post": {
+        "operationId": "TertiaryRegistrationController_commitRegistration",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitTertiaryRegistrationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Registration committed or replayed"
+          },
+          "400": {
+            "description": "Invalid registration"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Stale base, full course or reused intent"
+          },
+          "422": {
+            "description": "Offering cannot be registered"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Commit an idempotent registration aggregate with atomic per-course seat reservations",
+        "tags": [
+          "Tertiary Registration"
+        ]
+      }
+    },
     "/api/v1/timetables/options/classes": {
       "get": {
         "operationId": "TimetableOptionsController_classes",
@@ -114075,6 +114123,49 @@
           "approved",
           "claims",
           "mappings"
+        ]
+      },
+      "CommitTertiaryRegistrationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this commit intent"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "semester": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "base_version": {
+            "type": "number",
+            "description": "Number of registration aggregates the caller validated against for this learner, year and semester",
+            "minimum": 0
+          },
+          "offering_ids": {
+            "description": "Course offerings to reserve together (all-or-none)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id",
+          "academic_year_id",
+          "semester",
+          "base_version",
+          "offering_ids"
         ]
       },
       "ReplaceTimetableEntryDto": {

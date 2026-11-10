@@ -56,7 +56,8 @@ export class UniversityTertiaryRegistrationService {
     }
   }
 
-  private async commitInTransaction(
+  /** Runs inside the caller's Serializable transaction so a validated submit shares one snapshot. */
+  async commitInTransaction(
     tx: Prisma.TransactionClient,
     context: UniversityAuthorizationContext,
     dto: CommitTertiaryRegistrationDto,

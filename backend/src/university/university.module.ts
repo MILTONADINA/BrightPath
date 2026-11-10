@@ -37,6 +37,8 @@ import { TertiaryOfferingBrowseController } from './tertiary-offering-browse.con
 import { TertiaryRegistrationDraftController } from './tertiary-registration-draft.controller';
 import { TertiaryPrerequisiteEvaluationController } from './tertiary-prerequisite-evaluation.controller';
 import { TertiaryWaitlistController } from './tertiary-waitlist.controller';
+import { TertiaryRegistrationSubmitController } from './tertiary-registration-submit.controller';
+import { UniversityRegistrationSubmitService } from './university-registration-submit.service';
 import { UniversityWaitlistJoinService } from './university-waitlist-join.service';
 import { UniversityWaitlistOfferService } from './university-waitlist-offer.service';
 import {
@@ -103,6 +105,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TertiaryRegistrationDraftController,
     TertiaryPrerequisiteEvaluationController,
     TertiaryWaitlistController,
+    TertiaryRegistrationSubmitController,
   ],
   providers: [
     UniversityService,
@@ -137,6 +140,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityRegistrationDraftReadService,
     UniversityPrerequisiteEvaluationService,
     UniversityWaitlistJoinService,
+    UniversityRegistrationSubmitService,
     UniversityWaitlistOfferService,
     {
       provide: TertiaryWaitlistNotifier,

@@ -8828,3 +8828,18 @@ model tertiary_waitlist_offers {
   @@unique([tenant_id, release_id], map: "tertiary_waitlist_offers_release_key")
   @@schema("public")
 }
+
+/// BP-BLUEPRINT-0505-001 (FR-003, FR-004): versioned registration policy with the
+/// school's declared load kinds; no default.
+model tertiary_registration_policies {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  version         Int
+  load_limits     Json
+  effective_from  DateTime @db.Date
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, version], map: "tertiary_registration_policies_version_key")
+  @@schema("public")
+}

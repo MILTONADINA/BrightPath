@@ -53,14 +53,27 @@ export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
     findFirst: ({
       where,
       orderBy,
+      include,
     }: {
       where?: Row;
       orderBy?: Record<string, 'asc' | 'desc'>;
-    } = {}) =>
-      sorted(
-        (tables[name] ?? []).filter((r) => matches(r, where)),
-        orderBy,
-      )[0] ?? null,
+      include?: Record<string, unknown>;
+    } = {}) => {
+      const hit =
+        sorted(
+          (tables[name] ?? []).filter((r) => matches(r, where)),
+          orderBy,
+        )[0] ?? null;
+      if (hit && include?.tertiary_course_reservations) {
+        return {
+          ...hit,
+          tertiary_course_reservations: (
+            tables.tertiary_course_reservations ?? []
+          ).filter((r) => r.aggregate_id === hit.id),
+        };
+      }
+      return hit;
+    },
     findFirstOrThrow: ({ where }: { where?: Row } = {}) => {
       const hit = (tables[name] ?? []).find((r) => matches(r, where));
       if (!hit) throw new Error(`${name}: no row found`);
@@ -83,6 +96,17 @@ export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
       ).slice(skip ?? 0, take === undefined ? undefined : (skip ?? 0) + take),
     count: ({ where }: { where?: Row } = {}) =>
       (tables[name] ?? []).filter((r) => matches(r, where)).length,
+    createMany: ({ data }: { data: Row[] }) => {
+      for (const row of data) {
+        counter.n += 1;
+        (tables[name] ??= []).push({
+          id: `${name}-${counter.n}`,
+          outcome: 'reserved',
+          ...row,
+        });
+      }
+      return { count: data.length };
+    },
     groupBy: ({ by, where }: { by: string[]; where?: Row }) => {
       const groups = new Map<string, { key: Row; n: number }>();
       for (const r of (tables[name] ?? []).filter((x) => matches(x, where))) {
@@ -118,6 +142,7 @@ export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
   const cache = new Map<string, ReturnType<typeof model>>();
   const tx = new Proxy({} as Record<string, ReturnType<typeof model>>, {
     get: (_t, name: string) => {
+      if (name === '$queryRaw') return () => Promise.resolve([]);
       if (!cache.has(name)) cache.set(name, model(name));
       return cache.get(name);
     },

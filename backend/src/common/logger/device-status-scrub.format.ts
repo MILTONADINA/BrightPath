@@ -1,4 +1,4 @@
-import { format } from 'winston';
+import { format, type Logform } from 'winston';
 import {
   isDeviceStatusField,
   scrubDeviceStatusFields,
@@ -27,7 +27,7 @@ export function scrubLogInfoInPlace<T extends Record<string, unknown>>(
   return info;
 }
 
-export const deviceStatusScrubFormat = format((info) =>
+export const deviceStatusScrubFormat: Logform.FormatWrap = format((info) =>
   scrubLogInfoInPlace(info as Record<string, unknown>) as typeof info,
 );
 

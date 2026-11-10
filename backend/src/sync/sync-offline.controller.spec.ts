@@ -1,9 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { SyncOfflineController } from './sync-offline.controller';
 import { SyncHelperService } from './sync-helper.service';
+import { SyncPullCursorService } from './sync-pull-cursor.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+
+const TEST_CURSOR_SECRET = 'test-cursor-secret';
 
 describe('SyncOfflineController', () => {
   let controller: SyncOfflineController;
@@ -41,7 +45,11 @@ describe('SyncOfflineController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SyncOfflineController],
-      providers: [{ provide: SyncHelperService, useValue: mockHelper }],
+      providers: [
+        { provide: SyncHelperService, useValue: mockHelper },
+        { provide: ConfigService, useValue: { get: () => TEST_CURSOR_SECRET } },
+        SyncPullCursorService,
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -58,6 +66,74 @@ describe('SyncOfflineController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  describe('FR-016 signed pull cursor denial', () => {
+    beforeEach(() => {
+      mockHelper.queryTableSafe.mockResolvedValue([{ id: '1' }]);
+    });
+
+    async function issuedCursor(req: any, tables: string[]): Promise<string> {
+      const pack: any = await controller.getOfflinePack(req, {
+        tables,
+      } as any);
+      return pack.cursor as string;
+    }
+
+    async function expectResync(req: any, body: Record<string, unknown>) {
+      await expect(
+        controller.getOfflinePack(req, body as any),
+      ).rejects.toMatchObject({
+        code: 'SYNC.CURSOR.RESYNC_REQUIRED',
+        details: { resync: 'FULL' },
+      });
+    }
+
+    it('denies a tampered cursor payload', async () => {
+      const cursor = await issuedCursor(mockReq, ['students']);
+      const [payload, mac] = cursor.split('.');
+      const forged = Buffer.from(
+        JSON.stringify({
+          ...JSON.parse(Buffer.from(payload, 'base64url').toString()),
+          ts: '2000-01-01T00:00:00.000Z',
+        }),
+        'utf8',
+      ).toString('base64url');
+      await expectResync(mockReq, {
+        tables: ['students'],
+        cursor: `${forged}.${mac}`,
+      });
+    });
+
+    it("denies another tenant's cursor (FR-019 cross-tenant replay)", async () => {
+      const cursor = await issuedCursor(mockReq, ['students']);
+      const otherTenant = {
+        user: { sub: 'user-1', tenant_id: 'tenant-2' },
+        userRoles: ['admin'],
+      } as any;
+      await expectResync(otherTenant, { tables: ['students'], cursor });
+    });
+
+    it('denies a cursor replayed by another principal in the same tenant', async () => {
+      const cursor = await issuedCursor(mockReq, ['students']);
+      const otherUser = {
+        user: { sub: 'user-9', tenant_id: 'tenant-1' },
+        userRoles: ['admin'],
+      } as any;
+      await expectResync(otherUser, { tables: ['students'], cursor });
+    });
+
+    it('denies a cursor reused for a different dataset', async () => {
+      const cursor = await issuedCursor(mockReq, ['students']);
+      await expectResync(mockReq, { tables: ['classes'], cursor });
+    });
+
+    it('denies a cursor that is not a signed two-part token', async () => {
+      await expectResync(mockReq, {
+        tables: ['students'],
+        cursor: 'not-a-cursor',
+      });
+    });
   });
 
   describe('getOfflinePack', () => {
@@ -80,9 +156,12 @@ describe('SyncOfflineController', () => {
       mockHelper.queryTombstonesSafe.mockImplementation((table: string) =>
         Promise.resolve(table === 'students' ? ['gone-1', 'gone-2'] : []),
       );
+      const first: any = await controller.getOfflinePack(mockReq, {
+        tables: ['students', 'classes'],
+      } as any);
       const result: any = await controller.getOfflinePack(mockReq, {
         tables: ['students', 'classes'],
-        since: new Date(Date.now() - 86400000).toISOString(),
+        cursor: first.cursor,
       } as any);
       expect(result.deletes.students).toEqual(['gone-1', 'gone-2']);
       expect(result.deletes.classes).toBeUndefined(); // empty → omitted
@@ -132,12 +211,29 @@ describe('SyncOfflineController', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('should pass since parameter for incremental sync', async () => {
+    it('FR-016: refuses a raw since timestamp with a typed resync instruction', async () => {
       mockHelper.queryTableSafe.mockResolvedValue([]);
       const data = { tables: ['students'], since: '2026-01-01T00:00:00Z' };
-      const result = await controller.getOfflinePack(mockReq, data as any);
+      await expect(
+        controller.getOfflinePack(mockReq, data as any),
+      ).rejects.toMatchObject({
+        code: 'SYNC.CURSOR.RESYNC_REQUIRED',
+        details: { resync: 'FULL' },
+      });
+      expect(mockHelper.queryTableSafe).not.toHaveBeenCalled();
+    });
+
+    it('FR-016: resumes an incremental pull from a valid signed cursor', async () => {
+      mockHelper.queryTableSafe.mockResolvedValue([]);
+      const first: any = await controller.getOfflinePack(mockReq, {
+        tables: ['students'],
+      } as any);
+      const result = await controller.getOfflinePack(mockReq, {
+        tables: ['students'],
+        cursor: first.cursor,
+      } as any);
       expect(result.data.students).toEqual([]);
-      expect(mockHelper.queryTableSafe).toHaveBeenCalledWith(
+      expect(mockHelper.queryTableSafe).toHaveBeenLastCalledWith(
         'students',
         'tenant-1',
         expect.any(Date),

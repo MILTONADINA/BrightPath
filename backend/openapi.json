@@ -119636,10 +119636,16 @@
               "type": "string"
             }
           },
+          "cursor": {
+            "type": "string",
+            "description": "Signed pull cursor from the previous pack (FR-016). Omit for a full pull.",
+            "maxLength": 2048
+          },
           "since": {
             "type": "string",
-            "description": "ISO date string to get records modified since this timestamp",
-            "example": "2026-01-01T00:00:00.000Z"
+            "description": "Refused (SYNC.CURSOR.RESYNC_REQUIRED). Raw timestamps are not accepted; use cursor.",
+            "example": "2026-01-01T00:00:00.000Z",
+            "deprecated": true
           }
         },
         "required": [

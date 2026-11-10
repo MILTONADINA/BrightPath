@@ -19,6 +19,11 @@ import { type AppRole } from '../auth/app-roles';
 import { SyncHelperService } from './sync-helper.service';
 import { OfflinePackRequestDto } from './dto/offline-pack-request.dto';
 import { canReadOfflineTable } from './sync-offline-authz';
+import { SyncPullCursorService } from './sync-pull-cursor.service';
+import {
+  resolvePullRequest,
+  nextPullCheckpoint,
+} from './sync-pull-cursor.helper';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -47,7 +52,10 @@ type AllowedReadTable = (typeof ALLOWED_READ_TABLES)[number];
 @Controller('sync')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SyncOfflineController {
-  constructor(private readonly helper: SyncHelperService) {}
+  constructor(
+    private readonly helper: SyncHelperService,
+    private readonly cursors: SyncPullCursorService,
+  ) {}
 
   @Post('offline-pack')
   // SECURITY: explicit @Roles() union of every role that may legitimately pull
@@ -79,20 +87,16 @@ export class SyncOfflineController {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
 
+    const { binding, since } = resolvePullRequest(
+      this.cursors,
+      data,
+      req.user.sub,
+      tenantId,
+    );
     const result: Record<string, unknown[]> = {};
     const deletes: Record<string, string[]> = {};
     const failedTables: string[] = [];
-    const since = data.since ? new Date(data.since) : null;
-    const userRoles = req.userRoles ?? [];
-    // Capture the next sync cursor BEFORE the reads, rewound by an overlap
-    // margin. updated_at is stamped at statement time but a row becomes visible
-    // only at COMMIT, so a write that started before this pull but commits during
-    // the read assembly is not returned yet has updated_at < now — a strict
-    // `updated_at > lastSync=now` (captured after the reads) would skip it
-    // forever. Rewinding the cursor re-delivers recently-changed rows on the next
-    // pull (idempotent upsert on the device), guaranteeing eventual delivery.
-    const SYNC_OVERLAP_MS = 60_000;
-    const nextCursor = new Date(Date.now() - SYNC_OVERLAP_MS).toISOString();
+    const nextCursor = nextPullCheckpoint();
 
     for (const table of data.tables) {
       if (!ALLOWED_READ_TABLES.includes(table as AllowedReadTable)) {
@@ -101,7 +105,7 @@ export class SyncOfflineController {
       // SECURITY (sync-push-authz): gate roster tables (students/staff) to the
       // same roles the online list endpoints allow. A caller without the role
       // gets the table omitted (no roster, no directory) rather than a dump.
-      if (!canReadOfflineTable(table, userRoles)) {
+      if (!canReadOfflineTable(table, req.userRoles ?? [])) {
         continue;
       }
       try {
@@ -140,6 +144,7 @@ export class SyncOfflineController {
       return { data: result, partial: true, failedTables };
     }
 
-    return { data: result, deletes, lastSync: nextCursor };
+    const cursor = this.cursors.issue(binding, nextCursor);
+    return { data: result, deletes, lastSync: nextCursor, cursor };
   }
 }

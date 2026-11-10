@@ -6,6 +6,7 @@ import { SyncHelperService } from './sync-helper.service';
 import { SyncUpsertService } from './sync-upsert.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncOperationService } from './sync-operation.service';
+import { SyncPullCursorService } from './sync-pull-cursor.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncConflictReadController } from './sync-conflict-read.controller';
 import { SyncConflictReadService } from './sync-conflict-read.service';
@@ -26,6 +27,7 @@ import { SyncConflictReadService } from './sync-conflict-read.service';
     SyncUpsertService,
     SyncDeleteAuthzService,
     SyncOperationService,
+    SyncPullCursorService,
     SyncConflictReadService,
     PrismaService,
   ],

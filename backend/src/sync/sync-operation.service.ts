@@ -15,6 +15,7 @@ import {
   SYNC_OPERATION_JOURNEYS,
   assertSyncOperationJourneyAdmitted,
 } from './sync-operation-journey';
+import { conflictContractFor } from './sync-operation-conflict-contract';
 import { OfflineJourneyDescriptor } from '../offline/offline-journey-descriptor';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { assertOperationBaseCurrent } from './sync-operation-base.helper';
@@ -152,6 +153,8 @@ export class SyncOperationService {
     tenantId: string,
     roles?: string[],
   ): Promise<SyncOperationResult> {
+    // FR-020: fail closed unless the operation declares its conflict contract.
+    conflictContractFor(dto.operation_id);
     if (descriptor.action === 'delete') {
       await this.deleteAuthz.assertCanDelete(
         descriptor.table,
@@ -168,9 +171,11 @@ export class SyncOperationService {
       );
       return { success: true };
     }
+    // FR-020: the operation's base_version is the only base the server honours;
+    // a payload-supplied _base_updated_at never drives the timestamp rule.
     return this.upsertService.upsert(
       descriptor.table,
-      { ...payload, id: dto.record_id },
+      { ...payload, id: dto.record_id, _base_updated_at: dto.base_version },
       userId,
       tenantId,
       roles,

@@ -75,6 +75,20 @@ test('committed digest is the content address of its operations', () => {
   assert.equal(committed.schema, 'brightpath.operation-catalogue.v1');
   assert.equal(committed.count, committed.operations.length);
   assert.equal(committed.digest, digestOperations(committed.operations));
+  assert.equal(
+    committed.unclassified_count,
+    committed.operations.filter((op) => op.auth_class === 'unclassified').length,
+  );
+});
+
+test('fixture: an Edge Function is catalogued and counted as unclassified', () => {
+  const root = fixtureRoot({
+    ...WIDGETS_FILES,
+    'supabase/functions/hello/index.ts': 'export {};\n',
+  });
+  const catalogue = buildCatalogue(enumerateOperations(root));
+  assert.equal(catalogue.unclassified_count, 1);
+  assert.equal(catalogue.operations.find((o) => o.id === 'edge:hello').auth_class, 'unclassified');
 });
 
 test('committed file is byte-identical to a fresh generation', () => {

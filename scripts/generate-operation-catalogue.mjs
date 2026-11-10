@@ -360,6 +360,9 @@ export function buildCatalogue(operations) {
     schema: CATALOGUE_SCHEMA,
     digest: digestOperations(operations),
     count: operations.length,
+    // Operations whose auth class is not declared in the repo (today: every
+    // Edge Function). Reported explicitly so the gap is never silent.
+    unclassified_count: operations.filter((op) => op.auth_class === 'unclassified').length,
     operations,
   };
 }
@@ -399,7 +402,9 @@ function main(argv) {
   } else {
     writeFileSync(out, text);
   }
-  console.log(`${catalogue.digest} count=${catalogue.count} ${check ? 'check' : 'written'}`);
+  console.log(
+    `${catalogue.digest} count=${catalogue.count} unclassified=${catalogue.unclassified_count} ${check ? 'check' : 'written'}`,
+  );
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -40,6 +40,20 @@ export class TranscriptRecognitionService {
           select: { id: true },
         });
         if (!student) throw new NotFoundException('Student not found');
+        if (dto.corrects_decision_id) {
+          // FR-022: the corrected row must be the same learner's same award, in this tenant.
+          const original = await tx.transcript_award_decisions.findFirst({
+            where: {
+              id: dto.corrects_decision_id,
+              tenant_id: tenantId,
+              student_id: dto.student_id,
+              award_code: dto.award_code,
+            },
+            select: { id: true },
+          });
+          if (!original)
+            throw new NotFoundException('Corrected award decision not found');
+        }
         const row = await tx.transcript_award_decisions.create({
           data: {
             tenant_id: tenantId,
@@ -49,6 +63,7 @@ export class TranscriptRecognitionService {
             consent: dto.consent,
             intent_id: dto.intent_id,
             recorded_by: userId,
+            corrects_decision_id: dto.corrects_decision_id ?? null,
           },
         });
         await this.audit.logAwait(
@@ -62,6 +77,7 @@ export class TranscriptRecognitionService {
               award_code: dto.award_code,
               status: dto.status,
               consent: dto.consent,
+              corrects_decision_id: dto.corrects_decision_id ?? null,
             },
           },
           { tx },
@@ -147,6 +163,7 @@ function assertSameDecision(
     award_code: string;
     status: string;
     consent: string;
+    corrects_decision_id?: string | null;
   },
   dto: RecordAwardDecisionDto,
 ) {
@@ -154,7 +171,9 @@ function assertSameDecision(
     existing.student_id !== dto.student_id ||
     existing.award_code !== dto.award_code ||
     existing.status !== dto.status ||
-    existing.consent !== dto.consent
+    existing.consent !== dto.consent ||
+    (existing.corrects_decision_id ?? null) !==
+      (dto.corrects_decision_id ?? null)
   ) {
     throw new ConflictException(
       'This intent_id was already used for a different award decision',

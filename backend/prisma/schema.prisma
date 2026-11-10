@@ -5573,9 +5573,12 @@ model transcript_award_decisions {
   recorded_seq BigInt   @default(autoincrement())
   recorded_by  String   @db.Uuid
   recorded_at  DateTime @default(now()) @db.Timestamptz(6)
+  /// FR-022: the decision this row corrects (migration 20261110135305_transcript_award_correction_link.sql).
+  corrects_decision_id String? @db.Uuid
 
   @@unique([tenant_id, intent_id], map: "transcript_award_decisions_intent_unique")
   @@index([recorded_by], map: "transcript_award_decisions_recorded_by_fk_idx")
+  @@index([corrects_decision_id], map: "transcript_award_decisions_corrects_fk_idx")
   @@schema("public")
 }
 

@@ -1,5 +1,6 @@
 import {
   IsIn,
+  IsOptional,
   IsString,
   IsUUID,
   MaxLength,
@@ -37,6 +38,16 @@ export class RecordAwardDecisionDto {
   })
   @IsIn(['granted', 'not_recorded', 'withdrawn'])
   consent!: 'granted' | 'not_recorded' | 'withdrawn';
+
+  @ApiProperty({
+    format: 'uuid',
+    required: false,
+    description:
+      'FR-022: the award decision this row corrects. The original row is kept; this row is the new current state for the award.',
+  })
+  @IsOptional()
+  @IsUUID()
+  corrects_decision_id?: string;
 }
 
 /** FR-025 / US-90.13: approve the recognition fields one issuer may disclose. */

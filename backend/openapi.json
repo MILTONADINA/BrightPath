@@ -103662,6 +103662,11 @@
               "withdrawn"
             ],
             "description": "Learner consent for disclosure. Completing a programme never implies granted."
+          },
+          "corrects_decision_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "FR-022: the award decision this row corrects. The original row is kept; this row is the new current state for the award."
           }
         },
         "required": [

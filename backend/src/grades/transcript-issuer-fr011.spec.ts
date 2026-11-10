@@ -80,10 +80,12 @@ function setup(
     prisma as never,
     audit as never,
   );
+  const readiness = { assertReady: jest.fn().mockResolvedValue(undefined) };
   const documents = new TranscriptDocumentService(
     grades as never,
     schemas,
     audit as never,
+    readiness as never,
   );
   return { schemas, documents, tx, audit, grades, transcript, prisma };
 }

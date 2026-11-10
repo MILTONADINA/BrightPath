@@ -64,6 +64,8 @@ import { TranscriptRecognitionService } from './transcript-recognition.service';
 import { TranscriptRecognitionReadService } from './transcript-recognition-read.service';
 import { GradingScaleVersionController } from './grading-scale-version.controller';
 import { GradingScaleVersionService } from './grading-scale-version.service';
+import { TranscriptReadinessController } from './transcript-readiness.controller';
+import { TranscriptReadinessService } from './transcript-readiness.service';
 
 @Module({
   imports: [PrismaModule],
@@ -94,6 +96,7 @@ import { GradingScaleVersionService } from './grading-scale-version.service';
     TranscriptRecognitionController,
     SupportGrantController,
     GradingScaleVersionController,
+    TranscriptReadinessController,
   ],
   providers: [
     GradesService,
@@ -134,6 +137,7 @@ import { GradingScaleVersionService } from './grading-scale-version.service';
     TranscriptRecognitionService,
     TranscriptRecognitionReadService,
     GradingScaleVersionService,
+    TranscriptReadinessService,
   ],
   exports: [GradesService],
 })

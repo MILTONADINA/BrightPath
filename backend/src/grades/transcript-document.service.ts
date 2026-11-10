@@ -3,6 +3,7 @@ import { AuditService } from '../audit/audit.service';
 import { GradesTranscriptService } from './grades-transcript.service';
 import type { GradeReadCaller } from './grades-read-authorization.helper';
 import { MinimizedTranscriptDto } from './dto/transcript-issuer.dto';
+import { TranscriptReadinessService } from './transcript-readiness.service';
 import {
   TranscriptIssuerSchemaService,
   requireValidSchema,
@@ -23,6 +24,7 @@ export class TranscriptDocumentService {
     private readonly transcripts: GradesTranscriptService,
     private readonly schemas: TranscriptIssuerSchemaService,
     private readonly audit: AuditService,
+    private readonly readiness: TranscriptReadinessService,
   ) {}
 
   async issueMinimizedDocument(
@@ -30,6 +32,12 @@ export class TranscriptDocumentService {
     caller: GradeReadCaller,
     dto: MinimizedTranscriptDto,
   ) {
+    // FR-001: every authority an official transcript needs, checked before any read.
+    await this.readiness.assertReady(
+      tenantId,
+      'official_transcript',
+      dto.issuer_id,
+    );
     const schema = requireValidSchema(
       await this.schemas.findLatestApproved(tenantId, dto.issuer_id),
     );

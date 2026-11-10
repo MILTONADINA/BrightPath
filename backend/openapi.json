@@ -36791,6 +36791,61 @@
         ]
       }
     },
+    "/api/v1/grades/transcript-readiness/{operation}": {
+      "get": {
+        "operationId": "TranscriptReadinessController_check",
+        "parameters": [
+          {
+            "name": "operation",
+            "required": true,
+            "in": "path",
+            "description": "Transcript operation whose authorities are checked",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "grade_mapping",
+                "gpa",
+                "official_transcript",
+                "fee"
+              ]
+            }
+          },
+          {
+            "name": "issuer_id",
+            "required": false,
+            "in": "query",
+            "description": "Issuer whose schema and disclosure policy are checked; omit for tenant-wide presence",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Whether a transcript operation is configured; answers not_configured and names each missing authority",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",

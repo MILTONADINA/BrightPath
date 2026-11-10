@@ -54,6 +54,9 @@ describe('one bearer verification per request', () => {
       upsert: jest.fn(),
     },
     tenants: { findUnique: jest.fn() },
+    tenant_restriction_transitions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     $executeRaw: jest.fn(),
     $queryRaw: jest.fn(),
     $transaction: jest.fn(),

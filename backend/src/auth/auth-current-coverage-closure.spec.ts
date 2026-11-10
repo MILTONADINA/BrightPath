@@ -57,6 +57,9 @@ describe('auth current canonical coverage closure', () => {
             .fn()
             .mockResolvedValue({ status: 'active', is_active: true }),
         },
+        tenant_restriction_transitions: {
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
         user_sessions: {
           findMany: jest.fn().mockResolvedValue([]),
           updateMany: jest.fn(),

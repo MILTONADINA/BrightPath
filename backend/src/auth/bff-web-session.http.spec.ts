@@ -220,6 +220,9 @@ function prismaDouble() {
   return {
     profiles: { findUnique: jest.fn() },
     tenants: { findUnique: jest.fn() },
+    tenant_restriction_transitions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     user_sessions: {
       findMany: jest.fn(),
       findFirst: jest.fn(),

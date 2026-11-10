@@ -207,6 +207,7 @@ import 'package:brightpath_api/src/model/contact_paused_error_response_dto.dart'
 import 'package:brightpath_api/src/model/conversation_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/conversation_response_dto.dart';
 import 'package:brightpath_api/src/model/convert_to_alumni_dto.dart';
+import 'package:brightpath_api/src/model/correct_invigilator_dto.dart';
 import 'package:brightpath_api/src/model/counseling_cancel_session_dto.dart';
 import 'package:brightpath_api/src/model/counseling_create_session_dto.dart';
 import 'package:brightpath_api/src/model/counseling_session_counselor_dto.dart';
@@ -287,6 +288,7 @@ import 'package:brightpath_api/src/model/create_equipment_dto.dart';
 import 'package:brightpath_api/src/model/create_error_log_dto.dart';
 import 'package:brightpath_api/src/model/create_event_dto.dart';
 import 'package:brightpath_api/src/model/create_event_reminder_dto.dart';
+import 'package:brightpath_api/src/model/create_exam_component_dto.dart';
 import 'package:brightpath_api/src/model/create_exam_period_dto.dart';
 import 'package:brightpath_api/src/model/create_exam_registration_dto.dart';
 import 'package:brightpath_api/src/model/create_exam_session_dto.dart';
@@ -605,6 +607,7 @@ import 'package:brightpath_api/src/model/invoice_list_page_item_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_page_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_student_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_pdf_dto.dart';
+import 'package:brightpath_api/src/model/issue_exam_slip_dto.dart';
 import 'package:brightpath_api/src/model/join_club_dto.dart';
 import 'package:brightpath_api/src/model/lab_inventory_controller_complete_maintenance201_response.dart';
 import 'package:brightpath_api/src/model/lab_inventory_controller_create_maintenance201_response.dart';
@@ -815,21 +818,25 @@ import 'package:brightpath_api/src/model/record_alighting_dto.dart';
 import 'package:brightpath_api/src/model/record_boarding_dto.dart';
 import 'package:brightpath_api/src/model/record_career_interest_dto.dart';
 import 'package:brightpath_api/src/model/record_download_dto.dart';
+import 'package:brightpath_api/src/model/record_exam_attempt_dto.dart';
 import 'package:brightpath_api/src/model/record_feeding_log_dto.dart';
 import 'package:brightpath_api/src/model/record_hearing_outcome_dto.dart';
 import 'package:brightpath_api/src/model/record_incident_dto.dart';
 import 'package:brightpath_api/src/model/record_incident_response_dto.dart';
+import 'package:brightpath_api/src/model/record_invigilator_acknowledgment_dto.dart';
 import 'package:brightpath_api/src/model/record_milestone_progress_dto.dart';
 import 'package:brightpath_api/src/model/record_nap_log_dto.dart';
 import 'package:brightpath_api/src/model/record_payment_dto.dart';
 import 'package:brightpath_api/src/model/record_practical_score_dto.dart';
 import 'package:brightpath_api/src/model/record_reading_assessment_dto.dart';
+import 'package:brightpath_api/src/model/record_registration_decision_dto.dart';
 import 'package:brightpath_api/src/model/record_session_attendance_dto.dart';
 import 'package:brightpath_api/src/model/record_subscription_payment_dto.dart';
 import 'package:brightpath_api/src/model/record_toilet_log_dto.dart';
 import 'package:brightpath_api/src/model/record_usage_dto.dart';
 import 'package:brightpath_api/src/model/record_user_consent_dto.dart';
 import 'package:brightpath_api/src/model/record_user_consents_dto.dart';
+import 'package:brightpath_api/src/model/record_venue_evidence_dto.dart';
 import 'package:brightpath_api/src/model/refund_mutation_response_dto.dart';
 import 'package:brightpath_api/src/model/refund_page_item_dto.dart';
 import 'package:brightpath_api/src/model/refund_page_response_dto.dart';
@@ -843,6 +850,7 @@ import 'package:brightpath_api/src/model/reject_leave_request_dto.dart';
 import 'package:brightpath_api/src/model/reject_payment_reversal_dto.dart';
 import 'package:brightpath_api/src/model/reorder_stops_dto.dart';
 import 'package:brightpath_api/src/model/repeat_enrollment_dto.dart';
+import 'package:brightpath_api/src/model/replace_invigilator_dto.dart';
 import 'package:brightpath_api/src/model/replace_timetable_entries_dto.dart';
 import 'package:brightpath_api/src/model/replace_timetable_entries_response_dto.dart';
 import 'package:brightpath_api/src/model/replace_timetable_entry_dto.dart';
@@ -852,12 +860,14 @@ import 'package:brightpath_api/src/model/report_template_body_dto.dart';
 import 'package:brightpath_api/src/model/request_data_deletion_dto.dart';
 import 'package:brightpath_api/src/model/request_data_erasure_dto.dart';
 import 'package:brightpath_api/src/model/request_data_export_dto.dart';
+import 'package:brightpath_api/src/model/request_exam_arrangement_dto.dart';
 import 'package:brightpath_api/src/model/request_payment_reversal_dto.dart';
 import 'package:brightpath_api/src/model/request_upload_url_dto.dart';
 import 'package:brightpath_api/src/model/requisition_page_response_dto.dart';
 import 'package:brightpath_api/src/model/research_projects_controller_find_all200_response.dart';
 import 'package:brightpath_api/src/model/research_projects_page_response_dto.dart';
 import 'package:brightpath_api/src/model/resend_verification_dto.dart';
+import 'package:brightpath_api/src/model/reserve_exam_seat_dto.dart';
 import 'package:brightpath_api/src/model/resolve_alert_dto.dart';
 import 'package:brightpath_api/src/model/resolve_handover_dto.dart';
 import 'package:brightpath_api/src/model/respond_to_consent_dto.dart';
@@ -908,6 +918,8 @@ import 'package:brightpath_api/src/model/session_list_item_dto.dart';
 import 'package:brightpath_api/src/model/session_page_info_dto.dart';
 import 'package:brightpath_api/src/model/session_page_response_dto.dart';
 import 'package:brightpath_api/src/model/session_with_details_dto.dart';
+import 'package:brightpath_api/src/model/set_exam_mode_dto.dart';
+import 'package:brightpath_api/src/model/set_invigilator_policy_dto.dart';
 import 'package:brightpath_api/src/model/set_tenant_override_dto.dart';
 import 'package:brightpath_api/src/model/set_user_roles_dto.dart';
 import 'package:brightpath_api/src/model/set_username_dto.dart';
@@ -983,6 +995,7 @@ import 'package:brightpath_api/src/model/subscription_payment_cursor_item_dto.da
 import 'package:brightpath_api/src/model/subscription_payment_cursor_page_dto.dart';
 import 'package:brightpath_api/src/model/subscription_stripe_intent_response_dto.dart';
 import 'package:brightpath_api/src/model/suggest_message_dto.dart';
+import 'package:brightpath_api/src/model/supersede_exam_period_dto.dart';
 import 'package:brightpath_api/src/model/suspend_school_dto.dart';
 import 'package:brightpath_api/src/model/sync_attendance_entry_dto.dart';
 import 'package:brightpath_api/src/model/sync_classroom_dto.dart';
@@ -1009,6 +1022,7 @@ import 'package:brightpath_api/src/model/track_material_progress_dto.dart';
 import 'package:brightpath_api/src/model/track_onboarding_event_dto.dart';
 import 'package:brightpath_api/src/model/transfer_assets_dto.dart';
 import 'package:brightpath_api/src/model/transfer_enrollment_dto.dart';
+import 'package:brightpath_api/src/model/transition_invigilator_dto.dart';
 import 'package:brightpath_api/src/model/translate_text_dto.dart';
 import 'package:brightpath_api/src/model/transport_assignment_list_item_dto.dart';
 import 'package:brightpath_api/src/model/transport_assignment_row_dto.dart';
@@ -1453,6 +1467,7 @@ part 'serializers.g.dart';
   ConversationPageMetaDto,
   ConversationResponseDto,
   ConvertToAlumniDto,
+  CorrectInvigilatorDto,
   CounselingCancelSessionDto,
   CounselingCreateSessionDto,
   CounselingSessionCounselorDto,
@@ -1533,6 +1548,7 @@ part 'serializers.g.dart';
   CreateErrorLogDto,
   CreateEventDto,
   CreateEventReminderDto,
+  CreateExamComponentDto,
   CreateExamPeriodDto,
   CreateExamRegistrationDto,
   CreateExamSessionDto,
@@ -1851,6 +1867,7 @@ part 'serializers.g.dart';
   InvoiceListPageResponseDto,
   InvoiceListStudentResponseDto,
   InvoicePdfDto,
+  IssueExamSlipDto,
   JoinClubDto,
   LabInventoryControllerCompleteMaintenance201Response,
   LabInventoryControllerCreateMaintenance201Response,
@@ -2061,21 +2078,25 @@ part 'serializers.g.dart';
   RecordBoardingDto,
   RecordCareerInterestDto,
   RecordDownloadDto,
+  RecordExamAttemptDto,
   RecordFeedingLogDto,
   RecordHearingOutcomeDto,
   RecordIncidentDto,
   RecordIncidentResponseDto,
+  RecordInvigilatorAcknowledgmentDto,
   RecordMilestoneProgressDto,
   RecordNapLogDto,
   RecordPaymentDto,
   RecordPracticalScoreDto,
   RecordReadingAssessmentDto,
+  RecordRegistrationDecisionDto,
   RecordSessionAttendanceDto,
   RecordSubscriptionPaymentDto,
   RecordToiletLogDto,
   RecordUsageDto,
   RecordUserConsentDto,
   RecordUserConsentsDto,
+  RecordVenueEvidenceDto,
   RefundMutationResponseDto,
   RefundPageItemDto,
   RefundPageResponseDto,
@@ -2089,6 +2110,7 @@ part 'serializers.g.dart';
   RejectPaymentReversalDto,
   ReorderStopsDto,
   RepeatEnrollmentDto,
+  ReplaceInvigilatorDto,
   ReplaceTimetableEntriesDto,
   ReplaceTimetableEntriesResponseDto,
   ReplaceTimetableEntryDto,
@@ -2098,12 +2120,14 @@ part 'serializers.g.dart';
   RequestDataDeletionDto,
   RequestDataErasureDto,
   RequestDataExportDto,
+  RequestExamArrangementDto,
   RequestPaymentReversalDto,
   RequestUploadUrlDto,
   RequisitionPageResponseDto,
   ResearchProjectsControllerFindAll200Response,
   ResearchProjectsPageResponseDto,
   ResendVerificationDto,
+  ReserveExamSeatDto,
   ResolveAlertDto,
   ResolveHandoverDto,
   RespondToConsentDto,
@@ -2154,6 +2178,8 @@ part 'serializers.g.dart';
   SessionPageInfoDto,
   SessionPageResponseDto,
   SessionWithDetailsDto,
+  SetExamModeDto,
+  SetInvigilatorPolicyDto,
   SetTenantOverrideDto,
   SetUserRolesDto,
   SetUsernameDto,
@@ -2229,6 +2255,7 @@ part 'serializers.g.dart';
   SubscriptionPaymentCursorPageDto,
   SubscriptionStripeIntentResponseDto,
   SuggestMessageDto,
+  SupersedeExamPeriodDto,
   SuspendSchoolDto,
   SyncAttendanceEntryDto,
   SyncClassroomDto,
@@ -2255,6 +2282,7 @@ part 'serializers.g.dart';
   TrackOnboardingEventDto,
   TransferAssetsDto,
   TransferEnrollmentDto,
+  TransitionInvigilatorDto,
   TranslateTextDto,
   TransportAssignmentListItemDto,
   TransportAssignmentRowDto,

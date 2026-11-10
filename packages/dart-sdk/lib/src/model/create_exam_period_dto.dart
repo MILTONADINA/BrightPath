@@ -15,7 +15,11 @@ part 'create_exam_period_dto.g.dart';
 /// * [name] - Period name
 /// * [startDate] - Start date (YYYY-MM-DD)
 /// * [endDate] - End date (YYYY-MM-DD)
-/// * [status] - Status
+/// * [status] - Lifecycle status on create; only draft (or legacy planned) is accepted and stored as draft
+/// * [windowOpensAt] - Registration window opens (absolute instant, ISO 8601)
+/// * [windowClosesAt] - Registration window closes (absolute instant, ISO 8601)
+/// * [windowStartInclusive] - Opening instant is inside the window
+/// * [windowEndInclusive] - Closing instant is inside the window
 @BuiltValue()
 abstract class CreateExamPeriodDto
     implements Built<CreateExamPeriodDto, CreateExamPeriodDtoBuilder> {
@@ -35,9 +39,25 @@ abstract class CreateExamPeriodDto
   @BuiltValueField(wireName: r'end_date')
   String get endDate;
 
-  /// Status
+  /// Lifecycle status on create; only draft (or legacy planned) is accepted and stored as draft
   @BuiltValueField(wireName: r'status')
   String? get status;
+
+  /// Registration window opens (absolute instant, ISO 8601)
+  @BuiltValueField(wireName: r'window_opens_at')
+  String? get windowOpensAt;
+
+  /// Registration window closes (absolute instant, ISO 8601)
+  @BuiltValueField(wireName: r'window_closes_at')
+  String? get windowClosesAt;
+
+  /// Opening instant is inside the window
+  @BuiltValueField(wireName: r'window_start_inclusive')
+  bool? get windowStartInclusive;
+
+  /// Closing instant is inside the window
+  @BuiltValueField(wireName: r'window_end_inclusive')
+  bool? get windowEndInclusive;
 
   CreateExamPeriodDto._();
 
@@ -93,6 +113,34 @@ class _$CreateExamPeriodDtoSerializer
       yield serializers.serialize(
         object.status,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.windowOpensAt != null) {
+      yield r'window_opens_at';
+      yield serializers.serialize(
+        object.windowOpensAt,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.windowClosesAt != null) {
+      yield r'window_closes_at';
+      yield serializers.serialize(
+        object.windowClosesAt,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.windowStartInclusive != null) {
+      yield r'window_start_inclusive';
+      yield serializers.serialize(
+        object.windowStartInclusive,
+        specifiedType: const FullType(bool),
+      );
+    }
+    if (object.windowEndInclusive != null) {
+      yield r'window_end_inclusive';
+      yield serializers.serialize(
+        object.windowEndInclusive,
+        specifiedType: const FullType(bool),
       );
     }
   }
@@ -156,6 +204,34 @@ class _$CreateExamPeriodDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.status = valueDes;
+          break;
+        case r'window_opens_at':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.windowOpensAt = valueDes;
+          break;
+        case r'window_closes_at':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.windowClosesAt = valueDes;
+          break;
+        case r'window_start_inclusive':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.windowStartInclusive = valueDes;
+          break;
+        case r'window_end_inclusive':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.windowEndInclusive = valueDes;
           break;
         default:
           unhandled.add(key);

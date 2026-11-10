@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -14,6 +15,8 @@ part 'create_exam_timetable_dto.g.dart';
 /// * [examPeriodId] - Exam period
 /// * [courseOfferingId] - Course offering
 /// * [examVenueId] - Exam venue
+/// * [componentId] - Assessment component (FR-008); omit for a legacy single-row slot
+/// * [examMode] - Examination mode (FR-001); omitted means written
 /// * [examDate] - Exam date (YYYY-MM-DD)
 /// * [startTime] - Start time (HH:mm)
 /// * [endTime] - End time (HH:mm)
@@ -31,6 +34,15 @@ abstract class CreateExamTimetableDto
   /// Exam venue
   @BuiltValueField(wireName: r'exam_venue_id')
   String? get examVenueId;
+
+  /// Assessment component (FR-008); omit for a legacy single-row slot
+  @BuiltValueField(wireName: r'component_id')
+  String? get componentId;
+
+  /// Examination mode (FR-001); omitted means written
+  @BuiltValueField(wireName: r'exam_mode')
+  CreateExamTimetableDtoExamModeEnum? get examMode;
+  // enum examModeEnum {  written,  practical,  oral,  competency,  external,  };
 
   /// Exam date (YYYY-MM-DD)
   @BuiltValueField(wireName: r'exam_date')
@@ -89,6 +101,20 @@ class _$CreateExamTimetableDtoSerializer
       yield serializers.serialize(
         object.examVenueId,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.componentId != null) {
+      yield r'component_id';
+      yield serializers.serialize(
+        object.componentId,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.examMode != null) {
+      yield r'exam_mode';
+      yield serializers.serialize(
+        object.examMode,
+        specifiedType: const FullType(CreateExamTimetableDtoExamModeEnum),
       );
     }
     yield r'exam_date';
@@ -154,6 +180,20 @@ class _$CreateExamTimetableDtoSerializer
           ) as String;
           result.examVenueId = valueDes;
           break;
+        case r'component_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.componentId = valueDes;
+          break;
+        case r'exam_mode':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CreateExamTimetableDtoExamModeEnum),
+          ) as CreateExamTimetableDtoExamModeEnum;
+          result.examMode = valueDes;
+          break;
         case r'exam_date':
           final valueDes = serializers.deserialize(
             value,
@@ -202,4 +242,41 @@ class _$CreateExamTimetableDtoSerializer
     );
     return result.build();
   }
+}
+
+class CreateExamTimetableDtoExamModeEnum extends EnumClass {
+  /// Examination mode (FR-001); omitted means written
+  @BuiltValueEnumConst(wireName: r'written')
+  static const CreateExamTimetableDtoExamModeEnum written =
+      _$createExamTimetableDtoExamModeEnum_written;
+
+  /// Examination mode (FR-001); omitted means written
+  @BuiltValueEnumConst(wireName: r'practical')
+  static const CreateExamTimetableDtoExamModeEnum practical =
+      _$createExamTimetableDtoExamModeEnum_practical;
+
+  /// Examination mode (FR-001); omitted means written
+  @BuiltValueEnumConst(wireName: r'oral')
+  static const CreateExamTimetableDtoExamModeEnum oral =
+      _$createExamTimetableDtoExamModeEnum_oral;
+
+  /// Examination mode (FR-001); omitted means written
+  @BuiltValueEnumConst(wireName: r'competency')
+  static const CreateExamTimetableDtoExamModeEnum competency =
+      _$createExamTimetableDtoExamModeEnum_competency;
+
+  /// Examination mode (FR-001); omitted means written
+  @BuiltValueEnumConst(wireName: r'external')
+  static const CreateExamTimetableDtoExamModeEnum external_ =
+      _$createExamTimetableDtoExamModeEnum_external_;
+
+  static Serializer<CreateExamTimetableDtoExamModeEnum> get serializer =>
+      _$createExamTimetableDtoExamModeEnumSerializer;
+
+  const CreateExamTimetableDtoExamModeEnum._(String name) : super(name);
+
+  static BuiltSet<CreateExamTimetableDtoExamModeEnum> get values =>
+      _$createExamTimetableDtoExamModeEnumValues;
+  static CreateExamTimetableDtoExamModeEnum valueOf(String name) =>
+      _$createExamTimetableDtoExamModeEnumValueOf(name);
 }

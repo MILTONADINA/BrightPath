@@ -7,7 +7,7 @@ import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncOperationService } from './sync-operation.service';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { semanticDigest } from './sync-operation-digest.helper';
-import { withOperationDefaults } from './sync-operation.spec-helper';
+import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const INTENT_ID = '33333333-3333-4333-8333-333333333333';

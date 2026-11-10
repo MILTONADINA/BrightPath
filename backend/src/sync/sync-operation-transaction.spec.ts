@@ -10,7 +10,7 @@ import {
   STORED_CONFLICT_ID,
   transactionalFixture,
   withOperationDefaults,
-} from './sync-operation.spec-helper';
+} from '../../test/support/sync-operation-prisma-mock';
 
 // FR-011 / CTO 09:18: the intent claim and the write are ONE transaction
 // (durable ZERO_OR_ONE). A crash leaves nothing pending to re-apply.

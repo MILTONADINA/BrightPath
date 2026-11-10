@@ -7,7 +7,7 @@ import { SyncOperationService } from './sync-operation.service';
 import { SyncUpsertService } from './sync-upsert.service';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { semanticDigest } from './sync-operation-digest.helper';
-import { withOperationDefaults } from './sync-operation.spec-helper';
+import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
 
 // FR-007 / CTO 09:18 ordering rule: authorization and the school predicate run
 // BEFORE any base-version check. A record in another school answers the

@@ -27,7 +27,7 @@ import {
 } from './sync-operation-intent.helper';
 import { upsertSecurityRound } from './sync-security-round.runner';
 import { versionedConflictError } from './sync-operation-conflict-result';
-import { transactionalFixture } from './sync-operation.spec-helper';
+import { transactionalFixture } from '../../test/support/sync-operation-prisma-mock';
 
 // FR-027 (BP-OFFLINE-VERIFICATION-001) and US-57.7: the offline evidence matrix.
 // Four real boundary mutations (timestamp cursor, missing partition,

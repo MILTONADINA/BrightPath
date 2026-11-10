@@ -1,6 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { SyncOperationStatusService } from './sync-operation-status.service';
-import { withOperationDefaults } from './sync-operation.spec-helper';
+import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
 
 // FR-012: GET /sync/operations/:intentId/status, scoped to the intent's own
 // principal, tenant and leaf school. Anything else is the identical 404.

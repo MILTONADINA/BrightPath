@@ -1,9 +1,29 @@
-import { PrismaService } from '../prisma/prisma.service';
+/**
+ * Test-only Prisma mock for the sync operation path. It lives under
+ * backend/test (outside src and the production build) because it is jest
+ * infrastructure: the behaviour it stands in for is wired in src/sync —
+ * persisted conflicts in sync-conflict-store.helper.ts behind
+ * GET /sync/conflicts/:conflictId, and the one-transaction intent claim plus
+ * write in sync-operation.service.ts behind POST /sync/operations.
+ */
+import { PrismaService } from '../../src/prisma/prisma.service';
 
 type MockModel = Record<string, jest.Mock>;
 export type OperationPrismaMock = Record<string, MockModel> & {
   $transaction: jest.Mock;
 };
+
+/** Narrows the assembled mock to the client shape the services accept. */
+function isOperationPrisma(
+  value: unknown,
+): value is PrismaService & OperationPrismaMock {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    '$transaction' in value &&
+    typeof value.$transaction === 'function'
+  );
+}
 
 /** Id the mock conflict store answers for a persisted conflict. */
 export const STORED_CONFLICT_ID = '99999999-9999-4999-8999-999999999999';
@@ -69,7 +89,10 @@ export function withOperationDefaults(
   mock.$transaction = jest.fn((work: (client: unknown) => Promise<unknown>) =>
     work(tx),
   );
-  return mock as unknown as PrismaService & OperationPrismaMock;
+  if (!isOperationPrisma(mock)) {
+    throw new Error('operation prisma mock is missing $transaction');
+  }
+  return mock;
 }
 
 type Row = Record<string, unknown>;

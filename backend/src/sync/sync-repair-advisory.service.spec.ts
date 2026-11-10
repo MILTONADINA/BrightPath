@@ -6,7 +6,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { SyncRepairAdvisoryDto } from './dto/sync-repair-advisory.dto';
 import { SyncRepairAdvisoryController } from './sync-repair-advisory.controller';
 import { SyncRepairAdvisoryService } from './sync-repair-advisory.service';
-import { withOperationDefaults } from './sync-operation.spec-helper';
+import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
 
 // US-57.6 (BP-OFFLINE-REPAIR-001): POST /sync/repair-advisories.
 

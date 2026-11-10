@@ -21,7 +21,7 @@ import { SyncUpsertService } from './sync-upsert.service';
 import {
   transactionalFixture,
   withOperationDefaults,
-} from './sync-operation.spec-helper';
+} from '../../test/support/sync-operation-prisma-mock';
 
 // US-57.2 .. US-57.7: the acceptance stories exercised through the real
 // controllers and services (the per-row behaviour specs sit next to the code).

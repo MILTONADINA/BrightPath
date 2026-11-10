@@ -20,7 +20,7 @@ import { SyncHelperService } from './sync-helper.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncUpsertService } from './sync-upsert.service';
 import { semanticDigest } from './sync-operation-digest.helper';
-import { withOperationDefaults } from './sync-operation.spec-helper';
+import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const CLASS_ID = '22222222-2222-4222-8222-222222222222';

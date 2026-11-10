@@ -7,7 +7,7 @@ import { SyncConflictResolutionService } from './sync-conflict-resolution.servic
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncHelperService } from './sync-helper.service';
 import { SyncUpsertService } from './sync-upsert.service';
-import { withOperationDefaults } from './sync-operation.spec-helper';
+import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
 
 // FR-021 (spec API table lines 213-214): GET /sync/conflicts/:conflictId and
 // POST /sync/conflicts/:conflictId/resolution.

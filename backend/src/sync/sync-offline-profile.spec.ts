@@ -11,7 +11,7 @@ import {
   SyncOfflineProfile,
 } from './sync-offline-profile';
 import { SYNC_OPERATION_IDS } from './sync-operation-catalogue';
-import { withOperationDefaults } from './sync-operation.spec-helper';
+import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const INTENT_ID = '33333333-3333-4333-8333-333333333333';

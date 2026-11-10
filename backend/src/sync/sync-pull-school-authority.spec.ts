@@ -1,6 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { SyncHelperService } from './sync-helper.service';
-import { withOperationDefaults } from './sync-operation.spec-helper';
+import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
 
 // FR-028 / ADR-006 / CTO 09:35: a pull names exactly ONE school; the server
 // checks the actor's CURRENT authority for it; a multi-school actor pulls one

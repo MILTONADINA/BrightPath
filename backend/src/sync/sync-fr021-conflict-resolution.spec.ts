@@ -8,7 +8,7 @@ import { SyncOperationService } from './sync-operation.service';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { SYNC_CONFLICT_RESULT_VERSION } from './sync-operation-conflict-result';
-import { withOperationDefaults } from './sync-operation.spec-helper';
+import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
 
 // FR-021 (BP-OFFLINE-CONFLICT-001): conflicts retain both versions in one
 // versioned result; a replayed intent after revocation is refused explicitly.

@@ -18,6 +18,7 @@ import {
   BrightPathValidationPipe,
 } from './brightpath-validation.pipe';
 import { ProjectedResponse } from './response-projection';
+import { safeConstraintMessage } from './validation-failure';
 import { AUTHORITY_FIELD_DENYLIST } from './authority-field-denylist';
 import {
   ApiDtoErrorsFixtureCreateDto,
@@ -297,6 +298,38 @@ describe('feature 53 validation contract over HTTP', () => {
       expect(malformed.body.error.message).toBe(
         'Request body is not valid JSON',
       );
+    });
+
+    it('FR-007 shows value-free guidance but drops any message that would quote the rejected value', async () => {
+      const res = await post({ title: 'x'.repeat(101), items: [] }).expect(400);
+      expect(fieldsOf(res)[0]).toMatchObject({
+        path: 'title',
+        message: 'title must be shorter than or equal to 100 characters',
+      });
+      expect(
+        safeConstraintMessage('isIn', `must not be ${MARKER}`, MARKER),
+      ).toBeUndefined();
+      expect(safeConstraintMessage('isIn', 'must be ab', 'ab')).toBeUndefined();
+      expect(safeConstraintMessage('isIn', 'must be one of a, b', 'zz')).toBe(
+        'must be one of a, b',
+      );
+      expect(
+        safeConstraintMessage(
+          'whitelistValidation',
+          'property x should not exist',
+          'v',
+        ),
+      ).toBeUndefined();
+      expect(
+        safeConstraintMessage('maxLength', 'm'.repeat(201), 'v'),
+      ).toBeUndefined();
+      expect(
+        safeConstraintMessage(
+          'isArray',
+          `bad ${JSON.stringify({ a: MARKER })}`,
+          { a: MARKER },
+        ),
+      ).toBeUndefined();
     });
 
     it('FR-007 keeps validation distinct from not-found and uses 400 for every DTO failure', async () => {

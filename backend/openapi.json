@@ -124813,30 +124813,39 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "Machine-readable failure code: VALIDATION.FAILED (400), TOO_MANY_REQUESTS (429), INTERNAL_SERVER_ERROR (500) or SERVICE_UNAVAILABLE (503)"
+            "description": "Machine-readable failure code: a VALIDATION.* code (400; for example VALIDATION.FIELD_INVALID or VALIDATION.FIELD.UNKNOWN), TOO_MANY_REQUESTS (429), INTERNAL_SERVER_ERROR (500) or SERVICE_UNAVAILABLE (503)"
           },
           "message": {
             "type": "string",
             "description": "Human-readable failure message; Validation failed for a 400"
           },
-          "errors": {
+          "request_id": {
+            "type": "string",
+            "description": "Correlation id of the request (also the X-Request-Id response header); quote it when reporting a failure"
+          },
+          "details": {
             "type": "object",
-            "description": "Present on a 400 only: per-field validation failures, e.g. { fields: [{ field, constraints }] }. Absent on 429, 500 and 503.",
+            "description": "Present on a 400 only: per-field validation failures with safe field paths, constraint names and value-free messages, never the rejected values. Absent on 429, 500 and 503.",
             "example": {
               "fields": [
                 {
-                  "field": "platform",
-                  "constraints": {
-                    "isIn": "platform must be one of the following values: android, ios, windows, macos, unknown"
-                  }
+                  "path": "platform",
+                  "code": "VALIDATION.FIELD_INVALID",
+                  "constraint": "isIn",
+                  "message": "platform must be one of the following values: android, ios, windows, macos, unknown"
                 }
               ]
             }
+          },
+          "errors": {
+            "type": "object",
+            "description": "Legacy structured validation failures emitted by handlers that throw a BadRequestException with an errors array. Absent for DTO validation."
           }
         },
         "required": [
           "code",
-          "message"
+          "message",
+          "request_id"
         ]
       },
       "VersionCheckErrorMetaDto": {

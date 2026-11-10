@@ -14,6 +14,8 @@ export interface ValidationFieldIssue {
   path: string;
   code: ErrorCode;
   constraint: string;
+  /** Safe, value-free guidance; omitted when it could quote the input. */
+  message?: string;
 }
 
 export const VALIDATION_FAILURE_MESSAGE = 'Validation failed';
@@ -22,6 +24,39 @@ const MAX_ISSUES = 50;
 const MAX_WALKED_ISSUES = 2000;
 const SAFE_SEGMENT = /^[A-Za-z0-9_]{1,64}$/;
 const REDACTED_SEGMENT = '[invalid]';
+const MAX_MESSAGE_LENGTH = 200;
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * The validator's own wording is shown only when it provably does not quote
+ * the rejected value (feature 53 FR-007). Unknown-field messages are never
+ * shown: they would repeat a caller-chosen key name.
+ */
+export function safeConstraintMessage(
+  constraint: string,
+  message: string | undefined,
+  value: unknown,
+): string | undefined {
+  if (!message || constraint === 'whitelistValidation') return undefined;
+  if (message.length > MAX_MESSAGE_LENGTH) return undefined;
+  if (value !== null && typeof value === 'object') {
+    // Containers cannot be compared cheaply; their messages describe bounds.
+    return message.includes(JSON.stringify(value)) ? undefined : message;
+  }
+  if (value === undefined || value === null) return message;
+  const text = String(value);
+  if (text === '') return message;
+  const quoted =
+    text.length >= 4
+      ? message.includes(text)
+      : new RegExp(
+          `(^|[^A-Za-z0-9])${escapeRegExp(text)}([^A-Za-z0-9]|$)`,
+        ).test(message);
+  return quoted ? undefined : message;
+}
 
 /** Most specific first: the top-level code of a mixed failure. */
 const CODE_PRIORITY: readonly ErrorCode[] = [
@@ -70,6 +105,11 @@ export function flattenValidationErrors(
     const path = parent ? `${parent}.${segment}` : segment;
     for (const constraint of Object.keys(error.constraints ?? {})) {
       if (out.length >= MAX_WALKED_ISSUES) break;
+      const message = safeConstraintMessage(
+        constraint,
+        error.constraints?.[constraint],
+        error.value,
+      );
       out.push({
         path: path || '(body)',
         code: classifyConstraint(
@@ -78,6 +118,7 @@ export function flattenValidationErrors(
           error.value,
         ),
         constraint,
+        ...(message && { message }),
       });
     }
     if (error.children?.length) {

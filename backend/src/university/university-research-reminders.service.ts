@@ -7,6 +7,7 @@ import type { UniversityAuthorizationContext } from './university-authorization-
 import { loadProjectForCaller } from './university-research-project-scope.helper';
 import { intentConflict } from './university-research-progress.helper';
 import {
+  academicFindingFor,
   evaluateReminderDispatch,
   recordReminderDelivery,
   REMINDER_DELIVERY_FAILED_METRIC,
@@ -162,6 +163,8 @@ export class UniversityResearchReminderService {
     outcome: ReminderDeliveryOutcome,
   ) {
     const state = recordReminderDelivery(outcome);
+    // A delivery outcome is never an academic finding: the audit records that explicitly.
+    const academicFinding = academicFindingFor(state);
     if (state === 'delivery_failed') {
       // Metric name only: no recipient, project or school identifiers in the log.
       this.logger.warn(REMINDER_DELIVERY_FAILED_METRIC);
@@ -179,7 +182,10 @@ export class UniversityResearchReminderService {
           resource_type: 'research_reminder',
           resource_id: reminderId,
           school_id: organizationId,
-          changes: { delivery_state: updated.delivery_state },
+          changes: {
+            delivery_state: updated.delivery_state,
+            academic_finding: academicFinding,
+          },
           status: 'success',
         },
       });

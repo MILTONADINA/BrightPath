@@ -356,6 +356,18 @@ describe('US-77.11 delivery failure is a delivery state only (UniversityResearch
     expect(mockTx.audit_logs.create).toHaveBeenCalledTimes(2);
   });
 
+  it('FR-019 US-77.11 the delivery audit records an explicit null academic finding for a failed delivery', async () => {
+    provider.send.mockResolvedValue('failed');
+    await service.dispatch(CONTEXT, PROJECT, dto);
+    const deliveryAudit = mockTx.audit_logs.create.mock.calls
+      .map((call) => call[0].data)
+      .find((data) => data.action === 'research.reminder.delivery_recorded');
+    expect(deliveryAudit.changes).toEqual({
+      delivery_state: 'delivery_failed',
+      academic_finding: null,
+    });
+  });
+
   it('US-77.11 a provider exception is a delivery failure, not a request failure', async () => {
     provider.send.mockRejectedValue(new Error('provider outage'));
     const result = await service.dispatch(CONTEXT, PROJECT, dto);

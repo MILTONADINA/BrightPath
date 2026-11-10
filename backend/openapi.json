@@ -66025,6 +66025,151 @@
         ]
       }
     },
+    "/api/v1/university/research/school-time-policies": {
+      "post": {
+        "operationId": "UniversityResearchCalendarController_recordPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSchoolTimePolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "School timezone policy recorded"
+          },
+          "400": {
+            "description": "RESEARCH.INTERVAL.INVALID"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "School not found"
+          },
+          "409": {
+            "description": "RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a school timezone policy version (no default timezone)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/calendar-intervals": {
+      "post": {
+        "operationId": "UniversityResearchCalendarController_recordInterval",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordCalendarIntervalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Interval recorded with school-local days"
+          },
+          "400": {
+            "description": "RESEARCH.INTERVAL.INVALID"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "409": {
+            "description": "RESEARCH.RULE.NOT_CONFIGURED or RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a defence (registrar scope) or deadline (supervisor) interval in school-local time",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/deadline-state": {
+      "get": {
+        "operationId": "UniversityResearchCalendarController_deadlineState",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deadline state for the latest deadline"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "No deadline recorded"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Deadline state on the school-local day (before, on, after) and rule-review flag",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/registrar/stats": {
       "get": {
         "operationId": "UniversityRegistrarController_getRegistrarStats",
@@ -115119,6 +115264,67 @@
           "intent_id",
           "due_work",
           "recipient_user_id"
+        ]
+      },
+      "RecordSchoolTimePolicyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "School (ADR-006 leaf) the policy governs",
+            "format": "uuid"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA timezone of the school, e.g. Africa/Nairobi"
+          },
+          "timezone_rule_version": {
+            "type": "string",
+            "description": "Timezone-rule version in force for this policy"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "timezone",
+          "timezone_rule_version"
+        ]
+      },
+      "RecordCalendarIntervalDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Interval kind",
+            "enum": [
+              "defence",
+              "deadline"
+            ]
+          },
+          "starts_at": {
+            "type": "string",
+            "description": "Start instant with explicit offset or Z"
+          },
+          "ends_at": {
+            "type": "string",
+            "description": "End instant with explicit offset or Z"
+          }
+        },
+        "required": [
+          "intent_id",
+          "kind",
+          "starts_at",
+          "ends_at"
         ]
       },
       "ReplaceTimetableEntryDto": {

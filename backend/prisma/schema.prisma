@@ -4283,6 +4283,44 @@ model research_reminders {
   @@schema("public")
 }
 
+model research_school_time_policies {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  timezone              String
+  timezone_rule_version String
+  intent_id             String   @db.Uuid
+  intent_digest         String   @db.VarChar(64)
+  recorded_by           String   @db.Uuid
+  recorded_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_school_time_policies_intent_key")
+  @@index([tenant_id, organization_id, recorded_at(sort: Desc)], map: "research_school_time_policies_school_idx")
+  @@schema("public")
+}
+
+model research_calendar_intervals {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  project_id            String   @db.Uuid
+  kind                  String
+  starts_at             DateTime @db.Timestamptz(6)
+  ends_at               DateTime @db.Timestamptz(6)
+  timezone              String
+  timezone_rule_version String
+  start_day             DateTime @db.Date
+  end_day               DateTime @db.Date
+  intent_id             String   @db.Uuid
+  intent_digest         String   @db.VarChar(64)
+  recorded_by           String   @db.Uuid
+  recorded_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_calendar_intervals_intent_key")
+  @@index([tenant_id, project_id, kind, recorded_at(sort: Desc)], map: "research_calendar_intervals_project_idx")
+  @@schema("public")
+}
+
 model research_draft_objects {
   id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String   @db.Uuid

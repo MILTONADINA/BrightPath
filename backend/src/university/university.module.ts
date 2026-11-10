@@ -34,6 +34,9 @@ import { UniversityResearchReminderController } from './university-research-remi
 import { UniversityResearchReminderRuleService } from './university-research-reminder-rule.service';
 import { UniversityResearchAccessService } from './university-research-access.service';
 import { UniversityResearchAccessController } from './university-research-access.controller';
+import { UniversityResearchCalendarService } from './university-research-calendar.service';
+import { UniversityResearchCalendarController } from './university-research-calendar.controller';
+import { UniversityResearchTimePolicyService } from './university-research-time-policy.service';
 import {
   RESEARCH_REMINDER_PROVIDER,
   SandboxResearchReminderProvider,
@@ -67,6 +70,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityResearchPublicationController,
     UniversityResearchReminderController,
     UniversityResearchAccessController,
+    UniversityResearchCalendarController,
     UniversityRegistrarController,
     UniversityExamInvigilatorsReadController,
     UniversityStructurePagesController,
@@ -86,6 +90,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityResearchReminderService,
     UniversityResearchReminderRuleService,
     UniversityResearchAccessService,
+    UniversityResearchCalendarService,
+    UniversityResearchTimePolicyService,
     {
       provide: RESEARCH_REMINDER_PROVIDER,
       useClass: SandboxResearchReminderProvider,

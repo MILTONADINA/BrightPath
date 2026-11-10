@@ -36300,6 +36300,132 @@
         ]
       }
     },
+    "/api/v1/grades/transcript-recognition/award-decisions": {
+      "post": {
+        "operationId": "TranscriptRecognitionController_recordAwardDecision",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordAwardDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an award decision and the learner consent state (append-only)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/transcript-recognition/disclosure-policies": {
+      "post": {
+        "operationId": "TranscriptRecognitionController_approveDisclosurePolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveDisclosurePolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve the recognition fields an issuer may disclose (append-only version)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/transcript-requests/{id}/recognition-fields": {
+      "get": {
+        "operationId": "TranscriptRecognitionController_recognitionFields",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "issuer_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the recognition fields a transcript request may carry for an issuer",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",
@@ -102649,6 +102775,75 @@
           "currency",
           "minor_unit_exponent",
           "schedule_version"
+        ]
+      },
+      "RecordAwardDecisionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "award_code": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Award identifier"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "pending",
+              "withdrawn"
+            ]
+          },
+          "consent": {
+            "type": "string",
+            "enum": [
+              "granted",
+              "not_recorded",
+              "withdrawn"
+            ],
+            "description": "Learner consent for disclosure. Completing a programme never implies granted."
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id",
+          "award_code",
+          "status",
+          "consent"
+        ]
+      },
+      "ApproveDisclosurePolicyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          },
+          "issuer_id": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "disclosed_recognition_fields": {
+            "description": "Award codes this issuer may publish on a transcript.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "issuer_id",
+          "disclosed_recognition_fields"
         ]
       },
       "CreateLeaveRequestDto": {

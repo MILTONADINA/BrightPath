@@ -55,6 +55,9 @@ import { TranscriptIssuerSchemaService } from './transcript-issuer-schema.servic
 import { TranscriptDocumentService } from './transcript-document.service';
 import { TranscriptFeeController } from './transcript-fee.controller';
 import { TranscriptFeeService } from './transcript-fee.service';
+import { TranscriptRecognitionController } from './transcript-recognition.controller';
+import { TranscriptRecognitionService } from './transcript-recognition.service';
+import { TranscriptRecognitionReadService } from './transcript-recognition-read.service';
 
 @Module({
   imports: [PrismaModule],
@@ -82,6 +85,7 @@ import { TranscriptFeeService } from './transcript-fee.service';
     GpaRuleController,
     TranscriptIssuerController,
     TranscriptFeeController,
+    TranscriptRecognitionController,
   ],
   providers: [
     GradesService,
@@ -116,6 +120,8 @@ import { TranscriptFeeService } from './transcript-fee.service';
     TranscriptIssuerSchemaService,
     TranscriptDocumentService,
     TranscriptFeeService,
+    TranscriptRecognitionService,
+    TranscriptRecognitionReadService,
   ],
   exports: [GradesService],
 })

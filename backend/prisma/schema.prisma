@@ -5559,6 +5559,45 @@ model transcript_issuer_schemas {
   @@schema("public")
 }
 
+/// FR-025 / US-90.13 (BP-BLUEPRINT-0591-001): append-only award decisions. The row with
+/// the highest recorded_seq per (student_id, award_code) is the decision in force.
+/// Migration: 20261110110944_transcript_recognition_disclosure.sql. Backend-only; RLS deny-all.
+model transcript_award_decisions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String   @db.Uuid
+  student_id   String   @db.Uuid
+  award_code   String
+  status       String
+  consent      String
+  intent_id    String   @db.Uuid
+  recorded_seq BigInt   @default(autoincrement())
+  recorded_by  String   @db.Uuid
+  recorded_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_award_decisions_intent_unique")
+  @@index([recorded_by], map: "transcript_award_decisions_recorded_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-025 / US-90.13 (BP-BLUEPRINT-0591-001): append-only issuer disclosure policies.
+/// disclosed_recognition_fields names the only recognition fields the issuer permits.
+/// Migration: 20261110110944_transcript_recognition_disclosure.sql. Backend-only; RLS deny-all.
+model transcript_disclosure_policies {
+  id                           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                    String   @db.Uuid
+  issuer_id                    String
+  schema_version               Int
+  intent_id                    String   @db.Uuid
+  disclosed_recognition_fields String[]
+  approved_by                  String   @db.Uuid
+  approved_at                  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, issuer_id, schema_version], map: "transcript_disclosure_policies_version_unique")
+  @@unique([tenant_id, intent_id], map: "transcript_disclosure_policies_intent_unique")
+  @@index([approved_by], map: "transcript_disclosure_policies_approved_by_fk_idx")
+  @@schema("public")
+}
+
 /// FR-008 (BP-BLUEPRINT-0582-001): append-only GPA rule versions. Each row states
 /// every treatment element; incomplete rules are refused before insert. Migration:
 /// 20261110103236_gpa_rule_versions.sql. Backend-only; RLS deny-all.

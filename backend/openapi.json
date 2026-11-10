@@ -28528,6 +28528,102 @@
         ]
       }
     },
+    "/api/v1/enrolment-prerequisite-policies": {
+      "post": {
+        "operationId": "EnrolmentPolicyController_draft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEnrolmentPolicyDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The draft version. A replay of the same intent_id returns the same draft with no second effect."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Coded refusal: ENROLMENT_POLICY_INTENT_REUSED for an intent reused with different content."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a new enrolment-prerequisite policy version for a school (idempotent by intent_id)",
+        "tags": [
+          "Enrolment"
+        ]
+      }
+    },
+    "/api/v1/enrolment-prerequisite-policies/{id}/publish": {
+      "post": {
+        "operationId": "EnrolmentPolicyController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishEnrolmentPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The published version. Published versions are immutable; a replay of the same intent_id returns the same version."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Policy version not found at this school"
+          },
+          "409": {
+            "description": "Coded refusal: ENROLMENT_POLICY_NOT_DRAFT, ENROLMENT_POLICY_NOT_PUBLISHABLE or ENROLMENT_POLICY_PUBLISH_INTENT_REUSED."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a draft enrolment-prerequisite policy; supersedes the previous published version (idempotent by intent_id)",
+        "tags": [
+          "Enrolment"
+        ]
+      }
+    },
     "/api/v1/attendance/configured-sessions": {
       "post": {
         "operationId": "AttendanceConfiguredSessionController_open",
@@ -99797,6 +99893,55 @@
           "cohort_version_id",
           "effective_from",
           "prerequisite_record_id",
+          "intent_id"
+        ]
+      },
+      "CreateEnrolmentPolicyDraftDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the policy version belongs to",
+            "format": "uuid"
+          },
+          "prerequisite_kinds": {
+            "description": "Prerequisite kinds that count as an authorized basis for enrolment (school-supplied; no default)",
+            "example": [
+              "ACCEPTED_OFFER"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id. A retry with the same intent returns the same draft; reusing it for different content is refused.",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "organization_id",
+          "prerequisite_kinds",
+          "intent_id"
+        ]
+      },
+      "PublishEnrolmentPolicyDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the draft policy belongs to",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id for this publication. A retry with the same intent returns the same published version with no second effect.",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "organization_id",
           "intent_id"
         ]
       },

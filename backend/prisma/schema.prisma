@@ -8547,6 +8547,9 @@ model enrolment_prerequisite_policy_versions {
   configuration   Json?
   published_by    String?   @db.Uuid
   published_at    DateTime? @db.Timestamptz(6)
+  intent_id       String?   @db.Uuid
+  request_digest  String?   @db.VarChar(64)
+  publish_intent_id String? @db.Uuid
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, id], map: "enrolment_prereq_policy_scope_key")

@@ -141,6 +141,33 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
     expect(again.state).toBe('SETTLED');
   });
 
+  it('FR-008: the same reconciliation id with a different evidence body is refused and changes nothing', async () => {
+    await ingest('pev-body-1', emp1, 'SETTLEMENT', amount1);
+    await ingest('pev-body-2', emp1, 'SETTLEMENT', amount1);
+    await f.reconciliation.record(f.req(RECONCILER), {
+      reconciliationId: 'rec-body-1',
+      runId,
+      instructionId: emp1,
+      providerEvidenceId: 'pev-body-1',
+      outcome: 'SETTLED',
+    });
+    const before = JSON.stringify(
+      f.controller.paymentSummary(f.req(APPROVER), runId),
+    );
+    await expect(
+      f.reconciliation.record(f.req(RECONCILER), {
+        reconciliationId: 'rec-body-1',
+        runId,
+        instructionId: emp1,
+        providerEvidenceId: 'pev-body-2',
+        outcome: 'SETTLED',
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(
+      JSON.stringify(f.controller.paymentSummary(f.req(APPROVER), runId)),
+    ).toBe(before);
+  });
+
   it('FR-017: evidence for another instruction or another outcome cannot settle', async () => {
     await ingest('pev-cross-1', emp2, 'SETTLEMENT', amount1);
     await ingest('pev-kind-1', emp1, 'SETTLEMENT', amount1);

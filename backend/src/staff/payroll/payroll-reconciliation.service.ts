@@ -17,6 +17,7 @@ import {
   requireFreshStepUp,
 } from './payroll-run-context';
 import { PAYROLL_CAPABILITY_MISSING } from './payroll-approval';
+import { PAYROLL_IDEMPOTENCY_KEY_REUSED } from './payroll-corrections';
 
 export const PAYROLL_CAPABILITY_RECONCILE = 'payroll.reconcile';
 export const PAYROLL_PROVIDER_EVIDENCE_REQUIRED =
@@ -73,6 +74,15 @@ export class PayrollReconciliationService {
       throw refuse(422, PAYROLL_PROVIDER_EVIDENCE_REQUIRED);
     }
     const ledger = run.ledgers[index];
+    // Same reconciliation id with a different body is refused, never replayed (FR-008).
+    const prior = ledger.facts.find((f) => f.id === dto.reconciliationId);
+    if (
+      prior &&
+      (prior.kind !== kind ||
+        prior.evidence?.evidenceRef !== row.evidence.evidenceRef)
+    ) {
+      throw refuse(409, PAYROLL_IDEMPOTENCY_KEY_REUSED);
+    }
     const outcome = appendPaymentFact(
       ledger,
       {

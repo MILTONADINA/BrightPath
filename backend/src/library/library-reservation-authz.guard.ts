@@ -81,9 +81,7 @@ export async function resolveReservationCaller(
   organizationId: string,
 ): Promise<ReservationCaller> {
   if (!userId || !tenantId) {
-    logger.warn(
-      `Reservation authz denied: unresolvable caller identity (userId=${userId ? 'set' : 'missing'}, tenantId=${tenantId ? 'set' : 'missing'})`,
-    );
+    logger.warn('Reservation authz denied: reason=UNRESOLVABLE_CALLER');
     throw new ForbiddenException('Caller identity could not be resolved');
   }
 
@@ -93,9 +91,7 @@ export async function resolveReservationCaller(
     .filter((r): r is NonNullable<typeof r> => r !== null);
 
   if (roles.length === 0) {
-    logger.warn(
-      `Reservation authz denied: no resolvable role for user=${userId} in tenant=${tenantId}`,
-    );
+    logger.warn('Reservation authz denied: reason=NO_ROLE_IN_SCOPE');
     throw new ForbiddenException('Caller has no role in this tenant');
   }
 
@@ -124,9 +120,7 @@ export async function resolveReservationCaller(
     // FAIL CLOSED: a student/parent-tier caller owns nothing we can verify, so
     // there is no reservation they can prove ownership of. Previously this
     // silently promoted them to the privileged branch.
-    logger.warn(
-      `Reservation authz denied: end-user caller ${userId} has no live students row in tenant=${tenantId}`,
-    );
+    logger.warn('Reservation authz denied: reason=NO_LIVE_STUDENT_RECORD');
     throw new ForbiddenException('No student record for this account');
   }
 

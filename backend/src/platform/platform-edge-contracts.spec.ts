@@ -159,7 +159,7 @@ describe('platform JSON settings concurrency edges', () => {
 });
 
 describe('platform tenant update allowlist edges', () => {
-  it('forwards domain, plan, and country fields without accepting phantom columns', async () => {
+  it('BP-TENANT-DOMAIN-VERIFY-001 FR-021: forwards plan and country fields and never writes tenants.domain', async () => {
     const update = jest.fn().mockResolvedValue({ id: 'tenant-1' });
     const service = new PlatformTenantsService(
       { tenants: { update } } as unknown as PrismaService,
@@ -167,17 +167,19 @@ describe('platform tenant update allowlist edges', () => {
         invalidateTenantCache: jest.fn(),
       } as unknown as SubscriptionCacheService,
     );
-    await expect(
-      service.updateTenant('tenant-1', {
-        domain: 'school.example.org',
-        subscription_tier: 'growth',
-        country_code: 'KE',
-      }),
-    ).resolves.toEqual({ id: 'tenant-1' });
+    // A PATCH body carrying domain reaches the service only if the DTO
+    // whitelist let it through; the service must still never write it.
+    const body = {
+      domain: 'school.example.org',
+      subscription_tier: 'growth',
+      country_code: 'KE',
+    };
+    await expect(service.updateTenant('tenant-1', body)).resolves.toEqual({
+      id: 'tenant-1',
+    });
     expect(update).toHaveBeenCalledWith({
       where: { id: 'tenant-1' },
       data: {
-        domain: 'school.example.org',
         subscription_tier: 'growth',
         country_code: 'KE',
       },

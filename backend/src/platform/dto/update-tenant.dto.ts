@@ -20,12 +20,6 @@ export class UpdateTenantDto {
   @MaxLength(255)
   name?: string;
 
-  @ApiPropertyOptional({ description: 'Custom domain', maxLength: 255 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  domain?: string;
-
   @ApiPropertyOptional({ description: 'Status', enum: TENANT_STATUSES })
   @IsOptional()
   @IsIn(TENANT_STATUSES)

@@ -98,7 +98,6 @@ export class PlatformTenantsService {
     id: string,
     data: {
       name?: string;
-      domain?: string;
       status?: string;
       subscription_tier?: string;
       country_code?: string;
@@ -107,9 +106,10 @@ export class PlatformTenantsService {
   ) {
     // Explicit allowlist — only real tenants columns reach Prisma. No spread,
     // so a phantom DTO field (e.g. the old `country`) can never 500.
+    // tenants.domain is NOT writable here (FR-021): it binds only through the
+    // exact DNS challenge in platform-tenant-domain.service.ts.
     const update: Record<string, unknown> = {};
     if (data.name !== undefined) update.name = data.name;
-    if (data.domain !== undefined) update.domain = data.domain;
     if (data.status !== undefined) {
       update.status = data.status;
       // is_active must track status, or the decommission is a one-way door.

@@ -76,6 +76,8 @@ import { AcademicStandingDecisionController } from './academic-standing-decision
 import { AcademicStandingDecisionService } from './academic-standing-decision.service';
 import { GpaProjectionController } from './gpa-projection.controller';
 import { GpaProjectionService } from './gpa-projection.service';
+import { EnrollmentPublicationController } from './enrollment-publication.controller';
+import { EnrollmentPublicationService } from './enrollment-publication.service';
 import { TranscriptIssuerKeyController } from './transcript-issuer-key.controller';
 import { TranscriptIssuerKeyService } from './transcript-issuer-key.service';
 import { TranscriptVerifyController } from './transcript-verify.controller';
@@ -125,6 +127,7 @@ import {
     ResultMappingController,
     AcademicStandingDecisionController,
     GpaProjectionController,
+    EnrollmentPublicationController,
     TranscriptIssuerKeyController,
     TranscriptVerifyController,
     TranscriptIssuanceController,
@@ -175,6 +178,7 @@ import {
     ResultMappingService,
     AcademicStandingDecisionService,
     GpaProjectionService,
+    EnrollmentPublicationService,
     TranscriptIssuerKeyService,
     TranscriptVerifyService,
     TranscriptIssuanceService,

@@ -37231,6 +37231,55 @@
         ]
       }
     },
+    "/api/v1/grades/enrollments/{enrollmentId}/publish": {
+      "post": {
+        "operationId": "EnrollmentPublicationController_publish",
+        "parameters": [
+          {
+            "name": "enrollmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishEnrollmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a course result (one-way; only published results enter a GPA projection)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/grades/transcript-issuer-keys": {
       "post": {
         "operationId": "TranscriptIssuerKeyController_register",
@@ -104410,6 +104459,19 @@
             "type": "string",
             "format": "uuid",
             "description": "Client idempotency key. A retry returns the same projection version."
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "PublishEnrollmentDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key. Publication is one-way: a retry returns the published row without a second write."
           }
         },
         "required": [

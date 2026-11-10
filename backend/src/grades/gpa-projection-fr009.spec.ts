@@ -190,6 +190,17 @@ describe('FR-009 / US-90.5 GPA projection is content-addressed over frozen resul
     );
   });
 
+  it('FR-007 projection reads only published course results', async () => {
+    const { service } = setup();
+    await service.publish(TENANT, USER, STUDENT, dto());
+    expect(loadCompleteGpaRows).toHaveBeenCalledWith(
+      expect.anything(),
+      TENANT,
+      STUDENT,
+      { publishedOnly: true },
+    );
+  });
+
   it('US-90.5 replaying the same frozen set and rule gives the identical content-addressed digest', async () => {
     const first = setup();
     await first.service.publish(TENANT, USER, STUDENT, dto());

@@ -57,7 +57,10 @@ export class GpaProjectionService {
         message: 'No grading scale is configured; no GPA is calculated',
       });
     }
-    const rows = await loadCompleteGpaRows(this.prisma, tenantId, studentId);
+    // FR-007: only published course results enter a projection.
+    const rows = await loadCompleteGpaRows(this.prisma, tenantId, studentId, {
+      publishedOnly: true,
+    });
     const { frozen, unmapped } = freezeSourceRows(rows, scale);
     if (unmapped.length > 0) {
       return this.refuse(tenantId, studentId, {

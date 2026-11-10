@@ -26,7 +26,7 @@ const base = {
   periodEnd: '2026-03-31',
 };
 
-describe('payroll cohort freeze and source snapshot', () => {
+describe('US-29.2: payroll cohort freeze and source snapshot', () => {
   it('FR-005: freezes exactly one sorted, immutable cohort with a stable digest', () => {
     const outcome = freezeCohort({
       ...base,

@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { PrismaService } from '../prisma/prisma.service';
+import { JoinableDbClient } from '../common/joined-transaction.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -85,7 +85,7 @@ export function throwSyncConflict(
  *  Returns 400 SYNC_DEPENDENCY_MISSING (not 404) so existence in another tenant
  *  is never confirmed. */
 export async function assertOwnedInTenant(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   model:
     | 'classes'
     | 'students'
@@ -115,7 +115,7 @@ export async function assertOwnedInTenant(
  *  tenant. Without this an offline client could attach a grade to another
  *  tenant's subject / class-section / term (cross-tenant FK injection). */
 export async function assertGradeRefsOwned(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   dto: {
     student_id: string;
     assessment_id: string;
@@ -192,7 +192,7 @@ export async function assertGradeRefsOwned(
  * bypass. Throws ForbiddenException when the teacher is not assigned.
  */
 export async function assertSyncGradeAuthorized(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   dto: { class_section_id: string; subject_id: string },
   tenantId: string,
   userId: string | undefined,
@@ -240,7 +240,7 @@ export async function assertSyncGradeAuthorized(
  * the sync DELETE path (sync-delete-authz.service) already enforces.
  */
 export async function assertSyncGradeMutable(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   tenantId: string,
   subjectId: string,
   existingEnteredBy: string | null | undefined,

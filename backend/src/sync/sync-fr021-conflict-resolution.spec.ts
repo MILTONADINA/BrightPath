@@ -8,6 +8,7 @@ import { SyncOperationService } from './sync-operation.service';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { SYNC_CONFLICT_RESULT_VERSION } from './sync-operation-conflict-result';
+import { withOperationDefaults } from './sync-operation.spec-helper';
 
 // FR-021 (BP-OFFLINE-CONFLICT-001): conflicts retain both versions in one
 // versioned result; a replayed intent after revocation is refused explicitly.
@@ -78,7 +79,7 @@ describe('FR-021 versioned conflict result and revocation replay', () => {
       mockHelper as unknown as SyncHelperService,
       upsert as unknown as SyncUpsertService,
       mockAuthz as unknown as SyncDeleteAuthzService,
-      prisma as never,
+      withOperationDefaults(prisma),
     );
 
     const error = await service
@@ -121,7 +122,7 @@ describe('FR-021 versioned conflict result and revocation replay', () => {
       mockHelper as unknown as SyncHelperService,
       upsertService,
       mockAuthz as unknown as SyncDeleteAuthzService,
-      prisma as never,
+      withOperationDefaults(prisma),
     );
 
     // The teacher role was revoked; the replay carries the current roles only.

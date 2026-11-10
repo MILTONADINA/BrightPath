@@ -1,55 +1,68 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
-import { SyncHelperService } from './sync-helper.service';
-import { SyncUpsertService, SyncUpsertResult } from './sync-upsert.service';
-import { SyncDeleteAuthzService } from './sync-delete-authz.service';
-import { definedSyncPushPayload } from './dto/sync-push-record.dto';
-import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
-import {
-  SYNC_OPERATION_CATALOGUE,
-  SyncOperationDescriptor,
-  SyncOperationId,
-} from './sync-operation-catalogue';
-import {
-  SYNC_OPERATION_JOURNEYS,
-  assertSyncOperationJourneyAdmitted,
-} from './sync-operation-journey';
-import { conflictContractFor } from './sync-operation-conflict-contract';
-import { versionedOperationConflict } from './sync-operation-conflict-result';
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { SERIALIZABLE_TX } from '../common/joined-transaction.helper';
 import { OfflineJourneyDescriptor } from '../offline/offline-journey-descriptor';
-import { semanticDigest } from './sync-operation-digest.helper';
-import { assertOperationBaseCurrent } from './sync-operation-base.helper';
-import {
-  assertDependenciesCommitted,
-  assertIntentMatches,
-  claimOperationIntent,
-  findOperationIntent,
-  markOperationIntentCommitted,
-} from './sync-operation-intent.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
+import { SyncDeleteAuthzService } from './sync-delete-authz.service';
+import { SyncHelperService } from './sync-helper.service';
+import { SyncUpsertService } from './sync-upsert.service';
+import { SyncOperationId } from './sync-operation-catalogue';
+import { SYNC_OPERATION_JOURNEYS } from './sync-operation-journey';
 import {
   SYNC_OFFLINE_RELEASE_PROFILE,
   SyncOfflineProfile,
-  isOperationListed,
 } from './sync-offline-profile';
+import { validateOperation } from './sync-operation-validate.helper';
+import { readConflictServerRecord } from './sync-operation-base.helper';
+import { resolveOperationScope } from './sync-operation-school.helper';
+import {
+  persistOperationConflict,
+  readConflictByIntent,
+} from './sync-conflict-store.helper';
+import {
+  conflictFactsFrom,
+  versionedConflictError,
+} from './sync-operation-conflict-result';
+import {
+  OperationCommitDeps,
+  Run,
+  SyncOperationResult,
+  commitOperation,
+} from './sync-operation-commit.helper';
+import { replayStoredConflict } from './sync-operation-conflict-replay.helper';
 
-export type SyncOperationResult = SyncUpsertResult | { success: true };
+export type { SyncOperationResult } from './sync-operation-commit.helper';
+
+const MAX_TX_ATTEMPTS = 3;
+
+/** Postgres serialization abort or a concurrent claim of the same intent. */
+function isRetryable(err: unknown): boolean {
+  return (
+    err instanceof Prisma.PrismaClientKnownRequestError &&
+    (err.code === 'P2034' || err.code === 'P2002')
+  );
+}
 
 /**
  * Dispatches one generated operation record (FR-008) through the closed
- * catalogue. The table comes from the catalogue descriptor, never the request;
- * the semantic digest must match the canonical operation so a tampered or
- * replayed body is refused before any write.
+ * catalogue. The intent claim, the domain write, the intent commit and the
+ * audit row are ONE transaction (FR-011): a crash or refusal rolls all of them
+ * back, so nothing is left PENDING to re-apply. Authorization and the school
+ * predicate run before any base-version check (no 409 oracle).
  */
 @Injectable()
 export class SyncOperationService {
+  private readonly deps: OperationCommitDeps;
+
   constructor(
     private readonly helper: SyncHelperService,
     private readonly upsertService: SyncUpsertService,
     private readonly deleteAuthz: SyncDeleteAuthzService,
     private readonly prisma: PrismaService,
-  ) {}
+  ) {
+    this.deps = { helper, upsertService, deleteAuthz };
+  }
 
   async submit(
     dto: SyncOperationRecordDto,
@@ -61,130 +74,81 @@ export class SyncOperationService {
       Record<SyncOperationId, OfflineJourneyDescriptor>
     > = SYNC_OPERATION_JOURNEYS,
   ): Promise<SyncOperationResult> {
-    // The DTO already restricts operation_id to the catalogue keys; the lookup
-    // is still checked so a wider runtime value can never reach a write.
-    const descriptor: SyncOperationDescriptor | undefined =
-      Object.prototype.hasOwnProperty.call(
-        SYNC_OPERATION_CATALOGUE,
-        dto.operation_id,
-      )
-        ? SYNC_OPERATION_CATALOGUE[dto.operation_id]
-        : undefined;
-    if (!descriptor) {
-      throw new DomainException(
-        ErrorCode.SYNC_ENVELOPE_REFUSED,
-        'Operation is not in the sync catalogue',
-      );
-    }
-    // FR-029: the signed release profile must list the operation (no write before this).
-    if (!isOperationListed(profile, dto.operation_id)) {
-      throw new DomainException(
-        ErrorCode.SYNC_OPERATION_NOT_LISTED,
-        'Operation is not listed in the offline release profile',
-      );
-    }
-    // FR-006: an operation without an admitted journey descriptor is refused
-    // before any write, even when the release profile lists it.
-    assertSyncOperationJourneyAdmitted(dto.operation_id, journeys);
-    if (dto.dependencies.includes(dto.intent_id)) {
-      throw new BadRequestException('An intent cannot depend on itself');
-    }
-    const payload = definedSyncPushPayload(dto.payload ?? {});
-    if (payload.id !== undefined && payload.id !== dto.record_id) {
-      throw new BadRequestException('payload.id must equal record_id');
-    }
-    const expected = semanticDigest(dto.operation_id, dto.record_id, payload);
-    if (expected !== dto.semantic_digest) {
-      throw new DomainException(
-        ErrorCode.SYNC_OPERATION_DIGEST_MISMATCH,
-        'Semantic digest does not match the operation payload',
-      );
-    }
-    const stored = await findOperationIntent(
+    const validated = validateOperation(dto, profile, journeys);
+    const scope = await resolveOperationScope(
+      this.prisma,
+      tenantId,
+      userId,
+      validated.descriptor,
+    );
+    const prior = await readConflictByIntent(
       this.prisma,
       tenantId,
       dto.intent_id,
     );
-    if (stored) {
-      assertIntentMatches(stored, dto);
-      // A committed intent is a replay: answer success, never a second effect.
-      if (stored.status === 'COMMITTED') return { success: true };
-    } else {
-      await assertDependenciesCommitted(
+    if (prior) {
+      return replayStoredConflict(
         this.prisma,
-        tenantId,
-        dto.dependencies,
+        prior,
+        dto,
+        validated.payload,
+        userId,
       );
-      // FR-007 / CTO 09:18: an update of an existing record must carry a current
-      // base_version (missing → REQUIRED, stale → STALE) before any write.
-      await assertOperationBaseCurrent(
-        this.prisma,
-        descriptor.table,
-        dto.record_id,
-        tenantId,
-        dto.base_version,
-        descriptor.action !== 'delete',
-      );
-      const claimed = await claimOperationIntent(this.prisma, tenantId, dto);
-      if (!claimed) {
-        throw new DomainException(
-          ErrorCode.SYNC_INTENT_CONFLICT,
-          'Intent was claimed by a concurrent request',
-        );
-      }
     }
-    const result = await this.dispatch(
-      descriptor,
+    const run: Run = {
+      ...validated,
       dto,
-      payload,
       userId,
       tenantId,
       roles,
-    );
-    // Commit only after the write; a failed write leaves the intent PENDING.
-    await markOperationIntentCommitted(this.prisma, tenantId, dto.intent_id);
-    return result;
+      scope,
+      organizationId: null,
+    };
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(
+          (tx) => commitOperation(this.deps, tx, run),
+          SERIALIZABLE_TX,
+        );
+      } catch (err) {
+        if (isRetryable(err) && attempt < MAX_TX_ATTEMPTS) continue;
+        throw await this.retainConflict(err, run);
+      }
+    }
   }
 
-  private async dispatch(
-    descriptor: SyncOperationDescriptor,
-    dto: SyncOperationRecordDto,
-    payload: ReturnType<typeof definedSyncPushPayload>,
-    userId: string,
-    tenantId: string,
-    roles?: string[],
-  ): Promise<SyncOperationResult> {
-    // FR-020: fail closed unless the operation declares its conflict contract.
-    conflictContractFor(dto.operation_id);
-    if (descriptor.action === 'delete') {
-      await this.deleteAuthz.assertCanDelete(
+  /**
+   * FR-021: a conflict or stale base is persisted (after the operation's own
+   * transaction rolled back) as one append-only record retaining both versions,
+   * and answered in the versioned shape. Any other error is returned unchanged.
+   */
+  private async retainConflict(err: unknown, run: Run): Promise<unknown> {
+    const facts = conflictFactsFrom(err);
+    if (!facts) return err;
+    const { dto, descriptor, tenantId, payload } = run;
+    const serverVersion =
+      facts.serverVersion ??
+      (await readConflictServerRecord(
+        this.prisma,
         descriptor.table,
         dto.record_id,
         tenantId,
-        userId,
-        roles,
-      );
-      await this.helper.softDeleteSafe(
-        descriptor.table,
-        dto.record_id,
-        tenantId,
-        userId,
-      );
-      return { success: true };
-    }
-    // FR-020: the operation's base_version is the only base the server honours;
-    // a payload-supplied _base_updated_at never drives the timestamp rule.
-    try {
-      return await this.upsertService.upsert(
-        descriptor.table,
-        { ...payload, id: dto.record_id, _base_updated_at: dto.base_version },
-        userId,
-        tenantId,
-        roles,
-      );
-    } catch (err) {
-      // FR-021: a conflict keeps both versions in one versioned result.
-      throw versionedOperationConflict(dto, payload, err);
-    }
+      ));
+    const stored = await persistOperationConflict(this.prisma, {
+      tenantId,
+      principalId: run.userId,
+      organizationId: run.organizationId,
+      table: descriptor.table,
+      dto,
+      payload,
+      serverVersion,
+      serverUpdatedAt: facts.serverUpdatedAt,
+    });
+    return versionedConflictError(
+      dto,
+      payload,
+      { ...facts, serverVersion },
+      stored,
+    );
   }
 }

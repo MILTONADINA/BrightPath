@@ -7,6 +7,7 @@ import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncOperationService } from './sync-operation.service';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { semanticDigest } from './sync-operation-digest.helper';
+import { withOperationDefaults } from './sync-operation.spec-helper';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const INTENT_ID = '33333333-3333-4333-8333-333333333333';
@@ -51,7 +52,7 @@ describe('SyncOperationService (FR-008 closed-catalogue dispatch)', () => {
       mockHelper as unknown as SyncHelperService,
       mockUpsert as unknown as SyncUpsertService,
       mockAuthz as unknown as SyncDeleteAuthzService,
-      {
+      withOperationDefaults({
         attendance_records: {
           findFirst: jest.fn().mockResolvedValue(null),
         },
@@ -63,7 +64,7 @@ describe('SyncOperationService (FR-008 closed-catalogue dispatch)', () => {
           count: jest.fn().mockResolvedValue(1),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
-      },
+      }),
     );
   });
 
@@ -83,6 +84,7 @@ describe('SyncOperationService (FR-008 closed-catalogue dispatch)', () => {
       'user-1',
       'tenant-1',
       ['teacher'],
+      expect.anything(),
     );
   });
 
@@ -176,6 +178,7 @@ describe('SyncOperationService (FR-008 closed-catalogue dispatch)', () => {
       RECORD_ID,
       'tenant-1',
       'user-1',
+      expect.anything(),
     );
   });
 
@@ -200,6 +203,7 @@ describe('SyncOperationService (FR-008 closed-catalogue dispatch)', () => {
       'user-2',
       'tenant-b',
       undefined,
+      expect.anything(),
     );
   });
 

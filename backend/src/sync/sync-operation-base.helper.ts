@@ -1,14 +1,15 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { PrismaService } from '../prisma/prisma.service';
+import { JoinableDbClient } from '../common/joined-transaction.helper';
 import { SyncableTable } from './sync-helper.service';
 
 /**
  * Current server updated_at of one record, predicated on tenant and id (Prisma
- * uses service_role and bypasses RLS). Null when the record does not exist.
+ * uses service_role and bypasses RLS). Null when the record does not exist. The
+ * caller has already confirmed the record's school is inside the actor's scope.
  */
 export async function readRecordUpdatedAt(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   table: SyncableTable,
   id: string,
   tenantId: string,
@@ -43,12 +44,13 @@ export async function readRecordUpdatedAt(
  * FR-007 / CTO 09:18: an operation that targets an existing record must carry
  * base_version (refused with SYNC.BASE_VERSION.REQUIRED when absent) and must
  * not be authored against a base older than the current server record
- * (SYNC.BASE_VERSION.STALE). A create (no existing record) needs no base; a
- * missing record is otherwise left to the upsert/delete path, which owns create
- * and authorization decisions.
+ * (SYNC.BASE_VERSION.STALE, which names the server version so the refusal can
+ * be answered in the FR-021 shape). A create (no existing record) needs no
+ * base. Callers run the school-scope check BEFORE this one, so neither answer
+ * is an oracle for a record in another school.
  */
 export async function assertOperationBaseCurrent(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   table: SyncableTable,
   id: string,
   tenantId: string,
@@ -73,6 +75,42 @@ export async function assertOperationBaseCurrent(
     throw new DomainException(
       ErrorCode.SYNC_BASE_VERSION_STALE,
       'Operation base version is older than the server record',
+      { server_id: id, server_updated_at: serverUpdatedAt.toISOString() },
     );
   }
+}
+
+/**
+ * The server version of a conflicted record, tenant-scoped, for the FR-021
+ * result. Withdrawn grades are returned as stored (with their withdrawn state);
+ * tenant_id is never echoed. Tables without a conflict read return null.
+ */
+export async function readConflictServerRecord(
+  prisma: JoinableDbClient,
+  table: SyncableTable,
+  id: string,
+  tenantId: string,
+): Promise<Record<string, unknown> | null> {
+  const where = { id, tenant_id: tenantId };
+  let row: Record<string, unknown> | null = null;
+  if (table === 'attendance_records') {
+    row = await prisma.attendance_records.findFirst({
+      where,
+      include: {
+        attendance_entries: {
+          select: {
+            student_id: true,
+            status: true,
+            notes: true,
+            updated_at: true,
+          },
+        },
+      },
+    });
+  } else if (table === 'grades') {
+    row = await prisma.grades.findFirst({ where });
+  }
+  if (!row) return null;
+  const { tenant_id: _tenant, ...safe } = row;
+  return safe;
 }

@@ -6,6 +6,10 @@ import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncOperationService } from './sync-operation.service';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { semanticDigest } from './sync-operation-digest.helper';
+import {
+  STORED_CONFLICT_ID,
+  withOperationDefaults,
+} from './sync-operation.spec-helper';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const INTENT_ID = '33333333-3333-4333-8333-333333333333';
@@ -60,7 +64,7 @@ describe('SyncOperationService base version (FR-007 stale-base refusal)', () => 
       mockHelper as unknown as SyncHelperService,
       mockUpsert as unknown as SyncUpsertService,
       mockAuthz as unknown as SyncDeleteAuthzService,
-      mockPrisma,
+      withOperationDefaults(mockPrisma),
     );
   });
 
@@ -78,10 +82,22 @@ describe('SyncOperationService base version (FR-007 stale-base refusal)', () => 
       )
       .catch((e: unknown) => e);
 
+    // CTO 09:44: the stale-base refusal answers in the FR-021 shape, retaining
+    // both versions and naming the persisted conflict.
     expect(err).toBeInstanceOf(DomainException);
-    expect((err as DomainException).code).toBe(
-      ErrorCode.SYNC_BASE_VERSION_STALE,
-    );
+    expect((err as DomainException).code).toBe(ErrorCode.SYNC_CONFLICT);
+    const details = (err as DomainException).details ?? {};
+    expect(details).toMatchObject({
+      conflict_version: 'FR-021.v1',
+      conflict_id: STORED_CONFLICT_ID,
+      resolution: 'explicit_resolution_required',
+      authored_version: {
+        base_version: '2026-11-10T09:00:00.000Z',
+        payload: ATTENDANCE_PAYLOAD,
+      },
+      server_updated_at: '2026-11-10T10:00:00.000Z',
+    });
+    expect(details).toHaveProperty('server_version');
     expect(mockUpsert.upsert).not.toHaveBeenCalled();
   });
 

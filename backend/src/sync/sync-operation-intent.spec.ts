@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { SyncHelperService } from './sync-helper.service';
@@ -6,6 +7,7 @@ import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncOperationService } from './sync-operation.service';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { semanticDigest } from './sync-operation-digest.helper';
+import { withOperationDefaults } from './sync-operation.spec-helper';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const INTENT_ID = '33333333-3333-4333-8333-333333333333';
@@ -78,7 +80,7 @@ describe('SyncOperationService intent dispatch (FR-011 intent_id-keyed)', () => 
       mockHelper as unknown as SyncHelperService,
       mockUpsert as unknown as SyncUpsertService,
       mockAuthz as unknown as SyncDeleteAuthzService,
-      mockPrisma,
+      withOperationDefaults(mockPrisma),
     );
   });
 
@@ -127,8 +129,12 @@ describe('SyncOperationService intent dispatch (FR-011 intent_id-keyed)', () => 
       .submit(operation(), 'user-1', 'tenant-1', ['teacher'])
       .catch((e: unknown) => e);
 
-    expect(err).toBeInstanceOf(DomainException);
-    expect((err as DomainException).code).toBe(ErrorCode.SYNC_INTENT_CONFLICT);
+    // CTO 09:24: the canonical registered code the shared IdempotencyInterceptor
+    // emits for one key/intent reused with a different request body.
+    expect(err).toBeInstanceOf(ConflictException);
+    expect((err as ConflictException).getResponse()).toMatchObject({
+      code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+    });
     expect(mockUpsert.upsert).not.toHaveBeenCalled();
   });
 
@@ -171,7 +177,7 @@ describe('SyncOperationService intent dispatch (FR-011 intent_id-keyed)', () => 
     expect(mockUpsert.upsert).toHaveBeenCalledTimes(1);
   });
 
-  it('FR-011: a failed write leaves the intent PENDING so a retry resumes it', async () => {
+  it('FR-011: a failed write never marks the intent committed (its claim rolls back in the same transaction; see sync-operation-transaction.spec.ts)', async () => {
     mockUpsert.upsert.mockRejectedValue(new Error('connection reset'));
 
     await expect(

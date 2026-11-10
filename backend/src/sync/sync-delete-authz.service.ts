@@ -61,7 +61,7 @@ const PRIVILEGED_GRADE_ROLES = [
 
 // Per-table role allowlists mirroring each online REST DELETE handler. A table
 // whose entry includes a role here is the SAME set @Roles guards that endpoint.
-const DELETE_ROLE_MAP: Record<SyncableTable, readonly string[]> = {
+export const DELETE_ROLE_MAP: Record<SyncableTable, readonly string[]> = {
   attendance_records: ATTENDANCE_WRITE_ROLES,
   grades: GRADE_WRITE_ROLES,
   students: ['admin'],

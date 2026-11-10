@@ -11,6 +11,7 @@ import {
   SyncOfflineProfile,
 } from './sync-offline-profile';
 import { SYNC_OPERATION_IDS } from './sync-operation-catalogue';
+import { withOperationDefaults } from './sync-operation.spec-helper';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const INTENT_ID = '33333333-3333-4333-8333-333333333333';
@@ -51,14 +52,14 @@ describe('FR-029: server refuses offline operations the signed release profile d
       mockHelper as unknown as SyncHelperService,
       mockUpsert as unknown as SyncUpsertService,
       mockAuthz as unknown as SyncDeleteAuthzService,
-      {
+      withOperationDefaults({
         sync_operation_intents: {
           findFirst: jest.fn().mockResolvedValue(null),
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
           count: jest.fn().mockResolvedValue(1),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
-      },
+      }),
     );
   });
 

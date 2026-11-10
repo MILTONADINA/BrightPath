@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:de54b1765db5fff79a6bef24fc1180c5c42b1b239c670057dedd9588d5497c86",
+  "digest": "sha256:18242f1e6d8201e9fc79401ff17f6a78ec9b3852074bf511dade149eacee7c3f",
   "count": 1863,
   "unclassified_count": 67,
   "operations": [
@@ -128,6 +128,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities.controller.ts"
     },
     {
@@ -142,6 +143,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-participation.controller.ts"
     },
     {
@@ -14817,6 +14819,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities.controller.ts"
     },
     {
@@ -14831,6 +14834,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-houses.controller.ts"
     },
     {
@@ -14845,6 +14849,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-participation.controller.ts"
     },
     {
@@ -14859,6 +14864,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-sessions.controller.ts"
     },
     {
@@ -14873,7 +14879,8 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/activities/activities-sports.controller.ts"
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-sports-writes.controller.ts"
     },
     {
       "id": "backend:PATCH /api/v1/admin/contract-overrides/:id",
@@ -17037,6 +17044,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities.controller.ts"
     },
     {
@@ -17051,6 +17059,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-participation.controller.ts"
     },
     {
@@ -17066,7 +17075,8 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/activities/activities-records.controller.ts"
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-event-schedule.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/activities/:activityId/participations",
@@ -17081,6 +17091,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-records.controller.ts"
     },
     {
@@ -17095,6 +17106,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-sessions.controller.ts"
     },
     {
@@ -17110,6 +17122,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-results.controller.ts"
     },
     {
@@ -17124,6 +17137,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-houses.controller.ts"
     },
     {
@@ -17138,6 +17152,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-house-points.controller.ts"
     },
     {
@@ -17152,6 +17167,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-house-points.controller.ts"
     },
     {
@@ -17166,6 +17182,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-houses.controller.ts"
     },
     {
@@ -17181,6 +17198,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-publications.controller.ts"
     },
     {
@@ -17196,6 +17214,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-publications.controller.ts"
     },
     {
@@ -17211,6 +17230,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-records.controller.ts"
     },
     {
@@ -17226,6 +17246,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-publications.controller.ts"
     },
     {
@@ -17241,6 +17262,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-results.controller.ts"
     },
     {
@@ -17256,6 +17278,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
+      "effect_cardinality": "ZERO_OR_ONE",
       "source": "backend/src/activities/activities-publications.controller.ts"
     },
     {
@@ -17270,7 +17293,8 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/activities/activities-sessions.controller.ts"
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-session-actions.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/activities/sessions/:id/cancel",
@@ -17284,7 +17308,8 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/activities/activities-sessions.controller.ts"
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-session-actions.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/activities/sports/events",
@@ -17298,7 +17323,8 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/activities/activities-sports.controller.ts"
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-sports-writes.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/activities/sports/teams",
@@ -17312,7 +17338,8 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/activities/activities-sports.controller.ts"
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-sports-writes.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/admin/contract-overrides",
@@ -25017,7 +25044,8 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/activities/activities-records.controller.ts"
+      "effect_cardinality": "ZERO_OR_ONE",
+      "source": "backend/src/activities/activities-event-schedule.controller.ts"
     },
     {
       "id": "backend:PUT /api/v1/analytics/validation-rules",

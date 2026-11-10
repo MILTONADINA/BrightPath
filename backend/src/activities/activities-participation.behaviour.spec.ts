@@ -16,9 +16,10 @@ import {
   OTHER_TENANT,
   PERIOD_ID,
   SCOPE,
+  WITHDRAW_INTENT,
   grantingFacts,
   mockPrisma,
-} from './activities-behaviour.fixtures';
+} from './activities-behaviour.spec-helper';
 
 async function build(
   prisma: ReturnType<typeof mockPrisma>,
@@ -205,13 +206,15 @@ describe('FR-002 participation record', () => {
 
   it('FR-002: withdrawing ends the participation and writes only the participation row and audit', async () => {
     const prisma = mockPrisma();
-    prisma.activity_participation_records.findFirst.mockResolvedValue({
-      id: 'participation-1',
-      status: 'enrolled',
-    });
-    prisma.activity_participation_records.update.mockResolvedValue({
-      id: 'participation-1',
-      status: 'withdrawn',
+    prisma.activity_participation_records.findFirst
+      .mockResolvedValueOnce({
+        id: 'participation-1',
+        status: 'enrolled',
+        withdraw_intent_id: null,
+      })
+      .mockResolvedValueOnce({ id: 'participation-1', status: 'withdrawn' });
+    prisma.activity_participation_records.updateMany.mockResolvedValue({
+      count: 1,
     });
     const service = await build(prisma, grantingFacts());
 
@@ -219,12 +222,22 @@ describe('FR-002 participation record', () => {
       SCOPE,
       ACTOR,
       'participation-1',
+      WITHDRAW_INTENT,
     );
 
     expect(row).toMatchObject({ status: 'withdrawn' });
-    expect(prisma.activity_participation_records.update).toHaveBeenCalledWith(
+    expect(
+      prisma.activity_participation_records.updateMany,
+    ).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ status: 'withdrawn' }),
+        where: expect.objectContaining({
+          tenant_id: SCOPE.tenantId,
+          organization_id: SCOPE.organizationId,
+        }),
+        data: expect.objectContaining({
+          status: 'withdrawn',
+          withdraw_intent_id: WITHDRAW_INTENT,
+        }),
       }),
     );
     expect(prisma.activity_results.findFirst).not.toHaveBeenCalled();
@@ -241,13 +254,20 @@ describe('FR-002 participation record', () => {
     const service = await build(prisma, grantingFacts());
 
     const error = await errorOf(
-      service.withdrawParticipation(SCOPE, ACTOR, 'participation-1'),
+      service.withdrawParticipation(
+        SCOPE,
+        ACTOR,
+        'participation-1',
+        WITHDRAW_INTENT,
+      ),
     );
 
     expect((error as DomainException).code).toBe(
       ErrorCode.RESOURCE_ALREADY_EXISTS,
     );
-    expect(prisma.activity_participation_records.update).not.toHaveBeenCalled();
+    expect(
+      prisma.activity_participation_records.updateMany,
+    ).not.toHaveBeenCalled();
   });
 });
 
@@ -258,15 +278,15 @@ describe('FR-008 school leaf predicates on every activity query', () => {
     prisma.activity_participation_records.create.mockResolvedValue({
       id: 'participation-2',
     });
-    prisma.activity_participation_records.update.mockResolvedValue({
-      id: 'participation-1',
+    prisma.activity_participation_records.updateMany.mockResolvedValue({
+      count: 1,
     });
     const facts = grantingFacts();
     const service = await build(prisma, facts);
 
     await service.enrolLearner(SCOPE, ACTOR, ACTIVITY_ID, enrolInput);
     await service
-      .withdrawParticipation(SCOPE, ACTOR, 'participation-1')
+      .withdrawParticipation(SCOPE, ACTOR, 'participation-1', WITHDRAW_INTENT)
       .catch(() => undefined);
 
     const predicated = [

@@ -14,7 +14,7 @@ import {
   SCOPE,
   grantingFacts,
   mockPrisma,
-} from './activities-behaviour.fixtures';
+} from './activities-behaviour.spec-helper';
 
 const RESULT_ID = 'result-1';
 const MEDIA_OBJECT_ID = 'media-object-1';

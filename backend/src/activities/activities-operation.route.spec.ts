@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { ActivitiesRecordsController } from './activities-records.controller';
+import { ActivitiesEventScheduleController } from './activities-event-schedule.controller';
 import { ActivitiesLeafScopeService } from './activities-leaf-scope.service';
 import { ActivitiesRecordsService } from './activities-records.service';
 import { ActivitiesEventsService } from './activities-events.service';
@@ -26,7 +27,10 @@ async function appWith(
     enrolLearner: jest.fn().mockResolvedValue({ id: 'participation-1' }),
   };
   const moduleRef = await Test.createTestingModule({
-    controllers: [ActivitiesRecordsController],
+    controllers: [
+      ActivitiesRecordsController,
+      ActivitiesEventScheduleController,
+    ],
     providers: [
       ActivityOperationGuard,
       {

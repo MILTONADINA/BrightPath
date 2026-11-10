@@ -50938,116 +50938,6 @@
         ]
       }
     },
-    "/api/v1/activities/sessions/{id}/cancel": {
-      "post": {
-        "operationId": "ActivitiesSessionsController_cancelSession",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CancelSessionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Session cancelled"
-          },
-          "400": {
-            "description": "Validation failed"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Session not found"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Cancel a session with reason",
-        "tags": [
-          "Activities"
-        ]
-      }
-    },
-    "/api/v1/activities/sessions/{id}/attendance": {
-      "post": {
-        "operationId": "ActivitiesSessionsController_recordSessionAttendance",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordSessionAttendanceDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Attendance recorded"
-          },
-          "400": {
-            "description": "Validation failed"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Session not found"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Record attendance for a session",
-        "tags": [
-          "Activities"
-        ]
-      }
-    },
     "/api/v1/activities/houses/list": {
       "get": {
         "operationId": "ActivitiesHousesController_findHouses",
@@ -51537,7 +51427,7 @@
         ]
       },
       "post": {
-        "operationId": "ActivitiesSportsController_createSportsTeam",
+        "operationId": "ActivitiesSportsWritesController_createSportsTeam",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -51624,7 +51514,7 @@
         ]
       },
       "post": {
-        "operationId": "ActivitiesSportsController_createSportsEvent",
+        "operationId": "ActivitiesSportsWritesController_createSportsEvent",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -51663,7 +51553,7 @@
     },
     "/api/v1/activities/sports/events/{id}": {
       "patch": {
-        "operationId": "ActivitiesSportsController_updateSportsEvent",
+        "operationId": "ActivitiesSportsWritesController_updateSportsEvent",
         "parameters": [
           {
             "name": "id",
@@ -51705,6 +51595,225 @@
           }
         ],
         "summary": "Update a sports event result/score",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/api/v1/activities/sessions/{id}/cancel": {
+      "post": {
+        "operationId": "ActivitiesSessionActionsController_cancelSession",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Session cancelled"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Session not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cancel a session with reason",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/api/v1/activities/sessions/{id}/attendance": {
+      "post": {
+        "operationId": "ActivitiesSessionActionsController_recordSessionAttendance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSessionAttendanceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Attendance recorded"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Session not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record attendance for a session",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/api/v1/activities/{activityId}/events": {
+      "post": {
+        "operationId": "ActivitiesEventScheduleController_schedule",
+        "parameters": [
+          {
+            "name": "activityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Event scheduled at version 1"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found, or RELEASE.OPERATION.DISABLED when the release profile does not admit the operation"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Schedule an event (creates no enrolment, transport, consent or publication)",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/api/v1/activities/events/{eventId}": {
+      "put": {
+        "operationId": "ActivitiesEventScheduleController_change",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found, or RELEASE.OPERATION.DISABLED when the release profile does not admit the operation"
+          },
+          "409": {
+            "description": "ACTIVITY.EVENT.STALE_BASE_VERSION (prior version kept)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Change an event schedule from base_version (new immutable version)",
         "tags": [
           "Activities"
         ]
@@ -51781,6 +51890,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawParticipationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Participation withdrawn"
@@ -51807,115 +51926,6 @@
           }
         ],
         "summary": "Withdraw a participation (no conduct or ability judgment is created)",
-        "tags": [
-          "Activities"
-        ]
-      }
-    },
-    "/api/v1/activities/{activityId}/events": {
-      "post": {
-        "operationId": "ActivitiesRecordsController_schedule",
-        "parameters": [
-          {
-            "name": "activityId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ScheduleEventDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Event scheduled at version 1"
-          },
-          "400": {
-            "description": "Validation failed"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Not found, or RELEASE.OPERATION.DISABLED when the release profile does not admit the operation"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Schedule an event (creates no enrolment, transport, consent or publication)",
-        "tags": [
-          "Activities"
-        ]
-      }
-    },
-    "/api/v1/activities/events/{eventId}": {
-      "put": {
-        "operationId": "ActivitiesRecordsController_change",
-        "parameters": [
-          {
-            "name": "eventId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangeEventDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "New version recorded"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Not found, or RELEASE.OPERATION.DISABLED when the release profile does not admit the operation"
-          },
-          "409": {
-            "description": "ACTIVITY.EVENT.STALE_BASE_VERSION (prior version kept)"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Change an event schedule from base_version (new immutable version)",
         "tags": [
           "Activities"
         ]
@@ -111193,51 +111203,6 @@
           }
         }
       },
-      "CancelSessionDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "description": "Reason for cancellation"
-          }
-        },
-        "required": [
-          "reason"
-        ]
-      },
-      "SessionAttendeeDto": {
-        "type": "object",
-        "properties": {
-          "studentId": {
-            "type": "string",
-            "description": "Student ID",
-            "format": "uuid"
-          },
-          "present": {
-            "type": "boolean",
-            "description": "Whether student was present"
-          }
-        },
-        "required": [
-          "studentId",
-          "present"
-        ]
-      },
-      "RecordSessionAttendanceDto": {
-        "type": "object",
-        "properties": {
-          "attendees": {
-            "description": "Attendance records (max 500)",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SessionAttendeeDto"
-            }
-          }
-        },
-        "required": [
-          "attendees"
-        ]
-      },
       "CreateHouseDto": {
         "type": "object",
         "properties": {
@@ -111421,30 +111386,49 @@
           }
         }
       },
-      "EnrolParticipationDto": {
+      "CancelSessionDto": {
         "type": "object",
         "properties": {
-          "learner_id": {
+          "reason": {
             "type": "string",
-            "format": "uuid",
-            "description": "Learner in the caller school leaf"
-          },
-          "period_id": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          },
-          "intent_id": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128,
-            "description": "Replay key (FR-009)"
+            "description": "Reason for cancellation"
           }
         },
         "required": [
-          "learner_id",
-          "period_id",
-          "intent_id"
+          "reason"
+        ]
+      },
+      "SessionAttendeeDto": {
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "description": "Student ID",
+            "format": "uuid"
+          },
+          "present": {
+            "type": "boolean",
+            "description": "Whether student was present"
+          }
+        },
+        "required": [
+          "studentId",
+          "present"
+        ]
+      },
+      "RecordSessionAttendanceDto": {
+        "type": "object",
+        "properties": {
+          "attendees": {
+            "description": "Attendance records (max 500)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionAttendeeDto"
+            }
+          }
+        },
+        "required": [
+          "attendees"
         ]
       },
       "ScheduleEventDto": {
@@ -111505,6 +111489,45 @@
           "starts_at",
           "ends_at",
           "base_version"
+        ]
+      },
+      "EnrolParticipationDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Learner in the caller school leaf"
+          },
+          "period_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "intent_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Replay key (FR-009)"
+          }
+        },
+        "required": [
+          "learner_id",
+          "period_id",
+          "intent_id"
+        ]
+      },
+      "WithdrawParticipationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "intent_id"
         ]
       },
       "PublishRecognitionDto": {

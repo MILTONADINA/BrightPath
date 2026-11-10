@@ -13,6 +13,7 @@ import {
   isUniqueViolation,
   writeActivityAudit,
 } from './activities-leaf.helper';
+import { withdrawParticipationRecord } from './activities-participation-withdraw.helper';
 
 export interface EnrolInput {
   learner_id: string;
@@ -117,42 +118,20 @@ export class ActivitiesRecordsService {
     }
   }
 
-  async withdrawParticipation(
+  // FR-009: bound to withdraw_intent_id; see activities-participation-withdraw.helper.ts.
+  withdrawParticipation(
     scope: LeafScope,
     actorUserId: string,
     participationId: string,
+    intentId: string,
   ) {
-    const row = await this.prisma.activity_participation_records.findFirst({
-      where: {
-        id: participationId,
-        tenant_id: scope.tenantId,
-        organization_id: scope.organizationId,
-      },
-    });
-    if (!row) throw new NotFoundException('Participation not found');
-    if (row.status === 'withdrawn') {
-      throw new DomainException(
-        ErrorCode.RESOURCE_ALREADY_EXISTS,
-        'Participation is already withdrawn',
-      );
-    }
-    const now = new Date();
-    return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.activity_participation_records.update({
-        where: { id: participationId },
-        data: { status: 'withdrawn', effective_to: now, updated_at: now },
-      });
-      await writeActivityAudit(tx, {
-        scope,
-        actorUserId,
-        action: 'activity.participation.withdrawn',
-        resourceType: 'activity_participation',
-        resourceId: participationId,
-        status: 'success',
-        changes: { status: 'withdrawn' },
-      });
-      return updated;
-    });
+    return withdrawParticipationRecord(
+      this.prisma,
+      scope,
+      actorUserId,
+      participationId,
+      intentId,
+    );
   }
 
   private findReplay(scope: LeafScope, intentId: string) {

@@ -35,5 +35,18 @@ export const ACTIVITY_OPERATION_KEY = 'brightpath:activity-operation';
 export const ActivityOperation = (operation: ActivityOperationId) =>
   SetMetadata(ACTIVITY_OPERATION_KEY, operation);
 
+/**
+ * Effect cardinality declared for an effectful route (ADR-007 / API_DESIGN_SPEC
+ * intent contract, FR-009). scripts/generate-operation-catalogue.mjs reads this
+ * decorator statically and emits `effect_cardinality` on the catalogue entry.
+ * `ZERO_OR_ONE`: one intent produces at most one durable effect; a retry with
+ * the same intent_id reproduces that effect and never adds another.
+ */
+export type EffectCardinalityValue = 'NONE' | 'ZERO_OR_ONE';
+export const EFFECT_CARDINALITY_KEY = 'brightpath:effect-cardinality';
+
+export const EffectCardinality = (value: EffectCardinalityValue) =>
+  SetMetadata(EFFECT_CARDINALITY_KEY, value);
+
 export const InjectActivityEnabledOperations = () =>
   Inject(ACTIVITY_ENABLED_OPERATIONS);

@@ -12,7 +12,7 @@ import {
   SCOPE,
   grantingFacts,
   mockPrisma,
-} from './activities-behaviour.fixtures';
+} from './activities-behaviour.spec-helper';
 
 const PARTICIPATION_ID = 'participation-1';
 const EVENT_ID = 'event-1';

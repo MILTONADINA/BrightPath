@@ -5,6 +5,9 @@ import { ActivitiesSessionsController } from './activities-sessions.controller';
 import { ActivitiesHousesController } from './activities-houses.controller';
 import { ActivitiesHousePointsController } from './activities-house-points.controller';
 import { ActivitiesSportsController } from './activities-sports.controller';
+import { ActivitiesSportsWritesController } from './activities-sports-writes.controller';
+import { ActivitiesSessionActionsController } from './activities-session-actions.controller';
+import { ActivitiesEventScheduleController } from './activities-event-schedule.controller';
 import { ActivitiesService } from './activities.service';
 import { ActivitiesCoreService } from './activities-core.service';
 import { ActivitiesParticipationService } from './activities-participation.service';
@@ -41,6 +44,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     ActivitiesHousesController,
     ActivitiesHousePointsController,
     ActivitiesSportsController,
+    ActivitiesSportsWritesController,
+    ActivitiesSessionActionsController,
+    ActivitiesEventScheduleController,
     ActivitiesRecordsController,
     ActivitiesPublicationsController,
     ActivitiesResultsController,

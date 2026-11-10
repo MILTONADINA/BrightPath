@@ -22,7 +22,7 @@ import { Roles } from '../auth/roles.decorator';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { ACTIVITIES_OPERATOR_ROLES } from './activities-access';
-import { ActivityOperation } from './activities-operations';
+import { ActivityOperation, EffectCardinality } from './activities-operations';
 import { ActivityOperationGuard } from './activities-operation.guard';
 import { ActivitiesLeafScopeService } from './activities-leaf-scope.service';
 import { ActivitiesRecognitionService } from './activities-recognition.service';
@@ -41,6 +41,7 @@ import {
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
 @Controller('activities')
+@EffectCardinality('ZERO_OR_ONE')
 @UseGuards(SupabaseGuard, RolesGuard, ActivityOperationGuard)
 @Roles(...ACTIVITIES_OPERATOR_ROLES)
 export class ActivitiesPublicationsController {

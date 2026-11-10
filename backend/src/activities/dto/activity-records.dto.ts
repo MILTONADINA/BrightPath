@@ -132,6 +132,14 @@ export class PublishRecognitionDto {
   intent_id!: string;
 }
 
+/** FR-009: the withdrawal intent binds the retry-safe effect (effective_to, withdraw_intent_id). */
+export class WithdrawParticipationDto {
+  @ApiProperty({ minLength: 1, maxLength: 128 })
+  @IsString()
+  @Length(1, 128)
+  intent_id!: string;
+}
+
 export class WithdrawPublicationDto {
   @ApiProperty({ minLength: 1, maxLength: 500 })
   @IsString()

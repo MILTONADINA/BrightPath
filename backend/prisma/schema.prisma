@@ -8628,6 +8628,9 @@ model academic_calendar_versions {
   created_at       DateTime  @default(now()) @db.Timestamptz(6)
   published_by     String?   @db.Uuid
   published_at     DateTime? @db.Timestamptz(6)
+  intent_id         String?   @db.Uuid
+  intent_digest     String?
+  publish_intent_id String?   @db.Uuid
 
   @@unique([tenant_id, organization_id, id], map: "academic_calendar_versions_scope_key")
   @@unique([tenant_id, organization_id, academic_year_id, version_no], map: "academic_calendar_version_no_key")
@@ -8661,6 +8664,8 @@ model academic_cohort_versions {
   status              String
   published_by        String   @db.Uuid
   published_at        DateTime @default(now()) @db.Timestamptz(6)
+  intent_id           String?  @db.Uuid
+  intent_digest       String?
 
   @@unique([tenant_id, organization_id, id], map: "academic_cohort_versions_scope_key")
   @@unique([tenant_id, organization_id, cohort_key, version_no], map: "academic_cohort_version_no_key")
@@ -8681,9 +8686,40 @@ model academic_assignment_versions {
   status            String
   published_by      String    @db.Uuid
   published_at      DateTime  @default(now()) @db.Timestamptz(6)
+  intent_id         String?   @db.Uuid
+  intent_digest     String?
 
   @@unique([tenant_id, organization_id, id], map: "academic_assignment_versions_scope_key")
   @@unique([tenant_id, organization_id, assignment_key, version_no], map: "academic_assignment_version_no_key")
+  @@schema("public")
+}
+
+// BP-ACADEMIC-RESOURCE-VERSION-001 (feature 31, FR-037, FR-038).
+// Mirrors supabase/migrations/20261110182419_31_academic_version_intents.sql;
+// the one-published partial index and the guard triggers are DDL-only.
+model academic_resource_versions {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  resource_key        String   @db.Uuid
+  version_no          Int
+  name                String   @db.VarChar(120)
+  resource_kind       String
+  capacity            Int
+  effective_from      DateTime @db.Date
+  availability        Json
+  accessibility       String[] @default([])
+  safety_assertions   Json
+  evidence_provenance String   @db.VarChar(500)
+  status              String
+  published_by        String   @db.Uuid
+  published_at        DateTime @default(now()) @db.Timestamptz(6)
+  intent_id           String   @db.Uuid
+  intent_digest       String
+
+  @@unique([tenant_id, organization_id, id], map: "academic_resource_versions_scope_key")
+  @@unique([tenant_id, organization_id, resource_key, version_no], map: "academic_resource_version_no_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "academic_resource_versions_intent_key")
   @@schema("public")
 }
 

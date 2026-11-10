@@ -1,0 +1,46 @@
+import { Body, Controller, Param, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { PayrollCorrectionDto } from './dto/payroll-correction.dto';
+import { PayrollCorrectionService } from './payroll/payroll-correction.service';
+import { actorFromRequest } from './payroll/payroll-run-view';
+
+/**
+ * Linked correction versions and headroom (FR-007, FR-008, US-29.6). Kept
+ * apart from the payroll controller so that controller stays under its cap.
+ */
+@ApiTags('Payroll')
+@ApiBearerAuth('supabase-jwt')
+@Controller('payroll')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class PayrollCorrectionController {
+  constructor(private readonly corrections: PayrollCorrectionService) {}
+
+  @Post('runs/:runId/corrections')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
+  @ApiOperation({
+    summary:
+      'Append a linked correction version and report exact remaining payable headroom (FR-007, FR-008)',
+  })
+  @ApiResponse({ status: 201, description: 'Version appended or replayed' })
+  @ApiResponse({ status: 403, description: 'Caller is not the preparer' })
+  @ApiResponse({ status: 409, description: 'Run has no current approval' })
+  @ApiResponse({
+    status: 422,
+    description: 'Invalid delta or correction below committed value',
+  })
+  correct(
+    @Req() req: RoleScopedRequest,
+    @Param('runId') runId: string,
+    @Body() dto: PayrollCorrectionDto,
+  ) {
+    return this.corrections.recordCorrection(actorFromRequest(req), runId, dto);
+  }
+}

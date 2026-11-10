@@ -11,6 +11,7 @@ import {
   scopeCoversOrganization,
 } from '../../common/organization-scope.helper';
 import { PayrollApproval, PayrollRunRef } from './payroll-approval';
+import { type PayrollRunVersion } from './payroll-corrections';
 import { assertFreshStepUp } from './payroll-access';
 import { isApprovalCurrent } from './payroll-approval';
 import {
@@ -58,6 +59,8 @@ export interface StoredPayrollRun {
   approvals: PayrollApproval[];
   ledgers: PaymentLedger[];
   exports: StoredBankExport[];
+  /** Linked correction versions appended after the original (FR-007). */
+  versions?: PayrollRunVersion[];
 }
 
 export interface PayrollActor {

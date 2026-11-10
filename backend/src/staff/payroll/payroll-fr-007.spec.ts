@@ -1,0 +1,112 @@
+import {
+  ConflictException,
+  ForbiddenException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { formatMinorUnits } from './payroll-money';
+import {
+  APPROVER,
+  createPayrollFixture,
+  createRunDto,
+  PayrollFixture,
+  PREPARER,
+} from './payroll-test-fixture';
+
+/**
+ * FR-007: corrections, reversals, retroactive rules and off-cycle runs append a
+ * new version linked to the prior one; the approved original is never edited.
+ */
+describe('payroll corrections append linked versions (FR-007)', () => {
+  let f: PayrollFixture;
+  let runId: string;
+
+  beforeEach(async () => {
+    f = await createPayrollFixture();
+    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    runId = run.runId;
+    f.controller.calculate(f.req(PREPARER), runId);
+    f.controller.approve(f.req(APPROVER), runId);
+  });
+
+  afterEach(() => f.restoreEnv());
+
+  it('appends version 2 linked to the approved original and replays by intent', () => {
+    const first = f.corrections.correct(f.req(PREPARER), runId, {
+      intentId: 'intent-correction-late-01',
+      kind: 'LATE_RETURN',
+      deltaNet: '-25.00',
+    });
+    expect(first.replay).toBe(false);
+    expect(first.version.version).toBe(2);
+    expect(first.version.parentRunId).toBe(runId);
+    expect(first.version.runId).toBe(`${runId}.v2`);
+    expect(first.version.correctionId).toBe('intent-correction-late-01');
+
+    const again = f.corrections.correct(f.req(PREPARER), runId, {
+      intentId: 'intent-correction-late-01',
+      kind: 'LATE_RETURN',
+      deltaNet: '-25.00',
+    });
+    expect(again.replay).toBe(true);
+    expect(again.version).toEqual(first.version);
+  });
+
+  it('a reversal and an off-cycle run chain from the latest version, never editing it', () => {
+    const v2 = f.corrections.correct(f.req(PREPARER), runId, {
+      intentId: 'intent-correction-chain-01',
+      kind: 'RETROACTIVE_RULE',
+      deltaNet: '-10.00',
+    });
+    const v3 = f.corrections.correct(f.req(PREPARER), runId, {
+      intentId: 'intent-correction-chain-02',
+      kind: 'OFF_CYCLE',
+      deltaNet: '10.00',
+    });
+    expect(v3.version.version).toBe(3);
+    expect(v3.version.parentRunId).toBe(v2.version.runId);
+    // The reversal returns the net to the original value exactly.
+    expect(
+      new Prisma.Decimal(v3.version.approvedNet).equals(
+        new Prisma.Decimal(v2.version.approvedNet).plus('10.00'),
+      ),
+    ).toBe(true);
+    expect(v3.version.approvedNet).toBe(
+      formatMinorUnits(
+        new Prisma.Decimal(v2.version.approvedNet).plus('10.00'),
+        'ZAR',
+      ),
+    );
+  });
+
+  it('refuses a correction from anyone other than the preparer', () => {
+    expect(() =>
+      f.corrections.correct(f.req(APPROVER), runId, {
+        intentId: 'intent-correction-other-01',
+        kind: 'OFF_CYCLE',
+        deltaNet: '1.00',
+      }),
+    ).toThrow(ForbiddenException);
+  });
+
+  it('refuses a correction on a run that has no current approval', async () => {
+    const other = f.controller.createRun(f.req(PREPARER), createRunDto());
+    expect(() =>
+      f.corrections.correct(f.req(PREPARER), other.runId, {
+        intentId: 'intent-correction-unapproved-01',
+        kind: 'OFF_CYCLE',
+        deltaNet: '1.00',
+      }),
+    ).toThrow(ConflictException);
+  });
+
+  it('refuses a delta with more decimals than the currency minor units', () => {
+    expect(() =>
+      f.corrections.correct(f.req(PREPARER), runId, {
+        intentId: 'intent-correction-scale-01',
+        kind: 'OFF_CYCLE',
+        deltaNet: '1.001',
+      }),
+    ).toThrow(UnprocessableEntityException);
+  });
+});

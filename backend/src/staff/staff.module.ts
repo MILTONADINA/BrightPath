@@ -16,6 +16,8 @@ import { PayrollRecoveryController } from './payroll.recovery.controller';
 import { PayrollReturnController } from './payroll.return.controller';
 import { PayrollSettlementController } from './payroll.settlement.controller';
 import { PayrollAggregateController } from './payroll.aggregate.controller';
+import { PayrollCorrectionController } from './payroll.correction.controller';
+import { PayrollCorrectionService } from './payroll/payroll-correction.service';
 import { PayrollAggregateService } from './payroll/payroll-aggregate.service';
 import {
   PAYROLL_STEP_UP_READER,
@@ -71,6 +73,7 @@ import { PrismaService } from '../prisma/prisma.service';
     },
     PayrollPayslipService,
     PayrollRecoveryService,
+    PayrollCorrectionService,
   ],
   controllers: [
     // StaffHodController and StaffByUserController are registered first so
@@ -87,6 +90,7 @@ import { PrismaService } from '../prisma/prisma.service';
     PayrollReturnController,
     PayrollSettlementController,
     PayrollAggregateController,
+    PayrollCorrectionController,
   ],
   exports: [StaffService],
 })

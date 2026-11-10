@@ -8,6 +8,8 @@ import { PayrollSettlementController } from '../payroll.settlement.controller';
 import { PayrollSettlementService } from './payroll-settlement.service';
 import { PayrollAggregateController } from '../payroll.aggregate.controller';
 import { PayrollAggregateService } from './payroll-aggregate.service';
+import { PayrollCorrectionController } from '../payroll.correction.controller';
+import { PayrollCorrectionService } from './payroll-correction.service';
 import { PAYROLL_STEP_UP_READER, PayrollStepUpGuard } from './payroll-step-up';
 import {
   PAYROLL_PRINCIPAL_COUNTER,
@@ -59,6 +61,7 @@ export interface PayrollFixture {
   returns: PayrollReturnController;
   settlements: PayrollSettlementController;
   aggregates: PayrollAggregateController;
+  corrections: PayrollCorrectionController;
   exports: PayrollExportService;
   req: (principalId: string, tenantId?: string) => RoleScopedRequest;
   actor: (principalId: string) => PayrollActor;
@@ -94,6 +97,7 @@ export async function createPayrollFixture(
       PayrollReturnController,
       PayrollSettlementController,
       PayrollAggregateController,
+      PayrollCorrectionController,
     ],
     providers: [
       PayrollRecoveryService,
@@ -106,6 +110,7 @@ export async function createPayrollFixture(
       PayrollPaymentService,
       PayrollSettlementService,
       PayrollAggregateService,
+      PayrollCorrectionService,
       PayrollStepUpGuard,
       { provide: PAYROLL_STEP_UP_READER, useValue: freshStepUpReader },
       PayrollPrincipalLimitGuard,
@@ -135,6 +140,7 @@ export async function createPayrollFixture(
     returns: module.get(PayrollReturnController),
     settlements: module.get(PayrollSettlementController),
     aggregates: module.get(PayrollAggregateController),
+    corrections: module.get(PayrollCorrectionController),
     exports: module.get(PayrollExportService),
     req,
     actor: (principalId: string) => ({

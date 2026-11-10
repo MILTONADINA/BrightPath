@@ -22,6 +22,7 @@ import { DocumentsManagerService } from './documents-manager.service';
 import { UpdateDocumentDto } from './dto/update-document.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ReleaseOperationDisabledGuard } from '../common/guards/release-operation-disabled.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
@@ -99,6 +100,7 @@ export class DocumentsManagerController {
   }
 
   @Get(':id/download')
+  @UseGuards(ReleaseOperationDisabledGuard)
   @Roles(...READ_ROLES)
   @ApiOperation({ summary: 'Get a download URL for a document' })
   @ApiParam({ name: 'id', format: 'uuid' })

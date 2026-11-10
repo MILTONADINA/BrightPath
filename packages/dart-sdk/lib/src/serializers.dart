@@ -650,6 +650,7 @@ import 'package:brightpath_api/src/model/invoice_list_page_item_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_page_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_student_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_pdf_dto.dart';
+import 'package:brightpath_api/src/model/issue_decision_dto.dart';
 import 'package:brightpath_api/src/model/issue_research_result_dto.dart';
 import 'package:brightpath_api/src/model/join_club_dto.dart';
 import 'package:brightpath_api/src/model/lab_inventory_controller_complete_maintenance201_response.dart';
@@ -869,6 +870,7 @@ import 'package:brightpath_api/src/model/record_alighting_dto.dart';
 import 'package:brightpath_api/src/model/record_boarding_dto.dart';
 import 'package:brightpath_api/src/model/record_calendar_interval_dto.dart';
 import 'package:brightpath_api/src/model/record_career_interest_dto.dart';
+import 'package:brightpath_api/src/model/record_defence_dto.dart';
 import 'package:brightpath_api/src/model/record_download_dto.dart';
 import 'package:brightpath_api/src/model/record_ethics_approval_dto.dart';
 import 'package:brightpath_api/src/model/record_feeding_log_dto.dart';
@@ -1961,6 +1963,7 @@ part 'serializers.g.dart';
   InvoiceListPageResponseDto,
   InvoiceListStudentResponseDto,
   InvoicePdfDto,
+  IssueDecisionDto,
   IssueResearchResultDto,
   JoinClubDto,
   LabInventoryControllerCompleteMaintenance201Response,
@@ -2180,6 +2183,7 @@ part 'serializers.g.dart';
   RecordBoardingDto,
   RecordCalendarIntervalDto,
   RecordCareerInterestDto,
+  RecordDefenceDto,
   RecordDownloadDto,
   RecordEthicsApprovalDto,
   RecordFeedingLogDto,

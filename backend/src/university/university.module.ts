@@ -53,6 +53,9 @@ import { UniversityResearchSubmissionService } from './university-research-submi
 import { UniversityResearchSubmissionController } from './university-research-submission.controller';
 import { UniversityResearchCorrectionService } from './university-research-correction.service';
 import { UniversityResearchCorrectionController } from './university-research-correction.controller';
+import { UniversityResearchDefenceService } from './university-research-defence.service';
+import { UniversityResearchDecisionService } from './university-research-decision.service';
+import { UniversityResearchDefenceController } from './university-research-defence.controller';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import {
   RESEARCH_REMINDER_PROVIDER,
@@ -96,6 +99,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityResearchExaminerController,
     UniversityResearchSubmissionController,
     UniversityResearchCorrectionController,
+    UniversityResearchDefenceController,
     UniversityRegistrarController,
     UniversityExamInvigilatorsReadController,
     UniversityStructurePagesController,
@@ -125,6 +129,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityResearchExaminerService,
     UniversityResearchSubmissionService,
     UniversityResearchCorrectionService,
+    UniversityResearchDefenceService,
+    UniversityResearchDecisionService,
     UniversityResearchCapabilityService,
     {
       provide: RESEARCH_REMINDER_PROVIDER,

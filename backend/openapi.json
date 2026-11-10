@@ -68806,6 +68806,122 @@
         ]
       }
     },
+    "/api/v1/university/research/{id}/defences": {
+      "post": {
+        "operationId": "UniversityResearchDefenceController_recordDefence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordDefenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Defence recorded"
+          },
+          "400": {
+            "description": "Validation failed or accommodation required"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "409": {
+            "description": "RESEARCH.RULE.NOT_CONFIGURED, RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a defence against its school-local interval, attendance and vocabulary version (registrar)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/decisions": {
+      "post": {
+        "operationId": "UniversityResearchDefenceController_issueDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Decision issued"
+          },
+          "400": {
+            "description": "Validation failed or reason required"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "409": {
+            "description": "RESEARCH.OUTCOME.NOT_ISSUED, RESEARCH.DECISION.LABEL_NOT_APPROVED, RESEARCH.RULE.NOT_CONFIGURED, RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Issue a reasoned decision on an attended defence (appointed examiner)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/registrar/stats": {
       "get": {
         "operationId": "UniversityRegistrarController_getRegistrarStats",
@@ -119568,6 +119684,80 @@
           "intent_id",
           "base_version",
           "content_digest"
+        ]
+      },
+      "RecordDefenceDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "defence_interval_id": {
+            "type": "string",
+            "description": "The school-local defence interval being recorded against",
+            "format": "uuid"
+          },
+          "attendance": {
+            "type": "string",
+            "enum": [
+              "attended",
+              "absent",
+              "not_recorded"
+            ],
+            "description": "Actual attendance, recorded separately from the schedule"
+          },
+          "accommodation": {
+            "type": "string",
+            "description": "Accommodation text, or the literal 'none'",
+            "maxLength": 500
+          },
+          "vocabulary_version": {
+            "type": "string",
+            "description": "Programme decision vocabulary version bound to the defence",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "intent_id",
+          "defence_interval_id",
+          "attendance",
+          "accommodation",
+          "vocabulary_version"
+        ]
+      },
+      "IssueDecisionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "defence_record_id": {
+            "type": "string",
+            "description": "The defence record the decision is issued on",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "description": "Decision label; must be in the bound vocabulary version",
+            "maxLength": 120
+          },
+          "reasons": {
+            "description": "Reasons for the decision (at least one)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "defence_record_id",
+          "label",
+          "reasons"
         ]
       },
       "ReplaceTimetableEntryDto": {

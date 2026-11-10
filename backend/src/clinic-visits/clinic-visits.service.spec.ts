@@ -974,4 +974,121 @@ describe('ClinicVisitsService', () => {
       expect(where.visit_date.gte).toBeUndefined();
     });
   });
+  describe('BPA-CLINICAL D3', () => {
+    const DX_SENTINEL = 'SENTINEL-DIAGNOSIS-D3';
+    const SCHOOL_SCOPE = { tenantWide: false, organizationIds: ['school-1'] };
+    const input = (over: Partial<CreateClinicVisitDto> = {}) => ({
+      intent_id: WRITE_INTENT,
+      student_id: 'stu-1',
+      complaint: 'Headache',
+      visit_date: '2026-06-04',
+      ...over,
+    });
+
+    /** A service whose every Prisma delegate access (also inside a transaction) is recorded. */
+    function watchedService() {
+      const touched = new Set<string>();
+      const proxy = new Proxy<object>(prisma, {
+        get(target, key, receiver) {
+          touched.add(String(key));
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      prisma.$transaction.mockImplementation((cb: (tx: unknown) => unknown) =>
+        cb(proxy),
+      );
+      return {
+        svc: new ClinicVisitsService(proxy as PrismaService),
+        touched,
+      };
+    }
+
+    it('BP-HEALTH-BILLING-AC-001: Clinical billing: a health encounter cannot silently charge a payer', async () => {
+      prisma.clinic_visits.create.mockResolvedValue(dbRow());
+      const { svc, touched } = watchedService();
+      const res = await svc.create(TENANT, input(), WRITE_ACTOR, SCHOOL_SCOPE);
+      // Recording the encounter touches no finance table and returns no money field.
+      expect(touched.has('clinical_service_obligations')).toBe(false);
+      for (const key of [
+        'amount',
+        'currency_code',
+        'payer_ref',
+        'obligation_state',
+      ]) {
+        expect(res).not.toHaveProperty(key);
+      }
+      expect(prisma.clinic_visits.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('BP-HEALTH-EMERGENCY-ACTION-AC-001: Emergency action: an app alert neither verifies safety nor authorizes a diagnosis/treatment', async () => {
+      prisma.clinic_visits.create.mockResolvedValue(
+        dbRow({ temperature: new Prisma.Decimal('41.5') }),
+      );
+      const { svc, touched } = watchedService();
+      const res = await svc.create(
+        TENANT,
+        input({ temperature: 41.5, complaint: 'Collapsed in class' }),
+        WRITE_ACTOR,
+        SCHOOL_SCOPE,
+      );
+      // An alarming reading records a visit only: no emergency action, no
+      // verified-safe claim, and no diagnosis or treatment is filled in.
+      expect(touched.has('clinical_emergency_actions')).toBe(false);
+      for (const key of [
+        'verified',
+        'alert',
+        'emergency',
+        'diagnosis',
+        'treatment',
+      ]) {
+        expect(res).not.toHaveProperty(key);
+      }
+      expect(prisma.clinic_visit_items.create).not.toHaveBeenCalled();
+    });
+
+    it('BP-HEALTH-ENCOUNTER-AC-001: Encounter: a general learner profile cannot read diagnoses or clinical free text', async () => {
+      prisma.clinic_visits.findMany.mockResolvedValue([
+        dbRow({
+          diagnosis: DX_SENTINEL,
+          treatment: DX_SENTINEL,
+          prescription: DX_SENTINEL,
+        }),
+      ]);
+      prisma.clinic_visits.count.mockResolvedValue(1);
+      prisma.clinic_visits.findFirst.mockResolvedValue(null);
+      const { svc, touched } = watchedService();
+      const res = await svc.findByStudent(TENANT, 'stu-1', {}, SCHOOL_SCOPE);
+      // The general projection strips the diagnosis columns and never reads the items.
+      expect(JSON.stringify(res)).not.toContain(DX_SENTINEL);
+      expect(res.data[0]).not.toHaveProperty('diagnosis');
+      expect(res.data[0]).not.toHaveProperty('treatment');
+      expect(res.data[0]).not.toHaveProperty('prescription');
+      expect(touched.has('clinic_visit_items')).toBe(false);
+    });
+
+    it('BP-HEALTH-REFERRAL-AC-001: Referral: a referral cannot publish the whole health record, claim the external clinician received it or', async () => {
+      prisma.clinic_visits.create.mockResolvedValue(
+        dbRow({ referred_to: 'City Hospital', status: 'referred' }),
+      );
+      const { svc, touched } = watchedService();
+      const res = await svc.create(
+        TENANT,
+        input({ referred_to: 'City Hospital' }),
+        WRITE_ACTOR,
+        SCHOOL_SCOPE,
+      );
+      // The legacy free-text destination is only a note: nothing is dispatched,
+      // no referral record exists, and no receipt or follow-up is claimed.
+      expect(touched.has('clinical_referrals')).toBe(false);
+      for (const key of [
+        'dispatch_state',
+        'follow_up_state',
+        'received',
+        'received_at',
+      ]) {
+        expect(res).not.toHaveProperty(key);
+      }
+      expect(JSON.stringify(res)).not.toMatch(/received/i);
+    });
+  });
 });

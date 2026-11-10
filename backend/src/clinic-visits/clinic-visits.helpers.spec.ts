@@ -1,6 +1,11 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { upsertClinicVisitById } from './clinic-visits.helpers';
+import {
+  buildClinicVisitCreateData,
+  buildClinicVisitUpdateData,
+  upsertClinicVisitById,
+} from './clinic-visits.helpers';
+import { CreateClinicVisitDto } from './dto/create-clinic-visit.dto';
 
 const TENANT = 'tenant-1';
 const CLIENT_ID = '33333333-3333-4333-8333-333333333333';
@@ -89,5 +94,64 @@ describe('upsertClinicVisitById', () => {
     expect(res?.referred_to).toBe('City Hospital');
     expect(res?.status).toBe('referred');
     expect(res?.return_to_class).toBe(false);
+  });
+});
+
+describe('BPA-CLINICAL D3', () => {
+  const visit = (over: Partial<CreateClinicVisitDto> = {}) =>
+    Object.assign(new CreateClinicVisitDto(), {
+      intent_id: '5f0c2a10-0000-4000-8000-0000000000a1',
+      student_id: 'stu-1',
+      complaint: 'Headache',
+      visit_date: '2026-06-04',
+      ...over,
+    });
+
+  it('BP-HEALTH-MEDICATION-ADMINISTER-AC-001: Medication administration: an order is not administration', () => {
+    // A visit that names a prescription never becomes an order or a dose: the
+    // visit row carries no order or administration column, and the prescription
+    // text is not written onto the row at all.
+    const created = buildClinicVisitCreateData(
+      'tenant-1',
+      'school-1',
+      visit({ prescription: 'SENTINEL-RX', treatment: 'SENTINEL-TX' }),
+      'nurse-1',
+    );
+    const updated = buildClinicVisitUpdateData({
+      prescription: 'SENTINEL-RX',
+    });
+    for (const data of [created, updated]) {
+      for (const key of [
+        'order_id',
+        'order_version_no',
+        'order_group_id',
+        'administered_by',
+        'medication_ref',
+        'prescription',
+        'treatment',
+      ]) {
+        expect(data).not.toHaveProperty(key);
+      }
+      expect(JSON.stringify(data)).not.toContain('SENTINEL');
+    }
+  });
+
+  it('BP-HEALTH-SCREENING-AC-001: Screening: a screening result is not a diagnosis or automatic exclusion', () => {
+    // A measured value (a screening-like observation) never sets a diagnosis,
+    // moves the disposition or excludes the learner from class on its own.
+    const created = buildClinicVisitCreateData(
+      'tenant-1',
+      'school-1',
+      visit({ temperature: 41.5 }),
+      'nurse-1',
+    );
+    expect(created.status).toBe('observation');
+    expect(created.return_to_class).toBe(true);
+    expect(created).not.toHaveProperty('diagnosis');
+    const updated = buildClinicVisitUpdateData({ temperature: 41.5 });
+    expect(updated.temperature).toBe(41.5);
+    for (const key of ['status', 'return_to_class', 'diagnosis']) {
+      expect(updated).not.toHaveProperty(key);
+    }
   });
 });

@@ -212,3 +212,28 @@ describe('CreateClinicVisitDto', () => {
     ).toContain('id');
   });
 });
+
+describe('BPA-CLINICAL D3', () => {
+  it('BP-HEALTH-MEDICATION-ORDER-AC-001: Medication order: a nurse visit, parent message or prior administration cannot create an order', async () => {
+    const visit = {
+      student_id: STUDENT,
+      complaint: 'Headache',
+      visit_date: '2026-06-04',
+    };
+    expect(await errorsFor(visit)).toEqual([]);
+    // A nurse visit cannot carry an order, a prescriber, an order version or a
+    // dose: every such field is rejected by the whitelist.
+    for (const field of [
+      'medication_ref',
+      'dose_instruction_ref',
+      'safety_review_ref',
+      'prescriber_actor_id',
+      'order_group_id',
+      'order_version',
+      'dose',
+      'dosage',
+    ]) {
+      expect(await errorsFor({ ...visit, [field]: 'x' })).toContain(field);
+    }
+  });
+});

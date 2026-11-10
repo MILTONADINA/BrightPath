@@ -52,6 +52,13 @@ describe('AttendanceSessionsService', () => {
       findUnique: jest.fn(),
     },
   };
+  // US-52.1: the snapshot read runs its as-of query and rows on this client.
+  Object.assign(prisma, {
+    $queryRaw: jest.fn(async () => [
+      { now: new Date('2026-11-10T08:00:00.000Z') },
+    ]),
+    $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
+  });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -135,7 +142,18 @@ describe('AttendanceSessionsService', () => {
             ],
           },
         ],
-        meta: { total: 1, limit: 10, hasMore: false, nextCursor: null },
+        meta: {
+          total: 1,
+          cohort_total: 1,
+          page_count: 1,
+          completeness: 'SNAPSHOT',
+          as_of: '2026-11-10T08:00:00.000Z',
+          scope_digest:
+            '93780fd68ed750b7fa0582b75f6c2df4d9541421af5faba02ed15dfb6363762d',
+          limit: 10,
+          hasMore: false,
+          nextCursor: null,
+        },
       });
     });
 

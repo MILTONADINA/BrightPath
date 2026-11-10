@@ -10,7 +10,7 @@ import {
   revokeFutureAccess,
   type ExportPurpose,
   type ExportState,
-} from '../common/graph-api-cohort-export-policy-helper';
+} from './graph-api-cohort-export-policy-helper';
 import {
   exportOrganizationWhere,
   exportRequestScope,
@@ -18,11 +18,19 @@ import {
 import { retrievalDeniedError } from './export-retrieval-denial.helper';
 import {
   buildDeliveryNotice,
+  DIRECT_CAPABILITY_MAX_TTL_SECONDS,
+  MINIMUM_NOTICE_TEXT,
   type DeliveryNotice,
 } from './export-delivery-notice.helper';
 
-/** Provisional accepted expiry of a direct capability (LB-33); the grant states it. */
-export const EXPORT_RETRIEVAL_TTL_MS = 15 * 60 * 1000;
+/**
+ * Provisional accepted expiry of a direct capability (LB-33). It is bounded by
+ * the delivery-notice ceiling so no grant can outlive the accepted maximum.
+ */
+export const EXPORT_RETRIEVAL_TTL_MS = Math.min(
+  15 * 60 * 1000,
+  DIRECT_CAPABILITY_MAX_TTL_SECONDS * 1000,
+);
 
 export interface RetrievalGrantView {
   export_id: string;
@@ -152,6 +160,7 @@ export class ExportRetrievalService {
         capabilityId: granted.retrievalId,
         issuedAt: now,
         expiresAt,
+        minimumNotice: MINIMUM_NOTICE_TEXT,
       }),
     };
   }

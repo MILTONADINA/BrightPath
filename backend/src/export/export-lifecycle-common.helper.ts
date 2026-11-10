@@ -8,7 +8,8 @@ import {
 import type {
   ExportPurpose,
   ExportState,
-} from '../common/graph-api-cohort-export-policy-helper';
+} from './graph-api-cohort-export-policy-helper';
+import { EXPORT_STATES } from './graph-api-cohort-export-policy-helper';
 
 /** Provisional planning limits (LB-33); profile configuration replaces them. */
 export const EXPORT_DEFAULT_ROW_LIMIT = 5000;
@@ -44,6 +45,11 @@ export interface ExportJobRow {
 }
 
 export function toExportJobView(job: ExportJobRow): ExportJobView {
+  // Fail closed: a stored state outside the registered lifecycle is never shown
+  // or acted on (FR-004); the detail stays server-side.
+  if (!(EXPORT_STATES as readonly string[]).includes(job.state)) {
+    throw new Error('export job carries an unregistered lifecycle state');
+  }
   return {
     id: job.id,
     state: job.state as ExportState,

@@ -1,7 +1,14 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { ExportRetrievalService } from './export-retrieval.service';
+import {
+  ExportRetrievalService,
+  EXPORT_RETRIEVAL_TTL_MS,
+} from './export-retrieval.service';
+import {
+  DIRECT_CAPABILITY_MAX_TTL_SECONDS,
+  MINIMUM_NOTICE_TEXT,
+} from './export-delivery-notice.helper';
 
 /**
  * Feature 52 retrieval (FR-011, FR-013, FR-014, US-52.3, SC-004). Each describe
@@ -63,6 +70,28 @@ describe('export retrieval service', () => {
       (work: (client: typeof tx) => unknown) => work(tx),
     );
     service = new ExportRetrievalService(prisma as never);
+  });
+
+  describe('FR-016 the grant carries the registered notice and a bounded expiry', () => {
+    it('returns MINIMUM_NOTICE_TEXT and an expiry within DIRECT_CAPABILITY_MAX_TTL_SECONDS', async () => {
+      const grant = await service.requestRetrieval(
+        USER,
+        TENANT,
+        JOB,
+        RECIPIENT,
+        NOW,
+      );
+
+      expect(grant.delivery_notice.minimumNotice).toBe(MINIMUM_NOTICE_TEXT);
+      const ttlMs = new Date(grant.expires_at).getTime() - NOW.getTime();
+      expect(ttlMs).toBeGreaterThan(0);
+      expect(ttlMs).toBeLessThanOrEqual(
+        DIRECT_CAPABILITY_MAX_TTL_SECONDS * 1000,
+      );
+      expect(EXPORT_RETRIEVAL_TTL_MS).toBeLessThanOrEqual(
+        DIRECT_CAPABILITY_MAX_TTL_SECONDS * 1000,
+      );
+    });
   });
 
   describe('FR-011 the disclosure receipt is written before the grant is returned', () => {

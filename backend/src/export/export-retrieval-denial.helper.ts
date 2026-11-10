@@ -1,7 +1,7 @@
 import { ForbiddenException, HttpException } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import type { RetrievalDenial } from '../common/graph-api-cohort-export-policy-helper';
+import type { RetrievalDenial } from './graph-api-cohort-export-policy-helper';
 
 /** Each denial class has one typed outcome; the reason stays server-side. */
 export function retrievalDeniedError(reason: RetrievalDenial): HttpException {

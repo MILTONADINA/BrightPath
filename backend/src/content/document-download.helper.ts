@@ -1,6 +1,9 @@
 import { BadGatewayException } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
-import { directDocumentCapability } from '../common/document-capability-policy.helper';
+import {
+  DIRECT_DOCUMENT_CAPABILITY_TTL_SECONDS,
+  directDocumentCapability,
+} from './document-capability-policy.helper';
 
 function storageObject(fileUrl: string): { bucket: string; path: string } {
   try {
@@ -43,7 +46,9 @@ export async function signedDocumentUrl(
 ): Promise<string> {
   const object = storageObject(fileUrl);
   // FR-012: the minted lifetime is the one-purpose capability the policy accepts.
-  const capability = directDocumentCapability();
+  const capability = directDocumentCapability(
+    DIRECT_DOCUMENT_CAPABILITY_TTL_SECONDS,
+  );
   try {
     const { data, error } = await supabase
       .getClient()

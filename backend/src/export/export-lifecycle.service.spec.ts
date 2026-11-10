@@ -192,6 +192,18 @@ describe('export lifecycle service', () => {
     });
   });
 
+  describe('FR-004 an unregistered stored lifecycle state fails closed', () => {
+    it('refuses to return a job whose stored state is not in the registered lifecycle', async () => {
+      prisma.export_jobs.findFirst.mockResolvedValue(
+        jobRow({ state: 'LEGACY_READY' }),
+      );
+
+      await expect(service.getExport(USER, JOB)).rejects.toThrow(
+        'unregistered lifecycle state',
+      );
+    });
+  });
+
   describe('FR-005 cancellation ends in FAILED and never in READY', () => {
     it('cancels a REQUESTED job to FAILED with a guarded write', async () => {
       prisma.export_jobs.findFirst

@@ -15,6 +15,8 @@ export interface DeliveryNoticeInput {
   capabilityId: string;
   issuedAt: Date;
   expiresAt: Date;
+  /** The registered notice text; the retrieval service passes MINIMUM_NOTICE_TEXT. */
+  minimumNotice: string;
 }
 
 /** Allowlisted fields only: no artifact digest, filename, filter, path or contact detail. */
@@ -51,7 +53,7 @@ export function buildDeliveryNotice(
   }
   const expiresAt = input.expiresAt.toISOString();
   return {
-    minimumNotice: MINIMUM_NOTICE_TEXT,
+    minimumNotice: input.minimumNotice,
     capability: {
       id: input.capabilityId,
       purpose: input.purpose,

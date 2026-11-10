@@ -3,7 +3,7 @@ import { IsIn, IsObject, IsOptional, IsUUID } from 'class-validator';
 import {
   EXPORT_PURPOSES,
   type ExportPurpose,
-} from '../../common/graph-api-cohort-export-policy-helper';
+} from '../graph-api-cohort-export-policy-helper';
 
 export class CreateExportDto {
   @ApiProperty({ format: 'uuid', description: 'ADR-006 leaf school scope' })

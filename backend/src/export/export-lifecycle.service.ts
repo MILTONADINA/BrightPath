@@ -15,7 +15,7 @@ import {
   EXPORT_PURPOSES,
   type ExportPurpose,
   type ExportState,
-} from '../common/graph-api-cohort-export-policy-helper';
+} from './graph-api-cohort-export-policy-helper';
 import {
   asJsonRecord,
   EXPORT_DEFAULT_BYTE_LIMIT,

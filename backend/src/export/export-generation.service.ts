@@ -6,13 +6,14 @@ import { ErrorCode } from '../common/errors/error-codes';
 import {
   canTransition,
   type ExportState,
-} from '../common/graph-api-cohort-export-policy-helper';
+} from './graph-api-cohort-export-policy-helper';
 import {
   exportOrganizationWhere,
   exportRequestScope,
 } from './export-lifecycle-common.helper';
 import {
   verdictForPagedRead,
+  SNAPSHOT_CONFLICT_LABEL,
   type PagedReadPage,
   type PagedReadVerdict,
 } from './export-paged-read-verdict.helper';
@@ -102,7 +103,8 @@ export class ExportGenerationService {
           verdict.verdict === 'CONFLICT' ? null : verdict.truncation.rowCount,
         truncation_evidence: {
           verdict: verdict.verdict,
-          conflict_label: verdict.conflictLabel ?? null,
+          conflict_label:
+            verdict.verdict === 'CONFLICT' ? SNAPSHOT_CONFLICT_LABEL : null,
           ...verdict.truncation,
         } as Prisma.InputJsonValue,
       },
@@ -116,7 +118,8 @@ export class ExportGenerationService {
     return {
       export_id: exportId,
       verdict: verdict.verdict,
-      conflict_label: verdict.conflictLabel ?? null,
+      conflict_label:
+        verdict.verdict === 'CONFLICT' ? SNAPSHOT_CONFLICT_LABEL : null,
       state: to,
       truncation: verdict.truncation,
     };

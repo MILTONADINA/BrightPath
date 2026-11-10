@@ -21,6 +21,7 @@ const base = {
   capabilityId: 'cap-1',
   issuedAt: ISSUED,
   expiresAt: IN_ONE_HOUR,
+  minimumNotice: MINIMUM_NOTICE_TEXT,
 };
 
 describe('FR-016 minimum-notice delivery', () => {

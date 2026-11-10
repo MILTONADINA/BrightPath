@@ -8,7 +8,7 @@ import {
   revokeFutureAccess,
   type RetrievalGrantState,
   type RetrievalRequest,
-} from './graph-api-cohort-export-policy-helper';
+} from '../export/graph-api-cohort-export-policy-helper';
 
 /**
  * Feature 52 (BPB-API-COHORT-EXPORT) D2 policy spec. Each `policy input` test

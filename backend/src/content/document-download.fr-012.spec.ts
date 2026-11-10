@@ -3,7 +3,7 @@ import { join } from 'path';
 import {
   DIRECT_DOCUMENT_CAPABILITY_TTL_SECONDS,
   directDocumentCapability,
-} from '../common/document-capability-policy.helper';
+} from './document-capability-policy.helper';
 import {
   signedDocumentUrl,
   type DocumentSigningClient,

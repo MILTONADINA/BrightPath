@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { revokeFutureAccess } from '../common/graph-api-cohort-export-policy-helper';
+import { revokeFutureAccess } from './graph-api-cohort-export-policy-helper';
 
 /**
  * FR-013 (BPB-API-COHORT-EXPORT, US-52.3): revocation of a downloaded export

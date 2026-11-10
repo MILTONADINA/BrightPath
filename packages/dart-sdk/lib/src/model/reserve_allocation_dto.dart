@@ -16,7 +16,6 @@ part 'reserve_allocation_dto.g.dart';
 /// * [resourceId] - Physical copy or digital licence to reserve
 /// * [borrowerId] - Borrower (student or staff) ID
 /// * [borrowerType] - Borrower type
-/// * [expiresAt] - Instant after which the reservation expires (ISO 8601, UTC)
 /// * [intentId] - Client intent ID (FR-003); a retry reuses this value
 @BuiltValue()
 abstract class ReserveAllocationDto
@@ -38,10 +37,6 @@ abstract class ReserveAllocationDto
   @BuiltValueField(wireName: r'borrower_type')
   ReserveAllocationDtoBorrowerTypeEnum get borrowerType;
   // enum borrowerTypeEnum {  student,  staff,  };
-
-  /// Instant after which the reservation expires (ISO 8601, UTC)
-  @BuiltValueField(wireName: r'expires_at')
-  String get expiresAt;
 
   /// Client intent ID (FR-003); a retry reuses this value
   @BuiltValueField(wireName: r'intent_id')
@@ -95,11 +90,6 @@ class _$ReserveAllocationDtoSerializer
     yield serializers.serialize(
       object.borrowerType,
       specifiedType: const FullType(ReserveAllocationDtoBorrowerTypeEnum),
-    );
-    yield r'expires_at';
-    yield serializers.serialize(
-      object.expiresAt,
-      specifiedType: const FullType(String),
     );
     yield r'intent_id';
     yield serializers.serialize(
@@ -160,13 +150,6 @@ class _$ReserveAllocationDtoSerializer
             specifiedType: const FullType(ReserveAllocationDtoBorrowerTypeEnum),
           ) as ReserveAllocationDtoBorrowerTypeEnum;
           result.borrowerType = valueDes;
-          break;
-        case r'expires_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.expiresAt = valueDes;
           break;
         case r'intent_id':
           final valueDes = serializers.deserialize(

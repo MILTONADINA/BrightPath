@@ -665,6 +665,7 @@ import 'package:brightpath_api/src/model/library_controller_get_stats200_respons
 import 'package:brightpath_api/src/model/library_fine_response_dto.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_find_fines200_response.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_pay_fine201_response.dart';
+import 'package:brightpath_api/src/model/library_reservation_policy_publish_dto.dart';
 import 'package:brightpath_api/src/model/library_return_response_dto.dart';
 import 'package:brightpath_api/src/model/library_stats_response_dto.dart';
 import 'package:brightpath_api/src/model/link_finance_contribution_dto.dart';
@@ -1971,6 +1972,7 @@ part 'serializers.g.dart';
   LibraryFineResponseDto,
   LibraryFinesControllerFindFines200Response,
   LibraryFinesControllerPayFine201Response,
+  LibraryReservationPolicyPublishDto,
   LibraryReturnResponseDto,
   LibraryStatsResponseDto,
   LinkFinanceContributionDto,

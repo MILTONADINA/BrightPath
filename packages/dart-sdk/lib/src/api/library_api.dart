@@ -27,6 +27,7 @@ import 'package:brightpath_api/src/model/library_circulation_controller_return_b
 import 'package:brightpath_api/src/model/library_controller_get_stats200_response.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_find_fines200_response.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_pay_fine201_response.dart';
+import 'package:brightpath_api/src/model/library_reservation_policy_publish_dto.dart';
 import 'package:brightpath_api/src/model/log_resource_usage_dto.dart';
 import 'package:brightpath_api/src/model/publish_fine_policy_dto.dart';
 import 'package:brightpath_api/src/model/record_loss_dto.dart';
@@ -103,6 +104,73 @@ class LibraryApi {
       const _type = FullType(CancelAllocationDto);
       _bodyData = _serializers.serialize(
         cancelAllocationDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Publish the next reservation hold policy version of a school
+  ///
+  ///
+  /// Parameters:
+  /// * [libraryReservationPolicyPublishDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> libraryAllocationReservationsControllerPublishPolicy({
+    required LibraryReservationPolicyPublishDto
+    libraryReservationPolicyPublishDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/library/allocation-reservations/policies';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(LibraryReservationPolicyPublishDto);
+      _bodyData = _serializers.serialize(
+        libraryReservationPolicyPublishDto,
         specifiedType: _type,
       );
     } catch (error, stackTrace) {

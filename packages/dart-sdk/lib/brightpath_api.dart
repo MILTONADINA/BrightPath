@@ -762,6 +762,7 @@ export 'package:brightpath_api/src/model/library_controller_get_stats200_respons
 export 'package:brightpath_api/src/model/library_fine_response_dto.dart';
 export 'package:brightpath_api/src/model/library_fines_controller_find_fines200_response.dart';
 export 'package:brightpath_api/src/model/library_fines_controller_pay_fine201_response.dart';
+export 'package:brightpath_api/src/model/library_reservation_policy_publish_dto.dart';
 export 'package:brightpath_api/src/model/library_return_response_dto.dart';
 export 'package:brightpath_api/src/model/library_stats_response_dto.dart';
 export 'package:brightpath_api/src/model/link_finance_contribution_dto.dart';

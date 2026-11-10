@@ -62,6 +62,9 @@ export class FakeTable {
       occurred_at: new Date(),
       ...data,
     };
+    for (const [k, v] of Object.entries(row)) {
+      if (v === Prisma.DbNull) row[k] = null;
+    }
     for (const key of this.uniques) {
       if (
         this.rows.some((r) =>

@@ -87,6 +87,6 @@ describe('US-29.4: bank export bytes are scoped to the approved run (FR-003)', (
       f.exports.generateBankFile(f.actor(APPROVER), run.runId),
     );
     expect(refusal.status).toBe(409);
-    expect(refusal.code).toBeDefined();
+    expect(refusal.code).toBe('payroll.approval_stale');
   });
 });

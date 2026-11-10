@@ -1081,6 +1081,7 @@ export 'package:brightpath_api/src/model/suggest_message_dto.dart';
 export 'package:brightpath_api/src/model/suspend_school_dto.dart';
 export 'package:brightpath_api/src/model/sync_attendance_entry_dto.dart';
 export 'package:brightpath_api/src/model/sync_classroom_dto.dart';
+export 'package:brightpath_api/src/model/sync_conflict_resolution_dto.dart';
 export 'package:brightpath_api/src/model/sync_operation_batch_dto.dart';
 export 'package:brightpath_api/src/model/sync_operation_record_dto.dart';
 export 'package:brightpath_api/src/model/sync_push_attendance_dto.dart';

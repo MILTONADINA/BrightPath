@@ -13,6 +13,8 @@ import { SyncConflictReadController } from './sync-conflict-read.controller';
 import { SyncConflictReadService } from './sync-conflict-read.service';
 import { SyncRetainedReportController } from './sync-retained-report.controller';
 import { SyncRetainedReportService } from './sync-retained-report.service';
+import { SyncConflictResolutionService } from './sync-conflict-resolution.service';
+import { SyncOperationStatusService } from './sync-operation-status.service';
 
 @Module({
   // SyncOperationController and SyncOfflineController are listed before
@@ -34,6 +36,8 @@ import { SyncRetainedReportService } from './sync-retained-report.service';
     SyncOperationBatchService,
     SyncPullCursorService,
     SyncConflictReadService,
+    SyncConflictResolutionService,
+    SyncOperationStatusService,
     SyncRetainedReportService,
     PrismaService,
   ],

@@ -4,6 +4,7 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { SyncOperationController } from './sync-operation.controller';
 import { SyncOperationService } from './sync-operation.service';
 import { SyncOperationBatchService } from './sync-operation-batch.service';
+import { SyncOperationStatusService } from './sync-operation-status.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -12,6 +13,7 @@ describe('SyncOperationController (FR-008)', () => {
 
   const mockOperations = { submit: jest.fn() };
   const mockBatch = { submitBatch: jest.fn() };
+  const mockStatus = { status: jest.fn() };
 
   const mockReq = {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
@@ -27,6 +29,7 @@ describe('SyncOperationController (FR-008)', () => {
       providers: [
         { provide: SyncOperationService, useValue: mockOperations },
         { provide: SyncOperationBatchService, useValue: mockBatch },
+        { provide: SyncOperationStatusService, useValue: mockStatus },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -118,5 +121,30 @@ describe('SyncOperationController (FR-008)', () => {
     await expect(controller.submit(mockReq, {} as any)).rejects.toThrow(
       'DB error',
     );
+  });
+  it('FR-012: GET status passes the server-derived principal and tenant, never a body value', async () => {
+    mockStatus.status.mockResolvedValue({
+      intent_id: 'i',
+      status: 'COMMITTED',
+    });
+
+    await controller.status(mockReq, {
+      intentId: '33333333-3333-4333-8333-333333333333',
+    });
+
+    expect(mockStatus.status).toHaveBeenCalledWith(
+      '33333333-3333-4333-8333-333333333333',
+      'tenant-1',
+      'user-1',
+    );
+  });
+
+  it('FR-012: GET status refuses a request without tenant context before the service', () => {
+    expect(() =>
+      controller.status(mockReqNoTenant, {
+        intentId: '33333333-3333-4333-8333-333333333333',
+      }),
+    ).toThrow(BadRequestException);
+    expect(mockStatus.status).not.toHaveBeenCalled();
   });
 });

@@ -78207,6 +78207,106 @@
         ]
       }
     },
+    "/api/v1/sync/conflicts/{conflictId}": {
+      "get": {
+        "operationId": "SyncConflictReadController_getConflict",
+        "parameters": [
+          {
+            "name": "conflictId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Both retained versions (FR-021)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Authority for the underlying operation is no longer held"
+          },
+          "404": {
+            "description": "Missing or outside the actor school scope (identical)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read a conflict: authored and server versions side by side",
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
+    "/api/v1/sync/conflicts/{conflictId}/resolution": {
+      "post": {
+        "operationId": "SyncConflictReadController_resolve",
+        "parameters": [
+          {
+            "name": "conflictId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncConflictResolutionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Resolution appended (FR-021)"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Stale resolver authority"
+          },
+          "404": {
+            "description": "Conflict not found"
+          },
+          "409": {
+            "description": "Stale or concurrent resolution, or intent reused with a different request"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append a versioned resolution under the resolver current authority",
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
     "/api/v1/sync/retained-reports/{reportId}": {
       "get": {
         "operationId": "SyncRetainedReportController_read",
@@ -78412,6 +78512,67 @@
           }
         ],
         "summary": "Submit up to 100 generated operations; typed result per item",
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
+    "/api/v1/sync/operations/{intentId}/status": {
+      "get": {
+        "operationId": "SyncOperationController_status",
+        "parameters": [
+          {
+            "name": "X-Sync-User-ID",
+            "in": "header",
+            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "intentId",
+            "required": true,
+            "in": "path",
+            "description": "Client intent id to look up",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "COMMITTED, PENDING or CONFLICTED"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
+          },
+          "404": {
+            "description": "Unknown, another principal, tenant or school: always the identical 404"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Authenticated status of one intent (FR-012, INDETERMINATE recovery)",
         "tags": [
           "Sync"
         ]
@@ -119729,6 +119890,42 @@
         },
         "required": [
           "consents"
+        ]
+      },
+      "SyncConflictResolutionDto": {
+        "type": "object",
+        "properties": {
+          "resolution_version": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "The conflict version this resolution resolves (compare-and-set)"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable intent identity of this resolution"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "description": "Durable idempotency key bound to the resolution intent",
+            "minLength": 8,
+            "maxLength": 128
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "KEEP_SERVER",
+              "APPLY_AUTHORED"
+            ],
+            "description": "KEEP_SERVER retains the server version; APPLY_AUTHORED re-applies the authored version through the domain operation under current authority. Both versions stay retained either way; a resolution never publishes a grade."
+          }
+        },
+        "required": [
+          "resolution_version",
+          "intent_id",
+          "idempotency_key",
+          "action"
         ]
       },
       "OfflinePackRequestDto": {

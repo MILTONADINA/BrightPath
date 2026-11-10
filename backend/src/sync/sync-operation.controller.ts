@@ -1,5 +1,7 @@
 import {
   Controller,
+  Get,
+  Param,
   Post,
   Body,
   UseGuards,
@@ -21,6 +23,11 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { SyncOperationBatchDto } from './dto/sync-operation-batch.dto';
+import { SyncIntentStatusParamsDto } from './dto/sync-intent-status-params.dto';
+import {
+  SyncIntentStatusResult,
+  SyncOperationStatusService,
+} from './sync-operation-status.service';
 import { ApiSyncPushBody } from './sync-push-body.decorator';
 import {
   SyncOperationResult,
@@ -47,6 +54,7 @@ export class SyncOperationController {
   constructor(
     private readonly operations: SyncOperationService,
     private readonly batch: SyncOperationBatchService,
+    private readonly statuses: SyncOperationStatusService,
   ) {}
 
   @Post('operations')
@@ -88,5 +96,25 @@ export class SyncOperationController {
       tenantId,
       req.userRoles,
     );
+  }
+
+  @Get('operations/:intentId/status')
+  @ApiOperation({
+    summary:
+      'Authenticated status of one intent (FR-012, INDETERMINATE recovery)',
+  })
+  @ApiResponse({ status: 200, description: 'COMMITTED, PENDING or CONFLICTED' })
+  @ApiResponse({
+    status: 404,
+    description:
+      'Unknown, another principal, tenant or school: always the identical 404',
+  })
+  status(
+    @Request() req: AuthenticatedRequest,
+    @Param() params: SyncIntentStatusParamsDto,
+  ): Promise<SyncIntentStatusResult> {
+    const tenantId = req.user.tenant_id;
+    if (!tenantId) throw new BadRequestException('Tenant context required');
+    return this.statuses.status(params.intentId, tenantId, req.user.sub);
   }
 }

@@ -14,10 +14,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SyncController } from './sync.controller';
 import { SyncOperationController } from './sync-operation.controller';
 import { SyncOperationService } from './sync-operation.service';
+import { SyncOperationBatchService } from './sync-operation-batch.service';
+import { SyncOperationStatusService } from './sync-operation-status.service';
 import { SyncHelperService } from './sync-helper.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SyncUpsertService } from './sync-upsert.service';
 import { semanticDigest } from './sync-operation-digest.helper';
+import { withOperationDefaults } from './sync-operation.spec-helper';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const CLASS_ID = '22222222-2222-4222-8222-222222222222';
@@ -51,7 +54,7 @@ describe('generated sync client contract', () => {
   let tx: Record<string, any>;
 
   beforeAll(async () => {
-    tx = {
+    const prisma = withOperationDefaults({
       attendance_records: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({
@@ -59,8 +62,6 @@ describe('generated sync client contract', () => {
           updated_at: new Date('2026-08-15T10:00:00.000Z'),
         }),
       },
-    };
-    const prisma = {
       classes: {
         findFirst: jest.fn().mockResolvedValue({
           id: CLASS_ID,
@@ -68,20 +69,15 @@ describe('generated sync client contract', () => {
           organization_id: 'organization-1',
         }),
       },
-      user_roles: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
-      },
-      $transaction: jest.fn((callback: (client: unknown) => unknown) =>
-        callback(tx),
-      ),
-    };
+    });
+    tx = prisma as unknown as Record<string, any>;
     const moduleRef: TestingModule = await Test.createTestingModule({
       controllers: [SyncOperationController, SyncController],
       providers: [
         SyncUpsertService,
         SyncOperationService,
+        SyncOperationBatchService,
+        SyncOperationStatusService,
         { provide: SyncHelperService, useValue: {} },
         {
           provide: SyncDeleteAuthzService,

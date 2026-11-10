@@ -30,6 +30,7 @@ import {
 } from './support-handoffs-view.helper';
 import {
   insertSupportHandoff,
+  intentReusedConflict,
   reconcileSupportHandoff,
   replayOrRefuse,
   supportHandoffNotFound,
@@ -69,7 +70,7 @@ export class SupportHandoffsService {
     if (!leaf) return this.refuse(actor, 'create', 'cross_scope');
 
     const digest = supportHandoffDigest(dto);
-    const existing = await this.findByIntent(actor.tenantId, dto.intent_id);
+    const existing = await this.findByIntent(actor.tenantId, dto);
     if (existing) {
       return this.view(replayOrRefuse(existing, actor, digest));
     }
@@ -83,8 +84,10 @@ export class SupportHandoffsService {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        const raced = await this.findByIntent(actor.tenantId, dto.intent_id);
+        const raced = await this.findByIntent(actor.tenantId, dto);
         if (raced) return this.view(replayOrRefuse(raced, actor, digest));
+        // The intent is bound to a handoff in another leaf: never disclose it.
+        throw intentReusedConflict();
       }
       throw error;
     }
@@ -154,10 +157,14 @@ export class SupportHandoffsService {
 
   private findByIntent(
     tenantId: string,
-    intentId: string,
+    dto: UxJourneysCreateSupportHandoffDto,
   ): Promise<SupportHandoffRow | null> {
     return this.prisma.support_handoffs.findFirst({
-      where: { tenant_id: tenantId, intent_id: intentId },
+      where: {
+        tenant_id: tenantId,
+        organization_id: dto.organization_id,
+        intent_id: dto.intent_id,
+      },
     }) as Promise<SupportHandoffRow | null>;
   }
 

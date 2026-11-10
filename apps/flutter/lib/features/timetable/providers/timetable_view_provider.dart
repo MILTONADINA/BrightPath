@@ -127,6 +127,14 @@ final timetableFeedProvider =
     if (!requestIsCurrent()) {
       return const TimetableFeed.live(<Map<String, dynamic>>[]);
     }
+    // FR-018: an authenticated 401/403 is the server observing revocation or
+    // expiry. Lock and purge this scope's cache, then surface the error.
+    if (tenantId != null &&
+        feedScope != null &&
+        isRevokedTimetableAuthority(e)) {
+      await purgeRevokedTimetableScope(dao, tenantId, feedScope);
+      rethrow;
+    }
     // Connectivity failure → serve the last-synced schedule instead of the
     // 'Failed to load timetable' error on a mandated offline daily-reference.
     if (tenantId != null && feedScope != null && isOfflineDioError(e)) {

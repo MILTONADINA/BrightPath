@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
@@ -110,6 +111,25 @@ Future<TimetableFeed> readCachedTimetable(
   cachedAt ??= feedScope == null ? await dao.getLatestSyncedAt(tenantId) : null;
   return TimetableFeed(rows: out, cachedAt: cachedAt);
 }
+
+/// True when an authenticated server answer shows the caller's timetable
+/// authority is gone: 401 (session or assignment expired) or 403 (assignment
+/// revoked or school scope narrowed). A connectivity failure is never this.
+bool isRevokedTimetableAuthority(Object error) {
+  if (error is! DioException) return false;
+  final status = error.response?.statusCode;
+  return status == 401 || status == 403;
+}
+
+/// FR-018 lock/purge: drop every cached row of one feed scope once the server
+/// has observed the revocation. The schedule is not kept offline past its
+/// authority, and the next offline load finds nothing for this scope.
+Future<void> purgeRevokedTimetableScope(
+  TimetableDao dao,
+  String tenantId,
+  String feedScope,
+) =>
+    dao.replaceForFeedScope(tenantId, feedScope, const []);
 
 String _cacheId(String serverId, String? feedScope) =>
     feedScope == null ? serverId : '$feedScope::$serverId';

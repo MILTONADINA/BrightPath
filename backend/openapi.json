@@ -84887,6 +84887,47 @@
         ]
       }
     },
+    "/api/v1/university/exams/timetable/{id}/publish": {
+      "post": {
+        "operationId": "UniversityExamScheduleController_publishSlot",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Slot published (or already published)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "A reference is stale; nothing published"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a drafted slot after revalidating its schedule and references",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/exams/timetable/slots": {
       "get": {
         "operationId": "ExamTimetableSlotsController_listSlots",

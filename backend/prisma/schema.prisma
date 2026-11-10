@@ -7872,6 +7872,12 @@ model university_exam_timetable {
   exam_date          DateTime? @db.Date
   start_time         DateTime? @db.Time(6)
   end_time           DateTime? @db.Time(6)
+  school_timezone    String?   @db.VarChar(100)
+  calendar_id        String?   @db.VarChar(40)
+  start_instant      DateTime? @db.Timestamptz(6)
+  end_instant        DateTime? @db.Timestamptz(6)
+  published_at       DateTime? @db.Timestamptz(6)
+  published_by       String?
   created_at         DateTime  @default(now()) @db.Timestamptz(6)
   updated_at         DateTime  @default(now()) @db.Timestamptz(6)
 

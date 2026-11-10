@@ -13,6 +13,8 @@ import { UniversityExamAttemptsService } from './university-exam-attempts.servic
 import { UniversityExamComponentsController } from './university-exam-components.controller';
 import { UniversityExamComponentsService } from './university-exam-components.service';
 import { UniversityExamModesController } from './university-exam-modes.controller';
+import { UniversityExamScheduleController } from './university-exam-schedule.controller';
+import { UniversityExamScheduleService } from './university-exam-schedule.service';
 import { UniversityExamModesService } from './university-exam-modes.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
@@ -31,6 +33,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityExamVenueEvidenceController,
     UniversityExamComponentsController,
     UniversityExamModesController,
+    UniversityExamScheduleController,
   ],
   providers: [
     UniversityExamsService,
@@ -41,6 +44,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityExamAttemptsService,
     UniversityExamComponentsService,
     UniversityExamModesService,
+    UniversityExamScheduleService,
   ],
 })
 export class UniversityExamsModule {}

@@ -5,7 +5,7 @@
  * alone is never sufficient evidence.
  */
 import { ConflictException, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import type { Prisma } from '@prisma/client';
 
 export const REQUIRED_VENUE_EVIDENCE = [
   'accessibility',
@@ -67,7 +67,7 @@ export function localWallTimeToInstant(
  * no venue is given (an unvenued slot carries no venue evidence).
  */
 export async function assertExamVenueSchedulable(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   tenantId: string,
   dto: VenueSessionInput,
 ): Promise<void> {

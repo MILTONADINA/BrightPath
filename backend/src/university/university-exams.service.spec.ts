@@ -63,6 +63,7 @@ describe('UniversityExamsService', () => {
     }).compile();
     service = module.get(UniversityExamsService);
     prisma.course_offerings.findFirst.mockResolvedValue({ id: 'co1' });
+    prisma.tenants.findFirst.mockResolvedValue({ timezone: 'Africa/Lusaka' });
     prisma.university_exam_mode_activations.findFirst.mockImplementation(
       ({ where }: { where: { exam_mode: string } }) =>
         Promise.resolve(

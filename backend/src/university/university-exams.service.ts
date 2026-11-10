@@ -14,21 +14,13 @@ import {
 import {
   assertPeriodDates,
   assertPeriodStatusOnCreate,
-  examSlot,
 } from './university-exams.helpers';
-import { assertExamVenueSchedulable } from './university-exam-venue-safety.helper';
-import {
-  assertExamModeApproved,
-  DEFAULT_EXAM_MODE,
-} from './university-exam-mode.helper';
 import {
   assertRegistrationWindowOpen,
   assertWindowOrdered,
 } from './university-exam-period-window.helper';
-import {
-  createExamRegistration,
-  createExamTimetable,
-} from './university-exam-write.helper';
+import { createExamRegistration } from './university-exam-write.helper';
+import { createTimetableSlot } from './university-exam-timetable-create.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import {
@@ -184,28 +176,6 @@ export class UniversityExamsService {
     dto: CreateExamTimetableDto,
   ) {
     assertTenantWideOrganizationScope(context.organizationScope);
-    const { tenantId } = context;
-
-    const period = await this.prisma.university_exam_periods.findFirst({
-      where: { id: dto.exam_period_id, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!period) {
-      throw new NotFoundException('Exam period not found for this tenant');
-    }
-    // FR-001: the slot's mode must be approved on its own; no other mode
-    // (or the written default) substitutes for it.
-    await assertExamModeApproved(
-      this.prisma,
-      tenantId,
-      dto.exam_mode ?? DEFAULT_EXAM_MODE,
-    );
-    // R86 business-logic: reject a negative-duration slot (end at/before start).
-    const [startTime, endTime] = await examSlot(this.prisma, tenantId, dto);
-    // FR-009: the venue must be active, have capacity and hold current evidence
-    // over this session's school-local interval (also covers tenant scope).
-    await assertExamVenueSchedulable(this.prisma, tenantId, dto);
-
-    return createExamTimetable(this.prisma, tenantId, dto, startTime, endTime);
+    return createTimetableSlot(this.prisma, context.tenantId, dto);
   }
 }

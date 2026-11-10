@@ -52,11 +52,17 @@ describe('StaffCoreCrudService', () => {
               create: jest.fn().mockResolvedValue({}),
             },
             $executeRaw: jest.fn().mockResolvedValue(0),
-            $queryRaw: jest
-              .fn()
-              .mockResolvedValue([
-                { target_is_owner: false, owner_would_remain: false },
-              ]),
+            $queryRaw: jest.fn((query: unknown) => {
+              // US-52.1 / FR-002: the list snapshot reads `SELECT now()`.
+              const text = Array.isArray(query)
+                ? (query as string[]).join('')
+                : String((query as { sql?: string }).sql ?? '');
+              return Promise.resolve(
+                text.includes('now()')
+                  ? [{ now: new Date('2026-11-10T12:00:00.000Z') }]
+                  : [{ target_is_owner: false, owner_would_remain: false }],
+              );
+            }),
             // Offboarding uses an interactive transaction because owner
             // continuity must be checked under the same lock as revocation.
             $transaction: jest.fn(function (operation: unknown) {
@@ -649,7 +655,14 @@ describe('StaffCoreCrudService', () => {
       const call = prisma.staff.findMany.mock.calls[0][0];
       expect(call.take).toBe(50);
       expect(call.skip).toBe(0);
-      expect(result.meta).toEqual({ total: 0, page: 1, limit: 50 });
+      expect(result.meta).toMatchObject({
+        total: 0,
+        cohort_total: 0,
+        page_count: 0,
+        page: 1,
+        limit: 50,
+        completeness: 'SNAPSHOT',
+      });
     });
   });
 

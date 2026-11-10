@@ -14,6 +14,10 @@ import {
 } from './staff-organization-scope.helper';
 import { updateActiveStaffAtomically } from './staff-atomic-update.helper';
 import { getStaffStats } from './staff-stats.helper';
+import {
+  cohortListMeta,
+  readListSnapshot,
+} from '../common/list-snapshot.helper';
 
 /** findAll/findOne/update/remove/getStats split from StaffCoreService. */
 @Injectable()
@@ -96,18 +100,42 @@ export class StaffCoreCrudService {
     }
 
     const skip = (page - 1) * limit;
-    const [data, total] = await Promise.all([
-      this.prisma.staff.findMany({
-        where,
-        take: limit,
-        skip,
-        include: STAFF_RECORD_INCLUDE,
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      }),
-      this.prisma.staff.count({ where }),
-    ]);
+    // US-52.1 / FR-002: rows and cohort count share one REPEATABLE READ snapshot.
+    const snapshot = await readListSnapshot(this.prisma, async (tx) => {
+      const [rows, count] = await Promise.all([
+        tx.staff.findMany({
+          where,
+          take: limit,
+          skip,
+          include: STAFF_RECORD_INCLUDE,
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        }),
+        tx.staff.count({ where }),
+      ]);
+      return { rows, count };
+    });
+    const { rows: data, count: total } = snapshot.value;
 
-    return { data, meta: { total, page, limit } };
+    return {
+      data,
+      meta: cohortListMeta({
+        page,
+        limit,
+        cohortTotal: total,
+        pageCount: data.length,
+        asOf: snapshot.as_of,
+        scope: {
+          tenant_id: tenantId,
+          organization_scope: organizationScope,
+          organization_id: organizationId ?? null,
+          employmentType: employmentType ?? null,
+          employmentStatus: employmentStatus ?? null,
+          department: department ?? null,
+          isTeachingStaff: isTeachingStaff ?? null,
+          search: search ?? null,
+        },
+      }),
+    };
   }
 
   async findOne(

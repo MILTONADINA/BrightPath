@@ -1,0 +1,346 @@
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import type { PrismaService } from '../prisma/prisma.service';
+import { createFakeDb } from './fee-invoice-fake-db.helper';
+import { InvoiceManualSettlementService } from './invoice-manual-settlement.service';
+
+const TENANT = '11111111-1111-4111-8111-111111111111';
+const ORG_A = '55555555-5555-4555-8555-555555555555';
+const ORG_B = '88888888-8888-4888-8888-888888888888';
+const YEAR = '22222222-2222-4222-8222-222222222222';
+const USER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const S_A1 = '81818181-8181-4818-8818-818181818181';
+const S_B1 = '83838383-8383-4838-8838-838383838383';
+const I_OPEN = '91919191-9191-4919-8919-919191919191';
+const I_SMALL = '92929292-9292-4929-8929-929292929292';
+const I_OTHER_SCHOOL = '93939393-9393-4939-8939-939393939393';
+const I_PAID = '94949494-9494-4949-8949-949494949494';
+const I_DRAFT = '95959595-9595-4959-8959-959595959595';
+const KEY = 'manual-cash-000001';
+
+const schoolA: ActorOrganizationScope = {
+  tenantWide: false,
+  organizationIds: [ORG_A],
+};
+
+const invoice = (overrides: Record<string, unknown>) => ({
+  tenant_id: TENANT,
+  invoice_number: `INV-${overrides.id}`,
+  student_id: S_A1,
+  academic_year_id: YEAR,
+  total_amount: '1000.10',
+  subtotal: '1000.10',
+  discount_amount: '0.00',
+  amount_paid: '0.00',
+  balance: '1000.10',
+  status: 'pending',
+  currency: 'KES',
+  organization_id: ORG_A,
+  created_by: USER,
+  deleted_at: null,
+  ...overrides,
+});
+
+function seed() {
+  return createFakeDb({
+    tenants: [{ id: TENANT, timezone: 'UTC' }],
+    students: [
+      { id: S_A1, tenant_id: TENANT, organization_id: ORG_A, deleted_at: null },
+      { id: S_B1, tenant_id: TENANT, organization_id: ORG_B, deleted_at: null },
+    ],
+    invoices: [
+      invoice({ id: I_OPEN }),
+      invoice({
+        id: I_SMALL,
+        total_amount: '0.30',
+        subtotal: '0.30',
+        balance: '0.30',
+      }),
+      invoice({ id: I_OTHER_SCHOOL, student_id: S_B1, organization_id: ORG_B }),
+      invoice({
+        id: I_PAID,
+        status: 'paid',
+        amount_paid: '1000.10',
+        balance: '0.00',
+      }),
+      invoice({ id: I_DRAFT, status: 'draft' }),
+    ],
+  });
+}
+
+/** The stored invoice as the database would hold it: money as two-place strings. */
+function storedInvoice(db: ReturnType<typeof createFakeDb>, id: string) {
+  const row = db.tables.invoices.find((candidate) => candidate.id === id);
+  const money = (value: unknown) =>
+    new Prisma.Decimal(value as Prisma.Decimal.Value).toFixed(2);
+  return {
+    amount_paid: money(row?.amount_paid),
+    balance: money(row?.balance),
+    status: row?.status,
+  };
+}
+
+function serviceFor(
+  db: ReturnType<typeof createFakeDb>,
+): InvoiceManualSettlementService {
+  return new InvoiceManualSettlementService(
+    db.client as unknown as PrismaService,
+  );
+}
+
+const payload = (
+  amount: string,
+  method: 'cash' | 'bank_transfer' = 'cash',
+) => ({
+  amount,
+  payment_method: method,
+});
+
+describe('manual settlement of an invoice (INV-MONEY-020)', () => {
+  it('moves the balance exactly through partial and full settlement, with no float drift', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+
+    const first = await service.settle(
+      USER,
+      I_OPEN,
+      payload('333.33'),
+      'key-first-0001',
+      schoolA,
+      TENANT,
+    );
+    expect(first.created).toBe(true);
+    expect(first.invoice).toMatchObject({
+      amount_paid: '333.33',
+      balance: '666.77',
+      status: 'partial',
+    });
+
+    const second = await service.settle(
+      USER,
+      I_OPEN,
+      payload('666.77'),
+      'key-second-002',
+      schoolA,
+      TENANT,
+    );
+    expect(second.invoice).toMatchObject({
+      amount_paid: '1000.10',
+      balance: '0.00',
+      status: 'paid',
+    });
+    expect(db.tables.payments.map((row) => String(row.amount))).toEqual([
+      '333.33',
+      '666.77',
+    ]);
+  });
+
+  it('keeps 0.10 + 0.20 exact: settling 0.10 then 0.20 leaves 0.00', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    await service.settle(
+      USER,
+      I_SMALL,
+      payload('0.10'),
+      'key-small-0001',
+      schoolA,
+      TENANT,
+    );
+
+    const done = await service.settle(
+      USER,
+      I_SMALL,
+      payload('0.20'),
+      'key-small-0002',
+      schoolA,
+      TENANT,
+    );
+
+    expect(done.invoice).toMatchObject({
+      amount_paid: '0.30',
+      balance: '0.00',
+      status: 'paid',
+    });
+  });
+
+  it('refuses over-settlement before any write, and refuses a malformed amount', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    await service.settle(
+      USER,
+      I_SMALL,
+      payload('0.30'),
+      'key-full-00001',
+      schoolA,
+      TENANT,
+    );
+    const paymentsBefore = db.tables.payments.length;
+
+    await expect(
+      service.settle(
+        USER,
+        I_SMALL,
+        payload('0.01'),
+        'key-over-00001',
+        schoolA,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.settle(
+        USER,
+        I_OPEN,
+        payload('1000.11'),
+        'key-over-00002',
+        schoolA,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.settle(
+        USER,
+        I_OPEN,
+        payload('12.5'),
+        'key-bad-amount1',
+        schoolA,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(db.tables.payments).toHaveLength(paymentsBefore);
+    expect(storedInvoice(db, I_OPEN)).toMatchObject({
+      amount_paid: '0.00',
+      balance: '1000.10',
+      status: 'pending',
+    });
+  });
+
+  it('replays the same key without a second payment, and rejects the key reused for another amount', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    const first = await service.settle(
+      USER,
+      I_OPEN,
+      payload('333.33'),
+      KEY,
+      schoolA,
+      TENANT,
+    );
+
+    const replay = await service.settle(
+      USER,
+      I_OPEN,
+      payload('333.33'),
+      KEY,
+      schoolA,
+      TENANT,
+    );
+
+    expect(replay.created).toBe(false);
+    expect(replay.payment.id).toBe(first.payment.id);
+    expect(db.tables.payments).toHaveLength(1);
+    expect(storedInvoice(db, I_OPEN)).toMatchObject({
+      amount_paid: '333.33',
+      balance: '666.77',
+    });
+    await expect(
+      service.settle(USER, I_OPEN, payload('100.00'), KEY, schoolA, TENANT),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(db.tables.payments).toHaveLength(1);
+  });
+
+  it('rolls the payment and the balance back when the audit insert fails (INV-MONEY-018)', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+    db.failAuditInsert = true;
+
+    await expect(
+      service.settle(
+        USER,
+        I_OPEN,
+        payload('333.33'),
+        'key-audit-00001',
+        schoolA,
+        TENANT,
+      ),
+    ).rejects.toThrow('audit insert rejected');
+
+    expect(db.tables.payments).toHaveLength(0);
+    expect(storedInvoice(db, I_OPEN)).toMatchObject({
+      amount_paid: '0.00',
+      balance: '1000.10',
+      status: 'pending',
+    });
+  });
+
+  it('writes the payment audit row in the same transaction, referencing the payment', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+
+    const result = await service.settle(
+      USER,
+      I_OPEN,
+      payload('100.00', 'bank_transfer'),
+      'key-audit-00002',
+      schoolA,
+      TENANT,
+    );
+
+    expect(db.tables.audit_logs).toEqual([
+      expect.objectContaining({
+        action: 'CREATE',
+        resource_type: 'Payment',
+        resource_id: result.payment.id,
+      }),
+    ]);
+  });
+
+  it('returns 404 for another school\u2019s invoice and writes nothing', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+
+    await expect(
+      service.settle(
+        USER,
+        I_OTHER_SCHOOL,
+        payload('10.00'),
+        'key-other-0001',
+        schoolA,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.tables.payments).toHaveLength(0);
+  });
+
+  it('refuses to settle a paid or draft invoice', async () => {
+    const db = seed();
+    const service = serviceFor(db);
+
+    await expect(
+      service.settle(
+        USER,
+        I_PAID,
+        payload('0.01'),
+        'key-paid-00001',
+        schoolA,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.settle(
+        USER,
+        I_DRAFT,
+        payload('0.01'),
+        'key-draft-0001',
+        schoolA,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(db.tables.payments).toHaveLength(0);
+  });
+});

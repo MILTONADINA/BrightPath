@@ -18,6 +18,9 @@ import { FinanceFeeStructuresController } from './finance-fee-structures.control
 import { FinanceFeePolicyController } from './finance-fee-policy.controller';
 import { FeePolicyService } from './fee-policy.service';
 import { FeePolicyPublishService } from './fee-policy-publish.service';
+import { FinanceFeeInvoicesController } from './finance-fee-invoices.controller';
+import { FeePolicyInvoiceIssueService } from './fee-policy-invoice-issue.service';
+import { InvoiceManualSettlementService } from './invoice-manual-settlement.service';
 import { FinanceInvoicesController } from './finance-invoices.controller';
 import { FinancePaymentsController } from './finance-payments.controller';
 import { FinanceStudentFinanceController } from './finance-student-finance.controller';
@@ -135,6 +138,7 @@ import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.se
     BillingRateLimitController,
     FinanceFeeStructuresController,
     FinanceFeePolicyController,
+    FinanceFeeInvoicesController,
     FinanceInvoicesController,
     FinancePaymentsController,
     FinanceStudentFinanceController,
@@ -177,6 +181,8 @@ import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.se
     FeeStructuresService,
     FeePolicyService,
     FeePolicyPublishService,
+    FeePolicyInvoiceIssueService,
+    InvoiceManualSettlementService,
     InvoicesService,
     InvoicesQueryService,
     InvoicesAnalyticsService,

@@ -1,0 +1,86 @@
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+
+const SETTLEMENT_AMOUNT = /^(0|[1-9]\d{0,12})\.\d{2}$/;
+
+/** Exact positive amount from the wire string. Floats never enter the arithmetic. */
+export function parseSettlementAmount(value: string): Prisma.Decimal {
+  if (typeof value !== 'string' || !SETTLEMENT_AMOUNT.test(value)) {
+    throw new BadRequestException(
+      'amount must be a decimal string with exactly two places',
+    );
+  }
+  const amount = new Prisma.Decimal(value);
+  if (!amount.greaterThan(0)) {
+    throw new BadRequestException('amount must be greater than zero');
+  }
+  return amount;
+}
+
+/**
+ * The settled balance after one manual payment. Over-settlement is refused
+ * before any write, so the balance never goes negative.
+ */
+export function applyManualSettlement(
+  total: Prisma.Decimal,
+  paid: Prisma.Decimal,
+  amount: Prisma.Decimal,
+): {
+  amount_paid: Prisma.Decimal;
+  balance: Prisma.Decimal;
+  status: 'partial' | 'paid';
+} {
+  const outstanding = total.minus(paid);
+  if (amount.greaterThan(outstanding)) {
+    throw new ConflictException(
+      'Settlement amount exceeds the outstanding balance of this invoice',
+    );
+  }
+  const amountPaid = paid.plus(amount);
+  const balance = total.minus(amountPaid);
+  return {
+    amount_paid: amountPaid,
+    balance,
+    status: balance.isZero() ? 'paid' : 'partial',
+  };
+}
+
+/** Payment reference that makes the client key unique per tenant (payments_tenant_reference). */
+export function manualSettlementReference(idempotencyKey: string): string {
+  return `manual-settlement:${idempotencyKey}`;
+}
+
+/** Replay response: the invoice as it reads now, with money as two-place strings. */
+export function invoiceSummary(invoice: {
+  id: string;
+  total_amount: unknown;
+  amount_paid: unknown;
+  balance: unknown;
+  status: string;
+}) {
+  return {
+    id: invoice.id,
+    total_amount: new Prisma.Decimal(
+      invoice.total_amount as Prisma.Decimal.Value,
+    ).toFixed(2),
+    amount_paid: new Prisma.Decimal(
+      (invoice.amount_paid ?? 0) as Prisma.Decimal.Value,
+    ).toFixed(2),
+    balance:
+      invoice.balance === null
+        ? null
+        : new Prisma.Decimal(invoice.balance as Prisma.Decimal.Value).toFixed(
+            2,
+          ),
+    status: invoice.status,
+  };
+}
+
+/** Invoice reads for a settlement: tenant-wide, or the caller's own schools only. */
+export function invoiceOrganizationWhere(
+  scope: ActorOrganizationScope | undefined,
+): { organization_id?: { in: string[] } } {
+  if (!scope || scope.tenantWide) return {};
+  return { organization_id: { in: scope.organizationIds } };
+}

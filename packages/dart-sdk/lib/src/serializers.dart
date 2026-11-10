@@ -605,6 +605,7 @@ import 'package:brightpath_api/src/model/invoice_list_page_item_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_page_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_student_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_pdf_dto.dart';
+import 'package:brightpath_api/src/model/issue_fee_policy_invoices_dto.dart';
 import 'package:brightpath_api/src/model/join_club_dto.dart';
 import 'package:brightpath_api/src/model/lab_inventory_controller_complete_maintenance201_response.dart';
 import 'package:brightpath_api/src/model/lab_inventory_controller_create_maintenance201_response.dart';
@@ -644,6 +645,7 @@ import 'package:brightpath_api/src/model/lookup_email_by_username_dto.dart';
 import 'package:brightpath_api/src/model/manifest_counts_dto.dart';
 import 'package:brightpath_api/src/model/manifest_learner_dto.dart';
 import 'package:brightpath_api/src/model/manifest_response_dto.dart';
+import 'package:brightpath_api/src/model/manual_invoice_settlement_dto.dart';
 import 'package:brightpath_api/src/model/mark_hostel_attendance_dto.dart';
 import 'package:brightpath_api/src/model/mark_installment_paid_dto.dart';
 import 'package:brightpath_api/src/model/mark_notifications_read_dto.dart';
@@ -1849,6 +1851,7 @@ part 'serializers.g.dart';
   InvoiceListPageResponseDto,
   InvoiceListStudentResponseDto,
   InvoicePdfDto,
+  IssueFeePolicyInvoicesDto,
   JoinClubDto,
   LabInventoryControllerCompleteMaintenance201Response,
   LabInventoryControllerCreateMaintenance201Response,
@@ -1888,6 +1891,7 @@ part 'serializers.g.dart';
   ManifestCountsDto,
   ManifestLearnerDto,
   ManifestResponseDto,
+  ManualInvoiceSettlementDto,
   MarkHostelAttendanceDto,
   MarkInstallmentPaidDto,
   MarkNotificationsReadDto,

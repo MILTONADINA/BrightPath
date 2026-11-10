@@ -1874,7 +1874,9 @@ model disciplinary_hearings {
   users                  public_users?            @relation(fields: [presided_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants                tenants                  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   disciplinary_sanctions disciplinary_sanctions[]
+  conduct_hearing_receipts conduct_hearing_receipts[]
 
+  @@unique([id, tenant_id], map: "disciplinary_hearings_id_tenant_key")
   @@index([hearing_date(sort: Desc)], map: "idx_disciplinary_hearings_date")
   @@index([tenant_id, decision], map: "idx_disciplinary_hearings_decision")
   @@index([incident_id], map: "idx_disciplinary_hearings_incident")
@@ -1957,6 +1959,26 @@ model discipline_actions {
 }
 
 /// FR-001 / FR-004 / FR-009: append-only ALLEGATION intake fact (migration 20261110100137).
+model conduct_hearing_receipts {
+  id                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String                @db.Uuid
+  hearing_id            String                @db.Uuid
+  intent_id             String                @db.Uuid
+  request_digest        String
+  receipt_kind          String
+  party_role            String?
+  accessible            Boolean               @default(false)
+  delivered_on          DateTime?             @db.Date
+  recorded_by           String                @db.Uuid
+  created_at            DateTime              @default(now()) @db.Timestamptz(6)
+  disciplinary_hearings disciplinary_hearings @relation(fields: [hearing_id, tenant_id], references: [id, tenant_id], onDelete: Cascade, onUpdate: NoAction)
+  tenants               tenants               @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "conduct_hearing_receipts_intent_key")
+  @@index([tenant_id, hearing_id, created_at], map: "idx_conduct_hearing_receipts_hearing")
+  @@schema("public")
+}
+
 model conduct_allegations {
   id                         String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                  String             @db.Uuid
@@ -5148,6 +5170,7 @@ model tenant_subscription {
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model tenants {
   conduct_allegations                 conduct_allegations[]
+  conduct_hearing_receipts            conduct_hearing_receipts[]
   id                                 String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name                               String                               @db.VarChar(255)
   type                               String                               @db.VarChar(50)

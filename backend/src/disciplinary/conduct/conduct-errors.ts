@@ -40,7 +40,8 @@ export type ConductGateCode =
   | 'PROTECTIVE_MEASURE_INVALID'
   | 'PURPOSE_NOT_GRANTED'
   | 'CUSTODY_BROKEN'
-  | 'RETENTION_HELD';
+  | 'RETENTION_HELD'
+  | 'RECEIPT_INVALID';
 
 export class ConductGateError extends Error {
   constructor(

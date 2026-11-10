@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertHearingReceiptsBind } from './conduct/conduct-hearing-receipt.gate';
 
 /**
  * Record a hearing's decision. Extracted from DisciplinaryHearingsService to
@@ -13,9 +14,14 @@ export async function recordHearingOutcome(
 ) {
   const hearing = await prisma.disciplinary_hearings.findFirst({
     where: { id, tenant_id: tenantId },
-    select: { id: true },
+    select: { id: true, hearing_date: true },
   });
   if (!hearing) throw new NotFoundException('Hearing not found');
+
+  // FR-006 / US-60.4: finalization is refused until the recorded receipts bind
+  // accessible notice, accommodation and the learner/advocate participation (or
+  // recorded absence) to the hearing's local date. Absence is never a waiver.
+  await assertHearingReceiptsBind(prisma, tenantId, id, hearing.hearing_date);
 
   // R71: a recorded ruling is FINAL. Without a guard a retry / concurrent
   // panelist / malicious re-POST silently overwrites an already-decided outcome

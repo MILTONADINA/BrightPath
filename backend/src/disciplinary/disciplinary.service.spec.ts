@@ -7,6 +7,8 @@ import { DisciplinaryCounselingService } from './disciplinary-counseling.service
 import { DisciplinaryStatsService } from './disciplinary-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
 
+const HEARING_DATE = new Date('2026-11-20T00:00:00Z');
+
 describe('DisciplinaryService', () => {
   let service: DisciplinaryService;
 
@@ -33,6 +35,9 @@ describe('DisciplinaryService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+    },
+    conduct_hearing_receipts: {
+      findMany: jest.fn(),
     },
     disciplinary_hearings: {
       findMany: jest.fn(),
@@ -1060,9 +1065,33 @@ describe('DisciplinaryService', () => {
   // recordHearingOutcome
   // =========================================================================
   describe('recordHearingOutcome', () => {
+    // FR-006: finalization requires receipts binding notice and participation.
+    beforeEach(() => {
+      mockPrismaService.conduct_hearing_receipts.findMany.mockResolvedValue([
+        {
+          receipt_kind: 'notice_delivered',
+          party_role: null,
+          accessible: true,
+          delivered_on: new Date('2026-11-12T00:00:00Z'),
+        },
+        {
+          receipt_kind: 'participant_present',
+          party_role: 'learner',
+          accessible: false,
+          delivered_on: null,
+        },
+        {
+          receipt_kind: 'participant_present',
+          party_role: 'advocate',
+          accessible: false,
+          delivered_on: null,
+        },
+      ]);
+    });
+
     it('should record outcome via an is_final compare-and-set (R71)', async () => {
       mockPrismaService.disciplinary_hearings.findFirst
-        .mockResolvedValueOnce({ id: 'h-1' }) // pre-read existence
+        .mockResolvedValueOnce({ id: 'h-1', hearing_date: HEARING_DATE }) // pre-read existence
         .mockResolvedValueOnce({
           id: 'h-1',
           decision: 'guilty',
@@ -1098,6 +1127,7 @@ describe('DisciplinaryService', () => {
     it('R71: 409s when the outcome has already been finalized (CAS miss)', async () => {
       mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValueOnce({
         id: 'h-1',
+        hearing_date: HEARING_DATE,
       });
       mockPrismaService.disciplinary_hearings.updateMany.mockResolvedValue({
         count: 0,
@@ -1112,8 +1142,8 @@ describe('DisciplinaryService', () => {
 
     it('R71: folds sanctionRecommended into the rationale (no structured column)', async () => {
       mockPrismaService.disciplinary_hearings.findFirst
-        .mockResolvedValueOnce({ id: 'h-1' })
-        .mockResolvedValueOnce({ id: 'h-1' });
+        .mockResolvedValueOnce({ id: 'h-1', hearing_date: HEARING_DATE })
+        .mockResolvedValueOnce({ id: 'h-1', hearing_date: HEARING_DATE });
       mockPrismaService.disciplinary_hearings.updateMany.mockResolvedValue({
         count: 1,
       });

@@ -21,7 +21,8 @@ export interface HearingAllegationDecision {
   dissent?: string | null;
 }
 
-export interface HearingFinalizeInput {
+/** The fair-process facts evidenced for a hearing (FR-010, FR-006). */
+export interface FairProcessFacts {
   noticeDelivered: boolean;
   accessibleNotice: boolean;
   responseOpportunityGiven: boolean;
@@ -30,6 +31,9 @@ export interface HearingFinalizeInput {
   advocatePresent: boolean;
   /** Approved exception id, only when the fair-process condition is waived by policy. */
   approvedExceptionId?: string | null;
+}
+
+export interface HearingFinalizeInput extends FairProcessFacts {
   panel: readonly HearingPanelMember[];
   proofStandard: string | null;
   allegations: readonly HearingAllegationDecision[];
@@ -45,7 +49,7 @@ export interface HearingFinding {
 }
 
 /** Refuse finalization until every fair-process condition is evidenced. */
-export function assertFairProcessForFinding(input: HearingFinalizeInput): void {
+export function assertFairProcessForFinding(input: FairProcessFacts): void {
   const hasException =
     typeof input.approvedExceptionId === 'string' &&
     input.approvedExceptionId.trim() !== '';

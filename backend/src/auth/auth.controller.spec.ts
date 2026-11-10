@@ -1006,7 +1006,7 @@ describe('AuthController', () => {
   });
 
   describe('endImpersonation', () => {
-    it('should throw 400 when session already expired (F-035)', async () => {
+    it('FR-011 should throw 403 SUPPORT_ELEVATION_EXPIRED when session already expired', async () => {
       const pastDate = new Date(Date.now() - 1000);
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: pastDate, ended_at: null },
@@ -1014,7 +1014,10 @@ describe('AuthController', () => {
 
       await expect(
         controller.endImpersonation(mockReq() as any, 'session-1', {}),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
+      });
     });
 
     it('should throw 400 when session already ended (F-035)', async () => {
@@ -1363,18 +1366,18 @@ describe('AuthController', () => {
   // Branch coverage — endImpersonation with null expires_at
   // =========================================================================
   describe('branch coverage — endImpersonation null expires_at', () => {
-    it('should proceed when expires_at is null (no expiration set)', async () => {
+    it('FR-011 refuses a null expires_at as expired (no non-expiring elevation)', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: null, ended_at: null },
       ]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      const result = await controller.endImpersonation(
-        mockReq() as any,
-        'session-1',
-        {},
-      );
-      expect(result.success).toBe(true);
+      await expect(
+        controller.endImpersonation(mockReq() as any, 'session-1', {}),
+      ).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
+      });
     });
   });
 
@@ -1382,21 +1385,21 @@ describe('AuthController', () => {
   // Branch coverage — logImpersonationAction null expires_at
   // =========================================================================
   describe('branch coverage — logImpersonationAction null expires_at', () => {
-    it('should proceed when expires_at is null (session never expires)', async () => {
+    it('FR-011 refuses an action on a null expires_at session (closed hole)', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: null, ended_at: null },
       ]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      const result = await controller.logImpersonationAction(
-        mockReq() as any,
-        'session-1',
-        {
+      await expect(
+        controller.logImpersonationAction(mockReq() as any, 'session-1', {
           action: 'view.profile',
           details: 'test',
-        },
-      );
-      expect(result.success).toBe(true);
+        }),
+      ).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'AUTH.SUPPORT_ELEVATION.EXPIRED' },
+      });
     });
   });
 

@@ -15,6 +15,12 @@ import {
 import { resolveImpersonationAuthority } from './impersonation-authority.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { endImpersonationSession } from './impersonation-lifecycle.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import {
+  assertSupportElevationNotExpired,
+  computeSupportElevationExpiry,
+  emitSupportElevationStartedAlert,
+} from './security-principal-threat.helper';
 
 @Injectable()
 export class ImpersonationService {
@@ -55,26 +61,30 @@ export class ImpersonationService {
           'Cannot impersonate a user with equal or higher authority than your own role',
         );
       }
-      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+      // Feature 82 FR-011: expiry is mandatory, server-clocked and capped.
+      const startedAt = new Date();
+      const expiresAt = computeSupportElevationExpiry(startedAt);
       const result = await this.prisma.$queryRaw<Array<{ id: string }>>`
         INSERT INTO impersonation_logs (admin_id, target_user_id, reason, started_at, expires_at, tenant_id, created_at)
-        VALUES (${adminId}, ${data.targetUserId}, ${data.reason}, NOW(), ${expiresAt}, ${effectiveTenantId}, NOW())
+        VALUES (${adminId}, ${data.targetUserId}, ${data.reason}, ${startedAt}, ${expiresAt}, ${effectiveTenantId}, NOW())
         RETURNING id
       `;
       const sessionId = result?.[0]?.id;
+      emitSupportElevationStartedAlert(this.logger, sessionId, expiresAt);
       return {
         session: {
           id: sessionId,
           admin_id: adminId,
           target_user_id: data.targetUserId,
           target_tenant_id: effectiveTenantId,
-          started_at: new Date(),
+          started_at: startedAt,
           expires_at: expiresAt,
         },
         token: `impersonation_${sessionId}`,
       };
     } catch (error) {
       if (error instanceof ForbiddenException) throw error;
+      if (error instanceof DomainException) throw error;
       // SG-29/BDB-12/F-035: a failed impersonation_logs audit write is a genuine
       // 500 — surface it like the sibling methods instead of a 200 soft-error.
       this.logger.error(
@@ -106,7 +116,8 @@ export class ImpersonationService {
       if (
         error instanceof NotFoundException ||
         error instanceof BadRequestException ||
-        error instanceof ForbiddenException
+        error instanceof ForbiddenException ||
+        error instanceof DomainException
       )
         throw error;
       this.logger.error(
@@ -127,16 +138,20 @@ export class ImpersonationService {
   ) {
     try {
       const session = await this.prisma.$queryRaw<
-        Array<{ expires_at: Date | null; ended_at: Date | null }>
+        Array<{
+          started_at: Date | null;
+          expires_at: Date | null;
+          ended_at: Date | null;
+        }>
       >`
-        SELECT expires_at, ended_at FROM impersonation_logs WHERE id = ${sessionId} AND admin_id = ${adminId} AND tenant_id = ${tenantId} LIMIT 1
+        SELECT started_at, expires_at, ended_at FROM impersonation_logs WHERE id = ${sessionId} AND admin_id = ${adminId} AND tenant_id = ${tenantId} LIMIT 1
       `;
       if (!session?.[0])
         throw new ForbiddenException('Impersonation session not found');
       if (session[0].ended_at)
         throw new ForbiddenException('Impersonation session has already ended');
-      if (session[0].expires_at && new Date(session[0].expires_at) < new Date())
-        throw new ForbiddenException('Impersonation session has expired');
+      // FR-011: null expiry is no longer "non-expiring"; both fail closed.
+      assertSupportElevationNotExpired(session[0], new Date());
       await this.prisma.$executeRaw`
         INSERT INTO audit_logs (user_id, action, resource_type, resource_id, changes, status, tenant_id, created_at)
         VALUES (
@@ -153,6 +168,7 @@ export class ImpersonationService {
       return { success: true };
     } catch (error) {
       if (error instanceof ForbiddenException) throw error;
+      if (error instanceof DomainException) throw error;
       // SG-29/BDB-12/F-035: a failed audit write is a genuine 500.
       this.logger.error(
         'logImpersonationAction failed',

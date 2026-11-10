@@ -110,7 +110,9 @@ export async function resolveEffectiveImpersonation(
     WHERE il.id = ${sessionId}::uuid
       AND il.admin_id = ${actorUserId}::uuid
       AND il.ended_at IS NULL
-      AND (il.expires_at IS NULL OR il.expires_at > NOW())
+      -- Feature 82 FR-011: a NULL expiry is never non-expiring.
+      AND il.expires_at IS NOT NULL
+      AND il.expires_at > NOW()
     LIMIT 1
   `;
   const row = rows[0];

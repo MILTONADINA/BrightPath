@@ -30,7 +30,7 @@ function toVersion(record: VersionRecord): CollectionVersion {
 }
 
 /** Recognition audience marker written when a collection is withdrawn (FR-010). */
-const WITHDRAWN_AUDIENCE = 'COLLECTION_WITHDRAWN';
+export const WITHDRAWN_AUDIENCE = 'COLLECTION_WITHDRAWN';
 
 /**
  * Prisma persistence for the collection policy and its withdrawal purge.

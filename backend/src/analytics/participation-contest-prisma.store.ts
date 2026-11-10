@@ -80,6 +80,19 @@ export class ParticipationContestPrismaStore implements ParticipationContestStor
     actorId: string,
     studentId: string,
   ): Promise<boolean> {
+    // FR-003 / features/feature-63 line 116: the learner may contest their own
+    // indicator. The learner row is tenant and school scoped like every read.
+    const own = await this.prisma.students.findFirst({
+      where: {
+        id: studentId,
+        tenant_id: scope.tenantId,
+        organization_id: scope.organizationId,
+        profile_id: actorId,
+        deleted_at: null,
+      },
+      select: { id: true },
+    });
+    if (own) return true;
     const enrolments = await this.prisma.student_enrollments.findMany({
       where: {
         tenant_id: scope.tenantId,

@@ -47,6 +47,12 @@ import { ReportDatasetsService } from './report-datasets.service';
 import { RecognitionController } from './recognition.controller';
 import { RecognitionAwardsService } from './recognition-awards.service';
 import { RecognitionPrismaStore } from './recognition-prisma.store';
+import { RecognitionAudienceController } from './recognition-audience.controller';
+import {
+  RECOGNITION_AUDIENCE_STORE,
+  RecognitionAudienceService,
+} from './recognition-audience.service';
+import { RecognitionAudiencePrismaStore } from './recognition-audience-prisma.store';
 import { RecognitionDefinitionsController } from './recognition-definitions.controller';
 import {
   RECOGNITION_DEFINITION_STORE,
@@ -97,6 +103,7 @@ import { ParticipationContestPrismaStore } from './participation-contest-prisma.
     AnalyticsPredictiveController,
     ReportDatasetsController,
     RecognitionController,
+    RecognitionAudienceController,
     RecognitionDefinitionsController,
     SupportCuesController,
     SupportCuesReviewController,
@@ -135,6 +142,11 @@ import { ParticipationContestPrismaStore } from './participation-contest-prisma.
     ReportDatasetsService,
     RecognitionAwardsService,
     { provide: RECOGNITION_STORE, useClass: RecognitionPrismaStore },
+    RecognitionAudienceService,
+    {
+      provide: RECOGNITION_AUDIENCE_STORE,
+      useClass: RecognitionAudiencePrismaStore,
+    },
     RecognitionDefinitionsService,
     {
       provide: RECOGNITION_DEFINITION_STORE,

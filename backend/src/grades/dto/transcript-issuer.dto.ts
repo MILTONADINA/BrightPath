@@ -3,11 +3,13 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
+  IsIn,
   IsString,
   IsUUID,
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { TRANSCRIPT_FIELD_CATALOGUE } from '../transcript-minimization.helper';
 
 /** FR-011: approve the field allowlist one issuer may receive. */
 export class ApproveIssuerSchemaDto {
@@ -32,7 +34,7 @@ export class ApproveIssuerSchemaDto {
   @IsArray()
   @ArrayUnique()
   @ArrayMaxSize(8)
-  @IsString({ each: true })
+  @IsIn([...TRANSCRIPT_FIELD_CATALOGUE], { each: true })
   allowed_fields!: string[];
 }
 

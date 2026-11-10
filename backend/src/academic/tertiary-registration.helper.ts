@@ -309,6 +309,7 @@ export type AcademicPeriodRefusal =
 export interface AcademicPeriodVersion extends AcademicPeriodVersionInput {
   model: AcademicPeriodModel;
   timezone: string;
+  effectiveFrom: string;
   version: number;
 }
 
@@ -400,6 +401,8 @@ export function validateAcademicPeriodVersion(
       ...input,
       model: input.model,
       timezone: input.timezone,
+      // Presence and ISO shape were checked above.
+      effectiveFrom: input.effectiveFrom as string,
       version,
     },
   };
@@ -1129,4 +1132,186 @@ export function evaluatePrerequisite(input: {
     return { ...base, outcome: 'waived', evidence };
   }
   return { ...base, outcome: 'unmet', evidence };
+}
+
+// ---------------------------------------------------------------------------
+// FR-022 / FR-023 / US-88.10: published offering browse and the advisory server draft.
+// Neither reserves capacity, creates a fee or sends a message.
+// ---------------------------------------------------------------------------
+
+export interface BrowsableOffering {
+  id: string;
+  schoolId: string;
+  programmeId: string;
+  periodId: string;
+  published: boolean;
+  category: string;
+  seatsRemaining: number;
+  startsAt: string;
+  endsAt: string;
+}
+
+export interface BrowseLearner {
+  id: string;
+  schoolId: string;
+  programmeId: string;
+  periodId: string;
+  membershipActive: boolean;
+}
+
+export interface BrowseQuery {
+  categories: string[];
+  limit: number;
+  cursor?: string;
+  queryHash: string;
+}
+
+export type BrowseRefusal =
+  | 'membership_revoked'
+  | 'cursor_restart'
+  | 'limit_exceeded'
+  | 'category_not_selectable';
+
+export type BrowseResult =
+  | {
+      status: 'ok';
+      state: 'rows' | 'empty';
+      rows: Array<{
+        id: string;
+        capacity: 'available' | 'full';
+        eligibility: 'advisory';
+      }>;
+      count: number;
+      nextCursor?: string;
+    }
+  | { status: 'refused'; reason: BrowseRefusal };
+
+/**
+ * Only published offerings for the learner's exact school, programme and period are read.
+ * Unpublished or other-scope offerings affect neither rows nor counts. A changed query
+ * or cursor restarts explicitly.
+ */
+export function browsePublishedOfferings(input: {
+  offerings: BrowsableOffering[];
+  learner: BrowseLearner;
+  policyCategories: string[];
+  query: BrowseQuery;
+}): BrowseResult {
+  if (!input.learner.membershipActive)
+    return { status: 'refused', reason: 'membership_revoked' };
+  if (input.query.limit > 100)
+    return { status: 'refused', reason: 'limit_exceeded' };
+  if (input.query.categories.some((c) => !input.policyCategories.includes(c))) {
+    return { status: 'refused', reason: 'category_not_selectable' };
+  }
+  let offset = 0;
+  if (input.query.cursor !== undefined) {
+    const [hash, pos] = input.query.cursor.split(':');
+    if (hash !== input.query.queryHash || !/^\d+$/.test(pos ?? '')) {
+      return { status: 'refused', reason: 'cursor_restart' };
+    }
+    offset = Number(pos);
+  }
+  const L = input.learner;
+  const visible = input.offerings.filter(
+    (o) =>
+      o.published &&
+      o.schoolId === L.schoolId &&
+      o.programmeId === L.programmeId &&
+      o.periodId === L.periodId &&
+      (input.query.categories.length === 0 ||
+        input.query.categories.includes(o.category)),
+  );
+  const page = visible.slice(offset, offset + input.query.limit);
+  const nextOffset = offset + page.length;
+  return {
+    status: 'ok',
+    state: visible.length === 0 ? 'empty' : 'rows',
+    rows: page.map((o) => ({
+      id: o.id,
+      capacity: o.seatsRemaining > 0 ? 'available' : 'full',
+      eligibility: 'advisory',
+    })),
+    count: visible.length,
+    nextCursor:
+      nextOffset < visible.length
+        ? `${input.query.queryHash}:${nextOffset}`
+        : undefined,
+  };
+}
+
+export interface RegistrationDraft {
+  learnerId: string;
+  schoolId: string;
+  programmeId: string;
+  periodId: string;
+  choiceMode: SectionPlacementMode;
+  version: number;
+  selections: string[];
+}
+
+export type RegistrationDraftRefusal =
+  'wrong_learner_or_school' | 'choice_mode_forbidden' | 'stale_draft';
+
+export function saveRegistrationDraft(input: {
+  /** Authenticated principal's learner and school; the request must match them. */
+  principal: { learnerId: string; schoolId: string };
+  existing?: RegistrationDraft;
+  learnerId: string;
+  schoolId: string;
+  programmeId: string;
+  periodId: string;
+  choiceMode: SectionPlacementMode;
+  allowedChoiceModes: SectionPlacementMode[];
+  baseVersion: number;
+  selections: Array<{ offeringId: string; startsAt: string; endsAt: string }>;
+}):
+  | {
+      status: 'saved';
+      draft: RegistrationDraft;
+      reservesCapacity: false;
+      advisoryConflicts: Array<[string, string]>;
+    }
+  | { status: 'refused'; reason: RegistrationDraftRefusal } {
+  const ex = input.existing;
+  const principalMismatch =
+    input.principal.learnerId !== input.learnerId ||
+    input.principal.schoolId !== input.schoolId;
+  if (
+    principalMismatch ||
+    (ex && (ex.learnerId !== input.learnerId || ex.schoolId !== input.schoolId))
+  ) {
+    return { status: 'refused', reason: 'wrong_learner_or_school' };
+  }
+  if (!input.allowedChoiceModes.includes(input.choiceMode)) {
+    return { status: 'refused', reason: 'choice_mode_forbidden' };
+  }
+  if (ex && ex.version !== input.baseVersion) {
+    return { status: 'refused', reason: 'stale_draft' };
+  }
+  const conflicts: Array<[string, string]> = [];
+  for (let i = 0; i < input.selections.length; i++) {
+    for (let j = i + 1; j < input.selections.length; j++) {
+      const a = input.selections[i];
+      const b = input.selections[j];
+      if (a.startsAt < b.endsAt && b.startsAt < a.endsAt) {
+        conflicts.push([a.offeringId, b.offeringId]);
+      }
+    }
+  }
+  const draft: RegistrationDraft = {
+    learnerId: input.learnerId,
+    schoolId: input.schoolId,
+    programmeId: input.programmeId,
+    periodId: input.periodId,
+    choiceMode: input.choiceMode,
+    version: (ex?.version ?? 0) + 1,
+    selections: input.selections.map((s) => s.offeringId),
+  };
+  return {
+    status: 'saved',
+    draft,
+    reservesCapacity: false,
+    advisoryConflicts: conflicts,
+  };
 }

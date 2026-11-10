@@ -305,3 +305,98 @@ export function evaluateBatchMappings(
   }
   return { accepted, refused, isPartial: refused.length > 0 };
 }
+
+// ------------------------------------------- export content and completeness (FR-006)
+
+/** Rows cap proposed by BP-EXPORT-001; reaching it must be declared as partial. */
+export const EXPORT_ROW_CEILING = 200_000;
+
+export interface ExportAllowlistInput {
+  purpose: string;
+  /** purpose -> explicit allowed column names (derived from catalogue capability). */
+  allowlistByPurpose: Readonly<Record<string, readonly string[]>>;
+  requestedColumns: readonly string[];
+}
+
+/**
+ * FR-006: columns derive from the stated purpose, never from the caller's
+ * wish. An unknown purpose or any column outside the allowlist is refused;
+ * there is no implicit "all columns" default.
+ */
+export function deriveExportColumns(
+  input: ExportAllowlistInput,
+): ExchangeVerdict<string[]> {
+  const allowed = input.allowlistByPurpose[input.purpose];
+  if (!allowed || allowed.length === 0) {
+    return exchangeDeny(
+      ErrorCode.EXPORT_PURPOSE_NOT_AUTHORIZED,
+      'The purpose has no approved column allowlist.',
+    );
+  }
+  if (input.requestedColumns.length === 0) {
+    return exchangeAllow([...allowed]);
+  }
+  const extra = input.requestedColumns.filter((c) => !allowed.includes(c));
+  if (extra.length > 0) {
+    return exchangeDeny(
+      ErrorCode.EXPORT_PURPOSE_NOT_AUTHORIZED,
+      `Columns outside the purpose allowlist: ${extra.join(', ')}.`,
+      { field: 'columns', reason: 'outside_allowlist' },
+    );
+  }
+  return exchangeAllow([...input.requestedColumns]);
+}
+
+export interface ExportCompleteness {
+  rowCount: number;
+  isPartial: boolean;
+  /** Present only when partial: why the export stopped. */
+  partialReason?: 'row_ceiling' | 'authority_scope' | 'mapping_gap';
+  /** Typed code a client switches on when partial. */
+  code?: ErrorCode.EXPORT_PARTIAL;
+}
+
+/** FR-006: an export declares partial instead of truncating silently. */
+export function declareExportCompleteness(input: {
+  rowCount: number;
+  totalAvailable: number | null;
+  ceiling?: number;
+  refusedRecords?: number;
+}): ExportCompleteness {
+  const ceiling = input.ceiling ?? EXPORT_ROW_CEILING;
+  const hitCeiling =
+    input.rowCount >= ceiling ||
+    (input.totalAvailable !== null && input.totalAvailable > input.rowCount);
+  if (hitCeiling) {
+    return {
+      rowCount: input.rowCount,
+      isPartial: true,
+      partialReason: 'row_ceiling',
+      code: ErrorCode.EXPORT_PARTIAL,
+    };
+  }
+  if ((input.refusedRecords ?? 0) > 0) {
+    return {
+      rowCount: input.rowCount,
+      isPartial: true,
+      partialReason: 'mapping_gap',
+      code: ErrorCode.EXPORT_PARTIAL,
+    };
+  }
+  return { rowCount: input.rowCount, isPartial: false };
+}
+
+/**
+ * Neutralize a spreadsheet cell: formula triggers (= + - @ TAB CR) get a
+ * leading quote; embedded CR/LF are collapsed to a space so a cell cannot
+ * break its row; the result is always quoted for CSV.
+ */
+export function neutralizeExportCell(value: unknown): string {
+  if (value === null || value === undefined) return '""';
+  let text = typeof value === 'string' ? value : String(value);
+  if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) {
+    text = `'${text}`;
+  }
+  text = text.replace(/\r\n|\r|\n/g, ' ').replace(/"/g, '""');
+  return `"${text}"`;
+}

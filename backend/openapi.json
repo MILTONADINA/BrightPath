@@ -65753,6 +65753,64 @@
         ]
       }
     },
+    "/api/v1/university/research/{id}/publications": {
+      "post": {
+        "operationId": "UniversityResearchPublicationController_createPublication",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePublicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Publication recorded; provenance is UNVERIFIED unless a configured source verified it"
+          },
+          "400": {
+            "description": "Validation failed, invalid DOI or a claim of BrightPath publication"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "409": {
+            "description": "RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an external publication with its provenance label (assigned supervisor)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/registrar/stats": {
       "get": {
         "operationId": "UniversityRegistrarController_getRegistrarStats",
@@ -114697,6 +114755,50 @@
           "intent_id",
           "holder_user_id",
           "purpose"
+        ]
+      },
+      "CreatePublicationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          },
+          "identifier_kind": {
+            "type": "string",
+            "description": "Identifier kind: a DOI, or a citation string",
+            "enum": [
+              "doi",
+              "citation"
+            ]
+          },
+          "identifier_value": {
+            "type": "string",
+            "description": "DOI (10.NNNN/suffix) or citation text, as the author gives it",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "contributor_roles": {
+            "description": "Contributor roles (not names), e.g. \"first author\"",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "venue": {
+            "type": "string",
+            "description": "Venue as the author states it",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "intent_id",
+          "identifier_kind",
+          "identifier_value",
+          "contributor_roles",
+          "venue"
         ]
       },
       "ReplaceTimetableEntryDto": {

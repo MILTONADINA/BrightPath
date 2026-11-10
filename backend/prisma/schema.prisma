@@ -4267,6 +4267,28 @@ model research_data_grants {
   @@schema("public")
 }
 
+model research_publication_records {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  project_id         String   @db.Uuid
+  identifier_kind    String   @db.VarChar(20)
+  identifier_value   String
+  contributor_roles  String[]
+  venue              String
+  provenance_status  String   @default("UNVERIFIED") @db.VarChar(40)
+  verified_source    String?
+  public_disclosure  Boolean  @default(false)
+  recorded_by        String   @db.Uuid
+  intent_id          String   @db.Uuid
+  intent_digest      String   @db.VarChar(64)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_publication_records_intent_key")
+  @@index([tenant_id, project_id, created_at(sort: Desc)], map: "research_publication_records_project_idx")
+  @@schema("public")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model route_stops {

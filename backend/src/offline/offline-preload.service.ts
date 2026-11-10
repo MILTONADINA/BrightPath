@@ -3,6 +3,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { loadPreloadAttendance } from './offline-preload-attendance.util';
 import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
 import { resolveOfflinePreloadScope } from './offline-preload-scope.helper';
+import {
+  assertOfflineJourneyAdmitted,
+  OfflineJourneyDescriptor,
+  STAFF_PRELOAD_JOURNEY_DESCRIPTOR,
+} from './offline-journey-descriptor';
+import type { OfflinePreloadBundle } from './offline-preload.types';
 
 /**
  * Offline preload bundle consumed by the portal/PWA sync service
@@ -23,69 +29,28 @@ const CAP_ATTENDANCE = 1000;
 const CAP_MESSAGES = 200;
 const ATTENDANCE_WINDOW_DAYS = 30;
 
-export interface PreloadStudent {
-  id: string;
-  organization_id: string;
-  admission_number: string;
-  first_name: string;
-  last_name: string;
-  current_status: string;
-  photo_url: string | null;
-  updated_at: Date;
-}
-
-export interface PreloadClass {
-  id: string;
-  name: string;
-  code: string | null;
-  grade_level_id: string;
-  academic_year_id: string;
-  class_teacher_id: string | null;
-  is_active: boolean;
-  updated_at: Date;
-}
-
-export interface PreloadSubject {
-  id: string;
-  name: string;
-  code: string;
-  category: string | null;
-  is_active: boolean;
-  updated_at: Date;
-}
-
-export interface PreloadAttendance {
-  id: string;
-  student_id: string;
-  class_id: string | null;
-  date: Date;
-  status: string;
-  updated_at: Date | null;
-}
-
-export interface PreloadMessage {
-  id: string;
-  sender_id: string;
-  subject: string;
-  body: string;
-  sent_at: Date;
-  created_at: Date;
-}
-
-export interface OfflinePreloadBundle {
-  students: PreloadStudent[];
-  classes: PreloadClass[];
-  subjects: PreloadSubject[];
-  attendance: PreloadAttendance[];
-  messages: PreloadMessage[];
-}
+export type {
+  PreloadStudent,
+  PreloadClass,
+  PreloadSubject,
+  PreloadAttendance,
+  PreloadMessage,
+  OfflinePreloadBundle,
+} from './offline-preload.types';
 
 @Injectable()
 export class OfflinePreloadService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Tenant-scoped offline bundle; empty bundle when the caller has no tenant. */
-  async preload(userId: string): Promise<OfflinePreloadBundle> {
+  /**
+   * Tenant-scoped offline bundle; empty bundle when the caller has no tenant.
+   * Refuses (FR-002) before any read unless the journey descriptor is admitted.
+   */
+  async preload(
+    userId: string,
+    descriptor: OfflineJourneyDescriptor = STAFF_PRELOAD_JOURNEY_DESCRIPTOR,
+  ): Promise<OfflinePreloadBundle> {
+    assertOfflineJourneyAdmitted(descriptor);
     const empty: OfflinePreloadBundle = {
       students: [],
       classes: [],

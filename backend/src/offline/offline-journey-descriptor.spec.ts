@@ -1,0 +1,109 @@
+import { ServiceUnavailableException } from '@nestjs/common';
+import {
+  admitOfflineJourney,
+  OfflineJourneyDescriptor,
+  STAFF_PRELOAD_JOURNEY_DESCRIPTOR,
+} from './offline-journey-descriptor';
+import { OfflinePreloadService } from './offline-preload.service';
+
+// Spec: features/feature-57-api-sync.md FR-002 (BP-OFFLINE-PRELOAD-001).
+// A preload or queue MUST NOT activate when the journey descriptor lacks a
+// schema, queue bound, revocation policy or reset behaviour.
+
+const incomplete = (
+  overrides: Partial<OfflineJourneyDescriptor>,
+): OfflineJourneyDescriptor => ({
+  ...STAFF_PRELOAD_JOURNEY_DESCRIPTOR,
+  ...overrides,
+});
+
+describe('FR-002 journey descriptor admission', () => {
+  it('FR-002: admits the complete reviewed staff preload descriptor', () => {
+    expect(admitOfflineJourney(STAFF_PRELOAD_JOURNEY_DESCRIPTOR)).toEqual({
+      admitted: true,
+      missing: [],
+    });
+  });
+
+  it.each([
+    ['schema_version', { schema_version: null }],
+    ['queue_bound', { queue_bound: null }],
+    ['queue_bound', { queue_bound: 0 }],
+    ['revocation_policy', { revocation_policy: '  ' }],
+    ['reset_behaviour', { reset_behaviour: null }],
+  ] as const)(
+    'FR-002: refuses activation when %s is missing or invalid',
+    (field, overrides) => {
+      const result = admitOfflineJourney(incomplete(overrides));
+      expect(result.admitted).toBe(false);
+      expect(result.missing).toContain(field);
+    },
+  );
+
+  it('FR-002: reports every missing field together', () => {
+    const result = admitOfflineJourney(
+      incomplete({
+        schema_version: null,
+        queue_bound: null,
+        revocation_policy: null,
+        reset_behaviour: null,
+      }),
+    );
+    expect(result.missing).toEqual([
+      'schema_version',
+      'queue_bound',
+      'revocation_policy',
+      'reset_behaviour',
+    ]);
+  });
+});
+
+describe('FR-002 preload gating through OfflinePreloadService', () => {
+  let prisma: Record<string, { findMany: jest.Mock; findUnique: jest.Mock }>;
+  let service: OfflinePreloadService;
+
+  beforeEach(() => {
+    const model = () => ({
+      findMany: jest.fn().mockResolvedValue([]),
+      findUnique: jest.fn().mockResolvedValue(null),
+    });
+    prisma = {
+      profiles: model(),
+      user_roles: model(),
+      students: model(),
+      classes: model(),
+      subjects: model(),
+      attendance_entries: model(),
+      messages: model(),
+    };
+    service = new OfflinePreloadService(prisma as never);
+  });
+
+  it('FR-002: refuses preload with a coded error before any data read when the descriptor is not admitted', async () => {
+    const broken = incomplete({ revocation_policy: null });
+    const attempt = service.preload('user-1', broken);
+    await expect(attempt).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(attempt).rejects.toMatchObject({
+      response: {
+        code: 'OFFLINE.JOURNEY_NOT_ADMITTED',
+        journey_id: 'staff_offline_preload',
+        missing: ['revocation_policy'],
+      },
+    });
+    for (const model of Object.values(prisma)) {
+      expect(model.findMany).not.toHaveBeenCalled();
+      expect(model.findUnique).not.toHaveBeenCalled();
+    }
+  });
+
+  it('FR-002: the default reviewed descriptor lets the preload proceed to tenant resolution', async () => {
+    await expect(service.preload('user-1')).resolves.toEqual({
+      students: [],
+      classes: [],
+      subjects: [],
+      attendance: [],
+      messages: [],
+    });
+    expect(prisma.profiles.findUnique).toHaveBeenCalled();
+  });
+});

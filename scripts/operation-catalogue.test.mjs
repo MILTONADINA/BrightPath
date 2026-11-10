@@ -1,0 +1,131 @@
+// ADR-007 operation catalogue completeness gate.
+//
+// The live assertions fail when a backend route, Edge Function entrypoint or
+// scheduled job exists in source but not in backend/operation-catalogue.json,
+// or when the catalogue lists an operation that no longer exists. Fixture
+// assertions prove the diff and fail-closed scanner behaviour in temp roots.
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import {
+  CATALOGUE_RELATIVE_PATH,
+  DEFAULT_ROOT,
+  buildCatalogue,
+  digestOperations,
+  diffCatalogue,
+  enumerateOperations,
+  serializeCatalogue,
+} from './generate-operation-catalogue.mjs';
+
+const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'generate-operation-catalogue.mjs');
+const CATALOGUE = join(DEFAULT_ROOT, CATALOGUE_RELATIVE_PATH);
+
+function fixtureRoot(files) {
+  const root = mkdtempSync(join(tmpdir(), 'bp-opcat-'));
+  for (const [rel, body] of Object.entries(files)) {
+    const full = join(root, rel);
+    mkdirSync(dirname(full), { recursive: true });
+    writeFileSync(full, body);
+  }
+  return root;
+}
+
+const CONTROLLER = `
+import { Controller, Get, Post } from '@nestjs/common';
+@Controller('widgets')
+export class WidgetsController {
+  @Get()
+  list() {}
+  @Post(':id')
+  make() {}
+}
+`;
+
+test('committed catalogue lists every source route, Edge entrypoint and job', () => {
+  const expected = enumerateOperations(DEFAULT_ROOT);
+  const committed = JSON.parse(readFileSync(CATALOGUE, 'utf8'));
+  const { missing, stale, changed } = diffCatalogue(expected, committed.operations);
+  assert.deepEqual(
+    { missing, stale, changed },
+    { missing: [], stale: [], changed: [] },
+    'catalogue drift: missing = in source but not catalogued; stale = catalogued but gone; changed = fields differ. Run: node scripts/generate-operation-catalogue.mjs',
+  );
+});
+
+test('committed digest is the content address of its operations', () => {
+  const committed = JSON.parse(readFileSync(CATALOGUE, 'utf8'));
+  assert.equal(committed.schema, 'brightpath.operation-catalogue.v1');
+  assert.equal(committed.count, committed.operations.length);
+  assert.equal(committed.digest, digestOperations(committed.operations));
+});
+
+test('committed file is byte-identical to a fresh generation', () => {
+  const fresh = serializeCatalogue(buildCatalogue(enumerateOperations(DEFAULT_ROOT)));
+  assert.equal(readFileSync(CATALOGUE, 'utf8'), fresh);
+});
+
+test('generator output is byte-identical across two runs', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bp-opcat-run-'));
+  const outs = [join(dir, 'a.json'), join(dir, 'b.json')];
+  for (const out of outs) {
+    const run = spawnSync(process.execPath, [SCRIPT, '--out', out], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+  }
+  assert.equal(readFileSync(outs[0], 'utf8'), readFileSync(outs[1], 'utf8'));
+});
+
+test('fixture: a route in source that the catalogue lacks is reported missing', () => {
+  const root = fixtureRoot({ 'backend/src/widgets/widgets.controller.ts': CONTROLLER });
+  const expected = enumerateOperations(root);
+  assert.deepEqual(
+    expected.map((o) => o.id),
+    ['backend:GET /api/v1/widgets', 'backend:POST /api/v1/widgets/:id'],
+  );
+  const { missing } = diffCatalogue(expected, []);
+  assert.deepEqual(missing, ['backend:GET /api/v1/widgets', 'backend:POST /api/v1/widgets/:id']);
+});
+
+test('fixture: a catalogued operation that no longer exists is reported stale', () => {
+  const root = fixtureRoot({ 'backend/src/widgets/widgets.controller.ts': CONTROLLER });
+  const expected = enumerateOperations(root);
+  const withGhost = [...expected, { ...expected[0], id: 'backend:GET /api/v1/ghost', path: '/api/v1/ghost' }];
+  const { stale, missing } = diffCatalogue(expected, withGhost);
+  assert.deepEqual(stale, ['backend:GET /api/v1/ghost']);
+  assert.deepEqual(missing, []);
+});
+
+test('fixture: a non-literal route path fails closed', () => {
+  const root = fixtureRoot({
+    'backend/src/widgets/widgets.controller.ts': CONTROLLER.replace("@Post(':id')", '@Post(PATH)'),
+  });
+  assert.throws(() => enumerateOperations(root), /route\/controller path must be a string literal/);
+});
+
+test('fixture: a duplicate operation id fails closed', () => {
+  const root = fixtureRoot({
+    'backend/src/widgets/widgets.controller.ts': CONTROLLER.replace("@Post(':id')", '@Get()'),
+  });
+  assert.throws(() => enumerateOperations(root), /duplicate catalogue operation id: backend:GET \/api\/v1\/widgets/);
+});
+
+test('fixture: a scheduled job without a matching backend route fails closed', () => {
+  const root = fixtureRoot({
+    'backend/src/widgets/widgets.controller.ts': CONTROLLER,
+    'backend/vercel.json': JSON.stringify({ crons: [{ path: '/api/v1/internal/cron/none', schedule: '* * * * *' }] }),
+  });
+  assert.throws(() => enumerateOperations(root), /has no matching backend GET route/);
+});
+
+test('fixture: a function directory without index.ts fails closed', () => {
+  const root = fixtureRoot({
+    'backend/src/widgets/widgets.controller.ts': CONTROLLER,
+    'supabase/functions/broken/readme.md': 'no entrypoint',
+  });
+  assert.throws(() => enumerateOperations(root), /directory has no index\.ts entrypoint/);
+});

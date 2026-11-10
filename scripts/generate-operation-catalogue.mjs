@@ -1,0 +1,328 @@
+#!/usr/bin/env node
+// ADR-007 build-time operation catalogue generator (deterministic, no network,
+// no boot of the Nest application, no secrets read).
+//
+// Enumerates three operation sources and emits one sorted, content-addressed
+// JSON document (backend/operation-catalogue.json by default):
+//   - backend HTTP routes: static AST scan of every non-spec .ts file under
+//     backend/src that declares a @Controller class, composed with the global
+//     prefix 'api/v1' (backend/src/app-setup.ts);
+//   - Edge Function entrypoints: supabase/functions/<name>/index.ts, excluding
+//     '_shared' and dot/underscore directories;
+//   - scheduled jobs: the crons[] paths in backend/vercel.json. Each job must
+//     resolve to an enumerated backend route, otherwise generation fails.
+//
+// Auth classes are the statically declared guard names only (no runtime authz
+// evaluation). Edge Functions have no declared auth class in the repo and are
+// emitted as 'unclassified' rather than guessed.
+//
+// Any construct the scanner cannot read statically (non-literal route/prefix
+// argument, duplicate operation id, function directory without index.ts,
+// cron path without a matching route) throws. The catalogue fails closed.
+//
+// Usage:
+//   node scripts/generate-operation-catalogue.mjs            # write catalogue
+//   node scripts/generate-operation-catalogue.mjs --check    # fail if stale
+//   node scripts/generate-operation-catalogue.mjs --out <p>  # write elsewhere
+
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const CATALOGUE_SCHEMA = 'brightpath.operation-catalogue.v1';
+export const CATALOGUE_RELATIVE_PATH = 'backend/operation-catalogue.json';
+
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+export const DEFAULT_ROOT = resolve(SCRIPT_DIR, '..');
+
+const API_PREFIX = 'api/v1';
+const HTTP_DECORATORS = new Map([
+  ['Get', 'GET'],
+  ['Post', 'POST'],
+  ['Put', 'PUT'],
+  ['Patch', 'PATCH'],
+  ['Delete', 'DELETE'],
+  ['Head', 'HEAD'],
+  ['Options', 'OPTIONS'],
+  ['All', 'ALL'],
+]);
+const AUTH_CLASS_BY_GUARD = [
+  ['CronSecretGuard', 'cron-secret'],
+  ['ServiceRoleBearerGuard', 'service-role-bearer'],
+  ['SupabaseGuard', 'supabase-session'],
+];
+
+// Always resolved from this repository's backend workspace, so scanned roots
+// (including test fixtures) need no node_modules of their own.
+function loadTypeScript() {
+  const req = createRequire(join(DEFAULT_ROOT, 'backend', 'package.json'));
+  return req('typescript');
+}
+
+function toPosix(path) {
+  return path.split(sep).join('/');
+}
+
+function walkTsFiles(dir, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+    a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+  )) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name !== 'node_modules') walkTsFiles(full, out);
+    } else if (
+      entry.isFile() &&
+      entry.name.endsWith('.ts') &&
+      !entry.name.endsWith('.spec.ts') &&
+      !entry.name.endsWith('.d.ts')
+    ) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+function decoratorExpressions(ts, node) {
+  const decorators = ts.getDecorators ? ts.getDecorators(node) : node.decorators;
+  return (decorators ?? []).map((d) => d.expression);
+}
+
+function decoratorName(ts, expr) {
+  const target = ts.isCallExpression(expr) ? expr.expression : expr;
+  return ts.isIdentifier(target) ? target.text : null;
+}
+
+function fail(file, ts, node, message) {
+  const sf = node.getSourceFile();
+  const { line } = sf.getLineAndCharacterOfPosition(node.getStart());
+  throw new Error(`${file}:${line + 1}: ${message}`);
+}
+
+// First argument must be absent or a string literal. Anything else cannot be
+// read statically, so it is rejected rather than guessed.
+function stringArg(ts, call, file, node) {
+  if (!ts.isCallExpression(call)) return '';
+  if (call.arguments.length === 0) return '';
+  const first = call.arguments[0];
+  if (ts.isStringLiteral(first) || ts.isNoSubstitutionTemplateLiteral(first)) {
+    return first.text;
+  }
+  return fail(file, ts, node, 'route/controller path must be a string literal');
+}
+
+function guardNames(ts, exprs) {
+  const names = [];
+  for (const expr of exprs) {
+    if (!ts.isCallExpression(expr) || decoratorName(ts, expr) !== 'UseGuards') continue;
+    for (const arg of expr.arguments) {
+      if (ts.isIdentifier(arg)) names.push(arg.text);
+    }
+  }
+  return names;
+}
+
+function authClassFor(guards) {
+  for (const [guard, cls] of AUTH_CLASS_BY_GUARD) {
+    if (guards.includes(guard)) return cls;
+  }
+  return guards.length > 0 ? 'other-guards' : 'none-declared';
+}
+
+function joinRoutePath(...segments) {
+  const parts = segments
+    .flatMap((s) => s.split('/'))
+    .filter((s) => s.length > 0);
+  return '/' + parts.join('/');
+}
+
+function moduleForSourceFile(srcRoot, file) {
+  const rel = toPosix(relative(srcRoot, file));
+  const first = rel.split('/')[0];
+  return rel.includes('/') ? first : basename(rel, '.ts');
+}
+
+function scanBackendRoutes(root, ts) {
+  const srcRoot = join(root, 'backend', 'src');
+  const ops = [];
+  for (const file of walkTsFiles(srcRoot)) {
+    const relFile = toPosix(relative(root, file));
+    const text = readFileSync(file, 'utf8');
+    if (!text.includes('@Controller')) continue;
+    const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    const visit = (node) => {
+      if (ts.isClassDeclaration(node)) {
+        const classExprs = decoratorExpressions(ts, node);
+        const controller = classExprs.find((e) => decoratorName(ts, e) === 'Controller');
+        if (controller) {
+          const prefix = stringArg(ts, controller, relFile, node);
+          const classGuards = guardNames(ts, classExprs);
+          const classPublic = classExprs.some((e) => decoratorName(ts, e) === 'Public');
+          for (const member of node.members) {
+            if (!ts.isMethodDeclaration(member)) continue;
+            const memberExprs = decoratorExpressions(ts, member);
+            for (const expr of memberExprs) {
+              const method = HTTP_DECORATORS.get(decoratorName(ts, expr) ?? '');
+              if (!method) continue;
+              const path = joinRoutePath(prefix, stringArg(ts, expr, relFile, member), '');
+              const guards = [...new Set([...classGuards, ...guardNames(ts, memberExprs)])].sort();
+              const isPublic =
+                classPublic || memberExprs.some((e) => decoratorName(ts, e) === 'Public');
+              ops.push({
+                id: `backend:${method} ${joinRoutePath(API_PREFIX, path)}`,
+                surface: 'backend-http',
+                method,
+                path: joinRoutePath(API_PREFIX, path),
+                owning_module: moduleForSourceFile(srcRoot, file),
+                auth_class: authClassFor(guards),
+                guards,
+                public_marker: isPublic,
+                source: relFile,
+              });
+            }
+          }
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+  }
+  return ops;
+}
+
+function scanEdgeFunctions(root) {
+  const fnRoot = join(root, 'supabase', 'functions');
+  if (!existsSync(fnRoot)) return [];
+  const ops = [];
+  for (const entry of readdirSync(fnRoot, { withFileTypes: true }).sort((a, b) =>
+    a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+  )) {
+    if (!entry.isDirectory()) continue;
+    if (entry.name === '_shared' || entry.name.startsWith('_') || entry.name.startsWith('.')) {
+      continue;
+    }
+    const index = join(fnRoot, entry.name, 'index.ts');
+    if (!existsSync(index) || !statSync(index).isFile()) {
+      throw new Error(`supabase/functions/${entry.name}: directory has no index.ts entrypoint`);
+    }
+    ops.push({
+      id: `edge:${entry.name}`,
+      surface: 'edge-function',
+      method: 'ANY',
+      path: `/functions/v1/${entry.name}`,
+      owning_module: `supabase/functions/${entry.name}`,
+      auth_class: 'unclassified',
+      guards: [],
+      public_marker: false,
+      source: `supabase/functions/${entry.name}/index.ts`,
+    });
+  }
+  return ops;
+}
+
+function scanScheduledJobs(root, routes) {
+  const vercelPath = join(root, 'backend', 'vercel.json');
+  if (!existsSync(vercelPath)) return [];
+  const config = JSON.parse(readFileSync(vercelPath, 'utf8'));
+  const crons = Array.isArray(config.crons) ? config.crons : [];
+  return crons.map((cron) => {
+    const route = routes.find((r) => r.method === 'GET' && r.path === cron.path);
+    if (!route) {
+      throw new Error(
+        `backend/vercel.json cron ${cron.path} has no matching backend GET route`,
+      );
+    }
+    return {
+      id: `job:GET ${cron.path}`,
+      surface: 'scheduled-job',
+      method: 'GET',
+      path: cron.path,
+      schedule: cron.schedule,
+      owning_module: route.owning_module,
+      auth_class: route.auth_class,
+      guards: route.guards,
+      public_marker: route.public_marker,
+      source: 'backend/vercel.json',
+    };
+  });
+}
+
+// Sorts by id (code-unit order) and rejects duplicate ids: an accidental
+// duplicate or repeated binding fails closed.
+export function enumerateOperations(root = DEFAULT_ROOT) {
+  const ts = loadTypeScript();
+  const routes = scanBackendRoutes(root, ts);
+  const ops = [...routes, ...scanEdgeFunctions(root), ...scanScheduledJobs(root, routes)];
+  ops.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  for (let i = 1; i < ops.length; i += 1) {
+    if (ops[i].id === ops[i - 1].id) {
+      throw new Error(`duplicate catalogue operation id: ${ops[i].id}`);
+    }
+  }
+  return ops;
+}
+
+export function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (value !== null && typeof value === 'object') {
+    const keys = Object.keys(value).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(value[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+export function digestOperations(operations) {
+  return `sha256:${createHash('sha256').update(canonicalJson(operations)).digest('hex')}`;
+}
+
+export function buildCatalogue(operations) {
+  return {
+    schema: CATALOGUE_SCHEMA,
+    digest: digestOperations(operations),
+    count: operations.length,
+    operations,
+  };
+}
+
+export function serializeCatalogue(catalogue) {
+  return `${JSON.stringify(catalogue, null, 2)}\n`;
+}
+
+// Compares an expected (source-derived) operation list with a catalogue's list.
+// Returns ids missing from the catalogue, ids the catalogue lists that no
+// longer exist, and ids whose recorded fields differ.
+export function diffCatalogue(expected, catalogueOps) {
+  const exp = new Map(expected.map((op) => [op.id, op]));
+  const got = new Map(catalogueOps.map((op) => [op.id, op]));
+  const missing = [...exp.keys()].filter((id) => !got.has(id)).sort();
+  const stale = [...got.keys()].filter((id) => !exp.has(id)).sort();
+  const changed = [...exp.keys()]
+    .filter((id) => got.has(id) && canonicalJson(exp.get(id)) !== canonicalJson(got.get(id)))
+    .sort();
+  return { missing, stale, changed };
+}
+
+function main(argv) {
+  const check = argv.includes('--check');
+  const outIndex = argv.indexOf('--out');
+  const out =
+    outIndex >= 0 ? resolve(argv[outIndex + 1]) : join(DEFAULT_ROOT, CATALOGUE_RELATIVE_PATH);
+  const catalogue = buildCatalogue(enumerateOperations(DEFAULT_ROOT));
+  const text = serializeCatalogue(catalogue);
+  if (check) {
+    const committed = existsSync(out) ? readFileSync(out, 'utf8') : '';
+    if (committed !== text) {
+      console.error(`STALE: ${toPosix(relative(DEFAULT_ROOT, out))} does not match source`);
+      process.exitCode = 1;
+      return;
+    }
+  } else {
+    writeFileSync(out, text);
+  }
+  console.log(`${catalogue.digest} count=${catalogue.count} ${check ? 'check' : 'written'}`);
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2));
+}

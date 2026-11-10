@@ -28483,6 +28483,51 @@
         ]
       }
     },
+    "/api/v1/enrolment-memberships": {
+      "post": {
+        "operationId": "EnrolmentCreateController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEnrolmentMembershipDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The membership. A replay of the same intent_id returns the same membership with no second effect."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Learner or cohort version not found at this school"
+          },
+          "409": {
+            "description": "Coded refusal: ENROLMENT_PREREQUISITE_NOT_CONFIGURED, ENROLMENT_PREREQUISITE_NOT_AUTHORIZED, ENROLMENT_DUPLICATE_ACTIVE, ENROLMENT_COHORT_NOT_CURRENT, ENROLMENT_INTENT_REUSED or ENROLMENT_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create one learner-school-period-cohort membership from an authorized prerequisite (idempotent by intent_id)",
+        "tags": [
+          "Enrolment"
+        ]
+      }
+    },
     "/api/v1/analytics/dashboard/stats": {
       "get": {
         "operationId": "AnalyticsController_getDashboardStats",
@@ -99027,6 +99072,49 @@
           "success",
           "data",
           "meta"
+        ]
+      },
+      "CreateEnrolmentMembershipDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the membership is created in",
+            "format": "uuid"
+          },
+          "learner_id": {
+            "type": "string",
+            "description": "Learner (student) id",
+            "format": "uuid"
+          },
+          "cohort_version_id": {
+            "type": "string",
+            "description": "Published cohort version (academic period is derived from it)",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Effective date of the membership (local calendar date, YYYY-MM-DD)",
+            "example": "2026-01-19"
+          },
+          "prerequisite_record_id": {
+            "type": "string",
+            "description": "Authorized prerequisite record for this learner at this school",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id. Replaying the same intent returns the same membership; reusing it for different content is refused.",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "organization_id",
+          "learner_id",
+          "cohort_version_id",
+          "effective_from",
+          "prerequisite_record_id",
+          "intent_id"
         ]
       },
       "DashboardStatsResponseDto": {

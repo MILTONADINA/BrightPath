@@ -1,12 +1,10 @@
 import {
-  BadRequestException,
   Inject,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
 import {
-  INDICATOR_PAGE_MAX,
   IndicatorDefinitionFacts,
   IndicatorValue,
   ParticipationSource,
@@ -23,6 +21,7 @@ import {
   collectAllowlistedFields,
 } from './lms-analytics-policy-guard.helper';
 import { INDICATOR_VALUE_ALLOWLIST } from './lms-analytics-recognition.helper';
+import { assertIndicatorQuery } from './participation-indicator-query.helper';
 
 /** Tenant and school-leaf predicate; the class is checked on every read (FR-011). */
 export interface IndicatorScope {
@@ -37,6 +36,7 @@ export interface IndicatorQuery {
   to: Date;
   limit: number;
   cursor: string | null;
+  requestedFields?: readonly string[];
 }
 
 export interface IndicatorRow extends IndicatorValue {
@@ -103,7 +103,7 @@ export const PARTICIPATION_INDICATOR_STORE = Symbol(
 @Injectable()
 export class ParticipationIndicatorsService {
   /** FR-004: counts non-allowlisted fields refused from indicator rows. */
-  private readonly denials = new AnalyticsFieldDenialCounter();
+  readonly denials = new AnalyticsFieldDenialCounter();
 
   constructor(
     @Inject(PARTICIPATION_INDICATOR_STORE)
@@ -121,12 +121,7 @@ export class ParticipationIndicatorsService {
     query: IndicatorQuery,
     now: Date,
   ): Promise<IndicatorPage> {
-    if (query.limit < 1 || query.limit > INDICATOR_PAGE_MAX) {
-      throw new BadRequestException({ code: 'ANALYTICS.PAGE.LIMIT_INVALID' });
-    }
-    if (query.to <= query.from) {
-      throw new BadRequestException({ code: 'ANALYTICS.WINDOW.INVALID' });
-    }
+    assertIndicatorQuery(query, this.denials);
     const assigned = await this.store.isStaffAssignedToClass(
       scope,
       actorId,

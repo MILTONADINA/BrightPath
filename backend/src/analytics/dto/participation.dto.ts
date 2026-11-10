@@ -98,6 +98,16 @@ export class ParticipationIndicatorsQueryDto {
   @IsOptional()
   @IsUUID('all')
   cursor?: string;
+
+  @ApiPropertyOptional({
+    maxLength: 500,
+    description:
+      'Comma-separated response fields. Only raw-count indicator fields are returned; a quality, score or rank field is refused and counted as a denied field.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  fields?: string;
 }
 
 /** Body for POST /analytics/participation/contests (FR-003). */

@@ -32989,6 +32989,16 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "fields",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated response fields. Only raw-count indicator fields are returned; a quality, score or rank field is refused and counted as a denied field.",
+            "schema": {
+              "maxLength": 500,
+              "type": "string"
+            }
           }
         ],
         "responses": {

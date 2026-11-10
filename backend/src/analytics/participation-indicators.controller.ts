@@ -82,6 +82,9 @@ export class ParticipationIndicatorsController {
         to: new Date(query.to),
         limit: query.limit ?? 50,
         cursor: query.cursor ?? null,
+        requestedFields: query.fields
+          ? query.fields.split(',').map((field) => field.trim())
+          : undefined,
       },
       new Date(),
     );

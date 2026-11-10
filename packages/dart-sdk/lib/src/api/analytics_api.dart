@@ -2278,6 +2278,7 @@ class AnalyticsApi {
   /// * [to]
   /// * [limit]
   /// * [cursor] - Keyset cursor (last learner id)
+  /// * [fields] - Comma-separated response fields. Only raw-count indicator fields are returned; a quality, score or rank field is refused and counted as a denied field.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -2294,6 +2295,7 @@ class AnalyticsApi {
     required DateTime to,
     num? limit = 50,
     String? cursor,
+    String? fields,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2341,6 +2343,12 @@ class AnalyticsApi {
         r'cursor': encodeQueryParameter(
           _serializers,
           cursor,
+          const FullType(String),
+        ),
+      if (fields != null)
+        r'fields': encodeQueryParameter(
+          _serializers,
+          fields,
           const FullType(String),
         ),
     };

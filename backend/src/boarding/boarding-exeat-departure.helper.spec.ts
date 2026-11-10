@@ -156,7 +156,7 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
     ...over,
   });
 
-  it('BP-BOARDING-DEPART-AC-001: approved leave does not mean the learner departed; only a recorded departure does', async () => {
+  it('FR-006 / BP-BOARDING-DEPART-AC-001: approved leave does not mean the learner departed; only a recorded departure does', async () => {
     const custody = await digestOf(guardian);
     const db = makeDb({ custody, links: guardian });
     await approveExeatWithCustodyCheck(
@@ -191,7 +191,7 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
     });
   });
 
-  it('BP-BOARDING-DEPART-AC-001: a duplicate response with the same intent returns the same transition and writes nothing new', async () => {
+  it('FR-006 / BP-BOARDING-DEPART-AC-001: a duplicate response with the same intent returns the same transition and writes nothing new', async () => {
     const custody = await digestOf(guardian);
     const db = makeDb({ status: 'approved', custody, links: guardian });
     db.exeats[0].approved_at = APPROVED_AT;
@@ -217,7 +217,7 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
     expect(db.departures).toHaveLength(1);
   });
 
-  it('BP-BOARDING-DEPART-AC-001: the same intent with a different recipient is an INTENT_CONFLICT', async () => {
+  it('FR-006 / BP-BOARDING-DEPART-AC-001: the same intent with a different recipient is an INTENT_CONFLICT', async () => {
     const custody = await digestOf(guardian);
     const db = makeDb({ status: 'approved', custody, links: guardian });
     db.exeats[0].approved_at = APPROVED_AT;
@@ -237,7 +237,7 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
     expect(db.departures).toHaveLength(1);
   });
 
-  it('BP-BOARDING-DEPART-AC-001: a new intent for a leave already departed is ALREADY_DEPARTED', async () => {
+  it('FR-006 / BP-BOARDING-DEPART-AC-001: a new intent for a leave already departed is ALREADY_DEPARTED', async () => {
     const custody = await digestOf(guardian);
     const db = makeDb({ status: 'approved', custody, links: guardian });
     db.exeats[0].approved_at = APPROVED_AT;
@@ -257,7 +257,7 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
     expect(db.departures).toHaveLength(1);
   });
 
-  it('BP-BOARDING-DEPART-AC-001: a departure on a leave that is still pending is refused as TRANSITION_OUT_OF_ORDER', async () => {
+  it('FR-006 / BP-BOARDING-DEPART-AC-001: a departure on a leave that is still pending is refused as TRANSITION_OUT_OF_ORDER', async () => {
     const custody = await digestOf(guardian);
     const db = makeDb({ status: 'pending', custody, links: guardian });
 
@@ -276,7 +276,7 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
     expect(db.departures).toHaveLength(0);
   });
 
-  it('BP-BOARDING-DEPART-AC-001: a departure time before the approval is refused as TRANSITION_OUT_OF_ORDER', async () => {
+  it('FR-006 / BP-BOARDING-DEPART-AC-001: a departure time before the approval is refused as TRANSITION_OUT_OF_ORDER', async () => {
     const custody = await digestOf(guardian);
     const db = makeDb({ status: 'approved', custody, links: guardian });
     db.exeats[0].approved_at = new Date('2026-03-25T09:00:00Z');
@@ -295,7 +295,7 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
     expect(db.departures).toHaveLength(0);
   });
 
-  it('BP-BOARDING-DEPART-AC-001: custody changed between approval and departure refuses the departure (CUSTODY_CHANGED)', async () => {
+  it('FR-006 / BP-BOARDING-DEPART-AC-001: custody changed between approval and departure refuses the departure (CUSTODY_CHANGED)', async () => {
     const custody = await digestOf(guardian);
     const db = makeDb({ status: 'approved', custody, links: [] });
     db.exeats[0].approved_at = APPROVED_AT;
@@ -315,7 +315,7 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
     expect(db.departures).toHaveLength(0);
   });
 
-  it('BP-BOARDING-DEPART-AC-001: a learner outside the actor school scope is answered as not found', async () => {
+  it('FR-006 / BP-BOARDING-DEPART-AC-001: a learner outside the actor school scope is answered as not found', async () => {
     const custody = await digestOf(guardian);
     const db = makeDb({ status: 'approved', custody, links: guardian });
     db.exeats[0].approved_at = APPROVED_AT;

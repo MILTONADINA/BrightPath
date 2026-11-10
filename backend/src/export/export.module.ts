@@ -4,16 +4,25 @@ import { ExportFormatsService } from './export-formats.service';
 import { ExportController } from './export.controller';
 import { ExportStudentsController } from './export-students.controller';
 import { ExportGradesController } from './export-grades.controller';
+import { ExportLifecycleController } from './export-lifecycle.controller';
+import { ExportLifecycleService } from './export-lifecycle.service';
+import { ExportRetrievalService } from './export-retrieval.service';
 import { SupabaseModule } from '../supabase/supabase.module';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
 
 @Module({
   imports: [SupabaseModule, EntitlementsModule],
-  providers: [DataExportService, ExportFormatsService],
+  providers: [
+    DataExportService,
+    ExportFormatsService,
+    ExportLifecycleService,
+    ExportRetrievalService,
+  ],
   controllers: [
     ExportController,
     ExportStudentsController,
     ExportGradesController,
+    ExportLifecycleController,
   ],
   exports: [DataExportService],
 })

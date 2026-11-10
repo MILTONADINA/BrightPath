@@ -5301,6 +5301,207 @@
         ]
       }
     },
+    "/api/v1/exports": {
+      "post": {
+        "operationId": "ExportLifecycleController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Request one purpose-specific export (REQUESTED)",
+        "tags": [
+          "Export"
+        ]
+      }
+    },
+    "/api/v1/exports/{id}": {
+      "get": {
+        "operationId": "ExportLifecycleController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Export job state, completeness and expiry",
+        "tags": [
+          "Export"
+        ]
+      }
+    },
+    "/api/v1/exports/{id}/cancel": {
+      "post": {
+        "operationId": "ExportLifecycleController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cancel before READY (terminal FAILED, never READY)",
+        "tags": [
+          "Export"
+        ]
+      }
+    },
+    "/api/v1/exports/{id}/retrievals": {
+      "post": {
+        "operationId": "ExportLifecycleController_retrieve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRetrievalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Obtain a one-purpose retrieval grant after re-authorization (receipt first)",
+        "tags": [
+          "Export"
+        ]
+      }
+    },
+    "/api/v1/exports/{id}/revoke": {
+      "post": {
+        "operationId": "ExportLifecycleController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revoke future access; never claims delivered bytes can be recalled",
+        "tags": [
+          "Export"
+        ]
+      }
+    },
     "/api/v1/notifications/bulk": {
       "post": {
         "operationId": "NotificationBroadcastController_createBulk",
@@ -88584,6 +88785,52 @@
           "subjectId",
           "classId",
           "academicYearId"
+        ]
+      },
+      "CreateExportDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ADR-006 leaf school scope"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "DATA_SUBJECT_PORTABILITY",
+              "ADMINISTRATIVE_REPORT",
+              "REGULATOR_HANDOVER",
+              "SUPPORT_EVIDENCE"
+            ]
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent key; a replay with the same intent returns the same job"
+          },
+          "filters": {
+            "type": "object",
+            "description": "Canonical filter set bound to the job"
+          }
+        },
+        "required": [
+          "organization_id",
+          "purpose",
+          "intent_id"
+        ]
+      },
+      "CreateRetrievalDto": {
+        "type": "object",
+        "properties": {
+          "recipient_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The confirmed recipient this retrieval is bound to"
+          }
+        },
+        "required": [
+          "recipient_id"
         ]
       },
       "BulkNotificationItemDto": {

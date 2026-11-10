@@ -725,7 +725,7 @@ describe('BoardingAllocationsService', () => {
       return err as BadRequestException | ConflictException;
     };
 
-    it('BP-BOARDING-PLACE-AC-001: Placement: a generic school role or availability count cannot assign a bed', async () => {
+    it('US-06.2 / BP-BOARDING-PLACE-AC-001: Placement: a generic school role or availability count cannot assign a bed', async () => {
       // A bed already held by a live occupant is refused with BED_TAKEN, even
       // when the room still has a free-count (availability) and the student is
       // unplaced. The count alone must never decide the bed.
@@ -747,7 +747,7 @@ describe('BoardingAllocationsService', () => {
       expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
     });
 
-    it('BP-BOARDING-PLACE-AC-001: a gender-restricted or already-placed learner is refused with NOT_ELIGIBLE', async () => {
+    it('US-06.2 / BP-BOARDING-PLACE-AC-001: a gender-restricted or already-placed learner is refused with NOT_ELIGIBLE', async () => {
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
       mockPrismaService.students.findFirst.mockResolvedValue({
         id: 's1',
@@ -771,7 +771,7 @@ describe('BoardingAllocationsService', () => {
       expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
     });
 
-    it('BP-BOARDING-PLACE-AC-001: a database live-bed unique violation maps to BED_TAKEN, not HTTP 500', async () => {
+    it('US-06.2 / BP-BOARDING-PLACE-AC-001: a database live-bed unique violation maps to BED_TAKEN, not HTTP 500', async () => {
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
       mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
         ownedRoom(4),
@@ -811,7 +811,7 @@ describe('BoardingAllocationsService', () => {
       mockPrismaService.bed_allocations.count.mockResolvedValue(0);
     });
 
-    it('BP-BOARDING-PLACE-AC-001: a school with no configured placement policy refuses the placement with PLACEMENT_POLICY_NOT_CONFIGURED and writes nothing', async () => {
+    it('US-06.2 / BP-BOARDING-PLACE-AC-001: a school with no configured placement policy refuses the placement with PLACEMENT_POLICY_NOT_CONFIGURED and writes nothing', async () => {
       mockPrismaService.boarding_placement_policy_versions.findFirst.mockResolvedValue(
         null,
       );
@@ -824,7 +824,7 @@ describe('BoardingAllocationsService', () => {
       expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
     });
 
-    it('BP-BOARDING-PLACE-AC-001: a placement under a review-requiring policy without a review note is refused with SAFEGUARDING_REVIEW_REQUIRED', async () => {
+    it('US-06.2 / BP-BOARDING-PLACE-AC-001: a placement under a review-requiring policy without a review note is refused with SAFEGUARDING_REVIEW_REQUIRED', async () => {
       mockPrismaService.boarding_placement_policy_versions.findFirst.mockResolvedValue(
         {
           version: 3,
@@ -841,7 +841,7 @@ describe('BoardingAllocationsService', () => {
       expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
     });
 
-    it('BP-BOARDING-PLACE-AC-001: a reviewed placement stores its reason, the policy version in force and the review note, and no welfare detail', async () => {
+    it('US-06.2 / BP-BOARDING-PLACE-AC-001: a reviewed placement stores its reason, the policy version in force and the review note, and no welfare detail', async () => {
       mockPrismaService.boarding_placement_policy_versions.findFirst.mockResolvedValue(
         {
           version: 3,

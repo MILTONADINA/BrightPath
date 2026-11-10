@@ -5972,6 +5972,65 @@ model boarding_return_discrepancies {
   @@schema("public")
 }
 
+/// BP-BOARDING-HANDOVER-001: recipients whose authority to take custody is explicit; deny-all to client roles.
+model boarding_recipient_authorizations {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String    @db.Uuid
+  organization_id        String    @db.Uuid
+  student_id             String    @db.Uuid
+  recipient_name         String    @db.VarChar(255)
+  recipient_relationship String    @db.VarChar(100)
+  recipient_user_id      String?   @db.Uuid
+  intent_id              String    @db.Uuid
+  intent_digest          String    @db.VarChar(64)
+  authorized_by          String    @db.Uuid
+  authorized_at          DateTime  @default(now()) @db.Timestamptz(6)
+  status                 String    @default("active") @db.VarChar(16)
+  disputed_by            String?   @db.Uuid
+  disputed_at            DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "boarding_recipient_authorizations_intent_key")
+  @@index([tenant_id, organization_id, student_id], map: "boarding_recipient_authorizations_scope_idx")
+  @@schema("public")
+}
+
+/// BP-BOARDING-HANDOVER-001: a disputed recipient opens a human safety case; deny-all to client roles.
+model boarding_handover_disputes {
+  id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String   @db.Uuid
+  organization_id            String   @db.Uuid
+  student_id                 String   @db.Uuid
+  recipient_authorization_id String   @db.Uuid
+  intent_id                  String   @db.Uuid
+  reason                     String   @db.VarChar(500)
+  opened_by                  String   @db.Uuid
+  opened_at                  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "boarding_handover_disputes_intent_key")
+  @@schema("public")
+}
+
+/// BP-BOARDING-HANDOVER-001: one custody handover per leave; deny-all to client roles.
+model boarding_handovers {
+  id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String   @db.Uuid
+  organization_id            String   @db.Uuid
+  exeat_id                   String   @db.Uuid
+  student_id                 String   @db.Uuid
+  recipient_authorization_id String   @db.Uuid
+  intent_id                  String   @db.Uuid
+  intent_digest              String   @db.VarChar(64)
+  handed_over_at             DateTime @db.Timestamptz(6)
+  evidence_ref               String   @db.VarChar(255)
+  recorded_by                String   @db.Uuid
+  created_at                 DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "boarding_handovers_intent_key")
+  @@unique([tenant_id, exeat_id], map: "boarding_handovers_exeat_key")
+  @@index([tenant_id, organization_id, student_id], map: "boarding_handovers_scope_idx")
+  @@schema("public")
+}
+
 /// BP-BOARDING-PLACE-001: versioned placement policy, no default; deny-all to client roles, backend-only.
 model boarding_placement_policy_versions {
   id                           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

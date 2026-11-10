@@ -16,6 +16,13 @@ import { FilePromotionService } from './file-promotion.service';
 import { FileScanAttachService } from './file-scan-attach.service';
 import { FilePromotedReadService } from './file-promoted-read.service';
 import { FileIssuanceAdmissionGuard } from './file-issuance-admission.guard';
+import { DOCUMENT_PRODUCERS, ISSUER_KEYRING, UnconfiguredIssuerKeyring } from './issued-document.ports';
+import { IssuedDocumentRequestService } from './issued-document-request.service';
+import { IssuedDocumentGenerationService } from './issued-document-generation.service';
+import { IssuedDocumentIssueService } from './issued-document-issue.service';
+import { IssuedDocumentReadService } from './issued-document-read.service';
+import { IssuedDocumentsController } from './issued-documents.controller';
+import { IssuedDocumentsReadController } from './issued-documents-read.controller';
 
 /**
  * Files Module
@@ -36,6 +43,8 @@ import { FileIssuanceAdmissionGuard } from './file-issuance-admission.guard';
     FilesCronController,
     ApiFileIssuanceController,
     FileLifecycleReadController,
+    IssuedDocumentsController,
+    IssuedDocumentsReadController,
   ],
   providers: [
     FilesService,
@@ -49,6 +58,14 @@ import { FileIssuanceAdmissionGuard } from './file-issuance-admission.guard';
     FileScanAttachService,
     FilePromotedReadService,
     FileIssuanceAdmissionGuard,
+    // No producer is registered and no issuer key is configured in release 1
+    // (OWNER-EXPORT-001): every purpose is refused, issuance needs a key.
+    { provide: DOCUMENT_PRODUCERS, useValue: [] },
+    { provide: ISSUER_KEYRING, useClass: UnconfiguredIssuerKeyring },
+    IssuedDocumentRequestService,
+    IssuedDocumentGenerationService,
+    IssuedDocumentIssueService,
+    IssuedDocumentReadService,
   ],
   exports: [FilesService, FilesStorageService, FILE_OBJECT_STORE],
 })

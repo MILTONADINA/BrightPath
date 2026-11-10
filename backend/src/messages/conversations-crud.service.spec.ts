@@ -23,6 +23,7 @@ describe('ConversationsCrudService', () => {
       updateMany: jest.Mock;
     };
     conversation_participants: { createMany: jest.Mock; updateMany: jest.Mock };
+    conversation_message_versions: { findFirst: jest.Mock; create: jest.Mock };
     conversation_messages: {
       findMany: jest.Mock;
       findFirst: jest.Mock;
@@ -61,6 +62,10 @@ describe('ConversationsCrudService', () => {
         findMany: jest.fn().mockResolvedValue([]),
         findFirst: jest.fn(),
         update: jest.fn(),
+      },
+      conversation_message_versions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
       },
       // By default every requested participant resolves to an in-tenant profile.
       profiles: {
@@ -376,6 +381,9 @@ describe('ConversationsCrudService', () => {
         sender_id: 'u-1',
         attachments: {},
       });
+      prisma.conversation_messages.findFirst.mockResolvedValueOnce({
+        content: 'hi',
+      });
       prisma.conversation_messages.update.mockResolvedValueOnce({});
       const res = await service.deleteMessage('m-1', 'u-1', 't-1');
       expect(prisma.conversation_messages.update).toHaveBeenCalledWith(
@@ -391,6 +399,9 @@ describe('ConversationsCrudService', () => {
         id: 'm-2',
         sender_id: 'u-1',
         attachments: { files: ['a.pdf'] },
+      });
+      prisma.conversation_messages.findFirst.mockResolvedValueOnce({
+        content: 'before',
       });
       prisma.conversation_messages.update.mockResolvedValueOnce({ id: 'm-2' });
       const res = await service.editMessage(
@@ -413,6 +424,9 @@ describe('ConversationsCrudService', () => {
         id: 'm-3',
         sender_id: 'u-1',
         attachments: null,
+      });
+      prisma.conversation_messages.findFirst.mockResolvedValueOnce({
+        content: 'before',
       });
       prisma.conversation_messages.update.mockResolvedValueOnce({ id: 'm-3' });
       await service.editMessage('m-3', { content: 'x' }, 'u-1', 't-1');

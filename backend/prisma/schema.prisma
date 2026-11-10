@@ -1434,6 +1434,25 @@ model conversation_messages {
   @@schema("public")
 }
 
+/// Append-only sanitized history of edited or retracted direct messages
+/// (migration 20261110115108). Written only by the NestJS backend, which
+/// predicates every read on tenant and sender. Enforced append-only by trigger.
+model conversation_message_versions {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  message_id        String   @db.Uuid
+  version_no        Int
+  kind              String   @db.Text
+  content_sanitized String   @db.Text
+  sanitizer_version Int
+  actor_id          String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([message_id, version_no], map: "conversation_message_versions_message_version_key")
+  @@index([tenant_id, message_id, version_no(sort: Desc)], map: "idx_conversation_message_versions_tenant_message")
+  @@schema("public")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model conversation_participants {

@@ -3,6 +3,7 @@ import { RealTimeMessagesController } from './messages.controller';
 import { MessagesConversationsController } from './messages-conversations.controller';
 import { ConversationsParentTeacherController } from './conversations-parent-teacher.controller';
 import { ConversationsCrudController } from './conversations-crud.controller';
+import { ConversationMessageVersionsController } from './conversation-message-versions.controller';
 import { ConversationParticipantsController } from './conversation-participants.controller';
 import { MessagesInboxQueryController } from './messages-inbox-query.controller';
 import { MessagesService } from './messages.service';
@@ -10,6 +11,7 @@ import { MessagesInboxQueryService } from './messages-inbox-query.service';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { ConversationsParentTeacherService } from './conversations-parent-teacher.service';
 import { ConversationsCrudService } from './conversations-crud.service';
+import { ConversationMessageVersionsService } from './conversation-message-versions.service';
 import { ConversationParticipantsService } from './conversation-participants.service';
 import { MessagesSendService } from './messages-send.service';
 import { MessagesReadService } from './messages-read.service';
@@ -27,6 +29,7 @@ import { ConversationSendPolicyService } from './conversation-send-policy.servic
     MessagesConversationsController,
     ConversationsParentTeacherController,
     ConversationsCrudController,
+    ConversationMessageVersionsController,
     ConversationParticipantsController,
     MessagesInboxQueryController,
   ],
@@ -36,6 +39,7 @@ import { ConversationSendPolicyService } from './conversation-send-policy.servic
     MessagesConversationsService,
     ConversationsParentTeacherService,
     ConversationsCrudService,
+    ConversationMessageVersionsService,
     ConversationParticipantsService,
     MessagesSendService,
     MessagesReadService,

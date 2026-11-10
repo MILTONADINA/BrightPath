@@ -81319,6 +81319,95 @@
         ]
       }
     },
+    "/api/v1/conversations/messages/{messageId}/versions": {
+      "get": {
+        "operationId": "ConversationMessageVersionsController_listVersions",
+        "parameters": [
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "before_version",
+            "required": false,
+            "in": "query",
+            "description": "Return versions strictly older than this version number",
+            "schema": {
+              "minimum": 2,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MessageVersionsPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List retained sanitized versions of a message (sender only)",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
     "/api/v1/conversations/{id}/participants": {
       "post": {
         "operationId": "ConversationParticipantsController_addParticipants",
@@ -121597,6 +121686,70 @@
         "required": [
           "clientMessageId",
           "content"
+        ]
+      },
+      "MessageVersionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "number",
+            "minimum": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "edited",
+              "retracted"
+            ]
+          },
+          "content_sanitized": {
+            "type": "string",
+            "description": "Sanitized content as it was before the change"
+          },
+          "sanitizer_version": {
+            "type": "number"
+          },
+          "actor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "version_no",
+          "kind",
+          "content_sanitized",
+          "sanitizer_version",
+          "actor_id",
+          "created_at"
+        ]
+      },
+      "MessageVersionsPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageVersionDto"
+            }
+          },
+          "next_before_version": {
+            "type": "number",
+            "nullable": true,
+            "description": "Pass as before_version to fetch the next, older page"
+          }
+        },
+        "required": [
+          "items",
+          "next_before_version"
         ]
       },
       "AddParticipantsDto": {

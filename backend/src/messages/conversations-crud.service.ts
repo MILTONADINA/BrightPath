@@ -1,7 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertOwnConversationMessage } from './conversation-message-guard';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { MessagesSendService } from './messages-send.service';
 import { filterParticipantsToTenant } from './participant-tenant-filter';
@@ -19,6 +18,7 @@ import {
   createConversationWithArbitration,
 } from './conversation-write-concurrency.helper';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
+import { updateOwnMessageWithHistory } from './conversation-message-history.helper';
 
 /** Direct-messaging CRUD for `/conversations/*`. Tenant = caller JWT. */
 @Injectable()
@@ -159,23 +159,19 @@ export class ConversationsCrudService {
     userId: string,
     tenantId: string,
   ): Promise<MessageResponseDto> {
-    const msg = await assertOwnConversationMessage(
+    const updated = await updateOwnMessageWithHistory(
       this.prisma,
       messageId,
       userId,
       tenantId,
-    );
-    const attachments = (msg.attachments as Prisma.JsonObject | null) ?? {};
-    const updated = await this.prisma.conversation_messages.update({
-      where: { id: messageId, tenant_id: tenantId },
-      data: {
+      'edited',
+      (msg) => ({
         content: dto.content,
         is_edited: true,
         updated_at: new Date(),
-        attachments,
-      },
-      include: { users: true },
-    });
+        attachments: (msg.attachments as Prisma.JsonObject | null) ?? {},
+      }),
+    );
     return this.conversations.toMessageResponse(updated, tenantId);
   }
 
@@ -184,16 +180,14 @@ export class ConversationsCrudService {
     userId: string,
     tenantId: string,
   ): Promise<{ success: boolean }> {
-    await assertOwnConversationMessage(
+    await updateOwnMessageWithHistory(
       this.prisma,
       messageId,
       userId,
       tenantId,
+      'retracted',
+      () => ({ is_deleted: true, updated_at: new Date() }),
     );
-    await this.prisma.conversation_messages.update({
-      where: { id: messageId, tenant_id: tenantId },
-      data: { is_deleted: true, updated_at: new Date() },
-    });
     return { success: true };
   }
 }

@@ -1,0 +1,19 @@
+# BrightPath feature anchor ledger for BPA-OFFLINE-BOUNDARIES; generated from features/anchors/BPA-OFFLINE-BOUNDARIES.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-offline-boundaries-policy-helper.spec.ts::policy: BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache
+JEST-CASE backend/src/common/graph-offline-boundaries-policy-helper.spec.ts::policy: BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route
+JEST-CASE backend/src/common/graph-offline-boundaries-policy-helper.spec.ts::policy: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data
+JEST-CASE backend/src/common/graph-offline-boundaries-policy-helper.spec.ts::policy: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent
+JEST-CASE backend/src/offline/offline.controller.spec.ts::primitive: BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache
+JEST-CASE backend/src/sync/sync-offline-authz.spec.ts::primitive: BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route
+JEST-CASE backend/src/sync/sync-record.controller.spec.ts::primitive: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data
+JEST-CASE backend/src/offline/offline-preload.service.spec.ts::primitive: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent
+PLAYWRIGHT-CASE apps/marketing/e2e/service-worker-boundary.spec.ts::chromium::journey: BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache
+DART-CASE apps/flutter/test/core/offline/native_offline_boundary_test.dart::journey: BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route
+VITEST-CASE apps/portal/src/tests/lib/offline/portal-offline-custody.test.ts::journey: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data
+PLAYWRIGHT-CASE apps/portal/e2e/pwa-offline-boundary.spec.ts::chromium::journey: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent
+JEST-CASE backend/src/common/graph-offline-boundaries-acceptance.spec.ts::acceptance: BP-MARKETING-OFFLINE-BOUNDARY-AC-001: A marketing service worker may retain approved content-addressed public assets but cannot cache
+DEVICE-CASE apps/flutter/integration_test/native_offline_boundary_test.dart::acceptance: BP-NATIVE-OFFLINE-BOUNDARY-AC-001: Flutter installation cannot enable every offline route
+JEST-CASE backend/src/common/graph-offline-boundaries-acceptance.spec.ts::acceptance: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data
+PLAYWRIGHT-CASE apps/portal/e2e/pwa-offline-boundary.spec.ts::chromium::acceptance: BP-PWA-OFFLINE-BOUNDARY-AC-001: An admitted PWA journey retains only its approved IndexedDB projection/intent

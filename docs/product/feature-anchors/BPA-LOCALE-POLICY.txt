@@ -1,0 +1,51 @@
+# BrightPath feature anchor ledger for BPA-LOCALE-POLICY; generated from features/anchors/BPA-LOCALE-POLICY.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-ACADEMIC-LEVEL-AC-001 institution-type mismatch, cross-school reuse
+JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-BLUEPRINT-0351-R01-AC-001 cbc, kcse, waec and term examples do not configure an unrelated
+JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-ACADEMIC-SUBJECT-AC-001 duplicate code/name, curriculum-version change
+JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-BLUEPRINT-0351-R02-AC-001 cbc, kcse, waec and term examples do not configure an unrelated
+JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-RIGHTS-ERASE-AC-001 legal hold/retention conflict, immutable correction
+JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-BLUEPRINT-0349-R04-AC-001 revoked custody removes relevant access despite an old enrollment
+JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-BLUEPRINT-0434-R05-AC-001 submit a rights request as an unrelated guardian
+JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-BLUEPRINT-0489-R02-AC-001 correct a payment or published grade and request generic deletion
+JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-RIGHTS-INTAKE-AC-001 duplicate, impostor, guardian/agent authority, cross-tenant subject
+JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-BLUEPRINT-0349-R03-AC-001 revoked custody removes relevant access despite an old enrollment
+JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-BLUEPRINT-0434-R01-AC-001 submit a rights request as an unrelated guardian
+JEST-CASE backend/src/common/graph-locale-policy-policy-helper.spec.ts::LocalePolicy policy helper BP-SAFEGUARDING-DOMAIN-BOUNDARY-AC-001 transport/location, counseling and conduct data cannot combine into a
+JEST-CASE backend/src/settings/settings-system.controller.spec.ts::LocalePolicy D3 server primitive BP-ACADEMIC-LEVEL-AC-001 institution-type mismatch, cross-school reuse
+JEST-CASE backend/src/settings/settings-system.controller.spec.ts::LocalePolicy D3 server primitive BP-BLUEPRINT-0351-R01-AC-001 cbc, kcse, waec and term examples do not configure an unrelated
+JEST-CASE backend/src/settings/settings.controller.spec.ts::LocalePolicy D3 server primitive BP-ACADEMIC-SUBJECT-AC-001 duplicate code/name, curriculum-version change
+JEST-CASE backend/src/settings/settings.controller.spec.ts::LocalePolicy D3 server primitive BP-BLUEPRINT-0351-R02-AC-001 cbc, kcse, waec and term examples do not configure an unrelated
+JEST-CASE backend/src/settings/settings-data-privacy.controller.spec.ts::LocalePolicy D3 server primitive BP-RIGHTS-ERASE-AC-001 legal hold/retention conflict, immutable correction
+JEST-CASE backend/src/settings/settings-data-privacy.controller.spec.ts::LocalePolicy D3 server primitive BP-BLUEPRINT-0349-R04-AC-001 revoked custody removes relevant access despite an old enrollment
+JEST-CASE backend/src/settings/settings-data-privacy.controller.spec.ts::LocalePolicy D3 server primitive BP-BLUEPRINT-0434-R05-AC-001 submit a rights request as an unrelated guardian
+JEST-CASE backend/src/settings/settings-data-privacy.controller.spec.ts::LocalePolicy D3 server primitive BP-BLUEPRINT-0489-R02-AC-001 correct a payment or published grade and request generic deletion
+JEST-CASE backend/src/settings/settings-data-privacy.controller.spec.ts::LocalePolicy D3 server primitive BP-RIGHTS-INTAKE-AC-001 duplicate, impostor, guardian/agent authority, cross-tenant subject
+JEST-CASE backend/src/settings/settings-data-privacy.controller.spec.ts::LocalePolicy D3 server primitive BP-BLUEPRINT-0349-R03-AC-001 revoked custody removes relevant access despite an old enrollment
+JEST-CASE backend/src/settings/settings-data-privacy.controller.spec.ts::LocalePolicy D3 server primitive BP-BLUEPRINT-0434-R01-AC-001 submit a rights request as an unrelated guardian
+JEST-CASE backend/src/settings/dto/settings-audit-logs-query.dto.spec.ts::LocalePolicy D3 server primitive BP-SAFEGUARDING-DOMAIN-BOUNDARY-AC-001 transport/location, counseling and conduct data cannot combine into a
+JEST-CASE backend/src/settings/settings-system.service.spec.ts::LocalePolicy D4 joined journey BP-ACADEMIC-LEVEL-AC-001 institution-type mismatch, cross-school reuse
+JEST-CASE backend/src/settings/settings-system.service.spec.ts::LocalePolicy D4 joined journey BP-BLUEPRINT-0351-R01-AC-001 cbc, kcse, waec and term examples do not configure an unrelated
+JEST-CASE backend/src/settings/settings.service.spec.ts::LocalePolicy D4 joined journey BP-ACADEMIC-SUBJECT-AC-001 duplicate code/name, curriculum-version change
+JEST-CASE backend/src/settings/settings.service.spec.ts::LocalePolicy D4 joined journey BP-BLUEPRINT-0351-R02-AC-001 cbc, kcse, waec and term examples do not configure an unrelated
+JEST-CASE backend/src/settings/settings-data-privacy.service.spec.ts::LocalePolicy D4 joined journey BP-RIGHTS-ERASE-AC-001 legal hold/retention conflict, immutable correction
+JEST-CASE backend/src/settings/settings-data-privacy.service.spec.ts::LocalePolicy D4 joined journey BP-BLUEPRINT-0349-R04-AC-001 revoked custody removes relevant access despite an old enrollment
+JEST-CASE backend/src/settings/settings-data-privacy.service.spec.ts::LocalePolicy D4 joined journey BP-BLUEPRINT-0434-R05-AC-001 submit a rights request as an unrelated guardian
+JEST-CASE backend/src/settings/settings-data-privacy.service.spec.ts::LocalePolicy D4 joined journey BP-BLUEPRINT-0489-R02-AC-001 correct a payment or published grade and request generic deletion
+JEST-CASE backend/src/settings/settings-data-privacy.service.spec.ts::LocalePolicy D4 joined journey BP-RIGHTS-INTAKE-AC-001 duplicate, impostor, guardian/agent authority, cross-tenant subject
+JEST-CASE backend/src/settings/settings-data-privacy.service.spec.ts::LocalePolicy D4 joined journey BP-BLUEPRINT-0349-R03-AC-001 revoked custody removes relevant access despite an old enrollment
+JEST-CASE backend/src/settings/settings-data-privacy.service.spec.ts::LocalePolicy D4 joined journey BP-BLUEPRINT-0434-R01-AC-001 submit a rights request as an unrelated guardian
+JEST-CASE backend/src/settings/audit-logs-read.helper.spec.ts::LocalePolicy D4 joined journey BP-SAFEGUARDING-DOMAIN-BOUNDARY-AC-001 transport/location, counseling and conduct data cannot combine into a
+JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-ACADEMIC-LEVEL-AC-001 institution-type mismatch, cross-school reuse
+JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-BLUEPRINT-0351-R01-AC-001 cbc, kcse, waec and term examples do not configure an unrelated
+JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-ACADEMIC-SUBJECT-AC-001 duplicate code/name, curriculum-version change
+JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-BLUEPRINT-0351-R02-AC-001 cbc, kcse, waec and term examples do not configure an unrelated
+JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-RIGHTS-ERASE-AC-001 legal hold/retention conflict, immutable correction
+JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-BLUEPRINT-0349-R04-AC-001 revoked custody removes relevant access despite an old enrollment
+JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-BLUEPRINT-0434-R05-AC-001 submit a rights request as an unrelated guardian
+JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-BLUEPRINT-0489-R02-AC-001 correct a payment or published grade and request generic deletion
+JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-RIGHTS-INTAKE-AC-001 duplicate, impostor, guardian/agent authority, cross-tenant subject
+JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-BLUEPRINT-0349-R03-AC-001 revoked custody removes relevant access despite an old enrollment
+JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-BLUEPRINT-0434-R01-AC-001 submit a rights request as an unrelated guardian
+JEST-CASE backend/src/common/graph-locale-policy-acceptance.spec.ts::LocalePolicy acceptance BP-SAFEGUARDING-DOMAIN-BOUNDARY-AC-001 transport/location, counseling and conduct data cannot combine into a

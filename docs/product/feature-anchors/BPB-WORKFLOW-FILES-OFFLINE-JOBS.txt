@@ -1,0 +1,11 @@
+# BrightPath feature anchor ledger for BPB-WORKFLOW-FILES-OFFLINE-JOBS; generated from features/anchors/BPB-WORKFLOW-FILES-OFFLINE-JOBS.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-workflow-files-offline-jobs-policy-helper.spec.ts::Graph workflow-files-offline-jobs policy helper BP-BLUEPRINT-0485-AC-001 gives one durable CAS lease owner per operation and recovers expired claims without a process-local queue
+JEST-CASE backend/src/common/graph-workflow-files-offline-jobs-policy-helper.spec.ts::Graph workflow-files-offline-jobs policy helper BP-BLUEPRINT-0486-AC-001 honours versioned timezone misfire fairness and disable policy without duplicate or starved effects
+JEST-CASE backend/src/queues/job-drain.service.spec.ts::JobDrainService BP-BLUEPRINT-0485-AC-001 gives one durable CAS lease owner per operation and recovers expired claims without a process-local queue
+JEST-CASE backend/src/queues/queue-edge-contracts.spec.ts::queue edge contracts BP-BLUEPRINT-0486-AC-001 honours versioned timezone misfire fairness and disable policy without duplicate or starved effects
+JEST-CASE backend/src/queues/job-queue.controller.spec.ts::JobQueueController BP-BLUEPRINT-0485-AC-001 gives one durable CAS lease owner per operation and recovers expired claims without a process-local queue
+JEST-CASE backend/src/queues/job-queue.controller.spec.ts::JobQueueController schedule policy BP-BLUEPRINT-0486-AC-001 honours versioned timezone misfire fairness and disable policy without duplicate or starved effects
+JEST-CASE backend/src/common/graph-workflow-files-offline-jobs-acceptance.spec.ts::Graph workflow-files-offline-jobs acceptance BP-BLUEPRINT-0485-AC-001 gives one durable CAS lease owner per operation and recovers expired claims without a process-local queue
+JEST-CASE backend/src/common/graph-workflow-files-offline-jobs-acceptance.spec.ts::Graph workflow-files-offline-jobs acceptance BP-BLUEPRINT-0486-AC-001 honours versioned timezone misfire fairness and disable policy without duplicate or starved effects

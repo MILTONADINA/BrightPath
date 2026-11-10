@@ -1,0 +1,15 @@
+# BrightPath feature anchor ledger for BPB-WORKFLOW-IDENTITY-ENROLMENT; generated from features/anchors/BPB-WORKFLOW-IDENTITY-ENROLMENT.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-workflow-identity-enrolment-policy-helper.spec.ts::Graph workflow-identity-enrolment policy helper BP-BLUEPRINT-0472-AC-001 keeps each learner outcome independent and never reports a partial batch as committed
+JEST-CASE backend/src/common/graph-workflow-identity-enrolment-policy-helper.spec.ts::Graph workflow-identity-enrolment policy helper BP-INVITATION-REVOKE-AC-001 orders revoke and accept to one outcome, fails stale links generically and audits ids only
+JEST-CASE backend/src/common/graph-workflow-identity-enrolment-policy-helper.spec.ts::Graph workflow-identity-enrolment policy helper BP-BLUEPRINT-0469-R03-AC-001 creates no grant or membership for expired, swapped-subject or look-alike invitations
+JEST-CASE backend/src/enrollments/enrollments-bulk.service.spec.ts::EnrollmentsBulkService BP-BLUEPRINT-0472-AC-001 keeps each learner outcome independent and never reports a partial batch as committed
+JEST-CASE backend/src/onboarding/invitations-management.service.spec.ts::InvitationsManagementService BP-INVITATION-REVOKE-AC-001 orders revoke and accept to one outcome, fails stale links generically and audits ids only
+JEST-CASE backend/src/onboarding/onboarding-invitation-acceptance.service.spec.ts::OnboardingInvitationAcceptanceService BP-BLUEPRINT-0469-R03-AC-001 creates no grant or membership for expired, swapped-subject or look-alike invitations
+VITEST-CASE apps/portal/src/pages/students/useStudentBatchActions.test.ts::useStudentBatchActions BP-BLUEPRINT-0472-AC-001 keeps each learner outcome independent and never reports a partial batch as committed
+JEST-CASE backend/src/onboarding/invitations.controller.spec.ts::InvitationsController BP-INVITATION-REVOKE-AC-001 orders revoke and accept to one outcome, fails stale links generically and audits ids only
+JEST-CASE backend/src/onboarding/onboarding-validation.controller.spec.ts::OnboardingValidationController BP-BLUEPRINT-0469-R03-AC-001 creates no grant or membership for expired, swapped-subject or look-alike invitations
+JEST-CASE backend/src/common/graph-workflow-identity-enrolment-acceptance.spec.ts::Graph workflow-identity-enrolment acceptance BP-BLUEPRINT-0472-AC-001 keeps each learner outcome independent and never reports a partial batch as committed
+JEST-CASE backend/src/common/graph-workflow-identity-enrolment-acceptance.spec.ts::Graph workflow-identity-enrolment acceptance BP-INVITATION-REVOKE-AC-001 orders revoke and accept to one outcome, fails stale links generically and audits ids only
+JEST-CASE backend/src/common/graph-workflow-identity-enrolment-acceptance.spec.ts::Graph workflow-identity-enrolment acceptance BP-BLUEPRINT-0469-R03-AC-001 creates no grant or membership for expired, swapped-subject or look-alike invitations

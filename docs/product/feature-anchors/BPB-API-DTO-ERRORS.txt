@@ -1,0 +1,7 @@
+# BrightPath feature anchor ledger for BPB-API-DTO-ERRORS; generated from features/anchors/BPB-API-DTO-ERRORS.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-api-dto-errors-policy-helper.spec.ts::BPB-API-DTO-ERRORS policy input BP-BLUEPRINT-0387-AC-001 rejects an input policy that omits a request DTO, a response schema or the authority-field denylist
+JEST-CASE backend/src/auth/dto/auth.dto.spec.ts::BPB-API-DTO-ERRORS primitive BP-BLUEPRINT-0387-AC-001 rejects unknown nested fields, oversized collections, authority fields and invalid cross-field combinations before persistence
+JEST-CASE backend/src/auth/auth.controller.spec.ts::BPB-API-DTO-ERRORS journey BP-BLUEPRINT-0387-AC-001 rejects a hostile payload over HTTP with a typed failure, writes nothing and returns only the response DTO
+JEST-CASE backend/src/common/graph-api-dto-errors-acceptance.spec.ts::BPB-API-DTO-ERRORS acceptance BP-BLUEPRINT-0387-AC-001 mutating forbidNonWhitelisted, an ArrayMaxSize or an authority-field rejection fails this case

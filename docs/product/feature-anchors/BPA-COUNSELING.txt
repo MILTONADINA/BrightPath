@@ -1,0 +1,27 @@
+# BrightPath feature anchor ledger for BPA-COUNSELING; generated from features/anchors/BPA-COUNSELING.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-counseling-policy-helper.spec.ts::graph counseling policy helper BP-COUNSEL-CASE-NOTE-AC-001: Referrers and ordinary administrators cannot read the note
+JEST-CASE backend/src/common/graph-counseling-policy-helper.spec.ts::graph counseling policy helper BP-COUNSEL-CASE-PRIVACY-AC-001: A referrer may create a minimum referral and see permitted status
+JEST-CASE backend/src/common/graph-counseling-policy-helper.spec.ts::graph counseling policy helper BP-COUNSEL-DISCLOSE-AC-001: An emergency label alone cannot release a complete case
+JEST-CASE backend/src/common/graph-counseling-policy-helper.spec.ts::graph counseling policy helper BP-COUNSEL-REFERRAL-AC-001: A teacher referral cannot reveal professional notes or unrelated
+JEST-CASE backend/src/common/graph-counseling-policy-helper.spec.ts::graph counseling policy helper BP-COUNSEL-SAFEGUARDING-EVIDENCE-AC-001: Ordinary note editing cannot destroy held evidence or expose it
+JEST-CASE backend/src/common/graph-counseling-policy-helper.spec.ts::graph counseling policy helper BP-COUNSEL-SUPPORT-PLAN-AC-001: A support action shared with a teacher excludes confidential case
+JEST-CASE backend/src/counseling/counseling.access.spec.ts::counseling server primitives BP-COUNSEL-CASE-NOTE-AC-001: Referrers and ordinary administrators cannot read the note
+JEST-CASE backend/src/counseling/counseling.access.spec.ts::counseling server primitives BP-COUNSEL-CASE-PRIVACY-AC-001: A referrer may create a minimum referral and see permitted status
+JEST-CASE backend/src/counseling/counseling.helpers.spec.ts::counseling server primitives BP-COUNSEL-DISCLOSE-AC-001: An emergency label alone cannot release a complete case
+JEST-CASE backend/src/counseling/welfare-records.service.spec.ts::counseling server primitives BP-COUNSEL-REFERRAL-AC-001: A teacher referral cannot reveal professional notes or unrelated
+JEST-CASE backend/src/counseling/counseling-sessions.w008.spec.ts::counseling server primitives BP-COUNSEL-SAFEGUARDING-EVIDENCE-AC-001: Ordinary note editing cannot destroy held evidence or expose it
+JEST-CASE backend/src/counseling/counseling-session-actions.service.spec.ts::counseling server primitives BP-COUNSEL-SUPPORT-PLAN-AC-001: A support action shared with a teacher excludes confidential case
+JEST-CASE backend/src/counseling/counseling.controller.spec.ts::counseling joined journey BP-COUNSEL-CASE-NOTE-AC-001: Referrers and ordinary administrators cannot read the note
+VITEST-CASE apps/portal/src/pages/counseling/CounselingDashboard.test.tsx::CounselingDashboard referral status projection BP-COUNSEL-CASE-PRIVACY-AC-001: A referrer may create a minimum referral and see permitted status
+JEST-CASE backend/src/counseling/counseling.controller.spec.ts::counseling joined journey BP-COUNSEL-DISCLOSE-AC-001: An emergency label alone cannot release a complete case
+VITEST-CASE apps/portal/src/pages/counseling/CounselingDashboard.test.tsx::CounselingDashboard referral status projection BP-COUNSEL-REFERRAL-AC-001: A teacher referral cannot reveal professional notes or unrelated
+JEST-CASE backend/src/counseling/counseling.controller.spec.ts::counseling joined journey BP-COUNSEL-SAFEGUARDING-EVIDENCE-AC-001: Ordinary note editing cannot destroy held evidence or expose it
+JEST-CASE backend/src/counseling/counseling-actions.controller.spec.ts::counseling joined journey BP-COUNSEL-SUPPORT-PLAN-AC-001: A support action shared with a teacher excludes confidential case
+JEST-CASE backend/src/common/graph-counseling-acceptance.spec.ts::counseling acceptance BP-COUNSEL-CASE-NOTE-AC-001: Referrers and ordinary administrators cannot read the note
+JEST-CASE backend/src/common/graph-counseling-acceptance.spec.ts::counseling acceptance BP-COUNSEL-CASE-PRIVACY-AC-001: A referrer may create a minimum referral and see permitted status
+JEST-CASE backend/src/common/graph-counseling-acceptance.spec.ts::counseling acceptance BP-COUNSEL-DISCLOSE-AC-001: An emergency label alone cannot release a complete case
+JEST-CASE backend/src/common/graph-counseling-acceptance.spec.ts::counseling acceptance BP-COUNSEL-REFERRAL-AC-001: A teacher referral cannot reveal professional notes or unrelated
+JEST-CASE backend/src/common/graph-counseling-acceptance.spec.ts::counseling acceptance BP-COUNSEL-SAFEGUARDING-EVIDENCE-AC-001: Ordinary note editing cannot destroy held evidence or expose it
+JEST-CASE backend/src/common/graph-counseling-acceptance.spec.ts::counseling acceptance BP-COUNSEL-SUPPORT-PLAN-AC-001: A support action shared with a teacher excludes confidential case

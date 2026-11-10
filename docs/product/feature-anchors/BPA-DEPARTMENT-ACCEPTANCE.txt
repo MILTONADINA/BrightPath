@@ -1,0 +1,7 @@
+# BrightPath feature anchor ledger for BPA-DEPARTMENT-ACCEPTANCE; generated from features/anchors/BPA-DEPARTMENT-ACCEPTANCE.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-department-acceptance-policy-helper.spec.ts::graph department acceptance policy helper BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit
+JEST-CASE backend/src/departments/departments.service.spec.ts::department acceptance server primitives BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit
+JEST-CASE backend/src/departments/departments.controller.spec.ts::department acceptance joined journey BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit
+JEST-CASE backend/src/common/graph-department-acceptance-acceptance.spec.ts::department acceptance acceptance BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit

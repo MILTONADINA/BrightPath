@@ -1,0 +1,35 @@
+# BrightPath feature anchor ledger for BPB-LMS-QUIZ-MODEL; generated from features/anchors/BPB-LMS-QUIZ-MODEL.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts::graph-lms-quiz-model policy helper BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject
+JEST-CASE backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts::graph-lms-quiz-model policy helper BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz
+JEST-CASE backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts::graph-lms-quiz-model policy helper BP-BLUEPRINT-0644-AC-001: Use a matching question with multiple-choice options and fractional totals that exceed the maximum
+JEST-CASE backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts::graph-lms-quiz-model policy helper BP-BLUEPRINT-0645-AC-001: Inspect every learner API, source map, cache and offline package with answer-key canaries
+JEST-CASE backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts::graph-lms-quiz-model policy helper BP-BLUEPRINT-0646-AC-001: Submit a quiz while explanations are unpublished
+JEST-CASE backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts::graph-lms-quiz-model policy helper BP-BLUEPRINT-0647-AC-001: Reorder questions after publishing a quiz version
+JEST-CASE backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts::graph-lms-quiz-model policy helper BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline
+JEST-CASE backend/src/common/graph-lms-quiz-model-policy-helper.spec.ts::graph-lms-quiz-model policy helper BP-BLUEPRINT-0649-AC-001: Race attempt creation using a caller-selected attempt number
+JEST-CASE backend/src/assessments/assessments.service.spec.ts::BPB-LMS-QUIZ-MODEL D3 server primitives BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject
+JEST-CASE backend/src/assessments/assessments.service.spec.ts::BPB-LMS-QUIZ-MODEL D3 server primitives BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz
+JEST-CASE backend/src/assessments/dto/create-assessment.dto.spec.ts::BPB-LMS-QUIZ-MODEL D3 server primitives BP-BLUEPRINT-0644-AC-001: Use a matching question with multiple-choice options and fractional totals that exceed the maximum
+JEST-CASE backend/src/assessments/assessment-read.helper.spec.ts::BPB-LMS-QUIZ-MODEL D3 server primitives BP-BLUEPRINT-0645-AC-001: Inspect every learner API, source map, cache and offline package with answer-key canaries
+JEST-CASE backend/src/assessments/assessment-read.helper.spec.ts::BPB-LMS-QUIZ-MODEL D3 server primitives BP-BLUEPRINT-0646-AC-001: Submit a quiz while explanations are unpublished
+JEST-CASE backend/src/assessments/assessment-release-edit-race.spec.ts::BPB-LMS-QUIZ-MODEL D3 server primitives BP-BLUEPRINT-0647-AC-001: Reorder questions after publishing a quiz version
+JEST-CASE backend/src/assessments/assessments.service.spec.ts::BPB-LMS-QUIZ-MODEL D3 server primitives BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline
+JEST-CASE backend/src/assessments/assessment-authorization-race.spec.ts::BPB-LMS-QUIZ-MODEL D3 server primitives BP-BLUEPRINT-0649-AC-001: Race attempt creation using a caller-selected attempt number
+JEST-CASE backend/src/assessments/assessments.controller.spec.ts::BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject
+VITEST-CASE apps/portal/src/pages/assessments/AssessmentsManagement.test.tsx::BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz
+JEST-CASE backend/src/assessments/assessments.controller.spec.ts::BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0644-AC-001: Use a matching question with multiple-choice options and fractional totals that exceed the maximum
+JEST-CASE backend/src/assessments/assessments-read.controller.spec.ts::BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0645-AC-001: Inspect every learner API, source map, cache and offline package with answer-key canaries
+JEST-CASE backend/src/assessments/assessments-read.controller.spec.ts::BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0646-AC-001: Submit a quiz while explanations are unpublished
+VITEST-CASE apps/portal/src/pages/assessments/AssessmentsManagement.test.tsx::BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0647-AC-001: Reorder questions after publishing a quiz version
+JEST-CASE backend/src/assessments/assessments.controller.spec.ts::BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline
+JEST-CASE backend/src/assessments/assessments.controller.spec.ts::BPB-LMS-QUIZ-MODEL D4 joined journey BP-BLUEPRINT-0649-AC-001: Race attempt creation using a caller-selected attempt number
+JEST-CASE backend/src/common/graph-lms-quiz-model-acceptance.spec.ts::graph-lms-quiz-model acceptance BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject
+JEST-CASE backend/src/common/graph-lms-quiz-model-acceptance.spec.ts::graph-lms-quiz-model acceptance BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz
+JEST-CASE backend/src/common/graph-lms-quiz-model-acceptance.spec.ts::graph-lms-quiz-model acceptance BP-BLUEPRINT-0644-AC-001: Use a matching question with multiple-choice options and fractional totals that exceed the maximum
+JEST-CASE backend/src/common/graph-lms-quiz-model-acceptance.spec.ts::graph-lms-quiz-model acceptance BP-BLUEPRINT-0645-AC-001: Inspect every learner API, source map, cache and offline package with answer-key canaries
+JEST-CASE backend/src/common/graph-lms-quiz-model-acceptance.spec.ts::graph-lms-quiz-model acceptance BP-BLUEPRINT-0646-AC-001: Submit a quiz while explanations are unpublished
+JEST-CASE backend/src/common/graph-lms-quiz-model-acceptance.spec.ts::graph-lms-quiz-model acceptance BP-BLUEPRINT-0647-AC-001: Reorder questions after publishing a quiz version
+JEST-CASE backend/src/common/graph-lms-quiz-model-acceptance.spec.ts::graph-lms-quiz-model acceptance BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline
+JEST-CASE backend/src/common/graph-lms-quiz-model-acceptance.spec.ts::graph-lms-quiz-model acceptance BP-BLUEPRINT-0649-AC-001: Race attempt creation using a caller-selected attempt number

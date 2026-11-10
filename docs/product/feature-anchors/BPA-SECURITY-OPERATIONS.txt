@@ -1,0 +1,23 @@
+# BrightPath feature anchor ledger for BPA-SECURITY-OPERATIONS; generated from features/anchors/BPA-SECURITY-OPERATIONS.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-security-operations-policy-helper.spec.ts::BPA-SECURITY-OPERATIONS D2 BP-FACILITY-WORK-ORDER-AC-001: security report cannot authorize maintenance access; closure needs evidence
+JEST-CASE backend/src/common/graph-security-operations-policy-helper.spec.ts::BPA-SECURITY-OPERATIONS D2 BP-SECURITY-INCIDENT-AC-001: category or history cannot infer dangerousness; evidence follows current actors
+JEST-CASE backend/src/common/graph-security-operations-policy-helper.spec.ts::BPA-SECURITY-OPERATIONS D2 BP-SECURITY-OPERATION-PRIVACY-AC-001: round capability reads no visitor or incident data; outage shows manual procedure
+JEST-CASE backend/src/common/graph-security-operations-policy-helper.spec.ts::BPA-SECURITY-OPERATIONS D2 BP-SECURITY-ROUND-AC-001: missing GPS, network or late sync cannot fabricate a completed round
+JEST-CASE backend/src/common/graph-security-operations-policy-helper.spec.ts::BPA-SECURITY-OPERATIONS D2 BP-SECURITY-VISITOR-ENTRY-AC-001: visitor registration grants no access; expiry, departure and corrections keep minimum history
+JEST-CASE backend/src/security-ops/facility-work-orders.service.spec.ts::BPA-SECURITY-OPERATIONS D3 BP-FACILITY-WORK-ORDER-AC-001: security report cannot authorize maintenance access; closure needs evidence
+JEST-CASE backend/src/security-ops/security-incidents.service.spec.ts::BPA-SECURITY-OPERATIONS D3 BP-SECURITY-INCIDENT-AC-001: category or history cannot infer dangerousness; evidence follows current actors
+JEST-CASE backend/src/security-ops/security-rounds.service.spec.ts::BPA-SECURITY-OPERATIONS D3 BP-SECURITY-OPERATION-PRIVACY-AC-001: round capability reads no visitor or incident data; outage shows manual procedure
+JEST-CASE backend/src/security-ops/security-rounds.service.spec.ts::BPA-SECURITY-OPERATIONS D3 BP-SECURITY-ROUND-AC-001: missing GPS, network or late sync cannot fabricate a completed round
+JEST-CASE backend/src/security-ops/security-visitor-entries.service.spec.ts::BPA-SECURITY-OPERATIONS D3 BP-SECURITY-VISITOR-ENTRY-AC-001: visitor registration grants no access; expiry, departure and corrections keep minimum history
+JEST-CASE backend/src/security-ops/security-ops.controller.spec.ts::BPA-SECURITY-OPERATIONS D4 BP-FACILITY-WORK-ORDER-AC-001: security report cannot authorize maintenance access; closure needs evidence
+JEST-CASE backend/src/security-ops/security-ops.controller.spec.ts::BPA-SECURITY-OPERATIONS D4 BP-SECURITY-INCIDENT-AC-001: category or history cannot infer dangerousness; evidence follows current actors
+JEST-CASE backend/src/security-ops/security-ops.controller.spec.ts::BPA-SECURITY-OPERATIONS D4 BP-SECURITY-OPERATION-PRIVACY-AC-001: round capability reads no visitor or incident data; outage shows manual procedure
+JEST-CASE backend/src/security-ops/security-ops.controller.spec.ts::BPA-SECURITY-OPERATIONS D4 BP-SECURITY-ROUND-AC-001: missing GPS, network or late sync cannot fabricate a completed round
+JEST-CASE backend/src/security-ops/security-ops.controller.spec.ts::BPA-SECURITY-OPERATIONS D4 BP-SECURITY-VISITOR-ENTRY-AC-001: visitor registration grants no access; expiry, departure and corrections keep minimum history
+JEST-CASE backend/src/common/graph-security-operations-acceptance.spec.ts::BPA-SECURITY-OPERATIONS D5 BP-FACILITY-WORK-ORDER-AC-001: security report cannot authorize maintenance access; closure needs evidence
+JEST-CASE backend/src/common/graph-security-operations-acceptance.spec.ts::BPA-SECURITY-OPERATIONS D5 BP-SECURITY-INCIDENT-AC-001: category or history cannot infer dangerousness; evidence follows current actors
+JEST-CASE backend/src/common/graph-security-operations-acceptance.spec.ts::BPA-SECURITY-OPERATIONS D5 BP-SECURITY-OPERATION-PRIVACY-AC-001: round capability reads no visitor or incident data; outage shows manual procedure
+JEST-CASE backend/src/common/graph-security-operations-acceptance.spec.ts::BPA-SECURITY-OPERATIONS D5 BP-SECURITY-ROUND-AC-001: missing GPS, network or late sync cannot fabricate a completed round
+JEST-CASE backend/src/common/graph-security-operations-acceptance.spec.ts::BPA-SECURITY-OPERATIONS D5 BP-SECURITY-VISITOR-ENTRY-AC-001: visitor registration grants no access; expiry, departure and corrections keep minimum history

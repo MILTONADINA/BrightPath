@@ -1,0 +1,63 @@
+# BrightPath feature anchor ledger for BPA-SURFACE-CONTRACTS; generated from features/anchors/BPA-SURFACE-CONTRACTS.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0001-AC-001: one changed byte leaves the replacement ineffective
+JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0002-AC-001: stale ledger, missing trace or objection blocks authority
+JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0003-AC-001: each built surface is inspected for its assigned technology
+JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0006-AC-001: Tailwind, embedded portal UI or a desktop target fails structural review
+JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0008-AC-001: same-origin /api for browsers, native Bearer for Flutter, mixed credentials rejected
+JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-CLIENT-CONTRACT-SYMMETRY-AC-001: DTO change without regeneration fails, regeneration preserves semantics
+JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-RELEASE-AC-004: artifact substitution is refused before exposure
+JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0005-R01-AC-001: substituted backend identity or binary fails admission before an availability claim
+JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0007-R01-AC-001: reproducible build from exact locks; changed lock invalidates evidence
+JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0013-R01-AC-001: missing project, origin, region or cron-limit evidence rejects readiness
+JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0026-R01-AC-001: skipped, empty or masked check and substituted build invalidate verification
+JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-RELEASE-AC-009: old/new clients across every supported server, schema and profile state
+JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0004-R01-AC-001: coexistence: stale TypeScript derivation fails, regeneration preserves semantics
+JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0072-R01-AC-001: expand/backfill/contract states and destructive cleanup before retirement
+JEST-CASE backend/src/common/graph-surface-contracts-policy-helper.spec.ts::BPA-SURFACE-CONTRACTS D2 BP-BLUEPRINT-0073-R01-AC-001: interrupted tenant-bounded backfill leaves ambiguous rows unresolved
+JEST-CASE backend/src/common/blueprint-effective-identity.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0001-AC-001: one changed byte leaves the replacement ineffective
+JEST-CASE backend/src/common/blueprint-effective-identity.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0002-AC-001: stale ledger, missing trace or objection blocks authority
+JEST-CASE backend/src/common/surface-structure.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0003-AC-001: each built surface is inspected for its assigned technology
+JEST-CASE backend/src/common/surface-boundaries.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0006-AC-001: Tailwind, embedded portal UI or a desktop target fails structural review
+JEST-CASE backend/src/common/surface-credential-paths.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0008-AC-001: same-origin /api for browsers, native Bearer for Flutter, mixed credentials rejected
+JEST-CASE backend/src/common/client-contract-symmetry.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-CLIENT-CONTRACT-SYMMETRY-AC-001: DTO change without regeneration fails, regeneration preserves semantics
+JEST-CASE backend/src/common/release-artifact-set.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-RELEASE-AC-004: artifact substitution is refused before exposure
+JEST-CASE backend/src/common/release-artifact-set.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0005-R01-AC-001: substituted backend identity or binary fails admission before an availability claim
+JEST-CASE backend/src/common/release-artifact-set.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0007-R01-AC-001: reproducible build from exact locks; changed lock invalidates evidence
+JEST-CASE backend/src/common/release-artifact-set.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0013-R01-AC-001: missing project, origin, region or cron-limit evidence rejects readiness
+JEST-CASE backend/src/common/release-artifact-set.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0026-R01-AC-001: skipped, empty or masked check and substituted build invalidate verification
+JEST-CASE backend/src/common/release-coexistence.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-RELEASE-AC-009: old/new clients across every supported server, schema and profile state
+JEST-CASE backend/src/common/release-coexistence.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0004-R01-AC-001: coexistence: stale TypeScript derivation fails, regeneration preserves semantics
+JEST-CASE backend/src/common/release-coexistence.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0072-R01-AC-001: expand/backfill/contract states and destructive cleanup before retirement
+JEST-CASE backend/src/common/release-coexistence.spec.ts::BPA-SURFACE-CONTRACTS D3 BP-BLUEPRINT-0073-R01-AC-001: interrupted tenant-bounded backfill leaves ambiguous rows unresolved
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0001-AC-001: one changed byte leaves the replacement ineffective
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0002-AC-001: stale ledger, missing trace or objection blocks authority
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0003-AC-001: each built surface is inspected for its assigned technology
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0006-AC-001: Tailwind, embedded portal UI or a desktop target fails structural review
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0008-AC-001: same-origin /api for browsers, native Bearer for Flutter, mixed credentials rejected
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-CLIENT-CONTRACT-SYMMETRY-AC-001: DTO change without regeneration fails, regeneration preserves semantics
+JEST-CASE backend/src/common/health-admin.controller.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-RELEASE-AC-004: artifact substitution is refused before exposure
+JEST-CASE backend/src/common/health-admin.controller.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0005-R01-AC-001: substituted backend identity or binary fails admission before an availability claim
+JEST-CASE backend/src/common/health-admin.controller.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0007-R01-AC-001: reproducible build from exact locks; changed lock invalidates evidence
+JEST-CASE backend/src/common/health-admin.controller.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0013-R01-AC-001: missing project, origin, region or cron-limit evidence rejects readiness
+JEST-CASE backend/src/common/health-admin.controller.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0026-R01-AC-001: skipped, empty or masked check and substituted build invalidate verification
+JEST-CASE backend/src/common/interceptors/response.interceptor.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-RELEASE-AC-009: old/new clients across every supported server, schema and profile state
+JEST-CASE backend/src/common/interceptors/response.interceptor.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0004-R01-AC-001: coexistence: stale TypeScript derivation fails, regeneration preserves semantics
+JEST-CASE backend/src/common/interceptors/response.interceptor.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0072-R01-AC-001: expand/backfill/contract states and destructive cleanup before retirement
+JEST-CASE backend/src/common/interceptors/response.interceptor.spec.ts::BPA-SURFACE-CONTRACTS D4 BP-BLUEPRINT-0073-R01-AC-001: interrupted tenant-bounded backfill leaves ambiguous rows unresolved
+JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0001-AC-001: one changed byte leaves the replacement ineffective
+JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0002-AC-001: stale ledger, missing trace or objection blocks authority
+JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0003-AC-001: each built surface is inspected for its assigned technology
+JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0006-AC-001: Tailwind, embedded portal UI or a desktop target fails structural review
+JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0008-AC-001: same-origin /api for browsers, native Bearer for Flutter, mixed credentials rejected
+JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-CLIENT-CONTRACT-SYMMETRY-AC-001: DTO change without regeneration fails, regeneration preserves semantics
+JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-RELEASE-AC-004: artifact substitution is refused before exposure
+JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0005-R01-AC-001: substituted backend identity or binary fails admission before an availability claim
+JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0007-R01-AC-001: reproducible build from exact locks; changed lock invalidates evidence
+JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0013-R01-AC-001: missing project, origin, region or cron-limit evidence rejects readiness
+JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0026-R01-AC-001: skipped, empty or masked check and substituted build invalidate verification
+JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-RELEASE-AC-009: old/new clients across every supported server, schema and profile state
+JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0004-R01-AC-001: coexistence: stale TypeScript derivation fails, regeneration preserves semantics
+JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0072-R01-AC-001: expand/backfill/contract states and destructive cleanup before retirement
+JEST-CASE backend/src/common/graph-surface-contracts-acceptance.spec.ts::BPA-SURFACE-CONTRACTS D5 BP-BLUEPRINT-0073-R01-AC-001: interrupted tenant-bounded backfill leaves ambiguous rows unresolved

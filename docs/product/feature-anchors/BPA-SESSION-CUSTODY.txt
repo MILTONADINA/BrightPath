@@ -1,0 +1,15 @@
+# BrightPath feature anchor ledger for BPA-SESSION-CUSTODY; generated from features/anchors/BPA-SESSION-CUSTODY.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-session-custody-policy-helper.spec.ts::BPA-SESSION-CUSTODY D2 BP-BLUEPRINT-0153-AC-001: refresh-only custody cannot be recorded as accepted without INV-SEC-022 evidence
+JEST-CASE backend/src/common/graph-session-custody-policy-helper.spec.ts::BPA-SESSION-CUSTODY D2 BP-BLUEPRINT-0156-AC-001: configured parameters must equal the approved security profile
+JEST-CASE backend/src/common/graph-session-custody-policy-helper.spec.ts::BPA-SESSION-CUSTODY D2 BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001: redacted inventory, rehearsed removal and restore, no secret in receipts
+JEST-CASE backend/src/auth/bff-session-authenticator.spec.ts::BPA-SESSION-CUSTODY D3 BP-BLUEPRINT-0153-AC-001: cookie plus Bearer is rejected as ambiguous and one credential authority holds whatever custody is proposed
+JEST-CASE backend/src/auth/bff-http-policy.helper.spec.ts::BPA-SESSION-CUSTODY D3 BP-BLUEPRINT-0156-AC-001: configured parameters must equal the approved security profile
+JEST-CASE backend/src/auth/applied-schema-fallback.spec.ts::BPA-SESSION-CUSTODY D3 BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001: redacted inventory, rehearsed removal and restore, no secret in receipts
+JEST-CASE backend/src/auth/auth-session.controller.spec.ts::BPA-SESSION-CUSTODY D4 BP-BLUEPRINT-0153-AC-001: auth session routes accept exactly one credential channel and keep no second credential store, whatever custody is proposed
+JEST-CASE backend/src/auth/bff-session-lifecycle.helper.spec.ts::BPA-SESSION-CUSTODY D4 BP-BLUEPRINT-0156-AC-001: configured parameters must equal the approved security profile
+JEST-CASE backend/src/auth/auth.integration.spec.ts::BPA-SESSION-CUSTODY D4 BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001: redacted inventory, rehearsed removal and restore, no secret in receipts
+JEST-CASE backend/src/common/graph-session-custody-acceptance.spec.ts::BPA-SESSION-CUSTODY D5 BP-BLUEPRINT-0153-AC-001: refresh-only custody cannot be recorded as accepted without INV-SEC-022 evidence
+JEST-CASE backend/src/common/graph-session-custody-acceptance.spec.ts::BPA-SESSION-CUSTODY D5 BP-BLUEPRINT-0156-AC-001: configured parameters must equal the approved security profile
+JEST-CASE backend/src/common/graph-session-custody-acceptance.spec.ts::BPA-SESSION-CUSTODY D5 BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001: redacted inventory, rehearsed removal and restore, no secret in receipts

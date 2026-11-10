@@ -1,0 +1,27 @@
+# BrightPath feature anchor ledger for BPA-ACTIVITIES; generated from features/anchors/BPA-ACTIVITIES.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-activities-policy-helper.spec.ts::BPA-ACTIVITIES D2 BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label
+JEST-CASE backend/src/common/graph-activities-policy-helper.spec.ts::BPA-ACTIVITIES D2 BP-ACTIVITY-EVENT-SCHEDULE-AC-001: Event schedule: scheduling an event does not enroll learners, authorize transport, collect media consent or publish
+JEST-CASE backend/src/common/graph-activities-policy-helper.spec.ts::BPA-ACTIVITIES D2 BP-ACTIVITY-MEDIA-PUBLISH-AC-001: Media publication: activity enrollment or a result cannot authorize an image publication
+JEST-CASE backend/src/common/graph-activities-policy-helper.spec.ts::BPA-ACTIVITIES D2 BP-ACTIVITY-PARTICIPATION-AC-001: Separation control: record an authorized participation/result without publishing name/photo
+JEST-CASE backend/src/common/graph-activities-policy-helper.spec.ts::BPA-ACTIVITIES D2 BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation
+JEST-CASE backend/src/common/graph-activities-policy-helper.spec.ts::BPA-ACTIVITIES D2 BP-ACTIVITY-RECOGNITION-PUBLISH-AC-001: Recognition publication: a result can remain private while recognition is withheld
+JEST-CASE backend/src/activities/activities-sports-facade.spec.ts::BPA-ACTIVITIES D3 BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label
+JEST-CASE backend/src/activities/activities-sessions.helpers.spec.ts::BPA-ACTIVITIES D3 BP-ACTIVITY-EVENT-SCHEDULE-AC-001: Event schedule: scheduling an event does not enroll learners, authorize transport, collect media consent or publish
+JEST-CASE backend/src/activities/activities-authorization.spec.ts::BPA-ACTIVITIES D3 BP-ACTIVITY-MEDIA-PUBLISH-AC-001: Media publication: activity enrollment or a result cannot authorize an image publication
+JEST-CASE backend/src/activities/activities-authorization.spec.ts::BPA-ACTIVITIES D3 BP-ACTIVITY-PARTICIPATION-AC-001: Separation control: record an authorized participation/result without publishing name/photo
+JEST-CASE backend/src/activities/activities.service.spec.ts::BPA-ACTIVITIES D3 BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation
+JEST-CASE backend/src/activities/activities-authorization.spec.ts::BPA-ACTIVITIES D3 BP-ACTIVITY-RECOGNITION-PUBLISH-AC-001: Recognition publication: a result can remain private while recognition is withheld
+JEST-CASE backend/src/activities/activities.controller.spec.ts::BPA-ACTIVITIES D4 BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label
+JEST-CASE backend/src/activities/activities.controller.spec.ts::BPA-ACTIVITIES D4 BP-ACTIVITY-EVENT-SCHEDULE-AC-001: Event schedule: scheduling an event does not enroll learners, authorize transport, collect media consent or publish
+VITEST-CASE apps/portal/src/pages/activities/ActivitiesDashboard.test.tsx::BPA-ACTIVITIES D4 BP-ACTIVITY-MEDIA-PUBLISH-AC-001: Media publication: activity enrollment or a result cannot authorize an image publication
+VITEST-CASE apps/portal/src/pages/activities/ActivitiesDashboard.test.tsx::BPA-ACTIVITIES D4 BP-ACTIVITY-PARTICIPATION-AC-001: Separation control: record an authorized participation/result without publishing name/photo
+JEST-CASE backend/src/activities/activities.controller.spec.ts::BPA-ACTIVITIES D4 BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation
+VITEST-CASE apps/portal/src/pages/activities/ActivitiesDashboard.test.tsx::BPA-ACTIVITIES D4 BP-ACTIVITY-RECOGNITION-PUBLISH-AC-001: Recognition publication: a result can remain private while recognition is withheld
+JEST-CASE backend/src/common/graph-activities-acceptance.spec.ts::BPA-ACTIVITIES D5 BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label
+JEST-CASE backend/src/common/graph-activities-acceptance.spec.ts::BPA-ACTIVITIES D5 BP-ACTIVITY-EVENT-SCHEDULE-AC-001: Event schedule: scheduling an event does not enroll learners, authorize transport, collect media consent or publish
+JEST-CASE backend/src/common/graph-activities-acceptance.spec.ts::BPA-ACTIVITIES D5 BP-ACTIVITY-MEDIA-PUBLISH-AC-001: Media publication: activity enrollment or a result cannot authorize an image publication
+JEST-CASE backend/src/common/graph-activities-acceptance.spec.ts::BPA-ACTIVITIES D5 BP-ACTIVITY-PARTICIPATION-AC-001: Separation control: record an authorized participation/result without publishing name/photo
+JEST-CASE backend/src/common/graph-activities-acceptance.spec.ts::BPA-ACTIVITIES D5 BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation
+JEST-CASE backend/src/common/graph-activities-acceptance.spec.ts::BPA-ACTIVITIES D5 BP-ACTIVITY-RECOGNITION-PUBLISH-AC-001: Recognition publication: a result can remain private while recognition is withheld

@@ -1,0 +1,27 @@
+# BrightPath feature anchor ledger for BPB-ALUMNI-JOBS-COMMUNITY; generated from features/anchors/BPB-ALUMNI-JOBS-COMMUNITY.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-alumni-jobs-community-policy-helper.spec.ts::graph-alumni-jobs-community policy BP-BLUEPRINT-0720-AC-001 Unverified or expired postings never surface and filters assert nothing
+JEST-CASE backend/src/common/graph-alumni-jobs-community-policy-helper.spec.ts::graph-alumni-jobs-community policy BP-BLUEPRINT-0721-AC-001 Apply opens a reviewed external notice and collects nothing
+JEST-CASE backend/src/common/graph-alumni-jobs-community-policy-helper.spec.ts::graph-alumni-jobs-community policy BP-BLUEPRINT-0722-AC-001 Newsletter dispatch rejects stale or out-of-purpose messages
+JEST-CASE backend/src/common/graph-alumni-jobs-community-policy-helper.spec.ts::graph-alumni-jobs-community policy BP-BLUEPRINT-0723-AC-001 Reminder opt-in cannot be reused for fundraising or urgency
+JEST-CASE backend/src/common/graph-alumni-jobs-community-policy-helper.spec.ts::graph-alumni-jobs-community policy BP-BLUEPRINT-0724-AC-001 News area does not create an unmoderated forum or gallery
+JEST-CASE backend/src/common/graph-alumni-jobs-community-policy-helper.spec.ts::graph-alumni-jobs-community policy BP-BLUEPRINT-0725-AC-001 External community link needs owner, notice and exit
+JEST-CASE backend/src/alumni/alumni.controller.spec.ts::graph-alumni-jobs-community D3 contract BP-BLUEPRINT-0720-AC-001 Unverified or expired postings never surface and filters assert nothing
+JEST-CASE backend/src/alumni/dto/alumni-dto-bounds.spec.ts::graph-alumni-jobs-community D3 contract BP-BLUEPRINT-0721-AC-001 Apply opens a reviewed external notice and collects nothing
+JEST-CASE backend/src/messages/conversation-send-policy.service.spec.ts::graph-alumni-jobs-community D3 contract BP-BLUEPRINT-0722-AC-001 Newsletter dispatch rejects stale or out-of-purpose messages
+JEST-CASE backend/src/integrations/integrations-messaging-test.service.spec.ts::graph-alumni-jobs-community D3 contract BP-BLUEPRINT-0723-AC-001 Reminder opt-in cannot be reused for fundraising or urgency
+JEST-CASE backend/src/messages/conversations-crud.controller.spec.ts::graph-alumni-jobs-community D3 contract BP-BLUEPRINT-0724-AC-001 News area does not create an unmoderated forum or gallery
+JEST-CASE backend/src/alumni/alumni.controller.spec.ts::graph-alumni-jobs-community D3 contract BP-BLUEPRINT-0725-AC-001 External community link needs owner, notice and exit
+JEST-CASE backend/src/alumni/alumni.service.spec.ts::graph-alumni-jobs-community D4 behaviour BP-BLUEPRINT-0720-AC-001 Unverified or expired postings never surface and filters assert nothing
+JEST-CASE backend/src/integrations/integrations.service.spec.ts::graph-alumni-jobs-community D4 behaviour BP-BLUEPRINT-0721-AC-001 Apply opens a reviewed external notice and collects nothing
+JEST-CASE backend/src/messages/messages-send.service.spec.ts::graph-alumni-jobs-community D4 behaviour BP-BLUEPRINT-0722-AC-001 Newsletter dispatch rejects stale or out-of-purpose messages
+JEST-CASE backend/src/messages/messages-send.service.spec.ts::graph-alumni-jobs-community D4 behaviour BP-BLUEPRINT-0723-AC-001 Reminder opt-in cannot be reused for fundraising or urgency
+JEST-CASE backend/src/messages/conversation-participants.service.spec.ts::graph-alumni-jobs-community D4 behaviour BP-BLUEPRINT-0724-AC-001 News area does not create an unmoderated forum or gallery
+VITEST-CASE apps/portal/src/tests/pages/alumni/AlumniManager.test.tsx::graph-alumni-jobs-community D4 behaviour BP-BLUEPRINT-0725-AC-001 External community link needs owner, notice and exit
+JEST-CASE backend/src/common/graph-alumni-jobs-community-acceptance.spec.ts::graph-alumni-jobs-community acceptance BP-BLUEPRINT-0720-AC-001 Unverified or expired postings never surface and filters assert nothing
+JEST-CASE backend/src/common/graph-alumni-jobs-community-acceptance.spec.ts::graph-alumni-jobs-community acceptance BP-BLUEPRINT-0721-AC-001 Apply opens a reviewed external notice and collects nothing
+JEST-CASE backend/src/common/graph-alumni-jobs-community-acceptance.spec.ts::graph-alumni-jobs-community acceptance BP-BLUEPRINT-0722-AC-001 Newsletter dispatch rejects stale or out-of-purpose messages
+JEST-CASE backend/src/common/graph-alumni-jobs-community-acceptance.spec.ts::graph-alumni-jobs-community acceptance BP-BLUEPRINT-0723-AC-001 Reminder opt-in cannot be reused for fundraising or urgency
+JEST-CASE backend/src/common/graph-alumni-jobs-community-acceptance.spec.ts::graph-alumni-jobs-community acceptance BP-BLUEPRINT-0724-AC-001 News area does not create an unmoderated forum or gallery
+JEST-CASE backend/src/common/graph-alumni-jobs-community-acceptance.spec.ts::graph-alumni-jobs-community acceptance BP-BLUEPRINT-0725-AC-001 External community link needs owner, notice and exit

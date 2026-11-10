@@ -1,0 +1,35 @@
+# BrightPath feature anchor ledger for BPB-ASSET-STOCK-MODEL; generated from features/anchors/BPB-ASSET-STOCK-MODEL.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-asset-stock-model-policy-helper.spec.ts::graph asset-stock-model policy BP-BLUEPRINT-0749-AC-001: Furniture can be enabled without enabling hazardous or clinical stock
+JEST-CASE backend/src/common/graph-asset-stock-model-policy-helper.spec.ts::graph asset-stock-model policy BP-BLUEPRINT-0750-AC-001: Valuation uses approved policy versions, not a category label
+JEST-CASE backend/src/common/graph-asset-stock-model-policy-helper.spec.ts::graph asset-stock-model policy BP-BLUEPRINT-0751-AC-001: Value and evidence cannot be overwritten
+JEST-CASE backend/src/common/graph-asset-stock-model-policy-helper.spec.ts::graph asset-stock-model policy BP-BLUEPRINT-0752-AC-001: Maintenance completes only with current acceptance evidence
+JEST-CASE backend/src/common/graph-asset-stock-model-policy-helper.spec.ts::graph asset-stock-model policy BP-BLUEPRINT-0753-AC-001: Custody handover never changes legal ownership
+JEST-CASE backend/src/common/graph-asset-stock-model-policy-helper.spec.ts::graph asset-stock-model policy BP-BLUEPRINT-0754-AC-001: On-hand and available stock derive from signed movements
+JEST-CASE backend/src/common/graph-asset-stock-model-policy-helper.spec.ts::graph asset-stock-model policy BP-BLUEPRINT-0755-AC-001: Counts and variances never overwrite the ledger
+JEST-CASE backend/src/common/graph-asset-stock-model-policy-helper.spec.ts::graph asset-stock-model policy BP-BLUEPRINT-0756-AC-001: Approval recipe is declared per asset class
+JEST-CASE backend/src/assets/assets.service.spec.ts::BP-BLUEPRINT-0749-001 BP-BLUEPRINT-0749-AC-001: Furniture can be enabled without enabling hazardous or clinical stock
+JEST-CASE backend/src/assets/assets.service.spec.ts::BP-BLUEPRINT-0750-001 BP-BLUEPRINT-0750-AC-001: Valuation uses approved policy versions, not a category label
+JEST-CASE backend/src/assets/assets.service.spec.ts::BP-BLUEPRINT-0751-001 BP-BLUEPRINT-0751-AC-001: Value and evidence cannot be overwritten
+JEST-CASE backend/src/maintenance/maintenance-requests.service.spec.ts::BP-BLUEPRINT-0752-001 BP-BLUEPRINT-0752-AC-001: Maintenance completes only with current acceptance evidence
+JEST-CASE backend/src/assets/assets.service.spec.ts::BP-BLUEPRINT-0753-001 BP-BLUEPRINT-0753-AC-001: Custody handover never changes legal ownership
+JEST-CASE backend/src/assets/assets-stores-transaction.helper.spec.ts::BP-BLUEPRINT-0754-001 BP-BLUEPRINT-0754-AC-001: On-hand and available stock derive from signed movements
+JEST-CASE backend/src/assets/assets-stores.service.spec.ts::BP-BLUEPRINT-0755-001 BP-BLUEPRINT-0755-AC-001: Counts and variances never overwrite the ledger
+JEST-CASE backend/src/assets/assets.service.spec.ts::BP-BLUEPRINT-0756-001 BP-BLUEPRINT-0756-AC-001: Approval recipe is declared per asset class
+JEST-CASE backend/src/assets/assets.controller.spec.ts::BP-BLUEPRINT-0749-001 BP-BLUEPRINT-0749-AC-001: Furniture can be enabled without enabling hazardous or clinical stock
+JEST-CASE backend/src/assets/asset-categories.controller.spec.ts::BP-BLUEPRINT-0750-001 BP-BLUEPRINT-0750-AC-001: Valuation uses approved policy versions, not a category label
+JEST-CASE backend/src/assets/assets.controller.spec.ts::BP-BLUEPRINT-0751-001 BP-BLUEPRINT-0751-AC-001: Value and evidence cannot be overwritten
+JEST-CASE backend/src/maintenance/maintenance-requests.controller.spec.ts::BP-BLUEPRINT-0752-001 BP-BLUEPRINT-0752-AC-001: Maintenance completes only with current acceptance evidence
+JEST-CASE backend/src/assets/assets.controller.spec.ts::BP-BLUEPRINT-0753-001 BP-BLUEPRINT-0753-AC-001: Custody handover never changes legal ownership
+JEST-CASE backend/src/assets/assets-stores.controller.spec.ts::BP-BLUEPRINT-0754-001 BP-BLUEPRINT-0754-AC-001: On-hand and available stock derive from signed movements
+JEST-CASE backend/src/assets/assets-stores.controller.spec.ts::BP-BLUEPRINT-0755-001 BP-BLUEPRINT-0755-AC-001: Counts and variances never overwrite the ledger
+JEST-CASE backend/src/assets/asset-inventory.controller.spec.ts::BP-BLUEPRINT-0756-001 BP-BLUEPRINT-0756-AC-001: Approval recipe is declared per asset class
+JEST-CASE backend/src/common/graph-asset-stock-model-acceptance.spec.ts::graph asset-stock-model acceptance BP-BLUEPRINT-0749-AC-001: Furniture can be enabled without enabling hazardous or clinical stock
+JEST-CASE backend/src/common/graph-asset-stock-model-acceptance.spec.ts::graph asset-stock-model acceptance BP-BLUEPRINT-0750-AC-001: Valuation uses approved policy versions, not a category label
+JEST-CASE backend/src/common/graph-asset-stock-model-acceptance.spec.ts::graph asset-stock-model acceptance BP-BLUEPRINT-0751-AC-001: Value and evidence cannot be overwritten
+JEST-CASE backend/src/common/graph-asset-stock-model-acceptance.spec.ts::graph asset-stock-model acceptance BP-BLUEPRINT-0752-AC-001: Maintenance completes only with current acceptance evidence
+JEST-CASE backend/src/common/graph-asset-stock-model-acceptance.spec.ts::graph asset-stock-model acceptance BP-BLUEPRINT-0753-AC-001: Custody handover never changes legal ownership
+JEST-CASE backend/src/common/graph-asset-stock-model-acceptance.spec.ts::graph asset-stock-model acceptance BP-BLUEPRINT-0754-AC-001: On-hand and available stock derive from signed movements
+JEST-CASE backend/src/common/graph-asset-stock-model-acceptance.spec.ts::graph asset-stock-model acceptance BP-BLUEPRINT-0755-AC-001: Counts and variances never overwrite the ledger
+JEST-CASE backend/src/common/graph-asset-stock-model-acceptance.spec.ts::graph asset-stock-model acceptance BP-BLUEPRINT-0756-AC-001: Approval recipe is declared per asset class

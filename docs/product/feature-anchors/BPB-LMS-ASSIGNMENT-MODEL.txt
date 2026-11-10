@@ -1,0 +1,31 @@
+# BrightPath feature anchor ledger for BPB-LMS-ASSIGNMENT-MODEL; generated from features/anchors/BPB-LMS-ASSIGNMENT-MODEL.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-lms-assignment-model-policy-helper.spec.ts::graph-lms-assignment-model policy helper BP-BLUEPRINT-0634-AC-001: Create an assignment with a cross-school or double anchor
+JEST-CASE backend/src/common/graph-lms-assignment-model-policy-helper.spec.ts::graph-lms-assignment-model policy helper BP-BLUEPRINT-0635-AC-001: Change the due window or rubric after publication
+JEST-CASE backend/src/common/graph-lms-assignment-model-policy-helper.spec.ts::graph-lms-assignment-model policy helper BP-BLUEPRINT-0636-AC-001: Submit a prohibited file type under an otherwise valid format
+JEST-CASE backend/src/common/graph-lms-assignment-model-policy-helper.spec.ts::graph-lms-assignment-model policy helper BP-BLUEPRINT-0637-AC-001: Retry a submitted assignment and replace its receipt timestamp
+JEST-CASE backend/src/common/graph-lms-assignment-model-policy-helper.spec.ts::graph-lms-assignment-model policy helper BP-BLUEPRINT-0639-AC-001: Apply a lateness fact as a mutable before/after penalty score
+JEST-CASE backend/src/common/graph-lms-assignment-model-policy-helper.spec.ts::graph-lms-assignment-model policy helper BP-BLUEPRINT-0640-AC-001: Combine text, file and link under a single-format policy
+JEST-CASE backend/src/common/graph-lms-assignment-model-policy-helper.spec.ts::graph-lms-assignment-model policy helper BP-BLUEPRINT-0641-AC-001: Resubmit or withdraw a learner attempt
+JEST-CASE backend/src/lms/lms-assignments.service.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D3 server primitives BP-BLUEPRINT-0634-AC-001: Create an assignment with a cross-school or double anchor
+JEST-CASE backend/src/lms/lms-assignments.service.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D3 server primitives BP-BLUEPRINT-0635-AC-001: Change the due window or rubric after publication
+JEST-CASE backend/src/assignments/assignment-file-uploads.service.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D3 server primitives BP-BLUEPRINT-0636-AC-001: Submit a prohibited file type under an otherwise valid format
+JEST-CASE backend/src/lms/lms-submissions.service.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D3 server primitives BP-BLUEPRINT-0637-AC-001: Retry a submitted assignment and replace its receipt timestamp
+JEST-CASE backend/src/lms/lms-submit-policy.helper.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D3 server primitives BP-BLUEPRINT-0639-AC-001: Apply a lateness fact as a mutable before/after penalty score
+JEST-CASE backend/src/assignments/assignment-submit.helper.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D3 server primitives BP-BLUEPRINT-0640-AC-001: Combine text, file and link under a single-format policy
+JEST-CASE backend/src/lms/lms-submissions.service.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D3 server primitives BP-BLUEPRINT-0641-AC-001: Resubmit or withdraw a learner attempt
+JEST-CASE backend/src/lms/lms-assignments.controller.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D4 joined journey BP-BLUEPRINT-0634-AC-001: Create an assignment with a cross-school or double anchor
+VITEST-CASE apps/portal/src/pages/lms/AssignmentsDashboard.test.tsx::BPB-LMS-ASSIGNMENT-MODEL D4 joined journey BP-BLUEPRINT-0635-AC-001: Change the due window or rubric after publication
+JEST-CASE backend/src/lms/lms-submissions.controller.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D4 joined journey BP-BLUEPRINT-0636-AC-001: Submit a prohibited file type under an otherwise valid format
+VITEST-CASE apps/portal/src/pages/lms/AssignmentSubmissions.test.tsx::BPB-LMS-ASSIGNMENT-MODEL D4 joined journey BP-BLUEPRINT-0637-AC-001: Retry a submitted assignment and replace its receipt timestamp
+JEST-CASE backend/src/assignments/assignment-submissions.controller.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D4 joined journey BP-BLUEPRINT-0639-AC-001: Apply a lateness fact as a mutable before/after penalty score
+VITEST-CASE apps/portal/src/pages/lms/AssignmentSubmissions.test.tsx::BPB-LMS-ASSIGNMENT-MODEL D4 joined journey BP-BLUEPRINT-0640-AC-001: Combine text, file and link under a single-format policy
+JEST-CASE backend/src/lms/lms-submissions.controller.spec.ts::BPB-LMS-ASSIGNMENT-MODEL D4 joined journey BP-BLUEPRINT-0641-AC-001: Resubmit or withdraw a learner attempt
+JEST-CASE backend/src/common/graph-lms-assignment-model-acceptance.spec.ts::graph-lms-assignment-model acceptance BP-BLUEPRINT-0634-AC-001: Create an assignment with a cross-school or double anchor
+JEST-CASE backend/src/common/graph-lms-assignment-model-acceptance.spec.ts::graph-lms-assignment-model acceptance BP-BLUEPRINT-0635-AC-001: Change the due window or rubric after publication
+JEST-CASE backend/src/common/graph-lms-assignment-model-acceptance.spec.ts::graph-lms-assignment-model acceptance BP-BLUEPRINT-0636-AC-001: Submit a prohibited file type under an otherwise valid format
+JEST-CASE backend/src/common/graph-lms-assignment-model-acceptance.spec.ts::graph-lms-assignment-model acceptance BP-BLUEPRINT-0637-AC-001: Retry a submitted assignment and replace its receipt timestamp
+JEST-CASE backend/src/common/graph-lms-assignment-model-acceptance.spec.ts::graph-lms-assignment-model acceptance BP-BLUEPRINT-0639-AC-001: Apply a lateness fact as a mutable before/after penalty score
+JEST-CASE backend/src/common/graph-lms-assignment-model-acceptance.spec.ts::graph-lms-assignment-model acceptance BP-BLUEPRINT-0640-AC-001: Combine text, file and link under a single-format policy
+JEST-CASE backend/src/common/graph-lms-assignment-model-acceptance.spec.ts::graph-lms-assignment-model acceptance BP-BLUEPRINT-0641-AC-001: Resubmit or withdraw a learner attempt

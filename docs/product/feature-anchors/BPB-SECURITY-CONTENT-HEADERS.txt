@@ -1,0 +1,15 @@
+# BrightPath feature anchor ledger for BPB-SECURITY-CONTENT-HEADERS; generated from features/anchors/BPB-SECURITY-CONTENT-HEADERS.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-security-content-headers-policy-helper.spec.ts::securityContentHeadersPolicy BP-BLUEPRINT-0422-AC-001 Injection text, unknown authority fields and a mislabeled executable upload are neutralized
+JEST-CASE backend/src/common/graph-security-content-headers-policy-helper.spec.ts::securityContentHeadersPolicy BP-BLUEPRINT-0423-AC-001 Hostile rich text, javascript URLs, CSV formulas, redirects and header values fail safely
+JEST-CASE backend/src/common/graph-security-content-headers-policy-helper.spec.ts::securityContentHeadersPolicy BP-BLUEPRINT-0424-AC-001 Deployed responses with broad origins or missing cache controls fail release evidence
+JEST-CASE backend/src/content/documents-upload.service.spec.ts::DocumentsUploadService create quarantines an upload whose detected type is an executable despite an image label and never publishes or serves it inline
+JEST-CASE backend/src/common/common-edge-coverage.spec.ts::common edge coverage context encoders neutralize hostile rich text, javascript URLs, formula cells, off-site redirects and CR/LF header values
+JEST-CASE backend/src/common/filters/http-exception.filter.spec.ts::HttpExceptionFilter error responses carry no-store cache control, nosniff and the typed envelope without stack or internal paths
+JEST-CASE backend/src/common/response-format.spec.ts::Response format contract (ResponseInterceptor + HttpExceptionFilter) validation errors include field-level details forbidden extra fields (forbidNonWhitelisted) trigger 400
+JEST-CASE backend/src/content/documents-manager.controller.spec.ts::DocumentsManagerController serves downloads with an encoded filename and a safe Content-Disposition and refuses an off-allowlist redirect
+JEST-CASE backend/src/common/interceptors/response.interceptor.spec.ts::ResponseInterceptor sets no-store on sensitive authenticated responses and leaves public static policy to the header evidence check
+JEST-CASE backend/src/common/graph-security-content-headers-acceptance.spec.ts::security content headers acceptance BP-BLUEPRINT-0422-AC-001 Injection text, unknown authority fields and a mislabeled executable upload are neutralized
+JEST-CASE backend/src/common/graph-security-content-headers-acceptance.spec.ts::security content headers acceptance BP-BLUEPRINT-0423-AC-001 Hostile rich text, javascript URLs, CSV formulas, redirects and header values fail safely
+JEST-CASE backend/src/common/graph-security-content-headers-acceptance.spec.ts::security content headers acceptance BP-BLUEPRINT-0424-AC-001 Deployed responses with broad origins or missing cache controls fail release evidence

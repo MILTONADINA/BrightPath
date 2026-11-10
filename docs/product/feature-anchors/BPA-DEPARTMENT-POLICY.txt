@@ -1,0 +1,7 @@
+# BrightPath feature anchor ledger for BPA-DEPARTMENT-POLICY; generated from features/anchors/BPA-DEPARTMENT-POLICY.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-department-policy-policy-helper.spec.ts::graph department policy policy helper BP-BLUEPRINT-0160-AC-001: An existing department screen/table or job title cannot enable
+JEST-CASE backend/src/departments/departments.service.spec.ts::department policy server primitives BP-BLUEPRINT-0160-AC-001: An existing department screen/table or job title cannot enable
+JEST-CASE backend/src/departments/departments.controller.spec.ts::department policy joined journey BP-BLUEPRINT-0160-AC-001: An existing department screen/table or job title cannot enable
+JEST-CASE backend/src/common/graph-department-policy-acceptance.spec.ts::department policy acceptance BP-BLUEPRINT-0160-AC-001: An existing department screen/table or job title cannot enable

@@ -1,0 +1,11 @@
+# BrightPath feature anchor ledger for BPB-LMS-QUIZ-JOURNEY; generated from features/anchors/BPB-LMS-QUIZ-JOURNEY.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-lms-quiz-journey-policy-helper.spec.ts::graph-lms-quiz-journey policy helper BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy
+JEST-CASE backend/src/common/graph-lms-quiz-journey-policy-helper.spec.ts::graph-lms-quiz-journey policy helper BP-BLUEPRINT-0658-AC-001: Roll the device clock backward and disconnect during a timed quiz
+JEST-CASE backend/src/assessments/assessments.service.spec.ts::BPB-LMS-QUIZ-JOURNEY D3 server primitives BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy
+JEST-CASE backend/src/assessments/assessment-authorization-race.spec.ts::BPB-LMS-QUIZ-JOURNEY D3 server primitives BP-BLUEPRINT-0658-AC-001: Roll the device clock backward and disconnect during a timed quiz
+VITEST-CASE apps/portal/src/pages/assessments/AssessmentsManagement.test.tsx::BPB-LMS-QUIZ-JOURNEY D4 joined journey BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy
+JEST-CASE backend/src/assessments/assessments.controller.spec.ts::BPB-LMS-QUIZ-JOURNEY D4 joined journey BP-BLUEPRINT-0658-AC-001: Roll the device clock backward and disconnect during a timed quiz
+JEST-CASE backend/src/common/graph-lms-quiz-journey-acceptance.spec.ts::graph-lms-quiz-journey acceptance BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy
+JEST-CASE backend/src/common/graph-lms-quiz-journey-acceptance.spec.ts::graph-lms-quiz-journey acceptance BP-BLUEPRINT-0658-AC-001: Roll the device clock backward and disconnect during a timed quiz

@@ -1,0 +1,23 @@
+# BrightPath feature anchor ledger for BPB-ALUMNI-CONTRIBUTION-MODEL; generated from features/anchors/BPB-ALUMNI-CONTRIBUTION-MODEL.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-alumni-contribution-model-policy-helper.spec.ts::graph-alumni-contribution-model policy BP-BLUEPRINT-0695-AC-001 A service or in-kind offer is not settlement or custody
+JEST-CASE backend/src/common/graph-alumni-contribution-model-policy-helper.spec.ts::graph-alumni-contribution-model policy BP-BLUEPRINT-0696-AC-001 Ambiguous family or stale relationship is rejected
+JEST-CASE backend/src/common/graph-alumni-contribution-model-policy-helper.spec.ts::graph-alumni-contribution-model policy BP-BLUEPRINT-0697-AC-001 A typed donation amount never becomes received money
+JEST-CASE backend/src/common/graph-alumni-contribution-model-policy-helper.spec.ts::graph-alumni-contribution-model policy BP-BLUEPRINT-0698-AC-001 Offer time is never the accepted or completed time
+JEST-CASE backend/src/common/graph-alumni-contribution-model-policy-helper.spec.ts::graph-alumni-contribution-model policy BP-BLUEPRINT-0699-AC-001 Tax treatment needs an approved valuation and tax authority
+JEST-CASE backend/src/alumni/alumni-contributions.controller.spec.ts::graph-alumni-contribution-model D3 contract BP-BLUEPRINT-0695-AC-001 A service or in-kind offer is not settlement or custody
+JEST-CASE backend/src/alumni/dto/alumni-dto-bounds.spec.ts::graph-alumni-contribution-model D3 contract BP-BLUEPRINT-0696-AC-001 Ambiguous family or stale relationship is rejected
+JEST-CASE backend/src/finance/payment-provenance-guard.spec.ts::graph-alumni-contribution-model D3 contract BP-BLUEPRINT-0697-AC-001 A typed donation amount never becomes received money
+JEST-CASE backend/src/alumni/alumni-contributions.controller.spec.ts::graph-alumni-contribution-model D3 contract BP-BLUEPRINT-0698-AC-001 Offer time is never the accepted or completed time
+JEST-CASE backend/src/alumni/dto/alumni-dto-bounds.spec.ts::graph-alumni-contribution-model D3 contract BP-BLUEPRINT-0699-AC-001 Tax treatment needs an approved valuation and tax authority
+VITEST-CASE apps/portal/src/tests/pages/alumni/AlumniDonations.test.tsx::graph-alumni-contribution-model D4 behaviour BP-BLUEPRINT-0695-AC-001 A service or in-kind offer is not settlement or custody
+JEST-CASE backend/src/alumni/alumni.service.spec.ts::graph-alumni-contribution-model D4 behaviour BP-BLUEPRINT-0696-AC-001 Ambiguous family or stale relationship is rejected
+JEST-CASE backend/src/alumni/alumni-stats.service.spec.ts::graph-alumni-contribution-model D4 behaviour BP-BLUEPRINT-0697-AC-001 A typed donation amount never becomes received money
+VITEST-CASE apps/portal/src/tests/pages/alumni/AlumniTabContent.test.tsx::graph-alumni-contribution-model D4 behaviour BP-BLUEPRINT-0698-AC-001 Offer time is never the accepted or completed time
+JEST-CASE backend/src/alumni/alumni.service.spec.ts::graph-alumni-contribution-model D4 behaviour BP-BLUEPRINT-0699-AC-001 Tax treatment needs an approved valuation and tax authority
+JEST-CASE backend/src/common/graph-alumni-contribution-model-acceptance.spec.ts::graph-alumni-contribution-model acceptance BP-BLUEPRINT-0695-AC-001 A service or in-kind offer is not settlement or custody
+JEST-CASE backend/src/common/graph-alumni-contribution-model-acceptance.spec.ts::graph-alumni-contribution-model acceptance BP-BLUEPRINT-0696-AC-001 Ambiguous family or stale relationship is rejected
+JEST-CASE backend/src/common/graph-alumni-contribution-model-acceptance.spec.ts::graph-alumni-contribution-model acceptance BP-BLUEPRINT-0697-AC-001 A typed donation amount never becomes received money
+JEST-CASE backend/src/common/graph-alumni-contribution-model-acceptance.spec.ts::graph-alumni-contribution-model acceptance BP-BLUEPRINT-0698-AC-001 Offer time is never the accepted or completed time
+JEST-CASE backend/src/common/graph-alumni-contribution-model-acceptance.spec.ts::graph-alumni-contribution-model acceptance BP-BLUEPRINT-0699-AC-001 Tax treatment needs an approved valuation and tax authority

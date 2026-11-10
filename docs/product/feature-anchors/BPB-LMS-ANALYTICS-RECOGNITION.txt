@@ -1,0 +1,15 @@
+# BrightPath feature anchor ledger for BPB-LMS-ANALYTICS-RECOGNITION; generated from features/anchors/BPB-LMS-ANALYTICS-RECOGNITION.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-lms-analytics-recognition-policy-helper.spec.ts::graph lms-analytics-recognition policy BP-BLUEPRINT-0669-AC-001: Participation indicators never become a quality judgment
+JEST-CASE backend/src/common/graph-lms-analytics-recognition-policy-helper.spec.ts::graph lms-analytics-recognition policy BP-BLUEPRINT-0670-AC-001: Incomplete activity yields a reviewable cue, never an automatic at-risk state
+JEST-CASE backend/src/common/graph-lms-analytics-recognition-policy-helper.spec.ts::graph lms-analytics-recognition policy BP-BLUEPRINT-0671-AC-001: Recognition needs an approved accessible definition and is correctable
+JEST-CASE backend/src/analytics/advanced-engagement.service.spec.ts::BP-BLUEPRINT-0669-001 BP-BLUEPRINT-0669-AC-001: Participation indicators never become a quality judgment
+JEST-CASE backend/src/analytics/advanced-engagement-risk.helper.spec.ts::BP-BLUEPRINT-0670-001 BP-BLUEPRINT-0670-AC-001: Incomplete activity yields a reviewable cue, never an automatic at-risk state
+JEST-CASE backend/src/analytics/recognition-awards.service.spec.ts::BP-BLUEPRINT-0671-001 BP-BLUEPRINT-0671-AC-001: Recognition needs an approved accessible definition and is correctable
+VITEST-CASE apps/portal/src/pages/analytics/AdvancedAnalyticsDashboard.test.tsx::AdvancedAnalyticsDashboard BP-BLUEPRINT-0669-AC-001: Participation indicators never become a quality judgment
+VITEST-CASE apps/portal/src/pages/analytics/AtRiskStudentsTab.test.tsx::AtRiskStudentsTab BP-BLUEPRINT-0670-AC-001: Incomplete activity yields a reviewable cue, never an automatic at-risk state
+JEST-CASE backend/src/analytics/recognition.controller.spec.ts::BP-BLUEPRINT-0671-001 BP-BLUEPRINT-0671-AC-001: Recognition needs an approved accessible definition and is correctable
+JEST-CASE backend/src/common/graph-lms-analytics-recognition-acceptance.spec.ts::graph lms-analytics-recognition acceptance BP-BLUEPRINT-0669-AC-001: Participation indicators never become a quality judgment
+JEST-CASE backend/src/common/graph-lms-analytics-recognition-acceptance.spec.ts::graph lms-analytics-recognition acceptance BP-BLUEPRINT-0670-AC-001: Incomplete activity yields a reviewable cue, never an automatic at-risk state
+JEST-CASE backend/src/common/graph-lms-analytics-recognition-acceptance.spec.ts::graph lms-analytics-recognition acceptance BP-BLUEPRINT-0671-AC-001: Recognition needs an approved accessible definition and is correctable

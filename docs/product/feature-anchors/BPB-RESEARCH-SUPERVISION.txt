@@ -1,0 +1,63 @@
+# BrightPath feature anchor ledger for BPB-RESEARCH-SUPERVISION; generated from features/anchors/BPB-RESEARCH-SUPERVISION.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-research-supervision-policy-helper.spec.ts::researchSupervisionPolicy BP-BLUEPRINT-0595-AC-001 Research proposal approval does not authorize collection or competency award
+JEST-CASE backend/src/common/graph-research-supervision-policy-helper.spec.ts::researchSupervisionPolicy BP-BLUEPRINT-0596-AC-001 Supervisor lacking qualification or with a conflict cannot approve supervision
+JEST-CASE backend/src/common/graph-research-supervision-policy-helper.spec.ts::researchSupervisionPolicy BP-BLUEPRINT-0597-AC-001 Proposal feedback is reasoned, minimal and appealable
+JEST-CASE backend/src/common/graph-research-supervision-policy-helper.spec.ts::researchSupervisionPolicy BP-BLUEPRINT-0598-AC-001 Ethics revocation stops new research collection before effect
+JEST-CASE backend/src/common/graph-research-supervision-policy-helper.spec.ts::researchSupervisionPolicy BP-BLUEPRINT-0599-AC-001 Collaborator draft access never exposes participant research data
+JEST-CASE backend/src/common/graph-research-supervision-policy-helper.spec.ts::researchSupervisionPolicy BP-BLUEPRINT-0600-AC-001 Thesis submission replay returns one receipt and examiner changes cannot swap bytes
+JEST-CASE backend/src/common/graph-research-supervision-policy-helper.spec.ts::researchSupervisionPolicy BP-BLUEPRINT-0601-AC-001 Lost examiner receipt or missing viva stays pending, never invented complete
+JEST-CASE backend/src/common/graph-research-supervision-policy-helper.spec.ts::researchSupervisionPolicy BP-BLUEPRINT-0602-AC-001 Defense record needs school-local interval and programme vocabulary
+JEST-CASE backend/src/common/graph-research-supervision-policy-helper.spec.ts::researchSupervisionPolicy BP-BLUEPRINT-0603-AC-001 Correction against a superseded examined draft returns a version conflict
+JEST-CASE backend/src/common/graph-research-supervision-policy-helper.spec.ts::researchSupervisionPolicy BP-BLUEPRINT-0604-AC-001 Research approval does not grant graduation automatically
+JEST-CASE backend/src/common/graph-research-supervision-policy-helper.spec.ts::researchSupervisionPolicy BP-BLUEPRINT-0605-AC-001 Unverified publication provenance is labelled and not claimed as validated
+JEST-CASE backend/src/common/graph-research-supervision-policy-helper.spec.ts::researchSupervisionPolicy BP-BLUEPRINT-0606-AC-001 Concurrent supervisor assignments at capacity are arbitrated atomically
+JEST-CASE backend/src/common/graph-research-supervision-policy-helper.spec.ts::researchSupervisionPolicy BP-BLUEPRINT-0607-AC-001 Reminder delivery failure never creates academic noncompliance
+JEST-CASE backend/src/common/graph-research-supervision-policy-helper.spec.ts::researchSupervisionPolicy BP-BLUEPRINT-0608-AC-001 An undergraduate capstone label never weakens ethics or accessible assessment
+JEST-CASE backend/src/common/graph-research-supervision-policy-helper.spec.ts::researchSupervisionPolicy BP-BLUEPRINT-0609-AC-001 Project presentation without an approved assessment result contributes no award
+JEST-CASE backend/src/university/university-authorization-context.helper.spec.ts::university authorization snapshot keeps ethics, safety, examination and accreditation authorities distinct from proposal approval
+JEST-CASE backend/src/university/university-write.service.spec.ts::UniversityWriteService assignSupervisor keeps the proposal versioned but denies approval for a supervisor lacking current qualification or with a conflict
+JEST-CASE backend/src/university/university.service.spec.ts::UniversityService reviewProposal returns reasoned minimum-disclosure feedback only to an authorized audience and keeps the original outcome after correction
+JEST-CASE backend/src/university/university.service.spec.ts::UniversityService recordCollection fails before effect after ethics permission is revoked and exposes the required review
+JEST-CASE backend/src/university/university-write.service.spec.ts::UniversityWriteService draft access for a collaborator is partitioned from participant research data and keeps byte lineage
+JEST-CASE backend/src/university/university-exams.service.spec.ts::UniversityExamsService thesis submission replay returns one version-bound receipt and an examiner change cannot replace the examined bytes
+JEST-CASE backend/src/university/university-exams.service.spec.ts::UniversityExamsService keeps a lost examiner receipt and an omitted required viva pending and recoverable
+JEST-CASE backend/src/university/university-exams.service.spec.ts::UniversityExamsService recordDefence requires the school-local interval, accommodation and programme vocabulary version
+JEST-CASE backend/src/university/university-write.service.spec.ts::UniversityWriteService resubmitCorrection returns a version conflict for a superseded base and retains every prior version
+JEST-CASE backend/src/university/university.service.spec.ts::UniversityService issueResearchResult records only the research result and grants no award when graduation prerequisites are incomplete
+JEST-CASE backend/src/university/university.service.spec.ts::UniversityService recordPublication labels unverified provenance and makes no BrightPath publication or validation claim
+JEST-CASE backend/src/university/university-write.service.spec.ts::UniversityWriteService supervisor assignment at the versioned capacity limit is arbitrated atomically and honors a declared conflict
+JEST-CASE backend/src/university/university-write.service.spec.ts::UniversityWriteService reminder delivery failure creates no academic noncompliance or missed-milestone finding
+JEST-CASE backend/src/university/university-courses-read.service.spec.ts::UniversityCoursesReadService capstone rule blocks an activity lacking ethics, safety, privacy, IP, accessibility or integrity authority despite an undergraduate label
+JEST-CASE backend/src/university/university-exams.service.spec.ts::UniversityExamsService capstone presentation without an approved assessment result contributes no grade or award
+JEST-CASE backend/src/university/university-role-reachability.spec.ts::university dashboard role reachability (INV-AUTHZ-002) denies collection and competency award on proposal approval alone and names the missing decision
+JEST-CASE backend/src/university/university-write.controller.spec.ts::UniversityWriteController assignSupervisor returns SUPERVISOR_NOT_ELIGIBLE and binds approval to the examined proposal version
+JEST-CASE backend/src/university/university.controller.spec.ts::UniversityController reviewProposal denies an unexplained refusal, a stale version and an undisclosed conflict
+JEST-CASE backend/src/university/university.controller.spec.ts::UniversityController recordProgress records check-ins at the programme frequency without a quarterly default
+JEST-CASE backend/src/university/university-write.controller.spec.ts::UniversityWriteController denies a collaborator request for raw participant data despite draft access
+JEST-CASE backend/src/university/university-exams.controller.spec.ts::UniversityExamsController appointExaminer requires a current conflict-checked assignment with purpose-bound identity
+JEST-CASE backend/src/university/university-exams.controller.spec.ts::UniversityExamsController refuses a conflicted examiner and creates no external review or viva by default
+JEST-CASE backend/src/university/university-exams.controller.spec.ts::UniversityExamsController issueDecision allows only the authorized examiner using the versioned vocabulary
+JEST-CASE backend/src/university/university-write.controller.spec.ts::UniversityWriteController resubmitCorrection replays the same intent to the same result and refuses wrong correction authority
+JEST-CASE backend/src/university/university.controller.spec.ts::UniversityController issueResearchResult accepts only the current authorized board and an immutable reasoned version
+JEST-CASE backend/src/university/university.controller.spec.ts::UniversityController recordPublication activates no public disclosure without its separate purpose and audience grant
+JEST-CASE backend/src/university/university-write.controller.spec.ts::UniversityWriteController returns CAPACITY_EXCEEDED for the losing concurrent supervisor assignment
+JEST-CASE backend/src/university/university-write.controller.spec.ts::UniversityWriteController denies reminder dispatch on changed consent or wrong purpose
+JEST-CASE backend/src/university/university-courses-read.controller.spec.ts::UniversityCoursesReadController takes capstone duration and examiner requirements from the versioned rule
+JEST-CASE backend/src/university/university-exams.controller.spec.ts::UniversityExamsController leaves a step pending when predecessor authority is missing and contributes only through the published award rule
+JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0595-AC-001 Research proposal approval does not authorize collection or competency award
+JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0596-AC-001 Supervisor lacking qualification or with a conflict cannot approve supervision
+JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0597-AC-001 Proposal feedback is reasoned, minimal and appealable
+JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0598-AC-001 Ethics revocation stops new research collection before effect
+JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0599-AC-001 Collaborator draft access never exposes participant research data
+JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0600-AC-001 Thesis submission replay returns one receipt and examiner changes cannot swap bytes
+JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0601-AC-001 Lost examiner receipt or missing viva stays pending, never invented complete
+JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0602-AC-001 Defense record needs school-local interval and programme vocabulary
+JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0603-AC-001 Correction against a superseded examined draft returns a version conflict
+JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0604-AC-001 Research approval does not grant graduation automatically
+JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0605-AC-001 Unverified publication provenance is labelled and not claimed as validated
+JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0606-AC-001 Concurrent supervisor assignments at capacity are arbitrated atomically
+JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0607-AC-001 Reminder delivery failure never creates academic noncompliance
+JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0608-AC-001 An undergraduate capstone label never weakens ethics or accessible assessment
+JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0609-AC-001 Project presentation without an approved assessment result contributes no award

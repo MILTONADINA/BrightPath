@@ -1,0 +1,79 @@
+# BrightPath feature anchor ledger for BPA-TYPED-OFFLINE; generated from features/anchors/BPA-TYPED-OFFLINE.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0017-AC-001: incomplete offline envelope is rejected; named portion works after disconnect
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-RELEASE-AC-003: manifest validation rejects every listed defect and reconciles a lost response
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0020-R02-AC-001: deleted catalogue mapping rejects admission; manifest cannot choose its root
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0334-R01-AC-001: profile missing owner bindings cannot activate
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-RELEASE-AC-005: every operation class is catalogued; neighbouring routes grant nothing
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0020-R01-AC-001: deleted catalogue mapping rejects admission (operations)
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0129-R01-AC-001: entry missing purpose, scope, duty separation, projection or revalidation is refused
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0137-R01-AC-001: tenant-disabled or metadata-missing published operation is denied
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0141-R02-AC-001: public webhook still needs provider authentication, tenant correlation and idempotency
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0247-R01-AC-001: finance parent, route or SDK does not enable invoicing, settlement or a provider operation
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0321-R01-AC-001: documentation row for an offline timetable is not a supported operation
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0336-R02-AC-001: missing, expired or invalidly signed profile and rollback expose nothing
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0356-R01-AC-001: search, deep link or SDK cannot expose an unsupported country's operation
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0360-R01-AC-001: revoked entitlement removes the action and denies URL, deep link, server read and offline replay
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0385-R01-AC-001: revocation after queueing denies the delayed operation before its effect
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0386-R01-AC-001: metadata removal or profile revocation during an initiated payment: new effects denied, reconciliation allowed
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-RELEASE-AC-007: trusted base establishes from the root; corrupted dependencies expose nothing
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0020-R03-AC-001: deleted catalogue mapping rejects admission (TCB)
+JEST-CASE backend/src/common/graph-typed-offline-policy-helper.spec.ts::BPA-TYPED-OFFLINE D2 BP-BLUEPRINT-0384-R01-AC-001: bootstrap loads the key registry without a business profile; unknown key or old generation denies
+DART-CASE apps/flutter/test/offline/offline_envelope_contract_test.dart::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0017-AC-001: incomplete offline envelope is rejected; named portion works after disconnect
+JEST-CASE backend/src/common/release-manifest-validation.spec.ts::BPA-TYPED-OFFLINE D3 BP-RELEASE-AC-003: manifest validation rejects every listed defect and reconciles a lost response
+JEST-CASE backend/src/common/release-manifest-validation.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0020-R02-AC-001: deleted catalogue mapping rejects admission; manifest cannot choose its root
+JEST-CASE backend/src/common/release-manifest-validation.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0334-R01-AC-001: profile missing owner bindings cannot activate
+JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-RELEASE-AC-005: every operation class is catalogued; neighbouring routes grant nothing
+JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0020-R01-AC-001: deleted catalogue mapping rejects admission (operations)
+JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0129-R01-AC-001: entry missing purpose, scope, duty separation, projection or revalidation is refused
+JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0137-R01-AC-001: tenant-disabled or metadata-missing published operation is denied
+JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0141-R02-AC-001: public webhook still needs provider authentication, tenant correlation and idempotency
+JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0247-R01-AC-001: finance parent, route or SDK does not enable invoicing, settlement or a provider operation
+JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0321-R01-AC-001: documentation row for an offline timetable is not a supported operation
+JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0336-R02-AC-001: missing, expired or invalidly signed profile and rollback expose nothing
+JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0356-R01-AC-001: search, deep link or SDK cannot expose an unsupported country's operation
+DART-CASE apps/flutter/test/offline/revoked_entitlement_replay_test.dart::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0360-R01-AC-001: revoked entitlement removes the action and denies URL, deep link, server read and offline replay
+DART-CASE apps/flutter/test/offline/revoked_entitlement_replay_test.dart::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0385-R01-AC-001: revocation after queueing denies the delayed operation before its effect
+JEST-CASE backend/src/common/release-operation-catalogue.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0386-R01-AC-001: metadata removal or profile revocation during an initiated payment: new effects denied, reconciliation allowed
+JEST-CASE backend/src/common/release-tcb.spec.ts::BPA-TYPED-OFFLINE D3 BP-RELEASE-AC-007: trusted base establishes from the root; corrupted dependencies expose nothing
+JEST-CASE backend/src/common/release-tcb.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0020-R03-AC-001: deleted catalogue mapping rejects admission (TCB)
+JEST-CASE backend/src/common/release-tcb.spec.ts::BPA-TYPED-OFFLINE D3 BP-BLUEPRINT-0384-R01-AC-001: bootstrap loads the key registry without a business profile; unknown key or old generation denies
+JEST-CASE backend/src/offline/offline-preload.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0017-AC-001: incomplete offline envelope is rejected; named portion works after disconnect
+JEST-CASE backend/src/sync/sync-offline.controller.spec.ts::BPA-TYPED-OFFLINE D4 BP-RELEASE-AC-003: manifest validation rejects every listed defect and reconciles a lost response
+JEST-CASE backend/src/sync/sync-offline.controller.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0020-R02-AC-001: deleted catalogue mapping rejects admission; manifest cannot choose its root
+JEST-CASE backend/src/offline/offline-packs.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0334-R01-AC-001: profile missing owner bindings cannot activate
+JEST-CASE backend/src/sync/sync.controller.spec.ts::BPA-TYPED-OFFLINE D4 BP-RELEASE-AC-005: every operation class is catalogued; neighbouring routes grant nothing
+JEST-CASE backend/src/sync/sync-record.controller.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0020-R01-AC-001: deleted catalogue mapping rejects admission (operations)
+JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0129-R01-AC-001: entry missing purpose, scope, duty separation, projection or revalidation is refused
+JEST-CASE backend/src/offline/offline.controller.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0137-R01-AC-001: tenant-disabled or metadata-missing published operation is denied
+JEST-CASE backend/src/sync/sync-helper.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0141-R02-AC-001: public webhook still needs provider authentication, tenant correlation and idempotency
+JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0247-R01-AC-001: finance parent, route or SDK does not enable invoicing, settlement or a provider operation
+JEST-CASE backend/src/sync/sync-generated-contract.integration.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0321-R01-AC-001: documentation row for an offline timetable is not a supported operation
+JEST-CASE backend/src/offline/offline.controller.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0336-R02-AC-001: missing, expired or invalidly signed profile and rollback expose nothing
+JEST-CASE backend/src/sync/sync-generated-contract.integration.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0356-R01-AC-001: search, deep link or SDK cannot expose an unsupported country's operation
+JEST-CASE backend/src/sync/sync-delete-authz.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0360-R01-AC-001: revoked entitlement removes the action and denies URL, deep link, server read and offline replay
+JEST-CASE backend/src/sync/sync-upsert-authz.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0385-R01-AC-001: revocation after queueing denies the delayed operation before its effect
+JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0386-R01-AC-001: metadata removal or profile revocation during an initiated payment: new effects denied, reconciliation allowed
+JEST-CASE backend/src/sync/sync-conflict-read.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-RELEASE-AC-007: trusted base establishes from the root; corrupted dependencies expose nothing
+JEST-CASE backend/src/sync/sync.controller.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0020-R03-AC-001: deleted catalogue mapping rejects admission (TCB)
+JEST-CASE backend/src/sync/sync-helper.service.spec.ts::BPA-TYPED-OFFLINE D4 BP-BLUEPRINT-0384-R01-AC-001: bootstrap loads the key registry without a business profile; unknown key or old generation denies
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0017-AC-001: incomplete offline envelope is rejected; named portion works after disconnect
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-RELEASE-AC-003: manifest validation rejects every listed defect and reconciles a lost response
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0020-R02-AC-001: deleted catalogue mapping rejects admission; manifest cannot choose its root
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0334-R01-AC-001: profile missing owner bindings cannot activate
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-RELEASE-AC-005: every operation class is catalogued; neighbouring routes grant nothing
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0020-R01-AC-001: deleted catalogue mapping rejects admission (operations)
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0129-R01-AC-001: entry missing purpose, scope, duty separation, projection or revalidation is refused
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0137-R01-AC-001: tenant-disabled or metadata-missing published operation is denied
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0141-R02-AC-001: public webhook still needs provider authentication, tenant correlation and idempotency
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0247-R01-AC-001: finance parent, route or SDK does not enable invoicing, settlement or a provider operation
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0321-R01-AC-001: documentation row for an offline timetable is not a supported operation
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0336-R02-AC-001: missing, expired or invalidly signed profile and rollback expose nothing
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0356-R01-AC-001: search, deep link or SDK cannot expose an unsupported country's operation
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0360-R01-AC-001: revoked entitlement removes the action and denies URL, deep link, server read and offline replay
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0385-R01-AC-001: revocation after queueing denies the delayed operation before its effect
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0386-R01-AC-001: metadata removal or profile revocation during an initiated payment: new effects denied, reconciliation allowed
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-RELEASE-AC-007: trusted base establishes from the root; corrupted dependencies expose nothing
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0020-R03-AC-001: deleted catalogue mapping rejects admission (TCB)
+JEST-CASE backend/src/common/graph-typed-offline-acceptance.spec.ts::BPA-TYPED-OFFLINE D5 BP-BLUEPRINT-0384-R01-AC-001: bootstrap loads the key registry without a business profile; unknown key or old generation denies

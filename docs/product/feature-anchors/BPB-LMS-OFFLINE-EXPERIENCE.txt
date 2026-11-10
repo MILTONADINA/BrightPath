@@ -1,0 +1,43 @@
+# BrightPath feature anchor ledger for BPB-LMS-OFFLINE-EXPERIENCE; generated from features/anchors/BPB-LMS-OFFLINE-EXPERIENCE.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0672-AC-001: Preload content without a declared byte bound, expiry or custody key
+JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0675-AC-001: Attempt an offline quiz download before leakage and timing proofs exist
+JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0676-AC-001: Benchmark only a high-end phone on fast Wi-Fi
+JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0677-AC-001: Require HEVC decoding or mandatory streaming on an unsupported device
+JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0678-AC-001: Exceed the measured single-request transfer limit while resumability is unapproved
+JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0679-AC-001: Complete a quiz or forum with screen reader, keyboard or switch and large text
+JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0680-AC-001: Enable SMS assignment notices and request USSD grades
+JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0681-AC-001: Require video to access essential content or print private data without policy
+JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0682-AC-001: Render every LMS screen with synthetic data
+JEST-CASE backend/src/common/graph-lms-offline-experience-policy-helper.spec.ts::graph-lms-offline-experience policy helper BP-BLUEPRINT-0683-AC-001: Scope, payload and object denials refuse before publication or disclosure
+JEST-CASE backend/src/offline/offline-preload.service.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0672-AC-001: Preload content without a declared byte bound, expiry or custody key
+JEST-CASE backend/src/offline/offline-packs.service.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0675-AC-001: Attempt an offline quiz download before leakage and timing proofs exist
+JEST-CASE backend/src/offline/offline.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0676-AC-001: Benchmark only a high-end phone on fast Wi-Fi
+JEST-CASE backend/src/files/files-storage.service.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0677-AC-001: Require HEVC decoding or mandatory streaming on an unsupported device
+JEST-CASE backend/src/files/files-upload.service.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0678-AC-001: Exceed the measured single-request transfer limit while resumability is unapproved
+JEST-CASE backend/src/lms/lms-coverage-gaps.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0679-AC-001: Complete a quiz or forum with screen reader, keyboard or switch and large text
+JEST-CASE backend/src/lms/lms-reads.service.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0680-AC-001: Enable SMS assignment notices and request USSD grades
+JEST-CASE backend/src/lms/lms-materials-query.service.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0681-AC-001: Require video to access essential content or print private data without policy
+JEST-CASE backend/src/lms/lms-coverage-gaps.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0682-AC-001: Render every LMS screen with synthetic data
+JEST-CASE backend/src/lms/lms-library-authorization-boundary.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D3 server primitives BP-BLUEPRINT-0683-AC-001: Scope, payload and object denials refuse before publication or disclosure
+JEST-CASE backend/src/offline/offline-preload.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0672-AC-001: Preload content without a declared byte bound, expiry or custody key
+JEST-CASE backend/src/offline/offline.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0675-AC-001: Attempt an offline quiz download before leakage and timing proofs exist
+JEST-CASE backend/src/offline/offline-preload.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0676-AC-001: Benchmark only a high-end phone on fast Wi-Fi
+JEST-CASE backend/src/lms/lms-materials-write.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0677-AC-001: Require HEVC decoding or mandatory streaming on an unsupported device
+JEST-CASE backend/src/files/files.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0678-AC-001: Exceed the measured single-request transfer limit while resumability is unapproved
+VITEST-CASE apps/portal/src/pages/lms/ForumDetail.test.tsx::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0679-AC-001: Complete a quiz or forum with screen reader, keyboard or switch and large text
+JEST-CASE backend/src/lms/lms-reads.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0680-AC-001: Enable SMS assignment notices and request USSD grades
+JEST-CASE backend/src/lms/lms-materials-write.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0681-AC-001: Require video to access essential content or print private data without policy
+JEST-CASE backend/src/lms/lms.controller.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0682-AC-001: Render every LMS screen with synthetic data
+JEST-CASE backend/src/lms/lms-coverage-gaps.spec.ts::BPB-LMS-OFFLINE-EXPERIENCE D4 joined journey BP-BLUEPRINT-0683-AC-001: Scope, payload and object denials refuse before publication or disclosure
+PLAYWRIGHT-CASE apps/portal/e2e/lms-offline-boundary.spec.ts::chromium::graph-lms-offline-experience acceptance BP-BLUEPRINT-0672-AC-001: Preload content without a declared byte bound, expiry or custody key
+PLAYWRIGHT-CASE apps/portal/e2e/lms-offline-boundary.spec.ts::chromium::graph-lms-offline-experience acceptance BP-BLUEPRINT-0675-AC-001: Attempt an offline quiz download before leakage and timing proofs exist
+JEST-CASE backend/src/common/graph-lms-offline-experience-acceptance.spec.ts::graph-lms-offline-experience acceptance BP-BLUEPRINT-0676-AC-001: Benchmark only a high-end phone on fast Wi-Fi
+JEST-CASE backend/src/common/graph-lms-offline-experience-acceptance.spec.ts::graph-lms-offline-experience acceptance BP-BLUEPRINT-0677-AC-001: Require HEVC decoding or mandatory streaming on an unsupported device
+JEST-CASE backend/src/common/graph-lms-offline-experience-acceptance.spec.ts::graph-lms-offline-experience acceptance BP-BLUEPRINT-0678-AC-001: Exceed the measured single-request transfer limit while resumability is unapproved
+PLAYWRIGHT-CASE apps/portal/e2e/lms-accessibility.spec.ts::chromium::graph-lms-offline-experience acceptance BP-BLUEPRINT-0679-AC-001: Complete a quiz or forum with screen reader, keyboard or switch and large text
+JEST-CASE backend/src/common/graph-lms-offline-experience-acceptance.spec.ts::graph-lms-offline-experience acceptance BP-BLUEPRINT-0680-AC-001: Enable SMS assignment notices and request USSD grades
+JEST-CASE backend/src/common/graph-lms-offline-experience-acceptance.spec.ts::graph-lms-offline-experience acceptance BP-BLUEPRINT-0681-AC-001: Require video to access essential content or print private data without policy
+JEST-CASE backend/src/common/graph-lms-offline-experience-acceptance.spec.ts::graph-lms-offline-experience acceptance BP-BLUEPRINT-0682-AC-001: Render every LMS screen with synthetic data
+JEST-CASE backend/src/common/graph-lms-offline-experience-acceptance.spec.ts::graph-lms-offline-experience acceptance BP-BLUEPRINT-0683-AC-001: Scope, payload and object denials refuse before publication or disclosure

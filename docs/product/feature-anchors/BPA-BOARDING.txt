@@ -1,0 +1,39 @@
+# BrightPath feature anchor ledger for BPA-BOARDING; generated from features/anchors/BPA-BOARDING.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-boarding-policy-helper.spec.ts::BPA-BOARDING D2 BP-BOARDING-CUSTODY-AC-001: Boarding custody control: approve leave without marking departure/return
+JEST-CASE backend/src/common/graph-boarding-policy-helper.spec.ts::BPA-BOARDING D2 BP-BOARDING-DEPART-AC-001: Departure: approved leave does not mean the learner departed
+JEST-CASE backend/src/common/graph-boarding-policy-helper.spec.ts::BPA-BOARDING D2 BP-BOARDING-HANDOVER-AC-001: Handover: a leave approval, guardian label or contact number alone cannot authorize handover
+JEST-CASE backend/src/common/graph-boarding-policy-helper.spec.ts::BPA-BOARDING D2 BP-BOARDING-LEAVE-APPROVE-AC-001: Leave approval: a parent message or requested departure time cannot grant leave
+JEST-CASE backend/src/common/graph-boarding-policy-helper.spec.ts::BPA-BOARDING D2 BP-BOARDING-OCCUPANCY-AC-001: Occupancy: a placement or granted leave cannot prove presence/absence
+JEST-CASE backend/src/common/graph-boarding-policy-helper.spec.ts::BPA-BOARDING D2 BP-BOARDING-PLACE-AC-001: Placement: a generic school role or availability count cannot assign a bed
+JEST-CASE backend/src/common/graph-boarding-policy-helper.spec.ts::BPA-BOARDING D2 BP-BOARDING-RETURN-AC-001: Return: expected return time is not observed arrival
+JEST-CASE backend/src/common/graph-boarding-policy-helper.spec.ts::BPA-BOARDING D2 BP-BOARDING-ROLL-CALL-AC-001: Roll call: unmarked learners never default to present or misconduct
+JEST-CASE backend/src/common/graph-boarding-policy-helper.spec.ts::BPA-BOARDING D2 BP-BOARDING-WELFARE-AC-001: Welfare: a dormitory dashboard cannot reveal health/conduct/counseling detail
+JEST-CASE backend/src/boarding/boarding-exeat-range.service.spec.ts::BPA-BOARDING D3 BP-BOARDING-CUSTODY-AC-001: Boarding custody control: approve leave without marking departure/return
+JEST-CASE backend/src/boarding/boarding-exeat-range.service.spec.ts::BPA-BOARDING D3 BP-BOARDING-DEPART-AC-001: Departure: approved leave does not mean the learner departed
+JEST-CASE backend/src/boarding/boarding-exeat-range.service.spec.ts::BPA-BOARDING D3 BP-BOARDING-HANDOVER-AC-001: Handover: a leave approval, guardian label or contact number alone cannot authorize handover
+JEST-CASE backend/src/boarding/boarding-exeat-range.service.spec.ts::BPA-BOARDING D3 BP-BOARDING-LEAVE-APPROVE-AC-001: Leave approval: a parent message or requested departure time cannot grant leave
+JEST-CASE backend/src/boarding/boarding.service.spec.ts::BPA-BOARDING D3 BP-BOARDING-OCCUPANCY-AC-001: Occupancy: a placement or granted leave cannot prove presence/absence
+JEST-CASE backend/src/boarding/boarding-allocations.service.spec.ts::BPA-BOARDING D3 BP-BOARDING-PLACE-AC-001: Placement: a generic school role or availability count cannot assign a bed
+JEST-CASE backend/src/boarding/boarding.service.spec.ts::BPA-BOARDING D3 BP-BOARDING-RETURN-AC-001: Return: expected return time is not observed arrival
+JEST-CASE backend/src/boarding/boarding-warden.service.spec.ts::BPA-BOARDING D3 BP-BOARDING-ROLL-CALL-AC-001: Roll call: unmarked learners never default to present or misconduct
+JEST-CASE backend/src/boarding/boarding-matron-authorization.spec.ts::BPA-BOARDING D3 BP-BOARDING-WELFARE-AC-001: Welfare: a dormitory dashboard cannot reveal health/conduct/counseling detail
+VITEST-CASE apps/portal/src/pages/boarding/BoardingDashboard.test.tsx::BPA-BOARDING D4 BP-BOARDING-CUSTODY-AC-001: Boarding custody control: approve leave without marking departure/return
+JEST-CASE backend/src/boarding/boarding-exeat-mess.controller.spec.ts::BPA-BOARDING D4 BP-BOARDING-DEPART-AC-001: Departure: approved leave does not mean the learner departed
+JEST-CASE backend/src/boarding/boarding-exeat-mess.controller.spec.ts::BPA-BOARDING D4 BP-BOARDING-HANDOVER-AC-001: Handover: a leave approval, guardian label or contact number alone cannot authorize handover
+JEST-CASE backend/src/boarding/boarding-exeat-mess.controller.spec.ts::BPA-BOARDING D4 BP-BOARDING-LEAVE-APPROVE-AC-001: Leave approval: a parent message or requested departure time cannot grant leave
+VITEST-CASE apps/portal/src/pages/boarding/BoardingDashboard.test.tsx::BPA-BOARDING D4 BP-BOARDING-OCCUPANCY-AC-001: Occupancy: a placement or granted leave cannot prove presence/absence
+VITEST-CASE apps/portal/src/pages/boarding/DormitoryManagement.test.tsx::BPA-BOARDING D4 BP-BOARDING-PLACE-AC-001: Placement: a generic school role or availability count cannot assign a bed
+VITEST-CASE apps/portal/src/pages/boarding/BoardingDashboard.test.tsx::BPA-BOARDING D4 BP-BOARDING-RETURN-AC-001: Return: expected return time is not observed arrival
+VITEST-CASE apps/portal/src/pages/boarding/BoardingDashboard.test.tsx::BPA-BOARDING D4 BP-BOARDING-ROLL-CALL-AC-001: Roll call: unmarked learners never default to present or misconduct
+VITEST-CASE apps/portal/src/pages/boarding/BoardingDashboard.test.tsx::BPA-BOARDING D4 BP-BOARDING-WELFARE-AC-001: Welfare: a dormitory dashboard cannot reveal health/conduct/counseling detail
+JEST-CASE backend/src/common/graph-boarding-acceptance.spec.ts::BPA-BOARDING D5 BP-BOARDING-CUSTODY-AC-001: Boarding custody control: approve leave without marking departure/return
+JEST-CASE backend/src/common/graph-boarding-acceptance.spec.ts::BPA-BOARDING D5 BP-BOARDING-DEPART-AC-001: Departure: approved leave does not mean the learner departed
+JEST-CASE backend/src/common/graph-boarding-acceptance.spec.ts::BPA-BOARDING D5 BP-BOARDING-HANDOVER-AC-001: Handover: a leave approval, guardian label or contact number alone cannot authorize handover
+JEST-CASE backend/src/common/graph-boarding-acceptance.spec.ts::BPA-BOARDING D5 BP-BOARDING-LEAVE-APPROVE-AC-001: Leave approval: a parent message or requested departure time cannot grant leave
+JEST-CASE backend/src/common/graph-boarding-acceptance.spec.ts::BPA-BOARDING D5 BP-BOARDING-OCCUPANCY-AC-001: Occupancy: a placement or granted leave cannot prove presence/absence
+JEST-CASE backend/src/common/graph-boarding-acceptance.spec.ts::BPA-BOARDING D5 BP-BOARDING-PLACE-AC-001: Placement: a generic school role or availability count cannot assign a bed
+JEST-CASE backend/src/common/graph-boarding-acceptance.spec.ts::BPA-BOARDING D5 BP-BOARDING-RETURN-AC-001: Return: expected return time is not observed arrival
+JEST-CASE backend/src/common/graph-boarding-acceptance.spec.ts::BPA-BOARDING D5 BP-BOARDING-ROLL-CALL-AC-001: Roll call: unmarked learners never default to present or misconduct
+JEST-CASE backend/src/common/graph-boarding-acceptance.spec.ts::BPA-BOARDING D5 BP-BOARDING-WELFARE-AC-001: Welfare: a dormitory dashboard cannot reveal health/conduct/counseling detail

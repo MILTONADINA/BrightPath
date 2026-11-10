@@ -1,0 +1,315 @@
+# BrightPath feature anchor ledger for BPA-DURABLE-PROCESS; generated from features/anchors/BPA-DURABLE-PROCESS.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-ANNOUNCEMENT-AC-001: Author/audience, effective/expiry time, correction, duplicate
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0282-R04-AC-001: A caller-supplied parent list, uploaded recipient role or priority
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0285-R01-AC-001: A partially materialized audience distinguishes estimates
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-AUDIT-EXPORT-AC-001: Integrity verification, stable cohort, redaction, scope
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0068-R02-AC-001: Inject audit insertion failure into reversible mutation
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0140-R02-AC-001: Inspect allowed/denied operation audit for category, scope/purpose
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-AUDIT-WRITE-AC-001: Injected audit-write failure at each boundary proves
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0068-R03-AC-001: Inject audit insertion failure into reversible mutation
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0140-R01-AC-001: Inspect allowed/denied operation audit for category, scope/purpose
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0159-R01-AC-001: Inject audit/telemetry failure across login, invite, recovery
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0431-AC-001: For a reversible internal mutation whose audit is mandatory
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0593-R01-AC-001: Correct a grade and delete the original audit value
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0074-AC-001: Remove each applicable predicate, namespace constraint
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-DURABLE-JOB-EFFECT-AC-001: After a leased job's worker dies, another instance claims
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-FILE-ATTACH-AC-001: Cross-tenant/caller/record, rejected/quarantined/expired object
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0062-R02-AC-001: Submit a public URL or caller bucket/path as attachment identity
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0063-R03-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0064-R04-AC-001: Inspect every legacy storage/multipart/confirm path and client
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0194-R02-AC-001: Submit localized minimum fields for intended period
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0214-R03-AC-001: An application/health/identity document cannot attach after confirm
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0222-R03-AC-001: Attach a bank certificate or ID only after separate conclusive scan
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0325-R04-AC-001: A selected local file survives only within approved custody
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0327-R05-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0369-R02-AC-001: A process restart restores only the promised encrypted partitioned
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0401-R02-AC-001: Timeout the scanner and request attachment, then expire the upload
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0480-R05-AC-001: Walk every file edge and attempt RESERVED-to-USABLE
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0638-AC-001: Submit a confirmed but still quarantined object as an assignment
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-FILE-CAPABILITY-CUSTODY-AC-001: Upload and private-read tests inspect Drift/preferences, queues
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0064-R02-AC-001: Inspect every legacy storage/multipart/confirm path and client
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0327-R06-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0328-R02-AC-001: A single PUT success cannot close path/capability custody defects
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-FILE-CLEANUP-AC-001: Active reference, hold, provider failure, duplicate worker, lost
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0063-R04-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0401-R03-AC-001: Timeout the scanner and request attachment, then expire the upload
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0404-R02-AC-001: Request hostile filenames, executable content, excessive ranges
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-FILE-CONFIRM-AC-001: Lost/duplicate/concurrent confirmation, wrong object/size/signature
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0063-R01-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0064-R01-AC-001: Inspect every legacy storage/multipart/confirm path and client
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0214-R01-AC-001: An application/health/identity document cannot attach after confirm
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0222-R01-AC-001: Attach a bank certificate or ID only after separate conclusive scan
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0325-R02-AC-001: A selected local file survives only within approved custody
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0327-R03-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0400-AC-001: Confirm a correct upload and assert the only resulting state
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0480-R03-AC-001: Walk every file edge and attempt RESERVED-to-USABLE
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-FILE-READ-AC-001: Current relationship/purpose/scope, issue/renewal, expiry/provider
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0063-R05-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0188-R02-AC-001: Fail a recipient channel after valid issue and revoke another
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0214-R04-AC-001: An application/health/identity document cannot attach after confirm
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0243-R03-AC-001: At effective exit revoke specified access at next boundary
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0403-AC-001: Revoke after a read capability is issued or a proxy range starts
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0404-R01-AC-001: Request hostile filenames, executable content, excessive ranges
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0481-AC-001: Read a withdrawn file through proxy ranges and an issued direct
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-FILE-RESERVE-AC-001: Wrong scope/purpose/type/size, quota, replay/concurrency and expiry
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0062-R01-AC-001: Submit a public URL or caller bucket/path as attachment identity
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0325-R01-AC-001: A selected local file survives only within approved custody
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0327-R01-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0397-AC-001: Reserve an oversized, over-quota or wrong-purpose file using
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0480-R01-AC-001: Walk every file edge and attempt RESERVED-to-USABLE
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-FILE-SCAN-AC-001: Malicious, unsupported, scanner timeout/outage/error, stale policy
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0063-R02-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0064-R03-AC-001: Inspect every legacy storage/multipart/confirm path and client
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0214-R02-AC-001: An application/health/identity document cannot attach after confirm
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0222-R02-AC-001: Attach a bank certificate or ID only after separate conclusive scan
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0325-R03-AC-001: A selected local file survives only within approved custody
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0327-R04-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0401-R01-AC-001: Timeout the scanner and request attachment, then expire the upload
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0480-R04-AC-001: Walk every file edge and attempt RESERVED-to-USABLE
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-MESSAGE-EDIT-AC-001: Editing a message retains prior lawful evidence and accepted
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-MESSAGE-RETRACT-AC-001: A retraction updates the permitted views idempotently while held
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-RELEASE-AC-003: Manifest validation rejects missing/duplicate requirements, unknown
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-RELEASE-AC-008: Every allowed activation transition and every forbidden edge
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0071-R01-AC-001: For each named specialist prototype enumerate route/sync/job/export
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0089-R01-AC-001: Remove entitlement after reservation and before effect
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0137-R02-AC-001: Invoke published but tenant-disabled or metadata-missing operation
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0170-R01-AC-001: Enable a plan string or route for an unapproved department
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0336-R01-AC-001: Missing/expired/invalidly signed profile and rollback attempts
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0385-R02-AC-001: Revoke an entitlement or provider gate after queueing
+JEST-CASE backend/src/common/graph-durable-process-policy-helper.spec.ts::graph durable process policy helper BP-BLUEPRINT-0443-R02-AC-001: Supply only a sandbox PASS or installed SDK secret placeholder
+JEST-CASE backend/src/events/events.service.spec.ts::durable process server primitives BP-ANNOUNCEMENT-AC-001: Author/audience, effective/expiry time, correction, duplicate
+JEST-CASE backend/src/events/events.service.spec.ts::durable process server primitives BP-BLUEPRINT-0282-R04-AC-001: A caller-supplied parent list, uploaded recipient role or priority
+JEST-CASE backend/src/events/events.service.spec.ts::durable process server primitives BP-BLUEPRINT-0285-R01-AC-001: A partially materialized audience distinguishes estimates
+JEST-CASE backend/src/common/organization-scope.helper.spec.ts::durable process server primitives BP-AUDIT-EXPORT-AC-001: Integrity verification, stable cohort, redaction, scope
+JEST-CASE backend/src/common/organization-scope.helper.spec.ts::durable process server primitives BP-BLUEPRINT-0068-R02-AC-001: Inject audit insertion failure into reversible mutation
+JEST-CASE backend/src/common/organization-scope.helper.spec.ts::durable process server primitives BP-BLUEPRINT-0140-R02-AC-001: Inspect allowed/denied operation audit for category, scope/purpose
+JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::durable process server primitives BP-AUDIT-WRITE-AC-001: Injected audit-write failure at each boundary proves
+JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::durable process server primitives BP-BLUEPRINT-0068-R03-AC-001: Inject audit insertion failure into reversible mutation
+JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::durable process server primitives BP-BLUEPRINT-0140-R01-AC-001: Inspect allowed/denied operation audit for category, scope/purpose
+JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::durable process server primitives BP-BLUEPRINT-0159-R01-AC-001: Inject audit/telemetry failure across login, invite, recovery
+JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::durable process server primitives BP-BLUEPRINT-0431-AC-001: For a reversible internal mutation whose audit is mandatory
+JEST-CASE backend/src/common/provisioning-saga.helper.spec.ts::durable process server primitives BP-BLUEPRINT-0593-R01-AC-001: Correct a grade and delete the original audit value
+JEST-CASE backend/src/common/applied-schema-contract.spec.ts::durable process server primitives BP-BLUEPRINT-0074-AC-001: Remove each applicable predicate, namespace constraint
+JEST-CASE backend/src/events/events-cron.controller.spec.ts::durable process server primitives BP-DURABLE-JOB-EFFECT-AC-001: After a leased job's worker dies, another instance claims
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-FILE-ATTACH-AC-001: Cross-tenant/caller/record, rejected/quarantined/expired object
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0062-R02-AC-001: Submit a public URL or caller bucket/path as attachment identity
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0063-R03-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0064-R04-AC-001: Inspect every legacy storage/multipart/confirm path and client
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0194-R02-AC-001: Submit localized minimum fields for intended period
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0214-R03-AC-001: An application/health/identity document cannot attach after confirm
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0222-R03-AC-001: Attach a bank certificate or ID only after separate conclusive scan
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0325-R04-AC-001: A selected local file survives only within approved custody
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0327-R05-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0369-R02-AC-001: A process restart restores only the promised encrypted partitioned
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0401-R02-AC-001: Timeout the scanner and request attachment, then expire the upload
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0480-R05-AC-001: Walk every file edge and attempt RESERVED-to-USABLE
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0638-AC-001: Submit a confirmed but still quarantined object as an assignment
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-FILE-CAPABILITY-CUSTODY-AC-001: Upload and private-read tests inspect Drift/preferences, queues
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0064-R02-AC-001: Inspect every legacy storage/multipart/confirm path and client
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0327-R06-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0328-R02-AC-001: A single PUT success cannot close path/capability custody defects
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-FILE-CLEANUP-AC-001: Active reference, hold, provider failure, duplicate worker, lost
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0063-R04-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0401-R03-AC-001: Timeout the scanner and request attachment, then expire the upload
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0404-R02-AC-001: Request hostile filenames, executable content, excessive ranges
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-FILE-CONFIRM-AC-001: Lost/duplicate/concurrent confirmation, wrong object/size/signature
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0063-R01-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0064-R01-AC-001: Inspect every legacy storage/multipart/confirm path and client
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0214-R01-AC-001: An application/health/identity document cannot attach after confirm
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0222-R01-AC-001: Attach a bank certificate or ID only after separate conclusive scan
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0325-R02-AC-001: A selected local file survives only within approved custody
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0327-R03-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0400-AC-001: Confirm a correct upload and assert the only resulting state
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0480-R03-AC-001: Walk every file edge and attempt RESERVED-to-USABLE
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-FILE-READ-AC-001: Current relationship/purpose/scope, issue/renewal, expiry/provider
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0063-R05-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0188-R02-AC-001: Fail a recipient channel after valid issue and revoke another
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0214-R04-AC-001: An application/health/identity document cannot attach after confirm
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0243-R03-AC-001: At effective exit revoke specified access at next boundary
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0403-AC-001: Revoke after a read capability is issued or a proxy range starts
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0404-R01-AC-001: Request hostile filenames, executable content, excessive ranges
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0481-AC-001: Read a withdrawn file through proxy ranges and an issued direct
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-FILE-RESERVE-AC-001: Wrong scope/purpose/type/size, quota, replay/concurrency and expiry
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0062-R01-AC-001: Submit a public URL or caller bucket/path as attachment identity
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0325-R01-AC-001: A selected local file survives only within approved custody
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0327-R01-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0397-AC-001: Reserve an oversized, over-quota or wrong-purpose file using
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0480-R01-AC-001: Walk every file edge and attempt RESERVED-to-USABLE
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-FILE-SCAN-AC-001: Malicious, unsupported, scanner timeout/outage/error, stale policy
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0063-R02-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0064-R03-AC-001: Inspect every legacy storage/multipart/confirm path and client
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0214-R02-AC-001: An application/health/identity document cannot attach after confirm
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0222-R02-AC-001: Attach a bank certificate or ID only after separate conclusive scan
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0325-R03-AC-001: A selected local file survives only within approved custody
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0327-R04-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0401-R01-AC-001: Timeout the scanner and request attachment, then expire the upload
+JEST-CASE backend/src/common/storage-object.spec.ts::durable process server primitives BP-BLUEPRINT-0480-R04-AC-001: Walk every file edge and attempt RESERVED-to-USABLE
+JEST-CASE backend/src/events/event-feed-authorization.helper.spec.ts::durable process server primitives BP-MESSAGE-EDIT-AC-001: Editing a message retains prior lawful evidence and accepted
+JEST-CASE backend/src/events/event-feed-authorization.helper.spec.ts::durable process server primitives BP-MESSAGE-RETRACT-AC-001: A retraction updates the permitted views idempotently while held
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-RELEASE-AC-003: Manifest validation rejects missing/duplicate requirements, unknown
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-RELEASE-AC-008: Every allowed activation transition and every forbidden edge
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-BLUEPRINT-0071-R01-AC-001: For each named specialist prototype enumerate route/sync/job/export
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-BLUEPRINT-0089-R01-AC-001: Remove entitlement after reservation and before effect
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-BLUEPRINT-0137-R02-AC-001: Invoke published but tenant-disabled or metadata-missing operation
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-BLUEPRINT-0170-R01-AC-001: Enable a plan string or route for an unapproved department
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-BLUEPRINT-0336-R01-AC-001: Missing/expired/invalidly signed profile and rollback attempts
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-BLUEPRINT-0385-R02-AC-001: Revoke an entitlement or provider gate after queueing
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process server primitives BP-BLUEPRINT-0443-R02-AC-001: Supply only a sandbox PASS or installed SDK secret placeholder
+VITEST-CASE apps/portal/src/pages/events/EventAttendeesPage.test.tsx::EventAttendeesPage durable process journey BP-ANNOUNCEMENT-AC-001: Author/audience, effective/expiry time, correction, duplicate
+VITEST-CASE apps/portal/src/pages/events/EventAttendeesPage.test.tsx::EventAttendeesPage durable process journey BP-BLUEPRINT-0282-R04-AC-001: A caller-supplied parent list, uploaded recipient role or priority
+VITEST-CASE apps/portal/src/pages/events/EventAttendeesPage.test.tsx::EventAttendeesPage durable process journey BP-BLUEPRINT-0285-R01-AC-001: A partially materialized audience distinguishes estimates
+JEST-CASE backend/src/common/pii-mask.util.spec.ts::durable process joined journey BP-AUDIT-EXPORT-AC-001: Integrity verification, stable cohort, redaction, scope
+JEST-CASE backend/src/common/pii-mask.util.spec.ts::durable process joined journey BP-BLUEPRINT-0068-R02-AC-001: Inject audit insertion failure into reversible mutation
+JEST-CASE backend/src/common/pii-mask.util.spec.ts::durable process joined journey BP-BLUEPRINT-0140-R02-AC-001: Inspect allowed/denied operation audit for category, scope/purpose
+JEST-CASE backend/src/common/interceptors/logging.interceptor.spec.ts::durable process joined journey BP-AUDIT-WRITE-AC-001: Injected audit-write failure at each boundary proves
+JEST-CASE backend/src/common/interceptors/logging.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0068-R03-AC-001: Inject audit insertion failure into reversible mutation
+JEST-CASE backend/src/common/interceptors/logging.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0140-R01-AC-001: Inspect allowed/denied operation audit for category, scope/purpose
+JEST-CASE backend/src/common/interceptors/logging.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0159-R01-AC-001: Inject audit/telemetry failure across login, invite, recovery
+JEST-CASE backend/src/common/interceptors/logging.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0431-AC-001: For a reversible internal mutation whose audit is mandatory
+JEST-CASE backend/src/common/interceptors/logging.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0593-R01-AC-001: Correct a grade and delete the original audit value
+JEST-CASE backend/src/common/organization-tenant-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0074-AC-001: Remove each applicable predicate, namespace constraint
+JEST-CASE backend/src/common/guards/cron-secret.guard.spec.ts::durable process joined journey BP-DURABLE-JOB-EFFECT-AC-001: After a leased job's worker dies, another instance claims
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-FILE-ATTACH-AC-001: Cross-tenant/caller/record, rejected/quarantined/expired object
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0062-R02-AC-001: Submit a public URL or caller bucket/path as attachment identity
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0063-R03-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0064-R04-AC-001: Inspect every legacy storage/multipart/confirm path and client
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0194-R02-AC-001: Submit localized minimum fields for intended period
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0214-R03-AC-001: An application/health/identity document cannot attach after confirm
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0222-R03-AC-001: Attach a bank certificate or ID only after separate conclusive scan
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0325-R04-AC-001: A selected local file survives only within approved custody
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0327-R05-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0369-R02-AC-001: A process restart restores only the promised encrypted partitioned
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0401-R02-AC-001: Timeout the scanner and request attachment, then expire the upload
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0480-R05-AC-001: Walk every file edge and attempt RESERVED-to-USABLE
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0638-AC-001: Submit a confirmed but still quarantined object as an assignment
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-FILE-CAPABILITY-CUSTODY-AC-001: Upload and private-read tests inspect Drift/preferences, queues
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0064-R02-AC-001: Inspect every legacy storage/multipart/confirm path and client
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0327-R06-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/ssrf-guard.spec.ts::durable process joined journey BP-BLUEPRINT-0328-R02-AC-001: A single PUT success cannot close path/capability custody defects
+JEST-CASE backend/src/events/events-cron.controller.spec.ts::durable process joined journey BP-FILE-CLEANUP-AC-001: Active reference, hold, provider failure, duplicate worker, lost
+JEST-CASE backend/src/events/events-cron.controller.spec.ts::durable process joined journey BP-BLUEPRINT-0063-R04-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/events/events-cron.controller.spec.ts::durable process joined journey BP-BLUEPRINT-0401-R03-AC-001: Timeout the scanner and request attachment, then expire the upload
+JEST-CASE backend/src/events/events-cron.controller.spec.ts::durable process joined journey BP-BLUEPRINT-0404-R02-AC-001: Request hostile filenames, executable content, excessive ranges
+JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-FILE-CONFIRM-AC-001: Lost/duplicate/concurrent confirmation, wrong object/size/signature
+JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0063-R01-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0064-R01-AC-001: Inspect every legacy storage/multipart/confirm path and client
+JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0214-R01-AC-001: An application/health/identity document cannot attach after confirm
+JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0222-R01-AC-001: Attach a bank certificate or ID only after separate conclusive scan
+JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0325-R02-AC-001: A selected local file survives only within approved custody
+JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0327-R03-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0400-AC-001: Confirm a correct upload and assert the only resulting state
+JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::durable process joined journey BP-BLUEPRINT-0480-R03-AC-001: Walk every file edge and attempt RESERVED-to-USABLE
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::durable process joined journey BP-FILE-READ-AC-001: Current relationship/purpose/scope, issue/renewal, expiry/provider
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::durable process joined journey BP-BLUEPRINT-0063-R05-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::durable process joined journey BP-BLUEPRINT-0188-R02-AC-001: Fail a recipient channel after valid issue and revoke another
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::durable process joined journey BP-BLUEPRINT-0214-R04-AC-001: An application/health/identity document cannot attach after confirm
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::durable process joined journey BP-BLUEPRINT-0243-R03-AC-001: At effective exit revoke specified access at next boundary
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::durable process joined journey BP-BLUEPRINT-0403-AC-001: Revoke after a read capability is issued or a proxy range starts
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::durable process joined journey BP-BLUEPRINT-0404-R01-AC-001: Request hostile filenames, executable content, excessive ranges
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::durable process joined journey BP-BLUEPRINT-0481-AC-001: Read a withdrawn file through proxy ranges and an issued direct
+JEST-CASE backend/src/common/guards/app-throttler.guard.spec.ts::durable process joined journey BP-FILE-RESERVE-AC-001: Wrong scope/purpose/type/size, quota, replay/concurrency and expiry
+JEST-CASE backend/src/common/guards/app-throttler.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0062-R01-AC-001: Submit a public URL or caller bucket/path as attachment identity
+JEST-CASE backend/src/common/guards/app-throttler.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0325-R01-AC-001: A selected local file survives only within approved custody
+JEST-CASE backend/src/common/guards/app-throttler.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0327-R01-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/guards/app-throttler.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0397-AC-001: Reserve an oversized, over-quota or wrong-purpose file using
+JEST-CASE backend/src/common/guards/app-throttler.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0480-R01-AC-001: Walk every file edge and attempt RESERVED-to-USABLE
+JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-FILE-SCAN-AC-001: Malicious, unsupported, scanner timeout/outage/error, stale policy
+JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0063-R02-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0064-R03-AC-001: Inspect every legacy storage/multipart/confirm path and client
+JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0214-R02-AC-001: An application/health/identity document cannot attach after confirm
+JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0222-R02-AC-001: Attach a bank certificate or ID only after separate conclusive scan
+JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0325-R03-AC-001: A selected local file survives only within approved custody
+JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0327-R04-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0401-R01-AC-001: Timeout the scanner and request attachment, then expire the upload
+JEST-CASE backend/src/common/guards/service-role-bearer.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0480-R04-AC-001: Walk every file edge and attempt RESERVED-to-USABLE
+JEST-CASE backend/src/events/events.controller.spec.ts::durable process joined journey BP-MESSAGE-EDIT-AC-001: Editing a message retains prior lawful evidence and accepted
+JEST-CASE backend/src/events/events.controller.spec.ts::durable process joined journey BP-MESSAGE-RETRACT-AC-001: A retraction updates the permitted views idempotently while held
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-RELEASE-AC-003: Manifest validation rejects missing/duplicate requirements, unknown
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-RELEASE-AC-008: Every allowed activation transition and every forbidden edge
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0071-R01-AC-001: For each named specialist prototype enumerate route/sync/job/export
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0089-R01-AC-001: Remove entitlement after reservation and before effect
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0137-R02-AC-001: Invoke published but tenant-disabled or metadata-missing operation
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0170-R01-AC-001: Enable a plan string or route for an unapproved department
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0336-R01-AC-001: Missing/expired/invalidly signed profile and rollback attempts
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0385-R02-AC-001: Revoke an entitlement or provider gate after queueing
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::durable process joined journey BP-BLUEPRINT-0443-R02-AC-001: Supply only a sandbox PASS or installed SDK secret placeholder
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-ANNOUNCEMENT-AC-001: Author/audience, effective/expiry time, correction, duplicate
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0282-R04-AC-001: A caller-supplied parent list, uploaded recipient role or priority
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0285-R01-AC-001: A partially materialized audience distinguishes estimates
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-AUDIT-EXPORT-AC-001: Integrity verification, stable cohort, redaction, scope
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0068-R02-AC-001: Inject audit insertion failure into reversible mutation
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0140-R02-AC-001: Inspect allowed/denied operation audit for category, scope/purpose
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-AUDIT-WRITE-AC-001: Injected audit-write failure at each boundary proves
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0068-R03-AC-001: Inject audit insertion failure into reversible mutation
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0140-R01-AC-001: Inspect allowed/denied operation audit for category, scope/purpose
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0159-R01-AC-001: Inject audit/telemetry failure across login, invite, recovery
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0431-AC-001: For a reversible internal mutation whose audit is mandatory
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0593-R01-AC-001: Correct a grade and delete the original audit value
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0074-AC-001: Remove each applicable predicate, namespace constraint
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-DURABLE-JOB-EFFECT-AC-001: After a leased job's worker dies, another instance claims
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-FILE-ATTACH-AC-001: Cross-tenant/caller/record, rejected/quarantined/expired object
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0062-R02-AC-001: Submit a public URL or caller bucket/path as attachment identity
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0063-R03-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0064-R04-AC-001: Inspect every legacy storage/multipart/confirm path and client
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0194-R02-AC-001: Submit localized minimum fields for intended period
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0214-R03-AC-001: An application/health/identity document cannot attach after confirm
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0222-R03-AC-001: Attach a bank certificate or ID only after separate conclusive scan
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0325-R04-AC-001: A selected local file survives only within approved custody
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0327-R05-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0369-R02-AC-001: A process restart restores only the promised encrypted partitioned
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0401-R02-AC-001: Timeout the scanner and request attachment, then expire the upload
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0480-R05-AC-001: Walk every file edge and attempt RESERVED-to-USABLE
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0638-AC-001: Submit a confirmed but still quarantined object as an assignment
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-FILE-CAPABILITY-CUSTODY-AC-001: Upload and private-read tests inspect Drift/preferences, queues
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0064-R02-AC-001: Inspect every legacy storage/multipart/confirm path and client
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0327-R06-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0328-R02-AC-001: A single PUT success cannot close path/capability custody defects
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-FILE-CLEANUP-AC-001: Active reference, hold, provider failure, duplicate worker, lost
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0063-R04-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0401-R03-AC-001: Timeout the scanner and request attachment, then expire the upload
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0404-R02-AC-001: Request hostile filenames, executable content, excessive ranges
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-FILE-CONFIRM-AC-001: Lost/duplicate/concurrent confirmation, wrong object/size/signature
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0063-R01-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0064-R01-AC-001: Inspect every legacy storage/multipart/confirm path and client
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0214-R01-AC-001: An application/health/identity document cannot attach after confirm
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0222-R01-AC-001: Attach a bank certificate or ID only after separate conclusive scan
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0325-R02-AC-001: A selected local file survives only within approved custody
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0327-R03-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0400-AC-001: Confirm a correct upload and assert the only resulting state
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0480-R03-AC-001: Walk every file edge and attempt RESERVED-to-USABLE
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-FILE-READ-AC-001: Current relationship/purpose/scope, issue/renewal, expiry/provider
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0063-R05-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0188-R02-AC-001: Fail a recipient channel after valid issue and revoke another
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0214-R04-AC-001: An application/health/identity document cannot attach after confirm
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0243-R03-AC-001: At effective exit revoke specified access at next boundary
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0403-AC-001: Revoke after a read capability is issued or a proxy range starts
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0404-R01-AC-001: Request hostile filenames, executable content, excessive ranges
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0481-AC-001: Read a withdrawn file through proxy ranges and an issued direct
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-FILE-RESERVE-AC-001: Wrong scope/purpose/type/size, quota, replay/concurrency and expiry
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0062-R01-AC-001: Submit a public URL or caller bucket/path as attachment identity
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0325-R01-AC-001: A selected local file survives only within approved custody
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0327-R01-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0397-AC-001: Reserve an oversized, over-quota or wrong-purpose file using
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0480-R01-AC-001: Walk every file edge and attempt RESERVED-to-USABLE
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-FILE-SCAN-AC-001: Malicious, unsupported, scanner timeout/outage/error, stale policy
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0063-R02-AC-001: Confirm valid bytes and assert QUARANTINED
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0064-R03-AC-001: Inspect every legacy storage/multipart/confirm path and client
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0214-R02-AC-001: An application/health/identity document cannot attach after confirm
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0222-R02-AC-001: Attach a bank certificate or ID only after separate conclusive scan
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0325-R03-AC-001: A selected local file survives only within approved custody
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0327-R04-AC-001: A client cannot choose/persist bucket paths or signed capabilities
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0401-R01-AC-001: Timeout the scanner and request attachment, then expire the upload
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0480-R04-AC-001: Walk every file edge and attempt RESERVED-to-USABLE
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-MESSAGE-EDIT-AC-001: Editing a message retains prior lawful evidence and accepted
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-MESSAGE-RETRACT-AC-001: A retraction updates the permitted views idempotently while held
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-RELEASE-AC-003: Manifest validation rejects missing/duplicate requirements, unknown
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-RELEASE-AC-008: Every allowed activation transition and every forbidden edge
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0071-R01-AC-001: For each named specialist prototype enumerate route/sync/job/export
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0089-R01-AC-001: Remove entitlement after reservation and before effect
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0137-R02-AC-001: Invoke published but tenant-disabled or metadata-missing operation
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0170-R01-AC-001: Enable a plan string or route for an unapproved department
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0336-R01-AC-001: Missing/expired/invalidly signed profile and rollback attempts
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0385-R02-AC-001: Revoke an entitlement or provider gate after queueing
+JEST-CASE backend/src/common/graph-durable-process-acceptance.spec.ts::durable process acceptance BP-BLUEPRINT-0443-R02-AC-001: Supply only a sandbox PASS or installed SDK secret placeholder

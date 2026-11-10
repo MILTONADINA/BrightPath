@@ -1,0 +1,123 @@
+# BrightPath feature anchor ledger for BPA-LEARNER-MEMBERSHIP; generated from features/anchors/BPA-LEARNER-MEMBERSHIP.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0211-AC-001 interrupt after some approved learner transitions: resume stable
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-PROGRESSION-GRADUATE-AC-001 incomplete/contested prerequisites, duplicate execution
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0210-R03-AC-001 change score/attendance/balance and assert no automatic
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0212-R01-AC-001 record graduation with unresolved unrelated debt/library custody: no
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0352-R03-AC-001 a changed grade threshold, payment status
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0471-R04-AC-001 transfer a learner while debt and conduct records exist
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0548-R03-AC-001 map promotion/repeat/graduation/withdrawal/re-entry
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0552-AC-001 issue an award while a required result is unpublished or changed
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-PROGRESSION-PROMOTE-AC-001 scores/attendance/balance are evidence only
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0210-R01-AC-001 change score/attendance/balance and assert no automatic
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0352-R01-AC-001 a changed grade threshold, payment status
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0471-R03-AC-001 transfer a learner while debt and conduct records exist
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0548-R01-AC-001 map promotion/repeat/graduation/withdrawal/re-entry
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0549-AC-001 pass a learner's credit threshold under a stale programme rule
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-PROGRESSION-REENTER-AC-001 re-entry references but does not reopen/overwrite the prior
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0210-R05-AC-001 change score/attendance/balance and assert no automatic
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0548-R05-AC-001 map promotion/repeat/graduation/withdrawal/re-entry
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0471-FRESH011-AC-001 exercise an authorized repeat, withdrawal
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-PROGRESSION-REPEAT-AC-001 policy version, notice/appeal, concurrent promotion
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0210-R02-AC-001 change score/attendance/balance and assert no automatic
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0352-R02-AC-001 a changed grade threshold, payment status
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0548-R02-AC-001 map promotion/repeat/graduation/withdrawal/re-entry
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-TRANSFER-EXTERNAL-IN-AC-001 untrusted source, duplicate identity, partial import
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0206-R02-AC-001 open a transfer request and query destination school before
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0208-R02-AC-001 lose handover response, revoke consent/authority
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0209-R01-AC-001 accept source handover while destination import fails: expose
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-TRANSFER-EXTERNAL-OUT-AC-001 recipient/destination confirmation, scope, consent/basis, expiry
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0206-R03-AC-001 open a transfer request and query destination school before
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0207-R01-AC-001 omit unapproved financial/clinical/conduct evidence from a handover
+JEST-CASE backend/src/common/graph-learner-membership-policy-helper.spec.ts::LearnerMembership policy helper BP-BLUEPRINT-0209-R02-AC-001 accept source handover while destination import fails: expose
+JEST-CASE backend/src/enrollments/dto/bulk-enroll.dto.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0211-AC-001 interrupt after some approved learner transitions: resume stable
+JEST-CASE backend/src/students/dto/update-student-status.dto.spec.ts::LearnerMembership D3 server primitive BP-PROGRESSION-GRADUATE-AC-001 incomplete/contested prerequisites, duplicate execution
+JEST-CASE backend/src/students/dto/update-student-status.dto.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0210-R03-AC-001 change score/attendance/balance and assert no automatic
+JEST-CASE backend/src/students/dto/update-student-status.dto.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0212-R01-AC-001 record graduation with unresolved unrelated debt/library custody: no
+JEST-CASE backend/src/students/dto/update-student-status.dto.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0352-R03-AC-001 a changed grade threshold, payment status
+JEST-CASE backend/src/students/dto/update-student-status.dto.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0471-R04-AC-001 transfer a learner while debt and conduct records exist
+JEST-CASE backend/src/students/dto/update-student-status.dto.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0548-R03-AC-001 map promotion/repeat/graduation/withdrawal/re-entry
+JEST-CASE backend/src/students/dto/update-student-status.dto.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0552-AC-001 issue an award while a required result is unpublished or changed
+JEST-CASE backend/src/enrollments/enrollment-promote-year-natural-key.spec.ts::LearnerMembership D3 server primitive BP-PROGRESSION-PROMOTE-AC-001 scores/attendance/balance are evidence only
+JEST-CASE backend/src/enrollments/enrollment-promote-year-natural-key.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0210-R01-AC-001 change score/attendance/balance and assert no automatic
+JEST-CASE backend/src/enrollments/enrollment-promote-year-natural-key.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0352-R01-AC-001 a changed grade threshold, payment status
+JEST-CASE backend/src/enrollments/enrollment-promote-year-natural-key.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0471-R03-AC-001 transfer a learner while debt and conduct records exist
+JEST-CASE backend/src/enrollments/enrollment-promote-year-natural-key.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0548-R01-AC-001 map promotion/repeat/graduation/withdrawal/re-entry
+JEST-CASE backend/src/enrollments/enrollment-promote-year-natural-key.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0549-AC-001 pass a learner's credit threshold under a stale programme rule
+JEST-CASE backend/src/enrollments/enrollment-create-year-natural-key.spec.ts::LearnerMembership D3 server primitive BP-PROGRESSION-REENTER-AC-001 re-entry references but does not reopen/overwrite the prior
+JEST-CASE backend/src/enrollments/enrollment-create-year-natural-key.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0210-R05-AC-001 change score/attendance/balance and assert no automatic
+JEST-CASE backend/src/enrollments/enrollment-create-year-natural-key.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0548-R05-AC-001 map promotion/repeat/graduation/withdrawal/re-entry
+JEST-CASE backend/src/enrollments/enrollment-create-year-natural-key.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0471-FRESH011-AC-001 exercise an authorized repeat, withdrawal
+JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::LearnerMembership D3 server primitive BP-PROGRESSION-REPEAT-AC-001 policy version, notice/appeal, concurrent promotion
+JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0210-R02-AC-001 change score/attendance/balance and assert no automatic
+JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0352-R02-AC-001 a changed grade threshold, payment status
+JEST-CASE backend/src/enrollments/enrollments.controller.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0548-R02-AC-001 map promotion/repeat/graduation/withdrawal/re-entry
+JEST-CASE backend/src/students/dto/import-student-record.dto.spec.ts::LearnerMembership D3 server primitive BP-TRANSFER-EXTERNAL-IN-AC-001 untrusted source, duplicate identity, partial import
+JEST-CASE backend/src/students/dto/import-student-record.dto.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0206-R02-AC-001 open a transfer request and query destination school before
+JEST-CASE backend/src/students/dto/import-student-record.dto.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0208-R02-AC-001 lose handover response, revoke consent/authority
+JEST-CASE backend/src/students/dto/import-student-record.dto.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0209-R01-AC-001 accept source handover while destination import fails: expose
+JEST-CASE backend/src/students/students-enroll-ops.controller.spec.ts::LearnerMembership D3 server primitive BP-TRANSFER-EXTERNAL-OUT-AC-001 recipient/destination confirmation, scope, consent/basis, expiry
+JEST-CASE backend/src/students/students-enroll-ops.controller.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0206-R03-AC-001 open a transfer request and query destination school before
+JEST-CASE backend/src/students/students-enroll-ops.controller.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0207-R01-AC-001 omit unapproved financial/clinical/conduct evidence from a handover
+JEST-CASE backend/src/students/students-enroll-ops.controller.spec.ts::LearnerMembership D3 server primitive BP-BLUEPRINT-0209-R02-AC-001 accept source handover while destination import fails: expose
+JEST-CASE backend/src/enrollments/enrollments-bulk.service.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0211-AC-001 interrupt after some approved learner transitions: resume stable
+JEST-CASE backend/src/students/enrollment-status.spec.ts::LearnerMembership D4 joined journey BP-PROGRESSION-GRADUATE-AC-001 incomplete/contested prerequisites, duplicate execution
+JEST-CASE backend/src/students/enrollment-status.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0210-R03-AC-001 change score/attendance/balance and assert no automatic
+JEST-CASE backend/src/students/enrollment-status.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0212-R01-AC-001 record graduation with unresolved unrelated debt/library custody: no
+JEST-CASE backend/src/students/enrollment-status.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0352-R03-AC-001 a changed grade threshold, payment status
+JEST-CASE backend/src/students/enrollment-status.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0471-R04-AC-001 transfer a learner while debt and conduct records exist
+JEST-CASE backend/src/students/enrollment-status.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0548-R03-AC-001 map promotion/repeat/graduation/withdrawal/re-entry
+JEST-CASE backend/src/students/enrollment-status.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0552-AC-001 issue an award while a required result is unpublished or changed
+JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::LearnerMembership D4 joined journey BP-PROGRESSION-PROMOTE-AC-001 scores/attendance/balance are evidence only
+JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0210-R01-AC-001 change score/attendance/balance and assert no automatic
+JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0352-R01-AC-001 a changed grade threshold, payment status
+JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0471-R03-AC-001 transfer a learner while debt and conduct records exist
+JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0548-R01-AC-001 map promotion/repeat/graduation/withdrawal/re-entry
+JEST-CASE backend/src/enrollments/enrollments.service.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0549-AC-001 pass a learner's credit threshold under a stale programme rule
+JEST-CASE backend/src/enrollments/enrollment-create-concurrency.spec.ts::LearnerMembership D4 joined journey BP-PROGRESSION-REENTER-AC-001 re-entry references but does not reopen/overwrite the prior
+JEST-CASE backend/src/enrollments/enrollment-create-concurrency.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0210-R05-AC-001 change score/attendance/balance and assert no automatic
+JEST-CASE backend/src/enrollments/enrollment-create-concurrency.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0548-R05-AC-001 map promotion/repeat/graduation/withdrawal/re-entry
+JEST-CASE backend/src/enrollments/enrollment-create-concurrency.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0471-FRESH011-AC-001 exercise an authorized repeat, withdrawal
+JEST-CASE backend/src/enrollments/enrollment-serializable-transaction.spec.ts::LearnerMembership D4 joined journey BP-PROGRESSION-REPEAT-AC-001 policy version, notice/appeal, concurrent promotion
+JEST-CASE backend/src/enrollments/enrollment-serializable-transaction.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0210-R02-AC-001 change score/attendance/balance and assert no automatic
+JEST-CASE backend/src/enrollments/enrollment-serializable-transaction.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0352-R02-AC-001 a changed grade threshold, payment status
+JEST-CASE backend/src/enrollments/enrollment-serializable-transaction.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0548-R02-AC-001 map promotion/repeat/graduation/withdrawal/re-entry
+JEST-CASE backend/src/students/students-mutations-import.service.spec.ts::LearnerMembership D4 joined journey BP-TRANSFER-EXTERNAL-IN-AC-001 untrusted source, duplicate identity, partial import
+JEST-CASE backend/src/students/students-mutations-import.service.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0206-R02-AC-001 open a transfer request and query destination school before
+JEST-CASE backend/src/students/students-mutations-import.service.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0208-R02-AC-001 lose handover response, revoke consent/authority
+JEST-CASE backend/src/students/students-mutations-import.service.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0209-R01-AC-001 accept source handover while destination import fails: expose
+JEST-CASE backend/src/students/students-enroll-ops.service.spec.ts::LearnerMembership D4 joined journey BP-TRANSFER-EXTERNAL-OUT-AC-001 recipient/destination confirmation, scope, consent/basis, expiry
+JEST-CASE backend/src/students/students-enroll-ops.service.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0206-R03-AC-001 open a transfer request and query destination school before
+JEST-CASE backend/src/students/students-enroll-ops.service.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0207-R01-AC-001 omit unapproved financial/clinical/conduct evidence from a handover
+JEST-CASE backend/src/students/students-enroll-ops.service.spec.ts::LearnerMembership D4 joined journey BP-BLUEPRINT-0209-R02-AC-001 accept source handover while destination import fails: expose
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0211-AC-001 interrupt after some approved learner transitions: resume stable
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-PROGRESSION-GRADUATE-AC-001 incomplete/contested prerequisites, duplicate execution
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0210-R03-AC-001 change score/attendance/balance and assert no automatic
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0212-R01-AC-001 record graduation with unresolved unrelated debt/library custody: no
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0352-R03-AC-001 a changed grade threshold, payment status
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0471-R04-AC-001 transfer a learner while debt and conduct records exist
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0548-R03-AC-001 map promotion/repeat/graduation/withdrawal/re-entry
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0552-AC-001 issue an award while a required result is unpublished or changed
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-PROGRESSION-PROMOTE-AC-001 scores/attendance/balance are evidence only
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0210-R01-AC-001 change score/attendance/balance and assert no automatic
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0352-R01-AC-001 a changed grade threshold, payment status
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0471-R03-AC-001 transfer a learner while debt and conduct records exist
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0548-R01-AC-001 map promotion/repeat/graduation/withdrawal/re-entry
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0549-AC-001 pass a learner's credit threshold under a stale programme rule
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-PROGRESSION-REENTER-AC-001 re-entry references but does not reopen/overwrite the prior
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0210-R05-AC-001 change score/attendance/balance and assert no automatic
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0548-R05-AC-001 map promotion/repeat/graduation/withdrawal/re-entry
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0471-FRESH011-AC-001 exercise an authorized repeat, withdrawal
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-PROGRESSION-REPEAT-AC-001 policy version, notice/appeal, concurrent promotion
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0210-R02-AC-001 change score/attendance/balance and assert no automatic
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0352-R02-AC-001 a changed grade threshold, payment status
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0548-R02-AC-001 map promotion/repeat/graduation/withdrawal/re-entry
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-TRANSFER-EXTERNAL-IN-AC-001 untrusted source, duplicate identity, partial import
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0206-R02-AC-001 open a transfer request and query destination school before
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0208-R02-AC-001 lose handover response, revoke consent/authority
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0209-R01-AC-001 accept source handover while destination import fails: expose
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-TRANSFER-EXTERNAL-OUT-AC-001 recipient/destination confirmation, scope, consent/basis, expiry
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0206-R03-AC-001 open a transfer request and query destination school before
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0207-R01-AC-001 omit unapproved financial/clinical/conduct evidence from a handover
+JEST-CASE backend/src/common/graph-learner-membership-acceptance.spec.ts::LearnerMembership acceptance BP-BLUEPRINT-0209-R02-AC-001 accept source handover while destination import fails: expose

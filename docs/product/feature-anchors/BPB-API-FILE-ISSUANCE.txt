@@ -1,0 +1,19 @@
+# BrightPath feature anchor ledger for BPB-API-FILE-ISSUANCE; generated from features/anchors/BPB-API-FILE-ISSUANCE.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-api-file-issuance-policy-helper.spec.ts::BPB-API-FILE-ISSUANCE policy input BP-BLUEPRINT-0399-AC-001 lists every legacy publication path as closed until it passes through reservation, quarantine, scan and attachment
+JEST-CASE backend/src/common/graph-api-file-issuance-policy-helper.spec.ts::BPB-API-FILE-ISSUANCE policy input BP-BLUEPRINT-0402-IMMUTABLE-AC-001 requires a promoted immutable destination the staging capability cannot write
+JEST-CASE backend/src/common/graph-api-file-issuance-policy-helper.spec.ts::BPB-API-FILE-ISSUANCE policy input BP-BLUEPRINT-0402-AC-001 binds the attached version to the verified digest
+JEST-CASE backend/src/common/graph-api-file-issuance-policy-helper.spec.ts::BPB-API-FILE-ISSUANCE policy input BP-BLUEPRINT-0405-AC-001 distinguishes requested, source frozen, generating, verified and issued issuance states with age and no upload status
+JEST-CASE backend/src/storage/storage.controller.spec.ts::BPB-API-FILE-ISSUANCE primitive BP-BLUEPRINT-0399-AC-001 denies the legacy upload, download and signed-url paths without storing usable bytes or returning a public url
+JEST-CASE backend/src/files/file-confirmation.helper.spec.ts::BPB-API-FILE-ISSUANCE primitive BP-BLUEPRINT-0402-IMMUTABLE-AC-001 keeps the object quarantined with a conflict identity when the staging capability is replayed before or during promotion
+JEST-CASE backend/src/files/files-storage.service.spec.ts::BPB-API-FILE-ISSUANCE primitive BP-BLUEPRINT-0402-AC-001 the promoted version read after scan stays byte identical after the staging capability is overwritten
+JEST-CASE backend/src/files/files.service.spec.ts::BPB-API-FILE-ISSUANCE primitive BP-BLUEPRINT-0405-AC-001 issues one complete source-bound version or a typed conflict and never mixed-source bytes
+JEST-CASE backend/src/files/files.integration.spec.ts::BPB-API-FILE-ISSUANCE journey BP-BLUEPRINT-0399-AC-001 a direct call to every legacy publication path cannot bypass reservation, quarantine, scan or attachment
+JEST-CASE backend/src/files/files.service.spec.ts::BPB-API-FILE-ISSUANCE journey BP-BLUEPRINT-0402-IMMUTABLE-AC-001 scan and attach read only the promoted exact version after a staging overwrite attempt
+JEST-CASE backend/src/files/files.integration.spec.ts::BPB-API-FILE-ISSUANCE journey BP-BLUEPRINT-0402-AC-001 an overwrite of the live staging capability after scan leaves the attached bytes unchanged
+JEST-CASE backend/src/files/files.controller.spec.ts::BPB-API-FILE-ISSUANCE journey BP-BLUEPRINT-0405-AC-001 an interrupted generation exposes state and age and recovers to the verified artifact or a linked corrected issue
+JEST-CASE backend/src/common/graph-api-file-issuance-acceptance.spec.ts::BPB-API-FILE-ISSUANCE acceptance BP-BLUEPRINT-0399-AC-001 every legacy handler enumerated from the controller graph is closed and none returns a public url
+JEST-CASE backend/src/common/graph-api-file-issuance-acceptance.spec.ts::BPB-API-FILE-ISSUANCE acceptance BP-BLUEPRINT-0402-IMMUTABLE-AC-001 replay and overwrite before promotion, during promotion and after scan never make a mutable staging version usable
+JEST-CASE backend/src/common/graph-api-file-issuance-acceptance.spec.ts::BPB-API-FILE-ISSUANCE acceptance BP-BLUEPRINT-0402-AC-001 the attached object is byte identical to the verified bytes after a post-scan overwrite
+JEST-CASE backend/src/common/graph-api-file-issuance-acceptance.spec.ts::BPB-API-FILE-ISSUANCE acceptance BP-BLUEPRINT-0405-AC-001 a source change during generation and a kill before verification never issue partial or mixed-source bytes and no scan status establishes issuance

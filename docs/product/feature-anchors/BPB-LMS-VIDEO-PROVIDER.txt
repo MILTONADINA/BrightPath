@@ -1,0 +1,23 @@
+# BrightPath feature anchor ledger for BPB-LMS-VIDEO-PROVIDER; generated from features/anchors/BPB-LMS-VIDEO-PROVIDER.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-lms-video-provider-policy-helper.spec.ts::graph-lms-video-provider policy helper BP-BLUEPRINT-0663-AC-001: Install a video SDK without current provider account, privacy or accessibility evidence
+JEST-CASE backend/src/common/graph-lms-video-provider-policy-helper.spec.ts::graph-lms-video-provider policy helper BP-BLUEPRINT-0664-AC-001: Lose the provider room-creation response and repeat scheduling
+JEST-CASE backend/src/common/graph-lms-video-provider-policy-helper.spec.ts::graph-lms-video-provider policy helper BP-BLUEPRINT-0665-AC-001: Receive signed join and leave callbacks for a participant whose academic roster changed
+JEST-CASE backend/src/common/graph-lms-video-provider-policy-helper.spec.ts::graph-lms-video-provider policy helper BP-BLUEPRINT-0666-AC-001: Start a recording without a lawful-purpose grant or after withdrawal
+JEST-CASE backend/src/common/graph-lms-video-provider-policy-helper.spec.ts::graph-lms-video-provider policy helper BP-BLUEPRINT-0667-AC-001: Serialize course or timetable records containing join secrets or raw recording URLs
+JEST-CASE backend/src/integrations/integrations-country-config.service.spec.ts::BPB-LMS-VIDEO-PROVIDER D3 server primitives BP-BLUEPRINT-0663-AC-001: Install a video SDK without current provider account, privacy or accessibility evidence
+JEST-CASE backend/src/integrations/integrations.service.spec.ts::BPB-LMS-VIDEO-PROVIDER D3 server primitives BP-BLUEPRINT-0664-AC-001: Lose the provider room-creation response and repeat scheduling
+JEST-CASE backend/src/integrations/integrations.service.spec.ts::BPB-LMS-VIDEO-PROVIDER D3 server primitives BP-BLUEPRINT-0665-AC-001: Receive signed join and leave callbacks for a participant whose academic roster changed
+JEST-CASE backend/src/lms/lms-materials-create.service.spec.ts::BPB-LMS-VIDEO-PROVIDER D3 server primitives BP-BLUEPRINT-0666-AC-001: Start a recording without a lawful-purpose grant or after withdrawal
+JEST-CASE backend/src/lms/lms.controller.spec.ts::BPB-LMS-VIDEO-PROVIDER D3 server primitives BP-BLUEPRINT-0667-AC-001: Serialize course or timetable records containing join secrets or raw recording URLs
+JEST-CASE backend/src/integrations/integrations-management.controller.spec.ts::BPB-LMS-VIDEO-PROVIDER D4 joined journey BP-BLUEPRINT-0663-AC-001: Install a video SDK without current provider account, privacy or accessibility evidence
+JEST-CASE backend/src/integrations/integrations.controller.spec.ts::BPB-LMS-VIDEO-PROVIDER D4 joined journey BP-BLUEPRINT-0664-AC-001: Lose the provider room-creation response and repeat scheduling
+JEST-CASE backend/src/integrations/integrations.controller.spec.ts::BPB-LMS-VIDEO-PROVIDER D4 joined journey BP-BLUEPRINT-0665-AC-001: Receive signed join and leave callbacks for a participant whose academic roster changed
+JEST-CASE backend/src/lms/lms-materials-write.controller.spec.ts::BPB-LMS-VIDEO-PROVIDER D4 joined journey BP-BLUEPRINT-0666-AC-001: Start a recording without a lawful-purpose grant or after withdrawal
+JEST-CASE backend/src/lms/lms-reads.controller.spec.ts::BPB-LMS-VIDEO-PROVIDER D4 joined journey BP-BLUEPRINT-0667-AC-001: Serialize course or timetable records containing join secrets or raw recording URLs
+JEST-CASE backend/src/common/graph-lms-video-provider-acceptance.spec.ts::graph-lms-video-provider acceptance BP-BLUEPRINT-0663-AC-001: Install a video SDK without current provider account, privacy or accessibility evidence
+JEST-CASE backend/src/common/graph-lms-video-provider-acceptance.spec.ts::graph-lms-video-provider acceptance BP-BLUEPRINT-0664-AC-001: Lose the provider room-creation response and repeat scheduling
+JEST-CASE backend/src/common/graph-lms-video-provider-acceptance.spec.ts::graph-lms-video-provider acceptance BP-BLUEPRINT-0665-AC-001: Receive signed join and leave callbacks for a participant whose academic roster changed
+JEST-CASE backend/src/common/graph-lms-video-provider-acceptance.spec.ts::graph-lms-video-provider acceptance BP-BLUEPRINT-0666-AC-001: Start a recording without a lawful-purpose grant or after withdrawal
+JEST-CASE backend/src/common/graph-lms-video-provider-acceptance.spec.ts::graph-lms-video-provider acceptance BP-BLUEPRINT-0667-AC-001: Serialize course or timetable records containing join secrets or raw recording URLs

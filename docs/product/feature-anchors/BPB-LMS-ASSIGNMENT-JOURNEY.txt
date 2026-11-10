@@ -1,0 +1,23 @@
+# BrightPath feature anchor ledger for BPB-LMS-ASSIGNMENT-JOURNEY; generated from features/anchors/BPB-LMS-ASSIGNMENT-JOURNEY.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-lms-assignment-journey-policy-helper.spec.ts::graph lms-assignment-journey policy BP-BLUEPRINT-0653-AC-001: Publication is atomic and notification failure never changes it
+JEST-CASE backend/src/common/graph-lms-assignment-journey-policy-helper.spec.ts::graph lms-assignment-journey policy BP-BLUEPRINT-0653-FRESH019-AC-001: Publication is atomic and notification failure never changes it
+JEST-CASE backend/src/common/graph-lms-assignment-journey-policy-helper.spec.ts::graph lms-assignment-journey policy BP-BLUEPRINT-0654-AC-001: Transfer or quarantine alone never reads as submitted
+JEST-CASE backend/src/common/graph-lms-assignment-journey-policy-helper.spec.ts::graph lms-assignment-journey policy BP-BLUEPRINT-0655-AC-001: Result delivery, learner read and corrections stay separate
+JEST-CASE backend/src/common/graph-lms-assignment-journey-policy-helper.spec.ts::graph lms-assignment-journey policy BP-BLUEPRINT-0656-AC-001: Indeterminate delay routes to review instead of a penalty
+JEST-CASE backend/src/assignments/assignments.service.spec.ts::BP-BLUEPRINT-0653-001 BP-BLUEPRINT-0653-AC-001: Publication is atomic and notification failure never changes it
+JEST-CASE backend/src/assignments/assignments.service.spec.ts::BP-BLUEPRINT-0653-001 BP-BLUEPRINT-0653-FRESH019-AC-001: Publication is atomic and notification failure never changes it
+JEST-CASE backend/src/assignments/assignment-submit.helper.spec.ts::BP-BLUEPRINT-0654-001 BP-BLUEPRINT-0654-AC-001: Transfer or quarantine alone never reads as submitted
+JEST-CASE backend/src/assignments/assignment-submissions.service.spec.ts::BP-BLUEPRINT-0655-001 BP-BLUEPRINT-0655-AC-001: Result delivery, learner read and corrections stay separate
+JEST-CASE backend/src/lms/lms-submit-policy.helper.spec.ts::BP-BLUEPRINT-0656-001 BP-BLUEPRINT-0656-AC-001: Indeterminate delay routes to review instead of a penalty
+JEST-CASE backend/src/assignments/assignments-admin.controller.spec.ts::BP-BLUEPRINT-0653-001 BP-BLUEPRINT-0653-AC-001: Publication is atomic and notification failure never changes it
+JEST-CASE backend/src/assignments/assignments-admin.controller.spec.ts::BP-BLUEPRINT-0653-001 BP-BLUEPRINT-0653-FRESH019-AC-001: Publication is atomic and notification failure never changes it
+JEST-CASE backend/src/assignments/assignment-submissions.controller.spec.ts::BP-BLUEPRINT-0654-001 BP-BLUEPRINT-0654-AC-001: Transfer or quarantine alone never reads as submitted
+VITEST-CASE apps/portal/src/pages/lms/AssignmentSubmissions.test.tsx::AssignmentSubmissions BP-BLUEPRINT-0655-AC-001: Result delivery, learner read and corrections stay separate
+JEST-CASE backend/src/lms/lms-submissions.controller.spec.ts::BP-BLUEPRINT-0656-001 BP-BLUEPRINT-0656-AC-001: Indeterminate delay routes to review instead of a penalty
+JEST-CASE backend/src/common/graph-lms-assignment-journey-acceptance.spec.ts::graph lms-assignment-journey acceptance BP-BLUEPRINT-0653-AC-001: Publication is atomic and notification failure never changes it
+JEST-CASE backend/src/common/graph-lms-assignment-journey-acceptance.spec.ts::graph lms-assignment-journey acceptance BP-BLUEPRINT-0653-FRESH019-AC-001: Publication is atomic and notification failure never changes it
+JEST-CASE backend/src/common/graph-lms-assignment-journey-acceptance.spec.ts::graph lms-assignment-journey acceptance BP-BLUEPRINT-0654-AC-001: Transfer or quarantine alone never reads as submitted
+JEST-CASE backend/src/common/graph-lms-assignment-journey-acceptance.spec.ts::graph lms-assignment-journey acceptance BP-BLUEPRINT-0655-AC-001: Result delivery, learner read and corrections stay separate
+JEST-CASE backend/src/common/graph-lms-assignment-journey-acceptance.spec.ts::graph lms-assignment-journey acceptance BP-BLUEPRINT-0656-AC-001: Indeterminate delay routes to review instead of a penalty

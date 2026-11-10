@@ -1,0 +1,15 @@
+# BrightPath feature anchor ledger for BPB-LMS-FORUM-MODEL; generated from features/anchors/BPB-LMS-FORUM-MODEL.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-lms-forum-model-policy-helper.spec.ts::graph-lms-forum-model policy helper BP-BLUEPRINT-0650-AC-001: Create a forum and immediately read it without publication
+JEST-CASE backend/src/common/graph-lms-forum-model-policy-helper.spec.ts::graph-lms-forum-model policy helper BP-BLUEPRINT-0651-AC-001: Spoof a topic author audience or use a view count to grant access
+JEST-CASE backend/src/common/graph-lms-forum-model-policy-helper.spec.ts::graph-lms-forum-model policy helper BP-BLUEPRINT-0652-AC-001: Use a teacher title to endorse an answer or reveal a safeguarding report
+JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-FORUM-MODEL D3 server primitives BP-BLUEPRINT-0650-AC-001: Create a forum and immediately read it without publication
+JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-FORUM-MODEL D3 server primitives BP-BLUEPRINT-0651-AC-001: Spoof a topic author audience or use a view count to grant access
+JEST-CASE backend/src/lms/lms-forums.service.spec.ts::BPB-LMS-FORUM-MODEL D3 server primitives BP-BLUEPRINT-0652-AC-001: Use a teacher title to endorse an answer or reveal a safeguarding report
+VITEST-CASE apps/portal/src/pages/lms/DiscussionForums.test.tsx::BPB-LMS-FORUM-MODEL D4 joined journey BP-BLUEPRINT-0650-AC-001: Create a forum and immediately read it without publication
+VITEST-CASE apps/portal/src/pages/lms/ForumDetail.test.tsx::BPB-LMS-FORUM-MODEL D4 joined journey BP-BLUEPRINT-0651-AC-001: Spoof a topic author audience or use a view count to grant access
+VITEST-CASE apps/portal/src/pages/lms/ForumDetail.test.tsx::BPB-LMS-FORUM-MODEL D4 joined journey BP-BLUEPRINT-0652-AC-001: Use a teacher title to endorse an answer or reveal a safeguarding report
+JEST-CASE backend/src/common/graph-lms-forum-model-acceptance.spec.ts::graph-lms-forum-model acceptance BP-BLUEPRINT-0650-AC-001: Create a forum and immediately read it without publication
+JEST-CASE backend/src/common/graph-lms-forum-model-acceptance.spec.ts::graph-lms-forum-model acceptance BP-BLUEPRINT-0651-AC-001: Spoof a topic author audience or use a view count to grant access
+JEST-CASE backend/src/common/graph-lms-forum-model-acceptance.spec.ts::graph-lms-forum-model acceptance BP-BLUEPRINT-0652-AC-001: Use a teacher title to endorse an answer or reveal a safeguarding report

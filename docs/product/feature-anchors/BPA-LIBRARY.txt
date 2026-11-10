@@ -1,0 +1,43 @@
+# BrightPath feature anchor ledger for BPA-LIBRARY; generated from features/anchors/BPA-LIBRARY.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-library-policy-helper.spec.ts::Library policy helper BP-LIBRARY-CATALOGUE-AC-001 changing bibliographic metadata creates no available physical copy
+JEST-CASE backend/src/common/graph-library-policy-helper.spec.ts::Library policy helper BP-LIBRARY-COPY-REGISTER-AC-001 duplicated copy identifiers or wrong-school acquisition cannot
+JEST-CASE backend/src/common/graph-library-policy-helper.spec.ts::Library policy helper BP-LIBRARY-CUSTODY-AC-001 two offline borrowers claim the same copy/licence: reconciliation
+JEST-CASE backend/src/common/graph-library-policy-helper.spec.ts::Library policy helper BP-LIBRARY-FINE-APPEAL-AC-001 a timely appeal preserves disputed value
+JEST-CASE backend/src/common/graph-library-policy-helper.spec.ts::Library policy helper BP-LIBRARY-FINE-ASSESS-AC-001 a loss record cannot directly mutate balance
+JEST-CASE backend/src/common/graph-library-policy-helper.spec.ts::Library policy helper BP-LIBRARY-LICENCE-REGISTER-AC-001 a catalogue title or physical copy cannot imply digital use rights
+JEST-CASE backend/src/common/graph-library-policy-helper.spec.ts::Library policy helper BP-LIBRARY-LOAN-AC-001 concurrent checkout cannot loan the same copy twice
+JEST-CASE backend/src/common/graph-library-policy-helper.spec.ts::Library policy helper BP-LIBRARY-LOSS-AC-001 a due-date expiry or unrecorded return cannot automatically establish
+JEST-CASE backend/src/common/graph-library-policy-helper.spec.ts::Library policy helper BP-LIBRARY-RESERVE-AC-001 two offline devices cannot both acquire the last reservation on sync
+JEST-CASE backend/src/common/graph-library-policy-helper.spec.ts::Library policy helper BP-LIBRARY-RETURN-AC-001 an outstanding fine cannot block recording a physical return
+JEST-CASE backend/src/library/library.controller.spec.ts::Library D3 server primitive BP-LIBRARY-CATALOGUE-AC-001 changing bibliographic metadata creates no available physical copy
+JEST-CASE backend/src/library/library.controller.spec.ts::Library D3 server primitive BP-LIBRARY-COPY-REGISTER-AC-001 duplicated copy identifiers or wrong-school acquisition cannot
+JEST-CASE backend/src/library/library.controller.spec.ts::Library D3 server primitive BP-LIBRARY-CUSTODY-AC-001 two offline borrowers claim the same copy/licence: reconciliation
+JEST-CASE backend/src/library/library-fines.controller.spec.ts::Library D3 server primitive BP-LIBRARY-FINE-APPEAL-AC-001 a timely appeal preserves disputed value
+JEST-CASE backend/src/library/library-fines.controller.spec.ts::Library D3 server primitive BP-LIBRARY-FINE-ASSESS-AC-001 a loss record cannot directly mutate balance
+JEST-CASE backend/src/library/library.controller.spec.ts::Library D3 server primitive BP-LIBRARY-LICENCE-REGISTER-AC-001 a catalogue title or physical copy cannot imply digital use rights
+JEST-CASE backend/src/library/library.controller.spec.ts::Library D3 server primitive BP-LIBRARY-LOAN-AC-001 concurrent checkout cannot loan the same copy twice
+JEST-CASE backend/src/library/library.controller.spec.ts::Library D3 server primitive BP-LIBRARY-LOSS-AC-001 a due-date expiry or unrecorded return cannot automatically establish
+JEST-CASE backend/src/library/library.controller.spec.ts::Library D3 server primitive BP-LIBRARY-RESERVE-AC-001 two offline devices cannot both acquire the last reservation on sync
+JEST-CASE backend/src/library/library.controller.spec.ts::Library D3 server primitive BP-LIBRARY-RETURN-AC-001 an outstanding fine cannot block recording a physical return
+JEST-CASE backend/src/library/library.service.spec.ts::Library D4 joined journey BP-LIBRARY-CATALOGUE-AC-001 changing bibliographic metadata creates no available physical copy
+JEST-CASE backend/src/library/library.service.spec.ts::Library D4 joined journey BP-LIBRARY-COPY-REGISTER-AC-001 duplicated copy identifiers or wrong-school acquisition cannot
+JEST-CASE backend/src/library/library.service.spec.ts::Library D4 joined journey BP-LIBRARY-CUSTODY-AC-001 two offline borrowers claim the same copy/licence: reconciliation
+JEST-CASE backend/src/library/library-fine-transitions.helper.spec.ts::Library D4 joined journey BP-LIBRARY-FINE-APPEAL-AC-001 a timely appeal preserves disputed value
+JEST-CASE backend/src/library/library-fine-transitions.helper.spec.ts::Library D4 joined journey BP-LIBRARY-FINE-ASSESS-AC-001 a loss record cannot directly mutate balance
+JEST-CASE backend/src/library/library.service.spec.ts::Library D4 joined journey BP-LIBRARY-LICENCE-REGISTER-AC-001 a catalogue title or physical copy cannot imply digital use rights
+JEST-CASE backend/src/library/library.service.spec.ts::Library D4 joined journey BP-LIBRARY-LOAN-AC-001 concurrent checkout cannot loan the same copy twice
+JEST-CASE backend/src/library/library.service.spec.ts::Library D4 joined journey BP-LIBRARY-LOSS-AC-001 a due-date expiry or unrecorded return cannot automatically establish
+JEST-CASE backend/src/library/library.service.spec.ts::Library D4 joined journey BP-LIBRARY-RESERVE-AC-001 two offline devices cannot both acquire the last reservation on sync
+JEST-CASE backend/src/library/library.service.spec.ts::Library D4 joined journey BP-LIBRARY-RETURN-AC-001 an outstanding fine cannot block recording a physical return
+JEST-CASE backend/src/common/graph-library-acceptance.spec.ts::Library acceptance BP-LIBRARY-CATALOGUE-AC-001 changing bibliographic metadata creates no available physical copy
+JEST-CASE backend/src/common/graph-library-acceptance.spec.ts::Library acceptance BP-LIBRARY-COPY-REGISTER-AC-001 duplicated copy identifiers or wrong-school acquisition cannot
+JEST-CASE backend/src/common/graph-library-acceptance.spec.ts::Library acceptance BP-LIBRARY-CUSTODY-AC-001 two offline borrowers claim the same copy/licence: reconciliation
+JEST-CASE backend/src/common/graph-library-acceptance.spec.ts::Library acceptance BP-LIBRARY-FINE-APPEAL-AC-001 a timely appeal preserves disputed value
+JEST-CASE backend/src/common/graph-library-acceptance.spec.ts::Library acceptance BP-LIBRARY-FINE-ASSESS-AC-001 a loss record cannot directly mutate balance
+JEST-CASE backend/src/common/graph-library-acceptance.spec.ts::Library acceptance BP-LIBRARY-LICENCE-REGISTER-AC-001 a catalogue title or physical copy cannot imply digital use rights
+JEST-CASE backend/src/common/graph-library-acceptance.spec.ts::Library acceptance BP-LIBRARY-LOAN-AC-001 concurrent checkout cannot loan the same copy twice
+JEST-CASE backend/src/common/graph-library-acceptance.spec.ts::Library acceptance BP-LIBRARY-LOSS-AC-001 a due-date expiry or unrecorded return cannot automatically establish
+JEST-CASE backend/src/common/graph-library-acceptance.spec.ts::Library acceptance BP-LIBRARY-RESERVE-AC-001 two offline devices cannot both acquire the last reservation on sync
+JEST-CASE backend/src/common/graph-library-acceptance.spec.ts::Library acceptance BP-LIBRARY-RETURN-AC-001 an outstanding fine cannot block recording a physical return

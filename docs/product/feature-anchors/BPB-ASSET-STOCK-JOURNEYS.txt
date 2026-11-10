@@ -1,0 +1,47 @@
+# BrightPath feature anchor ledger for BPB-ASSET-STOCK-JOURNEYS; generated from features/anchors/BPB-ASSET-STOCK-JOURNEYS.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-asset-stock-journeys-policy-helper.spec.ts::graph asset-stock-journeys policy BP-BLUEPRINT-0757-AC-001: Partial or duplicate delivery is recorded without implying payment
+JEST-CASE backend/src/common/graph-asset-stock-journeys-policy-helper.spec.ts::graph asset-stock-journeys policy BP-BLUEPRINT-0758-AC-001: Concurrent assignment and a lost acknowledgement allocate one asset
+JEST-CASE backend/src/common/graph-asset-stock-journeys-policy-helper.spec.ts::graph asset-stock-journeys policy BP-BLUEPRINT-0759-AC-001: A fault resolution without inspection keeps the asset out of service
+JEST-CASE backend/src/common/graph-asset-stock-journeys-policy-helper.spec.ts::graph asset-stock-journeys policy BP-BLUEPRINT-0760-AC-001: A permitted disposal needs review, approval and evidence; refusals leave history
+JEST-CASE backend/src/common/graph-asset-stock-journeys-policy-helper.spec.ts::graph asset-stock-journeys policy BP-BLUEPRINT-0760-FRESH026-AC-001: A mistaken disposal is reversed only when custody is recoverable
+JEST-CASE backend/src/common/graph-asset-stock-journeys-policy-helper.spec.ts::graph asset-stock-journeys policy BP-BLUEPRINT-0760-FRESH026-AC-002: Irreversible disposals get forward corrections only
+JEST-CASE backend/src/common/graph-asset-stock-journeys-policy-helper.spec.ts::graph asset-stock-journeys policy BP-BLUEPRINT-0761-AC-001: A threshold crossing yields only an advisory
+JEST-CASE backend/src/common/graph-asset-stock-journeys-policy-helper.spec.ts::graph asset-stock-journeys policy BP-BLUEPRINT-0762-AC-001: Reports keep disposed and missing assets and separate currencies
+JEST-CASE backend/src/common/graph-asset-stock-journeys-policy-helper.spec.ts::graph asset-stock-journeys policy BP-BLUEPRINT-0763-AC-001: Class activation needs real inputs and a scan never proves custody
+JEST-CASE backend/src/common/graph-asset-stock-journeys-policy-helper.spec.ts::graph asset-stock-journeys policy BP-BLUEPRINT-0764-AC-001: Races, stock math, lost responses and disposal recovery are verified per class
+JEST-CASE backend/src/common/graph-asset-stock-journeys-policy-helper.spec.ts::graph asset-stock-journeys policy BP-BLUEPRINT-0765-AC-001: Offline scans replay as typed intents and never become authority
+JEST-CASE backend/src/finance/finance-procurement.service.spec.ts::BP-BLUEPRINT-0757-001 BP-BLUEPRINT-0757-AC-001: Partial or duplicate delivery is recorded without implying payment
+JEST-CASE backend/src/assets/assets.service.spec.ts::BP-BLUEPRINT-0758-001 BP-BLUEPRINT-0758-AC-001: Concurrent assignment and a lost acknowledgement allocate one asset
+JEST-CASE backend/src/maintenance/maintenance-requests.service.spec.ts::BP-BLUEPRINT-0759-001 BP-BLUEPRINT-0759-AC-001: A fault resolution without inspection keeps the asset out of service
+JEST-CASE backend/src/assets/assets.service.spec.ts::BP-BLUEPRINT-0760-001 BP-BLUEPRINT-0760-AC-001: A permitted disposal needs review, approval and evidence; refusals leave history
+JEST-CASE backend/src/assets/assets.service.spec.ts::BP-BLUEPRINT-0760-001 BP-BLUEPRINT-0760-FRESH026-AC-001: A mistaken disposal is reversed only when custody is recoverable
+JEST-CASE backend/src/assets/assets.service.spec.ts::BP-BLUEPRINT-0760-001 BP-BLUEPRINT-0760-FRESH026-AC-002: Irreversible disposals get forward corrections only
+JEST-CASE backend/src/assets/assets-stores.service.spec.ts::BP-BLUEPRINT-0761-001 BP-BLUEPRINT-0761-AC-001: A threshold crossing yields only an advisory
+JEST-CASE backend/src/assets/asset-inventory.service.spec.ts::BP-BLUEPRINT-0762-001 BP-BLUEPRINT-0762-AC-001: Reports keep disposed and missing assets and separate currencies
+JEST-CASE backend/src/assets/assets.service.spec.ts::BP-BLUEPRINT-0763-001 BP-BLUEPRINT-0763-AC-001: Class activation needs real inputs and a scan never proves custody
+JEST-CASE backend/src/assets/assets-stores-transaction.helper.spec.ts::BP-BLUEPRINT-0764-001 BP-BLUEPRINT-0764-AC-001: Races, stock math, lost responses and disposal recovery are verified per class
+JEST-CASE backend/src/assets/assets.service.spec.ts::BP-BLUEPRINT-0765-001 BP-BLUEPRINT-0765-AC-001: Offline scans replay as typed intents and never become authority
+JEST-CASE backend/src/finance/finance-procurement.controller.spec.ts::BP-BLUEPRINT-0757-001 BP-BLUEPRINT-0757-AC-001: Partial or duplicate delivery is recorded without implying payment
+JEST-CASE backend/src/assets/assets.controller.spec.ts::BP-BLUEPRINT-0758-001 BP-BLUEPRINT-0758-AC-001: Concurrent assignment and a lost acknowledgement allocate one asset
+JEST-CASE backend/src/maintenance/maintenance-requests.controller.spec.ts::BP-BLUEPRINT-0759-001 BP-BLUEPRINT-0759-AC-001: A fault resolution without inspection keeps the asset out of service
+JEST-CASE backend/src/assets/assets.controller.spec.ts::BP-BLUEPRINT-0760-001 BP-BLUEPRINT-0760-AC-001: A permitted disposal needs review, approval and evidence; refusals leave history
+JEST-CASE backend/src/assets/assets.controller.spec.ts::BP-BLUEPRINT-0760-001 BP-BLUEPRINT-0760-FRESH026-AC-001: A mistaken disposal is reversed only when custody is recoverable
+JEST-CASE backend/src/assets/assets.controller.spec.ts::BP-BLUEPRINT-0760-001 BP-BLUEPRINT-0760-FRESH026-AC-002: Irreversible disposals get forward corrections only
+JEST-CASE backend/src/assets/assets-stores.controller.spec.ts::BP-BLUEPRINT-0761-001 BP-BLUEPRINT-0761-AC-001: A threshold crossing yields only an advisory
+JEST-CASE backend/src/assets/asset-inventory.controller.spec.ts::BP-BLUEPRINT-0762-001 BP-BLUEPRINT-0762-AC-001: Reports keep disposed and missing assets and separate currencies
+JEST-CASE backend/src/assets/asset-categories.controller.spec.ts::BP-BLUEPRINT-0763-001 BP-BLUEPRINT-0763-AC-001: Class activation needs real inputs and a scan never proves custody
+JEST-CASE backend/src/assets/assets-stores.controller.spec.ts::BP-BLUEPRINT-0764-001 BP-BLUEPRINT-0764-AC-001: Races, stock math, lost responses and disposal recovery are verified per class
+JEST-CASE backend/src/assets/assets.controller.spec.ts::BP-BLUEPRINT-0765-001 BP-BLUEPRINT-0765-AC-001: Offline scans replay as typed intents and never become authority
+JEST-CASE backend/src/common/graph-asset-stock-journeys-acceptance.spec.ts::graph asset-stock-journeys acceptance BP-BLUEPRINT-0757-AC-001: Partial or duplicate delivery is recorded without implying payment
+JEST-CASE backend/src/common/graph-asset-stock-journeys-acceptance.spec.ts::graph asset-stock-journeys acceptance BP-BLUEPRINT-0758-AC-001: Concurrent assignment and a lost acknowledgement allocate one asset
+JEST-CASE backend/src/common/graph-asset-stock-journeys-acceptance.spec.ts::graph asset-stock-journeys acceptance BP-BLUEPRINT-0759-AC-001: A fault resolution without inspection keeps the asset out of service
+JEST-CASE backend/src/common/graph-asset-stock-journeys-acceptance.spec.ts::graph asset-stock-journeys acceptance BP-BLUEPRINT-0760-AC-001: A permitted disposal needs review, approval and evidence; refusals leave history
+JEST-CASE backend/src/common/graph-asset-stock-journeys-acceptance.spec.ts::graph asset-stock-journeys acceptance BP-BLUEPRINT-0760-FRESH026-AC-001: A mistaken disposal is reversed only when custody is recoverable
+JEST-CASE backend/src/common/graph-asset-stock-journeys-acceptance.spec.ts::graph asset-stock-journeys acceptance BP-BLUEPRINT-0760-FRESH026-AC-002: Irreversible disposals get forward corrections only
+JEST-CASE backend/src/common/graph-asset-stock-journeys-acceptance.spec.ts::graph asset-stock-journeys acceptance BP-BLUEPRINT-0761-AC-001: A threshold crossing yields only an advisory
+JEST-CASE backend/src/common/graph-asset-stock-journeys-acceptance.spec.ts::graph asset-stock-journeys acceptance BP-BLUEPRINT-0762-AC-001: Reports keep disposed and missing assets and separate currencies
+JEST-CASE backend/src/common/graph-asset-stock-journeys-acceptance.spec.ts::graph asset-stock-journeys acceptance BP-BLUEPRINT-0763-AC-001: Class activation needs real inputs and a scan never proves custody
+JEST-CASE backend/src/common/graph-asset-stock-journeys-acceptance.spec.ts::graph asset-stock-journeys acceptance BP-BLUEPRINT-0764-AC-001: Races, stock math, lost responses and disposal recovery are verified per class
+JEST-CASE backend/src/common/graph-asset-stock-journeys-acceptance.spec.ts::graph asset-stock-journeys acceptance BP-BLUEPRINT-0765-AC-001: Offline scans replay as typed intents and never become authority

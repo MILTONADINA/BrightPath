@@ -1,0 +1,19 @@
+# BrightPath feature anchor ledger for BPB-PROVIDER-WEBHOOK-DELIVERY; generated from features/anchors/BPB-PROVIDER-WEBHOOK-DELIVERY.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-provider-webhook-delivery-policy-helper.spec.ts::providerWebhookDeliveryPolicy BP-BLUEPRINT-0459-AC-001 Rebinding to a metadata address at dispatch is denied and redirects are not followed
+JEST-CASE backend/src/common/graph-provider-webhook-delivery-policy-helper.spec.ts::providerWebhookDeliveryPolicy BP-BLUEPRINT-0460-AC-001 Expired lease and rotated key keep one event identity and use the current destination
+JEST-CASE backend/src/common/graph-provider-webhook-delivery-policy-helper.spec.ts::providerWebhookDeliveryPolicy BP-BLUEPRINT-0461-AC-001 A tenant webhook signature cannot authenticate an inbound settlement callback
+JEST-CASE backend/src/common/graph-provider-webhook-delivery-policy-helper.spec.ts::providerWebhookDeliveryPolicy BP-BLUEPRINT-0462-AC-001 Sandbox substitution, ordering, replay, quota and revocation cases are recorded
+JEST-CASE backend/src/queues/processors/webhook.processor.spec.ts::WebhookProcessor denies a delivery whose hostname resolves to a metadata or link-local address at dispatch and never follows a redirect
+JEST-CASE backend/src/queues/job-reaper.service.spec.ts::JobReaperService reclaims an expired webhook lease after response loss and keeps one event and delivery identity
+JEST-CASE backend/src/integrations/integrations.service.spec.ts::IntegrationsService tenant outbound webhook signature cannot authenticate or correlate an inbound provider callback
+JEST-CASE backend/src/queues/queue-edge-contracts.spec.ts::queue durable-result edge contracts records each sandbox denial and reconciliation for account substitution, callback-before-request, replay, quota exhaustion and revocation
+JEST-CASE backend/src/integrations/integrations-management.controller.spec.ts::IntegrationsManagementController webhook destination redirect is not followed and a metadata address at dispatch is denied
+JEST-CASE backend/src/queues/job-result.controller.spec.ts::JobResultController reports webhook delivery history with the published retry semantics and current signing key
+JEST-CASE backend/src/integrations/integrations.controller.spec.ts::IntegrationsController rejects a tenant webhook signature presented to an inbound settlement endpoint
+JEST-CASE backend/src/queues/queue-status.controller.spec.ts::QueueStatusController exposes each recorded sandbox denial and reconciliation independently
+JEST-CASE backend/src/common/graph-provider-webhook-delivery-acceptance.spec.ts::provider webhook delivery acceptance BP-BLUEPRINT-0459-AC-001 Rebinding to a metadata address at dispatch is denied and redirects are not followed
+JEST-CASE backend/src/common/graph-provider-webhook-delivery-acceptance.spec.ts::provider webhook delivery acceptance BP-BLUEPRINT-0460-AC-001 Expired lease and rotated key keep one event identity and use the current destination
+JEST-CASE backend/src/common/graph-provider-webhook-delivery-acceptance.spec.ts::provider webhook delivery acceptance BP-BLUEPRINT-0461-AC-001 A tenant webhook signature cannot authenticate an inbound settlement callback
+JEST-CASE backend/src/common/graph-provider-webhook-delivery-acceptance.spec.ts::provider webhook delivery acceptance BP-BLUEPRINT-0462-AC-001 Sandbox substitution, ordering, replay, quota and revocation cases are recorded

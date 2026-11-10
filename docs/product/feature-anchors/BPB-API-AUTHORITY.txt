@@ -1,0 +1,15 @@
+# BrightPath feature anchor ledger for BPB-API-AUTHORITY; generated from features/anchors/BPB-API-AUTHORITY.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-api-authority-policy-helper.spec.ts::BPB-API-AUTHORITY policy input BP-BLUEPRINT-0380-AC-001 keeps schema presence, behavior evidence and release-completion evidence as three separate facts
+JEST-CASE backend/src/common/graph-api-authority-policy-helper.spec.ts::BPB-API-AUTHORITY policy input BP-BLUEPRINT-0381-BFF-AC-001 requires an exact origin, fetch metadata and CSRF policy for unsafe cookie requests and a safe-read policy without a mandatory Origin
+JEST-CASE backend/src/common/graph-api-authority-policy-helper.spec.ts::BPB-API-AUTHORITY policy input BP-BLUEPRINT-0383-AC-001 rejects ambiguous credential modes and header-inferred origins in the intake policy
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::BPB-API-AUTHORITY primitive BP-BLUEPRINT-0380-AC-001 reports a swagger-declared route with a violating handler without making behavior or release evidence current
+JEST-CASE backend/src/auth/bff-http-policy.helper.spec.ts::ADR-005 ordinary BFF HTTP policy admits same-origin GET without Origin or CSRF
+JEST-CASE backend/src/auth/bff-http-policy.helper.spec.ts::ADR-005 ordinary BFF HTTP policy does not use Host or forwarded headers to admit an unconfigured origin
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::BPB-API-AUTHORITY journey BP-BLUEPRINT-0380-AC-001 a route present in the inventory but not admitted stays denied and is never reported as available
+JEST-CASE backend/src/auth/bff-request-intake.http.spec.ts::BFF request intake composed before global policy guards over HTTP admits a valid mutation through controller authentication
+JEST-CASE backend/src/auth/bff-request-intake.http.spec.ts::BPB-API-AUTHORITY journey BP-BLUEPRINT-0383-AC-001 rejects cookie plus bearer, spoofed origin and forwarded headers and a missing CSRF value before credential selection and mutation
+JEST-CASE backend/src/common/graph-api-authority-acceptance.spec.ts::BPB-API-AUTHORITY acceptance BP-BLUEPRINT-0380-AC-001 an inventory entry cannot become behavior-complete or release-complete from schema presence alone
+JEST-CASE backend/src/common/graph-api-authority-acceptance.spec.ts::BPB-API-AUTHORITY acceptance BP-BLUEPRINT-0381-BFF-AC-001 mutated Origin, Fetch Metadata and CSRF deny unsafe writes before effect and canaries are absent from browser state
+JEST-CASE backend/src/common/graph-api-authority-acceptance.spec.ts::BPB-API-AUTHORITY acceptance BP-BLUEPRINT-0383-AC-001 cookie plus bearer, spoofed headers and omitted CSRF are rejected before any principal or mutation

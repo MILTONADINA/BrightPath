@@ -1,0 +1,35 @@
+# BrightPath feature anchor ledger for BPB-ALUMNI-EVENT-MODEL; generated from features/anchors/BPB-ALUMNI-EVENT-MODEL.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-alumni-event-model-policy-helper.spec.ts::graph-alumni-event-model policy BP-BLUEPRINT-0700-AC-001 Ambiguous local time or unvalidated location blocks publication
+JEST-CASE backend/src/common/graph-alumni-event-model-policy-helper.spec.ts::graph-alumni-event-model policy BP-BLUEPRINT-0701-AC-001 Client audience and meeting URL grant nothing
+JEST-CASE backend/src/common/graph-alumni-event-model-policy-helper.spec.ts::graph-alumni-event-model policy BP-BLUEPRINT-0702-AC-001 Capacity and window need policy and fees need a separate obligation
+JEST-CASE backend/src/common/graph-alumni-event-model-policy-helper.spec.ts::graph-alumni-event-model policy BP-BLUEPRINT-0703-AC-001 Racing registrations produce one idempotent versioned reservation
+JEST-CASE backend/src/common/graph-alumni-event-model-policy-helper.spec.ts::graph-alumni-event-model policy BP-BLUEPRINT-0704-AC-001 Registration implies no check-in or attendance
+JEST-CASE backend/src/common/graph-alumni-event-model-policy-helper.spec.ts::graph-alumni-event-model policy BP-BLUEPRINT-0705-AC-001 Guest capacity and safeguarding are per participant
+JEST-CASE backend/src/common/graph-alumni-event-model-policy-helper.spec.ts::graph-alumni-event-model policy BP-BLUEPRINT-0706-AC-001 Fee clearance and accommodations use their own authorities
+JEST-CASE backend/src/common/graph-alumni-event-model-policy-helper.spec.ts::graph-alumni-event-model policy BP-BLUEPRINT-0707-AC-001 Cancel and re-register keeps history without duplicates
+JEST-CASE backend/src/alumni/alumni-events.controller.spec.ts::graph-alumni-event-model D3 contract BP-BLUEPRINT-0700-AC-001 Ambiguous local time or unvalidated location blocks publication
+JEST-CASE backend/src/events/event-feed-authorization.helper.spec.ts::graph-alumni-event-model D3 contract BP-BLUEPRINT-0701-AC-001 Client audience and meeting URL grant nothing
+JEST-CASE backend/src/alumni/dto/alumni-dto-bounds.spec.ts::graph-alumni-event-model D3 contract BP-BLUEPRINT-0702-AC-001 Capacity and window need policy and fees need a separate obligation
+JEST-CASE backend/src/alumni/alumni-events.controller.spec.ts::graph-alumni-event-model D3 contract BP-BLUEPRINT-0703-AC-001 Racing registrations produce one idempotent versioned reservation
+JEST-CASE backend/src/alumni/alumni-events.controller.spec.ts::graph-alumni-event-model D3 contract BP-BLUEPRINT-0704-AC-001 Registration implies no check-in or attendance
+JEST-CASE backend/src/alumni/dto/alumni-dto-bounds.spec.ts::graph-alumni-event-model D3 contract BP-BLUEPRINT-0705-AC-001 Guest capacity and safeguarding are per participant
+JEST-CASE backend/src/alumni/alumni-events-tenant-guard.coverage-r124.spec.ts::graph-alumni-event-model D3 contract BP-BLUEPRINT-0706-AC-001 Fee clearance and accommodations use their own authorities
+JEST-CASE backend/src/alumni/alumni-events.controller.spec.ts::graph-alumni-event-model D3 contract BP-BLUEPRINT-0707-AC-001 Cancel and re-register keeps history without duplicates
+VITEST-CASE apps/portal/src/tests/pages/alumni/AlumniDialogs.test.tsx::graph-alumni-event-model D4 behaviour BP-BLUEPRINT-0700-AC-001 Ambiguous local time or unvalidated location blocks publication
+JEST-CASE backend/src/alumni/alumni-events.service.spec.ts::graph-alumni-event-model D4 behaviour BP-BLUEPRINT-0701-AC-001 Client audience and meeting URL grant nothing
+JEST-CASE backend/src/alumni/alumni-events.service.spec.ts::graph-alumni-event-model D4 behaviour BP-BLUEPRINT-0702-AC-001 Capacity and window need policy and fees need a separate obligation
+JEST-CASE backend/src/alumni/alumni-events.service.spec.ts::graph-alumni-event-model D4 behaviour BP-BLUEPRINT-0703-AC-001 Racing registrations produce one idempotent versioned reservation
+VITEST-CASE apps/portal/src/tests/pages/events/EventAttendeesPage.test.tsx::graph-alumni-event-model D4 behaviour BP-BLUEPRINT-0704-AC-001 Registration implies no check-in or attendance
+JEST-CASE backend/src/alumni/alumni-events.service.spec.ts::graph-alumni-event-model D4 behaviour BP-BLUEPRINT-0705-AC-001 Guest capacity and safeguarding are per participant
+JEST-CASE backend/src/alumni/alumni-events.service.spec.ts::graph-alumni-event-model D4 behaviour BP-BLUEPRINT-0706-AC-001 Fee clearance and accommodations use their own authorities
+JEST-CASE backend/src/alumni/alumni-events.service.spec.ts::graph-alumni-event-model D4 behaviour BP-BLUEPRINT-0707-AC-001 Cancel and re-register keeps history without duplicates
+JEST-CASE backend/src/common/graph-alumni-event-model-acceptance.spec.ts::graph-alumni-event-model acceptance BP-BLUEPRINT-0700-AC-001 Ambiguous local time or unvalidated location blocks publication
+JEST-CASE backend/src/common/graph-alumni-event-model-acceptance.spec.ts::graph-alumni-event-model acceptance BP-BLUEPRINT-0701-AC-001 Client audience and meeting URL grant nothing
+JEST-CASE backend/src/common/graph-alumni-event-model-acceptance.spec.ts::graph-alumni-event-model acceptance BP-BLUEPRINT-0702-AC-001 Capacity and window need policy and fees need a separate obligation
+JEST-CASE backend/src/common/graph-alumni-event-model-acceptance.spec.ts::graph-alumni-event-model acceptance BP-BLUEPRINT-0703-AC-001 Racing registrations produce one idempotent versioned reservation
+JEST-CASE backend/src/common/graph-alumni-event-model-acceptance.spec.ts::graph-alumni-event-model acceptance BP-BLUEPRINT-0704-AC-001 Registration implies no check-in or attendance
+JEST-CASE backend/src/common/graph-alumni-event-model-acceptance.spec.ts::graph-alumni-event-model acceptance BP-BLUEPRINT-0705-AC-001 Guest capacity and safeguarding are per participant
+JEST-CASE backend/src/common/graph-alumni-event-model-acceptance.spec.ts::graph-alumni-event-model acceptance BP-BLUEPRINT-0706-AC-001 Fee clearance and accommodations use their own authorities
+JEST-CASE backend/src/common/graph-alumni-event-model-acceptance.spec.ts::graph-alumni-event-model acceptance BP-BLUEPRINT-0707-AC-001 Cancel and re-register keeps history without duplicates

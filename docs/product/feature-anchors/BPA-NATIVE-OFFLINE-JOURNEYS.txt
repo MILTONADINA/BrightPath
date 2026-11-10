@@ -1,0 +1,31 @@
+# BrightPath feature anchor ledger for BPA-NATIVE-OFFLINE-JOURNEYS; generated from features/anchors/BPA-NATIVE-OFFLINE-JOURNEYS.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts::policy: BP-ERROR-CONTRACT-AC-001: Generated TypeScript/Dart compatibility and end-to-end tests exercise every registered
+JEST-CASE backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts::policy: BP-BLUEPRINT-0314-R02-AC-001: A 409, 401, timeout or exhausted retry budget cannot delete an unresolved intent
+JEST-CASE backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts::policy: BP-BLUEPRINT-0364-R01-AC-001: Unauthorized, revoked, disabled, unsupported-version and provider-degraded responses render
+JEST-CASE backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts::policy: BP-BLUEPRINT-0371-R01-AC-001: Validation and pre-auth errors retain entered work without revealing account existence
+JEST-CASE backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts::policy: BP-BLUEPRINT-0388-AC-001: Trigger an internal exception containing a provider token and private record identifier
+JEST-CASE backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts::policy: BP-BLUEPRINT-0389-AC-001: Trigger validation, authentication, forbidden/non-disclosing lookup, conflict
+JEST-CASE backend/src/common/graph-native-offline-journeys-policy-helper.spec.ts::policy: BP-BLUEPRINT-0390-AC-001: Make the provider succeed while the response is lost
+JEST-CASE backend/src/sync/sync-generated-contract.integration.spec.ts::primitive: BP-ERROR-CONTRACT-AC-001: Generated TypeScript/Dart compatibility and end-to-end tests exercise every registered
+JEST-CASE backend/src/sync/sync-conflict-read.service.spec.ts::primitive: BP-BLUEPRINT-0314-R02-AC-001: A 409, 401, timeout or exhausted retry budget cannot delete an unresolved intent
+JEST-CASE backend/src/sync/sync-offline-authz.spec.ts::primitive: BP-BLUEPRINT-0364-R01-AC-001: Unauthorized, revoked, disabled, unsupported-version and provider-degraded responses render
+JEST-CASE backend/src/sync/dto/sync-push.dto.spec.ts::primitive: BP-BLUEPRINT-0371-R01-AC-001: Validation and pre-auth errors retain entered work without revealing account existence
+JEST-CASE backend/src/sync/sync-offline.controller.spec.ts::primitive: BP-BLUEPRINT-0388-AC-001: Trigger an internal exception containing a provider token and private record identifier
+JEST-CASE backend/src/sync/sync.controller.spec.ts::primitive: BP-BLUEPRINT-0389-AC-001: Trigger validation, authentication, forbidden/non-disclosing lookup, conflict
+JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::primitive: BP-BLUEPRINT-0390-AC-001: Make the provider succeed while the response is lost
+DART-CASE apps/flutter/test/core/api/error_envelope_contract_test.dart::journey: BP-ERROR-CONTRACT-AC-001: Generated TypeScript/Dart compatibility and end-to-end tests exercise every registered
+DART-CASE apps/flutter/test/core/offline/sync_attention_state_test.dart::journey: BP-BLUEPRINT-0314-R02-AC-001: A 409, 401, timeout or exhausted retry budget cannot delete an unresolved intent
+DART-CASE apps/flutter/test/core/offline/native_side_states_test.dart::journey: BP-BLUEPRINT-0364-R01-AC-001: Unauthorized, revoked, disabled, unsupported-version and provider-degraded responses render
+DART-CASE apps/flutter/test/core/offline/error_preserves_work_test.dart::journey: BP-BLUEPRINT-0371-R01-AC-001: Validation and pre-auth errors retain entered work without revealing account existence
+JEST-CASE backend/src/sync/sync-record.controller.spec.ts::journey: BP-BLUEPRINT-0388-AC-001: Trigger an internal exception containing a provider token and private record identifier
+JEST-CASE backend/src/sync/sync-record.controller.spec.ts::journey: BP-BLUEPRINT-0389-AC-001: Trigger validation, authentication, forbidden/non-disclosing lookup, conflict
+DART-CASE apps/flutter/test/core/offline/lost_response_identity_test.dart::journey: BP-BLUEPRINT-0390-AC-001: Make the provider succeed while the response is lost
+JEST-CASE backend/src/common/graph-native-offline-journeys-acceptance.spec.ts::acceptance: BP-ERROR-CONTRACT-AC-001: Generated TypeScript/Dart compatibility and end-to-end tests exercise every registered
+DEVICE-CASE apps/flutter/integration_test/native_offline_attention_test.dart::acceptance: BP-BLUEPRINT-0314-R02-AC-001: A 409, 401, timeout or exhausted retry budget cannot delete an unresolved intent
+JEST-CASE backend/src/common/graph-native-offline-journeys-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0364-R01-AC-001: Unauthorized, revoked, disabled, unsupported-version and provider-degraded responses render
+JEST-CASE backend/src/common/graph-native-offline-journeys-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0371-R01-AC-001: Validation and pre-auth errors retain entered work without revealing account existence
+JEST-CASE backend/src/common/graph-native-offline-journeys-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0388-AC-001: Trigger an internal exception containing a provider token and private record identifier
+JEST-CASE backend/src/common/graph-native-offline-journeys-acceptance.spec.ts::acceptance: BP-BLUEPRINT-0389-AC-001: Trigger validation, authentication, forbidden/non-disclosing lookup, conflict
+DEVICE-CASE apps/flutter/integration_test/native_offline_attention_test.dart::acceptance: BP-BLUEPRINT-0390-AC-001: Make the provider succeed while the response is lost

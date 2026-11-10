@@ -1,0 +1,7 @@
+# BrightPath feature anchor ledger for CANONICAL-CONTROLS; generated from features/anchors/CANONICAL-CONTROLS.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-canonical-controls-policy-helper.spec.ts::canonical controls policy helper (BP-PILOT-OUTCOME-001) keeps the pilot outcome hypothesis unapproved and claim-free while any measurement field is TBD
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::ReleaseAdmissionGuard (INV-AUTHZ-028) denies every unmarked operation in a production NODE_ENV
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::controller query and route-registration invariants registers no operation for the unapproved pilot outcome measurement
+JEST-CASE backend/src/common/graph-canonical-controls-acceptance.spec.ts::canonical controls acceptance (BP-PILOT-OUTCOME-AC-001) returns the hypothesis to discovery on a falsification trigger and never approves it from engineering input

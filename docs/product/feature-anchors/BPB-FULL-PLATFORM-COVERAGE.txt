@@ -1,0 +1,11 @@
+# BrightPath feature anchor ledger for BPB-FULL-PLATFORM-COVERAGE; generated from features/anchors/BPB-FULL-PLATFORM-COVERAGE.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-full-platform-coverage-policy-helper.spec.ts::graph full-platform-coverage policy BP-BLUEPRINT-0766-AC-001: Unfinished family moved to a later tranche stays accounted for
+JEST-CASE backend/src/common/graph-full-platform-coverage-policy-helper.spec.ts::graph full-platform-coverage policy BP-BLUEPRINT-0767-AC-001: Census omitting TVET, postgraduate or a country keeps the gate open
+JEST-CASE backend/src/institution/services/institution-stats.service.spec.ts::BP-BLUEPRINT-0766-001 BP-BLUEPRINT-0766-AC-001: Unfinished family moved to a later tranche stays accounted for
+JEST-CASE backend/src/institution/services/institution-stats.service.spec.ts::BP-BLUEPRINT-0767-001 BP-BLUEPRINT-0767-AC-001: Census omitting TVET, postgraduate or a country keeps the gate open
+JEST-CASE backend/src/institution/institution-stats.controller.spec.ts::BP-BLUEPRINT-0766-001 BP-BLUEPRINT-0766-AC-001: Unfinished family moved to a later tranche stays accounted for
+JEST-CASE backend/src/institution/institution-stats.controller.spec.ts::BP-BLUEPRINT-0767-001 BP-BLUEPRINT-0767-AC-001: Census omitting TVET, postgraduate or a country keeps the gate open
+JEST-CASE backend/src/common/graph-full-platform-coverage-acceptance.spec.ts::graph full-platform-coverage acceptance BP-BLUEPRINT-0766-AC-001: Unfinished family moved to a later tranche stays accounted for
+JEST-CASE backend/src/common/graph-full-platform-coverage-acceptance.spec.ts::graph full-platform-coverage acceptance BP-BLUEPRINT-0767-AC-001: Census omitting TVET, postgraduate or a country keeps the gate open

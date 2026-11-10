@@ -1,0 +1,35 @@
+# BrightPath feature anchor ledger for BPA-CLINICAL; generated from features/anchors/BPA-CLINICAL.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-clinical-policy-helper.spec.ts::BPA-CLINICAL D2 BP-CLINICAL-CARE-BOUNDARY-AC-001: Care boundary: a general learner profile and clinic billing request cannot reveal diagnosis/medication reason
+JEST-CASE backend/src/common/graph-clinical-policy-helper.spec.ts::BPA-CLINICAL D2 BP-HEALTH-BILLING-AC-001: Clinical billing: a health encounter cannot silently charge a payer
+JEST-CASE backend/src/common/graph-clinical-policy-helper.spec.ts::BPA-CLINICAL D2 BP-HEALTH-EMERGENCY-ACTION-AC-001: Emergency action: an app alert neither verifies safety nor authorizes a diagnosis/treatment
+JEST-CASE backend/src/common/graph-clinical-policy-helper.spec.ts::BPA-CLINICAL D2 BP-HEALTH-ENCOUNTER-AC-001: Encounter: a general learner profile cannot read diagnoses or clinical free text
+JEST-CASE backend/src/common/graph-clinical-policy-helper.spec.ts::BPA-CLINICAL D2 BP-HEALTH-MEDICATION-ADMINISTER-AC-001: Medication administration: an order is not administration
+JEST-CASE backend/src/common/graph-clinical-policy-helper.spec.ts::BPA-CLINICAL D2 BP-HEALTH-MEDICATION-ORDER-AC-001: Medication order: a nurse visit, parent message or prior administration cannot create an order
+JEST-CASE backend/src/common/graph-clinical-policy-helper.spec.ts::BPA-CLINICAL D2 BP-HEALTH-REFERRAL-AC-001: Referral: a referral cannot publish the whole health record, claim the external clinician received it or
+JEST-CASE backend/src/common/graph-clinical-policy-helper.spec.ts::BPA-CLINICAL D2 BP-HEALTH-SCREENING-AC-001: Screening: a screening result is not a diagnosis or automatic exclusion
+JEST-CASE backend/src/clinic-visits/clinic-visit-organization-scope.helper.spec.ts::BPA-CLINICAL D3 BP-CLINICAL-CARE-BOUNDARY-AC-001: Care boundary: a general learner profile and clinic billing request cannot reveal diagnosis/medication reason
+JEST-CASE backend/src/clinic-visits/clinic-visits.service.spec.ts::BPA-CLINICAL D3 BP-HEALTH-BILLING-AC-001: Clinical billing: a health encounter cannot silently charge a payer
+JEST-CASE backend/src/clinic-visits/clinic-visits.service.spec.ts::BPA-CLINICAL D3 BP-HEALTH-EMERGENCY-ACTION-AC-001: Emergency action: an app alert neither verifies safety nor authorizes a diagnosis/treatment
+JEST-CASE backend/src/clinic-visits/clinic-visits.service.spec.ts::BPA-CLINICAL D3 BP-HEALTH-ENCOUNTER-AC-001: Encounter: a general learner profile cannot read diagnoses or clinical free text
+JEST-CASE backend/src/clinic-visits/clinic-visits.helpers.spec.ts::BPA-CLINICAL D3 BP-HEALTH-MEDICATION-ADMINISTER-AC-001: Medication administration: an order is not administration
+JEST-CASE backend/src/clinic-visits/dto/create-clinic-visit.dto.spec.ts::BPA-CLINICAL D3 BP-HEALTH-MEDICATION-ORDER-AC-001: Medication order: a nurse visit, parent message or prior administration cannot create an order
+JEST-CASE backend/src/clinic-visits/clinic-visits.service.spec.ts::BPA-CLINICAL D3 BP-HEALTH-REFERRAL-AC-001: Referral: a referral cannot publish the whole health record, claim the external clinician received it or
+JEST-CASE backend/src/clinic-visits/clinic-visits.helpers.spec.ts::BPA-CLINICAL D3 BP-HEALTH-SCREENING-AC-001: Screening: a screening result is not a diagnosis or automatic exclusion
+JEST-CASE backend/src/clinic-visits/clinic-visits.controller.spec.ts::BPA-CLINICAL D4 BP-CLINICAL-CARE-BOUNDARY-AC-001: Care boundary: a general learner profile and clinic billing request cannot reveal diagnosis/medication reason
+JEST-CASE backend/src/clinic-visits/clinic-visits.controller.spec.ts::BPA-CLINICAL D4 BP-HEALTH-BILLING-AC-001: Clinical billing: a health encounter cannot silently charge a payer
+JEST-CASE backend/src/clinic-visits/clinic-visits.controller.spec.ts::BPA-CLINICAL D4 BP-HEALTH-EMERGENCY-ACTION-AC-001: Emergency action: an app alert neither verifies safety nor authorizes a diagnosis/treatment
+JEST-CASE backend/src/clinic-visits/clinic-visits.controller.spec.ts::BPA-CLINICAL D4 BP-HEALTH-ENCOUNTER-AC-001: Encounter: a general learner profile cannot read diagnoses or clinical free text
+JEST-CASE backend/src/clinic-visits/clinic-visits.controller.spec.ts::BPA-CLINICAL D4 BP-HEALTH-MEDICATION-ADMINISTER-AC-001: Medication administration: an order is not administration
+JEST-CASE backend/src/clinic-visits/clinic-visits.controller.spec.ts::BPA-CLINICAL D4 BP-HEALTH-MEDICATION-ORDER-AC-001: Medication order: a nurse visit, parent message or prior administration cannot create an order
+JEST-CASE backend/src/clinic-visits/clinic-visits.controller.spec.ts::BPA-CLINICAL D4 BP-HEALTH-REFERRAL-AC-001: Referral: a referral cannot publish the whole health record, claim the external clinician received it or
+JEST-CASE backend/src/clinic-visits/clinic-visits.controller.spec.ts::BPA-CLINICAL D4 BP-HEALTH-SCREENING-AC-001: Screening: a screening result is not a diagnosis or automatic exclusion
+JEST-CASE backend/src/common/graph-clinical-acceptance.spec.ts::BPA-CLINICAL D5 BP-CLINICAL-CARE-BOUNDARY-AC-001: Care boundary: a general learner profile and clinic billing request cannot reveal diagnosis/medication reason
+JEST-CASE backend/src/common/graph-clinical-acceptance.spec.ts::BPA-CLINICAL D5 BP-HEALTH-BILLING-AC-001: Clinical billing: a health encounter cannot silently charge a payer
+JEST-CASE backend/src/common/graph-clinical-acceptance.spec.ts::BPA-CLINICAL D5 BP-HEALTH-EMERGENCY-ACTION-AC-001: Emergency action: an app alert neither verifies safety nor authorizes a diagnosis/treatment
+JEST-CASE backend/src/common/graph-clinical-acceptance.spec.ts::BPA-CLINICAL D5 BP-HEALTH-ENCOUNTER-AC-001: Encounter: a general learner profile cannot read diagnoses or clinical free text
+JEST-CASE backend/src/common/graph-clinical-acceptance.spec.ts::BPA-CLINICAL D5 BP-HEALTH-MEDICATION-ADMINISTER-AC-001: Medication administration: an order is not administration
+JEST-CASE backend/src/common/graph-clinical-acceptance.spec.ts::BPA-CLINICAL D5 BP-HEALTH-MEDICATION-ORDER-AC-001: Medication order: a nurse visit, parent message or prior administration cannot create an order
+JEST-CASE backend/src/common/graph-clinical-acceptance.spec.ts::BPA-CLINICAL D5 BP-HEALTH-REFERRAL-AC-001: Referral: a referral cannot publish the whole health record, claim the external clinician received it or
+JEST-CASE backend/src/common/graph-clinical-acceptance.spec.ts::BPA-CLINICAL D5 BP-HEALTH-SCREENING-AC-001: Screening: a screening result is not a diagnosis or automatic exclusion

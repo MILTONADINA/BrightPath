@@ -1,0 +1,43 @@
+# BrightPath feature anchor ledger for BPA-UX-JOURNEYS; generated from features/anchors/BPA-UX-JOURNEYS.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-ux-journeys-policy-helper.spec.ts::graph-ux-journeys policy BP-COMMUNITY-CAPABILITY-AC-001 Graduation or guardianship enrols nobody in a directory
+JEST-CASE backend/src/common/graph-ux-journeys-policy-helper.spec.ts::graph-ux-journeys policy BP-MANUAL-SUPPORT-HANDOFF-AC-001 Manual support cannot bypass tenant, money or custody
+JEST-CASE backend/src/common/graph-ux-journeys-policy-helper.spec.ts::graph-ux-journeys policy BP-PROFILE-AC-MATRIX-AC-001 Missing matrix cell or blanket N/A blocks acceptance
+JEST-CASE backend/src/common/graph-ux-journeys-policy-helper.spec.ts::graph-ux-journeys policy BP-UX-JOURNEY-PACKAGE-AC-001 An incomplete journey package cannot authorize UI implementation
+JEST-CASE backend/src/common/graph-ux-journeys-policy-helper.spec.ts::graph-ux-journeys policy BP-UX-NATIVE-TOKENS-AC-001 A shared token change keeps native semantics and credentials separate
+JEST-CASE backend/src/common/graph-ux-journeys-policy-helper.spec.ts::graph-ux-journeys policy BP-UX-STATE-MODEL-AC-001 Load failure is not empty and pending is not committed
+JEST-CASE backend/src/common/graph-ux-journeys-policy-helper.spec.ts::graph-ux-journeys policy BP-UX-STATE-MODEL-AC-002 Side states render distinct safe actions
+JEST-CASE backend/src/common/graph-ux-journeys-policy-helper.spec.ts::graph-ux-journeys policy BP-UX-STATUS-CORRECTION-AC-001 Durable intent survives process death and committed corrections are versioned
+JEST-CASE backend/src/common/graph-ux-journeys-policy-helper.spec.ts::graph-ux-journeys policy BP-UX-SURFACE-AUTHORITY-AC-001 Inventory, generated types and prototypes grant no authority
+JEST-CASE backend/src/common/graph-ux-journeys-policy-helper.spec.ts::graph-ux-journeys policy BP-UX-WORKFLOW-SURFACE-AC-001 Only admitted workflows appear and prototypes stay disabled
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::graph-ux-journeys D3 contract BP-COMMUNITY-CAPABILITY-AC-001 Graduation or guardianship enrols nobody in a directory
+JEST-CASE backend/src/common/organization-tenant-guard.actor-scope.spec.ts::graph-ux-journeys D3 contract BP-MANUAL-SUPPORT-HANDOFF-AC-001 Manual support cannot bypass tenant, money or custody
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::graph-ux-journeys D3 contract BP-PROFILE-AC-MATRIX-AC-001 Missing matrix cell or blanket N/A blocks acceptance
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::graph-ux-journeys D3 contract BP-UX-JOURNEY-PACKAGE-AC-001 An incomplete journey package cannot authorize UI implementation
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::graph-ux-journeys D3 contract BP-UX-NATIVE-TOKENS-AC-001 A shared token change keeps native semantics and credentials separate
+JEST-CASE backend/src/common/filters/http-exception.filter.spec.ts::graph-ux-journeys D3 contract BP-UX-STATE-MODEL-AC-001 Load failure is not empty and pending is not committed
+JEST-CASE backend/src/common/filters/http-exception.filter.spec.ts::graph-ux-journeys D3 contract BP-UX-STATE-MODEL-AC-002 Side states render distinct safe actions
+JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::graph-ux-journeys D3 contract BP-UX-STATUS-CORRECTION-AC-001 Durable intent survives process death and committed corrections are versioned
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::graph-ux-journeys D3 contract BP-UX-SURFACE-AUTHORITY-AC-001 Inventory, generated types and prototypes grant no authority
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::graph-ux-journeys D3 contract BP-UX-WORKFLOW-SURFACE-AC-001 Only admitted workflows appear and prototypes stay disabled
+JEST-CASE backend/src/common/organization-tenant-guard.spec.ts::graph-ux-journeys D4 behaviour BP-COMMUNITY-CAPABILITY-AC-001 Graduation or guardianship enrols nobody in a directory
+JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::graph-ux-journeys D4 behaviour BP-MANUAL-SUPPORT-HANDOFF-AC-001 Manual support cannot bypass tenant, money or custody
+JEST-CASE backend/src/common/common-edge-coverage.spec.ts::graph-ux-journeys D4 behaviour BP-PROFILE-AC-MATRIX-AC-001 Missing matrix cell or blanket N/A blocks acceptance
+JEST-CASE backend/src/common/common-edge-coverage.spec.ts::graph-ux-journeys D4 behaviour BP-UX-JOURNEY-PACKAGE-AC-001 An incomplete journey package cannot authorize UI implementation
+JEST-CASE backend/src/common/common-edge-coverage.spec.ts::graph-ux-journeys D4 behaviour BP-UX-NATIVE-TOKENS-AC-001 A shared token change keeps native semantics and credentials separate
+JEST-CASE backend/src/common/complete-read.helper.spec.ts::graph-ux-journeys D4 behaviour BP-UX-STATE-MODEL-AC-001 Load failure is not empty and pending is not committed
+JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::graph-ux-journeys D4 behaviour BP-UX-STATE-MODEL-AC-002 Side states render distinct safe actions
+JEST-CASE backend/src/common/common-edge-coverage.spec.ts::graph-ux-journeys D4 behaviour BP-UX-STATUS-CORRECTION-AC-001 Durable intent survives process death and committed corrections are versioned
+JEST-CASE backend/src/common/controller-contract-invariants.spec.ts::graph-ux-journeys D4 behaviour BP-UX-SURFACE-AUTHORITY-AC-001 Inventory, generated types and prototypes grant no authority
+JEST-CASE backend/src/common/organization-tenant-guard.spec.ts::graph-ux-journeys D4 behaviour BP-UX-WORKFLOW-SURFACE-AC-001 Only admitted workflows appear and prototypes stay disabled
+JEST-CASE backend/src/common/graph-ux-journeys-acceptance.spec.ts::graph-ux-journeys acceptance BP-COMMUNITY-CAPABILITY-AC-001 Graduation or guardianship enrols nobody in a directory
+JEST-CASE backend/src/common/graph-ux-journeys-acceptance.spec.ts::graph-ux-journeys acceptance BP-MANUAL-SUPPORT-HANDOFF-AC-001 Manual support cannot bypass tenant, money or custody
+JEST-CASE backend/src/common/graph-ux-journeys-acceptance.spec.ts::graph-ux-journeys acceptance BP-PROFILE-AC-MATRIX-AC-001 Missing matrix cell or blanket N/A blocks acceptance
+JEST-CASE backend/src/common/graph-ux-journeys-acceptance.spec.ts::graph-ux-journeys acceptance BP-UX-JOURNEY-PACKAGE-AC-001 An incomplete journey package cannot authorize UI implementation
+JEST-CASE backend/src/common/graph-ux-journeys-acceptance.spec.ts::graph-ux-journeys acceptance BP-UX-NATIVE-TOKENS-AC-001 A shared token change keeps native semantics and credentials separate
+JEST-CASE backend/src/common/graph-ux-journeys-acceptance.spec.ts::graph-ux-journeys acceptance BP-UX-STATE-MODEL-AC-001 Load failure is not empty and pending is not committed
+JEST-CASE backend/src/common/graph-ux-journeys-acceptance.spec.ts::graph-ux-journeys acceptance BP-UX-STATE-MODEL-AC-002 Side states render distinct safe actions
+JEST-CASE backend/src/common/graph-ux-journeys-acceptance.spec.ts::graph-ux-journeys acceptance BP-UX-STATUS-CORRECTION-AC-001 Durable intent survives process death and committed corrections are versioned
+JEST-CASE backend/src/common/graph-ux-journeys-acceptance.spec.ts::graph-ux-journeys acceptance BP-UX-SURFACE-AUTHORITY-AC-001 Inventory, generated types and prototypes grant no authority
+JEST-CASE backend/src/common/graph-ux-journeys-acceptance.spec.ts::graph-ux-journeys acceptance BP-UX-WORKFLOW-SURFACE-AC-001 Only admitted workflows appear and prototypes stay disabled

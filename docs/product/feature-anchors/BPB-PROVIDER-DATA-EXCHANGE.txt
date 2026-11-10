@@ -1,0 +1,15 @@
+# BrightPath feature anchor ledger for BPB-PROVIDER-DATA-EXCHANGE; generated from features/anchors/BPB-PROVIDER-DATA-EXCHANGE.json.
+# One executable anchor per line, each occurring exactly once; product ac_map verifications bind here.
+SPEC-CASE requirement-trace
+JEST-CASE backend/src/common/graph-provider-data-exchange-policy-helper.spec.ts::providerDataExchangePolicy BP-BLUEPRINT-0457-AC-001 Expired regulator schema or wrong identifier mapping returns a typed correction
+JEST-CASE backend/src/common/graph-provider-data-exchange-policy-helper.spec.ts::providerDataExchangePolicy BP-BLUEPRINT-0458-AC-001 Manual CSV export to an unverified recipient and name-matched exam import are rejected
+JEST-CASE backend/src/common/graph-provider-data-exchange-policy-helper.spec.ts::providerDataExchangePolicy BP-CRASH-EVENT-AC-001 Seeded sensitive crash data is masked at the source and the kill switch works
+JEST-CASE backend/src/export/export.service.spec.ts::DataExportService regulator exchange refuses an expired schema version or out-of-period identifier mapping with a typed correction and no success receipt
+JEST-CASE backend/src/export/export.service.spec.ts::DataExportService exportToCSV refuses an unverified recipient and records an audited disclosure denial
+JEST-CASE backend/src/analytics/analytics.service.spec.ts::AnalyticsService diagnostics admission masks seeded credentials, content, child data, screenshots and breadcrumbs at the source
+JEST-CASE backend/src/export/export.controller.spec.ts::ExportController regulator exchange returns SCHEMA_VERSION_EXPIRED as a typed correction
+JEST-CASE backend/src/export/export-students.controller.spec.ts::ExportStudentsController refuses a manual CSV export to a recipient not verified for the purpose before any bytes are streamed and records an audited denial
+JEST-CASE backend/src/analytics/analytics.controller.spec.ts::AnalyticsController emits no diagnostic event when the profile is disabled or the kill switch is engaged
+JEST-CASE backend/src/common/graph-provider-data-exchange-acceptance.spec.ts::provider data exchange acceptance BP-BLUEPRINT-0457-AC-001 Expired regulator schema or wrong identifier mapping returns a typed correction
+JEST-CASE backend/src/common/graph-provider-data-exchange-acceptance.spec.ts::provider data exchange acceptance BP-BLUEPRINT-0458-AC-001 Manual CSV export to an unverified recipient and name-matched exam import are rejected
+JEST-CASE backend/src/common/graph-provider-data-exchange-acceptance.spec.ts::provider data exchange acceptance BP-CRASH-EVENT-AC-001 Seeded sensitive crash data is masked at the source and the kill switch works

@@ -1048,6 +1048,34 @@ describe('AuthContext', () => {
     });
   });
 
+  describe('signUp under the BFF session', () => {
+    // BP-TENANT-PROVISION-001 / ADR-005: AuthContext.signUp delegates to signUpUser and must refuse with no provider call.
+    beforeEach(() => { vi.stubEnv('VITE_BFF_WEB_SESSION', 'true'); });
+    afterEach(() => { vi.unstubAllEnvs(); });
+    it('refuses sign-up without calling supabase.auth.signUp, signInWithPassword or getSession', async () => {
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      vi.mocked(supabase.auth.signUp).mockClear();
+      vi.mocked(supabase.auth.signInWithPassword).mockClear();
+      vi.mocked(supabase.auth.getSession).mockClear();
+
+      let signUpResult: { error: Error | null } | undefined;
+      await act(async () => {
+        signUpResult = await result.current.signUp('a@b.com', 'Password1!', 'John Doe', {
+          schoolName: 'Test School',
+          countryCode: 'KE',
+          currency: 'KES',
+          schoolType: 'secondary',
+        });
+      });
+
+      expect(signUpResult!.error?.message).toMatch(/created by the school's administrator or by BrightPath/);
+      expect(supabase.auth.signUp).not.toHaveBeenCalled();
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
+      expect(supabase.auth.getSession).not.toHaveBeenCalled();
+    });
+  });
+
   describe('signUp', () => {
     // BP-TENANT-PROVISION-001: the legacy provider sign-up is kept only when the BFF is disabled.
     beforeEach(() => { vi.stubEnv('VITE_BFF_WEB_SESSION', 'false'); });

@@ -392,6 +392,43 @@ describe('FR-016 offering publication (BP-BLUEPRINT-0510-001)', () => {
     );
   });
 
+  it('FR-016 keeps an optional meeting slot for the advisory conflict preview and refuses a half or inverted slot', async () => {
+    const { tables, controller, asCoordinator, body } = await setup();
+    await controller.publish(
+      body({
+        slot_starts_at: '2026-11-10T08:00:00.000Z',
+        slot_ends_at: '2026-11-10T10:00:00.000Z',
+      }),
+      asCoordinator(),
+    );
+    expect(tables.tertiary_offering_publications[0]).toMatchObject({
+      slot_starts_at: new Date('2026-11-10T08:00:00.000Z'),
+      slot_ends_at: new Date('2026-11-10T10:00:00.000Z'),
+    });
+    const half = await setup();
+    expect(
+      await refusal(
+        half.controller.publish(
+          half.body({ slot_starts_at: '2026-11-10T08:00:00.000Z' }),
+          half.asCoordinator(),
+        ),
+      ),
+    ).toBe('OFFERING_SLOT_INVALID');
+    const inverted = await setup();
+    expect(
+      await refusal(
+        inverted.controller.publish(
+          inverted.body({
+            slot_starts_at: '2026-11-10T10:00:00.000Z',
+            slot_ends_at: '2026-11-10T08:00:00.000Z',
+          }),
+          inverted.asCoordinator(),
+        ),
+      ),
+    ).toBe('OFFERING_SLOT_INVALID');
+    expect(inverted.tables.tertiary_offering_publications).toHaveLength(0);
+  });
+
   it('FR-016 DTO validation rejects missing versions and a malformed capacity', () => {
     const bad = plainToInstance(PublishOfferingDto, {
       intent_id: '',

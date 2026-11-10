@@ -34,6 +34,8 @@ export async function writeOfferingPublication(
       safety_capacity: dto.capacity.safety,
       capacity_override: dto.capacity.override ?? null,
       effective_capacity: effective,
+      slot_starts_at: dto.slot_starts_at ? new Date(dto.slot_starts_at) : null,
+      slot_ends_at: dto.slot_ends_at ? new Date(dto.slot_ends_at) : null,
       intent_id: dto.intent_id,
       actor_id: context.userId,
     },

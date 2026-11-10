@@ -33,6 +33,8 @@ import { TertiaryOfferingPublicationController } from './tertiary-offering-publi
 import { UniversityOfferingPublicationService } from './university-offering-publication.service';
 import { TertiaryLecturerWorkloadController } from './tertiary-lecturer-workload.controller';
 import { TertiarySectionAllocationController } from './tertiary-section-allocation.controller';
+import { TertiaryOfferingBrowseController } from './tertiary-offering-browse.controller';
+import { UniversityOfferingBrowseService } from './university-offering-browse.service';
 import { UniversitySectionAllocationService } from './university-section-allocation.service';
 import { UniversityLecturerAssignmentService } from './university-lecturer-assignment.service';
 import { UniversityLecturerAssignmentEndService } from './university-lecturer-assignment-end.service';
@@ -84,6 +86,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TertiaryOfferingPublicationController,
     TertiaryLecturerWorkloadController,
     TertiarySectionAllocationController,
+    TertiaryOfferingBrowseController,
   ],
   providers: [
     UniversityService,
@@ -112,6 +115,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityLecturerAssignmentEndService,
     UniversityLecturerWorkloadReadService,
     UniversitySectionAllocationService,
+    UniversityOfferingBrowseService,
     {
       provide: TertiaryCapabilityGrants,
       useClass: DenyAllTertiaryCapabilityGrants,

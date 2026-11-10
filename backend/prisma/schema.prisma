@@ -8563,6 +8563,8 @@ model tertiary_offering_publications {
   safety_capacity               Int
   capacity_override             Int?
   effective_capacity            Int
+  slot_starts_at                DateTime? @db.Timestamptz(6)
+  slot_ends_at                  DateTime? @db.Timestamptz(6)
   intent_id                     String   @db.VarChar(128)
   actor_id                      String   @db.Uuid
   created_at                    DateTime @default(now()) @db.Timestamptz(6)
@@ -8684,5 +8686,43 @@ model tertiary_section_allocations {
 
   @@unique([tenant_id, offering_id, student_id], map: "tertiary_section_allocations_once_key")
   @@unique([tenant_id, intent_id], map: "tertiary_section_allocations_intent_key")
+  @@schema("public")
+}
+
+/// BP-TERTIARY-OFFERING-BROWSE-001 (FR-022): versioned browse categories, no default.
+model tertiary_browse_policies {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  programme_key   String   @db.VarChar(64)
+  version         Int
+  categories      String[]
+  effective_from  DateTime @db.Date
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, programme_key, version], map: "tertiary_browse_policies_version_key")
+  @@schema("public")
+}
+
+/// BP-TERTIARY-REGISTRATION-DRAFT-001 (FR-023): one advisory server draft per
+/// learner, programme and period. Reserves nothing.
+model tertiary_registration_drafts {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  student_id      String    @db.Uuid
+  programme_key   String    @db.VarChar(64)
+  period_key      String    @db.VarChar(64)
+  choice_mode     String    @db.VarChar(32)
+  version         Int
+  selections      Json      @default("[]")
+  discarded_at    DateTime? @db.Timestamptz(6)
+  last_intent_id  String    @db.VarChar(128)
+  actor_id        String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, student_id, programme_key, period_key], map: "tertiary_registration_drafts_scope_key")
+  @@unique([tenant_id, last_intent_id], map: "tertiary_registration_drafts_intent_key")
   @@schema("public")
 }

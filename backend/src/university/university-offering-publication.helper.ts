@@ -185,3 +185,22 @@ export async function lecturerFacts(
   }
   return facts;
 }
+
+/** Both slot bounds or neither, and the end strictly after the start. */
+export function assertSlotValid(dto: PublishOfferingDto): void {
+  const start = dto.slot_starts_at;
+  const end = dto.slot_ends_at;
+  if ((start === undefined) !== (end === undefined)) {
+    throw slotInvalid('Give both slot bounds or neither');
+  }
+  if (start && end && new Date(end) <= new Date(start)) {
+    throw slotInvalid('The slot must end after it starts');
+  }
+}
+
+function slotInvalid(message: string): UnprocessableEntityException {
+  return new UnprocessableEntityException({
+    code: 'OFFERING_SLOT_INVALID',
+    message,
+  });
+}

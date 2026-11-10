@@ -77,6 +77,22 @@ export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
       ).slice(skip ?? 0, take === undefined ? undefined : (skip ?? 0) + take),
     count: ({ where }: { where?: Row } = {}) =>
       (tables[name] ?? []).filter((r) => matches(r, where)).length,
+    groupBy: ({ by, where }: { by: string[]; where?: Row }) => {
+      const groups = new Map<string, { key: Row; n: number }>();
+      for (const r of (tables[name] ?? []).filter((x) => matches(x, where))) {
+        const id = JSON.stringify(by.map((k) => r[k]));
+        const g = groups.get(id) ?? {
+          key: Object.fromEntries(by.map((k) => [k, r[k]])),
+          n: 0,
+        };
+        g.n += 1;
+        groups.set(id, g);
+      }
+      return [...groups.values()].map((g) => ({
+        ...g.key,
+        _count: { _all: g.n },
+      }));
+    },
     create: ({ data }: { data: Row }) => {
       counter.n += 1;
       const row = {

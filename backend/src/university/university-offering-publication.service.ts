@@ -18,6 +18,7 @@ import { offeringLoad } from './university-lecturer-assignment.helper';
 import { writeOfferingPublication } from './university-offering-publication-write.helper';
 import {
   OFFERING_PUBLISH_REFUSALS,
+  assertSlotValid,
   lecturerFacts,
   providerAdmitted,
   versionCurrency,
@@ -77,6 +78,7 @@ export class UniversityOfferingPublicationService {
   ): Promise<OfferingPublicationResult> {
     const tenantId = context.tenantId;
     const leaf = { tenant_id: tenantId, organization_id: dto.organization_id };
+    assertSlotValid(dto);
     const prior = await tx.tertiary_offering_publications.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });

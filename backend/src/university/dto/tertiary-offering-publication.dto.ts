@@ -4,6 +4,7 @@ import {
   ArrayUnique,
   IsArray,
   IsInt,
+  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -135,4 +136,18 @@ export class PublishOfferingDto {
   @ArrayUnique()
   @IsUUID('all', { each: true })
   lecturer_ids!: string[];
+
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description:
+      'Published meeting slot start; both slot bounds or neither. Absent means the timetable is unknown, never assumed free',
+  })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  slot_starts_at?: string;
+
+  @ApiPropertyOptional({ format: 'date-time' })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  slot_ends_at?: string;
 }

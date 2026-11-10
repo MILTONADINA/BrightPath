@@ -139,12 +139,12 @@ describe('graph offline-recovery policy helper', () => {
 
   it("policy: BP-COUNTRY-PROFILE-EVIDENCE-AC-002: A search/deep link/generated SDK cannot expose an unsupported country's operation", () => {
     const tuples = kenyaTuples();
-    const generatedOperationList = [...OFFLINE_RECOVERY_OPERATIONS];
+    const catalogueOperations = [...OFFLINE_RECOVERY_OPERATIONS];
 
     // Generated SDK list / search projection for the unsupported country: 0.
     expect(
       filterAdmittedOperations(
-        generatedOperationList,
+        catalogueOperations,
         (op) => op,
         tuples,
         [KENYA_COHORT],
@@ -155,7 +155,7 @@ describe('graph offline-recovery policy helper', () => {
     // Same projection for the admitted profile keeps only its operations.
     expect(
       filterAdmittedOperations(
-        generatedOperationList,
+        catalogueOperations,
         (op) => op,
         tuples,
         [KENYA_COHORT],

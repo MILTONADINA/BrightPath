@@ -1,8 +1,8 @@
 // Spec: features/feature-28-offline-recovery.md - D5 acceptance for
 // BP-COUNTRY-PROFILE-EVIDENCE-001 (AC-001, AC-002) plus FR-004 (the
 // unsupported requirement stays open in the register and graph tasks).
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { DomainException } from './errors/domain.exception';
 import {
   OFFLINE_RECOVERY_OPERATIONS,
@@ -17,7 +17,27 @@ import {
   type OfflineRecoveryPrisma,
 } from '../offline/offline-recovery.helper';
 
+// The canonical backend run mounts only backend/, so the register row and the
+// bound task ids are bundled as fixtures. When the repository files are present
+// (local checkout) the live files are read and must still match the fixture,
+// so removing the row, closing it or unbinding a task fails here.
 const REPO_ROOT = resolve(__dirname, '../../..');
+const LIVE_REGISTER = resolve(
+  REPO_ROOT,
+  'docs/product/PRODUCT_REQUIREMENT_REGISTER.csv',
+);
+const LIVE_TASKS = resolve(
+  REPO_ROOT,
+  'docs/product/PRODUCT_DEVELOPMENT_TASKS.json',
+);
+const FIXTURE_REGISTER = join(
+  __dirname,
+  'fixtures/bp-country-profile-evidence-001.register.csv',
+);
+const FIXTURE_TASKS = join(
+  __dirname,
+  'fixtures/bp-country-profile-evidence-001.tasks.json',
+);
 const REQUIREMENT = 'BP-COUNTRY-PROFILE-EVIDENCE-001';
 const NOW = new Date('2026-11-10T08:00:00.000Z');
 const FROM = new Date('2026-11-01T00:00:00.000Z');
@@ -129,13 +149,8 @@ function parseCsvLine(line: string): string[] {
   return cells;
 }
 
-function registerRow(): Record<string, string> {
-  const lines = readFileSync(
-    resolve(REPO_ROOT, 'docs/product/PRODUCT_REQUIREMENT_REGISTER.csv'),
-    'utf8',
-  )
-    .split(/\r?\n/)
-    .filter((l) => l.length > 0);
+function rowFrom(text: string): Record<string, string> {
+  const lines = text.split(/\r?\n/).filter((l) => l.length > 0);
   const header = parseCsvLine(lines[0]);
   const rows = lines
     .slice(1)
@@ -145,21 +160,37 @@ function registerRow(): Record<string, string> {
   return Object.fromEntries(header.map((h, i) => [h, rows[0][i]]));
 }
 
+function registerRow(): Record<string, string> {
+  const fixture = rowFrom(readFileSync(FIXTURE_REGISTER, 'utf8'));
+  if (existsSync(LIVE_REGISTER)) {
+    expect(rowFrom(readFileSync(LIVE_REGISTER, 'utf8'))).toEqual(fixture);
+  }
+  return fixture;
+}
+
 interface TaskCatalogue {
-  tasks: { id: string; requirement_ids: number[]; package: string }[];
+  tasks: { id: string; requirement_ids: number[] }[];
   tables: { requirements: string[] };
 }
 
-function boundTasks(): TaskCatalogue['tasks'] {
-  const catalogue = JSON.parse(
-    readFileSync(
-      resolve(REPO_ROOT, 'docs/product/PRODUCT_DEVELOPMENT_TASKS.json'),
-      'utf8',
-    ),
-  ) as TaskCatalogue;
-  const index = catalogue.tables.requirements.indexOf(REQUIREMENT);
-  expect(index).toBeGreaterThanOrEqual(0);
-  return catalogue.tasks.filter((t) => t.requirement_ids.includes(index));
+function boundTaskIds(): string[] {
+  const fixture = (
+    JSON.parse(readFileSync(FIXTURE_TASKS, 'utf8')) as { bound_tasks: string[] }
+  ).bound_tasks;
+  if (existsSync(LIVE_TASKS)) {
+    const catalogue = JSON.parse(
+      readFileSync(LIVE_TASKS, 'utf8'),
+    ) as TaskCatalogue;
+    const index = catalogue.tables.requirements.indexOf(REQUIREMENT);
+    expect(index).toBeGreaterThanOrEqual(0);
+    const live = catalogue.tasks
+      .filter((t) => t.requirement_ids.includes(index))
+      .map((t) => t.id)
+      .filter((id) => id.endsWith('-BPA-OFFLINE-RECOVERY'))
+      .sort();
+    expect(live).toEqual([...fixture].sort());
+  }
+  return fixture;
 }
 
 describe('graph offline-recovery acceptance', () => {
@@ -222,7 +253,10 @@ describe('graph offline-recovery acceptance', () => {
     ).resolves.toBe('admitted');
   });
 
-  it("acceptance: BP-COUNTRY-PROFILE-EVIDENCE-AC-002: A search/deep link/generated SDK cannot expose an unsupported country's operation", async () => {
+  // NOT the D5 AC-002 anchor: the generated TypeScript/Dart lists are not yet
+  // projected to admitted operations (pinned generators, LB-09), so this case
+  // proves only the runtime paths of US-28.2.
+  it('US-28.2 runtime paths: search projection, deep link, manifest and preload answer the typed unavailable outcome', async () => {
     const input = kenyaInput();
     const unsupportedKey = {
       countryCode: 'UG',
@@ -271,7 +305,7 @@ describe('graph offline-recovery acceptance', () => {
         ([k, v]) => k.startsWith('BP_GLOBAL_AC_') && v === 'PENDING',
       ).length,
     ).toBeGreaterThan(0);
-    expect(boundTasks().length).toBeGreaterThan(0);
+    expect(boundTaskIds().length).toBeGreaterThan(0);
   });
 });
 
@@ -294,12 +328,7 @@ describe('FR-004 the unsupported-country requirement stays open with visibly unm
   });
 
   it('keeps the D1..D5 graph tasks bound to the requirement', () => {
-    expect(
-      boundTasks()
-        .map((t) => t.id)
-        .filter((id) => id.endsWith('-BPA-OFFLINE-RECOVERY'))
-        .sort(),
-    ).toEqual([
+    expect([...boundTaskIds()].sort()).toEqual([
       'PRODUCT-D1-BPA-OFFLINE-RECOVERY',
       'PRODUCT-D2-BPA-OFFLINE-RECOVERY',
       'PRODUCT-D3-BPA-OFFLINE-RECOVERY',

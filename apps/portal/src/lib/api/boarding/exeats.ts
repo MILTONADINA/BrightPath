@@ -34,6 +34,32 @@ export async function createExeatRequest(input: CreateExeatInput): Promise<Exeat
   const { data } = await backendApi.post<ExeatRequest>('/boarding/leave-requests', body); return data;
 }
 
+/** Custody facts a leave approver reviews (GET .../custody-snapshot). */
+export interface CustodySnapshot {
+  custody_snapshot_ref: string;
+  guardian_count: number;
+  guardian_links: {
+    relationship: string;
+    can_pickup: boolean;
+    custody_rights_recorded: boolean;
+  }[];
+}
+
+export async function fetchCustodySnapshot(id: string): Promise<CustodySnapshot> {
+  const { data } = await backendApi.get<CustodySnapshot>(`/boarding/leave-requests/${id}/custody-snapshot`);
+  return data;
+}
+
+/** Stable refusal code from a backend error body ({ code } or { error: { code } }). */
+export function exeatRefusalCode(error: unknown): string | null {
+  const body = (error as { response?: { data?: unknown } } | null)?.response?.data;
+  if (typeof body !== 'object' || body === null) return null;
+  const top = (body as { code?: unknown }).code;
+  if (typeof top === 'string') return top;
+  const nested = (body as { error?: { code?: unknown } }).error?.code;
+  return typeof nested === 'string' ? nested : null;
+}
+
 export async function approveExeat(id: string): Promise<ExeatRequest> {
   const { data } = await backendApi.post<ExeatRequest>(`/boarding/leave-requests/${id}/decision`, { decision: 'APPROVE' }); return data;
 }

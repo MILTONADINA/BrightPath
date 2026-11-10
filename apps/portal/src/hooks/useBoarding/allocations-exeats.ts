@@ -177,46 +177,6 @@ export function useCreateExeatRequest() {
   });
 }
 
-export function useApproveExeat() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  const { profile } = useAuth();
-  // One intent per user attempt: a retry reuses it; success clears it (FR-012).
-  const intentRef = useRef<string | null>(null);
-
-  return useMutation({
-    mutationFn: async (id: string) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      await requirePermission(profile.id, "update", "exeat_requests", id);
-
-      intentRef.current ??= crypto.randomUUID();
-      const { data } = await backendApi.post(`/boarding/leave-requests/${id}/decision`, {
-        decision: "APPROVE",
-        intent_id: intentRef.current,
-      });
-
-      await logAuditEvent({
-        userId: profile.id,
-        tenantId: profile.tenant_id,
-        action: "exeat.approved",
-        entityType: "exeat_request",
-        entityId: id,
-        details: { approved: true },
-      });
-
-      return data?.data ?? data;
-    },
-    onSuccess: () => {
-      intentRef.current = null;
-      void queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
-      toast({ title: "Exeat approved" });
-    },
-    onError: () => {
-      toast({ title: "Failed to approve exeat", variant: "destructive" });
-    },
-  });
-}
 
 export function useRejectExeat() {
   const queryClient = useQueryClient();

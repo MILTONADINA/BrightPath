@@ -22,6 +22,43 @@ export const LIFECYCLE_STATES: Record<ContributionFamily, readonly string[]> = {
   engagement: ['OFFERED', 'SCHEDULED', 'COMPLETED_EVIDENCED'],
 };
 
+/**
+ * Allowed transitions per family (FR-001). A transition never crosses
+ * families, and no family can reach a state that belongs to another family's
+ * lifecycle. LEGACY_UNVERIFIED is terminal: it is never promoted to money.
+ */
+export const LIFECYCLE_TRANSITIONS: Record<
+  ContributionFamily,
+  Readonly<Record<string, readonly string[]>>
+> = {
+  finance: {
+    OFFERED: ['RECEIVED_SETTLED'],
+    RECEIVED_SETTLED: ['ALLOCATED'],
+    ALLOCATED: [],
+    LEGACY_UNVERIFIED: [],
+  },
+  in_kind: {
+    OFFERED: ['ACCEPTED'],
+    ACCEPTED: ['CUSTODY_CONFIRMED', 'CORRECTED'],
+    CUSTODY_CONFIRMED: ['CORRECTED'],
+    CORRECTED: ['CORRECTED'],
+  },
+  engagement: {
+    OFFERED: ['SCHEDULED'],
+    SCHEDULED: ['COMPLETED_EVIDENCED'],
+    COMPLETED_EVIDENCED: [],
+  },
+};
+
+/** True only for a transition the family's own lifecycle declares. */
+export function canTransition(
+  family: ContributionFamily,
+  from: string,
+  to: string,
+): boolean {
+  return LIFECYCLE_TRANSITIONS[family][from]?.includes(to) ?? false;
+}
+
 export interface LifecycleProjection {
   state: 'OFFERED';
   settled: false;

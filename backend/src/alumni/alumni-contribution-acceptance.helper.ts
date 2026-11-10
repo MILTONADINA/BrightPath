@@ -8,6 +8,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { refusalAudit } from '../common/graph-alumni-contribution-model-policy-helper';
 import {
+  canTransition,
   projectOffer,
   verifyAcceptancePolicy,
 } from '../common/graph-alumni-contribution-model-rules-helper';
@@ -117,7 +118,7 @@ export async function acceptInKindOffer(
   }
   const organizationId = family.leaf_organization_id;
 
-  if (family.state !== 'OFFERED') {
+  if (!canTransition('in_kind', family.state, 'ACCEPTED')) {
     await refuse(deps, ctx, 'contribution_state_conflict');
     throw new ConflictException({ code: 'contribution_state_conflict' });
   }

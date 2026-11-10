@@ -23,7 +23,7 @@ export function createAcademicVersionDb() {
       count: jest.fn(),
       aggregate: jest.fn(),
       create: jest.fn(),
-      update: jest.fn(),
+      updateMany: jest.fn(),
     },
     academic_assignment_versions: {
       findFirst: jest.fn(),
@@ -31,7 +31,7 @@ export function createAcademicVersionDb() {
       count: jest.fn(),
       aggregate: jest.fn(),
       create: jest.fn(),
-      update: jest.fn(),
+      updateMany: jest.fn(),
     },
     academic_version_intents: { findFirst: jest.fn(), create: jest.fn() },
     $queryRaw: jest.fn(),

@@ -34,7 +34,11 @@ const dto = () =>
 describe('FR-005 emergency action recording', () => {
   let prisma: {
     students: { findFirst: jest.Mock };
-    clinical_emergency_actions: { findFirst: jest.Mock; create: jest.Mock };
+    clinical_emergency_actions: {
+      findFirst: jest.Mock;
+      create: jest.Mock;
+      updateMany: jest.Mock;
+    };
   };
 
   beforeEach(() => {
@@ -45,6 +49,7 @@ describe('FR-005 emergency action recording', () => {
           .mockResolvedValue({ id: LEARNER, organization_id: SCHOOL }),
       },
       clinical_emergency_actions: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn(async ({ data }) => ({
           id: 'action-fr005',

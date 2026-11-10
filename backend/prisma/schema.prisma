@@ -7147,6 +7147,7 @@ model clinical_emergency_actions {
   review_state     String   @default("review_required") @db.VarChar(32)
   created_at       DateTime @default(now()) @db.Timestamptz(6)
   effect_digest    String   @db.Char(64)
+  dispatch_state   String   @default("pending") @db.VarChar(32)
 
   @@unique([tenant_id, intent_id], map: "clinical_emergency_actions_tenant_intent_key")
   @@index([tenant_id, organization_id, learner_id, created_at], map: "idx_clinical_emergency_actions_scope")

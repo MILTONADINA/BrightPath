@@ -22,3 +22,29 @@ export class UnconfiguredEmergencyWindow implements EmergencyWindowPort {
     return null;
   }
 }
+
+export const EMERGENCY_DISPATCH_PORT = 'EMERGENCY_DISPATCH_PORT';
+
+/** Outcome of handing an emergency action to a dispatch adapter (FR-011). */
+export type EmergencyDispatchState = 'sent' | 'refused' | 'indeterminate';
+
+/**
+ * Optional outbound dispatch of an emergency action. The spec never reports
+ * automatically (Blueprint 12.7), so dispatch exists only where an adapter is
+ * configured; the service never retries it.
+ */
+export interface EmergencyDispatchPort {
+  dispatch(input: {
+    tenantId: string;
+    organizationId: string;
+    intentId: string;
+  }): Promise<EmergencyDispatchState>;
+}
+
+/** Fail closed: no dispatch adapter means the outcome is unknown, never sent. */
+@Injectable()
+export class UnconfiguredEmergencyDispatch implements EmergencyDispatchPort {
+  async dispatch(): Promise<EmergencyDispatchState> {
+    return 'indeterminate';
+  }
+}

@@ -78,7 +78,11 @@ describe('FR-011 clinical effect write paths (emergency, screening)', () => {
   describe('emergency action', () => {
     let prisma: {
       students: { findFirst: jest.Mock };
-      clinical_emergency_actions: { findFirst: jest.Mock; create: jest.Mock };
+      clinical_emergency_actions: {
+        findFirst: jest.Mock;
+        create: jest.Mock;
+        updateMany: jest.Mock;
+      };
     };
     let windows: EmergencyWindowPort;
     let service: ClinicalEmergencyActionService;
@@ -91,6 +95,7 @@ describe('FR-011 clinical effect write paths (emergency, screening)', () => {
             .mockResolvedValue({ id: LEARNER, organization_id: SCHOOL }),
         },
         clinical_emergency_actions: {
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
           findFirst: jest.fn().mockResolvedValue(null),
           create: jest.fn(async ({ data }) => ({
             id: 'action-1',

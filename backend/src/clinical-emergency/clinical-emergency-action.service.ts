@@ -11,7 +11,11 @@ import {
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
 import {
+  EMERGENCY_DISPATCH_PORT,
   EMERGENCY_WINDOW_PORT,
+  UnconfiguredEmergencyDispatch,
+  type EmergencyDispatchPort,
+  type EmergencyDispatchState,
   type EmergencyWindowPort,
 } from './clinical-emergency.ports';
 import { RecordEmergencyActionDto } from './dto/record-emergency-action.dto';
@@ -29,6 +33,8 @@ export class ClinicalEmergencyActionService {
     private readonly prisma: PrismaService,
     @Inject(EMERGENCY_WINDOW_PORT)
     private readonly windows: EmergencyWindowPort,
+    @Inject(EMERGENCY_DISPATCH_PORT)
+    private readonly dispatch: EmergencyDispatchPort = new UnconfiguredEmergencyDispatch(),
   ) {}
 
   async record(
@@ -75,8 +81,15 @@ export class ClinicalEmergencyActionService {
           'This intent id was used for a different emergency action',
         );
       }
-      return { id: prior.id, review_state: prior.review_state, replayed: true };
+      // A replay returns the stored dispatch state and never dispatches again.
+      return {
+        id: prior.id,
+        review_state: prior.review_state,
+        dispatch_state: prior.dispatch_state,
+        replayed: true,
+      };
     }
+    // Persist first (pending) so a lost dispatch response is never unrecorded.
     const row = await this.prisma.clinical_emergency_actions.create({
       data: {
         tenant_id: tenantId,
@@ -88,9 +101,50 @@ export class ClinicalEmergencyActionService {
         reason: dto.reason,
         disclosure_scope: dto.disclosure_scope,
         effect_digest: digest,
+        dispatch_state: 'pending',
       },
     });
-    return { id: row.id, review_state: row.review_state, replayed: false };
+    const dispatchState = await this.dispatchOnce({
+      tenantId,
+      organizationId: learner.organization_id,
+      intentId: dto.intent_id,
+    });
+    await this.recordDispatch(tenantId, row.id, dispatchState);
+    return {
+      id: row.id,
+      review_state: row.review_state,
+      dispatch_state: dispatchState,
+      replayed: false,
+    };
+  }
+
+  /** A port error or missing outcome is indeterminate, never sent (FR-011). */
+  private async dispatchOnce(input: {
+    tenantId: string;
+    organizationId: string;
+    intentId: string;
+  }): Promise<EmergencyDispatchState> {
+    try {
+      return await this.dispatch.dispatch(input);
+    } catch {
+      return 'indeterminate';
+    }
+  }
+
+  private async recordDispatch(
+    tenantId: string,
+    id: string,
+    state: EmergencyDispatchState,
+  ): Promise<void> {
+    const recorded = await this.prisma.clinical_emergency_actions.updateMany({
+      where: { id, tenant_id: tenantId, dispatch_state: 'pending' },
+      data: { dispatch_state: state },
+    });
+    if (recorded.count !== 1) {
+      throw new ConflictException(
+        'Emergency action changed concurrently; reload the current record',
+      );
+    }
   }
 }
 

@@ -331,6 +331,7 @@ describe('BPA-CLINICAL D5 acceptance rows', () => {
           .mockResolvedValue({ id: STUDENT_A, organization_id: SCHOOL_A }),
       },
       clinical_emergency_actions: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn(async ({ data }) => ({
           id: 'action-d5',

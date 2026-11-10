@@ -43,7 +43,11 @@ const dto = (over: Partial<RecordEmergencyActionDto> = {}) =>
 describe('US-07.5 emergency care action', () => {
   let prisma: {
     students: { findFirst: jest.Mock };
-    clinical_emergency_actions: { findFirst: jest.Mock; create: jest.Mock };
+    clinical_emergency_actions: {
+      findFirst: jest.Mock;
+      create: jest.Mock;
+      updateMany: jest.Mock;
+    };
   };
   let windows: { currentWindow: jest.Mock };
   let service: ClinicalEmergencyActionService;
@@ -56,6 +60,7 @@ describe('US-07.5 emergency care action', () => {
           .mockResolvedValue({ id: LEARNER, organization_id: SCHOOL }),
       },
       clinical_emergency_actions: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn(async ({ data }) => ({
           id: 'action-1',
@@ -117,9 +122,11 @@ describe('US-07.5 emergency care action', () => {
       reason: 'Collapsed in playground; first aid given',
       disclosure_scope: 'minimum',
     });
+    // FR-011: with no dispatch adapter the outcome is visible as indeterminate.
     expect(result).toEqual({
       id: 'action-1',
       review_state: 'review_required',
+      dispatch_state: 'indeterminate',
       replayed: false,
     });
   });

@@ -301,6 +301,17 @@ export const CORE_SCHOOL_OUTCOMES = [
 ] as const;
 export type CoreSchoolOutcome = (typeof CORE_SCHOOL_OUTCOMES)[number];
 
+/** The one atomic contract id each outcome may select (closed map, no wildcard). */
+export const CORE_SCHOOL_OUTCOME_CONTRACT: Readonly<
+  Record<CoreSchoolOutcome, string>
+> = {
+  REGISTRATION: 'CONTRACT-REGISTRATION',
+  GPA: 'CONTRACT-GPA',
+  RANK: 'CONTRACT-RANK',
+  PROGRESSION: 'CONTRACT-PROGRESSION',
+  COMPETENCY: 'CONTRACT-COMPETENCY',
+};
+
 export interface CoreSchoolOutcomeRequest {
   outcome: CoreSchoolOutcome;
   /** A core-school parent id is never an activation source (BP-BLUEPRINT-0172-001). */
@@ -310,7 +321,8 @@ export interface CoreSchoolOutcomeRequest {
 
 /**
  * Each outcome needs its own atomic contract id, enabled by the release
- * profile. A parent family id, or a contract id that is not enabled, is refused.
+ * profile. A parent family id, a contract id that belongs to a different
+ * outcome, or a contract id that is not enabled, is refused.
  */
 export function evaluateCoreSchoolOutcome(
   request: CoreSchoolOutcomeRequest,
@@ -320,7 +332,8 @@ export function evaluateCoreSchoolOutcome(
     return refuse('CORE_SCHOOL_OUTCOME_NOT_ENABLED');
   }
   if (
-    request.atomic_contract_id === undefined ||
+    request.atomic_contract_id !==
+      CORE_SCHOOL_OUTCOME_CONTRACT[request.outcome] ||
     !enabledContractIds.has(request.atomic_contract_id)
   ) {
     return refuse('CORE_SCHOOL_OUTCOME_NOT_ENABLED');

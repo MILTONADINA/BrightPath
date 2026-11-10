@@ -7936,6 +7936,52 @@ model university_exam_restrictions {
   @@schema("public")
 }
 
+model university_exam_integrity_incidents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  timetable_id    String   @db.Uuid
+  registration_id String   @db.Uuid
+  incident_kind   String
+  incident_status String
+  reason          String
+  recorded_by     String
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_integrity_evidence {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String   @db.Uuid
+  incident_id  String   @db.Uuid
+  evidence_ref String
+  custodian    String
+  recorded_by  String
+  intent_id    String   @db.Uuid
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, incident_id])
+  @@schema("public")
+}
+
+model university_exam_custody_gaps {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  timetable_id   String   @db.Uuid
+  handover_kind  String
+  gap_from_actor String
+  gap_to_actor   String
+  gap_reason     String
+  recorded_by    String
+  intent_id      String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
 model university_exam_seat_reservations {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid

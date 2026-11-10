@@ -1,0 +1,300 @@
+import { Prisma } from '@prisma/client';
+import { payrollDigest } from './payroll-digest';
+import {
+  PAYROLL_AMOUNT_PATTERN,
+  PAYROLL_INPUT_INVALID,
+  ExactMoney,
+  PayrollInputIssue,
+  parseExactMoney,
+  sumSingleCurrency,
+} from './payroll-money';
+import { PayrollRule, PayrollRuleSet } from './payroll-policy';
+
+/**
+ * Exact pay calculation (FR-010, FR-012). Pure: it reads frozen inputs and an
+ * approved rule set and returns lines plus a content digest. It never approves,
+ * issues a payslip or export, initiates a payment or marks a wage settled.
+ */
+export type PayrollLineKind =
+  'EARNING' | 'DEDUCTION' | 'TAX' | 'EMPLOYER_CONTRIBUTION' | 'NET';
+
+export interface PayrollLine {
+  employeeId: string;
+  kind: PayrollLineKind;
+  amount: string;
+  currency: string;
+  ruleId: string | null;
+  sourceRef: string;
+}
+
+export interface PayrollMemberInput {
+  employeeId: string;
+  base: { amount?: unknown; currency?: unknown };
+  adjustments: Array<{
+    id: string;
+    amount?: unknown;
+    currency?: unknown;
+  }>;
+}
+
+export interface PayrollCalculationInput {
+  cohortDigest: string;
+  ruleSet: PayrollRuleSet;
+  members: PayrollMemberInput[];
+}
+
+export interface PayrollCalculationResult {
+  cohortDigest: string;
+  ruleSetId: string;
+  provenanceRef: string;
+  currency: string;
+  lines: PayrollLine[];
+  contentDigest: string;
+}
+
+export type PayrollCalculationOutcome =
+  | { ok: true; result: PayrollCalculationResult }
+  | {
+      ok: false;
+      code: typeof PAYROLL_INPUT_INVALID;
+      issues: PayrollInputIssue[];
+    };
+
+const RATE_PATTERN = /^(0|1|0\.\d{1,8})$/;
+
+export function calculatePayroll(
+  input: PayrollCalculationInput,
+): PayrollCalculationOutcome {
+  const { ruleSet } = input;
+  if (!ruleSet.rounding) {
+    throw new TypeError('calculation requires a resolved rounding policy');
+  }
+  const minor = ruleSet.rounding.minorUnits;
+  const mode =
+    ruleSet.rounding.mode === 'HALF_UP'
+      ? Prisma.Decimal.ROUND_HALF_UP
+      : Prisma.Decimal.ROUND_HALF_EVEN;
+  const issues: PayrollInputIssue[] = [];
+  const lines: PayrollLine[] = [];
+
+  const ruleIssues = validateRules(ruleSet.rules);
+  issues.push(...ruleIssues);
+
+  for (const member of [...input.members].sort((a, b) =>
+    a.employeeId.localeCompare(b.employeeId),
+  )) {
+    const memberResult = calculateMember(member, ruleSet, minor, mode);
+    issues.push(...memberResult.issues);
+    lines.push(...memberResult.lines);
+  }
+
+  if (issues.length > 0) {
+    return { ok: false, code: PAYROLL_INPUT_INVALID, issues };
+  }
+
+  const sorted = lines.sort(compareLines);
+  const result = {
+    cohortDigest: input.cohortDigest,
+    ruleSetId: ruleSet.id,
+    provenanceRef: ruleSet.provenanceRef ?? '',
+    currency: ruleSet.currency,
+    lines: sorted,
+  };
+  return {
+    ok: true,
+    result: { ...result, contentDigest: payrollDigest(result) },
+  };
+}
+
+function validateRules(rules: PayrollRule[]): PayrollInputIssue[] {
+  const issues: PayrollInputIssue[] = [];
+  for (const rule of rules) {
+    const hasRate = rule.rate !== null;
+    const hasFlat = rule.flatAmount !== null;
+    if (hasRate === hasFlat) {
+      issues.push({
+        code: PAYROLL_INPUT_INVALID,
+        path: `rule.${rule.id}`,
+        reason: 'MALFORMED',
+      });
+    } else if (hasRate && !RATE_PATTERN.test(rule.rate ?? '')) {
+      issues.push({
+        code: PAYROLL_INPUT_INVALID,
+        path: `rule.${rule.id}.rate`,
+        reason: 'MALFORMED',
+      });
+    } else if (hasFlat && !PAYROLL_AMOUNT_PATTERN.test(rule.flatAmount ?? '')) {
+      issues.push({
+        code: PAYROLL_INPUT_INVALID,
+        path: `rule.${rule.id}.flatAmount`,
+        reason: 'MALFORMED',
+      });
+    }
+  }
+  return issues;
+}
+
+function calculateMember(
+  member: PayrollMemberInput,
+  ruleSet: PayrollRuleSet,
+  minor: number,
+  mode: number,
+): { issues: PayrollInputIssue[]; lines: PayrollLine[] } {
+  const issues: PayrollInputIssue[] = [];
+  const lines: PayrollLine[] = [];
+  const who = member.employeeId;
+
+  const base = parseExactMoney(member.base, 'NON_NEGATIVE', `${who}.base`);
+  const earnings: Array<{ money: ExactMoney; ref: string; path: string }> = [];
+  if (base.ok) {
+    earnings.push({
+      money: base.value,
+      ref: `member:${who}:base`,
+      path: `${who}.base`,
+    });
+  } else {
+    issues.push(base.issue);
+  }
+  for (const adjustment of member.adjustments) {
+    const path = `${who}.adjustments.${adjustment.id}`;
+    const parsed = parseExactMoney(adjustment, 'SIGNED_CORRECTION', path);
+    if (parsed.ok) {
+      earnings.push({
+        money: parsed.value,
+        ref: `member:${who}:adj:${adjustment.id}`,
+        path,
+      });
+    } else {
+      issues.push(parsed.issue);
+    }
+  }
+  if (earnings.some((e) => e.money.amount.decimalPlaces() > minor)) {
+    issues.push({
+      code: PAYROLL_INPUT_INVALID,
+      path: `${who}.precision`,
+      reason: 'MALFORMED',
+    });
+  }
+  if (issues.length > 0) {
+    return { issues, lines };
+  }
+
+  for (const earning of earnings) {
+    lines.push(
+      line(who, 'EARNING', earning.money, ruleSet, null, earning.ref, minor),
+    );
+  }
+  const gross = sumSingleCurrency(
+    earnings.map((e) => e.money),
+    ruleSet.currency,
+    `${who}.gross`,
+  );
+  if (!gross.ok) return { issues: [...issues, gross.issue], lines: [] };
+  if (gross.value.amount.isNegative()) {
+    return {
+      issues: [
+        ...issues,
+        {
+          code: PAYROLL_INPUT_INVALID,
+          path: `${who}.gross`,
+          reason: 'NEGATIVE_PROHIBITED',
+        },
+      ],
+      lines: [],
+    };
+  }
+
+  let deductions = new Prisma.Decimal(0);
+  for (const rule of ruleSet.rules) {
+    const amount = ruleAmount(gross.value.amount, rule, minor, mode);
+    const kind: PayrollLineKind =
+      rule.kind === 'CONTRIBUTION'
+        ? 'EMPLOYER_CONTRIBUTION'
+        : rule.kind === 'TAX'
+          ? 'TAX'
+          : 'DEDUCTION';
+    lines.push(
+      line(
+        who,
+        kind,
+        { amount, currency: ruleSet.currency },
+        ruleSet,
+        rule.id,
+        `rule:${rule.id}`,
+        minor,
+      ),
+    );
+    if (rule.kind === 'DEDUCTION' || rule.kind === 'TAX') {
+      deductions = deductions.plus(amount);
+    }
+  }
+
+  const net = gross.value.amount.minus(deductions);
+  if (net.isNegative()) {
+    return {
+      issues: [
+        ...issues,
+        {
+          code: PAYROLL_INPUT_INVALID,
+          path: `${who}.net`,
+          reason: 'NEGATIVE_PROHIBITED',
+        },
+      ],
+      lines: [],
+    };
+  }
+  lines.push(
+    line(
+      who,
+      'NET',
+      { amount: net, currency: ruleSet.currency },
+      ruleSet,
+      null,
+      `member:${who}:net`,
+      minor,
+    ),
+  );
+  return { issues, lines };
+}
+
+function ruleAmount(
+  gross: Prisma.Decimal,
+  rule: PayrollRule,
+  minor: number,
+  mode: number,
+): Prisma.Decimal {
+  if (rule.flatAmount !== null) {
+    return new Prisma.Decimal(rule.flatAmount).toDecimalPlaces(minor, mode);
+  }
+  return gross
+    .times(new Prisma.Decimal(rule.rate ?? '0'))
+    .toDecimalPlaces(minor, mode);
+}
+
+function line(
+  employeeId: string,
+  kind: PayrollLineKind,
+  money: ExactMoney,
+  ruleSet: PayrollRuleSet,
+  ruleId: string | null,
+  sourceRef: string,
+  minor: number,
+): PayrollLine {
+  return {
+    employeeId,
+    kind,
+    amount: money.amount.toFixed(minor),
+    currency: ruleSet.currency,
+    ruleId,
+    sourceRef,
+  };
+}
+
+function compareLines(a: PayrollLine, b: PayrollLine): number {
+  return (
+    a.employeeId.localeCompare(b.employeeId) ||
+    a.kind.localeCompare(b.kind) ||
+    (a.ruleId ?? '').localeCompare(b.ruleId ?? '') ||
+    a.sourceRef.localeCompare(b.sourceRef)
+  );
+}

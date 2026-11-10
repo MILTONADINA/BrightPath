@@ -1681,6 +1681,50 @@ model counseling_case_note_versions {
   @@schema("public")
 }
 
+/// BPA-COUNSELING: school counseling policy version (LB-08). No default: absent means disclosure operations are refused.
+model counseling_policy_versions {
+  id                          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String   @db.Uuid
+  organization_id             String   @db.Uuid
+  version                     Int
+  lawful_bases                String[]
+  separation_of_duty_required Boolean
+  published_by                String   @db.Uuid
+  created_at                  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, version], map: "counseling_policy_versions_version_key")
+  @@schema("public")
+}
+
+/// BPA-COUNSELING: one authorized-disclosure request per intent; immutable once decided.
+model counseling_disclosures {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String    @db.Uuid
+  case_id              String    @db.Uuid
+  reason               String
+  recipient            String
+  lawful_basis_code    String    @db.VarChar(40)
+  fields               String[]
+  urgency              String    @db.VarChar(20)
+  state                String    @default("PENDING") @db.VarChar(20)
+  policy_version       Int
+  requested_by         String    @db.Uuid
+  intent_id            String    @db.Uuid
+  request_digest       String    @db.VarChar(64)
+  decided_by           String?   @db.Uuid
+  decision_reason_code String?   @db.VarChar(40)
+  decision_intent_id   String?   @db.Uuid
+  decision_digest      String?   @db.VarChar(64)
+  decided_at           DateTime? @db.Timestamptz(6)
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, case_id, id], map: "counseling_disclosures_scope_key")
+  @@unique([tenant_id, intent_id], map: "counseling_disclosures_intent_key")
+  @@unique([tenant_id, decision_intent_id], map: "counseling_disclosures_decision_intent_key")
+  @@schema("public")
+}
+
 model counseling_sessions {
   id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String    @db.Uuid

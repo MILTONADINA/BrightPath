@@ -11,6 +11,8 @@ import { CounselingCaseNotesController } from './counseling-case-notes.controlle
 import { CounselingCaseNotesService } from './counseling-case-notes.service';
 import { CounselingCapabilityService } from './counseling-capability.service';
 import { CounselingReferralsController } from './counseling-referrals.controller';
+import { CounselingDisclosuresController } from './counseling-disclosures.controller';
+import { CounselingDisclosureService } from './counseling-disclosure.service';
 import { CounselingReferralsService } from './counseling-referrals.service';
 
 @Module({
@@ -22,6 +24,7 @@ import { CounselingReferralsService } from './counseling-referrals.service';
     WelfareRecordsController,
     CounselingCaseNotesController,
     CounselingReferralsController,
+    CounselingDisclosuresController,
   ],
   providers: [
     CounselingSessionsService,
@@ -29,6 +32,7 @@ import { CounselingReferralsService } from './counseling-referrals.service';
     WelfareRecordsService,
     CounselingCaseNotesService,
     CounselingReferralsService,
+    CounselingDisclosureService,
     CounselingCapabilityService,
   ],
   exports: [

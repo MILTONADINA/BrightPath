@@ -33275,6 +33275,113 @@
         ]
       }
     },
+    "/api/v1/counseling/cases/{caseId}/disclosures": {
+      "post": {
+        "operationId": "CounselingDisclosuresController_requestDisclosure",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestDisclosureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Request an authorized minimum disclosure (stays PENDING)",
+        "tags": [
+          "Counseling"
+        ]
+      }
+    },
+    "/api/v1/counseling/cases/{caseId}/disclosures/{disclosureId}/decision": {
+      "post": {
+        "operationId": "CounselingDisclosuresController_decideDisclosure",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "disclosureId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideDisclosureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve or reject a PENDING disclosure",
+        "tags": [
+          "Counseling"
+        ]
+      }
+    },
     "/api/v1/health/students/{studentId}/profile": {
       "get": {
         "description": "Clinic visits, immunization records, and medical record for one student.",
@@ -102406,6 +102513,73 @@
         "required": [
           "learner_id",
           "category_code",
+          "intent_id"
+        ]
+      },
+      "RequestDisclosureDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "recipient": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "lawful_basis_code": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Must be listed by the active counseling policy version"
+          },
+          "fields": {
+            "description": "Exact case fields to release",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "urgency": {
+            "type": "string",
+            "enum": [
+              "EMERGENCY",
+              "ROUTINE"
+            ]
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Request intent"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
+      "DecideDisclosureDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ]
+          },
+          "policy_reason_code": {
+            "type": "string",
+            "maxLength": 40,
+            "example": "basis_confirmed"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Decision intent"
+          }
+        },
+        "required": [
+          "decision",
+          "policy_reason_code",
           "intent_id"
         ]
       },

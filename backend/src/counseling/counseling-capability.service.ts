@@ -3,6 +3,8 @@ import { Injectable } from '@nestjs/common';
 /** Capabilities the counseling note operations require (FR-007). */
 export const COUNSELING_CAPABILITY = {
   REFERRAL_CREATE: 'counseling.referral.create',
+  DISCLOSE_REQUEST: 'counseling.disclose.request',
+  DISCLOSE_AUTHORIZE: 'counseling.disclose.authorize',
   CASE_READ: 'counseling.case.read',
   NOTE_READ: 'counseling.note.read',
   NOTE_WRITE: 'counseling.note.write',

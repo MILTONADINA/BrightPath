@@ -22,6 +22,8 @@ export interface CaseAccessCall {
   capability: string;
   /** Closed operation id written to the denial audit fact. */
   operation: string;
+  /** Defaults to true. A decider needs the capability, not an assignment. */
+  requireAssignment?: boolean;
 }
 
 /**
@@ -50,7 +52,7 @@ export async function requireCaseAccess(
       )
     : false;
   const assignment =
-    found && granted
+    found && granted && call.requireAssignment !== false
       ? await db.counseling_case_assignments.findFirst({
           where: {
             tenant_id: call.tenantId,
@@ -62,7 +64,8 @@ export async function requireCaseAccess(
           select: { id: true },
         })
       : null;
-  if (!found || !granted || !assignment) {
+  const assignmentOk = call.requireAssignment === false || assignment !== null;
+  if (!found || !granted || !assignmentOk) {
     deps.audit.log({
       tenantId: call.tenantId,
       userId: call.actorId,

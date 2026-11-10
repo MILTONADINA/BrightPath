@@ -19,6 +19,10 @@ import {
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 import { FinanceRelationIntegrityException } from './finance-relation-integrity-preflight.helper';
 import { reverseCapturedFeeAllocations } from './captured-cash-quarantine.helper';
+import {
+  appliedCorrectionsSql,
+  assertInvoiceBalanceInvariant,
+} from './invoice-balance-invariant.helper';
 import { paymentRelationMismatchSql } from './finance-organization-scope.helper';
 import { exactManualRefundCents } from './refund-allocation-reversal.helper';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
@@ -1656,7 +1660,7 @@ export async function applyStripeFinancialEffectInTransaction(
           )
           UPDATE public.invoices AS invoice
           SET amount_paid = ${moneyText(invoiceAmountPaid)}::numeric(15, 2),
-              balance = invoice.total_amount -
+              balance = invoice.total_amount - ${appliedCorrectionsSql('invoice')} -
                 ${moneyText(invoiceAmountPaid)}::numeric(15, 2),
               status = CASE
                 WHEN ${moneyText(invoiceAmountPaid)}::numeric >=
@@ -1673,6 +1677,11 @@ export async function applyStripeFinancialEffectInTransaction(
           RETURNING invoice.id, invoice.status
         `);
         oneWrite(updated, 'Stripe fee invoice reversal was not durable');
+        await assertInvoiceBalanceInvariant(
+          tx,
+          dto.tenant_id,
+          context.invoiceId,
+        );
         invoiceStatus = updated[0].status;
         await writeFeeNetAllocation(
           tx,

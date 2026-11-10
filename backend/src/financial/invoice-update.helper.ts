@@ -10,7 +10,11 @@ import {
   invoiceStatusForPaid,
   TERMINAL_CREDIT_STATUSES,
 } from '../finance/invoice-status';
-import { deriveInvoiceBalance } from './invoice-balance.helper';
+import {
+  assertInvoiceBalanceInvariant,
+  deriveInvoiceBalanceFromFacts,
+  sumAppliedCorrections,
+} from '../finance/invoice-balance-invariant.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { invoiceOrganizationWhere } from '../finance/finance-organization-scope.helper';
 import { lockAndAssertInvoiceRelations } from '../finance/finance-exact-relation-guard.helper';
@@ -59,7 +63,12 @@ async function buildInvoiceUpdatePlan(
       tenant_id: tenantId,
       ...invoiceOrganizationWhere(scope, tenantId),
     },
-    select: { total_amount: true, status: true, amount_paid: true },
+    select: {
+      total_amount: true,
+      status: true,
+      amount_paid: true,
+      currency: true,
+    },
   });
   if (!invoice) {
     throw new NotFoundException('Invoice not found');
@@ -112,7 +121,18 @@ async function buildInvoiceUpdatePlan(
     amount_paid: newPaid,
     // A direct bursar PATCH bypasses the increment helpers, so maintain the
     // stored debt here too; otherwise the manual reminder can still say KES 0.
-    balance: deriveInvoiceBalance(total, newPaid),
+    // A direct PATCH sets amount_paid, so the stored balance is re-derived from
+    // the same facts the invariant checks (corrections stay applied).
+    balance: deriveInvoiceBalanceFromFacts({
+      total_amount: total,
+      amount_paid: newPaid,
+      applied_corrections: await sumAppliedCorrections(
+        prisma,
+        tenantId,
+        id,
+        invoice.currency,
+      ),
+    }),
     updated_at: new Date(),
   };
   // Caller-supplied status wins; otherwise derive it from the new paid total.
@@ -170,6 +190,7 @@ export async function updateInvoiceWithPaidCas(
           'Invoice changed while the update was being applied; refresh and retry',
         );
       }
+      await assertInvoiceBalanceInvariant(tx, tenantId, id);
       return updated;
     },
     {

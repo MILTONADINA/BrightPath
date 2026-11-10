@@ -6,6 +6,7 @@ import {
   sumFeeLines,
 } from './fee-policy-invoice-issue.helper';
 import type { IssueTarget } from './fee-policy-invoice-targets.helper';
+import { assertInvoiceBalanceInvariant } from './invoice-balance-invariant.helper';
 
 /**
  * Writes one invoice, its pinned lines and its audit row inside the caller's
@@ -83,6 +84,7 @@ export async function createIssuedInvoice(
       status: 'success',
     },
   });
+  await assertInvoiceBalanceInvariant(tx, tenantId, invoiceId);
   return {
     invoice_id: invoiceId,
     student_id: target.student_id,

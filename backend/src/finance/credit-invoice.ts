@@ -4,7 +4,11 @@ import {
   invoiceStatusForPaid,
   TERMINAL_CREDIT_STATUSES,
 } from './invoice-status';
-import { deriveInvoiceBalance } from '../financial/invoice-balance.helper';
+import {
+  assertInvoiceBalanceInvariant,
+  deriveInvoiceBalanceFromFacts,
+  sumAppliedCorrections,
+} from './invoice-balance-invariant.helper';
 import {
   LockedInvoiceRelations,
   lockAndAssertInvoiceRelations,
@@ -51,7 +55,7 @@ export async function setLockedInvoiceStatusFromCurrentPaid(
       deleted_at: null,
       ...(opts.scopeWhere ?? {}),
     },
-    select: { amount_paid: true, total_amount: true },
+    select: { amount_paid: true, total_amount: true, currency: true },
   });
   if (!current) {
     if (opts.requireMatch) {
@@ -70,6 +74,15 @@ export async function setLockedInvoiceStatusFromCurrentPaid(
     );
   }
   const status = invoiceStatusForPaid(paid, total);
+  // Every amount_paid writer funnels through this post-write recompute. The
+  // balance keeps applied corrections (BP-FINANCE-BALANCE-INVARIANT-001); a
+  // balance of total - paid alone would silently undo an approved correction.
+  const applied = await sumAppliedCorrections(
+    tx,
+    tenantId,
+    invoiceId,
+    current.currency,
+  );
   await tx.invoices.updateMany({
     where: {
       id: invoiceId,
@@ -79,12 +92,14 @@ export async function setLockedInvoiceStatusFromCurrentPaid(
     },
     data: {
       status,
-      // Every amount_paid writer funnels through this post-write recompute.
-      // Persisting the Decimal debt repairs legacy NULLs and prevents a new
-      // payment from leaving reminders/UI with a stale balance.
-      balance: deriveInvoiceBalance(total, paid),
+      balance: deriveInvoiceBalanceFromFacts({
+        total_amount: total,
+        amount_paid: paid,
+        applied_corrections: applied,
+      }),
     },
   });
+  await assertInvoiceBalanceInvariant(tx, tenantId, invoiceId);
   return status;
 }
 

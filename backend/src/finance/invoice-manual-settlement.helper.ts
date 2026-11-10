@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { DEFAULT_CURRENCY } from './currency-default';
+import { assertInvoiceBalanceInvariant } from './invoice-balance-invariant.helper';
 
 const SETTLEMENT_AMOUNT = /^(0|[1-9]\d{0,12})\.\d{2}$/;
 
@@ -148,6 +149,7 @@ export async function writeSettlementBalance(
   if (written.count !== 1) {
     throw new ConflictException('Invoice changed; reload and retry');
   }
+  await assertInvoiceBalanceInvariant(tx, tenantId, invoice.id);
 }
 
 /** INV-MONEY-018: the audit row is written in the settlement transaction, with the payment. */

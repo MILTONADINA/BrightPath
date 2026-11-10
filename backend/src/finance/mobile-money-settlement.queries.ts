@@ -10,6 +10,10 @@ import { isProviderPayableInvoiceStatus } from './provider-invoice-payability';
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 import { FinanceRelationIntegrityException } from './finance-relation-integrity-preflight.helper';
 import { reverseCapturedFeeAllocations } from './captured-cash-quarantine.helper';
+import {
+  appliedCorrectionsSql,
+  assertInvoiceBalanceInvariant,
+} from './invoice-balance-invariant.helper';
 import { activatePaidPlanCheckoutInTransaction } from './paid-plan-checkout-activation.helper';
 import {
   exactJsonMoneyOrNull,
@@ -531,6 +535,7 @@ export async function settleFeePaymentInTransaction(
           ELSE 'partial'
         END,
         balance = invoice.total_amount -
+          ${appliedCorrectionsSql('invoice')} -
           (COALESCE(invoice.amount_paid, 0) + source.amount),
         updated_at = ${dto.processed_at}::timestamptz
     FROM source
@@ -539,6 +544,7 @@ export async function settleFeePaymentInTransaction(
     RETURNING invoice.id
   `);
   requireWrite(credited, 'Linked fee invoice was not creditable');
+  await assertInvoiceBalanceInvariant(tx, dto.tenant_id, payment.invoice_id);
 
   const allocations = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
     INSERT INTO public.payment_allocations (

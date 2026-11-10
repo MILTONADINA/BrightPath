@@ -30,6 +30,7 @@ import {
   lockFinanceTenantWriter,
 } from './finance-exact-relation-guard.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { assertInvoiceBalanceInvariant } from './invoice-balance-invariant.helper';
 
 const RECENT_REPLAY_WINDOW_MS = 10 * 60 * 1000;
 
@@ -355,6 +356,7 @@ export async function createFinanceInvoiceSerialized(
       },
       include: { invoiceItems: { where: { tenant_id: tenantId } } },
     });
+    await assertInvoiceBalanceInvariant(tx, tenantId, created.id);
     await lockAndAssertInvoiceRelations(tx, {
       tenantId,
       invoiceId: created.id,

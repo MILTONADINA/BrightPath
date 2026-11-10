@@ -6,6 +6,7 @@ import {
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertInvoiceBalanceInvariant } from './invoice-balance-invariant.helper';
 import {
   applyCorrectionEffect,
   approverRolesFromSettings,
@@ -133,6 +134,7 @@ async function approveInTransaction(
   if (written.count !== 1) {
     throw new ConflictException('Invoice changed; reload and retry');
   }
+  await assertInvoiceBalanceInvariant(tx, tenantId, invoice.id);
 
   await tx.audit_logs.create({
     data: {

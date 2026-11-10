@@ -27,6 +27,11 @@ import {
 import { DEFAULT_CURRENCY } from './currency-default';
 import { assertBulkInvoiceApplicabilityLocked } from './bulk-invoice-applicability.helper';
 import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
+import {
+  assertInvoiceBalanceInvariant,
+  deriveInvoiceBalanceFromFacts,
+  sumAppliedCorrections,
+} from './invoice-balance-invariant.helper';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
@@ -233,6 +238,17 @@ async function amendUncollectedInvoice(
       );
     }
     const revisedTotal = revisedSubtotal.minus(discount).toFixed(2);
+    const appliedCorrections = await sumAppliedCorrections(
+      tx,
+      tenantId,
+      live.id,
+      currency,
+    );
+    const revisedBalance = deriveInvoiceBalanceFromFacts({
+      total_amount: revisedTotal,
+      amount_paid: 0,
+      applied_corrections: appliedCorrections,
+    }).toFixed(2);
     const claimed = await tx.invoices.updateMany({
       where: {
         id: live.id,
@@ -248,7 +264,7 @@ async function amendUncollectedInvoice(
           ? {
               subtotal: revisedSubtotal.toFixed(2),
               total_amount: revisedTotal,
-              balance: revisedTotal,
+              balance: revisedBalance,
             }
           : {}),
         ...(issueDraft ? { status: 'pending' } : {}),
@@ -260,6 +276,7 @@ async function amendUncollectedInvoice(
         'Bulk invoice changed concurrently; retry before applying an adjustment',
       );
     }
+    await assertInvoiceBalanceInvariant(tx, tenantId, live.id);
     if (priceChanged) {
       await tx.invoice_items.deleteMany({
         where: {

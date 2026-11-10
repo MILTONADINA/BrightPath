@@ -7,6 +7,7 @@ import {
 } from './invoice-number.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { deriveInvoiceBalance } from './invoice-balance.helper';
+import { assertInvoiceBalanceInvariant } from '../finance/invoice-balance-invariant.helper';
 import { resolveTenantCurrency } from './financial-currency.helper';
 import { lockInvoiceCreate } from '../finance/invoice-create-lock.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -255,6 +256,7 @@ export async function createFinancialInvoiceSerialized(
         include: { invoiceItems: { where: { tenant_id: tenantId } } },
       },
     );
+    await assertInvoiceBalanceInvariant(tx, tenantId, created.id);
     await lockAndAssertInvoiceRelations(tx, {
       tenantId,
       invoiceId: created.id,

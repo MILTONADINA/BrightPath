@@ -8,6 +8,10 @@ import {
 } from './finance-jsonb-sql.helper';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import {
+  appliedCorrectionsSql,
+  assertInvoiceBalanceInvariant,
+} from './invoice-balance-invariant.helper';
+import {
   usageCounterBigInt,
   usageCounterNumber,
 } from './usage-counter-value.helper';
@@ -15,7 +19,7 @@ import {
 const FINANCE_COHERENCE_MIGRATION =
   '20260826090000_finance_relation_coherence_materializations.sql';
 
-type Tx = Pick<Prisma.TransactionClient, '$queryRaw'>;
+type Tx = Prisma.TransactionClient;
 
 type ReversalResult = {
   allocations: bigint | number;
@@ -23,6 +27,7 @@ type ReversalResult = {
   allocation_invoices: bigint | number;
   owned_invoices: bigint | number;
   reversed_invoices: bigint | number;
+  reversed_invoice_ids: string[];
   deleted_allocations: bigint | number;
   direct_targets: bigint | number;
   exact_direct_targets: bigint | number;
@@ -565,7 +570,7 @@ export async function reverseCapturedFeeAllocations(
     reversed AS (
       UPDATE public.invoices AS invoice
       SET amount_paid = COALESCE(invoice.amount_paid, 0) - totals.amount,
-          balance = invoice.total_amount -
+          balance = invoice.total_amount - ${appliedCorrectionsSql('invoice')} -
             (COALESCE(invoice.amount_paid, 0) - totals.amount),
           status = CASE
             WHEN COALESCE(invoice.amount_paid, 0) - totals.amount <= 0
@@ -617,6 +622,8 @@ export async function reverseCapturedFeeAllocations(
       (SELECT count(*) FROM allocation_totals) AS allocation_invoices,
       (SELECT count(*) FROM invoice_allocation_ownership) AS owned_invoices,
       (SELECT count(*) FROM reversed) AS reversed_invoices,
+      (SELECT COALESCE(array_agg(reversed.id), ARRAY[]::uuid[]) FROM reversed)
+        AS reversed_invoice_ids,
       (SELECT count(*) FROM deleted) AS deleted_allocations,
       (SELECT count(*) FROM direct_target_effect) AS direct_targets,
       (SELECT count(*) FROM direct_target_effect WHERE amount IS NOT NULL)
@@ -694,11 +701,18 @@ export async function reverseCapturedFeeAllocations(
     allocations !== counts.valid_allocations ||
     counts.allocation_invoices !== counts.owned_invoices ||
     counts.allocation_invoices !== counts.reversed_invoices ||
+    !Array.isArray(result?.reversed_invoice_ids) ||
+    result.reversed_invoice_ids.length !== Number(counts.reversed_invoices) ||
     allocations !== counts.deleted_allocations
   ) {
     throw new ConflictException(
       'Captured fee allocation reversal was not exact',
     );
+  }
+  // BP-FINANCE-BALANCE-INVARIANT-001: every invoice this statement moved must
+  // still satisfy stored balance == derived, in the same transaction.
+  for (const invoiceId of result.reversed_invoice_ids) {
+    await assertInvoiceBalanceInvariant(tx, args.tenantId, invoiceId);
   }
   try {
     return usageCounterNumber(allocations);

@@ -1275,6 +1275,7 @@ model classes {
   staffSubjectAssignments                                   staff_subject_assignments[]
 
   @@unique([tenant_id, academic_year_id, name])
+  @@unique([tenant_id, organization_id, id], map: "classes_tenant_org_id_key")
   @@index([academic_year_id], map: "idx_classes_academic_year")
   @@index([class_teacher_id], map: "idx_classes_class_teacher_fk")
   @@index([created_at(sort: Desc)], map: "idx_classes_created_at")
@@ -4443,6 +4444,7 @@ model staff {
   tvet_unit_instructor_assignments                            tvet_unit_instructor_assignments[]
 
   @@unique([tenant_id, staff_number])
+  @@unique([tenant_id, organization_id, id], map: "staff_tenant_org_id_key")
   @@index([created_at(sort: Desc)], map: "idx_staff_created_at")
   @@index([tenant_id, employment_status], map: "idx_staff_status")
   @@index([organization_id, employee_type], map: "idx_staff_type")
@@ -8339,5 +8341,167 @@ model parent_verifications {
   created_at        DateTime? @default(now()) @db.Timestamptz(6)
   updated_at        DateTime? @default(now()) @db.Timestamptz(6)
 
+  @@schema("public")
+}
+
+// ---------------------------------------------------------------------------
+// BP-ATTENDANCE-POLICY-001 / BP-ATTENDANCE-SESSION-001 / BP-ATTENDANCE-COMMIT-001
+// Mirrors supabase/migrations/20261110120000_attendance_configured_sessions.sql.
+// Partial unique indexes (one published policy per school; one unsuperseded
+// version per key) and check-function guards are DDL-only and not expressed here.
+// Relation fields are intentionally omitted: scope is enforced by the composite
+// foreign keys in the migration, and the parent models are not edited for this.
+// ---------------------------------------------------------------------------
+
+model attendance_policy_versions {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  version_no      Int
+  status          String
+  configuration   Json?
+  published_by    String?   @db.Uuid
+  published_at    DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "attendance_policy_versions_scope_key")
+  @@unique([tenant_id, organization_id, version_no], map: "attendance_policy_version_no_key")
+  @@schema("public")
+}
+
+model attendance_sessions {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  cohort_id             String    @db.Uuid
+  session_date          DateTime  @db.Date
+  configured_session_id String
+  policy_version_id     String    @db.Uuid
+  roster_version        Int       @default(1)
+  status                String    @default("open")
+  opened_by             String    @db.Uuid
+  opened_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "attendance_sessions_scope_key")
+  @@unique([tenant_id, cohort_id, session_date, configured_session_id], map: "attendance_sessions_distinct_key")
+  @@schema("public")
+}
+
+model attendance_session_marks {
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  session_id      String   @db.Uuid
+  learner_id      String   @db.Uuid
+  status          String   @default("UNMARKED")
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([session_id, learner_id])
+  @@index([tenant_id, organization_id, session_id], map: "idx_attendance_session_marks_scope")
+  @@schema("public")
+}
+
+model attendance_commits {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  session_id          String   @db.Uuid
+  intent_id           String   @db.Uuid
+  effect_id           String   @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  base_roster_version Int
+  policy_version_id   String   @db.Uuid
+  entry_count         Int
+  committed_by        String   @db.Uuid
+  committed_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "attendance_commits_scope_key")
+  @@unique([tenant_id, intent_id], map: "attendance_commits_intent_key")
+  @@unique([tenant_id, session_id], map: "attendance_commits_session_key")
+  @@schema("public")
+}
+
+model attendance_commit_marks {
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  commit_id       String @db.Uuid
+  session_id      String @db.Uuid
+  learner_id      String @db.Uuid
+  status          String
+
+  @@id([commit_id, learner_id])
+  @@schema("public")
+}
+
+// ---------------------------------------------------------------------------
+// BP-ACADEMIC-CALENDAR-001 / BP-ACADEMIC-COHORT-001 / BP-ACADEMIC-ASSIGNMENT-001
+// Mirrors supabase/migrations/20261110121000_academic_version_boundaries.sql.
+// ---------------------------------------------------------------------------
+
+model academic_calendar_versions {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  academic_year_id String    @db.Uuid
+  version_no       Int
+  status           String
+  created_by       String    @db.Uuid
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+  published_by     String?   @db.Uuid
+  published_at     DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "academic_calendar_versions_scope_key")
+  @@unique([tenant_id, organization_id, academic_year_id, version_no], map: "academic_calendar_version_no_key")
+  @@schema("public")
+}
+
+model academic_calendar_terms {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  version_id      String   @db.Uuid
+  term_no         Int
+  label           String   @db.VarChar(120)
+  starts_on       DateTime @db.Date
+  ends_on         DateTime @db.Date
+
+  @@unique([version_id, term_no], map: "academic_calendar_terms_term_key")
+  @@schema("public")
+}
+
+model academic_cohort_versions {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  cohort_key          String   @db.Uuid
+  version_no          Int
+  calendar_version_id String   @db.Uuid
+  name                String   @db.VarChar(120)
+  level_code          String
+  capacity            Int
+  status              String
+  published_by        String   @db.Uuid
+  published_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "academic_cohort_versions_scope_key")
+  @@unique([tenant_id, organization_id, cohort_key, version_no], map: "academic_cohort_version_no_key")
+  @@schema("public")
+}
+
+model academic_assignment_versions {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  organization_id   String    @db.Uuid
+  assignment_key    String    @db.Uuid
+  version_no        Int
+  staff_id          String    @db.Uuid
+  cohort_version_id String    @db.Uuid
+  subject_code      String
+  effective_from    DateTime  @db.Date
+  effective_to      DateTime? @db.Date
+  status            String
+  published_by      String    @db.Uuid
+  published_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "academic_assignment_versions_scope_key")
+  @@unique([tenant_id, organization_id, assignment_key, version_no], map: "academic_assignment_version_no_key")
   @@schema("public")
 }

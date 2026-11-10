@@ -27959,46 +27959,6 @@
         ]
       }
     },
-    "/api/v1/attendance/records/bulk": {
-      "post": {
-        "description": "Primary endpoint for the Flutter attendance screen. Marks all listed students with the same status for a class on a date.",
-        "operationId": "AttendanceWriteController_markBulkAttendance",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BulkMarkAttendanceDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Mark attendance for multiple students at once",
-        "tags": [
-          "Attendance"
-        ]
-      }
-    },
     "/api/v1/attendance/stats/student/{studentId}": {
       "get": {
         "operationId": "AttendanceStatsController_getStudentStats",
@@ -99995,48 +99955,6 @@
         "required": [
           "class_id",
           "date"
-        ]
-      },
-      "BulkMarkAttendanceDto": {
-        "type": "object",
-        "properties": {
-          "classId": {
-            "type": "string",
-            "description": "Class ID",
-            "format": "uuid"
-          },
-          "date": {
-            "type": "string",
-            "description": "Attendance date (within last 2 years, not future)",
-            "example": "2026-03-20"
-          },
-          "studentIds": {
-            "description": "Array of student IDs to mark (max 100)",
-            "example": [
-              "uuid-1",
-              "uuid-2"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "status": {
-            "type": "string",
-            "description": "Status to assign to all listed students",
-            "enum": [
-              "present",
-              "absent",
-              "late",
-              "excused"
-            ]
-          }
-        },
-        "required": [
-          "classId",
-          "date",
-          "studentIds",
-          "status"
         ]
       },
       "AttendanceSessionRefDto": {

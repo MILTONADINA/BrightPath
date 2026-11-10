@@ -1,6 +1,7 @@
 import { UpsertAttendanceEntryDto } from './dto/upsert-attendance-entry.dto';
 import { requestFixture } from '../../test/request-fixture';
 import { ForbiddenException } from '@nestjs/common';
+import { PATH_METADATA } from '@nestjs/common/constants';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AttendanceWriteController } from './attendance-write.controller';
 import { AttendanceService } from './attendance.service';
@@ -14,7 +15,6 @@ describe('AttendanceWriteController', () => {
     createRecord: jest.fn(),
     upsertEntry: jest.fn(),
     bulkUpsertEntries: jest.fn(),
-    markBulkAttendance: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -167,69 +167,25 @@ describe('AttendanceWriteController', () => {
     });
   });
 
-  describe('markBulkAttendance', () => {
-    it('should delegate with parsed date and params', async () => {
-      mockAttendanceService.markBulkAttendance.mockResolvedValue({ count: 2 });
-      const dto: any = {
-        classId: 'c1',
-        date: '2026-04-01',
-        studentIds: ['s1', 's2'],
-        status: 'present',
-      };
-      await controller.markBulkAttendance(req, dto);
-      expect(mockAttendanceService.markBulkAttendance).toHaveBeenCalledWith(
-        expect.objectContaining({
-          userId: 'u1',
-          tenantId: 't1',
-          authorizedRoleRows: [
-            { role: 'teacher', organization_id: 'school-1' },
-          ],
-          organizationScope: {
-            tenantWide: false,
-            organizationIds: ['school-1'],
-          },
-        }),
-        'c1',
-        expect.any(Date),
-        ['s1', 's2'],
-        'present',
-      );
+  // Row FR-012 (BP-ATTENDANCE-POLICY-001): no "mark all present" and no
+  // single-status bulk mark exists in FIRST_SCHOOL_PORTAL_V1; the route is absent.
+  describe('FR-012 no bulk single-status mark route', () => {
+    it('has no markBulkAttendance handler on the controller', () => {
+      expect('markBulkAttendance' in controller).toBe(false);
     });
 
-    it('fails closed without the complete RolesGuard snapshot', () => {
-      expect(() =>
-        controller.markBulkAttendance(
-          { user: { sub: 'u1', tenant_id: 't1' } } as any,
-          {
-            classId: 'c1',
-            date: '2026-04-01',
-            studentIds: ['s1'],
-            status: 'present',
-          } as any,
-        ),
-      ).toThrow('Attendance guard context is incomplete');
-      expect(mockAttendanceService.markBulkAttendance).not.toHaveBeenCalled();
-    });
-
-    it('rejects a scope not derived from the route-authorizing rows', () => {
-      expect(() =>
-        controller.markBulkAttendance(
-          {
-            ...req,
-            organizationScope: {
-              tenantWide: false,
-              organizationIds: ['school-2'],
-            },
-          },
-          {
-            classId: 'c1',
-            date: '2026-04-01',
-            studentIds: ['s1'],
-            status: 'present',
-          } as any,
-        ),
-      ).toThrow('Attendance organization scope is inconsistent');
-      expect(mockAttendanceService.markBulkAttendance).not.toHaveBeenCalled();
+    it('registers no POST records/bulk route', () => {
+      const routes = Reflect.ownKeys(AttendanceWriteController.prototype)
+        .filter((key) => key !== 'constructor')
+        .map((key) =>
+          Reflect.getMetadata(
+            PATH_METADATA,
+            AttendanceWriteController.prototype[
+              key as keyof AttendanceWriteController
+            ],
+          ),
+        );
+      expect(routes).not.toContain('records/bulk');
     });
   });
 });

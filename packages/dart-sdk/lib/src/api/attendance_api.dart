@@ -14,7 +14,6 @@ import 'package:brightpath_api/src/model/attendance_configured_session_controlle
 import 'package:brightpath_api/src/model/attendance_configured_session_controller_roster200_response.dart';
 import 'package:brightpath_api/src/model/attendance_policy_controller_create_draft201_response.dart';
 import 'package:brightpath_api/src/model/attendance_sessions_controller_list_sessions200_response.dart';
-import 'package:brightpath_api/src/model/bulk_mark_attendance_dto.dart';
 import 'package:brightpath_api/src/model/commit_configured_session_dto.dart';
 import 'package:brightpath_api/src/model/correct_attendance_mark_dto.dart';
 import 'package:brightpath_api/src/model/create_attendance_record_dto.dart';
@@ -2107,72 +2106,6 @@ class AttendanceApi {
       const _type = FullType(CreateAttendanceRecordDto);
       _bodyData = _serializers.serialize(
         createAttendanceRecordDto,
-        specifiedType: _type,
-      );
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    final _response = await _dio.request<Object>(
-      _path,
-      data: _bodyData,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
-
-  /// Mark attendance for multiple students at once
-  /// Primary endpoint for the Flutter attendance screen. Marks all listed students with the same status for a class on a date.
-  ///
-  /// Parameters:
-  /// * [bulkMarkAttendanceDto]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> attendanceWriteControllerMarkBulkAttendance({
-    required BulkMarkAttendanceDto bulkMarkAttendanceDto,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/attendance/records/bulk';
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      contentType: 'application/json',
-      validateStatus: validateStatus,
-    );
-
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(BulkMarkAttendanceDto);
-      _bodyData = _serializers.serialize(
-        bulkMarkAttendanceDto,
         specifiedType: _type,
       );
     } catch (error, stackTrace) {

@@ -15,15 +15,13 @@ import { Request } from 'express';
 import { Prisma } from '@prisma/client';
 import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
-import { attendanceMarkAuthorizationFromRequest } from './attendance-mark-authorization.helper';
 import {
   CreateAttendanceRecordDto,
   UpsertAttendanceEntryDto,
   BulkAttendanceEntriesArrayPipe,
-  BulkMarkAttendanceDto,
   MAX_BULK_ATTENDANCE_ENTRIES,
 } from './dto';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -100,26 +98,6 @@ export class AttendanceWriteController {
       // only upsert entries into a class assigned to them (mirrors mark path).
       requireActorId(req.user?.sub),
       req.userRoles,
-    );
-  }
-
-  @Post('records/bulk')
-  @Roles(...ATTENDANCE_WRITE_ROLES)
-  @ApiOperation({
-    summary: 'Mark attendance for multiple students at once',
-    description:
-      'Primary endpoint for the Flutter attendance screen. Marks all listed students with the same status for a class on a date.',
-  })
-  markBulkAttendance(
-    @Req() req: RoleScopedRequest,
-    @Body() dto: BulkMarkAttendanceDto,
-  ) {
-    return this.attendanceService.markBulkAttendance(
-      attendanceMarkAuthorizationFromRequest(req),
-      dto.classId,
-      new Date(dto.date),
-      dto.studentIds,
-      dto.status,
     );
   }
 }

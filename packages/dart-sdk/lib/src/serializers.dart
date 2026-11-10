@@ -158,7 +158,6 @@ import 'package:brightpath_api/src/model/bulk_import_request_dto.dart';
 import 'package:brightpath_api/src/model/bulk_import_students_dto.dart';
 import 'package:brightpath_api/src/model/bulk_import_validation_response_dto.dart';
 import 'package:brightpath_api/src/model/bulk_invoice_dto.dart';
-import 'package:brightpath_api/src/model/bulk_mark_attendance_dto.dart';
 import 'package:brightpath_api/src/model/bulk_notification_item_dto.dart';
 import 'package:brightpath_api/src/model/bulk_plan_dto.dart';
 import 'package:brightpath_api/src/model/bulk_risk_score_dto.dart';
@@ -821,6 +820,7 @@ import 'package:brightpath_api/src/model/promote_enrollments_dto.dart';
 import 'package:brightpath_api/src/model/publish_assessments_dto.dart';
 import 'package:brightpath_api/src/model/publish_bulk_grades_dto.dart';
 import 'package:brightpath_api/src/model/publish_calendar_dto.dart';
+import 'package:brightpath_api/src/model/publish_cohort_dto.dart';
 import 'package:brightpath_api/src/model/publish_fee_policy_dto.dart';
 import 'package:brightpath_api/src/model/publish_policy_dto.dart';
 import 'package:brightpath_api/src/model/publish_route_dto.dart';
@@ -1427,7 +1427,6 @@ part 'serializers.g.dart';
   BulkImportStudentsDto,
   BulkImportValidationResponseDto,
   BulkInvoiceDto,
-  BulkMarkAttendanceDto,
   BulkNotificationItemDto,
   BulkPlanDto,
   BulkRiskScoreDto,
@@ -2090,6 +2089,7 @@ part 'serializers.g.dart';
   PublishAssessmentsDto,
   PublishBulkGradesDto,
   PublishCalendarDto,
+  PublishCohortDto,
   PublishFeePolicyDto,
   PublishPolicyDto,
   PublishRouteDto,

@@ -13,6 +13,7 @@ import 'package:brightpath_api/src/model/assignment_version_body_dto.dart';
 import 'package:brightpath_api/src/model/cohort_version_body_dto.dart';
 import 'package:brightpath_api/src/model/create_calendar_draft_dto.dart';
 import 'package:brightpath_api/src/model/publish_calendar_dto.dart';
+import 'package:brightpath_api/src/model/publish_cohort_dto.dart';
 
 class AcademicVersionsApi {
   final Dio _dio;
@@ -604,6 +605,96 @@ class AcademicVersionsApi {
       _path,
       options: _options,
       queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Publish a draft cohort version, superseding the current one
+  ///
+  ///
+  /// Parameters:
+  /// * [cohortKey]
+  /// * [versionId]
+  /// * [publishCohortDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> academicCohortVersionControllerPublish({
+    required String cohortKey,
+    required String versionId,
+    required PublishCohortDto publishCohortDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/academic-versions/cohorts/{cohort_key}/versions/{version_id}/publish'
+        .replaceAll(
+          '{'
+          r'cohort_key'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            cohortKey,
+            const FullType(String),
+          ).toString(),
+        )
+        .replaceAll(
+          '{'
+          r'version_id'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            versionId,
+            const FullType(String),
+          ).toString(),
+        );
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(PublishCohortDto);
+      _bodyData = _serializers.serialize(
+        publishCohortDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,

@@ -47,11 +47,12 @@ describe('Attendance (e2e)', () => {
         .expect(401);
     });
 
-    it('POST /attendance/records/bulk should return 401', () => {
+    // FR-012: the single-status bulk mark route is absent, so it is not found.
+    it('POST /attendance/records/bulk should not exist (404)', () => {
       return request(app.getHttpServer())
         .post('/attendance/records/bulk')
         .send({})
-        .expect(401);
+        .expect(404);
     });
 
     it('POST /attendance/entries should return 401', () => {

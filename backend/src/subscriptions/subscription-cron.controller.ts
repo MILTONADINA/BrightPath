@@ -1,6 +1,10 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
+import {
+  CronOperation,
+  CronOperationAdmissionGuard,
+} from '../common/guards/cron-operation-admission.guard';
 import { SubscriptionLifecycleService } from './subscription-lifecycle.service';
 
 /**
@@ -13,11 +17,13 @@ import { SubscriptionLifecycleService } from './subscription-lifecycle.service';
  */
 @ApiExcludeController()
 @Controller('internal/cron')
-@UseGuards(CronSecretGuard)
+@UseGuards(CronSecretGuard, CronOperationAdmissionGuard)
 export class SubscriptionCronController {
   constructor(private readonly lifecycle: SubscriptionLifecycleService) {}
 
   @Get('subscription-lifecycle')
+  // Feature 95 FR-006: denied unless the active profile admits it.
+  @CronOperation('subscription-lifecycle')
   async run(): Promise<{ ok: true }> {
     await this.lifecycle.handleExpiration();
     return { ok: true };

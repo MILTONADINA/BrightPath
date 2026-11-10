@@ -21,6 +21,13 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { ProvisioningCleanupService } from './provisioning-cleanup.service';
 import { ProvisioningAttemptReconciliationService } from './provisioning-attempt-reconciliation.service';
 import { ImportModule } from '../import/import.module';
+import { CronOperationAdmissionGuard } from '../common/guards/cron-operation-admission.guard';
+import { WorkflowFilesOfflineJobsController } from './workflow-files-offline-jobs.controller';
+import { JobMaintenanceCronController } from './job-maintenance-cron.controller';
+import { JobSchedulePolicyService } from './job-schedule-policy.service';
+import { JobScheduleTickService } from './job-schedule-tick.service';
+import { JobRetentionPurgeService } from './job-retention-purge.service';
+import { JobEffectReconcileService } from './job-effect-reconcile.service';
 
 /**
  * Queue Module — durable Postgres-backed job queue (no Redis/BullMQ).
@@ -40,7 +47,13 @@ import { ImportModule } from '../import/import.module';
     forwardRef(() => ReportCardsModule),
     ImportModule,
   ],
-  controllers: [JobQueueController, QueueStatusController, JobResultController],
+  controllers: [
+    JobQueueController,
+    QueueStatusController,
+    JobResultController,
+    WorkflowFilesOfflineJobsController,
+    JobMaintenanceCronController,
+  ],
   providers: [
     PgQueueService,
     QueueService,
@@ -49,6 +62,11 @@ import { ImportModule } from '../import/import.module';
     QueueStatusService,
     JobResultService,
     CronSecretGuard,
+    CronOperationAdmissionGuard,
+    JobSchedulePolicyService,
+    JobScheduleTickService,
+    JobRetentionPurgeService,
+    JobEffectReconcileService,
     EmailProcessor,
     ReportProcessor,
     SmsProcessor,
@@ -56,7 +74,12 @@ import { ImportModule } from '../import/import.module';
     ProvisioningCleanupService,
     ProvisioningAttemptReconciliationService,
   ],
-  exports: [QueueService, PgQueueService, JobDrainService],
+  exports: [
+    QueueService,
+    PgQueueService,
+    JobDrainService,
+    JobEffectReconcileService,
+  ],
 })
 export class QueueModule {
   /**

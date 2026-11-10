@@ -1,6 +1,10 @@
 import { Controller, Get, Logger, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
+import {
+  CronOperation,
+  CronOperationAdmissionGuard,
+} from '../common/guards/cron-operation-admission.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { STORAGE_BUCKET } from './files-storage.service';
@@ -21,7 +25,7 @@ import { purgeExpiredFileObjects } from './files-storage-gc.helper';
  */
 @ApiExcludeController()
 @Controller('internal/cron')
-@UseGuards(CronSecretGuard)
+@UseGuards(CronSecretGuard, CronOperationAdmissionGuard)
 export class FilesCronController {
   private readonly logger = new Logger(FilesCronController.name);
 
@@ -31,6 +35,8 @@ export class FilesCronController {
   ) {}
 
   @Get('file-purge')
+  // Feature 95 FR-006: denied unless the active profile admits it.
+  @CronOperation('file-purge')
   async run(): Promise<{
     ok: true;
     scanned: number;

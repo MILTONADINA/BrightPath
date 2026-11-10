@@ -14,22 +14,18 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
-import { analyticsAccessContext } from './analytics-access-scope.helper';
+import {
+  AnalyticsCapabilityGuard,
+  CapabilityScopedRequest,
+  RequiresCapability,
+} from './analytics-capability.guard';
+import { capabilityAccessContext } from './analytics-capability-context.helper';
 import { analyticsLeafOrganizationId } from './analytics-leaf-scope.helper';
 import { AnalyticsCollectionPolicyService } from './analytics-collection-policy.service';
 import {
   ConfigureCollectionPolicyDto,
   WithdrawCollectionPolicyDto,
 } from './dto/participation.dto';
-
-/** Policy authority: the school's administrators (LB-07 signed versions). */
-const POLICY_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-] as const;
 
 /**
  * FR-004 / LB-07: configures or withdraws the school's participation collection.
@@ -39,13 +35,13 @@ const POLICY_ROLES = [
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')
 @Controller('analytics/participation/collection-policy')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, AnalyticsCapabilityGuard)
 export class AnalyticsCollectionPolicyController {
   constructor(private readonly policy: AnalyticsCollectionPolicyService) {}
 
   @Post('versions')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...POLICY_ROLES)
+  @RequiresCapability('analytics.participation.collection_policy.manage')
   @ApiOperation({
     summary:
       'Configure the participation collection under a signed policy version',
@@ -64,9 +60,9 @@ export class AnalyticsCollectionPolicyController {
   })
   async configure(
     @Body() dto: ConfigureCollectionPolicyDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: CapabilityScopedRequest,
   ) {
-    const context = analyticsAccessContext(req);
+    const context = capabilityAccessContext(req);
     return this.policy.configure(
       {
         tenantId: context.tenantId,
@@ -83,7 +79,7 @@ export class AnalyticsCollectionPolicyController {
 
   @Post('withdrawals')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...POLICY_ROLES)
+  @RequiresCapability('analytics.participation.collection_policy.manage')
   @ApiOperation({
     summary:
       'Withdraw the participation collection: stop, delete indicator copies, reconcile recognition audience',
@@ -102,9 +98,9 @@ export class AnalyticsCollectionPolicyController {
   })
   async withdraw(
     @Body() dto: WithdrawCollectionPolicyDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: CapabilityScopedRequest,
   ) {
-    const context = analyticsAccessContext(req);
+    const context = capabilityAccessContext(req);
     return this.policy.withdraw(
       {
         tenantId: context.tenantId,

@@ -79,6 +79,10 @@ import {
 import { ParticipationIndicatorPrismaStore } from './participation-indicator-prisma.store';
 import { ParticipationContestsController } from './participation-contests.controller';
 import {
+  AnalyticsCapabilityGrantSource,
+  DenyAllAnalyticsCapabilityGrantSource,
+} from './analytics-capability.guard';
+import {
   ParticipationContestsService,
   PARTICIPATION_CONTEST_STORE,
 } from './participation-contests.service';
@@ -169,6 +173,12 @@ import { ParticipationContestPrismaStore } from './participation-contest-prisma.
     {
       provide: PARTICIPATION_CONTEST_STORE,
       useClass: ParticipationContestPrismaStore,
+    },
+    // OWNER-GRANT-001: no grant source exists yet, so every capability-gated
+    // route refuses. Bind the real source to this token when it lands.
+    {
+      provide: AnalyticsCapabilityGrantSource,
+      useClass: DenyAllAnalyticsCapabilityGrantSource,
     },
   ],
 })

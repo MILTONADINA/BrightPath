@@ -7,10 +7,15 @@ import { RecognitionController } from './recognition.controller';
  * caller's school before any write, and scopes the service to the award school.
  */
 describe('FR-010 recognition correction endpoint', () => {
-  const authorizedRoleRows = [{ role: 'admin', organization_id: 'school-a' }];
+  const capabilityGrants = {
+    'recognition.award.correct': {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    },
+  };
   const req = {
     user: { sub: 'u1', tenant_id: 'tenant-1' },
-    authorizedRoleRows,
+    capabilityGrants,
   } as never;
   const body = {
     intent_id: '6f1c2a3e-9b7d-4c1e-8a55-0d2f7e9b1a10',

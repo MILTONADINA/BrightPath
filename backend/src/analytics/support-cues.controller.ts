@@ -18,21 +18,16 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  AnalyticsCapabilityGuard,
+  CapabilityScopedRequest,
+  RequiresCapability,
+} from './analytics-capability.guard';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { analyticsAccessContext } from './analytics-access-scope.helper';
+import { capabilityAccessContext } from './analytics-capability-context.helper';
 import { GenerateSupportCueDto } from './dto/support-cue.dto';
 import { SupportCueGenerationService } from './support-cue-generation.service';
-
-/** Reviewer and generator capability; the leaf is checked in the store too (FR-005). */
-const CUE_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.TEACHER,
-] as const;
 
 /**
  * FR-005 / US-63.2: generates a SUGGESTED support cue from a stored indicator
@@ -42,7 +37,7 @@ const CUE_ROLES = [
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')
 @Controller('analytics/support-cues')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, AnalyticsCapabilityGuard)
 export class SupportCuesController {
   constructor(
     private readonly generation: SupportCueGenerationService,
@@ -51,7 +46,7 @@ export class SupportCuesController {
 
   @Post('indicator-values/:valueId/cues')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...CUE_ROLES)
+  @RequiresCapability('analytics.support_cue.generate')
   @ApiOperation({
     summary: 'Generate a SUGGESTED support cue from a partial indicator value',
   })
@@ -73,9 +68,9 @@ export class SupportCuesController {
   async generateFromValue(
     @Param('valueId', ParseUUIDPipe) valueId: string,
     @Body() dto: GenerateSupportCueDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: CapabilityScopedRequest,
   ) {
-    const context = analyticsAccessContext(req);
+    const context = capabilityAccessContext(req);
     const value = await this.prisma.participation_indicator_values.findFirst({
       where: { id: valueId, tenant_id: context.tenantId },
       select: { organization_id: true },

@@ -252,10 +252,12 @@ describe('FR-004 collection withdrawal (feature 63)', () => {
     );
     const req = {
       user: { sub: ADMIN, tenant_id: TENANT },
-      authorizedRoleRows: [
-        { role: 'admin', organization_id: SCHOOL_A },
-        { role: 'admin', organization_id: SCHOOL_B },
-      ],
+      capabilityGrants: {
+        'analytics.participation.collection_policy.manage': {
+          tenantWide: false,
+          organizationIds: [SCHOOL_A, SCHOOL_B],
+        },
+      },
     } as never;
     await expect(
       controller.withdraw(

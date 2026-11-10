@@ -4,7 +4,7 @@ import {
   UnprocessableEntityException,
   ConflictException,
 } from '@nestjs/common';
-import { RoleScopedRequest } from '../auth/roles.guard';
+import type { CapabilityScopedRequest } from './analytics-capability.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { Completeness } from './participation-indicator.helper';
 import {
@@ -251,9 +251,14 @@ describe('FR-005 support-cue generation wiring', () => {
       participation_indicator_values: { findFirst },
     });
     const controller = new SupportCuesController(generation, prisma);
-    const req: RoleScopedRequest = Object.assign(Object.create(null), {
+    const req: CapabilityScopedRequest = Object.assign(Object.create(null), {
       user: { sub: REVIEWER, tenant_id: TENANT },
-      authorizedRoleRows: [{ role: 'teacher', organization_id: ORG }],
+      capabilityGrants: {
+        'analytics.support_cue.generate': {
+          tenantWide: false,
+          organizationIds: [ORG],
+        },
+      },
     });
     const result = await controller.generateFromValue(
       VALUE,
@@ -277,9 +282,14 @@ describe('FR-005 support-cue generation wiring', () => {
       },
     });
     const controller = new SupportCuesController(generation, prisma);
-    const req: RoleScopedRequest = Object.assign(Object.create(null), {
+    const req: CapabilityScopedRequest = Object.assign(Object.create(null), {
       user: { sub: REVIEWER, tenant_id: TENANT },
-      authorizedRoleRows: [{ role: 'teacher', organization_id: ORG }],
+      capabilityGrants: {
+        'analytics.support_cue.generate': {
+          tenantWide: false,
+          organizationIds: [ORG],
+        },
+      },
     });
     await expect(
       controller.generateFromValue(VALUE, { intent_id: INTENT }, req),

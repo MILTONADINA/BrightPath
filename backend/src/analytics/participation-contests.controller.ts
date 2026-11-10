@@ -18,11 +18,14 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  AnalyticsCapabilityGuard,
+  CapabilityScopedRequest,
+  RequiresCapability,
+} from './analytics-capability.guard';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { analyticsAccessContext } from './analytics-access-scope.helper';
+import { capabilityAccessContext } from './analytics-capability-context.helper';
 import {
   RaiseParticipationContestDto,
   ReviewParticipationContestDto,
@@ -37,7 +40,7 @@ import { ParticipationContestsService } from './participation-contests.service';
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')
 @Controller('analytics/participation/contests')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, AnalyticsCapabilityGuard)
 export class ParticipationContestsController {
   constructor(
     private readonly contests: ParticipationContestsService,
@@ -46,7 +49,7 @@ export class ParticipationContestsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @Roles(UserRole.TEACHER, UserRole.STUDENT)
+  @RequiresCapability('analytics.participation.contest.raise')
   @ApiOperation({
     summary: 'Contest an indicator value (human-reviewed, idempotent)',
   })
@@ -62,9 +65,9 @@ export class ParticipationContestsController {
   })
   async raise(
     @Body() dto: RaiseParticipationContestDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: CapabilityScopedRequest,
   ) {
-    const context = analyticsAccessContext(req);
+    const context = capabilityAccessContext(req);
     const value = await this.prisma.participation_indicator_values.findFirst({
       where: { id: dto.value_id, tenant_id: context.tenantId },
       select: { organization_id: true, student_id: true },
@@ -100,7 +103,7 @@ export class ParticipationContestsController {
 
   @Post(':contestId/review')
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @RequiresCapability('analytics.participation.contest.review')
   @ApiOperation({
     summary: 'Record a human review outcome for an open contest',
   })
@@ -112,9 +115,9 @@ export class ParticipationContestsController {
   async review(
     @Param('contestId', ParseUUIDPipe) contestId: string,
     @Body() dto: ReviewParticipationContestDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: CapabilityScopedRequest,
   ) {
-    const context = analyticsAccessContext(req);
+    const context = capabilityAccessContext(req);
     const contest = await this.prisma.participation_contests.findFirst({
       where: { id: contestId, tenant_id: context.tenantId },
       select: { organization_id: true },

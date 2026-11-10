@@ -13,11 +13,14 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  AnalyticsCapabilityGuard,
+  CapabilityScopedRequest,
+  RequiresCapability,
+} from './analytics-capability.guard';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { analyticsAccessContext } from './analytics-access-scope.helper';
+import { capabilityAccessContext } from './analytics-capability-context.helper';
 import { ParticipationIndicatorsQueryDto } from './dto/participation.dto';
 import { ParticipationIndicatorsService } from './participation-indicators.service';
 
@@ -28,7 +31,7 @@ import { ParticipationIndicatorsService } from './participation-indicators.servi
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')
 @Controller('analytics/participation')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, AnalyticsCapabilityGuard)
 export class ParticipationIndicatorsController {
   constructor(
     private readonly indicators: ParticipationIndicatorsService,
@@ -36,7 +39,7 @@ export class ParticipationIndicatorsController {
   ) {}
 
   @Get('indicators')
-  @Roles(UserRole.TEACHER)
+  @RequiresCapability('analytics.participation.indicators.read')
   @ApiOperation({
     summary:
       'Read versioned participation indicator values with a completeness block (raw counts only)',
@@ -53,9 +56,9 @@ export class ParticipationIndicatorsController {
   })
   async readIndicators(
     @Query() query: ParticipationIndicatorsQueryDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: CapabilityScopedRequest,
   ) {
-    const context = analyticsAccessContext(req);
+    const context = capabilityAccessContext(req);
     const section = await this.prisma.class_sections.findFirst({
       where: { id: query.classId, tenant_id: context.tenantId },
       select: { classes: { select: { organization_id: true } } },

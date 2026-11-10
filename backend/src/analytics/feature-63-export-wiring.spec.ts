@@ -109,13 +109,18 @@ describe('feature-63 export wiring', () => {
       return { controller, insertDefinition };
     }
 
-    const roleRows = [{ role: 'admin', organization_id: 'school-a' }];
+    const grants = {
+      'recognition.definition.author': {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      },
+    };
 
     it('FR-008: is_public in the raw body is refused before any write', async () => {
       const { controller, insertDefinition } = build();
       const req = {
         user: { sub: 'creator-1', tenant_id: 'tenant-1' },
-        authorizedRoleRows: roleRows,
+        capabilityGrants: grants,
         body: { ...body, is_public: true },
       } as never;
       await expect(
@@ -128,7 +133,7 @@ describe('feature-63 export wiring', () => {
       const { controller, insertDefinition } = build();
       const req = {
         user: { sub: 'creator-1', tenant_id: 'tenant-1' },
-        authorizedRoleRows: roleRows,
+        capabilityGrants: grants,
         body,
       } as never;
       const out = await controller.createDefinition(body as never, req);

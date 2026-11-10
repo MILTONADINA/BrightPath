@@ -20,24 +20,19 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  AnalyticsCapabilityGuard,
+  CapabilityScopedRequest,
+  RequiresCapability,
+} from './analytics-capability.guard';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { analyticsAccessContext } from './analytics-access-scope.helper';
+import { capabilityAccessContext } from './analytics-capability-context.helper';
 import {
   ReviewSupportCueDto,
   SupportCueQueueQueryDto,
 } from './dto/support-cue.dto';
 import { SupportCuesService } from './support-cues.service';
-
-/** Reviewer capability; the leaf is checked again in the store (FR-005). */
-const REVIEW_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.TEACHER,
-] as const;
 
 /**
  * FR-005: the human review queue and review outcomes for support cues. Each
@@ -47,7 +42,7 @@ const REVIEW_ROLES = [
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')
 @Controller('analytics/support-cues')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, AnalyticsCapabilityGuard)
 export class SupportCuesReviewController {
   constructor(
     private readonly cues: SupportCuesService,
@@ -55,15 +50,15 @@ export class SupportCuesReviewController {
   ) {}
 
   @Get('review-queue')
-  @Roles(...REVIEW_ROLES)
+  @RequiresCapability('analytics.support_cue.review')
   @ApiOperation({ summary: 'Open support cues awaiting human review (<= 100)' })
   @ApiResponse({ status: 200, description: 'Review queue page' })
   @ApiResponse({ status: 403, description: 'Caller not scoped to the school' })
   async reviewQueue(
     @Query() query: SupportCueQueueQueryDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: CapabilityScopedRequest,
   ) {
-    const context = analyticsAccessContext(req);
+    const context = capabilityAccessContext(req);
     assertScopeCoversOrganization(
       context.organizationScope,
       query.organization_id,
@@ -79,7 +74,7 @@ export class SupportCuesReviewController {
 
   @Post(':cueId/review')
   @HttpCode(HttpStatus.OK)
-  @Roles(...REVIEW_ROLES)
+  @RequiresCapability('analytics.support_cue.review')
   @ApiOperation({ summary: 'Record a human review outcome for a support cue' })
   @ApiParam({ name: 'cueId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Review recorded' })
@@ -92,9 +87,9 @@ export class SupportCuesReviewController {
   async reviewCue(
     @Param('cueId', ParseUUIDPipe) cueId: string,
     @Body() dto: ReviewSupportCueDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: CapabilityScopedRequest,
   ) {
-    const context = analyticsAccessContext(req);
+    const context = capabilityAccessContext(req);
     const cue = await this.prisma.support_cues.findFirst({
       where: { id: cueId, tenant_id: context.tenantId },
       select: { organization_id: true },

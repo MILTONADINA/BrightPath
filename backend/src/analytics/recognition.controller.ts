@@ -18,26 +18,20 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  AnalyticsCapabilityGuard,
+  CapabilityScopedRequest,
+  RequiresCapability,
+} from './analytics-capability.guard';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  analyticsAccessContext,
-  assertAnalyticsStudentAccess,
-} from './analytics-access-scope.helper';
+import { capabilityAccessContext } from './analytics-capability-context.helper';
+import { assertCapabilityStudentAccess } from './analytics-capability-student.helper';
 import {
   CorrectRecognitionAwardDto,
   PublishRecognitionAwardDto,
 } from './dto/recognition.dto';
 import { RecognitionAwardsService } from './recognition-awards.service';
-
-/** Awarding capability. Approval is a separate capability (FR-008 separation of duties). */
-const AWARD_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-] as const;
 
 /**
  * FR-010: appends a corrected award version. The school of the award is read
@@ -47,7 +41,7 @@ const AWARD_ROLES = [
 @ApiTags('Recognition')
 @ApiBearerAuth('supabase-jwt')
 @Controller('recognition')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, AnalyticsCapabilityGuard)
 export class RecognitionController {
   constructor(
     private readonly awards: RecognitionAwardsService,
@@ -56,7 +50,7 @@ export class RecognitionController {
 
   @Post('awards')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...AWARD_ROLES)
+  @RequiresCapability('recognition.award.publish')
   @ApiOperation({
     summary: 'Award a learner under an approved recognition definition',
   })
@@ -67,15 +61,16 @@ export class RecognitionController {
   @ApiResponse({ status: 422, description: 'Definition not approved' })
   async publishAward(
     @Body() dto: PublishRecognitionAwardDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: CapabilityScopedRequest,
   ) {
-    const context = analyticsAccessContext(req);
+    const context = capabilityAccessContext(req);
     // The learner's school is the award school; the caller must cover it.
-    const student = await assertAnalyticsStudentAccess(
-      this.prisma,
-      context,
-      dto.studentRef,
-    );
+    const student = await assertCapabilityStudentAccess(this.prisma, {
+      tenantId: context.tenantId,
+      userId: context.userId,
+      studentId: dto.studentRef,
+      scope: context.organizationScope,
+    });
     return this.awards.publishAward(
       { tenantId: context.tenantId, organizationId: student.organization_id },
       req.user.sub,
@@ -90,7 +85,7 @@ export class RecognitionController {
 
   @Post('awards/:awardId/corrections')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...AWARD_ROLES)
+  @RequiresCapability('recognition.award.correct')
   @ApiOperation({
     summary:
       'Append a corrected recognition award version (prior versions kept)',
@@ -103,9 +98,9 @@ export class RecognitionController {
   async correctAward(
     @Param('awardId', ParseUUIDPipe) awardId: string,
     @Body() dto: CorrectRecognitionAwardDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: CapabilityScopedRequest,
   ) {
-    const context = analyticsAccessContext(req);
+    const context = capabilityAccessContext(req);
     const award = await this.prisma.recognition_awards.findFirst({
       where: { id: awardId, tenant_id: context.tenantId },
       select: { organization_id: true },

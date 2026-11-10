@@ -14,7 +14,12 @@ describe('FR-011 recognition award endpoint', () => {
   const INTENT = '6f1c2a3e-9b7d-4c1e-8a55-0d2f7e9b1a10';
   const req = {
     user: { sub: 'awarder-1', tenant_id: 'tenant-1' },
-    authorizedRoleRows: [{ role: 'admin', organization_id: 'school-a' }],
+    capabilityGrants: {
+      'recognition.award.publish': {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      },
+    },
   } as never;
   const body = {
     intent_id: INTENT,

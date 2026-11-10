@@ -76,7 +76,12 @@ describe('FR-003 learner raises a contest on their own indicator', () => {
     );
     const req = {
       user: { sub: 'learner-1', tenant_id: TENANT },
-      authorizedRoleRows: [{ role: 'student' }],
+      capabilityGrants: {
+        'analytics.participation.contest.raise': {
+          tenantWide: true,
+          organizationIds: [],
+        },
+      },
     } as never;
     const out = await controller.raise(
       {
@@ -110,7 +115,12 @@ describe('FR-003 learner raises a contest on their own indicator', () => {
     );
     const req = {
       user: { sub: 'learner-1', tenant_id: TENANT },
-      authorizedRoleRows: [{ role: 'student', organization_id: 'school-b' }],
+      capabilityGrants: {
+        'analytics.participation.contest.raise': {
+          tenantWide: false,
+          organizationIds: ['school-b'],
+        },
+      },
     } as never;
     await expect(
       controller.raise(

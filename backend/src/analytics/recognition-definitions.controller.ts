@@ -16,20 +16,16 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  AnalyticsCapabilityGuard,
+  CapabilityScopedRequest,
+  RequiresCapability,
+} from './analytics-capability.guard';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { analyticsAccessContext } from './analytics-access-scope.helper';
+import { capabilityAccessContext } from './analytics-capability-context.helper';
 import { CreateRecognitionDefinitionDto } from './dto/recognition.dto';
 import { findActivationFlags } from './recognition-definition.helper';
 import { RecognitionDefinitionsService } from './recognition-definitions.service';
-
-/** Definition authoring capability. Approval is a separate actor (FR-008). */
-const DEFINITION_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-] as const;
 
 /**
  * The one school a definition is written to. A caller with tenant-wide
@@ -53,13 +49,13 @@ function leafOrganizationId(scope: ActorOrganizationScope): string {
 @ApiTags('Recognition')
 @ApiBearerAuth('supabase-jwt')
 @Controller('recognition')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, AnalyticsCapabilityGuard)
 export class RecognitionDefinitionsController {
   constructor(private readonly definitions: RecognitionDefinitionsService) {}
 
   @Post('definitions')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...DEFINITION_ROLES)
+  @RequiresCapability('recognition.definition.author')
   @ApiOperation({
     summary: 'Create an unapproved recognition definition in the caller school',
   })
@@ -75,7 +71,7 @@ export class RecognitionDefinitionsController {
   })
   async createDefinition(
     @Body() dto: CreateRecognitionDefinitionDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: CapabilityScopedRequest,
   ) {
     // FR-008: a publication flag in the raw body never activates a definition.
     const raw: unknown = req.body;
@@ -88,7 +84,7 @@ export class RecognitionDefinitionsController {
         code: 'RECOGNITION.DEFINITION.ACTIVATION_FLAG_FORBIDDEN',
       });
     }
-    const context = analyticsAccessContext(req);
+    const context = capabilityAccessContext(req);
     const organizationId = leafOrganizationId(context.organizationScope);
     return this.definitions.createDefinition(
       { tenantId: context.tenantId, organizationId },

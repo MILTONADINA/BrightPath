@@ -20,9 +20,7 @@ describe('FR-011 recognition definition endpoint', () => {
     effectiveFrom: new Date('2026-11-01T00:00:00Z'),
   };
 
-  function build(
-    authorizedRoleRows: { role: string; organization_id?: string | null }[],
-  ) {
+  function build(organizationIds: string[], tenantWide = false) {
     const insertDefinition = jest.fn().mockResolvedValue(undefined);
     const store: RecognitionDefinitionStore = {
       insertDefinition,
@@ -34,15 +32,15 @@ describe('FR-011 recognition definition endpoint', () => {
     );
     const req = {
       user: { sub: 'creator-1', tenant_id: 'tenant-1' },
-      authorizedRoleRows,
+      capabilityGrants: {
+        'recognition.definition.author': { tenantWide, organizationIds },
+      },
     } as never;
     return { controller, insertDefinition, req };
   }
 
   it('FR-011 creates an unapproved definition scoped to the single caller school', async () => {
-    const { controller, insertDefinition, req } = build([
-      { role: 'admin', organization_id: 'school-a' },
-    ]);
+    const { controller, insertDefinition, req } = build(['school-a']);
     const out = await controller.createDefinition(body as never, req);
     expect(out).toEqual({
       definitionId: expect.any(String),
@@ -62,8 +60,8 @@ describe('FR-011 recognition definition endpoint', () => {
 
   it('FR-011 refuses a caller holding several schools and never writes', async () => {
     const { controller, insertDefinition, req } = build([
-      { role: 'admin', organization_id: 'school-a' },
-      { role: 'admin', organization_id: 'school-b' },
+      'school-a',
+      'school-b',
     ]);
     await expect(
       controller.createDefinition(body as never, req),
@@ -72,9 +70,7 @@ describe('FR-011 recognition definition endpoint', () => {
   });
 
   it('FR-011 refuses tenant-wide authority with no single school leaf and never writes', async () => {
-    const { controller, insertDefinition, req } = build([
-      { role: 'admin', organization_id: null },
-    ]);
+    const { controller, insertDefinition, req } = build([], true);
     await expect(
       controller.createDefinition(body as never, req),
     ).rejects.toBeInstanceOf(ForbiddenException);

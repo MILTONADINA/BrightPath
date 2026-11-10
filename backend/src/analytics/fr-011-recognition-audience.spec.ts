@@ -17,6 +17,18 @@ describe('FR-011 recognition audience read', () => {
   const TENANT = 'tenant-1';
   const LEARNER = '81000000-0000-4000-8000-000000000001';
   const PEER = '81000000-0000-4000-8000-000000000002';
+  const OWN_GRANT = {
+    'recognition.audience.read_own': {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    },
+  };
+  const LEAF_GRANT = {
+    'recognition.audience.read': {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    },
+  };
 
   function build(opts: {
     own: { organization_id: string } | null;
@@ -72,7 +84,7 @@ describe('FR-011 recognition audience read', () => {
     });
     const req = {
       user: { sub: 'learner-1', tenant_id: TENANT },
-      authorizedRoleRows: [{ role: 'student', organization_id: 'school-a' }],
+      capabilityGrants: OWN_GRANT,
     } as never;
     const out = await controller.listStudentAwards(LEARNER, query, req);
     expect(prisma.students.findFirst).toHaveBeenCalledWith(
@@ -109,7 +121,7 @@ describe('FR-011 recognition audience read', () => {
     const { controller, prisma } = build({ own: null });
     const req = {
       user: { sub: 'learner-1', tenant_id: TENANT },
-      authorizedRoleRows: [{ role: 'student', organization_id: 'school-a' }],
+      capabilityGrants: OWN_GRANT,
     } as never;
     await expect(
       controller.listStudentAwards(PEER, query, req),
@@ -121,7 +133,7 @@ describe('FR-011 recognition audience read', () => {
     const { controller, prisma } = build({ own: null });
     const req = {
       user: { sub: 'admin-1', tenant_id: TENANT },
-      authorizedRoleRows: [{ role: 'admin', organization_id: 'school-a' }],
+      capabilityGrants: LEAF_GRANT,
     } as never;
     const out = await controller.listStudentAwards(LEARNER, query, req);
     expect(out.items).toEqual([]);
@@ -139,7 +151,7 @@ describe('FR-011 recognition audience read', () => {
     });
     const req = {
       user: { sub: 'admin-1', tenant_id: TENANT },
-      authorizedRoleRows: [{ role: 'admin', organization_id: 'school-a' }],
+      capabilityGrants: LEAF_GRANT,
     } as never;
     await expect(
       controller.listStudentAwards(LEARNER, query, req),
@@ -154,7 +166,7 @@ describe('FR-011 recognition audience read', () => {
     });
     const req = {
       user: { sub: 'learner-1', tenant_id: TENANT },
-      authorizedRoleRows: [{ role: 'student', organization_id: 'school-a' }],
+      capabilityGrants: OWN_GRANT,
     } as never;
     await controller.listStudentAwards(LEARNER, query, req);
     expect(prisma.recognition_awards.findMany).toHaveBeenCalledWith(
@@ -185,7 +197,7 @@ describe('FR-011 recognition audience read', () => {
     });
     const req = {
       user: { sub: 'learner-1', tenant_id: TENANT },
-      authorizedRoleRows: [{ role: 'student', organization_id: 'school-a' }],
+      capabilityGrants: OWN_GRANT,
     } as never;
     const out = await controller.listStudentAwards(LEARNER, query, req);
     expect(out.items[0].corrected).toBe(true);
@@ -216,7 +228,7 @@ describe('FR-011 recognition audience read', () => {
     });
     const req = {
       user: { sub: 'learner-1', tenant_id: TENANT },
-      authorizedRoleRows: [{ role: 'student', organization_id: 'school-a' }],
+      capabilityGrants: OWN_GRANT,
     } as never;
     const first = await controller.listStudentAwards(
       LEARNER,
@@ -248,7 +260,7 @@ describe('FR-011 recognition audience read', () => {
     });
     const req = {
       user: { sub: 'learner-1', tenant_id: TENANT },
-      authorizedRoleRows: [{ role: 'student', organization_id: 'school-a' }],
+      capabilityGrants: OWN_GRANT,
     } as never;
     const foreign = Buffer.from(
       JSON.stringify({ v: 1, b: 'not-this-scope', a: 'a1' }),

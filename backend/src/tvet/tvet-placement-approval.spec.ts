@@ -152,7 +152,7 @@ describe('FR-004 placement approval: replay, stale-base and conflict refusal', (
   it('FR-004 commits the compare-and-set, the decision and its audit row in one transaction', async () => {
     prisma.placement_approvals.findFirst.mockResolvedValue(null);
     prisma.industry_attachments.findFirst
-      .mockResolvedValueOnce(pendingRow({ proposed_by: null }))
+      .mockResolvedValueOnce(pendingRow())
       .mockResolvedValueOnce({ id: PLACEMENT, status: 'approved' });
     prisma.industry_attachments.updateMany.mockResolvedValue({ count: 1 });
     prisma.placement_approvals.create.mockResolvedValue(STORED_DECISION);
@@ -191,9 +191,7 @@ describe('FR-004 placement approval: replay, stale-base and conflict refusal', (
 
   it('FR-004 gives the losing concurrent approver WORKFLOW.VERSION.STALE and records no second decision', async () => {
     prisma.placement_approvals.findFirst.mockResolvedValue(null);
-    prisma.industry_attachments.findFirst.mockResolvedValue(
-      pendingRow({ proposed_by: null }),
-    );
+    prisma.industry_attachments.findFirst.mockResolvedValue(pendingRow());
     prisma.industry_attachments.updateMany.mockResolvedValue({ count: 0 });
 
     await expect(
@@ -209,7 +207,7 @@ describe('FR-004 placement approval: replay, stale-base and conflict refusal', (
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(STORED_DECISION);
     prisma.industry_attachments.findFirst
-      .mockResolvedValueOnce(pendingRow({ proposed_by: null }))
+      .mockResolvedValueOnce(pendingRow())
       .mockResolvedValueOnce({ id: PLACEMENT, status: 'approved' });
     prisma.industry_attachments.updateMany.mockResolvedValue({ count: 0 });
 

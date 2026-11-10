@@ -56,6 +56,8 @@ describe('FR-001/FR-002/FR-004 placement evidence gate on approval', () => {
   let service: TvetAttachmentsService;
   let prisma: {
     placement_approvals: { findFirst: jest.Mock; create: jest.Mock };
+    placement_conflict_declarations: { findMany: jest.Mock };
+    students: { findFirst: jest.Mock };
     industry_attachments: { findFirst: jest.Mock; updateMany: jest.Mock };
     student_program_enrollments: { findFirst: jest.Mock };
     placement_requirements: { findFirst: jest.Mock };
@@ -93,6 +95,11 @@ describe('FR-001/FR-002/FR-004 placement evidence gate on approval', () => {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'dec-1' }),
       },
+      // FR-003: the approval authority reads declared conflicts and the learner account.
+      placement_conflict_declarations: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      students: { findFirst: jest.fn().mockResolvedValue(null) },
       industry_attachments: {
         findFirst: jest.fn().mockResolvedValue(row()),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),

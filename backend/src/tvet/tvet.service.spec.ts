@@ -33,6 +33,11 @@ describe('TvetService', () => {
     },
     placement_starts: { findFirst: jest.fn(), create: jest.fn() },
     placement_approvals: { findFirst: jest.fn(), create: jest.fn() },
+    placement_conflict_declarations: {
+      findFirst: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
+      create: jest.fn(),
+    },
     placement_plan_obligations: { findFirst: jest.fn() },
     student_program_enrollments: { findFirst: jest.fn() },
     placement_requirements: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -1124,7 +1129,7 @@ describe('TvetService', () => {
         .mockResolvedValueOnce({
           id: 'ia1',
           status: 'pending',
-          proposed_by: null,
+          proposed_by: 'proposer-1',
           placement_version: 1,
           enrollment_id: 'enr-1',
           site_partner_id: null,
@@ -1163,7 +1168,7 @@ describe('TvetService', () => {
       mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
         id: 'ia1',
         status: 'approved',
-        proposed_by: null,
+        proposed_by: 'proposer-1',
         placement_version: 1,
         enrollment_id: 'enr-1',
         site_partner_id: null,

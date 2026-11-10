@@ -144,6 +144,19 @@ describe('FR-003 placement approval authority: conflicted actors and declaration
     expect(prisma.placement_approvals.create).not.toHaveBeenCalled();
   });
 
+  it('FR-003 fails closed when the placement has no recorded proposer', async () => {
+    prisma.industry_attachments.findFirst.mockResolvedValue(
+      pendingRow({ proposed_by: null }),
+    );
+
+    await expect(
+      attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, APPROVE_INPUT),
+    ).rejects.toMatchObject({ code: 'PLACEMENT.ACTOR.CONFLICTED' });
+
+    expect(prisma.industry_attachments.updateMany).not.toHaveBeenCalled();
+    expect(prisma.placement_approvals.create).not.toHaveBeenCalled();
+  });
+
   it('FR-003 looks conflicts up inside the tenant and placement predicates', async () => {
     prisma.industry_attachments.findFirst.mockResolvedValue(pendingRow());
     prisma.industry_attachments.updateMany.mockResolvedValue({ count: 1 });

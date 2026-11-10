@@ -36,6 +36,12 @@ describe('TvetAttachmentsService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
     },
+    // FR-003: no declared conflicts unless a test declares one.
+    placement_conflict_declarations: {
+      findFirst: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
+      create: jest.fn(),
+    },
     student_program_enrollments: {
       findFirst: jest.fn(),
     },
@@ -325,7 +331,7 @@ describe('TvetAttachmentsService', () => {
         .mockResolvedValueOnce({
           id: 'att-1',
           status: 'pending',
-          proposed_by: null,
+          proposed_by: 'proposer-1',
           placement_version: 1,
         })
         .mockResolvedValueOnce({ id: 'att-1', status: 'approved' });
@@ -376,7 +382,7 @@ describe('TvetAttachmentsService', () => {
       mockPrismaService.industry_attachments.findFirst.mockResolvedValueOnce({
         id: 'att-1',
         status: 'pending',
-        proposed_by: null,
+        proposed_by: 'proposer-1',
         placement_version: 1,
       });
       mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
@@ -406,7 +412,7 @@ describe('TvetAttachmentsService', () => {
       mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
         id: 'att-1',
         status: 'pending',
-        proposed_by: null,
+        proposed_by: 'proposer-1',
         placement_version: 1,
       });
       mockPrismaService.industry_attachments.updateMany.mockResolvedValue({

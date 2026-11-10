@@ -51,6 +51,18 @@ export async function assertApproverNotConflicted(
   placement: { id: string; proposedBy: string | null; studentId: string },
   approverId: string,
 ): Promise<void> {
+  // Fail closed: a placement with no recorded proposer cannot prove the
+  // proposer/approver separation, so it cannot be approved.
+  if (placement.proposedBy === null) {
+    logPlacementDenial(
+      'placement.approve',
+      ErrorCode.PLACEMENT_ACTOR_CONFLICTED,
+    );
+    throw new DomainException(
+      ErrorCode.PLACEMENT_ACTOR_CONFLICTED,
+      'The placement has no recorded proposer, so approval cannot be checked',
+    );
+  }
   const actors = await placementConflictActors(prisma, tenantId, placement);
   if (!actors.has(approverId)) return;
   logPlacementDenial('placement.approve', ErrorCode.PLACEMENT_ACTOR_CONFLICTED);

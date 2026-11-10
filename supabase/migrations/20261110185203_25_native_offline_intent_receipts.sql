@@ -6,6 +6,11 @@
 -- Backend-only (service_role); RLS on with an explicit deny to client roles.
 BEGIN;
 
+-- Composite same-scope identity key the foreign key below references
+-- (also created by 20261020000100_bpa_transport.sql; idempotent here).
+CREATE UNIQUE INDEX IF NOT EXISTS idx_organizations_tenant_org_identity
+  ON public.organizations (tenant_id, id);
+
 CREATE TABLE IF NOT EXISTS public.native_offline_intent_receipts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,

@@ -45,6 +45,7 @@ import { LibraryModule } from './library/library.module';
 import { TransportModule } from './transport/transport.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
+import { AlumniOutcomesModule } from './alumni-outcomes/alumni-outcomes.module';
 import { BoardingModule } from './boarding/boarding.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { TvetModule } from './tvet/tvet.module';
@@ -183,6 +184,9 @@ import { ImportModule } from './import/import.module';
     LibraryModule,
     TransportModule,
     MaintenanceModule,
+    // Feature 49 before AlumniModule: its static /alumni/journeys and
+    // /alumni/chapters paths must not be shadowed by /alumni/:id.
+    AlumniOutcomesModule,
     AlumniModule,
     BoardingModule,
     DisciplinaryModule,

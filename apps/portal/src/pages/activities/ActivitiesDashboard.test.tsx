@@ -29,7 +29,7 @@ function renderDashboard() {
   return render(
     <QueryClientProvider client={client}>
       <ActivitiesDashboard />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
 }
 
@@ -54,7 +54,7 @@ describe('BPA-ACTIVITIES D4', () => {
 
     await screen.findByText('Chess Club');
     expect(
-      screen.getByText(/Publication of results, recognition and media is disabled/),
+      screen.getByText(/Publication of results, recognition and media is disabled/)
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /recognition|publish|withdraw/i })).toBeNull();
   });
@@ -70,9 +70,7 @@ describe('BPA-ACTIVITIES D4', () => {
     vi.mocked(backendApi.get).mockRejectedValue(new Error('denied'));
     renderDashboard();
 
-    expect(
-      await screen.findByText('Activities could not be loaded. Try again.'),
-    ).toBeTruthy();
+    expect(await screen.findByText('Activities could not be loaded. Try again.')).toBeTruthy();
     await waitFor(() => expect(screen.queryByText('Chess Club')).toBeNull());
   });
 });

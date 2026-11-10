@@ -37,10 +37,7 @@ export interface ActivityPage {
   meta: { total: number; page: number; limit: number; hasMore: boolean };
 }
 
-export async function fetchActivityPage(
-  page: number,
-  search: string,
-): Promise<ActivityPage> {
+export async function fetchActivityPage(page: number, search: string): Promise<ActivityPage> {
   const response = await backendApi.get<ActivityPage>('/activities', {
     params: { page, limit: PAGE_SIZE, search: search || undefined },
   });
@@ -65,8 +62,8 @@ export default function ActivitiesDashboard() {
       </Typography>
 
       <Alert severity="info">
-        Publication of results, recognition and media is disabled in this
-        release. Activity records stay private to the school.
+        Publication of results, recognition and media is disabled in this release. Activity records
+        stay private to the school.
       </Alert>
 
       <TextField

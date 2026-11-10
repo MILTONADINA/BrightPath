@@ -30,6 +30,7 @@ describe('FR-004 placement approval: replay, stale-base and conflict refusal', (
     };
     students: { findFirst: jest.Mock };
     student_program_enrollments: { findFirst: jest.Mock };
+    placement_requirements: { findFirst: jest.Mock };
     tenants: { findUnique: jest.Mock };
     $queryRaw: jest.Mock;
     $executeRaw: jest.Mock;
@@ -57,6 +58,7 @@ describe('FR-004 placement approval: replay, stale-base and conflict refusal', (
       student_program_enrollments: {
         findFirst: jest.fn().mockResolvedValue({ id: 'enr-1' }),
       },
+      placement_requirements: { findFirst: jest.fn().mockResolvedValue(null) },
       tenants: { findUnique: jest.fn().mockResolvedValue(null) },
       $queryRaw: jest.fn().mockResolvedValue([]),
       $executeRaw: jest.fn().mockResolvedValue(1),

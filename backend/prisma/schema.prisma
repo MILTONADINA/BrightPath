@@ -2817,16 +2817,20 @@ model industry_attachments {
   completion_report           String?
   proposed_by                 String?                     @db.Uuid
   placement_version           Int                         @default(1)
+  site_partner_id             String?                     @db.Uuid
+  requirement_version         Int?
   created_at                  DateTime                    @default(now()) @db.Timestamptz(6)
   updated_at                  DateTime                    @default(now()) @db.Timestamptz(6)
   attachment_logbooks         attachment_logbooks[]
   placement_approvals         placement_approvals[]
+  industry_partners           industry_partners?          @relation(fields: [site_partner_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   users                       public_users?               @relation(fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   student_program_enrollments student_program_enrollments @relation(fields: [enrollment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   students                    students                    @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                     tenants                     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([approved_by], map: "idx_industry_attachments_approved_by_fk")
+  @@index([site_partner_id], map: "idx_industry_attachments_site_partner")
   @@index([created_at(sort: Desc)], map: "idx_industry_attachments_created_at")
   @@index([enrollment_id], map: "idx_industry_attachments_enrollment_id_fk")
   @@index([tenant_id, status], map: "idx_industry_attachments_status")
@@ -2861,6 +2865,7 @@ model industry_partners {
   created_at             DateTime?               @default(now()) @db.Timestamptz(6)
   updated_at             DateTime?               @default(now()) @db.Timestamptz(6)
   attachment_placements  attachment_placements[]
+  industry_attachments   industry_attachments[]
   tenants                tenants                 @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([tenant_id, is_active], map: "idx_industry_partners_active")
@@ -4146,6 +4151,7 @@ model programs {
   organizations               organizations                 @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                     tenants                       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   student_program_enrollments student_program_enrollments[]
+  placement_requirements placement_requirements[]
 
   @@unique([tenant_id, program_code])
   @@index([created_at(sort: Desc)], map: "idx_programs_created_at")
@@ -5459,6 +5465,8 @@ model tenants {
   assessment_definition_versions assessment_definition_versions[]
   academic_effect_intents academic_effect_intents[]
   placement_approvals placement_approvals[]
+  placement_requirements placement_requirements[]
+  placement_evidence_records placement_evidence_records[]
 
   @@index([country_preset_id], map: "idx_tenants_country_preset_id")
   @@index([created_at(sort: Desc)], map: "idx_tenants_created_at")
@@ -5482,6 +5490,44 @@ model placement_approvals {
   successors         placement_approvals[] @relation("placement_approval_supersedes")
 
   @@unique([tenant_id, placement_id, intent_id], map: "placement_approvals_intent_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-001: published placement requirement per programme version. No row means no requirement.
+model placement_requirements {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  program_id          String   @db.Uuid
+  requirement_version Int
+  placement_required  Boolean
+  created_by          String?  @db.Uuid
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  tenants             tenants  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  programs            programs @relation(fields: [program_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, program_id, requirement_version], map: "placement_requirements_version_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-002: append-only evidence per site or plan and evidence class.
+model placement_evidence_records {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String?  @db.Uuid
+  subject_kind    String   @db.VarChar(8)
+  subject_id      String   @db.Uuid
+  evidence_class  String   @db.VarChar(40)
+  version         Int
+  owner_user_id   String?  @db.Uuid
+  owner_role      String?  @db.VarChar(64)
+  valid_from      DateTime @db.Timestamptz(6)
+  valid_until     DateTime @db.Timestamptz(6)
+  digest          String   @db.VarChar(128)
+  recorded_by     String?  @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  tenants         tenants  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenant_id, subject_kind, subject_id, evidence_class, version], map: "placement_evidence_version_key")
   @@schema("public")
 }
 

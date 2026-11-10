@@ -39,6 +39,10 @@ describe('TvetAttachmentsService', () => {
     student_program_enrollments: {
       findFirst: jest.fn(),
     },
+    // FR-001: no published requirement record unless a test publishes one.
+    placement_requirements: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     tenants: {
       findUnique: jest.fn(),
     },

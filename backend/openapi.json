@@ -49232,6 +49232,84 @@
         ]
       }
     },
+    "/api/v1/tvet/placement-requirements": {
+      "post": {
+        "operationId": "TvetPlacementEvidenceController_publishRequirement",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishPlacementRequirementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a versioned placement requirement for a programme version (no record = no requirement)",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
+    "/api/v1/tvet/placement-evidence": {
+      "post": {
+        "operationId": "TvetPlacementEvidenceController_recordEvidence",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPlacementEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the next append-only evidence version for a placement site or plan and evidence class",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
     "/api/v1/tvet/attachments/{attachmentId}/logbook": {
       "post": {
         "operationId": "TvetLogbookController_addLogbookEntry",
@@ -110214,6 +110292,11 @@
             "type": "string",
             "description": "Status",
             "maxLength": 50
+          },
+          "site_partner_id": {
+            "type": "string",
+            "description": "Industry site (industry partner) hosting the placement",
+            "format": "uuid"
           }
         },
         "required": [
@@ -110256,6 +110339,14 @@
             "type": "string",
             "description": "Reason recorded with the approval decision",
             "maxLength": 1000
+          },
+          "evidence_versions": {
+            "type": "object",
+            "description": "Site/plan evidence versions the approver reviewed (keys site.<class> / plan.<class>); any difference from the current versions is refused with PLACEMENT.EVIDENCE.STALE",
+            "example": {
+              "site.insurance": 1,
+              "plan.insurance": 1
+            }
           }
         },
         "required": [
@@ -110291,6 +110382,98 @@
         "required": [
           "industry_supervisor_score",
           "institution_assessor_score"
+        ]
+      },
+      "PublishPlacementRequirementDto": {
+        "type": "object",
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Programme whose version this governs"
+          },
+          "requirement_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Next requirement version (current + 1)"
+          },
+          "placement_required": {
+            "type": "boolean",
+            "description": "Whether this programme version requires a placement"
+          }
+        },
+        "required": [
+          "program_id",
+          "requirement_version",
+          "placement_required"
+        ]
+      },
+      "RecordPlacementEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "subject_kind": {
+            "type": "string",
+            "enum": [
+              "site",
+              "plan"
+            ]
+          },
+          "subject_id": {
+            "type": "string",
+            "description": "Industry site id (site) or placement id (plan)",
+            "format": "uuid"
+          },
+          "evidence_class": {
+            "type": "string",
+            "enum": [
+              "lawful_work_status",
+              "safeguarding",
+              "health_and_safety",
+              "insurance",
+              "accessibility",
+              "effective_supervision",
+              "data_ip_confidentiality",
+              "complaints_and_emergency_contacts",
+              "conflict_exploitation_controls"
+            ]
+          },
+          "version": {
+            "type": "number",
+            "description": "Next version for this subject and class (current + 1)",
+            "minimum": 1
+          },
+          "owner_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Owner as a user (data only; never grants authority)"
+          },
+          "owner_role": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Owner as a role label (data only)"
+          },
+          "valid_from": {
+            "type": "string",
+            "description": "Validity start (ISO 8601)"
+          },
+          "valid_until": {
+            "type": "string",
+            "description": "Validity end (ISO 8601); expired when <= server now"
+          },
+          "digest": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Content digest of the evidence document"
+          }
+        },
+        "required": [
+          "subject_kind",
+          "subject_id",
+          "evidence_class",
+          "version",
+          "valid_from",
+          "valid_until",
+          "digest"
         ]
       },
       "CreateLogbookEntryDto": {

@@ -9,6 +9,7 @@ import {
   attachmentOrganizationWhere,
   TvetOrganizationCaller,
 } from './tvet-organization-scope.helper';
+import { gateApprovalEvidence } from './tvet-placement-evidence.helper';
 
 type ApprovalArgs = {
   id: string;
@@ -85,6 +86,9 @@ export async function approveAttachmentOnce(
       status: true,
       proposed_by: true,
       placement_version: true,
+      enrollment_id: true,
+      site_partner_id: true,
+      requirement_version: true,
     },
   });
   if (!row) throw new NotFoundException('Attachment not found');
@@ -104,6 +108,21 @@ export async function approveAttachmentOnce(
       { currentVersion: row.placement_version },
     );
   }
+  // FR-001/FR-002/FR-004: approval needs current site AND plan evidence for
+  // every class the bound requirement version demands, and the approver's
+  // reviewed snapshot (when supplied) must still be the current one.
+  const gate = await gateApprovalEvidence(
+    prisma,
+    {
+      id,
+      tenant_id: tenantId,
+      enrollment_id: row.enrollment_id,
+      site_partner_id: row.site_partner_id,
+      requirement_version: row.requirement_version,
+    },
+    input.evidence_versions,
+    new Date(),
+  );
 
   let decision;
   try {
@@ -137,7 +156,7 @@ export async function approveAttachmentOnce(
           base_version: input.base_version,
           actor_id: approverId,
           reason: input.reason,
-          evidence_versions: {},
+          evidence_versions: gate.versions,
         },
       });
       await audit.logAwait(

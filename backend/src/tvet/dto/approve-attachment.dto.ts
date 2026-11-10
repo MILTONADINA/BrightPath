@@ -1,5 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, IsString, Length, Min } from 'class-validator';
+import {
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  Length,
+  Min,
+} from 'class-validator';
 
 /** POST /tvet/attachments/:id/approve body (feature-92 FR-003/FR-004). */
 export class ApproveAttachmentDto {
@@ -30,4 +37,14 @@ export class ApproveAttachmentDto {
   @IsString()
   @Length(1, 1000)
   reason!: string;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Site/plan evidence versions the approver reviewed (keys site.<class> / plan.<class>); any difference from the current versions is refused with PLACEMENT.EVIDENCE.STALE',
+    example: { 'site.insurance': 1, 'plan.insurance': 1 },
+  })
+  @IsOptional()
+  @IsObject()
+  evidence_versions?: Record<string, number>;
 }

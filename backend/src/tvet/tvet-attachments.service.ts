@@ -13,6 +13,8 @@ import { approveAttachmentOnce } from './tvet-attachment-approval.helper';
 import { ApproveAttachmentDto } from './dto/approve-attachment.dto';
 import { TvetOrganizationCaller } from './tvet-organization-scope.helper';
 import { TvetAttachmentsCrudHelper } from './tvet-attachments-crud.helper';
+import { latestRequirementVersion } from './tvet-placement-evidence.helper';
+import { assertSiteInTenant } from './tvet-placement-evidence-write.helper';
 export type { AttachmentUpdateInput } from './tvet-attachments-crud.helper';
 
 @Injectable()
@@ -38,7 +40,25 @@ export class TvetAttachmentsService extends TvetAttachmentsCrudHelper {
       caller?.organizationScope,
     );
     // FR-004: the proposer is the authenticated requester, carried to the row.
-    const createData = { ...resolved, proposed_by: data.proposed_by ?? null };
+    // FR-001/FR-002: the site is a tenant-scoped partner; the requirement version
+    // is bound now, so a later publication cannot change this placement's duty.
+    if (data.site_partner_id) {
+      await assertSiteInTenant(
+        this.prisma,
+        data.tenant_id,
+        data.site_partner_id,
+      );
+    }
+    const createData = {
+      ...resolved,
+      proposed_by: data.proposed_by ?? null,
+      site_partner_id: data.site_partner_id ?? null,
+      requirement_version: await latestRequirementVersion(
+        this.prisma,
+        data.tenant_id,
+        resolved.enrollment_id,
+      ),
+    };
     // R91: reject an inverted span (end before start) before any persistence.
     assertAttachmentDateOrder(
       new Date(createData.start_date),

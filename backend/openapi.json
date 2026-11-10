@@ -52433,6 +52433,48 @@
         ]
       }
     },
+    "/api/v1/assets/custody-handovers": {
+      "post": {
+        "operationId": "AssetCustodyController_handover",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustodyHandoverDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Handover recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "ASSET.CUSTODY.STALE or intent conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Hand asset custody from a source school leaf to a destination leaf (release and receipt legs); legal ownership unchanged",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
     "/api/v1/assets": {
       "get": {
         "operationId": "AssetsController_findAll",
@@ -111310,6 +111352,52 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "CustodyHandoverDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable operation id (idempotency)"
+          },
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baseCustodyVersion": {
+            "type": "number",
+            "example": 1,
+            "description": "Custody version the caller observed"
+          },
+          "sourceOrganizationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Releasing school leaf"
+          },
+          "destinationOrganizationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Receiving school leaf"
+          },
+          "receiverRef": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Receiving principal (profile id)"
+          },
+          "reservationId": {
+            "type": "string",
+            "description": "Reservation reference, if any",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "intent_id",
+          "assetId",
+          "baseCustodyVersion",
+          "sourceOrganizationId",
+          "destinationOrganizationId"
         ]
       },
       "CreateAssetDto": {

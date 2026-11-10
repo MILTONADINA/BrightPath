@@ -9,6 +9,8 @@ import { AssetCategoriesService } from './asset-categories.service';
 import { AssetsReadsService } from './assets-reads.service';
 import { AssetInventoryService } from './asset-inventory.service';
 import { AssetsStoresService } from './assets-stores.service';
+import { AssetCustodyService } from './asset-custody.service';
+import { AssetCustodyController } from './asset-custody.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -24,6 +26,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     // GET/POST/PATCH /assets/stores/* match their handlers instead of being
     // shadowed by AssetsController's GET /assets/:id (ParseUUIDPipe → 400).
     AssetsStoresController,
+    // FR-007: POST /assets/custody-handovers, before AssetsController's /:id routes.
+    AssetCustodyController,
     AssetsController,
     AssetsAssignmentsController,
   ],
@@ -33,6 +37,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetsReadsService,
     AssetInventoryService,
     AssetsStoresService,
+    AssetCustodyService,
   ],
   exports: [AssetsService],
 })

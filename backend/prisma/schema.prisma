@@ -8381,6 +8381,7 @@ model attendance_sessions {
   status                String    @default("open")
   opened_by             String    @db.Uuid
   opened_at             DateTime  @default(now()) @db.Timestamptz(6)
+  open_intent_id        String?   @db.Uuid
 
   @@unique([tenant_id, organization_id, id], map: "attendance_sessions_scope_key")
   @@unique([tenant_id, cohort_id, session_date, configured_session_id], map: "attendance_sessions_distinct_key")

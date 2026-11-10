@@ -25,6 +25,7 @@ import { StudentsModule } from './students/students.module';
 import { StaffModule } from './staff/staff.module';
 import { ClassesModule } from './classes/classes.module';
 import { AttendanceModule } from './attendance/attendance.module';
+import { AttendanceConfiguredModule } from './attendance/attendance-configured.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { GuardiansModule } from './guardians/guardians.module';
 import { HealthModule } from './health/health.module';
@@ -164,6 +165,7 @@ import { ImportModule } from './import/import.module';
     StaffModule,
     ClassesModule,
     AttendanceModule,
+    AttendanceConfiguredModule,
     AnalyticsModule,
     GuardiansModule,
     MedicalRecordsModule,

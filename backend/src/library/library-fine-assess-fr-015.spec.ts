@@ -21,7 +21,7 @@ import {
   STAFF_LOAN,
   TENANT,
   buildFineDb,
-} from './library-fine-test-db.helper';
+} from './library-fine-test-db.spec-helper';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 

@@ -8,3 +8,8 @@
 - US-23.7 spec, run this round with `npx jest src/library/library-losses-us-23-7.spec.ts --maxWorkers=3`: `Tests:       12 passed, 12 total`
 - Verbatim jest lines for the dual-read (US-23.5, FR-017) and US-23.7 correction specs, run this round: `npx jest src/library/library-loan-fr-017.spec.ts src/library/library-loan-dual-read-us-23-5.spec.ts --maxWorkers=3` gives `Tests:       17 passed, 17 total`; `npx jest src/library/library-losses-us-23-7.spec.ts --maxWorkers=3` gives `Tests:       16 passed, 16 total`.
 - Verbatim jest output for the FR-014/FR-015 round (npx jest src/common/errors src/library/library-fine-appeal-fr-014.spec.ts src/library/library-fine-assess-fr-015.spec.ts --maxWorkers=3): "Tests:       31 passed, 31 total". Commit 047f59890 counts are not this output.
+
+## CTO review: library-fine-test-db helper exports
+
+- The eight flagged exports (OTHER_SCHOOL, ASSESSOR, REVIEWER, OTHER_LOAN, STAFF_LOAN, makeTable, buildFineDb, localDayOffset) are an in-memory Prisma fake and fixture ids for the FR-014/FR-015 specs, not product behaviour; no production caller is meant to exist. The behaviours they exercise (other-school refusal, staff-borrower refusal, assessor != reviewer, appeal window) are already wired in library-fine-assess.helper.ts, library-fine-appeal.helper.ts and their routes. No new route or migration was added for them.
+- The real defect: the file was named `*.helper.ts`, so `tsconfig.build.json` did not exclude it and it shipped in `dist/`. It is now `library-fine-test-db.spec-helper.ts` (excluded by `**/*.spec-helper.ts`), and `library-test-support-build.spec.ts` guards that.

@@ -1,5 +1,11 @@
 import { Module } from '@nestjs/common';
 import { PlatformController } from './platform.controller';
+import { FullPlatformCoverageController } from './full-platform-coverage.controller';
+import {
+  FULL_PLATFORM_COVERAGE_REGISTER_PROVIDER,
+  FullPlatformCoverageService,
+} from './full-platform-coverage.service';
+import { ACTIVE_RELEASE_PROFILE_PROVIDER } from '../common/active-release-profile';
 import { PlatformPoliciesController } from './platform-policies.controller';
 import { PlatformTenantsController } from './platform-tenants.controller';
 import { PlatformSubscriptionsController } from './platform-subscriptions.controller';
@@ -39,6 +45,8 @@ import { PrismaModule } from '../prisma/prisma.module';
 @Module({
   imports: [PrismaModule],
   controllers: [
+    // Feature 61 coverage reads first so no `platform/:param` route shadows them.
+    FullPlatformCoverageController,
     PlatformSettingsItemsController,
     PlatformController,
     PlatformPoliciesController,
@@ -80,6 +88,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformTransfersService,
     PlatformBulkService,
     PlatformHodAuditService,
+    FullPlatformCoverageService,
+    FULL_PLATFORM_COVERAGE_REGISTER_PROVIDER,
+    ACTIVE_RELEASE_PROFILE_PROVIDER,
   ],
   exports: [PlatformService],
 })

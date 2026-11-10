@@ -1,6 +1,7 @@
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
+import { withdrawItemIntentId } from './enrollment-withdraw-item-intent';
 
 // Regression (ledger enrollments-F1, INV-VERIFY-068 / INV-CONC-002 /
 // INV-SEC-010): enrolment transfer, update, promote, batch-promote and
@@ -372,7 +373,11 @@ describe('enrolment official-record writes are audited in the same transaction (
             reason: 'moved away',
             effective_date: '2026-01-15',
             policy_version: 'BP-PROGRESSION-WITHDRAW-001/v1',
-            intent_id: '00000000-0000-4000-8000-0000000000bb',
+            // FR-010: each learner is audited with its own item intent id.
+            intent_id: withdrawItemIntentId(
+              '00000000-0000-4000-8000-0000000000bb',
+              'enr-src',
+            ),
           },
         }),
         { tx: prisma },

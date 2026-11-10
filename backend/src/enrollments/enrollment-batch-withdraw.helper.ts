@@ -3,6 +3,7 @@ import type { AuditService } from '../audit/audit.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { auditEnrollmentChange } from './enrollment-status-audit.helper';
 import { WITHDRAW_RULE_SET_VERSION } from './enrollment-withdraw-effective-date.helper';
+import { withdrawItemIntentId } from './enrollment-withdraw-item-intent';
 
 type BatchWithdrawClient = Prisma.TransactionClient;
 
@@ -69,6 +70,8 @@ export async function batchWithdrawActiveEnrollments(
         });
   const withdrawnIds = new Set(withdrawn.map((e) => e.id));
   // INV-VERIFY-068: each withdrawal is audited on the same transaction client.
+  // FR-010: each learner's row carries its own stable item intent id, derived
+  // from the batch intent and the enrolment id, so a replay names it identically.
   for (const row of withdrawn) {
     await auditEnrollmentChange(audit, tx, {
       tenantId,
@@ -80,7 +83,7 @@ export async function batchWithdrawActiveEnrollments(
         reason,
         effective_date: withdrawal.effective_date,
         policy_version: WITHDRAW_RULE_SET_VERSION,
-        intent_id: withdrawal.intent_id,
+        intent_id: withdrawItemIntentId(withdrawal.intent_id, row.id),
       },
     });
   }

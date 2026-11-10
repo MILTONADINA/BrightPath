@@ -8849,3 +8849,192 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+// Feature 91 (TVET competency): append-only, tenant + leaf-school scoped.
+// Foreign keys live in supabase/migrations/20261110181000_91_tvet_competency_versions.sql.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model competency_rule_versions {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  rule_key        String    @db.VarChar(100)
+  version_no      Int
+  accreditor_ref  String    @db.VarChar(200)
+  program_id      String?   @db.Uuid
+  definition      Json
+  approved_by     String?   @db.Uuid
+  approved_at     DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, rule_key, version_no], map: "competency_rule_versions_key")
+  @@index([tenant_id, organization_id, program_id], map: "idx_competency_rule_versions_program")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model competency_unit_versions {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  unit_key          String   @db.VarChar(100)
+  version_no        Int
+  state             String   @db.VarChar(20)
+  learning_outcomes Json
+  required_evidence Json
+  components        Json
+  hours             Json?
+  provenance        Json
+  rule_version_id   String   @db.Uuid
+  base_version      Int?
+  supersedes        String?  @db.Uuid
+  created_by        String   @db.Uuid
+  intent_id         String   @db.Uuid
+  request_digest    String   @db.VarChar(64)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, unit_key, version_no], map: "competency_unit_versions_key")
+  @@unique([tenant_id, intent_id], map: "competency_unit_versions_intent")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model programme_unit_references {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  program_id      String   @db.Uuid
+  unit_version_id String   @db.Uuid
+  unit_key        String   @db.VarChar(100)
+  created_by      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, program_id, unit_version_id], map: "programme_unit_references_unit")
+  @@unique([tenant_id, intent_id], map: "programme_unit_references_intent")
+  @@index([tenant_id, organization_id, program_id], map: "idx_programme_unit_references_program")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model competency_assessor_qualifications {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  staff_id        String    @db.Uuid
+  rule_version_id String?   @db.Uuid
+  unit_key        String?   @db.VarChar(100)
+  valid_from      DateTime  @db.Timestamptz(6)
+  valid_until     DateTime? @db.Timestamptz(6)
+  external        Boolean
+  granted_by      String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, staff_id], map: "idx_competency_assessor_qualifications_staff")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model competency_attempts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  student_id      String   @db.Uuid
+  unit_version_id String   @db.Uuid
+  rule_version_id String   @db.Uuid
+  attempt_no      Int
+  policy_snapshot Json
+  support_offered String?
+  appeal_state    String   @db.VarChar(20)
+  opened_by       String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  opened_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, student_id, unit_version_id, attempt_no], map: "competency_attempts_key")
+  @@unique([tenant_id, intent_id], map: "competency_attempts_intent")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model competency_accommodations {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  student_id         String   @db.Uuid
+  unit_version_id    String   @db.Uuid
+  rule_version_id    String   @db.Uuid
+  accommodation_key  String   @db.VarChar(100)
+  approved_by        String   @db.Uuid
+  approval_reference String   @db.VarChar(200)
+  withdrawn          Boolean
+  supersedes         String?  @db.Uuid
+  intent_id          String   @db.Uuid
+  request_digest     String   @db.VarChar(64)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "competency_accommodations_intent")
+  @@unique([tenant_id, supersedes], map: "competency_accommodations_supersedes")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model competency_component_outcomes {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  attempt_id        String   @db.Uuid
+  student_id        String   @db.Uuid
+  unit_version_id   String   @db.Uuid
+  rule_version_id   String   @db.Uuid
+  component_key     String   @db.VarChar(100)
+  value             String   @db.VarChar(100)
+  assessor_staff_id String   @db.Uuid
+  evidence_form     String   @db.VarChar(100)
+  evidence_refs     Json
+  accommodation_id  String?  @db.Uuid
+  intent_id         String   @db.Uuid
+  request_digest    String   @db.VarChar(64)
+  recorded_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, attempt_id, component_key, assessor_staff_id], map: "competency_component_outcomes_key")
+  @@unique([tenant_id, intent_id], map: "competency_component_outcomes_intent")
+  @@index([tenant_id, organization_id, student_id], map: "idx_competency_component_outcomes_student")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model competency_outcome_invalidations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  outcome_id      String   @db.Uuid
+  reason          String
+  invalidated_by  String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, outcome_id], map: "competency_outcome_invalidations_outcome")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model competency_award_decisions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  student_id      String   @db.Uuid
+  program_id      String   @db.Uuid
+  rule_version_id String   @db.Uuid
+  decision        String   @db.VarChar(20)
+  evidence_set    Json
+  reason          String
+  decided_by      String   @db.Uuid
+  supersedes      String?  @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "competency_award_decisions_intent")
+  @@unique([tenant_id, supersedes], map: "competency_award_decisions_supersedes")
+  @@schema("public")
+}

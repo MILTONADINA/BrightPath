@@ -360,3 +360,104 @@ describe('FR-006 a stale scale or client value never overwrites; corrections app
     expect(errors.map((e) => e.property).sort()).toEqual(['label', 'points']);
   });
 });
+
+/**
+ * US-90.3 (BP-BLUEPRINT-0581-AC-001, BP-BLUEPRINT-0581-001): row-named scenarios over
+ * the same service route. Mapping provenance survives a later scale activation, an
+ * unknown unit is refused, and drafts, stale scales and client values never overwrite
+ * the source; a correction appends.
+ */
+describe('US-90.3 map published results to exact grade points with immutable scale provenance', () => {
+  it('US-90.3 a fractional result maps under the approved scale and keeps provenance after the scale changes', async () => {
+    const { service, tx } = setup();
+    await service.mapResult(TENANT, USER, GRADE, dto());
+    expect(tx.result_mappings.create.mock.calls[0][0].data).toMatchObject({
+      scale_version_id: SCALE_ID,
+      source_marks: new Prisma.Decimal('69.50'),
+    });
+    // Scale v2 is activated: the same intent replays the stored v1 mapping untouched.
+    const afterChange = setup({
+      replay: mapping({ scale_version_id: SCALE_ID }),
+    });
+    const replayed = await afterChange.service.mapResult(
+      TENANT,
+      USER,
+      GRADE,
+      dto(),
+    );
+    expect(replayed).toMatchObject({
+      scale_version_id: SCALE_ID,
+      label: 'F',
+      version_no: 1,
+    });
+    expect(afterChange.tx.result_mappings.create).not.toHaveBeenCalled();
+  });
+
+  it('US-90.3 an unknown input unit is rejected and nothing is mapped', async () => {
+    const { service, tx } = setup({
+      scale: { spec: { ...SCALE_SPEC, input_unit: 'gpa_points' } },
+    });
+    const error = await service
+      .mapResult(TENANT, USER, GRADE, dto())
+      .catch((e: unknown) => e);
+    expect(coded(error)).toMatchObject({ code: 'GRADING.UNIT.UNKNOWN' });
+    expect(tx.result_mappings.create).not.toHaveBeenCalled();
+  });
+
+  it('US-90.3 a draft result, a stale scale and a client-supplied mapping never overwrite the source', async () => {
+    const draft = setup({ grade: { ...grade('69.50'), verified_at: null } });
+    await expect(
+      draft.service.mapResult(TENANT, USER, GRADE, dto()),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(draft.tx.result_mappings.create).not.toHaveBeenCalled();
+
+    const stale = setup();
+    await expect(
+      stale.service.mapResult(
+        TENANT,
+        USER,
+        GRADE,
+        dto({
+          expected_scale_version_id: '22222222-2222-4222-8222-222222222222',
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(stale.tx.result_mappings.create).not.toHaveBeenCalled();
+
+    const forged = plainToInstance(ResultMappingDto, {
+      intent_id: INTENT_A,
+      points: '4',
+    });
+    const errors = await validate(forged, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors.map((e) => e.property)).toEqual(['points']);
+  });
+
+  it('US-90.3 a correction after the marks changed appends a new attributable version and keeps the original', async () => {
+    const { service, tx, audit } = setup({
+      latest: mapping({ version_no: 1, intent_id: INTENT_A }),
+      grade: grade('75'),
+    });
+    const row = await service.mapResult(
+      TENANT,
+      USER,
+      GRADE,
+      dto({ intent_id: INTENT_B }),
+    );
+    expect(row).toMatchObject({ version_no: 2, label: 'C' });
+    expect(tx.result_mappings.create.mock.calls[0][0].data).toMatchObject({
+      version_no: 2,
+      supersedes: 'map-1',
+      created_by: USER,
+    });
+    expect(audit.logAwait).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resourceType: 'ResultMapping',
+        action: 'CREATE',
+      }),
+      { tx: expect.anything() },
+    );
+  });
+});

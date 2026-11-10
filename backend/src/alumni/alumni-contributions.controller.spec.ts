@@ -1,10 +1,14 @@
-import { ForbiddenException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniContributionsController } from './alumni-contributions.controller';
 import { AlumniService } from './alumni.service';
 import { AlumniStatsService } from './alumni-stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { offerContribution } from './alumni-contribution-model.helper';
 
 describe('AlumniContributionsController', () => {
   let controller: AlumniContributionsController;
@@ -183,16 +187,23 @@ describe('AlumniContributionsController', () => {
   // CONTRIBUTIONS
   // =========================================================================
   describe('addContribution', () => {
-    it('should add contribution with tenant_id and alumni_id', async () => {
-      mockAlumniService.addContribution.mockResolvedValue({ id: 'c1' });
-      const dto = { amount: 5000, type: 'donation' };
-      await controller.addContribution('alumni-1', dto as any, mockReq());
-      expect(mockAlumniService.addContribution).toHaveBeenCalledWith(
-        expect.objectContaining({
-          alumni_id: 'alumni-1',
-          tenant_id: 'tenant-1',
-        }),
-      );
+    it('FR-004 refuses a legacy contribution with no family reference and writes nothing', () => {
+      mockAlumniService.addContribution.mockClear();
+      let caught: unknown;
+      try {
+        controller.addContribution(
+          'alumni-1',
+          { contribution_type: 'financial', description: 'Gift' },
+          mockReq(),
+        );
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(UnprocessableEntityException);
+      expect((caught as UnprocessableEntityException).getResponse()).toEqual({
+        code: 'contribution_family_invalid',
+      });
+      expect(mockAlumniService.addContribution).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException when tenant is missing', () => {
@@ -309,5 +320,82 @@ describe('AlumniContributionsController', () => {
         /* expected */
       }
     });
+  });
+});
+
+// Spec: features/feature-44-alumni-contribution-model.md (BP-BLUEPRINT-0695, 0698).
+describe('graph-alumni-contribution-model D3 contract', () => {
+  const offerDeps = () => {
+    const tx = {
+      alumni_contribution_families: {
+        create: jest.fn().mockResolvedValue({ id: 'family-9' }),
+      },
+      alumni_contribution_instants: { create: jest.fn().mockResolvedValue({}) },
+    };
+    return {
+      tx,
+      deps: {
+        prisma: {
+          alumni: {
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'alumnus-1',
+              students: { organization_id: 'org-1' },
+            }),
+          },
+          $transaction: jest.fn(async (cb: (t: typeof tx) => unknown) =>
+            cb(tx),
+          ),
+        } as never,
+        audit: { logAwait: jest.fn().mockResolvedValue(undefined) } as never,
+        ports: {
+          relationshipFacts: async () => ({
+            alumnus_id: 'alumnus-1',
+            status: 'current' as const,
+          }),
+          schoolCalendar: async () => ({
+            timezone: 'Africa/Nairobi',
+            timezone_calendar_version: 'tz-2026a',
+          }),
+        },
+      },
+    };
+  };
+  const ctx = {
+    tenantId: 'tenant-1',
+    alumniId: 'alumnus-1',
+    actorUserId: 'user-1',
+    scope: { tenantWide: false, organizationIds: ['org-1'] } as never,
+  };
+  const offerBody = {
+    family: 'in_kind' as const,
+    relationship_version_id: '22222222-2222-4222-8222-222222222222',
+    in_kind_aggregate_id: '33333333-3333-4333-8333-333333333333',
+    intent_id: 'intent-1',
+    description: 'Ten laptops',
+  };
+
+  it('BP-BLUEPRINT-0695-AC-001 A service or in-kind offer is not settlement or custody', async () => {
+    const { deps, tx } = offerDeps();
+    const result = await offerContribution(deps, ctx, offerBody);
+    expect(result).toMatchObject({
+      settled: false,
+      custody: false,
+      completed: false,
+      monetary_amount: null,
+    });
+    expect(
+      tx.alumni_contribution_families.create.mock.calls[0][0].data.state,
+    ).toBe('OFFERED');
+  });
+
+  it('BP-BLUEPRINT-0698-AC-001 Offer time is never the accepted or completed time', async () => {
+    const { deps, tx } = offerDeps();
+    await offerContribution(deps, ctx, offerBody);
+    const kinds = tx.alumni_contribution_instants.create.mock.calls.map(
+      (c) => c[0].data.kind,
+    );
+    expect(kinds).toEqual(['offer']);
+    expect(kinds).not.toContain('acceptance');
+    expect(kinds).not.toContain('service_completion');
   });
 });

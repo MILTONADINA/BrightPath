@@ -265,7 +265,8 @@ export class AssessmentPolicyVersionDto {
   @ApiProperty({ format: 'uuid' }) organization_id!: string;
   @ApiProperty() version!: number;
   @ApiProperty({ format: 'date' }) effective_from!: string;
-  @ApiProperty({ format: 'date', nullable: true }) effective_to!: string | null;
+  @ApiProperty({ format: 'date', nullable: true, type: String }) effective_to!:
+    string | null;
   @ApiProperty({ enum: ROUNDING_POLICY_NAMES }) rounding_policy!: string;
   @ApiProperty({ type: String }) required_total!: string;
   @ApiProperty({ type: [AssessmentWeightDto] }) weights!: AssessmentWeightDto[];

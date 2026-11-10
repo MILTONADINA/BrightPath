@@ -24,6 +24,8 @@ describe('assessment max-marks/grade-write serialization', () => {
       type: 'exam',
       weight: 20,
       max_marks: 100,
+      // FR-006: production reads the authoritative max from the exact column.
+      max_marks_exact: new Prisma.Decimal(100),
       status: 'draft',
       class_section_id: null,
       subject_id: null,

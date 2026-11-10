@@ -541,12 +541,17 @@ describe('teaching-role read scope — the ONLY tenant isolation on this path', 
 
     expect(prisma.class_subjects.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        // The shared effective-relationship lookup (INV-AUTHZ-021) also carries
-        // the caller's school predicate; the tenant and teacher keys stay exact.
+        // The shared effective-relationship lookup (INV-AUTHZ-021, FR-002) also
+        // carries the caller's school predicate and the effective_to window; the
+        // tenant and teacher keys stay exact.
         where: {
           tenant_id: 'tenant-alpha',
           teacher_id: 'teacher-1',
           class_sections: expect.anything(),
+          OR: [
+            { effective_to: null },
+            { effective_to: { gte: expect.any(Date) } },
+          ],
         },
       }),
     );

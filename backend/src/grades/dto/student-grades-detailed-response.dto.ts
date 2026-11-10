@@ -42,6 +42,11 @@ export class StudentGradeAssessmentDto {
   })
   weight!: string | null;
   @ApiProperty() max_marks!: number;
+  @ApiProperty({
+    type: String,
+    description: 'Decimal(12,4) serialized as a JSON string.',
+  })
+  max_marks_exact!: string;
   @ApiPropertyOptional({ nullable: true, type: String, format: 'date-time' })
   due_date!: string | null;
   @ApiProperty() is_published!: boolean;
@@ -52,6 +57,8 @@ export class StudentGradeAssessmentDto {
   @ApiProperty({ format: 'date-time' }) updated_at!: string;
   @ApiPropertyOptional({ format: 'uuid', nullable: true, type: String })
   class_section_id!: string | null;
+  @ApiPropertyOptional({ format: 'uuid', nullable: true, type: String })
+  organization_id!: string | null;
   @ApiPropertyOptional({ format: 'uuid', nullable: true, type: String })
   course_id!: string | null;
   @ApiPropertyOptional({ format: 'uuid', nullable: true, type: String })

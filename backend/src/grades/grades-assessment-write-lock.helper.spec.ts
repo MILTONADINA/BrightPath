@@ -87,7 +87,7 @@ describe('assertAssessmentsAcceptGradeWrites', () => {
           id: 'assessment-1',
           name: 'Exam',
           status: 'draft',
-          max_marks: 150,
+          max_marks_exact: 150,
           class_section_id: null,
           subject_id: null,
           term_id: null,

@@ -22,6 +22,10 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { recruitmentActorOf } from './recruitment-actor.helper';
+import {
+  RecruitmentCapabilityGuard,
+  RequireRecruitmentCapability,
+} from './recruitment-capability.guard';
 import { RecordRecruitmentDecisionDto } from './recruitment-decision.dto';
 import { RecruitmentDecisionsService } from './recruitment-decisions.service';
 
@@ -35,7 +39,8 @@ import { RecruitmentDecisionsService } from './recruitment-decisions.service';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('recruitment/applications')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, RecruitmentCapabilityGuard)
+@RequireRecruitmentCapability('recruitment.decision.record')
 export class RecruitmentDecisionsController {
   constructor(private readonly service: RecruitmentDecisionsService) {}
 

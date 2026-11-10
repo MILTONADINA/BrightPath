@@ -23,6 +23,10 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { recruitmentActorOf } from './recruitment-actor.helper';
+import {
+  RecruitmentCapabilityGuard,
+  RequireRecruitmentCapability,
+} from './recruitment-capability.guard';
 import { RecruitmentRequisitionsService } from './recruitment-requisitions.service';
 import {
   CreateRecruitmentRequisitionDto,
@@ -41,7 +45,8 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('recruitment/requisitions')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, RecruitmentCapabilityGuard)
+@RequireRecruitmentCapability('recruitment.requisition.publish')
 export class RecruitmentRequisitionsController {
   constructor(private readonly service: RecruitmentRequisitionsService) {}
 

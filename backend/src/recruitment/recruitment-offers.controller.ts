@@ -23,6 +23,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { recruitmentActorOf } from './recruitment-actor.helper';
 import {
+  RecruitmentCapabilityGuard,
+  RequireRecruitmentCapability,
+} from './recruitment-capability.guard';
+import {
   AcceptRecruitmentOfferDto,
   IssueRecruitmentOfferDto,
   OfferIntentDto,
@@ -39,7 +43,8 @@ import { RecruitmentOffersService } from './recruitment-offers.service';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('recruitment/offers')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, RecruitmentCapabilityGuard)
+@RequireRecruitmentCapability('recruitment.offer.issue')
 export class RecruitmentOffersController {
   constructor(private readonly service: RecruitmentOffersService) {}
 
@@ -86,6 +91,7 @@ export class RecruitmentOffersController {
   @Post(':id/withdraw')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @RequireRecruitmentCapability('recruitment.offer.withdraw')
   @ApiOperation({ summary: 'Withdraw an issued offer (FR-003)' })
   @ApiParam({ name: 'id', format: 'uuid' })
   withdraw(

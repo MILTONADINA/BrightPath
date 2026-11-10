@@ -22,6 +22,10 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { recruitmentActorOf } from './recruitment-actor.helper';
+import {
+  RecruitmentCapabilityGuard,
+  RequireRecruitmentCapability,
+} from './recruitment-capability.guard';
 import { RecruitmentConversionService } from './recruitment-conversion.service';
 import { OfferIntentDto } from './recruitment-offer.dto';
 
@@ -34,7 +38,8 @@ import { OfferIntentDto } from './recruitment-offer.dto';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('recruitment/offers')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, RecruitmentCapabilityGuard)
+@RequireRecruitmentCapability('recruitment.conversion.complete')
 export class RecruitmentConversionController {
   constructor(private readonly service: RecruitmentConversionService) {}
 

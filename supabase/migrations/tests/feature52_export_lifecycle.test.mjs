@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const migrationPath = join(here, '..', '20261110090000_feature52_export_lifecycle.sql');
+const migrationPath = join(here, '..', '20261110090017_feature52_export_lifecycle.sql');
 
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const OTHER_TENANT = '10000000-0000-4000-8000-000000000002';

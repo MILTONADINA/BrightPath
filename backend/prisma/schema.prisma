@@ -8342,7 +8342,7 @@ model parent_verifications {
   @@schema("public")
 }
 
-// Feature 52 export lifecycle (migration 20261110090000_feature52_export_lifecycle.sql).
+// Feature 52 export lifecycle (migration 20261110090017_feature52_export_lifecycle.sql).
 // Scalar-only models: the composite same-scope keys and checks live in SQL.
 model export_jobs {
   id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

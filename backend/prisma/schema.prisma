@@ -7901,6 +7901,41 @@ model university_exam_accommodation_decisions {
   @@schema("public")
 }
 
+model university_exam_eligibility_policy_versions {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  policy_version Int
+  rule_refs      String[] @default([])
+  notice_text    String
+  recorded_by    String
+  intent_id      String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, policy_version])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+model university_exam_restrictions {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  registration_id   String    @db.Uuid
+  policy_version    Int
+  restriction_scope String
+  restriction_status String   @default("in_effect")
+  notice_text       String
+  approval_ref      String
+  recorded_by       String
+  intent_id         String    @db.Uuid
+  appeal_reason     String?
+  appealed_by       String?
+  appeal_intent_id  String?   @db.Uuid
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
 model university_exam_seat_reservations {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid

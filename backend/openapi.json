@@ -85519,6 +85519,179 @@
         ]
       }
     },
+    "/api/v1/university/exams/eligibility-policies": {
+      "post": {
+        "operationId": "UniversityExamEligibilityController_recordPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordEligibilityPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a versioned exam eligibility policy (FR-014)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/registrations/{id}/restrictions": {
+      "post": {
+        "operationId": "UniversityExamEligibilityController_recordRestriction",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordExamRestrictionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Restriction recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a least-impact, noticed exam restriction (FR-014)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/restrictions/{id}/appeals": {
+      "post": {
+        "operationId": "UniversityExamEligibilityController_appealRestriction",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppealExamRestrictionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Restriction placed under appeal"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Appeal an exam restriction (FR-014)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/registrations/{id}/eligibility": {
+      "get": {
+        "operationId": "UniversityExamEligibilityController_evaluate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Eligibility outcome"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the eligibility outcome for a registration (FR-014)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/exams/timetable/slots": {
       "get": {
         "operationId": "ExamTimetableSlotsController_listSlots",
@@ -124500,6 +124673,98 @@
           "decision_status",
           "operational_adjustments",
           "reason",
+          "intent_id"
+        ]
+      },
+      "RecordEligibilityPolicyDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Latest policy version the caller read (0 when none exists); a stale value is refused",
+            "minimum": 0
+          },
+          "rule_refs": {
+            "type": "array",
+            "description": "Decision kinds the policy references. No numeric threshold or debt bar is accepted.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "attendance_decision",
+                "prerequisite_decision",
+                "attempt_decision",
+                "accommodation_decision",
+                "administrative_decision"
+              ]
+            }
+          },
+          "notice_text": {
+            "type": "string",
+            "description": "Notice shown to learners",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expected_version",
+          "rule_refs",
+          "notice_text",
+          "intent_id"
+        ]
+      },
+      "RecordExamRestrictionDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "description": "Least-impact scope; only the exam sitting is restricted",
+            "enum": [
+              "exam_sitting_only"
+            ]
+          },
+          "notice_text": {
+            "type": "string",
+            "description": "Notice given to the learner",
+            "maxLength": 500
+          },
+          "approval_ref": {
+            "type": "string",
+            "description": "Reference of the separate service-restriction approval",
+            "maxLength": 120
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "scope",
+          "notice_text",
+          "approval_ref",
+          "intent_id"
+        ]
+      },
+      "AppealExamRestrictionDto": {
+        "type": "object",
+        "properties": {
+          "appeal_reason": {
+            "type": "string",
+            "description": "Grounds of the appeal",
+            "maxLength": 500
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "appeal_reason",
           "intent_id"
         ]
       },

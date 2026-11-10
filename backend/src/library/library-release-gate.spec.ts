@@ -112,6 +112,11 @@ describe('FR-005 library routes absent without a released profile row', () => {
         // US-23.2 / BP-LIBRARY-COPY-REGISTER-001: copy routes, gated like every library route.
         'POST /library/copies',
         'POST /library/copies/:id/retire',
+        // US-23.3 / BP-LIBRARY-LICENCE-REGISTER-001: licence routes, gated like every library route.
+        'POST /library/licences',
+        'PATCH /library/licences/:id',
+        'POST /library/licences/:id/seats',
+        'POST /library/licences/seats/:seatId/release',
       ].sort(),
     );
   });

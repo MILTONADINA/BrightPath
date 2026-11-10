@@ -37077,6 +37077,233 @@
         ]
       }
     },
+    "/api/v1/library/licences": {
+      "post": {
+        "operationId": "LibraryLicencesController_registerLicence",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterLibraryLicenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Licence registered"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Entitlement already registered"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Register a digital licence under its exact entitlement",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/licences/{id}": {
+      "patch": {
+        "operationId": "LibraryLicencesController_changeLicence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLibraryLicenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Stale version or limit below active seats"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Change a licence concurrency limit or expiry at the version read",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/licences/{id}/seats": {
+      "post": {
+        "operationId": "LibraryLicenceSeatsController_grantSeat",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantLicenceSeatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Seat granted"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Licence not active or seats exhausted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Grant one concurrent seat on an active licence",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
+    "/api/v1/library/licences/seats/{seatId}/release": {
+      "post": {
+        "operationId": "LibraryLicenceSeatsController_releaseSeat",
+        "parameters": [
+          {
+            "name": "seatId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Release a seat; allowed on expired or exhausted licences",
+        "tags": [
+          "Library"
+        ],
+        "x-library-capabilities": [
+          "library.catalogue.write",
+          "library.copy.write",
+          "library.licence.write",
+          "library.reserve",
+          "library.loan.commit",
+          "library.return.record",
+          "library.loss.record",
+          "library.loss.review",
+          "library.fine.assess",
+          "library.fine.decide-appeal"
+        ]
+      }
+    },
     "/api/v1/library/borrow": {
       "post": {
         "operationId": "LibraryCirculationController_borrowBook",
@@ -103100,6 +103327,72 @@
         },
         "required": [
           "expected_version"
+        ]
+      },
+      "RegisterLibraryLicenceDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "Licensing school (organization) ID",
+            "format": "uuid"
+          },
+          "entitlement_ref": {
+            "type": "string",
+            "description": "Exact entitlement reference from the licence agreement",
+            "maxLength": 200
+          },
+          "concurrency_limit": {
+            "type": "number",
+            "description": "Concurrent seats (must be above zero)",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "Expiry instant (ISO 8601)",
+            "example": "2027-01-31T23:59:59Z"
+          }
+        },
+        "required": [
+          "entitlement_ref",
+          "concurrency_limit",
+          "expires_at"
+        ]
+      },
+      "ChangeLibraryLicenceDto": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "number",
+            "description": "Licence version the caller last read",
+            "minimum": 1
+          },
+          "concurrency_limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "New expiry instant (ISO 8601)"
+          }
+        },
+        "required": [
+          "expected_version"
+        ]
+      },
+      "GrantLicenceSeatDto": {
+        "type": "object",
+        "properties": {
+          "holder_id": {
+            "type": "string",
+            "description": "User holding the seat",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "holder_id"
         ]
       },
       "BorrowBookDto": {

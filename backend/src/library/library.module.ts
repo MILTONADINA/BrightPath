@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { LibraryController } from './library.controller';
 import { LibraryTitlesController } from './library-titles.controller';
 import { LibraryCopiesController } from './library-copies.controller';
+import { LibraryLicencesController } from './library-licences.controller';
+import { LibraryLicenceSeatsController } from './library-licence-seats.controller';
 import { LibraryCirculationController } from './library-circulation.controller';
 import { LibraryReturnController } from './library-return.controller';
 import { LibraryStudentController } from './library-student.controller';
@@ -11,6 +13,8 @@ import { LibraryService } from './library.service';
 import { LibraryBooksService } from './library-books.service';
 import { LibraryTitlesService } from './library-titles.service';
 import { LibraryCopiesService } from './library-copies.service';
+import { LibraryLicencesService } from './library-licences.service';
+import { LibraryLicenceSeatsService } from './library-licence-seats.service';
 import { LibraryCirculationService } from './library-circulation.service';
 import { LibraryBorrowingsService } from './library-borrowings.service';
 import { LibraryResourcesService } from './library-resources.service';
@@ -22,6 +26,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     LibraryController,
     LibraryTitlesController,
     LibraryCopiesController,
+    LibraryLicencesController,
+    LibraryLicenceSeatsController,
     LibraryCirculationController,
     LibraryReturnController,
     LibraryStudentController,
@@ -33,6 +39,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     LibraryBooksService,
     LibraryTitlesService,
     LibraryCopiesService,
+    LibraryLicencesService,
+    LibraryLicenceSeatsService,
     LibraryCirculationService,
     LibraryBorrowingsService,
     LibraryResourcesService,

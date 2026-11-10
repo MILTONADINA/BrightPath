@@ -10,7 +10,7 @@ const unavailable = () =>
   new ServiceUnavailableException('Identity provider is unavailable');
 const denied = () => new UnauthorizedException('Authentication failed');
 
-function boundedString(value: unknown, max: number): value is string {
+export function boundedString(value: unknown, max: number): value is string {
   return (
     typeof value === 'string' &&
     value.length > 0 &&
@@ -19,7 +19,7 @@ function boundedString(value: unknown, max: number): value is string {
   );
 }
 
-async function boundedJson(
+export async function boundedJson(
   response: Response,
 ): Promise<Record<string, unknown>> {
   const length = response.headers.get('content-length');

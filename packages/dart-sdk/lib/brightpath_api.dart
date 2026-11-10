@@ -290,6 +290,7 @@ export 'package:brightpath_api/src/model/communication_messages_read_controller_
 export 'package:brightpath_api/src/model/communication_operational_permission_response_dto.dart';
 export 'package:brightpath_api/src/model/complete_action_dto.dart';
 export 'package:brightpath_api/src/model/complete_attachment_dto.dart';
+export 'package:brightpath_api/src/model/complete_recovery_dto.dart';
 export 'package:brightpath_api/src/model/complete_sanction_dto.dart';
 export 'package:brightpath_api/src/model/complete_session_dto.dart';
 export 'package:brightpath_api/src/model/configure_payment_gateway_dto.dart';
@@ -948,6 +949,7 @@ export 'package:brightpath_api/src/model/request_data_deletion_dto.dart';
 export 'package:brightpath_api/src/model/request_data_erasure_dto.dart';
 export 'package:brightpath_api/src/model/request_data_export_dto.dart';
 export 'package:brightpath_api/src/model/request_payment_reversal_dto.dart';
+export 'package:brightpath_api/src/model/request_recovery_dto.dart';
 export 'package:brightpath_api/src/model/request_upload_url_dto.dart';
 export 'package:brightpath_api/src/model/requisition_page_response_dto.dart';
 export 'package:brightpath_api/src/model/research_projects_controller_find_all200_response.dart';

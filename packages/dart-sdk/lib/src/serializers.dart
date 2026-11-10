@@ -195,6 +195,7 @@ import 'package:brightpath_api/src/model/communication_messages_read_controller_
 import 'package:brightpath_api/src/model/communication_operational_permission_response_dto.dart';
 import 'package:brightpath_api/src/model/complete_action_dto.dart';
 import 'package:brightpath_api/src/model/complete_attachment_dto.dart';
+import 'package:brightpath_api/src/model/complete_recovery_dto.dart';
 import 'package:brightpath_api/src/model/complete_sanction_dto.dart';
 import 'package:brightpath_api/src/model/complete_session_dto.dart';
 import 'package:brightpath_api/src/model/configure_payment_gateway_dto.dart';
@@ -853,6 +854,7 @@ import 'package:brightpath_api/src/model/request_data_deletion_dto.dart';
 import 'package:brightpath_api/src/model/request_data_erasure_dto.dart';
 import 'package:brightpath_api/src/model/request_data_export_dto.dart';
 import 'package:brightpath_api/src/model/request_payment_reversal_dto.dart';
+import 'package:brightpath_api/src/model/request_recovery_dto.dart';
 import 'package:brightpath_api/src/model/request_upload_url_dto.dart';
 import 'package:brightpath_api/src/model/requisition_page_response_dto.dart';
 import 'package:brightpath_api/src/model/research_projects_controller_find_all200_response.dart';
@@ -1439,6 +1441,7 @@ part 'serializers.g.dart';
   CommunicationOperationalPermissionResponseDto,
   CompleteActionDto,
   CompleteAttachmentDto,
+  CompleteRecoveryDto,
   CompleteSanctionDto,
   CompleteSessionDto,
   ConfigurePaymentGatewayDto,
@@ -2097,6 +2100,7 @@ part 'serializers.g.dart';
   RequestDataErasureDto,
   RequestDataExportDto,
   RequestPaymentReversalDto,
+  RequestRecoveryDto,
   RequestUploadUrlDto,
   RequisitionPageResponseDto,
   ResearchProjectsControllerFindAll200Response,

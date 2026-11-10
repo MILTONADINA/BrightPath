@@ -8249,6 +8249,80 @@
         ]
       }
     },
+    "/api/v1/auth/recovery/request": {
+      "post": {
+        "operationId": "AuthRecoveryController_request",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestRecoveryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Request accepted; no account signal."
+          },
+          "400": {
+            "description": "Malformed request body."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+          },
+          "429": {
+            "description": "Rate limit exceeded for this client."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Request password recovery (identical answer for every address)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/recovery/complete": {
+      "post": {
+        "operationId": "AuthRecoveryController_complete",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteRecoveryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password set; sign in again."
+          },
+          "400": {
+            "description": "Malformed request body."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+          },
+          "429": {
+            "description": "Rate limit exceeded for this client."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Complete password recovery; revokes all portal sessions",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/users/me/profile": {
       "get": {
         "operationId": "UsersController_getMyProfile",
@@ -89862,6 +89936,35 @@
         "required": [
           "principal",
           "csrfToken"
+        ]
+      },
+      "RequestRecoveryDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "CompleteRecoveryDto": {
+        "type": "object",
+        "properties": {
+          "tokenHash": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "tokenHash",
+          "password"
         ]
       },
       "UpdateProfileDto": {

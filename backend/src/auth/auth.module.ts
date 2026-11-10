@@ -26,6 +26,7 @@ import { RecentReauthGuard } from './recent-reauth.guard';
 import { PasskeyController } from './passkey.controller';
 import { PasskeyService } from './passkey.service';
 import { BffWebSessionController } from './bff-web-session.controller';
+import { AuthRecoveryController } from './auth-recovery.controller';
 import {
   BFF_WEB_SESSION_RUNTIME,
   createBffWebSessionRuntime,
@@ -40,7 +41,7 @@ import { bffWebSessionRegistered, loadBffConfig } from './bff-config.helper';
 // listener, so every route still answers 404 there.
 const bffWebSessionRoutes =
   bffWebSessionRegistered(process.env) || process.env.SWAGGER_EXPORT === 'true'
-    ? [BffWebSessionController]
+    ? [BffWebSessionController, AuthRecoveryController]
     : [];
 
 @Global()

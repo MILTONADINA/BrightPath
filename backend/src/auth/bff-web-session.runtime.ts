@@ -11,6 +11,8 @@ import { BffSessionStore } from './bff-session.store';
 import { BffProviderExchange } from './bff-provider-exchange.helper';
 import { BffSessionAuthenticator } from './bff-session-authenticator';
 import { BffSessionLifecycle } from './bff-session-lifecycle.helper';
+import { BffRecoveryExchange } from './bff-recovery-exchange.helper';
+import { BffRecoveryLifecycle } from './bff-recovery.helper';
 
 /** Injection token. Its value is null whenever BFF_WEB_SESSION_ENABLED is off. */
 export const BFF_WEB_SESSION_RUNTIME = 'BFF_WEB_SESSION_RUNTIME';
@@ -24,6 +26,7 @@ export interface BffWebSessionRuntime {
   readonly policy: BffHttpPolicy;
   readonly authenticator: BffSessionAuthenticator;
   readonly lifecycle: BffSessionLifecycle;
+  readonly recovery: BffRecoveryLifecycle;
   readonly idleMs: number;
 }
 
@@ -67,6 +70,15 @@ export function createBffWebSessionRuntime(
         PROVIDER_TIMEOUT_MS,
       ),
   );
+  const recoveryProvider = wrapConfig(
+    ['SUPABASE_URL', 'SUPABASE_ANON_KEY'],
+    () =>
+      new BffRecoveryExchange(
+        env.SUPABASE_URL ?? '',
+        env.SUPABASE_ANON_KEY ?? '',
+        PROVIDER_TIMEOUT_MS,
+      ),
+  );
   const store = new BffSessionStore(db, crypto);
   const authenticator = new BffSessionAuthenticator(store, strategy);
   const idleMs = lifetime.idleSeconds * 1000;
@@ -83,7 +95,8 @@ export function createBffWebSessionRuntime(
       refreshAttemptMs: REFRESH_ATTEMPT_MS,
     },
   );
-  return { policy, authenticator, lifecycle, idleMs };
+  const recovery = new BffRecoveryLifecycle(store, recoveryProvider, strategy);
+  return { policy, authenticator, lifecycle, recovery, idleMs };
 }
 
 function wrapConfig<T>(variables: string[], build: () => T): T {

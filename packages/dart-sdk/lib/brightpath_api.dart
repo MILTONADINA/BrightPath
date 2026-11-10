@@ -257,6 +257,7 @@ export 'package:brightpath_api/src/model/calculate_gpa_dto.dart';
 export 'package:brightpath_api/src/model/cancel_plan_dto.dart';
 export 'package:brightpath_api/src/model/cancel_session_dto.dart';
 export 'package:brightpath_api/src/model/capped_list_meta_dto.dart';
+export 'package:brightpath_api/src/model/catalogue_manifest_item_dto.dart';
 export 'package:brightpath_api/src/model/change_plan_dto.dart';
 export 'package:brightpath_api/src/model/check_conflict_dto.dart';
 export 'package:brightpath_api/src/model/check_conflicts_dto.dart';
@@ -903,6 +904,7 @@ export 'package:brightpath_api/src/model/program_enrollments_page_response_dto.d
 export 'package:brightpath_api/src/model/promote_enrollments_dto.dart';
 export 'package:brightpath_api/src/model/publish_assessments_dto.dart';
 export 'package:brightpath_api/src/model/publish_bulk_grades_dto.dart';
+export 'package:brightpath_api/src/model/publish_catalogue_closure_dto.dart';
 export 'package:brightpath_api/src/model/publish_fee_policy_dto.dart';
 export 'package:brightpath_api/src/model/publish_route_dto.dart';
 export 'package:brightpath_api/src/model/pwa_install_dto.dart';

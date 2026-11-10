@@ -159,6 +159,7 @@ import 'package:brightpath_api/src/model/calculate_gpa_dto.dart';
 import 'package:brightpath_api/src/model/cancel_plan_dto.dart';
 import 'package:brightpath_api/src/model/cancel_session_dto.dart';
 import 'package:brightpath_api/src/model/capped_list_meta_dto.dart';
+import 'package:brightpath_api/src/model/catalogue_manifest_item_dto.dart';
 import 'package:brightpath_api/src/model/change_plan_dto.dart';
 import 'package:brightpath_api/src/model/check_conflict_dto.dart';
 import 'package:brightpath_api/src/model/check_conflicts_dto.dart';
@@ -805,6 +806,7 @@ import 'package:brightpath_api/src/model/program_enrollments_page_response_dto.d
 import 'package:brightpath_api/src/model/promote_enrollments_dto.dart';
 import 'package:brightpath_api/src/model/publish_assessments_dto.dart';
 import 'package:brightpath_api/src/model/publish_bulk_grades_dto.dart';
+import 'package:brightpath_api/src/model/publish_catalogue_closure_dto.dart';
 import 'package:brightpath_api/src/model/publish_fee_policy_dto.dart';
 import 'package:brightpath_api/src/model/publish_route_dto.dart';
 import 'package:brightpath_api/src/model/pwa_install_dto.dart';
@@ -1413,6 +1415,7 @@ part 'serializers.g.dart';
   CancelPlanDto,
   CancelSessionDto,
   CappedListMetaDto,
+  CatalogueManifestItemDto,
   ChangePlanDto,
   CheckConflictDto,
   CheckConflictsDto,
@@ -2059,6 +2062,7 @@ part 'serializers.g.dart';
   PromoteEnrollmentsDto,
   PublishAssessmentsDto,
   PublishBulkGradesDto,
+  PublishCatalogueClosureDto,
   PublishFeePolicyDto,
   PublishRouteDto,
   PwaInstallDto,

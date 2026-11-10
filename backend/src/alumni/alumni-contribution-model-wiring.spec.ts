@@ -23,7 +23,7 @@ import {
   LIFECYCLE_TRANSITIONS,
   lifecycleStateFor,
   taxTreatmentFor,
-} from '../common/graph-alumni-contribution-model-rules-helper';
+} from './alumni-contribution-model-rules.helper';
 
 // Spec: features/feature-44-alumni-contribution-model.md (FR-001, FR-007,
 // FR-009, US-44.1, US-44.4). Each describe is named after its gap-row id.
@@ -169,12 +169,10 @@ describe('INSTANT_FIELDS wired (graph-alumni-contribution-model-rules-helper:INS
     };
     const prisma = {
       alumni: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({
-            id: ALUMNUS,
-            students: { organization_id: ORG },
-          }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: ALUMNUS,
+          students: { organization_id: ORG },
+        }),
       },
       alumni_contribution_families: {
         findMany: jest.fn().mockResolvedValue([

@@ -14,7 +14,7 @@ import {
   reconcileFinanceReferences,
   type FinanceReferenceFacts,
   type FinanceSettlementFacts,
-} from '../common/graph-alumni-contribution-model-rules-helper';
+} from './alumni-contribution-model-rules.helper';
 import { assertAlumniInScope } from './alumni-organization-scope.helper';
 import type { ContributionModelPorts } from './alumni-contribution-model.helper';
 import type { LinkFinanceContributionDto } from './dto/alumni-contribution-model.dto';

@@ -7,7 +7,7 @@ import type { AuditService } from '../audit/audit.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { refusalAudit } from '../common/graph-alumni-contribution-model-policy-helper';
-import { canTransition } from '../common/graph-alumni-contribution-model-rules-helper';
+import { canTransition } from './alumni-contribution-model-rules.helper';
 import { requireAlumniScope } from './alumni-organization-scope.helper';
 import type { CompleteInKindDto } from './dto/alumni-contribution-custody.dto';
 

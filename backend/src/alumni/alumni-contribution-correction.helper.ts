@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
-import { canTransition } from '../common/graph-alumni-contribution-model-rules-helper';
+import { canTransition } from './alumni-contribution-model-rules.helper';
 import type { CorrectInKindDto } from './dto/alumni-contribution-custody.dto';
 import {
   auditRefusal,

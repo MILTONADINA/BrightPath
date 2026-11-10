@@ -8,7 +8,7 @@
  * no tax treatment is established by an offer, an estimate or a flag.
  */
 
-import type { ContributionFamily } from './graph-alumni-contribution-model-policy-helper';
+import type { ContributionFamily } from '../common/graph-alumni-contribution-model-policy-helper';
 
 // ----------------------------------------------------------------- lifecycle
 
@@ -220,10 +220,9 @@ export type TaxTreatment = 'not_determined';
  * `not_determined` here; only an external, separately approved authority
  * output could change it, and no such authority exists in this build.
  */
-export function taxTreatmentFor(_offer: {
-  tax_deductible?: boolean;
-  estimated_value?: string;
-}): TaxTreatment {
+export function taxTreatmentFor(
+  _offer: Readonly<Record<string, unknown>>,
+): TaxTreatment {
   return 'not_determined';
 }
 

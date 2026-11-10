@@ -1,6 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import type { AcceptDeps } from './alumni-contribution-acceptance.helper';
-import { projectOffer } from '../common/graph-alumni-contribution-model-rules-helper';
+import { projectOffer } from './alumni-contribution-model-rules.helper';
 
 /**
  * BPB-ALUMNI-CONTRIBUTION-MODEL - versioned in-kind acceptance write (FR-008).

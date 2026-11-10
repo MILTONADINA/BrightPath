@@ -5,7 +5,7 @@ import {
   projectInstants,
   type InstantField,
   type InstantRow,
-} from '../common/graph-alumni-contribution-model-rules-helper';
+} from './alumni-contribution-model-rules.helper';
 import { assertAlumniInScope } from './alumni-organization-scope.helper';
 import type { ContributionIndexQueryDto } from './dto/alumni-contribution-index.dto';
 

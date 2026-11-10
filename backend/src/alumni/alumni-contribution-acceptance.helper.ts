@@ -13,7 +13,7 @@ import {
 import {
   canTransition,
   verifyAcceptancePolicy,
-} from '../common/graph-alumni-contribution-model-rules-helper';
+} from './alumni-contribution-model-rules.helper';
 import { requireAlumniScope } from './alumni-organization-scope.helper';
 import type { ContributionModelPorts } from './alumni-contribution-model.helper';
 import type { AcceptContributionDto } from './dto/alumni-contribution-model.dto';

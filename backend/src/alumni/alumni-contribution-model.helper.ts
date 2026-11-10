@@ -18,7 +18,7 @@ import {
   lifecycleStateFor,
   projectOffer,
   taxTreatmentFor,
-} from '../common/graph-alumni-contribution-model-rules-helper';
+} from './alumni-contribution-model-rules.helper';
 import { assertAlumniInScope } from './alumni-organization-scope.helper';
 import type { CreateContributionOfferDto } from './dto/alumni-contribution-model.dto';
 

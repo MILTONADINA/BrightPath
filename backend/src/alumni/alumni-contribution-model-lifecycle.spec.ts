@@ -3,8 +3,8 @@ import {
   LIFECYCLE_STATES,
   LIFECYCLE_TRANSITIONS,
   projectOffer,
-} from './graph-alumni-contribution-model-rules-helper';
-import { CONTRIBUTION_FAMILIES } from './graph-alumni-contribution-model-policy-helper';
+} from './alumni-contribution-model-rules.helper';
+import { CONTRIBUTION_FAMILIES } from '../common/graph-alumni-contribution-model-policy-helper';
 
 // Spec: features/feature-44-alumni-contribution-model.md (FR-001, BP-BLUEPRINT-0695-001).
 describe('graph-alumni-contribution-model lifecycle (FR-001)', () => {

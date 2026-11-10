@@ -11,7 +11,7 @@ import {
   reconcileFinanceClaim,
   taxTreatmentFor,
   verifyAcceptancePolicy,
-} from './graph-alumni-contribution-model-rules-helper';
+} from '../alumni/alumni-contribution-model-rules.helper';
 
 // Spec: features/feature-44-alumni-contribution-model.md (BP-BLUEPRINT-0695..0699).
 describe('graph-alumni-contribution-model policy', () => {

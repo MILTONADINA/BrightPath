@@ -9,7 +9,7 @@ import {
   type AcceptContext,
 } from './alumni-contribution-acceptance.helper';
 import { AcceptContributionDto } from './dto/alumni-contribution-model.dto';
-import { taxTreatmentFor } from '../common/graph-alumni-contribution-model-rules-helper';
+import { taxTreatmentFor } from './alumni-contribution-model-rules.helper';
 
 // Spec: features/feature-44-alumni-contribution-model.md (US-44.4, FR-008, FR-009).
 const TENANT = 'tenant-1';

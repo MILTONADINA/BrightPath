@@ -3487,6 +3487,7 @@
 "backend/src/enrolment-create/enrolment-create.module.ts",
 "backend/src/enrolment-create/enrolment-create.service.ts",
 "backend/src/enrolment-create/enrolment-policy-helper.ts",
+"backend/src/enrolment-create/enrolment-policy-write.helper.ts",
 "backend/src/enrolment-create/enrolment-policy.controller.ts",
 "backend/src/enrolment-create/enrolment-policy.service.ts",
 "backend/src/enrolment-create/enrolment-prerequisite.controller.ts",

@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { BoardingRoomsService } from './boarding-rooms.service';
 import { BoardingAllocationsService } from './boarding-allocations.service';
 import { BoardingExeatService } from './boarding-exeat.service';
+import type { ReturnInput } from './boarding-exeat-return.helper';
 import { BoardingStatsService } from './boarding-stats.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { TENANT_WIDE_BOARDING_SCOPE } from './boarding-organization-scope.helper';
@@ -159,9 +160,11 @@ export class BoardingService {
   recordExeatReturn(
     id: string,
     tenantId: string,
+    actorId: string,
+    input: ReturnInput,
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
-    return this.exeat.recordExeatReturn(id, tenantId, scope);
+    return this.exeat.recordExeatReturn(id, tenantId, actorId, input, scope);
   }
 
   // ========== MESS BILLS ==========

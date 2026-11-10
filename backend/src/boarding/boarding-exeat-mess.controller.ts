@@ -3,18 +3,15 @@ import {
   Get,
   Post,
   Body,
-  Param,
   Query,
   UseGuards,
   Req,
-  ParseUUIDPipe,
   ParseIntPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
-  ApiParam,
   ApiQuery,
   ApiBearerAuth,
   ApiUnauthorizedResponse,
@@ -90,22 +87,6 @@ export class BoardingExeatMessController {
         ...(limit !== undefined ? { limit } : {}),
         ...(after ? { after } : {}),
       },
-      boardingRequestScope(req),
-    );
-  }
-  @Post('exeats/:id/return')
-  @Roles(...BOARDING_WELFARE_READ_ROLES)
-  @ApiOperation({ summary: 'Record student return from exeat' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Return recorded' })
-  recordExeatReturn(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: BoardingRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.boardingService.recordExeatReturn(
-      id,
-      tenantId,
       boardingRequestScope(req),
     );
   }

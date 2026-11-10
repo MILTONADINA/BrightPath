@@ -44982,45 +44982,6 @@
         ]
       }
     },
-    "/api/v1/boarding/exeats/{id}/return": {
-      "post": {
-        "operationId": "BoardingExeatMessController_recordExeatReturn",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Return recorded"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Record student return from exeat",
-        "tags": [
-          "Boarding"
-        ]
-      }
-    },
     "/api/v1/boarding/exeats/{id}/approve": {
       "post": {
         "operationId": "BoardingExeatReviewController_approveExeat",
@@ -45260,6 +45221,148 @@
           }
         ],
         "summary": "Record the actual departure of a learner on an approved leave (idempotent by intent_id)",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/exeats/{id}/return": {
+      "post": {
+        "operationId": "BoardingExeatCustodyController_recordExeatReturn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Return recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "TRANSITION_OUT_OF_ORDER or ALREADY_RETURNED; the discrepancy is kept for reconciliation"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the observed return of a departed learner (idempotent by intent_id; the arrival time is observed, not expected)",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/return-discrepancies": {
+      "get": {
+        "operationId": "BoardingReturnReconciliationController_listDiscrepancies",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Open return discrepancies"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List open return discrepancies (ids, kind and times only; no welfare or contact detail)",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/return-discrepancies/{id}/resolve": {
+      "post": {
+        "operationId": "BoardingReturnReconciliationController_resolveDiscrepancy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExeatReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Discrepancy resolved"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "ALREADY_RESOLVED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resolve a return discrepancy with a note; the leave and its welfare workflows are not closed",
         "tags": [
           "Boarding"
         ]
@@ -107704,6 +107807,25 @@
           "departed_at",
           "recipient_name",
           "recipient_relationship"
+        ]
+      },
+      "RecordReturnDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this return",
+            "format": "uuid"
+          },
+          "arrived_at": {
+            "type": "string",
+            "description": "Observed arrival time (ISO 8601), not the expected return time",
+            "example": "2026-03-27T17:40:00Z"
+          }
+        },
+        "required": [
+          "intent_id",
+          "arrived_at"
         ]
       },
       "CreateMessBillDto": {

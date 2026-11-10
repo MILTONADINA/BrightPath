@@ -22,7 +22,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { BOARDING_WELFARE_READ_ROLES } from './boarding-welfare.access';
-import { RecordDepartureDto } from './dto/boarding.dto';
+import { RecordDepartureDto, RecordReturnDto } from './dto/boarding.dto';
 import {
   type BoardingRequest,
   boardingRequestScope,
@@ -60,6 +60,34 @@ export class BoardingExeatCustodyController {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const actorId = requireActorId(req.user?.sub);
     return this.exeat.recordDeparture(
+      id,
+      tenantId,
+      actorId,
+      data,
+      boardingRequestScope(req),
+    );
+  }
+
+  @Post('exeats/:id/return')
+  @Roles(...BOARDING_WELFARE_READ_ROLES)
+  @ApiOperation({
+    summary:
+      'Record the observed return of a departed learner (idempotent by intent_id; the arrival time is observed, not expected)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Return recorded' })
+  @ApiConflictResponse({
+    description:
+      'TRANSITION_OUT_OF_ORDER or ALREADY_RETURNED; the discrepancy is kept for reconciliation',
+  })
+  recordExeatReturn(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: RecordReturnDto,
+    @Req() req: BoardingRequest,
+  ) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const actorId = requireActorId(req.user?.sub);
+    return this.exeat.recordExeatReturn(
       id,
       tenantId,
       actorId,

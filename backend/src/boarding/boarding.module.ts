@@ -4,6 +4,7 @@ import { BoardingRoomsController } from './boarding-rooms.controller';
 import { BoardingExeatMessController } from './boarding-exeat-mess.controller';
 import { BoardingExeatReviewController } from './boarding-exeat-review.controller';
 import { BoardingExeatCustodyController } from './boarding-exeat-custody.controller';
+import { BoardingReturnReconciliationController } from './boarding-return-reconciliation.controller';
 import { BoardingMessController } from './boarding-mess.controller';
 import { BoardingAllocationsController } from './boarding-allocations.controller';
 import { BoardingHostelsController } from './boarding-hostels.controller';
@@ -28,6 +29,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     BoardingExeatMessController,
     BoardingExeatReviewController,
     BoardingExeatCustodyController,
+    BoardingReturnReconciliationController,
     BoardingMessController,
     BoardingAllocationsController,
     BoardingHostelsController,

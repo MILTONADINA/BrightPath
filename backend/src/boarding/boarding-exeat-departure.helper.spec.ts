@@ -91,15 +91,20 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
         custody_fingerprint: opts.custody,
         approved_at: null,
         approved_by: null,
+        leave_end: new Date('2026-03-27T18:00:00Z'),
+        return_intent_id: null,
+        return_intent_digest: null,
         sign_out_time: null,
         sign_out_by: null,
         sign_in_time: null,
       },
     ];
     const departures: Row[] = [];
+    const discrepancies: Row[] = [];
     const guardianLinks = opts.links ?? [];
     const exeat_requests = table(exeats, students);
     const boarding_departures = table(departures, students);
+    const boarding_return_discrepancies = table(discrepancies, students);
     const studentTable = table(students, []);
     const student_guardians = {
       findMany: jest.fn(async () => guardianLinks.map((l) => ({ ...l }))),
@@ -107,6 +112,7 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
     const tx = {
       exeat_requests,
       boarding_departures,
+      boarding_return_discrepancies,
       students: studentTable,
       student_guardians,
       $queryRaw: jest.fn(async () => [{ id: STUDENT }]),
@@ -115,7 +121,14 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
       ...tx,
       $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
     } as unknown as PrismaService;
-    return { prisma, exeats, departures, exeat_requests, boarding_departures };
+    return {
+      prisma,
+      exeats,
+      departures,
+      discrepancies,
+      exeat_requests,
+      boarding_departures,
+    };
   }
 
   const guardian: Row[] = [
@@ -310,18 +323,76 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
     expect(db.departures).toHaveLength(0);
   });
 
-  it('BP-BOARDING-DEPART-AC-001: a return is accepted only after a recorded departure, and sets the sign-in', async () => {
+  it('BP-BOARDING-RETURN-AC-001: a return is accepted only after a recorded departure, records the observed arrival, and a second capture is refused and kept', async () => {
     const custody = await digestOf(guardian);
     const db = makeDb({ status: 'approved', custody, links: guardian });
     db.exeats[0].approved_at = APPROVED_AT;
+    const arrival = {
+      intent_id: '22222222-3333-4444-8555-666666666666',
+      arrived_at: '2026-03-27T17:40:00Z',
+    };
 
     await expect(
-      recordExeatReturnTransition(db.prisma, LEAVE, TENANT, SCOPE),
-    ).rejects.toMatchObject({
-      response: { code: 'TRANSITION_OUT_OF_ORDER' },
+      recordExeatReturnTransition(
+        db.prisma,
+        LEAVE,
+        TENANT,
+        'house-1',
+        arrival,
+        SCOPE,
+      ),
+    ).rejects.toMatchObject({ response: { code: 'TRANSITION_OUT_OF_ORDER' } });
+    expect(db.discrepancies).toHaveLength(1);
+    expect(db.discrepancies[0]).toMatchObject({
+      kind: 'RETURN_WITHOUT_DEPARTURE',
     });
-    await recordDeparture(db.prisma, LEAVE, TENANT, actor, input(), SCOPE);
-    await recordExeatReturnTransition(db.prisma, LEAVE, TENANT, SCOPE);
+
+    await recordDeparture(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input({ departed_at: '2026-03-27T08:00:00Z' }),
+      SCOPE,
+    );
+    await recordExeatReturnTransition(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      'house-1',
+      arrival,
+      SCOPE,
+    );
     expect(db.exeats[0].status).toBe('returned');
+    expect(db.exeats[0].sign_in_time).toEqual(new Date('2026-03-27T17:40:00Z'));
+    expect(db.exeats[0].is_late_return).toBe(false);
+
+    const replay = await recordExeatReturnTransition(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      'house-1',
+      arrival,
+      SCOPE,
+    );
+    expect(replay).toMatchObject({ id: LEAVE, status: 'returned' });
+    expect(db.discrepancies).toHaveLength(1);
+
+    await expect(
+      recordExeatReturnTransition(
+        db.prisma,
+        LEAVE,
+        TENANT,
+        'house-1',
+        {
+          intent_id: '33333333-4444-4555-8666-777777777777',
+          arrived_at: '2026-03-27T17:45:00Z',
+        },
+        SCOPE,
+      ),
+    ).rejects.toMatchObject({ response: { code: 'ALREADY_RETURNED' } });
+    expect(db.discrepancies).toHaveLength(2);
+    expect(db.discrepancies[1]).toMatchObject({ kind: 'DUPLICATE_RETURN' });
+    expect(db.exeats[0].sign_in_time).toEqual(new Date('2026-03-27T17:40:00Z'));
   });
 });

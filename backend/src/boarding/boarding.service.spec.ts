@@ -75,6 +75,9 @@ describe('BoardingService', () => {
     student_guardians: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    boarding_return_discrepancies: {
+      create: jest.fn(),
+    },
     hostel_allocations: {
       findFirst: jest.fn(),
     },
@@ -992,36 +995,43 @@ describe('BoardingService', () => {
   });
 
   // =========================================================================
-  // recordExeatReturn
+  // recordExeatReturn (BP-BOARDING-RETURN-001)
   // =========================================================================
   describe('recordExeatReturn', () => {
-    it('BP-BOARDING-DEPART-AC-001: should record return for a departed exeat', async () => {
-      const returned = {
+    const arrivedAt = new Date('2026-03-27T17:40:00Z');
+    const returnInput = {
+      intent_id: '6f1f8c9e-1d2a-4b3c-8d4e-5f6a7b8c9d0e',
+      arrived_at: arrivedAt.toISOString(),
+    };
+
+    it('BP-BOARDING-RETURN-AC-001: a return on a departed leave records the observed arrival, not the expected return time', async () => {
+      const request = {
         id: 'e1',
-        status: 'returned',
-        sign_in_time: new Date(),
+        student_id: 's1',
+        status: 'departed',
+        sign_out_time: new Date('2026-03-27T08:00:00Z'),
+        leave_end: new Date('2026-03-27T18:00:00Z'),
+        custody_fingerprint: null,
+        return_intent_id: null,
+        return_intent_digest: null,
       };
-      mockPrismaService.exeat_requests.findFirst
-        .mockResolvedValueOnce({ id: 'e1', status: 'departed' })
-        .mockResolvedValueOnce(returned);
+      mockPrismaService.exeat_requests.findFirst.mockResolvedValue(request);
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        organization_id: 'organization-1',
+      });
       mockPrismaService.exeat_requests.updateMany.mockResolvedValue({
         count: 1,
       });
 
-      const result = await service.recordExeatReturn('e1', 'tenant-1');
+      await service.recordExeatReturn('e1', 'tenant-1', 'house-1', returnInput);
 
-      expect(result.status).toBe('returned');
       expect(mockPrismaService.exeat_requests.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: {
-            id: 'e1',
-            tenant_id: 'tenant-1',
-            status: 'departed',
-            students: { tenant_id: 'tenant-1', deleted_at: null },
-          },
+          where: expect.objectContaining({ status: 'departed' }),
           data: expect.objectContaining({
             status: 'returned',
-            sign_in_time: expect.any(Date),
+            sign_in_time: arrivedAt,
+            is_late_return: false,
           }),
         }),
       );
@@ -1031,22 +1041,39 @@ describe('BoardingService', () => {
       mockPrismaService.exeat_requests.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.recordExeatReturn('bad', 'tenant-1'),
+        service.recordExeatReturn('bad', 'tenant-1', 'house-1', returnInput),
       ).rejects.toThrow('Exeat request not found');
     });
 
-    it('BP-BOARDING-DEPART-AC-001: a return with no recorded departure is refused as TRANSITION_OUT_OF_ORDER', async () => {
+    it('BP-BOARDING-RETURN-AC-001: a return with no recorded departure is refused as TRANSITION_OUT_OF_ORDER and kept as a discrepancy', async () => {
       mockPrismaService.exeat_requests.findFirst.mockResolvedValue({
         id: 'e1',
+        student_id: 's1',
         status: 'approved',
+        sign_out_time: null,
+        leave_end: new Date('2026-03-27T18:00:00Z'),
       });
-      mockPrismaService.exeat_requests.updateMany.mockResolvedValue({
-        count: 0,
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        organization_id: 'organization-1',
+      });
+      mockPrismaService.boarding_return_discrepancies.create.mockResolvedValue({
+        id: 'd1',
       });
 
-      await expect(service.recordExeatReturn('e1', 'tenant-1')).rejects.toThrow(
-        'Return requires a recorded departure',
-      );
+      await expect(
+        service.recordExeatReturn('e1', 'tenant-1', 'house-1', returnInput),
+      ).rejects.toThrow('Return requires a recorded departure');
+      expect(
+        mockPrismaService.exeat_requests.updateMany,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.boarding_return_discrepancies.create,
+      ).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          kind: 'RETURN_WITHOUT_DEPARTURE',
+          observed_at: arrivedAt,
+        }),
+      });
     });
   });
 

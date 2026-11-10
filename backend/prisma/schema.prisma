@@ -2172,6 +2172,8 @@ model exeat_requests {
   custody_review_reason                    String?       @db.VarChar(1000)
   appeal_reason                            String?       @db.VarChar(1000)
   appealed_at                              DateTime?     @db.Timestamptz(6)
+  return_intent_id                         String?       @db.Uuid
+  return_intent_digest                     String?       @db.VarChar(64)
   created_at                               DateTime      @default(now()) @db.Timestamptz(6)
   updated_at                               DateTime      @default(now()) @db.Timestamptz(6)
   users_exeat_requests_approved_byTousers  public_users? @relation("exeat_requests_approved_byTousers", fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -5938,6 +5940,26 @@ model boarding_departures {
 
   @@unique([tenant_id, intent_id], map: "boarding_departures_intent_key")
   @@index([tenant_id, organization_id, student_id], map: "boarding_departures_scope_idx")
+  @@schema("public")
+}
+
+/// BP-BOARDING-RETURN-001: open return discrepancies for human reconciliation; deny-all to client roles.
+model boarding_return_discrepancies {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  exeat_id         String    @db.Uuid
+  kind             String    @db.VarChar(40)
+  intent_id        String?   @db.Uuid
+  observed_at      DateTime  @db.Timestamptz(6)
+  recorded_by      String    @db.Uuid
+  status           String    @default("open") @db.VarChar(16)
+  resolution_note  String?   @db.VarChar(1000)
+  resolved_by      String?   @db.Uuid
+  resolved_at      DateTime? @db.Timestamptz(6)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, status, created_at], map: "boarding_return_discrepancies_open_idx")
   @@schema("public")
 }
 

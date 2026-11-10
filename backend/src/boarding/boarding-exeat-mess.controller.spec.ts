@@ -17,7 +17,6 @@ describe('BoardingExeatMessController', () => {
   const mockBoardingService = {
     createExeatRequest: jest.fn(),
     findExeatRequests: jest.fn(),
-    recordExeatReturn: jest.fn(),
   };
 
   const mockReq = (
@@ -160,17 +159,6 @@ describe('BoardingExeatMessController', () => {
     });
   });
 
-  describe('recordExeatReturn', () => {
-    it('should call service with id and tenant_id', () => {
-      controller.recordExeatReturn('e1', mockReq());
-      expect(mockBoardingService.recordExeatReturn).toHaveBeenCalledWith(
-        'e1',
-        'tenant-1',
-        schoolAScope,
-      );
-    });
-  });
-
   describe('branch coverage — missing tenant_id', () => {
     const reqNoTenant = () =>
       ({
@@ -182,14 +170,6 @@ describe('BoardingExeatMessController', () => {
       expect(() => controller.createExeat({} as any, reqNoTenant())).toThrow(
         ForbiddenException,
       );
-      Object.values(mockBoardingService).forEach((fn) =>
-        expect(fn).not.toHaveBeenCalled(),
-      );
-    });
-    it('recordExeatReturn with missing tenant_id', async () => {
-      await expect(
-        (async () => controller.recordExeatReturn('e1', reqNoTenant()))(),
-      ).rejects.toThrow(ForbiddenException);
       Object.values(mockBoardingService).forEach((fn) =>
         expect(fn).not.toHaveBeenCalled(),
       );

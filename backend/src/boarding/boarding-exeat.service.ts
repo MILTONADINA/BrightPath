@@ -7,7 +7,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertMessBillBounds } from './boarding-range-validation';
 import { createExeatRequest } from './boarding-exeat-create.helper';
-import { recordExeatReturnTransition } from './boarding-exeat-return.helper';
+import {
+  recordExeatReturnTransition,
+  ReturnInput,
+} from './boarding-exeat-return.helper';
 import {
   DepartureInput,
   recordDeparture,
@@ -136,9 +139,18 @@ export class BoardingExeatService {
   async recordExeatReturn(
     id: string,
     tenantId: string,
+    actorId: string,
+    input: ReturnInput,
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
-    return recordExeatReturnTransition(this.prisma, id, tenantId, scope);
+    return recordExeatReturnTransition(
+      this.prisma,
+      id,
+      tenantId,
+      actorId,
+      input,
+      scope,
+    );
   }
 
   // ========== MESS BILLS ==========

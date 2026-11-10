@@ -598,3 +598,21 @@ export class RecordDepartureDto {
   @MaxLength(100)
   recipient_relationship!: string;
 }
+
+/** Observed arrival of a learner back from leave (BP-BOARDING-RETURN-001). */
+export class RecordReturnDto {
+  @ApiProperty({
+    description: 'Client-generated idempotency key for this return',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
+    description:
+      'Observed arrival time (ISO 8601), not the expected return time',
+    example: '2026-03-27T17:40:00Z',
+  })
+  @IsDateString()
+  arrived_at!: string;
+}

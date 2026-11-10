@@ -136,3 +136,26 @@
   one exact purpose. Which purposes admit it is a policy value nobody has decided, so no
   basis is admitted and every opt-out suppresses (fail closed). Channels other than sms
   are not accepted because nothing honours them at dispatch yet.
+
+### FR-011 / FR-007 / FR-008 moderation steps (migration 20261110175028_comm_moderation_steps.sql)
+
+- A case is a comm_message_reports row plus append-only comm_moderation_steps (TRIAGE,
+  DECISION, APPEAL, OUTCOME; a trigger refuses UPDATE and DELETE). The state is derived
+  from the steps, so a report alone imposes nothing and the report row never changes.
+  Routes under /communication/moderation/cases/:reportId: GET (minimum evidence: digest
+  and reason, no content, no actor ids), POST triage, decision, appeal, appeal-outcome.
+- Each reviewer step needs its own capability (communication.moderation.view / triage /
+  decide / appeal.resolve) from the deny-by-default grant source, refuses the reporter and
+  the message author as conflicted, and the appeal outcome refuses the deciding actor
+  (MODERATION_REVIEWER_NOT_INDEPENDENT). The appeal is the message author's own act, with
+  no reviewer capability. Step order is enforced against the derived state; the step
+  sequence is unique per case so two concurrent steps cannot both commit.
+- Open: restriction (FR-010) and restoration (FR-009) are NOT built: a restriction's
+  scope, duration and conditions are policy values nobody has decided, and restoration
+  depends on a restriction. Conversations carry no school id, so cases are tenant-scoped
+  and the capability is requested with a null school. No appeal deadline is modelled (no
+  period in the spec). A conflict beyond reporter/author (for example a relationship to
+  the reporter) has no data source yet.
+- FR-019: comm-fault-injection.spec.ts covers forged audience, partial cohort and
+  replayed/altered batches against the outbox. Callback replay and false-alert cancel are
+  not covered because no provider callback route and no emergency workflow exist.

@@ -1671,6 +1671,29 @@ model comm_preferences {
   @@schema("public")
 }
 
+/// One append-only step of a moderation case (FR-007, FR-008, FR-011). The case is a
+/// message report plus its steps; the report itself is never a finding and never changes.
+model comm_moderation_steps {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  report_id           String   @db.Uuid
+  seq                 Int
+  kind                String   @db.Text
+  outcome             String   @db.Text
+  actor_id            String   @db.Uuid
+  capability          String?  @db.Text
+  conflict_checked_at DateTime @default(now()) @db.Timestamptz(6)
+  reasons             String   @db.Text
+  intent_id           String   @db.Uuid
+  request_digest      String   @db.Text
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, report_id, seq], map: "comm_moderation_steps_seq_key")
+  @@unique([tenant_id, intent_id], map: "comm_moderation_steps_intent_key")
+  @@index([tenant_id, report_id, seq], map: "comm_moderation_steps_case_idx")
+  @@schema("public")
+}
+
 /// Content of a message as it stood when its evidence hold was placed. Append-only.
 model comm_evidence_snapshots {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

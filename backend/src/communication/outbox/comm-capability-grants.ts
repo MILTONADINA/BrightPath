@@ -12,7 +12,8 @@ export const COMM_CAPABILITY_NOT_GRANTED = 'COMM_CAPABILITY_NOT_GRANTED';
 
 export interface CommCapabilityRequest {
   tenantId: string;
-  organizationId: string;
+  /** The school the grant is for; null for a tenant-wide operation. */
+  organizationId: string | null;
   actorId: string;
   capability: CommunicationCapability;
 }

@@ -7,6 +7,10 @@
 export const COMMUNICATION_CAPABILITIES = [
   'communication.outbox.enqueue',
   'communication.outbox.read',
+  'communication.moderation.view',
+  'communication.moderation.triage',
+  'communication.moderation.decide',
+  'communication.moderation.appeal.resolve',
 ] as const;
 
 export type CommunicationCapability =

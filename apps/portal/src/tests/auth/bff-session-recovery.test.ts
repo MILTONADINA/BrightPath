@@ -192,6 +192,34 @@ describe("ADR-005 BFF session recovery (PR #521 findings 1-3)", () => {
     expect(seen).toHaveLength(1);
   });
 
+  it("finding 3: a retry that is refused again fails after exactly one CSRF re-read, even when the value keeps changing", async () => {
+    const { bff, api } = await loadBffModules();
+    // Every read returns a new value, so the "unchanged" guard never stops a loop.
+    let reads = 0;
+    bff.bffHttp.defaults.adapter = fakeAdapter(
+      {
+        "POST /auth/web-session/login": { status: 200, body: session(CSRF) },
+        "GET /auth/web-session/csrf": () => {
+          reads += 1;
+          return { status: 200, body: enveloped({ csrfToken: `${reads}`.padEnd(43, "D") }) };
+        },
+      },
+      [],
+    );
+    const seen: InternalAxiosRequestConfig[] = [];
+    const refused = fakeAdapter({ "POST /x": { status: 403 } }, seen);
+    api.backendApi.defaults.adapter = async (config) => {
+      // Bounded test harness: a regression would loop here, so cap it.
+      if (seen.length > 5) throw new Error("retry loop: more than 5 attempts");
+      return refused(config);
+    };
+
+    await bff.bffLogin("staff@school.example", "pw");
+    await expect(api.backendApi.post("/x", {})).rejects.toThrow();
+    expect(seen).toHaveLength(2);
+    expect(reads).toBe(1);
+  });
+
   it("finding 3: a rotation is announced to sibling tabs with no token in the message", async () => {
     const { bff } = await loadBffModules();
     const messages: unknown[] = [];

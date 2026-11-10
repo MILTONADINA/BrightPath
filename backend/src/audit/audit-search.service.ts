@@ -12,6 +12,11 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import { CONTROL_PLANE_AUDIT_RESOURCE_TYPES } from './audit-search.constants';
+import {
+  AUDIT_SEARCH_CONTROL_PLANE_OPERATION,
+  GLOBAL_QUERY_CATALOGUE,
+  GlobalQueryClass,
+} from '../common/custody/global-query-catalogue';
 import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
 
 /** Who is searching, resolved server-side from the JWT and role rows. */
@@ -86,6 +91,12 @@ export function buildAuditSearchWhere(
   const where: Prisma.audit_logsWhereInput = {};
 
   if (caller.operator) {
+    // FR-006: an unscoped (cross-tenant) query runs only as a registered
+    // closed catalogue class; an unregistered one refuses.
+    GLOBAL_QUERY_CATALOGUE.assertClassified(
+      AUDIT_SEARCH_CONTROL_PLANE_OPERATION,
+      GlobalQueryClass.CONTROL_PLANE,
+    );
     const allowed: string[] = [...CONTROL_PLANE_AUDIT_RESOURCE_TYPES];
     // An entity outside the allowlist matches nothing (empty IN list).
     where.resource_type = {

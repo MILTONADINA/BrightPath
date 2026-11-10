@@ -417,3 +417,51 @@ describe('BFF private password/refresh/logout orchestration', () => {
     );
   });
 });
+
+// ------------------------------------------------- BPA-SESSION-CUSTODY D4
+import { readEffectiveSecurityParameters as readParams34 } from '../common/session-custody/security-profile.helper';
+import { compareWithApprovedProfile as compare34 } from '../common/session-custody/security-profile-comparison.helper';
+
+describe('BPA-SESSION-CUSTODY D4 lifecycle parameters', () => {
+  it('BPA-SESSION-CUSTODY D4 BP-BLUEPRINT-0156-AC-001: configured parameters must equal the approved security profile', () => {
+    const env = {
+      BFF_IDLE_TIMEOUT_SECONDS: '3600',
+      BFF_ABSOLUTE_TIMEOUT_SECONDS: '43200',
+      BFF_LOGIN_ATTEMPT_SECONDS: '300',
+      BFF_REFRESH_ATTEMPT_SECONDS: '30',
+    };
+    const profile = {
+      profileId: 'FIRST_SCHOOL_PORTAL_V1',
+      version: 1,
+      evidenceMaxAgeSeconds: 3600,
+      parameters: {
+        entries: {
+          'bff.session.idle_seconds': { min: 60, max: 3600 },
+          'bff.session.absolute_seconds': { min: 3600, max: 43200 },
+          'bff.session.login_attempt_seconds': { min: 30, max: 300 },
+          'bff.session.refresh_attempt_seconds': { min: 5, max: 30 },
+        },
+        required_provider_features: [],
+      },
+    };
+    const effective = readParams34(env);
+    expect(
+      compare34({ effective, profile, providerEvidence: [], now: new Date('2026-11-10T00:00:00Z') }).ok,
+    ).toBe(true);
+    // The lifecycle accepts the approved values (converted to ms), and refuses
+    // a refresh window longer than the idle window.
+    const ms = (k: keyof typeof env) => Number(env[k]) * 1000;
+    const policy = {
+      idleMs: ms('BFF_IDLE_TIMEOUT_SECONDS'),
+      absoluteMs: ms('BFF_ABSOLUTE_TIMEOUT_SECONDS'),
+      loginAttemptMs: ms('BFF_LOGIN_ATTEMPT_SECONDS'),
+      refreshAttemptMs: ms('BFF_REFRESH_ATTEMPT_SECONDS'),
+    };
+    const make = (p: typeof policy) =>
+      new BffSessionLifecycle({} as never, {} as never, {} as never, {} as never, {} as never, p);
+    expect(() => make(policy)).not.toThrow();
+    expect(() => make({ ...policy, refreshAttemptMs: policy.idleMs + 1 })).toThrow(
+      'Invalid BFF lifetime policy',
+    );
+  });
+});

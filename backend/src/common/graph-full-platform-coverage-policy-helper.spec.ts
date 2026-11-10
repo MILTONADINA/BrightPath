@@ -211,7 +211,7 @@ describe('feature 61 rows', () => {
     expect(v.counts.required_cells).toBe(9 * 54 * register.length);
   });
 
-  it('US-61.2: completes within the 50 ms budget over the full fixture', () => {
+  it('US-61.2: evaluates the full fixture quickly (spec budget 50 ms; asserted loosely to avoid timing flake)', () => {
     const register = FULL_PLATFORM_REGISTER_FAMILIES;
     const t0 = Date.now();
     evaluateFullPlatformCoverage({ register, profileRows: [], census: fullCensus([...register]) });

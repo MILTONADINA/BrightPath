@@ -81,30 +81,47 @@ const baseDraft: DefinitionDraft = {
   assessment_date: '2026-03-01',
 };
 
-const liveFacts = { has_live_assignment: true, existing: [] as DefinitionVersion[] };
+const liveFacts = {
+  has_live_assignment: true,
+  existing: [] as DefinitionVersion[],
+};
 
 function validationMessages(instance: object): string[] {
-  return validateSync(instance, { whitelist: true, forbidNonWhitelisted: true }).flatMap(
-    (error) => Object.values(error.constraints ?? {}),
-  );
+  return validateSync(instance, {
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  }).flatMap((error) => Object.values(error.constraints ?? {}));
 }
 
 describe('FR-001', () => {
   it('17 of 20 at weight 30 is exactly 25.5 before rounding, and 3 of 100 at weight 30 is exactly 0.9 (no binary float)', () => {
-    const seventeen = computeContribution(new Prisma.Decimal('17'), new Prisma.Decimal('20'), new Prisma.Decimal('30'));
+    const seventeen = computeContribution(
+      new Prisma.Decimal('17'),
+      new Prisma.Decimal('20'),
+      new Prisma.Decimal('30'),
+    );
     expect(seventeen.toFixed()).toBe('25.5');
-    const three = computeContribution(new Prisma.Decimal('3'), new Prisma.Decimal('100'), new Prisma.Decimal('30'));
+    const three = computeContribution(
+      new Prisma.Decimal('3'),
+      new Prisma.Decimal('100'),
+      new Prisma.Decimal('30'),
+    );
     expect(three.toFixed()).toBe('0.9');
   });
 
   it('weights that overlap or leave a gap refuse calculation; nothing is normalised to 100', () => {
     expect(
       validateWeightSet(
-        [{ component_key: 'a', weight: '60' }, { component_key: 'b', weight: '60' }],
+        [
+          { component_key: 'a', weight: '60' },
+          { component_key: 'b', weight: '60' },
+        ],
         '100',
       ),
     ).toEqual({ ok: false, refusal: 'WEIGHTS_OVERLAP' });
-    expect(validateWeightSet([{ component_key: 'a', weight: '30' }], '100')).toEqual({
+    expect(
+      validateWeightSet([{ component_key: 'a', weight: '30' }], '100'),
+    ).toEqual({
       ok: false,
       refusal: 'WEIGHTS_INCOMPLETE',
     });
@@ -119,7 +136,10 @@ describe('FR-001', () => {
         effective_from: '2026-09-01',
         rounding_policy: 'HALF_UP_2DP',
         required_total: '100',
-        weights: [{ component_key: 'test', weight: '50' }, { component_key: 'exam', weight: '50' }],
+        weights: [
+          { component_key: 'test', weight: '50' },
+          { component_key: 'exam', weight: '50' },
+        ],
         status_semantics: {},
       },
       '50000000-0000-4000-8000-000000000002',
@@ -135,7 +155,13 @@ describe('FR-001', () => {
   it('a rounding policy outside the closed catalogue and a float-typed weight are refused', () => {
     const outside = publishOrSupersedePolicy(
       [],
-      { effective_from: '2026-01-01', rounding_policy: 'ROUND_DOWN', required_total: '100', weights: WEIGHTS_30_70, status_semantics: {} },
+      {
+        effective_from: '2026-01-01',
+        rounding_policy: 'ROUND_DOWN',
+        required_total: '100',
+        weights: WEIGHTS_30_70,
+        status_semantics: {},
+      },
       'id',
       null,
     );
@@ -149,19 +175,47 @@ describe('FR-001', () => {
 describe('FR-002', () => {
   it('a zero or negative maximum, an out-of-range weight and an out-of-range date are refused with typed codes', () => {
     const policy = policyV1();
-    expect(defineAssessment({ ...baseDraft, max_score: '0' }, policy, liveFacts, 'd1')).toEqual({
+    expect(
+      defineAssessment(
+        { ...baseDraft, max_score: '0' },
+        policy,
+        liveFacts,
+        'd1',
+      ),
+    ).toEqual({
       ok: false,
       refusal: 'MAX_NOT_POSITIVE',
     });
-    expect(defineAssessment({ ...baseDraft, max_score: '-5' }, policy, liveFacts, 'd1')).toEqual({
+    expect(
+      defineAssessment(
+        { ...baseDraft, max_score: '-5' },
+        policy,
+        liveFacts,
+        'd1',
+      ),
+    ).toEqual({
       ok: false,
       refusal: 'MAX_NOT_POSITIVE',
     });
-    expect(defineAssessment({ ...baseDraft, weight: '150' }, policy, liveFacts, 'd1')).toEqual({
+    expect(
+      defineAssessment(
+        { ...baseDraft, weight: '150' },
+        policy,
+        liveFacts,
+        'd1',
+      ),
+    ).toEqual({
       ok: false,
       refusal: 'WEIGHT_INVALID',
     });
-    expect(defineAssessment({ ...baseDraft, assessment_date: '2026-02-30' }, policy, liveFacts, 'd1')).toEqual({
+    expect(
+      defineAssessment(
+        { ...baseDraft, assessment_date: '2026-02-30' },
+        policy,
+        liveFacts,
+        'd1',
+      ),
+    ).toEqual({
       ok: false,
       refusal: 'DATE_INVALID',
     });
@@ -173,10 +227,20 @@ describe('FR-002', () => {
     expect(first.ok).toBe(true);
     if (!first.ok) return;
     expect(
-      defineAssessment(baseDraft, policy, { ...liveFacts, existing: [first.value] }, 'd2'),
+      defineAssessment(
+        baseDraft,
+        policy,
+        { ...liveFacts, existing: [first.value] },
+        'd2',
+      ),
     ).toEqual({ ok: false, refusal: 'COLLISION' });
     expect(
-      defineAssessment({ ...baseDraft, policy_version_id: 'old-policy' }, policy, liveFacts, 'd3'),
+      defineAssessment(
+        { ...baseDraft, policy_version_id: 'old-policy' },
+        policy,
+        liveFacts,
+        'd3',
+      ),
     ).toEqual({ ok: false, refusal: 'POLICY_STALE' });
   });
 
@@ -186,13 +250,22 @@ describe('FR-002', () => {
     expect(v1.ok).toBe(true);
     if (!v1.ok) return;
     const outcome = supersedeAssessment(
-      v1.value, 1, { ...baseDraft, max_score: '25' }, policy, liveFacts, true,
+      v1.value,
+      1,
+      { ...baseDraft, max_score: '25' },
+      policy,
+      liveFacts,
+      true,
     );
     expect(outcome.ok).toBe(true);
     if (!outcome.ok) return;
     expect(outcome.value.in_use).toBe(true);
     expect(outcome.value.prior_version_retained).toBe(true);
-    expect(outcome.value.next).toMatchObject({ version: 2, supersedes_version: 1, max_score: '25' });
+    expect(outcome.value.next).toMatchObject({
+      version: 2,
+      supersedes_version: 1,
+      max_score: '25',
+    });
     expect(v1.value.max_score).toBe('20');
   });
 });
@@ -203,7 +276,11 @@ describe('FR-003', () => {
     for (const outcome of CORE_SCHOOL_OUTCOMES) {
       expect(
         evaluateCoreSchoolOutcome(
-          { outcome, source_kind: 'CORE_SCHOOL_PARENT', atomic_contract_id: parentId },
+          {
+            outcome,
+            source_kind: 'CORE_SCHOOL_PARENT',
+            atomic_contract_id: parentId,
+          },
           new Set([parentId]),
         ),
       ).toEqual({ ok: false, refusal: 'CORE_SCHOOL_OUTCOME_NOT_ENABLED' });
@@ -227,7 +304,9 @@ describe('FR-003', () => {
 describe('FR-004', () => {
   it('a school outside the actor scope answers the identical not-found body as an unknown school', () => {
     const scope = { tenantWide: false, organizationIds: [ORG] };
-    expect(() => assertSchoolInScope(scope, SIBLING_ORG)).toThrow(NotFoundException);
+    expect(() => assertSchoolInScope(scope, SIBLING_ORG)).toThrow(
+      NotFoundException,
+    );
     let scopeBody: unknown;
     let unknownBody: unknown;
     try {
@@ -244,7 +323,9 @@ describe('FR-004', () => {
   });
 
   it('a definition is interpreted only under a policy version of its own school (the bound policy id must match)', () => {
-    const otherSchoolPolicy = policyV1({ id: '50000000-0000-4000-8000-0000000000ff' });
+    const otherSchoolPolicy = policyV1({
+      id: '50000000-0000-4000-8000-0000000000ff',
+    });
     const bound = defineAssessment(
       { ...baseDraft, policy_version_id: policyV1().id },
       otherSchoolPolicy,
@@ -257,24 +338,38 @@ describe('FR-004', () => {
 
 describe('FR-005', () => {
   it('a stale base version is refused and nothing is written: the supersession keeps the current version', () => {
-    expect(checkBaseVersion(1, 2)).toEqual({ ok: false, refusal: 'STALE_BASE_VERSION' });
+    expect(checkBaseVersion(1, 2)).toEqual({
+      ok: false,
+      refusal: 'STALE_BASE_VERSION',
+    });
     const policy = policyV1();
     const v1 = defineAssessment(baseDraft, policy, liveFacts, 'd1');
     if (!v1.ok) throw new Error('setup');
-    expect(supersedeAssessment(v1.value, 0, baseDraft, policy, liveFacts, false)).toEqual({
+    expect(
+      supersedeAssessment(v1.value, 0, baseDraft, policy, liveFacts, false),
+    ).toEqual({
       ok: false,
       refusal: 'STALE_BASE_VERSION',
     });
   });
 
   it('a binding to a policy version that is no longer current fails before commit (POLICY_STALE)', () => {
-    expect(checkPolicyBinding('old', 'current')).toEqual({ ok: false, refusal: 'POLICY_STALE' });
+    expect(checkPolicyBinding('old', 'current')).toEqual({
+      ok: false,
+      refusal: 'POLICY_STALE',
+    });
   });
 
   it('effectful mutations require an Idempotency-Key header of a valid shape', () => {
-    expect(() => requireAcademicIdempotencyKey(undefined)).toThrow(/Idempotency-Key/);
-    expect(() => requireAcademicIdempotencyKey('short')).toThrow(/Idempotency-Key/);
-    expect(requireAcademicIdempotencyKey('abcdef-123456')).toBe('abcdef-123456');
+    expect(() => requireAcademicIdempotencyKey(undefined)).toThrow(
+      /Idempotency-Key/,
+    );
+    expect(() => requireAcademicIdempotencyKey('short')).toThrow(
+      /Idempotency-Key/,
+    );
+    expect(requireAcademicIdempotencyKey('abcdef-123456')).toBe(
+      'abcdef-123456',
+    );
   });
 });
 
@@ -304,7 +399,9 @@ describe('FR-006', () => {
       weights: WEIGHTS_30_70,
       intent_id: '60000000-0000-4000-8000-000000000001',
     });
-    expect(validationMessages(numericTotal).join(' ')).toMatch(/required_total/);
+    expect(validationMessages(numericTotal).join(' ')).toMatch(
+      /required_total/,
+    );
   });
 
   it('a stored contribution and definition are returned as exact decimal strings', () => {
@@ -336,9 +433,15 @@ describe('FR-006', () => {
 describe('FR-007', () => {
   it('only the closed catalogue of named rounding policies is admitted, and the wire catalogue matches it', () => {
     expect(Object.keys(NAMED_ROUNDING_POLICIES)).toEqual(['HALF_UP_2DP']);
-    expect([...ROUNDING_POLICY_NAMES]).toEqual(Object.keys(NAMED_ROUNDING_POLICIES));
-    expect(applyNamedRounding(new Prisma.Decimal('25.505'), 'HALF_UP_2DP')).toMatchObject({ ok: true });
-    expect(applyNamedRounding(new Prisma.Decimal('25.505'), 'HALF_EVEN_2DP')).toEqual({
+    expect([...ROUNDING_POLICY_NAMES]).toEqual(
+      Object.keys(NAMED_ROUNDING_POLICIES),
+    );
+    expect(
+      applyNamedRounding(new Prisma.Decimal('25.505'), 'HALF_UP_2DP'),
+    ).toMatchObject({ ok: true });
+    expect(
+      applyNamedRounding(new Prisma.Decimal('25.505'), 'HALF_EVEN_2DP'),
+    ).toEqual({
       ok: false,
       refusal: 'ROUNDING_POLICY_UNKNOWN',
     });
@@ -349,7 +452,9 @@ describe('FR-007', () => {
       evaluateScore({ status: 'ABSENT' }, new Prisma.Decimal('20'), {}),
     ).toEqual({ ok: false, refusal: 'STATUS_UNDEFINED' });
     expect(
-      evaluateScore({ status: 'ABSENT' }, new Prisma.Decimal('20'), { ABSENT: 'EXCLUDED' }),
+      evaluateScore({ status: 'ABSENT' }, new Prisma.Decimal('20'), {
+        ABSENT: 'EXCLUDED',
+      }),
     ).toEqual({ ok: true, value: { kind: 'NOT_COUNTED', status: 'ABSENT' } });
   });
 
@@ -369,24 +474,54 @@ describe('US-02.1', () => {
   it('publish then supersede: the second version starts strictly after the first and only a current base may supersede', () => {
     const first = publishOrSupersedePolicy(
       [],
-      { effective_from: '2026-01-01', rounding_policy: 'HALF_UP_2DP', required_total: '100', weights: WEIGHTS_30_70, status_semantics: {} },
+      {
+        effective_from: '2026-01-01',
+        rounding_policy: 'HALF_UP_2DP',
+        required_total: '100',
+        weights: WEIGHTS_30_70,
+        status_semantics: {},
+      },
       '50000000-0000-4000-8000-000000000001',
       null,
     );
     expect(first.ok).toBe(true);
     if (!first.ok) return;
     expect(
-      publishOrSupersedePolicy(first.value, { effective_from: '2026-09-01', rounding_policy: 'HALF_UP_2DP', required_total: '100', weights: WEIGHTS_30_70, status_semantics: {} }, 'x', 7),
+      publishOrSupersedePolicy(
+        first.value,
+        {
+          effective_from: '2026-09-01',
+          rounding_policy: 'HALF_UP_2DP',
+          required_total: '100',
+          weights: WEIGHTS_30_70,
+          status_semantics: {},
+        },
+        'x',
+        7,
+      ),
     ).toEqual({ ok: false, refusal: 'STALE_BASE_VERSION' });
     expect(
-      publishOrSupersedePolicy(first.value, { effective_from: '2026-01-01', rounding_policy: 'HALF_UP_2DP', required_total: '100', weights: WEIGHTS_30_70, status_semantics: {} }, 'x', 1),
+      publishOrSupersedePolicy(
+        first.value,
+        {
+          effective_from: '2026-01-01',
+          rounding_policy: 'HALF_UP_2DP',
+          required_total: '100',
+          weights: WEIGHTS_30_70,
+          status_semantics: {},
+        },
+        'x',
+        1,
+      ),
     ).toEqual({ ok: false, refusal: 'DATE_INVALID' });
   });
 
   it('only the policy capability may publish: a teacher and a definer cannot publish, and a publisher does not define', () => {
-    expect((ACADEMIC_POLICY_ROLES as readonly string[])).not.toContain(TEACHER_ROLE);
+    expect(ACADEMIC_POLICY_ROLES as readonly string[]).not.toContain(
+      TEACHER_ROLE,
+    );
     for (const role of ACADEMIC_POLICY_ROLES) {
-      expect((ACADEMIC_DEFINE_ROLES as readonly string[])).not.toContain(role);
+      expect(ACADEMIC_DEFINE_ROLES as readonly string[]).not.toContain(role);
     }
   });
 });
@@ -396,24 +531,43 @@ describe('US-02.2', () => {
     const policy = policyV1();
     const v1 = defineAssessment(baseDraft, policy, liveFacts, 'd1');
     if (!v1.ok) throw new Error('setup');
-    const change = supersedeAssessment(v1.value, 1, { ...baseDraft, max_score: '30' }, policy, liveFacts, true);
+    const change = supersedeAssessment(
+      v1.value,
+      1,
+      { ...baseDraft, max_score: '30' },
+      policy,
+      liveFacts,
+      true,
+    );
     expect(change.ok && change.value.next.version).toBe(2);
     expect(v1.value.version).toBe(1);
   });
 
   it('a definer with no live subject and cohort assignment is refused at commit (NO_ASSIGNMENT)', () => {
-    const refused = defineAssessment(baseDraft, policyV1(), { ...liveFacts, has_live_assignment: false }, 'd1');
+    const refused = defineAssessment(
+      baseDraft,
+      policyV1(),
+      { ...liveFacts, has_live_assignment: false },
+      'd1',
+    );
     expect(refused).toEqual({ ok: false, refusal: 'NO_ASSIGNMENT' });
   });
 });
 
 describe('US-02.3', () => {
   it('with only core-school rows enabled, each outcome needs its own enabled contract; none is reachable from the core-school contracts', () => {
-    const enabled = new Set(['core-school-assessment-policy', 'core-school-assessment-definition']);
+    const enabled = new Set([
+      'core-school-assessment-policy',
+      'core-school-assessment-definition',
+    ]);
     for (const outcome of CORE_SCHOOL_OUTCOMES) {
       expect(
         evaluateCoreSchoolOutcome(
-          { outcome, source_kind: 'ATOMIC_CONTRACT', atomic_contract_id: `${outcome.toLowerCase()}-contract` },
+          {
+            outcome,
+            source_kind: 'ATOMIC_CONTRACT',
+            atomic_contract_id: `${outcome.toLowerCase()}-contract`,
+          },
           enabled,
         ),
       ).toEqual({ ok: false, refusal: 'CORE_SCHOOL_OUTCOME_NOT_ENABLED' });

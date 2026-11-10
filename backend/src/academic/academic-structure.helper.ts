@@ -72,17 +72,25 @@ const REFUSAL_MESSAGE: Record<AcademicStructureRefusal, string> = {
   SCORE_OUT_OF_RANGE: 'The score must be between zero and the maximum.',
   WEIGHT_INVALID: 'The weight must be greater than zero and at most 100.',
   WEIGHT_MISSING: 'A component has no weight. Calculation is refused.',
-  WEIGHTS_OVERLAP: 'These weights overlap or leave gaps. Fix the weights so every component is counted exactly once.',
-  WEIGHTS_INCOMPLETE: 'These weights overlap or leave gaps. Fix the weights so every component is counted exactly once.',
-  POLICY_REQUIRED_TOTAL_MISSING: 'The grading policy has no weight total configured.',
+  WEIGHTS_OVERLAP:
+    'These weights overlap or leave gaps. Fix the weights so every component is counted exactly once.',
+  WEIGHTS_INCOMPLETE:
+    'These weights overlap or leave gaps. Fix the weights so every component is counted exactly once.',
+  POLICY_REQUIRED_TOTAL_MISSING:
+    'The grading policy has no weight total configured.',
   ROUNDING_POLICY_UNKNOWN: 'Choose a rounding policy from the list.',
-  STATUS_UNDEFINED: 'This status has no treatment in the grading policy yet. Not entered is not zero.',
+  STATUS_UNDEFINED:
+    'This status has no treatment in the grading policy yet. Not entered is not zero.',
   DATE_INVALID: 'Enter a valid date inside the policy effective period.',
   UNIT_REQUIRED: 'Enter a unit for the assessment.',
-  POLICY_STALE: 'The grading policy changed after you opened this. Reload to use the current version.',
-  NO_ASSIGNMENT: 'You have no subject and cohort assignment for the current period.',
-  CORE_SCHOOL_OUTCOME_NOT_ENABLED: 'This outcome is not enabled for this school.',
-  COLLISION: 'An assessment for this subject, cohort and period already exists. Open it or change the component.',
+  POLICY_STALE:
+    'The grading policy changed after you opened this. Reload to use the current version.',
+  NO_ASSIGNMENT:
+    'You have no subject and cohort assignment for the current period.',
+  CORE_SCHOOL_OUTCOME_NOT_ENABLED:
+    'This outcome is not enabled for this school.',
+  COLLISION:
+    'An assessment for this subject, cohort and period already exists. Open it or change the component.',
   STALE_BASE_VERSION: 'This changed since you opened it. Reload and try again.',
 };
 
@@ -176,7 +184,12 @@ function isoDate(value: Date): string {
   return value.toISOString().slice(0, 10);
 }
 
-const STATUS_KEYS = ['ABSENT', 'EXEMPT', 'ACCOMMODATED', 'NOT_ASSESSED'] as const;
+const STATUS_KEYS = [
+  'ABSENT',
+  'EXEMPT',
+  'ACCOMMODATED',
+  'NOT_ASSESSED',
+] as const;
 
 function isJsonObject(value: Prisma.JsonValue): value is Prisma.JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -195,7 +208,9 @@ export function parseWeights(json: Prisma.JsonValue): WeightDefinition[] {
 }
 
 /** Only an explicit EXCLUDED treatment is kept; any other status stays undefined (refused, never zero). */
-export function parseStatusSemantics(json: Prisma.JsonValue): PolicyStatusSemantics {
+export function parseStatusSemantics(
+  json: Prisma.JsonValue,
+): PolicyStatusSemantics {
   const out: PolicyStatusSemantics = {};
   if (!isJsonObject(json)) return out;
   for (const key of STATUS_KEYS) {
@@ -242,8 +257,15 @@ export function toPolicyVersionDto(
     effective_to: v.effective_to,
     rounding_policy: v.rounding_policy,
     required_total: v.required_total,
-    weights: v.weights.map((w) => ({ component_key: w.component_key, weight: String(w.weight) })),
-    status_semantics: { ...(isJsonObject(row.status_semantics) ? toStringMap(row.status_semantics) : {}) },
+    weights: v.weights.map((w) => ({
+      component_key: w.component_key,
+      weight: String(w.weight),
+    })),
+    status_semantics: {
+      ...(isJsonObject(row.status_semantics)
+        ? toStringMap(row.status_semantics)
+        : {}),
+    },
     descriptor_profile_key: row.descriptor_profile_key,
   };
 }
@@ -338,7 +360,8 @@ export function keysetPage<T>(
   return {
     items,
     has_more,
-    next_cursor: has_more && items.length > 0 ? cursorOf(items[items.length - 1]) : null,
+    next_cursor:
+      has_more && items.length > 0 ? cursorOf(items[items.length - 1]) : null,
   };
 }
 

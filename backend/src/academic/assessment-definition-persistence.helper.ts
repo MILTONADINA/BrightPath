@@ -1,7 +1,10 @@
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import type { DefinitionDraft, DefinitionVersion } from './assessment-definition-binding.helper';
+import type {
+  DefinitionDraft,
+  DefinitionVersion,
+} from './assessment-definition-binding.helper';
 import {
   academicNotFound,
   AcademicStructureRefusalException,
@@ -41,9 +44,10 @@ export const VERSION_SELECT = {
 export type DefinitionIdentity = Prisma.assessment_definitionsGetPayload<{
   select: typeof DEFINITION_SELECT;
 }>;
-export type DefinitionVersionRow = Prisma.assessment_definition_versionsGetPayload<{
-  select: typeof VERSION_SELECT;
-}>;
+export type DefinitionVersionRow =
+  Prisma.assessment_definition_versionsGetPayload<{
+    select: typeof VERSION_SELECT;
+  }>;
 
 /** Identity row in the caller's tenant and school; anything else is the identical not-found. */
 export async function findDefinitionIdentity(
@@ -82,12 +86,21 @@ export async function latestForPeriod(
   periodId: string,
 ): Promise<DefinitionVersion[]> {
   const identities = await tx.assessment_definitions.findMany({
-    where: { tenant_id: tenantId, organization_id: organizationId, period_id: periodId },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      period_id: periodId,
+    },
     select: DEFINITION_SELECT,
   });
   const out: DefinitionVersion[] = [];
   for (const identity of identities) {
-    out.push(toDefinitionVersion(identity, await latestDefinitionVersion(tx, identity.id)));
+    out.push(
+      toDefinitionVersion(
+        identity,
+        await latestDefinitionVersion(tx, identity.id),
+      ),
+    );
   }
   return out;
 }
@@ -103,7 +116,11 @@ export async function currentPolicyOrRefuse(
   return toPolicyVersion(row);
 }
 
-export async function assertPeriodInTenant(tx: Tx, tenantId: string, periodId: string): Promise<void> {
+export async function assertPeriodInTenant(
+  tx: Tx,
+  tenantId: string,
+  periodId: string,
+): Promise<void> {
   const term = await tx.terms.findFirst({
     where: { id: periodId, tenant_id: tenantId },
     select: { id: true },
@@ -148,11 +165,17 @@ export async function createDefinitionIdentity(
     });
   } catch (error) {
     // The collision key is unique: a concurrent identical definition is a typed collision.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
       throw new AcademicStructureRefusalException('COLLISION');
     }
     // A period, subject or cohort of another tenant fails the composite key: not found.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2003'
+    ) {
       throw academicNotFound();
     }
     throw error;
@@ -195,7 +218,9 @@ export function insertDefinitionVersion(
   });
 }
 
-export function draftOf(dto: DefineAssessmentDto | ChangeAssessmentDto): DefinitionDraft {
+export function draftOf(
+  dto: DefineAssessmentDto | ChangeAssessmentDto,
+): DefinitionDraft {
   return {
     period_id: dto.period_id,
     subject_id: dto.subject_id,

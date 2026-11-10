@@ -17,7 +17,10 @@ import {
   latestDefinitionVersion,
 } from './assessment-definition-persistence.helper';
 import { loadPolicyById } from './assessment-policy-persistence.helper';
-import type { AssessmentPreviewDto, PreviewAssessmentDto } from './dto/academic-structure.dto';
+import type {
+  AssessmentPreviewDto,
+  PreviewAssessmentDto,
+} from './dto/academic-structure.dto';
 
 /**
  * BP-ASSESSMENT-POLICY-001 preview (FR-006, SC-004): computes the contribution of exact source
@@ -33,7 +36,11 @@ export async function previewDefinition(
 ): Promise<AssessmentPreviewDto> {
   await findDefinitionIdentity(prisma, tenantId, id, scope);
   const current = await latestDefinitionVersion(prisma, id);
-  const policyRow = await loadPolicyById(prisma, tenantId, current.policy_version_id);
+  const policyRow = await loadPolicyById(
+    prisma,
+    tenantId,
+    current.policy_version_id,
+  );
   if (!policyRow) throw academicNotFound();
   const policy = toPolicyVersion(policyRow);
   const scored = throwIfRefused(
@@ -52,8 +59,14 @@ export async function previewDefinition(
       rounding_policy: policy.rounding_policy,
     };
   }
-  const exact = computeContribution(scored.score, current.max_score, current.weight);
-  const rounded = throwIfRefused(applyNamedRounding(exact, policy.rounding_policy));
+  const exact = computeContribution(
+    scored.score,
+    current.max_score,
+    current.weight,
+  );
+  const rounded = throwIfRefused(
+    applyNamedRounding(exact, policy.rounding_policy),
+  );
   return {
     preview: true,
     outcome: 'ENTERED',

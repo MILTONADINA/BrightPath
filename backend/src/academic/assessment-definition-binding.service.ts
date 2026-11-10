@@ -57,22 +57,61 @@ export class AssessmentDefinitionBindingService {
     return this.prisma.$transaction(async (tx) => {
       await lockSchoolRow(tx, tenantId, dto.organization_id, scope);
       await assertPeriodInTenant(tx, tenantId, dto.period_id);
-      const policy = await currentPolicyOrRefuse(tx, tenantId, dto.organization_id);
-      const existing = await latestForPeriod(tx, tenantId, dto.organization_id, dto.period_id);
+      const policy = await currentPolicyOrRefuse(
+        tx,
+        tenantId,
+        dto.organization_id,
+      );
+      const existing = await latestForPeriod(
+        tx,
+        tenantId,
+        dto.organization_id,
+        dto.period_id,
+      );
       const hasAssignment = await hasLiveSubjectCohortAssignment(
-        tx, tenantId, actorId, dto.cohort_id, dto.subject_id,
+        tx,
+        tenantId,
+        actorId,
+        dto.cohort_id,
+        dto.subject_id,
       );
       const id = randomUUID();
       const created = throwIfRefused(
-        defineAssessment(draftOf(dto), policy, { has_live_assignment: hasAssignment, existing }, id),
+        defineAssessment(
+          draftOf(dto),
+          policy,
+          { has_live_assignment: hasAssignment, existing },
+          id,
+        ),
       );
-      const identity = await createDefinitionIdentity(tx, actorId, tenantId, dto, id);
+      const identity = await createDefinitionIdentity(
+        tx,
+        actorId,
+        tenantId,
+        dto,
+        id,
+      );
       const row = await insertDefinitionVersion(
-        tx, actorId, tenantId, dto.organization_id, id, created,
+        tx,
+        actorId,
+        tenantId,
+        dto.organization_id,
+        id,
+        created,
       );
-      await writeAcademicAudit(tx, tenantId, actorId, 'ASSESSMENT_DEFINITION_CREATED',
-        'assessment_definition', id,
-        { organization_id: dto.organization_id, version: row.version, policy_version_id: row.policy_version_id });
+      await writeAcademicAudit(
+        tx,
+        tenantId,
+        actorId,
+        'ASSESSMENT_DEFINITION_CREATED',
+        'assessment_definition',
+        id,
+        {
+          organization_id: dto.organization_id,
+          version: row.version,
+          policy_version_id: row.policy_version_id,
+        },
+      );
       return toDefinitionVersionDto(identity, row);
     });
   }
@@ -88,9 +127,17 @@ export class AssessmentDefinitionBindingService {
       const identity = await findDefinitionIdentity(tx, tenantId, id, scope);
       await lockSchoolRow(tx, tenantId, identity.organization_id, scope);
       const current = await latestDefinitionVersion(tx, id);
-      const policy = await currentPolicyOrRefuse(tx, tenantId, identity.organization_id);
+      const policy = await currentPolicyOrRefuse(
+        tx,
+        tenantId,
+        identity.organization_id,
+      );
       const hasAssignment = await hasLiveSubjectCohortAssignment(
-        tx, tenantId, actorId, dto.cohort_id, dto.subject_id,
+        tx,
+        tenantId,
+        actorId,
+        dto.cohort_id,
+        dto.subject_id,
       );
       const outcome = throwIfRefused(
         supersedeAssessment(
@@ -104,11 +151,26 @@ export class AssessmentDefinitionBindingService {
         ),
       );
       const row = await insertDefinitionVersion(
-        tx, actorId, tenantId, identity.organization_id, id, outcome.next,
+        tx,
+        actorId,
+        tenantId,
+        identity.organization_id,
+        id,
+        outcome.next,
       );
-      await writeAcademicAudit(tx, tenantId, actorId, 'ASSESSMENT_DEFINITION_SUPERSEDED',
-        'assessment_definition', id,
-        { organization_id: identity.organization_id, version: row.version, supersedes_version: current.version });
+      await writeAcademicAudit(
+        tx,
+        tenantId,
+        actorId,
+        'ASSESSMENT_DEFINITION_SUPERSEDED',
+        'assessment_definition',
+        id,
+        {
+          organization_id: identity.organization_id,
+          version: row.version,
+          supersedes_version: current.version,
+        },
+      );
       return {
         ...toDefinitionVersionDto(identity, row),
         in_use: outcome.in_use,
@@ -122,7 +184,12 @@ export class AssessmentDefinitionBindingService {
     scope: ActorOrganizationScope | undefined,
     tenantId: string,
   ) {
-    await assertSchoolInTenant(this.prisma, tenantId, query.organization_id, scope);
+    await assertSchoolInTenant(
+      this.prisma,
+      tenantId,
+      query.organization_id,
+      scope,
+    );
     const limit = query.limit ?? 25;
     const identities = await this.prisma.assessment_definitions.findMany({
       where: {
@@ -145,7 +212,12 @@ export class AssessmentDefinitionBindingService {
     const page = keysetPage(identities, limit, (row) => row.id);
     const items: AssessmentDefinitionVersionDto[] = [];
     for (const identity of page.items) {
-      items.push(toDefinitionVersionDto(identity, await latestDefinitionVersion(this.prisma, identity.id)));
+      items.push(
+        toDefinitionVersionDto(
+          identity,
+          await latestDefinitionVersion(this.prisma, identity.id),
+        ),
+      );
     }
     return { ...page, items };
   }
@@ -156,7 +228,12 @@ export class AssessmentDefinitionBindingService {
     scope: ActorOrganizationScope | undefined,
     tenantId: string,
   ) {
-    const identity = await findDefinitionIdentity(this.prisma, tenantId, id, scope);
+    const identity = await findDefinitionIdentity(
+      this.prisma,
+      tenantId,
+      id,
+      scope,
+    );
     const limit = query.limit ?? 25;
     const rows = await this.prisma.assessment_definition_versions.findMany({
       where: {
@@ -169,7 +246,10 @@ export class AssessmentDefinitionBindingService {
       take: limit + 1,
     });
     const page = keysetPage(rows, limit, (row) => String(row.version));
-    return { ...page, items: page.items.map((row) => toDefinitionVersionDto(identity, row)) };
+    return {
+      ...page,
+      items: page.items.map((row) => toDefinitionVersionDto(identity, row)),
+    };
   }
 
   /** Preview only: nothing is written and the result is never authority. */

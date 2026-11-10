@@ -220,3 +220,38 @@ describe('alumni in-kind acceptance (US-44.4, FR-008)', () => {
     });
   });
 });
+
+describe('LIFECYCLE_TRANSITIONS wired through acceptance (graph-alumni-contribution-model-rules-helper:LIFECYCLE_TRANSITIONS)', () => {
+  it.each([['CUSTODY_CONFIRMED'], ['CORRECTED'], ['ACCEPTED']])(
+    'refuses acceptance of a family in %s, which the in-kind lifecycle does not allow from, and writes nothing',
+    async (state) => {
+      const { deps, prisma, audit } = makeDeps(readyPorts, {
+        id: FAMILY,
+        state,
+        alumni_id: ALUMNUS,
+        leaf_organization_id: ORG,
+      });
+      await expect(
+        acceptInKindOffer(deps, ctx, FAMILY, body),
+      ).rejects.toMatchObject({
+        response: { code: 'contribution_state_conflict' },
+      });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(prisma.in_kind_acceptance_versions.create).not.toHaveBeenCalled();
+      expect(
+        prisma.alumni_contribution_families.updateMany,
+      ).not.toHaveBeenCalled();
+      expect(JSON.stringify(audit.logAwait.mock.calls)).toContain(
+        'contribution_state_conflict',
+      );
+    },
+  );
+
+  it('allows acceptance of an OFFERED in-kind family through the same transition table', async () => {
+    const { deps, prisma } = makeDeps();
+    await expect(
+      acceptInKindOffer(deps, ctx, FAMILY, body),
+    ).resolves.toBeDefined();
+    expect(prisma.alumni_contribution_families.updateMany).toHaveBeenCalled();
+  });
+});

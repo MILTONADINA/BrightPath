@@ -21,7 +21,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, onClick, sx }: { children: React.ReactNode; onClick?: () => void; sx?: unknown }) => (
+  Card: ({ children, onClick }: { children: React.ReactNode; onClick?: () => void; sx?: unknown }) => (
     <div data-testid="card" onClick={onClick}>{children}</div>
   ),
   CardContent: ({ children }: { children: React.ReactNode }) => <div data-testid="card-content">{children}</div>,

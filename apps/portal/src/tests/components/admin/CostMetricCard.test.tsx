@@ -42,7 +42,7 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 // Create a simple mock icon component matching SvgIconComponent interface
-const MockIcon = (({ sx }: any) => <svg data-testid="metric-icon" />) as unknown as SvgIconComponent;
+const MockIcon = ((_props: any) => <svg data-testid="metric-icon" />) as unknown as SvgIconComponent;
 
 const defaultMetrics = {
   current: 100,

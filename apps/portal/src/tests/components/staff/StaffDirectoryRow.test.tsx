@@ -30,7 +30,7 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/table', () => ({
-  TableCell: ({ children, sx }: { children: React.ReactNode; sx?: object }) => <td>{children}</td>,
+  TableCell: ({ children }: { children: React.ReactNode; sx?: object }) => <td>{children}</td>,
   TableRow: ({ children }: { children: React.ReactNode }) => <tr data-testid="staff-row">{children}</tr>,
 }));
 

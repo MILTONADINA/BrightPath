@@ -111051,6 +111051,11 @@
       "CreateStoreTransactionDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client operation id (one movement per intent)",
+            "format": "uuid"
+          },
           "item_id": {
             "type": "string",
             "description": "Store item ID",
@@ -111081,6 +111086,7 @@
           }
         },
         "required": [
+          "intent_id",
           "item_id",
           "type",
           "quantity"

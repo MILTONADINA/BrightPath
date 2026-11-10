@@ -1,14 +1,20 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { createStoreTransactionAtomic } from './assets-stores-transaction.helper';
+import {
+  createStoreTransactionAtomic,
+  storeTransactionDigest,
+  StoreTransactionInput,
+} from './assets-stores-transaction.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
- * The `reference` idempotency window: a storekeeper-typed label must only
- * dedupe a genuine retry (same quantity, seconds apart) — never swallow a real
- * later movement that happens to reuse a recurring PO number.
+ * FR-010 (BP-BLUEPRINT-0754-001): a store movement is identified by a stable
+ * intent_id bound to a payload digest. The free-text `reference` is a note and
+ * never a dedup key.
  */
-describe('createStoreTransactionAtomic — reference idempotency', () => {
+describe('createStoreTransactionAtomic — FR-010 intent identity', () => {
+  const INTENT = 'a1111111-2222-4333-8444-555555555555';
+  const OTHER_INTENT = 'b1111111-2222-4333-8444-555555555555';
   const tenantWideScope = { tenantWide: true, organizationIds: [] };
   const queryRaw = jest.fn();
   const executeRaw = jest.fn();
@@ -24,95 +30,114 @@ describe('createStoreTransactionAtomic — reference idempotency', () => {
   const valuesOf = (call: number) =>
     (queryRaw.mock.calls[call][0] as Prisma.Sql).values;
 
-  it('bounds the dedup match by quantity and a 10-minute window', async () => {
+  const stockIn = (
+    overrides: Partial<StoreTransactionInput> = {},
+  ): StoreTransactionInput => ({
+    intent_id: INTENT,
+    item_id: 'item-1',
+    type: 'stock_in',
+    quantity: 10,
+    reference: 'PO-1',
+    ...overrides,
+  });
+
+  it('FR-010 BP-BLUEPRINT-0754-001: a new intent applies once and stores intent + digest', async () => {
     queryRaw
-      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 10 }]) // FOR UPDATE
-      .mockResolvedValueOnce([{ id: 'txn-1' }]); // dedup SELECT hits
+      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 0 }]) // FOR UPDATE
+      .mockResolvedValueOnce([]) // no committed movement for this intent
+      .mockResolvedValueOnce([{ id: 'txn-1', intent_id: INTENT }]); // insert
     const result = await createStoreTransactionAtomic(
       prisma,
       'tenant-1',
       'user-1',
-      { item_id: 'item-1', type: 'stock_in', quantity: 40, reference: 'PO-1' },
+      stockIn(),
       tenantWideScope,
     );
-    expect(result).toEqual({ id: 'txn-1' });
-    expect(sqlOf(1)).toContain("created_at > now() - interval '10 minutes'");
-    expect(valuesOf(1)).toContain(40);
-    // A true retry adjusts nothing.
-    expect(executeRaw).not.toHaveBeenCalled();
+    expect(result).toEqual({ id: 'txn-1', intent_id: INTENT });
+    expect(executeRaw).toHaveBeenCalledTimes(1); // on-hand incremented once
+    expect(valuesOf(2)).toContain(INTENT); // insert carries the intent
+    expect(valuesOf(2)).toContain(storeTransactionDigest(stockIn()));
   });
 
-  // Regression: the old helper matched on (tenant,item,type,reference) only, so
-  // a reused PO number with a NEW quantity returned the old row and never
-  // incremented on-hand — a 201 for a delivery that was never recorded.
-  it('409s when the same reference is reused for a different quantity', async () => {
+  it('FR-010 BP-BLUEPRINT-0754-001: a replay of the same intent returns one movement and adjusts nothing', async () => {
+    const payload = stockIn();
     queryRaw
-      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 40 }]) // FOR UPDATE
-      .mockResolvedValueOnce([]) // no same-quantity retry
-      .mockResolvedValueOnce([{ id: 'txn-1' }]); // clash: different quantity
+      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 10 }]) // FOR UPDATE
+      .mockResolvedValueOnce([
+        {
+          id: 'txn-1',
+          intent_id: INTENT,
+          intent_digest: storeTransactionDigest(payload),
+        },
+      ]); // committed movement for this intent
+    const result = await createStoreTransactionAtomic(
+      prisma,
+      'tenant-1',
+      'user-1',
+      payload,
+      tenantWideScope,
+    );
+    expect(result).toEqual(
+      expect.objectContaining({ id: 'txn-1', intent_id: INTENT }),
+    );
+    expect(executeRaw).not.toHaveBeenCalled();
+    expect(queryRaw).toHaveBeenCalledTimes(2); // no insert on replay
+  });
+
+  it('FR-010 BP-BLUEPRINT-0754-001: the same intent with a changed payload is refused and writes nothing', async () => {
+    queryRaw
+      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 10 }])
+      .mockResolvedValueOnce([
+        {
+          id: 'txn-1',
+          intent_id: INTENT,
+          intent_digest: storeTransactionDigest(stockIn()),
+        },
+      ]);
     await expect(
       createStoreTransactionAtomic(
         prisma,
         'tenant-1',
         'user-1',
-        {
-          item_id: 'item-1',
-          type: 'stock_in',
-          quantity: 60,
-          reference: 'PO-2026-01',
-        },
+        stockIn({ quantity: 60 }),
         tenantWideScope,
       ),
     ).rejects.toThrow(ConflictException);
-    // Nothing written, nothing adjusted — the caller must resubmit.
     expect(executeRaw).not.toHaveBeenCalled();
-    expect(queryRaw).toHaveBeenCalledTimes(3);
+    expect(queryRaw).toHaveBeenCalledTimes(2);
   });
 
-  // Same reference, same quantity, but outside the retry window (the dedup
-  // SELECT returns nothing): a genuine recurring restock must still be applied.
-  it('applies the movement when a stale reference no longer matches', async () => {
+  it('FR-010 BP-BLUEPRINT-0754-001: a reused free-text reference with a new intent is a second movement', async () => {
     queryRaw
       .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 40 }]) // FOR UPDATE
-      .mockResolvedValueOnce([]) // outside the window
-      .mockResolvedValueOnce([]) // no differing-quantity clash
+      .mockResolvedValueOnce([]) // new intent, no commit
       .mockResolvedValueOnce([{ id: 'txn-2' }]); // insert
     const result = await createStoreTransactionAtomic(
       prisma,
       'tenant-1',
       'user-1',
-      {
-        item_id: 'item-1',
-        type: 'stock_in',
-        quantity: 40,
-        reference: 'PO-2026-01',
-      },
+      stockIn({ intent_id: OTHER_INTENT, quantity: 40, reference: 'PO-1' }),
       tenantWideScope,
     );
     expect(result).toEqual({ id: 'txn-2' });
-    expect(executeRaw).toHaveBeenCalledTimes(1); // on-hand incremented
-    expect(executeRaw.mock.calls[0][0].values).toContain(40);
+    expect(executeRaw).toHaveBeenCalledTimes(1); // applied, not swallowed
+    // The reference is no longer a 10-minute dedup window.
+    expect(sqlOf(1)).not.toContain('interval');
+    expect(sqlOf(1)).not.toContain('reference');
   });
 
-  it('keeps every reference probe tenant-scoped', async () => {
+  it('FR-010 BP-BLUEPRINT-0754-001: every intent probe is tenant-scoped', async () => {
     queryRaw
       .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 5 }])
-      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ id: 'txn-3' }]);
     await createStoreTransactionAtomic(
       prisma,
       'tenant-1',
       'user-1',
-      {
-        item_id: 'item-1',
-        type: 'stock_out',
-        quantity: 2,
-        reference: 'ISS-9',
-      },
+      stockIn({ type: 'stock_out', quantity: 2, reference: 'ISS-9' }),
       tenantWideScope,
     );
     expect(valuesOf(1)).toContain('tenant-1');
-    expect(valuesOf(2)).toContain('tenant-1');
   });
 });

@@ -4,10 +4,11 @@ import {
   Inject,
   Injectable,
   NotFoundException,
-  UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import {
   scopeCoversOrganization,
   type ActorOrganizationScope,
@@ -78,8 +79,9 @@ export class ClinicalMedicationAdministrationService {
       return { id: prior.id, outcome: 'administered', replayed: true };
     }
     if (dto.learner_id !== order.learner_id) {
-      throw new UnprocessableEntityException(
-        'WRONG_LEARNER: the order is for another learner',
+      throw new DomainException(
+        ErrorCode.CLINICAL_WRONG_LEARNER,
+        'The order is for another learner',
       );
     }
     await this.assertCurrentVersion(tenantId, order, dto.order_version);
@@ -90,8 +92,9 @@ export class ClinicalMedicationAdministrationService {
       learnerId: order.learner_id,
     });
     if (!policy) {
-      throw new UnprocessableEntityException(
-        'ADMINISTRATION_POLICY_MISSING: no administration policy is configured',
+      throw new DomainException(
+        ErrorCode.CLINICAL_ADMINISTRATION_POLICY_MISSING,
+        'No administration policy is configured',
       );
     }
     if (!policy.canAdminister) {
@@ -103,8 +106,9 @@ export class ClinicalMedicationAdministrationService {
       hasFailedCheck(dto.checks) ||
       missingChecks(policy.requiredChecks, dto.checks).length > 0
     ) {
-      throw new UnprocessableEntityException(
-        'CHECK_MISSING: every required safety check must be confirmed',
+      throw new DomainException(
+        ErrorCode.CLINICAL_CHECK_MISSING,
+        'Every required safety check must be confirmed',
       );
     }
     await this.assertOutsideSafeInterval(
@@ -160,8 +164,9 @@ export class ClinicalMedicationAdministrationService {
       !latest ||
       latest.id !== order.id
     ) {
-      throw new UnprocessableEntityException(
-        'ORDER_VERSION_STALE: re-read the current order',
+      throw new DomainException(
+        ErrorCode.CLINICAL_ORDER_VERSION_STALE,
+        'Re-read the current order',
       );
     }
   }
@@ -183,8 +188,9 @@ export class ClinicalMedicationAdministrationService {
         select: { id: true },
       });
     if (recent) {
-      throw new ConflictException(
-        'DUPLICATE_DOSE: an administration was recorded inside the safe interval',
+      throw new DomainException(
+        ErrorCode.CLINICAL_DUPLICATE_DOSE,
+        'An administration was recorded inside the safe interval',
       );
     }
   }

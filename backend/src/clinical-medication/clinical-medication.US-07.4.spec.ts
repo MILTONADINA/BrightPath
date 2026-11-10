@@ -2,8 +2,8 @@ import {
   ConflictException,
   ForbiddenException,
   NotFoundException,
-  UnprocessableEntityException,
 } from '@nestjs/common';
+import { ErrorCode } from '../common/errors/error-codes';
 import { ClinicalMedicationAdministrationService } from './medication-administration.service';
 import { ClinicalMedicationAdministrationController } from './clinical-medication-administrations.controller';
 import {
@@ -110,7 +110,9 @@ describe('US-07.4 / FR-004 medication administration', () => {
     );
     await expect(
       denied.record(TENANT, NURSE, SCOPE, ORDER, adminDto()),
-    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.CLINICAL_ADMINISTRATION_POLICY_MISSING },
+    });
     expect(
       prisma.clinical_medication_administrations.create,
     ).not.toHaveBeenCalled();
@@ -142,7 +144,9 @@ describe('US-07.4 / FR-004 medication administration', () => {
         ORDER,
         adminDto({ learner_id: 'stu-b' }),
       ),
-    ).rejects.toThrow(/WRONG_LEARNER/);
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.CLINICAL_WRONG_LEARNER },
+    });
     expect(
       prisma.clinical_medication_administrations.create,
     ).not.toHaveBeenCalled();
@@ -157,7 +161,9 @@ describe('US-07.4 / FR-004 medication administration', () => {
         ORDER,
         adminDto({ order_version: 2 }),
       ),
-    ).rejects.toThrow(/ORDER_VERSION_STALE/);
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.CLINICAL_ORDER_VERSION_STALE },
+    });
     prisma.clinical_medication_orders.findFirst.mockResolvedValueOnce(
       currentOrder,
     );
@@ -166,7 +172,9 @@ describe('US-07.4 / FR-004 medication administration', () => {
     });
     await expect(
       service.record(TENANT, NURSE, SCOPE, ORDER, adminDto()),
-    ).rejects.toThrow(/ORDER_VERSION_STALE/);
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.CLINICAL_ORDER_VERSION_STALE },
+    });
     expect(
       prisma.clinical_medication_administrations.create,
     ).not.toHaveBeenCalled();
@@ -199,7 +207,9 @@ describe('US-07.4 / FR-004 medication administration', () => {
           checks: [{ check_code: 'identity-check', passed: true }],
         }),
       ),
-    ).rejects.toThrow(/CHECK_MISSING/);
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.CLINICAL_CHECK_MISSING },
+    });
     await expect(
       service.record(
         TENANT,
@@ -213,7 +223,9 @@ describe('US-07.4 / FR-004 medication administration', () => {
           ],
         }),
       ),
-    ).rejects.toThrow(/CHECK_MISSING/);
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.CLINICAL_CHECK_MISSING },
+    });
     expect(
       prisma.clinical_medication_administrations.create,
     ).not.toHaveBeenCalled();
@@ -250,7 +262,9 @@ describe('US-07.4 / FR-004 medication administration', () => {
       .mockResolvedValueOnce({ id: 'admin-0' });
     await expect(
       service.record(TENANT, NURSE, SCOPE, ORDER, adminDto()),
-    ).rejects.toThrow(/DUPLICATE_DOSE/);
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.CLINICAL_DUPLICATE_DOSE },
+    });
     expect(
       prisma.clinical_medication_administrations.create,
     ).not.toHaveBeenCalled();

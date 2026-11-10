@@ -26,7 +26,8 @@ describe('FeeStructuresService', () => {
   let service: FeeStructuresService;
 
   const mockPrismaService = {
-    $queryRaw: jest.fn().mockResolvedValue([]),
+    // US-52.1 / FR-002: the list reads `SELECT now()` for its snapshot time.
+    $queryRaw: jest.fn().mockResolvedValue([{ now: new Date(0) }]),
     $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn(),
     fee_structures: {
@@ -536,6 +537,38 @@ describe('FeeStructuresService', () => {
           take: 101,
           orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         }),
+      );
+    });
+
+    it('US-52.1 FR-002 the fee structure page labels page_count and cohort_total from one snapshot', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
+      };
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([
+        { now: new Date('2026-11-10T07:00:00.000Z') },
+      ]);
+      mockPrismaService.fee_structures.findMany.mockResolvedValueOnce([
+        { id: 'fee-001', created_at: new Date('2026-01-01T00:00:00.000Z') },
+        { id: 'fee-002', created_at: new Date('2026-01-01T00:00:00.000Z') },
+      ]);
+      mockPrismaService.fee_structures.count.mockResolvedValueOnce(2);
+
+      const page = await service.findAll('user-1', undefined, undefined, {
+        limit: 1,
+      });
+
+      expect(page.meta).toMatchObject({
+        total: 2,
+        cohort_total: 2,
+        page_count: 1,
+        limit: 1,
+        hasMore: true,
+        completeness: 'SNAPSHOT',
+        as_of: '2026-11-10T07:00:00.000Z',
+      });
+      expect(page.meta).toHaveProperty(
+        'scope_digest',
+        expect.stringMatching(/^[a-f0-9]{64}$/),
       );
     });
 

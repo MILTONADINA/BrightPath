@@ -5,6 +5,7 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { scopeDigest, transactionAsOf } from '../common/list-snapshot.helper';
 import { assertFeeStructureGradePairs } from './fee-structure-grade-pair.helper';
 
 export interface FeeStructurePageRequest {
@@ -30,6 +31,8 @@ export function listFeeStructurePage(
   const cursor = decodeCreatedAtCursor(request.after);
   return prisma.$transaction(
     async (tx) => {
+      // US-52.1 / FR-001 / FR-002: rows and cohort count share this snapshot.
+      const asOf = await transactionAsOf(tx);
       const [rows, total] = await Promise.all([
         tx.fee_structures.findMany({
           where,
@@ -41,7 +44,18 @@ export function listFeeStructurePage(
         tx.fee_structures.count({ where }),
       ]);
       assertFeeStructureGradePairs(rows);
-      return toCursorPage(rows, limit, total);
+      const page = toCursorPage(rows, limit, total);
+      return {
+        ...page,
+        meta: {
+          ...page.meta,
+          cohort_total: total,
+          page_count: page.data.length,
+          completeness: 'SNAPSHOT' as const,
+          as_of: asOf,
+          scope_digest: scopeDigest({ where }),
+        },
+      };
     },
     {
       isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,

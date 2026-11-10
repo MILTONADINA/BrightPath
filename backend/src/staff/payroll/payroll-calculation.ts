@@ -168,6 +168,26 @@ function calculateMember(
       issues.push(parsed.issue);
     }
   }
+  for (const earning of earnings) {
+    if (earning.money.currency !== ruleSet.currency) {
+      // FR-014: never combined or converted; the offending input is named.
+      issues.push({
+        code: PAYROLL_INPUT_INVALID,
+        path: earning.path,
+        reason: 'CURRENCY_MISMATCH',
+      });
+    }
+  }
+  const adjustmentIds = member.adjustments.map((a) => a.id);
+  for (const id of new Set(
+    adjustmentIds.filter((id, i) => adjustmentIds.indexOf(id) !== i),
+  )) {
+    issues.push({
+      code: PAYROLL_INPUT_INVALID,
+      path: `${who}.adjustments.${id}`,
+      reason: 'CONFLICTING',
+    });
+  }
   if (earnings.some((e) => e.money.amount.decimalPlaces() > minor)) {
     issues.push({
       code: PAYROLL_INPUT_INVALID,

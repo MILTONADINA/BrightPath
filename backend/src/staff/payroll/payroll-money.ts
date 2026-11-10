@@ -20,7 +20,8 @@ export type PayrollInputReason =
   | 'MALFORMED'
   | 'NEGATIVE_PROHIBITED'
   | 'UNSUPPORTED_CURRENCY'
-  | 'CURRENCY_MISMATCH';
+  | 'CURRENCY_MISMATCH'
+  | 'CONFLICTING';
 
 export interface PayrollInputIssue {
   code: typeof PAYROLL_INPUT_INVALID;

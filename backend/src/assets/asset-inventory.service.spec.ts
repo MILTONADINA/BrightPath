@@ -288,8 +288,9 @@ describe('AssetInventoryService', () => {
       const result = await service.update('inv-1', { quantity: 75 }, userId);
 
       expect(result.quantity).toBe(75);
+      // FR-014 (BP-BLUEPRINT-0755-001): the write carries the tenant predicate.
       expect(mockPrismaService.inventory_items.update).toHaveBeenCalledWith({
-        where: { id: 'inv-1' },
+        where: { id: 'inv-1', tenant_id: tenantId },
         data: expect.objectContaining({
           quantity: 75,
           updated_at: expect.any(Date),
@@ -367,7 +368,7 @@ describe('AssetInventoryService', () => {
       );
       expect(mockPrismaService.inventory_items.update).toHaveBeenCalled();
       expect(mockPrismaService.inventory_items.update).toHaveBeenCalledWith({
-        where: { id: 'inv-1' },
+        where: { id: 'inv-1', tenant_id: tenantId },
         data: expect.objectContaining({ item_code: 'INV-001' }),
       });
     });
@@ -376,6 +377,28 @@ describe('AssetInventoryService', () => {
   // ====================================================================
   // remove
   // ====================================================================
+
+  // FR-014 (BP-BLUEPRINT-0755-001): the stock write is predicated on the caller's
+  // tenant, so a row that leaves the tenant after the ownership check is not
+  // updated by a write keyed on id alone.
+  describe('FR-014 BP-BLUEPRINT-0755-001: inventory writes are tenant-scoped', () => {
+    it('FR-014 BP-BLUEPRINT-0755-001: an update writes only inside the caller tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.inventory_items.findFirst.mockResolvedValue({
+        id: 'inv-9',
+        tenant_id: tenantId,
+      });
+      mockPrismaService.inventory_items.update.mockResolvedValue({
+        id: 'inv-9',
+      });
+      await service.update('inv-9', { quantity: 3 }, userId);
+      expect(
+        mockPrismaService.inventory_items.update.mock.calls[0][0].where,
+      ).toEqual({ id: 'inv-9', tenant_id: tenantId });
+    });
+  });
 
   describe('remove', () => {
     it('should delete an item when it belongs to the tenant', async () => {

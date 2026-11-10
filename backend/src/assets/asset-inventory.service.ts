@@ -137,7 +137,10 @@ export class AssetInventoryService {
     }
 
     return this.prisma.inventory_items.update({
-      where: { id },
+      // FR-014 (BP-BLUEPRINT-0755-001): the write itself is tenant-scoped, not
+      // only the ownership check above it, so a row moved between the check and
+      // the write cannot be updated across tenants.
+      where: { id, tenant_id: tenantId },
       data: {
         item_name: data.item_name,
         // A trimmed lookup followed by a raw write lets " INV-1 " and "INV-1"

@@ -7,6 +7,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RecordAllegationDecisionDto } from '../dto/conduct-allegation-decision.dto';
 import { ConductGateError } from './conduct-errors';
+import { assertConflictCleared } from './conduct-conflict-gate';
 import { intakeRequestDigest, runConductGate } from './conduct-intake.helper';
 import { ConductPolicyVersionService } from './conduct-policy-version.service';
 
@@ -74,6 +75,16 @@ export class ConductAllegationDecisionService {
       }
       return { id: replay.id, replayed: true };
     }
+
+    // FR-009 / FR-011 / US-60.4: the decision maker must hold a current, unconflicted
+    // conflict-register check for this case; no check or a declared conflict refuses.
+    await assertConflictCleared(
+      this.prisma,
+      tenantId,
+      hearing.incident_id,
+      actorId,
+      'decision_maker',
+    );
 
     const policy = await this.policies.activeForSchool(
       tenantId,

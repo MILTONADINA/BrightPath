@@ -51,21 +51,21 @@ function prismaWith(opts: {
   replay?: object | null;
   allegations?: object[];
   decided?: object[];
+  /** Latest decision-maker conflict check; null means no check recorded. */
+  conflictCheck?: object | null;
 }) {
   const prisma = {
     disciplinary_hearings: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue(
-          opts.hearing === undefined
-            ? {
-                id: HEARING_ID,
-                incident_id: INCIDENT_ID,
-                is_final: false,
-                hearing_date: HEARING_DATE,
-              }
-            : opts.hearing,
-        ),
+      findFirst: jest.fn().mockResolvedValue(
+        opts.hearing === undefined
+          ? {
+              id: HEARING_ID,
+              incident_id: INCIDENT_ID,
+              is_final: false,
+              hearing_date: HEARING_DATE,
+            }
+          : opts.hearing,
+      ),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     conduct_allegations: {
@@ -100,6 +100,15 @@ function prismaWith(opts: {
         id: 'dec-1',
         ...data,
       })),
+    },
+    conduct_conflict_checks: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(
+          opts.conflictCheck === undefined
+            ? { conflict_declared: false }
+            : opts.conflictCheck,
+        ),
     },
     conduct_hearing_receipts: {
       findMany: jest.fn().mockResolvedValue([
@@ -354,10 +363,15 @@ describe('US-60.4 finalization waits for every allegation decision', () => {
     ]);
 
     await expect(
-      recordHearingOutcome(await outcomeService(prisma), HEARING_ID, 'tenant-1', {
-        decision: 'substantiated',
-        notes: 'Learner did not attend',
-      }),
+      recordHearingOutcome(
+        await outcomeService(prisma),
+        HEARING_ID,
+        'tenant-1',
+        {
+          decision: 'substantiated',
+          notes: 'Learner did not attend',
+        },
+      ),
     ).rejects.toThrow(UnprocessableEntityException);
     expect(prisma.disciplinary_hearings.updateMany).not.toHaveBeenCalled();
   });
@@ -409,5 +423,68 @@ describe('US-60.4 finalization waits for every allegation decision', () => {
     );
 
     expect(prisma.disciplinary_hearings.updateMany).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('FR-009 / FR-011 decision-maker conflict register (route level)', () => {
+  it('FR-009 / FR-011 a decision maker with no conflict check is refused (CONFLICT_UNDECLARED) with no write', async () => {
+    const prisma = prismaWith({ conflictCheck: null });
+    const controller = await build(prisma);
+
+    await expect(
+      controller.recordAllegationDecision(
+        HEARING_ID,
+        dto() as never,
+        requestFor('tenant-1', DECIDER),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'CONFLICT_UNDECLARED' },
+    });
+    expect(
+      prisma.conduct_hearing_allegation_decisions.create,
+    ).not.toHaveBeenCalled();
+    expect(prisma.audit_logs.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-009 / FR-011 a decision maker who declared a conflict is refused (CONFLICT_DECLARED) with no write', async () => {
+    const prisma = prismaWith({
+      conflictCheck: { conflict_declared: true },
+    });
+    const controller = await build(prisma);
+
+    await expect(
+      controller.recordAllegationDecision(
+        HEARING_ID,
+        dto() as never,
+        requestFor('tenant-1', DECIDER),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'CONFLICT_DECLARED' },
+    });
+    expect(
+      prisma.conduct_hearing_allegation_decisions.create,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('FR-009 / FR-011 the decision maker check is read for this case, actor and role', async () => {
+    const prisma = prismaWith({});
+    const controller = await build(prisma);
+
+    await controller.recordAllegationDecision(
+      HEARING_ID,
+      dto() as never,
+      requestFor('tenant-1', DECIDER),
+    );
+
+    expect(prisma.conduct_conflict_checks.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          behavior_incident_id: INCIDENT_ID,
+          person_user_id: DECIDER,
+          role: 'decision_maker',
+        }),
+      }),
+    );
   });
 });

@@ -1,0 +1,112 @@
+/**
+ * BP-ERROR-CONTRACT-001 FR-003 / BP-BLUEPRINT-0388 - redaction before
+ * serialization. A failure body never carries a stack trace, provider token,
+ * private record identifier or internal exception text; typed details keep
+ * only the keys the registry entry allowlists, as redacted primitives.
+ */
+import { randomUUID } from 'node:crypto';
+import type { ErrorRegistryEntry } from './error-contract.registry';
+
+export const REDACTED = '[redacted]';
+
+const SECRET_PATTERNS: readonly RegExp[] = [
+  // JWT / JWS (three base64url segments, header starts with eyJ)
+  /eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g,
+  // Bearer credentials
+  /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi,
+  // Provider-style prefixed API keys (secret, publishable, restricted, webhook)
+  /\b(?:sk|pk|rk|whsec)_[A-Za-z0-9_]{8,}\b/g,
+  // UUIDs (private record identifiers)
+  /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,
+  // Long opaque hex/base64 runs (hashes, secrets, signed tokens)
+  /\b[A-Za-z0-9+/_-]{32,}={0,2}/g,
+  // E-mail addresses (existence signals)
+  /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
+];
+
+const STACK_LINE = /\n\s*at\s.+/g;
+const MAX_MESSAGE_LENGTH = 300;
+
+/** Redact a client-facing message. Never returns internal identifiers. */
+export function redactSafeMessage(message: unknown): string {
+  if (typeof message !== 'string') return '';
+  let safe = message.replace(STACK_LINE, '');
+  for (const pattern of SECRET_PATTERNS) safe = safe.replace(pattern, REDACTED);
+  return safe.length > MAX_MESSAGE_LENGTH
+    ? `${safe.slice(0, MAX_MESSAGE_LENGTH)}...`
+    : safe;
+}
+
+function redactValue(value: unknown): unknown {
+  if (typeof value === 'string') return redactSafeMessage(value);
+  if (typeof value === 'number' || typeof value === 'boolean') return value;
+  if (value === null) return null;
+  if (Array.isArray(value)) {
+    return value
+      .slice(0, 50)
+      .filter((v) => typeof v === 'string' || typeof v === 'number')
+      .map(redactValue);
+  }
+  return undefined;
+}
+
+/**
+ * Caller-scoped values the server built for this caller from rows it already
+ * authorized (the conflict evidence a client compares or echoes). They pass
+ * verbatim, but only when the registry entry allowlists the key.
+ */
+const CALLER_SCOPED_DETAIL_KEYS: ReadonlySet<string> = new Set([
+  'server_id',
+  'server_updated_at',
+  'server_record',
+]);
+
+/**
+ * Keep only the allowlisted detail keys of [entry]. Unregistered codes keep
+ * nothing (fail closed). A server-issued tombstone_token (64 hex) the client
+ * must echo passes only when allowlisted and exactly shaped.
+ */
+export function redactDetails(
+  details: Record<string, unknown> | null | undefined,
+  entry: ErrorRegistryEntry | null,
+): Record<string, unknown> | null {
+  if (!details || !entry || entry.details.length === 0) return null;
+  const out: Record<string, unknown> = {};
+  for (const key of entry.details) {
+    if (!(key in details)) continue;
+    const raw = details[key];
+    if (CALLER_SCOPED_DETAIL_KEYS.has(key)) {
+      out[key] = raw;
+      continue;
+    }
+    if (key === 'tombstone_token') {
+      if (typeof raw === 'string' && /^[a-f0-9]{64}$/i.test(raw)) {
+        out[key] = raw;
+      }
+      continue;
+    }
+    const safe = redactValue(raw);
+    if (safe !== undefined) out[key] = safe;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+const CORRELATION_ID = /^[A-Za-z0-9-]{8,64}$/;
+
+/**
+ * The correlation id support can look up: the request id set by the logging
+ * interceptor, a well-formed inbound X-Request-Id, or a fresh one (guards run
+ * before interceptors, so a 401 may not have one yet).
+ */
+export function correlationIdFor(
+  requestId: unknown,
+  headerValue: unknown,
+): string {
+  if (typeof requestId === 'string' && CORRELATION_ID.test(requestId)) {
+    return requestId;
+  }
+  if (typeof headerValue === 'string' && CORRELATION_ID.test(headerValue)) {
+    return headerValue;
+  }
+  return randomUUID();
+}

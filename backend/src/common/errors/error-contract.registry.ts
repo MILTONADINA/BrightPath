@@ -1,0 +1,265 @@
+/**
+ * BP-ERROR-CONTRACT-001 (feature 25, FR-001/FR-002/FR-004) - the ONE error
+ * registry. Every failure class the API emits binds here: HTTP status, stable
+ * namespaced code, localization message key, the allowlist of typed safe
+ * details, retryability, reconciliation instruction, client state transition
+ * and the identity/existence-disclosure policy.
+ *
+ * It is published through the generated OpenAPI (dto/native-offline-journeys
+ * .dto.ts) and stamped on every error envelope by HttpExceptionFilter, so the
+ * TypeScript and Dart clients read `client_transition` from the envelope and
+ * never keep a hand-written second table.
+ *
+ * Rollout step 1 (spec "Rollout, Migration & Feature Flags"): the registry is
+ * published BESIDE the current filter shape. Codes the platform emits today in
+ * legacy (SCREAMING_SNAKE / bare HTTP) form are bound through
+ * LEGACY_CODE_ALIASES to their registered entry; the emitted `code` is not
+ * renamed in this step. Codes are additive: never reused or removed within an
+ * envelope major.
+ *
+ * Code names marked WORKING LABEL are LB-11 working labels in the
+ * DOMAIN.CATEGORY.SPECIFIC form; feature 53 owns their final registration
+ * when the operation is admitted (decision LB-11).
+ */
+import { ErrorCode, ERROR_STATUS_MAP } from './error-codes';
+
+/** Envelope major the server emits. Clients treat any other value as unknown. */
+export const ERROR_ENVELOPE_VERSION = 1;
+
+export const ERROR_RETRYABILITY = [
+  'never',
+  'after_user_action',
+  'after_retry_after',
+  'with_backoff',
+  'reconcile_first',
+] as const;
+export type ErrorRetryability = (typeof ERROR_RETRYABILITY)[number];
+
+export const ERROR_RECONCILIATION = [
+  'none',
+  'replay_same_intent',
+  'read_status_by_intent',
+  'resolve_conflict',
+] as const;
+export type ErrorReconciliation = (typeof ERROR_RECONCILIATION)[number];
+
+/** The client state transition vocabulary shared by both generated clients. */
+export const ERROR_CLIENT_TRANSITIONS = [
+  'show_field_errors',
+  'sign_in_again',
+  'access_removed',
+  'not_available_for_school',
+  'update_app',
+  'provider_wait_and_check_status',
+  'review_conflict',
+  'retry_later',
+  'check_result',
+  'unavailable',
+] as const;
+export type ErrorClientTransition = (typeof ERROR_CLIENT_TRANSITIONS)[number];
+
+export const ERROR_DISCLOSURE = [
+  'safe_fields_only',
+  'non_disclosing',
+  'opaque',
+] as const;
+export type ErrorDisclosure = (typeof ERROR_DISCLOSURE)[number];
+
+export interface ErrorRegistryEntry {
+  readonly code: string;
+  readonly status: number;
+  readonly meaning: string;
+  readonly message_key: string;
+  /** Allowlisted detail keys; anything else is dropped before serialization. */
+  readonly details: readonly string[];
+  readonly retryability: ErrorRetryability;
+  readonly reconciliation: ErrorReconciliation;
+  readonly client_transition: ErrorClientTransition;
+  readonly disclosure: ErrorDisclosure;
+}
+
+const entry = (e: ErrorRegistryEntry): ErrorRegistryEntry => Object.freeze(e);
+
+export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
+  entry({
+    code: 'VALIDATION.FAILED',
+    status: 400,
+    meaning: 'The request body or parameters failed validation',
+    message_key: 'error.validation.failed',
+    details: ['fields'],
+    retryability: 'after_user_action',
+    reconciliation: 'none',
+    client_transition: 'show_field_errors',
+    disclosure: 'safe_fields_only',
+  }),
+  entry({
+    code: ErrorCode.AUTH_SESSION_EXPIRED,
+    status: ERROR_STATUS_MAP[ErrorCode.AUTH_SESSION_EXPIRED],
+    meaning: 'No valid session; the caller must authenticate again',
+    message_key: 'error.auth.sign_in_again',
+    details: [],
+    retryability: 'after_user_action',
+    reconciliation: 'replay_same_intent',
+    client_transition: 'sign_in_again',
+    disclosure: 'opaque',
+  }),
+  entry({
+    code: ErrorCode.AUTH_ACCESS_REVOKED,
+    status: ERROR_STATUS_MAP[ErrorCode.AUTH_ACCESS_REVOKED],
+    meaning: 'The principal is authenticated but its access was removed',
+    message_key: 'error.auth.access_removed',
+    details: [],
+    retryability: 'never',
+    reconciliation: 'read_status_by_intent',
+    client_transition: 'access_removed',
+    disclosure: 'opaque',
+  }),
+  entry({
+    code: ErrorCode.RESOURCE_NOT_FOUND,
+    status: ERROR_STATUS_MAP[ErrorCode.RESOURCE_NOT_FOUND],
+    meaning:
+      'Missing or out-of-scope resource; the two are indistinguishable by design',
+    message_key: 'error.resource.not_found',
+    details: [],
+    retryability: 'never',
+    reconciliation: 'none',
+    client_transition: 'unavailable',
+    disclosure: 'non_disclosing',
+  }),
+  entry({
+    code: ErrorCode.SYNC_CONFLICT,
+    status: ERROR_STATUS_MAP[ErrorCode.SYNC_CONFLICT],
+    meaning: 'Stale version; the server holds a newer value',
+    message_key: 'error.sync.conflict',
+    details: [
+      'server_id',
+      'server_updated_at',
+      'server_record',
+      'fields',
+      'tombstone_token',
+    ],
+    retryability: 'after_user_action',
+    reconciliation: 'resolve_conflict',
+    client_transition: 'review_conflict',
+    disclosure: 'safe_fields_only',
+  }),
+  entry({
+    code: ErrorCode.SYNC_QUEUE_FULL,
+    status: ERROR_STATUS_MAP[ErrorCode.SYNC_QUEUE_FULL],
+    meaning: 'Rate or replay budget exhausted; honour Retry-After',
+    message_key: 'error.rate_limit.retry_later',
+    details: ['retry_after'],
+    retryability: 'after_retry_after',
+    reconciliation: 'replay_same_intent',
+    client_transition: 'retry_later',
+    disclosure: 'opaque',
+  }),
+  entry({
+    code: ErrorCode.APP_VERSION_UNSUPPORTED,
+    status: ERROR_STATUS_MAP[ErrorCode.APP_VERSION_UNSUPPORTED],
+    meaning: 'The calling app build is below the supported minimum',
+    message_key: 'error.app.update_required',
+    details: [],
+    retryability: 'after_user_action',
+    reconciliation: 'replay_same_intent',
+    client_transition: 'update_app',
+    disclosure: 'opaque',
+  }),
+  entry({
+    code: ErrorCode.RELEASE_OPERATION_DISABLED,
+    status: ERROR_STATUS_MAP[ErrorCode.RELEASE_OPERATION_DISABLED],
+    meaning: 'The active release profile does not admit this operation',
+    message_key: 'error.release.not_available_for_school',
+    details: [],
+    retryability: 'never',
+    reconciliation: 'none',
+    client_transition: 'not_available_for_school',
+    disclosure: 'non_disclosing',
+  }),
+  entry({
+    code: ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE,
+    status: ERROR_STATUS_MAP[ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE],
+    meaning: 'The release authority is unavailable; no product traffic served',
+    message_key: 'error.release.authority_unavailable',
+    details: [],
+    retryability: 'with_backoff',
+    reconciliation: 'replay_same_intent',
+    client_transition: 'retry_later',
+    disclosure: 'opaque',
+  }),
+  entry({
+    code: ErrorCode.PROVIDER_SERVICE_DEGRADED,
+    status: ERROR_STATUS_MAP[ErrorCode.PROVIDER_SERVICE_DEGRADED],
+    meaning:
+      'An external provider is degraded; any started effect stays indeterminate',
+    message_key: 'error.provider.degraded',
+    details: [],
+    retryability: 'reconcile_first',
+    reconciliation: 'read_status_by_intent',
+    client_transition: 'provider_wait_and_check_status',
+    disclosure: 'opaque',
+  }),
+  entry({
+    code: ErrorCode.IDEMPOTENCY_OUTCOME_INDETERMINATE,
+    status: ERROR_STATUS_MAP[ErrorCode.IDEMPOTENCY_OUTCOME_INDETERMINATE],
+    meaning:
+      'A prior attempt with this key recorded no outcome; the effect may exist',
+    message_key: 'error.idempotency.checking_result',
+    details: [],
+    retryability: 'reconcile_first',
+    reconciliation: 'read_status_by_intent',
+    client_transition: 'check_result',
+    disclosure: 'opaque',
+  }),
+  entry({
+    code: ErrorCode.IDEMPOTENCY_KEY_REUSED,
+    status: ERROR_STATUS_MAP[ErrorCode.IDEMPOTENCY_KEY_REUSED],
+    meaning: 'The key or intent id was reused with a different request',
+    message_key: 'error.idempotency.key_reused',
+    details: [],
+    retryability: 'never',
+    reconciliation: 'read_status_by_intent',
+    client_transition: 'check_result',
+    disclosure: 'opaque',
+  }),
+  entry({
+    code: ErrorCode.INTERNAL_ERROR,
+    status: ERROR_STATUS_MAP[ErrorCode.INTERNAL_ERROR],
+    meaning: 'Unexpected server failure; internals are never returned',
+    message_key: 'error.internal.retry_later',
+    details: [],
+    retryability: 'with_backoff',
+    reconciliation: 'read_status_by_intent',
+    client_transition: 'retry_later',
+    disclosure: 'opaque',
+  }),
+]);
+
+/**
+ * Codes emitted today in legacy form, bound to their registered entry. A
+ * client decodes both for one version window (mixed-version safe).
+ */
+export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
+  Object.freeze({
+    UNAUTHORIZED: ErrorCode.AUTH_SESSION_EXPIRED,
+    [ErrorCode.AUTH_TOKEN_EXPIRED]: ErrorCode.AUTH_SESSION_EXPIRED,
+    [ErrorCode.AUTH_TOKEN_INVALID]: ErrorCode.AUTH_SESSION_EXPIRED,
+    NOT_FOUND: ErrorCode.RESOURCE_NOT_FOUND,
+    TOO_MANY_REQUESTS: ErrorCode.SYNC_QUEUE_FULL,
+    [ErrorCode.AUTH_RATE_LIMITED]: ErrorCode.SYNC_QUEUE_FULL,
+    RELEASE_AUTHORITY_UNAVAILABLE: ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE,
+    IDEMPOTENCY_OUTCOME_INDETERMINATE:
+      ErrorCode.IDEMPOTENCY_OUTCOME_INDETERMINATE,
+    IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST:
+      ErrorCode.IDEMPOTENCY_KEY_REUSED,
+    INTERNAL_SERVER_ERROR: ErrorCode.INTERNAL_ERROR,
+  });
+
+const BY_CODE: ReadonlyMap<string, ErrorRegistryEntry> = new Map(
+  ERROR_REGISTRY.map((e) => [e.code, e]),
+);
+
+/** Registered entry for an emitted (possibly legacy) code, or null. */
+export function registryEntryFor(code: string): ErrorRegistryEntry | null {
+  return BY_CODE.get(code) ?? BY_CODE.get(LEGACY_CODE_ALIASES[code]) ?? null;
+}

@@ -120,7 +120,7 @@ export async function deleteRoom(id: string): Promise<void> { await backendApi.d
 // BED ALLOCATIONS
 // ============================================================================
 
-interface AllocateBedInput { studentId: string; roomId: string; bedNumber: string; startDate: string; }
+interface AllocateBedInput { studentId: string; roomId: string; bedNumber: string; startDate: string; reason: string; intentId: string; }
 
 export async function fetchBedAllocations(roomId?: string, studentId?: string, status?: string): Promise<BedAllocation[]> {
   return fetchAllRows((after) => backendApi.get<BedAllocation[]>('/boarding/allocations', {
@@ -129,7 +129,15 @@ export async function fetchBedAllocations(roomId?: string, studentId?: string, s
 }
 
 export async function allocateBed(input: AllocateBedInput): Promise<BedAllocation> {
-  const { data } = await backendApi.post<BedAllocation>('/boarding/allocations', input); return data;
+  // BP-BOARDING-PLACE-001: placements replace the legacy /boarding/allocations POST.
+  const { data } = await backendApi.post<BedAllocation>('/boarding/placements', {
+    learner_id: input.studentId,
+    room_id: input.roomId,
+    bed_number: input.bedNumber,
+    start_date: input.startDate,
+    reason: input.reason,
+    intent_id: input.intentId,
+  }); return data;
 }
 
 export async function endBedAllocation(id: string): Promise<BedAllocation> {

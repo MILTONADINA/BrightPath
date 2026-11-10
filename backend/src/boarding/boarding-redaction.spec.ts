@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { BoardingAllocationsController } from './boarding-allocations.controller';
+import { BoardingPlacementsController } from './boarding-placements.controller';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -27,7 +27,7 @@ describe('boarding redaction (FR-013, INV-SEC-005)', () => {
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
-      controllers: [BoardingAllocationsController],
+      controllers: [BoardingPlacementsController],
       providers: [{ provide: BoardingService, useValue: { allocateBed } }],
     })
       .overrideGuard(SupabaseGuard)
@@ -59,8 +59,15 @@ describe('boarding redaction (FR-013, INV-SEC-005)', () => {
     );
 
     const res = await request(app.getHttpServer())
-      .post('/boarding/allocations')
-      .send({ studentId: 's1', roomId: 'r1', startDate: '2026-01-10' });
+      .post('/boarding/placements')
+      .send({
+        learner_id: '0f5f6a7e-1111-4a22-8a33-000000000001',
+        room_id: '0f5f6a7e-2222-4a22-8a33-000000000002',
+        bed_number: 'B-4',
+        start_date: '2026-01-10',
+        reason: 'Dormitory placement',
+        intent_id: '0f5f6a7e-3333-4a22-8a33-000000000003',
+      });
 
     expect(res.status).toBe(403);
     const body = JSON.stringify(res.body);

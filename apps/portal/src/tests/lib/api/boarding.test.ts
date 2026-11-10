@@ -160,18 +160,24 @@ describe('api/boarding', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('allocateBed calls POST /boarding/allocations', async () => {
+  it('BP-BOARDING-PLACE-001: allocateBed posts the placement contract to /boarding/placements', async () => {
     mockPost.mockResolvedValue({ data: { id: 'ba1', student_id: 's1', bed_number: 'A1' } });
     const result = await allocateBed({
       studentId: 's1',
       roomId: 'r1',
       bedNumber: 'A1',
       startDate: '2026-01-01',
+      reason: 'Dormitory placement',
+      intentId: 'intent-place-01',
     });
-    expect(mockPost).toHaveBeenCalledWith(
-      '/boarding/allocations',
-      expect.objectContaining({ studentId: 's1', bedNumber: 'A1' })
-    );
+    expect(mockPost).toHaveBeenCalledWith('/boarding/placements', {
+      learner_id: 's1',
+      room_id: 'r1',
+      bed_number: 'A1',
+      start_date: '2026-01-01',
+      reason: 'Dormitory placement',
+      intent_id: 'intent-place-01',
+    });
     expect(result.id).toBe('ba1');
   });
 

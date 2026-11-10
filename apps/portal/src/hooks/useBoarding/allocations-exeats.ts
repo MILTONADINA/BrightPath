@@ -37,14 +37,24 @@ export function useAllocateBed() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { profile } = useAuth();
+  // One intent per user attempt: a retry reuses it; success clears it (FR-012).
+  const intentRef = useRef<string | null>(null);
 
   return useMutation({
-    mutationFn: async (data: { studentId: string; roomId: string; bedNumber: string; startDate: string }) => {
+    mutationFn: async (data: { studentId: string; roomId: string; bedNumber: string; startDate: string; reason: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "create", "bed_allocations");
 
-      const response = await backendApi.post("/boarding/allocations", data);
+      intentRef.current ??= crypto.randomUUID();
+      const response = await backendApi.post("/boarding/placements", {
+        learner_id: data.studentId,
+        room_id: data.roomId,
+        bed_number: data.bedNumber,
+        start_date: data.startDate,
+        reason: data.reason,
+        intent_id: intentRef.current,
+      });
 
       await logAuditEvent({
         userId: profile.id,
@@ -58,6 +68,7 @@ export function useAllocateBed() {
       return response.data?.data ?? response.data;
     },
     onSuccess: () => {
+      intentRef.current = null;
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["bed-allocations"] }),
         queryClient.invalidateQueries({ queryKey: ["boarding-stats"] }),

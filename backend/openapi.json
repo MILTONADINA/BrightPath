@@ -45993,121 +45993,6 @@
         ]
       }
     },
-    "/api/v1/boarding/allocations": {
-      "post": {
-        "operationId": "BoardingAllocationsController_allocateBed",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AllocateBedDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Bed allocated"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Allocate a bed to a student",
-        "tags": [
-          "Boarding"
-        ]
-      },
-      "get": {
-        "operationId": "BoardingAllocationsController_findAllocations",
-        "parameters": [
-          {
-            "name": "roomId",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "studentId",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "search",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List of bed allocations"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List bed allocations with optional filters",
-        "tags": [
-          "Boarding"
-        ]
-      }
-    },
     "/api/v1/boarding/allocations/{id}/end": {
       "post": {
         "operationId": "BoardingAllocationsController_endAllocation",
@@ -46207,6 +46092,84 @@
           }
         ],
         "summary": "Approve or reject a pending bed allocation",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/allocations": {
+      "get": {
+        "operationId": "BoardingAllocationsController_findAllocations",
+        "parameters": [
+          {
+            "name": "roomId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of bed allocations"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List bed allocations with optional filters",
         "tags": [
           "Boarding"
         ]
@@ -109223,55 +109186,6 @@
             "description": "Additional notes"
           }
         }
-      },
-      "AllocateBedDto": {
-        "type": "object",
-        "properties": {
-          "studentId": {
-            "type": "string",
-            "description": "Student ID",
-            "format": "uuid"
-          },
-          "roomId": {
-            "type": "string",
-            "description": "Room ID",
-            "format": "uuid"
-          },
-          "bedNumber": {
-            "type": "string",
-            "description": "Bed number/label",
-            "example": "B2",
-            "maxLength": 50
-          },
-          "startDate": {
-            "type": "string",
-            "description": "Start date of allocation",
-            "example": "2026-01-15"
-          },
-          "placementReason": {
-            "type": "string",
-            "description": "Short reason for this placement (not welfare or health detail)",
-            "maxLength": 500
-          },
-          "safeguardingReviewNote": {
-            "type": "string",
-            "description": "Safeguarding or inclusive review note, required when the school policy asks for one",
-            "maxLength": 500
-          },
-          "intentId": {
-            "type": "string",
-            "description": "Client intent id: one placement effect per intent (FR-012); a replay returns it",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "studentId",
-          "roomId",
-          "bedNumber",
-          "startDate",
-          "placementReason",
-          "intentId"
-        ]
       },
       "EndAllocationDto": {
         "type": "object",

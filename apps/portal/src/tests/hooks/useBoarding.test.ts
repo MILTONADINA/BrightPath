@@ -237,9 +237,27 @@ describe('useBoarding — mutation hooks', () => {
     });
     const { result } = renderHook(() => useAllocateBed(), { wrapper });
     const value = await result.current.mutateAsync({
-      studentId: 's1', roomId: 'r1', bedNumber: 'B2', startDate: '2026-06-16',
+      studentId: 's1', roomId: 'r1', bedNumber: 'B2', startDate: '2026-06-16', reason: 'Dormitory placement',
     });
     expect(value).toEqual({ id: 'alloc-9', bed_number: 'B2' });
+  });
+
+  it('BP-BOARDING-PLACE-001: useAllocateBed posts the placement contract with one intent per attempt', async () => {
+    (backendApi.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { id: 'alloc-10', bed_number: 'B3' },
+    });
+    const { result } = renderHook(() => useAllocateBed(), { wrapper });
+    await result.current.mutateAsync({
+      studentId: 's1', roomId: 'r1', bedNumber: 'B3', startDate: '2026-06-16', reason: 'Dormitory placement',
+    });
+    expect(backendApi.post).toHaveBeenCalledWith('/boarding/placements', {
+      learner_id: 's1',
+      room_id: 'r1',
+      bed_number: 'B3',
+      start_date: '2026-06-16',
+      reason: 'Dormitory placement',
+      intent_id: expect.any(String),
+    });
   });
 
   it('useCreateExeatRequest returns the unwrapped exeat row (not data.data)', async () => {

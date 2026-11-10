@@ -18,7 +18,6 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
-  AllocateBedDto,
   EndAllocationDto,
   UpdateAllocationStatusDto,
 } from './dto/boarding.dto';
@@ -28,29 +27,12 @@ import {
   boardingRequestScope,
 } from './boarding-request-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
-import { requireActorId } from '../common/require-actor-id';
 
 @BoardingApiController()
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingAllocationsController {
   constructor(private readonly boardingService: BoardingService) {}
-
-  @Post('allocations')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.WARDEN, UserRole.MATRON)
-  @ApiOperation({ summary: 'Allocate a bed to a student' })
-  @ApiResponse({ status: 201, description: 'Bed allocated' })
-  allocateBed(@Body() data: AllocateBedDto, @Req() req: BoardingRequest) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const actorId = requireActorId(req.user?.sub);
-    return this.boardingService.allocateBed({
-      ...data,
-      startDate: new Date(data.startDate),
-      tenantId,
-      actorId,
-      organizationScope: boardingRequestScope(req),
-    });
-  }
 
   @Post('allocations/:id/end')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)

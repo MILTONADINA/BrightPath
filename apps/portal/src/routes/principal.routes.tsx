@@ -2,9 +2,13 @@
  * Principal route definitions.
  */
 
+import { Suspense, type ComponentType } from "react";
 import { RouteObject } from "react-router-dom";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
-import { rbacRoute } from "./route-helpers";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { RequireOperation } from "@/pages/principal/RevokedEntitlementNavigation";
+import { rbacRoute, RoleBasedLayout } from "./route-helpers";
 
 // Principal lazy imports
 const PrincipalDashboard = lazyWithRetry(() => import("@/pages/principal/PrincipalDashboard"), "PrincipalDashboard");
@@ -13,6 +17,31 @@ const GradeRelease = lazyWithRetry(() => import("@/pages/principal/GradeRelease"
 const Broadcast = lazyWithRetry(() => import("@/pages/principal/Broadcast"), "Broadcast");
 const PrincipalReports = lazyWithRetry(() => import("@/pages/principal/PrincipalReports"), "PrincipalReports");
 const HODAuditTool = lazyWithRetry(() => import("@/pages/principal/HODAuditTool"), "HODAuditTool");
+// FEATURE-30 access pages: gated by the server capability decision, never a role label.
+const GrantNotificationState = lazyWithRetry(() => import("@/pages/principal/GrantNotificationState"), "GrantNotificationState");
+const RoleCompositionScope = lazyWithRetry(() => import("@/pages/principal/RoleCompositionScope"), "RoleCompositionScope");
+
+/** A route whose page renders only when the server allows `operationId` now (FR-018). */
+function capabilityRoute(path: string, operationId: string, Component: ComponentType): RouteObject {
+  return {
+    path,
+    element: <RoleBasedLayout />,
+    children: [
+      {
+        index: true,
+        element: (
+          <ErrorBoundary>
+            <Suspense fallback={<LoadingSpinner />}>
+              <RequireOperation operationId={operationId}>
+                <Component />
+              </RequireOperation>
+            </Suspense>
+          </ErrorBoundary>
+        ),
+      },
+    ],
+  };
+}
 const CoursesManagement = lazyWithRetry(() => import("@/pages/courses/CoursesManagement"), "CoursesManagement");
 
 // Pre-Primary / Kindergarten (ECD)
@@ -56,6 +85,8 @@ export const principalRoutes: RouteObject[] = [
   rbacRoute("/principal/broadcast", Broadcast),
   rbacRoute("/principal/reports", PrincipalReports),
   rbacRoute("/principal/hod-audit", HODAuditTool),
+  capabilityRoute("/principal/access/grants/:grantId/notifications", "access.grant.read", GrantNotificationState),
+  capabilityRoute("/principal/access/custom-roles", "access.custom_role.compose", RoleCompositionScope),
   rbacRoute("/principal/courses", CoursesManagement),
 
   // Pre-Primary / Kindergarten Routes

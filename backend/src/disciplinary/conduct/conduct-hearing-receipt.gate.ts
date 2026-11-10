@@ -34,6 +34,15 @@ function toPartyRole(value: string | null): HearingPartyRole | null {
   return found;
 }
 
+const RECEIPT_PAGE_SIZE = 100;
+
+interface ReceiptRow {
+  receipt_kind: string;
+  party_role: string | null;
+  accessible: boolean;
+  delivered_on: Date | null;
+}
+
 /** A DATE column read back from Prisma as a school-local YYYY-MM-DD string. */
 function dayOf(value: Date): string {
   return value.toISOString().slice(0, 10);
@@ -50,16 +59,23 @@ export async function assertHearingReceiptsBind(
   hearingId: string,
   hearingDate: Date,
 ): Promise<void> {
-  const rows = await prisma.conduct_hearing_receipts.findMany({
-    where: { tenant_id: tenantId, hearing_id: hearingId },
-    select: {
-      receipt_kind: true,
-      party_role: true,
-      accessible: true,
-      delivered_on: true,
-    },
-    orderBy: { created_at: 'asc' },
-  });
+  const rows: ReceiptRow[] = [];
+  for (;;) {
+    const page = await prisma.conduct_hearing_receipts.findMany({
+      where: { tenant_id: tenantId, hearing_id: hearingId },
+      select: {
+        receipt_kind: true,
+        party_role: true,
+        accessible: true,
+        delivered_on: true,
+      },
+      orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+      skip: rows.length,
+      take: RECEIPT_PAGE_SIZE,
+    });
+    rows.push(...page);
+    if (page.length < RECEIPT_PAGE_SIZE) break;
+  }
   const facts: HearingReceiptFact[] = rows.map((row) => ({
     receiptKind: toReceiptKind(row.receipt_kind),
     partyRole: toPartyRole(row.party_role),

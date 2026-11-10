@@ -43,6 +43,8 @@ export interface CustodyEventView {
   created_at: string;
 }
 
+const CHAIN_PAGE_SIZE = 100;
+
 export function toCustodyView(row: CustodyEventRow): CustodyEventView {
   return {
     seq: row.seq,
@@ -59,10 +61,17 @@ export async function loadChain(
   tenantId: string,
   evidenceId: string,
 ): Promise<CustodyEventRow[]> {
-  return prisma.conduct_custody_events.findMany({
-    where: { tenant_id: tenantId, evidence_item_id: evidenceId },
-    orderBy: { seq: 'asc' },
-  });
+  const chain: CustodyEventRow[] = [];
+  for (;;) {
+    const page = await prisma.conduct_custody_events.findMany({
+      where: { tenant_id: tenantId, evidence_item_id: evidenceId },
+      orderBy: { seq: 'asc' },
+      skip: chain.length,
+      take: CHAIN_PAGE_SIZE,
+    });
+    chain.push(...page);
+    if (page.length < CHAIN_PAGE_SIZE) return chain;
+  }
 }
 
 /** Policy view of stored rows; the chain digest is what verification recomputes. */

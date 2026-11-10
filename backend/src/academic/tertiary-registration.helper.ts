@@ -615,3 +615,285 @@ export function commitAllOrNone(
       .map((c) => c.feeObligationId as string),
   };
 }
+
+// ---------------------------------------------------------------------------
+// FR-015 / US-88.7: bounded waitlist offers. A released seat yields at most one
+// time-bound offer; no automatic enrolment happens here.
+// ---------------------------------------------------------------------------
+
+export interface WaitlistPosition {
+  learnerId: string;
+  rank: number;
+  eligible: boolean;
+}
+
+export interface WaitlistOffer {
+  releaseId: string;
+  offeringId: string;
+  learnerId: string;
+  status: 'offered' | 'notification_pending';
+  expiresAt: string;
+}
+
+/**
+ * At most one offer per release. A duplicate worker sees the existing offer and no
+ * second one is created. Eligibility decides the offeree; notification failure leaves
+ * the offer pending with the remaining positions untouched.
+ */
+export function offerReleasedSeat(input: {
+  releaseId: string;
+  offeringId: string;
+  positions: WaitlistPosition[];
+  existingOffers: WaitlistOffer[];
+  expiresAt: string;
+  notificationOk: boolean;
+}): { offer?: WaitlistOffer; replayed: boolean; remainingLearners: string[] } {
+  const existing = input.existingOffers.find(
+    (o) => o.releaseId === input.releaseId,
+  );
+  if (existing) {
+    return {
+      offer: existing,
+      replayed: true,
+      remainingLearners: input.positions.map((p) => p.learnerId),
+    };
+  }
+  const ordered = [...input.positions].sort((a, b) => a.rank - b.rank);
+  const next = ordered.find((p) => p.eligible);
+  if (!next) {
+    return {
+      replayed: false,
+      remainingLearners: ordered.map((p) => p.learnerId),
+    };
+  }
+  const offer: WaitlistOffer = {
+    releaseId: input.releaseId,
+    offeringId: input.offeringId,
+    learnerId: next.learnerId,
+    status: input.notificationOk ? 'offered' : 'notification_pending',
+    expiresAt: input.expiresAt,
+  };
+  return {
+    offer,
+    replayed: false,
+    remainingLearners: ordered
+      .filter((p) => p.learnerId !== next.learnerId)
+      .map((p) => p.learnerId),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// FR-016 / US-88.8: offering publication, capacity bounds and lecturer checks.
+// ---------------------------------------------------------------------------
+
+export type OfferingPublishRefusal =
+  | 'publish_authority_missing'
+  | 'catalogue_version_stale'
+  | 'programme_version_stale'
+  | 'period_version_stale'
+  | 'lecturer_not_qualified'
+  | 'lecturer_assignment_stale'
+  | 'lecturer_workload_exceeded'
+  | 'override_exceeds_safety'
+  | 'provider_not_admitted';
+
+export interface OfferingPublishInput {
+  /** Offering-create authority from the profile; a department title is not authority. */
+  hasOfferingCreateAuthority: boolean;
+  catalogueCurrent: boolean;
+  programmeCurrent: boolean;
+  periodCurrent: boolean;
+  providerAdmitted: boolean;
+  lecturers: Array<{
+    id: string;
+    qualified: boolean;
+    assignmentCurrent: boolean;
+    workloadOk: boolean;
+  }>;
+  capacity: {
+    physical: number;
+    instructional: number;
+    safety: number;
+    /** Override applied on top of instructional capacity, if authorised. */
+    override?: number;
+  };
+}
+
+export type OfferingPublishResult =
+  | { status: 'published'; effectiveCapacity: number }
+  | { status: 'refused'; reason: OfferingPublishRefusal };
+
+export function publishOffering(
+  input: OfferingPublishInput,
+): OfferingPublishResult {
+  if (!input.hasOfferingCreateAuthority)
+    return { status: 'refused', reason: 'publish_authority_missing' };
+  if (!input.catalogueCurrent)
+    return { status: 'refused', reason: 'catalogue_version_stale' };
+  if (!input.programmeCurrent)
+    return { status: 'refused', reason: 'programme_version_stale' };
+  if (!input.periodCurrent)
+    return { status: 'refused', reason: 'period_version_stale' };
+  if (!input.providerAdmitted)
+    return { status: 'refused', reason: 'provider_not_admitted' };
+  for (const l of input.lecturers) {
+    if (!l.qualified)
+      return { status: 'refused', reason: 'lecturer_not_qualified' };
+    if (!l.assignmentCurrent)
+      return { status: 'refused', reason: 'lecturer_assignment_stale' };
+    if (!l.workloadOk)
+      return { status: 'refused', reason: 'lecturer_workload_exceeded' };
+  }
+  const { physical, instructional, safety, override } = input.capacity;
+  const effective = Math.min(physical, safety, instructional + (override ?? 0));
+  if (
+    override !== undefined &&
+    instructional + override > Math.min(physical, safety)
+  ) {
+    return { status: 'refused', reason: 'override_exceeds_safety' };
+  }
+  return { status: 'published', effectiveCapacity: effective };
+}
+
+// ---------------------------------------------------------------------------
+// FR-017 / US-88.8: workload projection from active assignments with rule versions.
+// Amounts are integer hundredths to avoid float drift.
+// ---------------------------------------------------------------------------
+
+export interface WorkloadAssignment {
+  schoolId: string;
+  courseId: string;
+  creditHundredths: number;
+  contactHundredths: number;
+  endedAt?: string;
+}
+
+export interface WorkloadRule {
+  version: number;
+  /** Undefined = not decided; refuses instead of defaulting. */
+  maxCourses: number | undefined;
+  maxCreditHundredths: number | undefined;
+}
+
+export interface WorkloadProjection {
+  ruleVersion: number;
+  courseCount: number;
+  teachingCreditHundredths: number;
+  contactHundredths: number;
+}
+
+/** Only active assignments in the viewer's school are projected; others see nothing. */
+export function projectWorkload(
+  assignments: WorkloadAssignment[],
+  viewer: { schoolId: string; authorised: boolean },
+  rule: WorkloadRule,
+): WorkloadProjection | null {
+  if (!viewer.authorised) return null;
+  const active = assignments.filter(
+    (a) => a.schoolId === viewer.schoolId && a.endedAt === undefined,
+  );
+  return {
+    ruleVersion: rule.version,
+    courseCount: active.length,
+    teachingCreditHundredths: active.reduce(
+      (s, a) => s + a.creditHundredths,
+      0,
+    ),
+    contactHundredths: active.reduce((s, a) => s + a.contactHundredths, 0),
+  };
+}
+
+/** Racing assignments: each adds only if the projection stays within the effective rule. */
+export function assignWithinWorkload(
+  current: WorkloadAssignment[],
+  next: WorkloadAssignment,
+  rule: WorkloadRule,
+  override?: { ruleVersion: number; authorised: boolean },
+):
+  | { status: 'assigned'; assignments: WorkloadAssignment[] }
+  | { status: 'refused'; reason: 'rule_unconfigured' | 'workload_limit' } {
+  if (rule.maxCourses === undefined || rule.maxCreditHundredths === undefined) {
+    return { status: 'refused', reason: 'rule_unconfigured' };
+  }
+  const active = current.filter((a) => a.endedAt === undefined);
+  const count = active.length + 1;
+  const credits =
+    active.reduce((s, a) => s + a.creditHundredths, 0) + next.creditHundredths;
+  const overCourses = count > rule.maxCourses;
+  const overCredits = credits > rule.maxCreditHundredths;
+  const overridden =
+    override?.authorised === true && override.ruleVersion === rule.version;
+  if ((overCourses || overCredits) && !overridden) {
+    return { status: 'refused', reason: 'workload_limit' };
+  }
+  return { status: 'assigned', assignments: [...current, next] };
+}
+
+// ---------------------------------------------------------------------------
+// FR-018 / US-88.8 (BP-BLUEPRINT-0512-001): section allocation under explicit policy.
+// ---------------------------------------------------------------------------
+
+export type SectionPlacementMode = 'learner_choice' | 'administrator_placement';
+
+export type SectionAllocationRefusal =
+  | 'learner_choice_denied'
+  | 'wrong_authority'
+  | 'policy_changed'
+  | 'section_full'
+  | 'section_not_found';
+
+export interface SectionAllocation {
+  learnerId: string;
+  courseId: string;
+  sectionId: string;
+  intentId: string;
+}
+
+export function allocateSection(input: {
+  policyMode: SectionPlacementMode;
+  policyVersion: number;
+  requestPolicyVersion: number;
+  actor: 'learner' | 'allocator';
+  learnerId: string;
+  courseId: string;
+  sectionId: string;
+  intentId: string;
+  sections: Array<{ id: string; courseId: string; seatsRemaining: number }>;
+  allocations: SectionAllocation[];
+}):
+  | { status: 'allocated'; allocation: SectionAllocation }
+  | { status: 'replayed'; allocation: SectionAllocation }
+  | { status: 'refused'; reason: SectionAllocationRefusal } {
+  const sameIntent = input.allocations.find(
+    (a) => a.intentId === input.intentId,
+  );
+  if (sameIntent) return { status: 'replayed', allocation: sameIntent };
+  if (input.requestPolicyVersion !== input.policyVersion) {
+    return { status: 'refused', reason: 'policy_changed' };
+  }
+  const isLearnerChoice = input.policyMode === 'learner_choice';
+  if (input.actor === 'learner' && !isLearnerChoice) {
+    return { status: 'refused', reason: 'learner_choice_denied' };
+  }
+  // Exact once: a second, different intent cannot allocate the same learner and course again.
+  const already = input.allocations.find(
+    (a) => a.learnerId === input.learnerId && a.courseId === input.courseId,
+  );
+  if (already) return { status: 'replayed', allocation: already };
+  if (input.actor === 'allocator' && isLearnerChoice) {
+    return { status: 'refused', reason: 'wrong_authority' };
+  }
+  const section = input.sections.find(
+    (s) => s.id === input.sectionId && s.courseId === input.courseId,
+  );
+  if (!section) return { status: 'refused', reason: 'section_not_found' };
+  if (section.seatsRemaining <= 0)
+    return { status: 'refused', reason: 'section_full' };
+  const allocation: SectionAllocation = {
+    learnerId: input.learnerId,
+    courseId: input.courseId,
+    sectionId: input.sectionId,
+    intentId: input.intentId,
+  };
+  return { status: 'allocated', allocation };
+}

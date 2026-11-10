@@ -38235,55 +38235,6 @@
         ]
       }
     },
-    "/api/v1/admissions/applications/{id}/decision": {
-      "post": {
-        "operationId": "AdmissionsController_recordDecision",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "Application id",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdmissionsDisabledOperationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "RELEASE.OPERATION.DISABLED: operation not admitted"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Record an admission decision (disabled in this release profile)",
-        "tags": [
-          "Admissions"
-        ]
-      }
-    },
     "/api/v1/admissions/offers/{id}/response": {
       "post": {
         "operationId": "AdmissionsController_respondToOffer",
@@ -38520,6 +38471,62 @@
           }
         ],
         "summary": "Record a conflict-checked application review (no decision)",
+        "tags": [
+          "Admissions"
+        ]
+      }
+    },
+    "/api/v1/admissions/applications/{id}/decision": {
+      "post": {
+        "operationId": "AdmissionsDecisionController_recordDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Application id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Decision recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED (profile) or RESOURCE.NOT_FOUND (unknown or out-of-scope application)"
+          },
+          "409": {
+            "description": "ADMISSIONS.DECISION.STALE_EVIDENCE, ADMISSIONS.DECISION.DUPLICATE, ADMISSIONS.DECISION.REVIEW_REQUIRED, ADMISSIONS.APPLICATION.STATE_CONFLICT or ADMISSIONS.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record one reasoned admission decision (immutable)",
         "tags": [
           "Admissions"
         ]
@@ -105073,6 +105080,60 @@
           "state",
           "source_versions",
           "conflict_declaration"
+        ]
+      },
+      "DecisionBaseVersionsDto": {
+        "type": "object",
+        "properties": {
+          "application_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Application version read"
+          }
+        },
+        "required": [
+          "application_version"
+        ]
+      },
+      "RecordDecisionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Client-generated stable intent identifier for replay"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School leaf organization id"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "ADMIT",
+              "REJECT"
+            ]
+          },
+          "reasons": {
+            "minItems": 1,
+            "maxItems": 10,
+            "description": "Reasons for the decision (required)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "base_versions": {
+            "$ref": "#/components/schemas/DecisionBaseVersionsDto"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "outcome",
+          "reasons",
+          "base_versions"
         ]
       },
       "TransportErrorBodyDto": {

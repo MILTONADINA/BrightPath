@@ -1,0 +1,69 @@
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { mutationIdentity } from '../enrollments/enrollment-mutation-identity';
+import {
+  AdmissionsOperation,
+  AdmissionsReleaseGuard,
+} from './admissions-release.guard';
+import { AdmissionsDecisionService } from './admissions-decision.service';
+import { RecordDecisionDto } from './dto/record-decision.dto';
+
+/**
+ * BP-ADMISSION-DECIDE-001 route (replaces the FR-017 disabled stub at this path).
+ * AdmissionsReleaseGuard runs first and denies with RELEASE.OPERATION.DISABLED
+ * while FIRST_SCHOOL_PORTAL_V1 does not admit the row (FR-017).
+ */
+@ApiTags('Admissions')
+@ApiBearerAuth('supabase-jwt')
+@Controller()
+@UseGuards(AdmissionsReleaseGuard, SupabaseGuard, RolesGuard)
+export class AdmissionsDecisionController {
+  constructor(private readonly decisions: AdmissionsDecisionService) {}
+
+  @Post('admissions/applications/:id/decision')
+  @HttpCode(201)
+  @Roles(UserRole.ADMIN, UserRole.REGISTRAR)
+  @AdmissionsOperation('BP-ADMISSION-DECIDE-001')
+  @ApiOperation({
+    summary: 'Record one reasoned admission decision (immutable)',
+  })
+  @ApiParam({ name: 'id', description: 'Application id', format: 'uuid' })
+  @ApiResponse({ status: 201, description: 'Decision recorded' })
+  @ApiResponse({
+    status: 404,
+    description:
+      'RELEASE.OPERATION.DISABLED (profile) or RESOURCE.NOT_FOUND (unknown or out-of-scope application)',
+  })
+  @ApiResponse({
+    status: 409,
+    description:
+      'ADMISSIONS.DECISION.STALE_EVIDENCE, ADMISSIONS.DECISION.DUPLICATE, ADMISSIONS.DECISION.REVIEW_REQUIRED, ADMISSIONS.APPLICATION.STATE_CONFLICT or ADMISSIONS.INTENT.CONFLICT',
+  })
+  recordDecision(
+    @Req() req: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RecordDecisionDto,
+  ) {
+    const { tenant_id, actorId } = mutationIdentity(req);
+    return this.decisions.recordDecision(tenant_id, id, dto, actorId);
+  }
+}

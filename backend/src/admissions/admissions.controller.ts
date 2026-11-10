@@ -32,27 +32,6 @@ import { admissionsOperationDisabledError } from './admissions-release-profile';
 @Controller()
 @UseGuards(AdmissionsReleaseGuard)
 export class AdmissionsController {
-  @Post('admissions/applications/:id/decision')
-  @HttpCode(201)
-  @ApiBearerAuth()
-  @AdmissionsOperation('BP-ADMISSION-DECIDE-001')
-  @ApiOperation({
-    summary: 'Record an admission decision (disabled in this release profile)',
-  })
-  @ApiParam({ name: 'id', description: 'Application id' })
-  @ApiResponse({
-    status: 404,
-    description: 'RELEASE.OPERATION.DISABLED: operation not admitted',
-  })
-  recordDecision(
-    @Param('id') _id: string,
-    @Body() _dto: AdmissionsDisabledOperationDto,
-  ): Promise<never> {
-    return Promise.reject(
-      admissionsOperationDisabledError('BP-ADMISSION-DECIDE-001'),
-    );
-  }
-
   @Post('admissions/offers/:id/response')
   @HttpCode(201)
   @ApiBearerAuth()

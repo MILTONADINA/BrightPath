@@ -43,6 +43,7 @@ import { LibraryModule } from './library/library.module';
 import { AdmissionsModule } from './admissions/admissions.module';
 import { AdmissionsEvidenceModule } from './admissions/admissions-evidence.module';
 import { AdmissionsReviewModule } from './admissions/admissions-review.module';
+import { AdmissionsDecisionModule } from './admissions/admissions-decision.module';
 import { TransportModule } from './transport/transport.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
@@ -184,6 +185,7 @@ import { ImportModule } from './import/import.module';
     AdmissionsModule,
     AdmissionsEvidenceModule,
     AdmissionsReviewModule,
+    AdmissionsDecisionModule,
     TransportModule,
     MaintenanceModule,
     AlumniModule,

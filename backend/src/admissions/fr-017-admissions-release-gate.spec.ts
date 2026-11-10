@@ -2,7 +2,10 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AdmissionsModule } from './admissions.module';
+import { AdmissionsDecisionModule } from './admissions-decision.module';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
+import { AuditService } from '../audit/audit.service';
+import { PrismaService } from '../prisma/prisma.service';
 import {
   ADMISSIONS_ROW_IDS,
   admissionsOperationDisabledError,
@@ -20,6 +23,20 @@ import { Reflector } from '@nestjs/core';
 const DECIDE_INTENT = 'intent-fr017-decide-01';
 const APPLICANT_ID = 'application-fr017-0001';
 
+// FR-004 decision route lives in AdmissionsDecisionModule, whose service needs
+// PrismaService and AuditService. These global doubles stand in for them so the
+// gate test loads no database connection; the gate itself is unchanged.
+class FrSeventeenDoublesModule {}
+const FR017_DOUBLES = {
+  module: FrSeventeenDoublesModule,
+  global: true,
+  providers: [
+    { provide: PrismaService, useValue: {} },
+    { provide: AuditService, useValue: { logAwait: jest.fn() } },
+  ],
+  exports: [PrismaService, AuditService],
+};
+
 describe('FR-017 admissions release gate (BP-RELEASE-AC-001)', () => {
   const originalNodeEnv = process.env.NODE_ENV;
   let app: INestApplication;
@@ -29,7 +46,7 @@ describe('FR-017 admissions release gate (BP-RELEASE-AC-001)', () => {
     // only in production (ReleaseAdmissionGuard denies only deployed runtimes).
     process.env.NODE_ENV = 'test';
     const moduleRef = await Test.createTestingModule({
-      imports: [AdmissionsModule],
+      imports: [AdmissionsModule, AdmissionsDecisionModule, FR017_DOUBLES],
     }).compile();
     app = moduleRef.createNestApplication();
     await app.init();

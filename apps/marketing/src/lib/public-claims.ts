@@ -29,7 +29,8 @@ export type ClaimClass =
   | 'ai'
   | 'outcome'
   | 'offline'
-  | 'adoption';
+  | 'adoption'
+  | 'unsupported-transport';
 
 export interface ClaimMatch {
   claimClass: ClaimClass;

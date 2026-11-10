@@ -1,5 +1,8 @@
 import { createPublicKey, verify } from 'crypto';
-import { ReleaseKeyRegistry, ReleaseManifestSignature } from './release-manifest-schema';
+import {
+  ReleaseKeyRegistry,
+  ReleaseManifestSignature,
+} from './release-manifest-schema';
 
 export interface ReleaseTrustFinding {
   code: string;
@@ -26,7 +29,10 @@ export function evaluateReleaseSignatures(
   signatures.forEach((signature, index) => {
     const label = `signatures[${index}]`;
     if (seen.has(signature.key_id)) {
-      findings.push({ code: 'RELEASE.SIGNATURE.DUPLICATE_KEY', detail: `${label}: key repeated` });
+      findings.push({
+        code: 'RELEASE.SIGNATURE.DUPLICATE_KEY',
+        detail: `${label}: key repeated`,
+      });
       return;
     }
     seen.add(signature.key_id);

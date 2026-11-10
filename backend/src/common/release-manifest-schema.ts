@@ -47,7 +47,8 @@ export interface ReleaseKeyRegistry {
   keys: ReleaseKeyEntry[];
 }
 
-export type SchemaResult<T> = { ok: true; value: T } | { ok: false; reason: string };
+export type SchemaResult<T> =
+  { ok: true; value: T } | { ok: false; reason: string };
 
 type Obj = Record<string, unknown>;
 
@@ -90,7 +91,11 @@ export function isPlainObject(value: unknown): value is Obj {
 }
 
 /** Returns a field-name-only reason when keys are missing or unknown. */
-function keyShapeError(obj: Obj, allowed: readonly string[], label: string): string | null {
+function keyShapeError(
+  obj: Obj,
+  allowed: readonly string[],
+  label: string,
+): string | null {
   for (const key of Object.keys(obj)) {
     if (!allowed.includes(key)) return `${label}: unknown field ${key}`;
   }
@@ -105,12 +110,17 @@ function isDigest(value: unknown): value is string {
 }
 
 function isTimestamp(value: unknown): value is string {
-  return typeof value === 'string' && TIMESTAMP_RE.test(value) && !Number.isNaN(Date.parse(value));
+  return (
+    typeof value === 'string' &&
+    TIMESTAMP_RE.test(value) &&
+    !Number.isNaN(Date.parse(value))
+  );
 }
 
 export function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map((item) => canonicalJson(item)).join(',')}]`;
+  if (Array.isArray(value))
+    return `[${value.map((item) => canonicalJson(item)).join(',')}]`;
   const record = value as Obj;
   const members = Object.keys(record)
     .sort()
@@ -128,7 +138,8 @@ export function releaseManifestSigningBytes(body: ReleaseManifestBody): Buffer {
 }
 
 function parseSignature(raw: unknown): SchemaResult<ReleaseManifestSignature> {
-  if (!isPlainObject(raw)) return { ok: false, reason: 'signature: not an object' };
+  if (!isPlainObject(raw))
+    return { ok: false, reason: 'signature: not an object' };
   const shape = keyShapeError(raw, SIGNATURE_KEYS, 'signature');
   if (shape) return { ok: false, reason: shape };
   if (typeof raw.key_id !== 'string' || !ID_RE.test(raw.key_id)) {
@@ -137,17 +148,27 @@ function parseSignature(raw: unknown): SchemaResult<ReleaseManifestSignature> {
   if (raw.algorithm !== RELEASE_SIGNATURE_ALGORITHM) {
     return { ok: false, reason: 'signature: algorithm' };
   }
-  if (typeof raw.signature !== 'string' || !ED25519_SIGNATURE_RE.test(raw.signature)) {
+  if (
+    typeof raw.signature !== 'string' ||
+    !ED25519_SIGNATURE_RE.test(raw.signature)
+  ) {
     return { ok: false, reason: 'signature: encoding' };
   }
   return {
     ok: true,
-    value: { key_id: raw.key_id, algorithm: RELEASE_SIGNATURE_ALGORITHM, signature: raw.signature },
+    value: {
+      key_id: raw.key_id,
+      algorithm: RELEASE_SIGNATURE_ALGORITHM,
+      signature: raw.signature,
+    },
   };
 }
 
-export function parseReleaseManifest(raw: unknown): SchemaResult<ReleaseManifestEnvelope> {
-  if (!isPlainObject(raw)) return { ok: false, reason: 'manifest: not an object' };
+export function parseReleaseManifest(
+  raw: unknown,
+): SchemaResult<ReleaseManifestEnvelope> {
+  if (!isPlainObject(raw))
+    return { ok: false, reason: 'manifest: not an object' };
   const shape = keyShapeError(raw, ENVELOPE_KEYS, 'manifest');
   if (shape) return { ok: false, reason: shape };
   if (raw.schema_version !== RELEASE_MANIFEST_SCHEMA_VERSION) {
@@ -156,13 +177,20 @@ export function parseReleaseManifest(raw: unknown): SchemaResult<ReleaseManifest
   if (typeof raw.manifest_id !== 'string' || !ID_RE.test(raw.manifest_id)) {
     return { ok: false, reason: 'manifest: manifest_id' };
   }
-  if (typeof raw.sequence !== 'number' || !Number.isSafeInteger(raw.sequence) || raw.sequence < 1) {
+  if (
+    typeof raw.sequence !== 'number' ||
+    !Number.isSafeInteger(raw.sequence) ||
+    raw.sequence < 1
+  ) {
     return { ok: false, reason: 'manifest: sequence' };
   }
   if (raw.predecessor_digest !== null && !isDigest(raw.predecessor_digest)) {
     return { ok: false, reason: 'manifest: predecessor_digest' };
   }
-  if (typeof raw.environment !== 'string' || !ENVIRONMENT_RE.test(raw.environment)) {
+  if (
+    typeof raw.environment !== 'string' ||
+    !ENVIRONMENT_RE.test(raw.environment)
+  ) {
     return { ok: false, reason: 'manifest: environment' };
   }
   if (!isTimestamp(raw.not_before) || !isTimestamp(raw.not_after)) {
@@ -174,7 +202,11 @@ export function parseReleaseManifest(raw: unknown): SchemaResult<ReleaseManifest
   if (!isDigest(raw.artifact_set_digest) || !isDigest(raw.catalogue_digest)) {
     return { ok: false, reason: 'manifest: digests' };
   }
-  if (!Array.isArray(raw.operations) || raw.operations.length < 1 || raw.operations.length > 1000) {
+  if (
+    !Array.isArray(raw.operations) ||
+    raw.operations.length < 1 ||
+    raw.operations.length > 1000
+  ) {
     return { ok: false, reason: 'manifest: operations' };
   }
   const operations: string[] = [];
@@ -184,7 +216,11 @@ export function parseReleaseManifest(raw: unknown): SchemaResult<ReleaseManifest
     }
     operations.push(op);
   }
-  if (!Array.isArray(raw.signatures) || raw.signatures.length < 1 || raw.signatures.length > 32) {
+  if (
+    !Array.isArray(raw.signatures) ||
+    raw.signatures.length < 1 ||
+    raw.signatures.length > 32
+  ) {
     return { ok: false, reason: 'manifest: signatures' };
   }
   const signatures: ReleaseManifestSignature[] = [];
@@ -213,7 +249,11 @@ export function parseReleaseManifest(raw: unknown): SchemaResult<ReleaseManifest
 
 function isEd25519SpkiBase64(value: string): boolean {
   try {
-    const key = createPublicKey({ key: Buffer.from(value, 'base64'), format: 'der', type: 'spki' });
+    const key = createPublicKey({
+      key: Buffer.from(value, 'base64'),
+      format: 'der',
+      type: 'spki',
+    });
     return key.asymmetricKeyType === 'ed25519';
   } catch {
     return false;
@@ -227,17 +267,28 @@ function parseKeyEntry(raw: unknown): SchemaResult<ReleaseKeyEntry> {
   if (typeof raw.key_id !== 'string' || !ID_RE.test(raw.key_id)) {
     return { ok: false, reason: 'key: key_id' };
   }
-  if (raw.algorithm !== RELEASE_SIGNATURE_ALGORITHM) return { ok: false, reason: 'key: algorithm' };
-  if (typeof raw.public_key !== 'string' || !isEd25519SpkiBase64(raw.public_key)) {
+  if (raw.algorithm !== RELEASE_SIGNATURE_ALGORITHM)
+    return { ok: false, reason: 'key: algorithm' };
+  if (
+    typeof raw.public_key !== 'string' ||
+    !isEd25519SpkiBase64(raw.public_key)
+  ) {
     return { ok: false, reason: 'key: public_key is not an Ed25519 SPKI' };
   }
-  if (!Array.isArray(raw.roles) || raw.roles.length < 1 || raw.roles.length > 8) {
+  if (
+    !Array.isArray(raw.roles) ||
+    raw.roles.length < 1 ||
+    raw.roles.length > 8
+  ) {
     return { ok: false, reason: 'key: roles' };
   }
-  if (!raw.roles.every((role) => typeof role === 'string' && ROLE_RE.test(role))) {
+  if (
+    !raw.roles.every((role) => typeof role === 'string' && ROLE_RE.test(role))
+  ) {
     return { ok: false, reason: 'key: role id' };
   }
-  if (raw.status !== 'active' && raw.status !== 'revoked') return { ok: false, reason: 'key: status' };
+  if (raw.status !== 'active' && raw.status !== 'revoked')
+    return { ok: false, reason: 'key: status' };
   if (!isTimestamp(raw.not_before) || !isTimestamp(raw.not_after)) {
     return { ok: false, reason: 'key: validity timestamps' };
   }
@@ -258,24 +309,36 @@ function parseKeyEntry(raw: unknown): SchemaResult<ReleaseKeyEntry> {
   };
 }
 
-export function parseKeyRegistry(raw: unknown): SchemaResult<ReleaseKeyRegistry> {
-  if (!isPlainObject(raw)) return { ok: false, reason: 'registry: not an object' };
+export function parseKeyRegistry(
+  raw: unknown,
+): SchemaResult<ReleaseKeyRegistry> {
+  if (!isPlainObject(raw))
+    return { ok: false, reason: 'registry: not an object' };
   const shape = keyShapeError(raw, REGISTRY_KEYS, 'registry');
   if (shape) return { ok: false, reason: shape };
   if (raw.schema_version !== RELEASE_MANIFEST_SCHEMA_VERSION) {
     return { ok: false, reason: 'registry: schema_version' };
   }
-  if (!isPlainObject(raw.quorum)) return { ok: false, reason: 'registry: quorum' };
+  if (!isPlainObject(raw.quorum))
+    return { ok: false, reason: 'registry: quorum' };
   const quorumShape = keyShapeError(raw.quorum, QUORUM_KEYS, 'quorum');
   if (quorumShape) return { ok: false, reason: quorumShape };
   const quorum = raw.quorum;
   if (typeof quorum.role !== 'string' || !ROLE_RE.test(quorum.role)) {
     return { ok: false, reason: 'quorum: role' };
   }
-  if (typeof quorum.required !== 'number' || !Number.isSafeInteger(quorum.required) || quorum.required < 1) {
+  if (
+    typeof quorum.required !== 'number' ||
+    !Number.isSafeInteger(quorum.required) ||
+    quorum.required < 1
+  ) {
     return { ok: false, reason: 'quorum: required' };
   }
-  if (!Array.isArray(raw.keys) || raw.keys.length < 1 || raw.keys.length > 256) {
+  if (
+    !Array.isArray(raw.keys) ||
+    raw.keys.length < 1 ||
+    raw.keys.length > 256
+  ) {
     return { ok: false, reason: 'registry: keys' };
   }
   const keys: ReleaseKeyEntry[] = [];
@@ -283,7 +346,8 @@ export function parseKeyRegistry(raw: unknown): SchemaResult<ReleaseKeyRegistry>
   for (const item of raw.keys) {
     const parsed = parseKeyEntry(item);
     if (!parsed.ok) return parsed;
-    if (ids.has(parsed.value.key_id)) return { ok: false, reason: 'registry: duplicate key_id' };
+    if (ids.has(parsed.value.key_id))
+      return { ok: false, reason: 'registry: duplicate key_id' };
     ids.add(parsed.value.key_id);
     keys.push(parsed.value);
   }

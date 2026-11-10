@@ -66863,6 +66863,51 @@
         ]
       }
     },
+    "/api/v1/tertiary/registrations/submit": {
+      "post": {
+        "operationId": "TertiaryRegistrationSubmitController_submit",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitTertiaryRegistrationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Registration committed or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "School scope refused"
+          },
+          "409": {
+            "description": "A version changed since validation, the last seat was lost, stale base or reused intent"
+          },
+          "422": {
+            "description": "A predicate refused (membership, window, prerequisite, repeat, load, timetable) or no policy is configured"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Validate a registration against one consistent snapshot and commit it atomically (FR-003, FR-005)",
+        "tags": [
+          "Tertiary Registration"
+        ]
+      }
+    },
     "/api/v1/timetables/options/classes": {
       "get": {
         "operationId": "TimetableOptionsController_classes",
@@ -116140,6 +116185,78 @@
           "organization_id",
           "offering_id",
           "release_id"
+        ]
+      },
+      "ValidatedVersionsDto": {
+        "type": "object",
+        "properties": {
+          "catalogue": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Latest catalogue publication version read"
+          },
+          "achievement": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Number of the learner's achievement versions read"
+          },
+          "timetable": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Number of published offering slots read for the learner term"
+          }
+        },
+        "required": [
+          "catalogue",
+          "achievement",
+          "timetable"
+        ]
+      },
+      "SubmitTertiaryRegistrationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this commit intent"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "semester": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "base_version": {
+            "type": "number",
+            "description": "Number of registration aggregates the caller validated against for this learner, year and semester",
+            "minimum": 0
+          },
+          "offering_ids": {
+            "description": "Course offerings to reserve together (all-or-none)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "validated_versions": {
+            "$ref": "#/components/schemas/ValidatedVersionsDto"
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id",
+          "academic_year_id",
+          "semester",
+          "base_version",
+          "offering_ids",
+          "validated_versions"
         ]
       },
       "ReplaceTimetableEntryDto": {

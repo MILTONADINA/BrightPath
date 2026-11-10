@@ -7,6 +7,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DeclarePlacementConflictDto } from './dto/placement-conflict.dto';
 import { attachmentOrganizationWhere } from './tvet-organization-scope.helper';
 
+/** Upper bound on declarations read per placement; beyond it approval is refused. */
+const MAX_CONFLICT_DECLARATIONS = 100;
+
 const denialLogger = new Logger('TvetPlacementAuthority');
 
 /**
@@ -33,7 +36,19 @@ async function placementConflictActors(
   const declared = await prisma.placement_conflict_declarations.findMany({
     where: { tenant_id: tenantId, placement_id: placement.id },
     select: { declared_actor_id: true },
+    take: MAX_CONFLICT_DECLARATIONS + 1,
   });
+  if (declared.length > MAX_CONFLICT_DECLARATIONS) {
+    // Fail closed: a truncated list could hide a conflicted approver.
+    logPlacementDenial(
+      'placement.approve',
+      ErrorCode.PLACEMENT_ACTOR_CONFLICTED,
+    );
+    throw new DomainException(
+      ErrorCode.PLACEMENT_ACTOR_CONFLICTED,
+      'Too many conflict declarations to evaluate; a reviewer must resolve them',
+    );
+  }
   const learner = await prisma.students.findFirst({
     where: { id: placement.studentId, tenant_id: tenantId },
     select: { profile_id: true },

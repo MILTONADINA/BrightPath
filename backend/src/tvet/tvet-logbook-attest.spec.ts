@@ -45,7 +45,10 @@ const ENTRY_ROW = {
   skills_learned: 'Fuel system diagnostics',
   supervisor_comments: null,
   supervisor_signature_url: null,
-  industry_attachments: { students: { organization_id: ORG } },
+  industry_attachments: {
+    status: 'ongoing',
+    students: { organization_id: ORG },
+  },
 };
 
 function request(roles: string[]): Request {
@@ -58,7 +61,8 @@ function request(roles: string[]): Request {
 
 type AttestPrisma = {
   placement_log_attestations: { findFirst: jest.Mock; create: jest.Mock };
-  attachment_logbooks: { findFirst: jest.Mock };
+  attachment_logbooks: { findFirst: jest.Mock; count: jest.Mock };
+  placement_log_disputes: { findMany: jest.Mock };
   industry_attachments: { findFirst: jest.Mock };
   students: { findFirst: jest.Mock };
   $transaction: jest.Mock;
@@ -78,6 +82,10 @@ describe('FR-007 learner attestation of an exact log entry version', () => {
       },
       attachment_logbooks: {
         findFirst: jest.fn().mockResolvedValue(ENTRY_ROW),
+        count: jest.fn().mockResolvedValue(0),
+      },
+      placement_log_disputes: {
+        findMany: jest.fn().mockResolvedValue([]),
       },
       industry_attachments: {
         findFirst: jest.fn().mockResolvedValue({ student_id: STUDENT }),
@@ -174,10 +182,14 @@ describe('FR-007 learner attestation of an exact log entry version', () => {
   });
 
   it('FR-007 returns the stored attestation for a retried intent without a second write', async () => {
-    prisma.placement_log_attestations.findFirst.mockResolvedValueOnce({
+    const stored = {
       id: 'att-row-1',
       intent_id: ATTEST_INPUT.intent_id,
-    });
+      signer_id: LEARNER,
+      kind: 'learner',
+      entry_version: 3,
+    };
+    prisma.placement_log_attestations.findFirst.mockResolvedValueOnce(stored);
 
     const res = await controller.attestEntry(
       ENTRY,
@@ -185,9 +197,26 @@ describe('FR-007 learner attestation of an exact log entry version', () => {
       request(['student']),
     );
 
-    expect(res).toEqual({ id: 'att-row-1', intent_id: ATTEST_INPUT.intent_id });
+    expect(res).toEqual(stored);
     expect(prisma.placement_log_attestations.create).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('FR-007 refuses the same intent bound to another signer or version instead of replaying it', async () => {
+    prisma.placement_log_attestations.findFirst.mockResolvedValueOnce({
+      id: 'att-row-9',
+      intent_id: ATTEST_INPUT.intent_id,
+      signer_id: 'someone-else',
+      kind: 'supervisor',
+      entry_version: 3,
+    });
+
+    await expect(
+      controller.attestEntry(ENTRY, ATTEST_INPUT, request(['student'])),
+    ).rejects.toMatchObject({
+      response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
+    });
+    expect(prisma.placement_log_attestations.create).not.toHaveBeenCalled();
   });
 
   it('FR-007 refuses an entry outside the tenant with 404', async () => {

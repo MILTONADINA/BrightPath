@@ -129,6 +129,9 @@ async function evaluatePlacementEvidence(
           ],
         },
         orderBy: { version: 'desc' },
+        distinct: ['subject_kind', 'evidence_class'],
+        take:
+          PLACEMENT_EVIDENCE_CLASSES.length * PLACEMENT_SUBJECT_KINDS.length,
       })
     : await prisma.placement_evidence_records.findMany({
         where: {
@@ -138,6 +141,8 @@ async function evaluatePlacementEvidence(
           evidence_class: { in: [...PLACEMENT_EVIDENCE_CLASSES] },
         },
         orderBy: { version: 'desc' },
+        distinct: ['evidence_class'],
+        take: PLACEMENT_EVIDENCE_CLASSES.length,
       });
 
   const current = new Map<string, (typeof records)[number]>();

@@ -1,0 +1,14 @@
+/**
+ * feature-92 (TVET placement) capability vocabulary. Capability ids only: no
+ * role label, rank or wildcard grants any of them. Grants stay deny-by-default
+ * under OWNER-GRANT-001: an operation gated by one of these refuses with
+ * PLACEMENT.CAPABILITY.UNGRANTED until a grant source reports it for the
+ * actor in the placement's leaf school.
+ */
+export const TVET_PLACEMENT_CAPABILITIES = [
+  'placement.supervisor.assign',
+  'placement.dispute.adjudicate',
+] as const;
+
+export type TvetPlacementCapability =
+  (typeof TVET_PLACEMENT_CAPABILITIES)[number];

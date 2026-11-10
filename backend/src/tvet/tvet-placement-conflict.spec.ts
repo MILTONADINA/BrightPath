@@ -174,7 +174,20 @@ describe('FR-003 placement approval authority: conflicted actors and declaration
     ).toHaveBeenCalledWith({
       where: { tenant_id: TENANT, placement_id: PLACEMENT },
       select: { declared_actor_id: true },
+      take: 101,
     });
+  });
+
+  it('FR-003 fails closed when the declaration list is too long to evaluate in full', async () => {
+    prisma.industry_attachments.findFirst.mockResolvedValue(pendingRow());
+    prisma.placement_conflict_declarations.findMany.mockResolvedValue(
+      Array.from({ length: 101 }, (_, i) => ({ declared_actor_id: `a-${i}` })),
+    );
+
+    await expect(
+      attachments.approveAttachment(PLACEMENT, TENANT, APPROVER, APPROVE_INPUT),
+    ).rejects.toMatchObject({ code: 'PLACEMENT.ACTOR.CONFLICTED' });
+    expect(prisma.industry_attachments.updateMany).not.toHaveBeenCalled();
   });
 
   it('FR-003 lets a non-conflicted approver approve while another actor is declared', async () => {

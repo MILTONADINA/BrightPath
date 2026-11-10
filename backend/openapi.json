@@ -49467,6 +49467,241 @@
         ]
       }
     },
+    "/api/v1/tvet/attachments/{id}/supervisor": {
+      "post": {
+        "operationId": "TvetPlacementSupervisionController_assignSupervisor",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacementSupervisorAssignmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign or replace the plan supervisor of record (capability placement.supervisor.assign; idempotent by intent_id)",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
+    "/api/v1/tvet/logbook/{id}/attest-supervisor": {
+      "post": {
+        "operationId": "TvetPlacementSupervisionController_attestAsSupervisor",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttestLogbookEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Attest one exact log entry version as the current supervisor of record (idempotent by intent_id)",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
+    "/api/v1/tvet/logbook/{id}/dispute": {
+      "post": {
+        "operationId": "TvetPlacementSupervisionController_raiseDispute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacementLogDisputeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Dispute one exact log entry version as the learner or current supervisor; holds it until a human resolution",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
+    "/api/v1/tvet/logbook-disputes/{disputeId}/resolve": {
+      "post": {
+        "operationId": "TvetPlacementSupervisionController_resolveDispute",
+        "parameters": [
+          {
+            "name": "disputeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacementLogDisputeResolutionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resolve a log dispute (placement.dispute.adjudicate)",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
+    "/api/v1/tvet/logbook/{id}/claim-state": {
+      "get": {
+        "operationId": "TvetPlacementSupervisionController_claimState",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Claim state of the current entry version",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
     "/api/v1/tvet/logbook/{id}/evidence": {
       "post": {
         "operationId": "TvetLogbookEvidenceController_attachEvidence",
@@ -110851,6 +111086,99 @@
           "entry_version",
           "intent_id",
           "signature"
+        ]
+      },
+      "PlacementSupervisorAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 128,
+            "example": "intent-placement-supervisor-01"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "staff",
+              "external_contact"
+            ],
+            "description": "staff: a login that may attest. external_contact: a recorded name only (no login in release 1); it can never attest"
+          },
+          "staff_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required for kind=staff"
+          },
+          "external_contact_name": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Required for kind=external_contact"
+          },
+          "replaces_assignment_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The assignment being replaced. Required exactly when a current assignment exists; a stale value is refused with WORKFLOW.VERSION.STALE"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "intent_id",
+          "kind",
+          "reason"
+        ]
+      },
+      "PlacementLogDisputeDto": {
+        "type": "object",
+        "properties": {
+          "entry_version": {
+            "type": "number",
+            "minimum": 1,
+            "example": 1
+          },
+          "intent_id": {
+            "type": "string",
+            "maxLength": 128,
+            "example": "intent-log-dispute-01"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "entry_version",
+          "intent_id",
+          "reason"
+        ]
+      },
+      "PlacementLogDisputeResolutionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 128,
+            "example": "intent-log-dispute-resolve-01"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "upheld",
+              "dismissed"
+            ],
+            "description": "upheld keeps the entry version unattestable (it must be corrected); dismissed releases the hold"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "intent_id",
+          "outcome",
+          "reason"
         ]
       },
       "AttachLogbookEvidenceDto": {

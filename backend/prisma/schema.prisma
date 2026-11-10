@@ -912,6 +912,7 @@ model attachment_logbooks {
   tenants                  tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   placement_log_attestations placement_log_attestations[]
   placement_log_evidence     placement_log_evidence[]
+  placement_log_disputes     placement_log_disputes[]
   superseded_entry           attachment_logbooks?  @relation("attachment_logbooks_supersedes", fields: [supersedes_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   superseding_entries        attachment_logbooks[] @relation("attachment_logbooks_supersedes")
 
@@ -2832,6 +2833,7 @@ model industry_attachments {
   attachment_logbooks         attachment_logbooks[]
   placement_approvals         placement_approvals[]
   placement_conflict_declarations placement_conflict_declarations[]
+  placement_supervisor_assignments placement_supervisor_assignments[]
   placement_plan_obligations  placement_plan_obligations[]
   placement_starts            placement_starts[]
   industry_partners           industry_partners?          @relation(fields: [site_partner_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
@@ -5664,6 +5666,68 @@ model placement_starts {
 
   @@unique([tenant_id, placement_id], map: "placement_starts_placement_key")
   @@unique([tenant_id, placement_id, intent_id], map: "placement_starts_intent_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-009: the plan's supervisor of record, versioned by validity window.
+/// An external_contact row is a recorded name only (no login in release 1) and can never attest.
+model placement_supervisor_assignments {
+  id                    String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String               @db.Uuid
+  organization_id       String               @db.Uuid
+  placement_id          String               @db.Uuid
+  kind                  String               @db.VarChar(16)
+  staff_user_id         String?              @db.Uuid
+  external_contact_name String?              @db.VarChar(255)
+  valid_from            DateTime             @default(now()) @db.Timestamptz(6)
+  valid_to              DateTime?            @db.Timestamptz(6)
+  assigned_by           String               @db.Uuid
+  intent_id             String               @db.VarChar(128)
+  reason                String
+  replaces_id           String?              @db.Uuid
+  created_at            DateTime             @default(now()) @db.Timestamptz(6)
+  industry_attachments  industry_attachments @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_supervisor_assignments_intent_key")
+  @@index([tenant_id, staff_user_id], map: "placement_supervisor_assignments_staff_idx")
+  @@schema("public")
+}
+
+/// feature-92 FR-009: a dispute holds one exact entry version from attestation until a human resolves it.
+model placement_log_disputes {
+  id              String                             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                             @db.Uuid
+  organization_id String                             @db.Uuid
+  logbook_id      String                             @db.Uuid
+  entry_version   Int
+  raised_by       String                             @db.Uuid
+  raised_as       String                             @db.VarChar(16)
+  reason          String
+  intent_id       String                             @db.VarChar(128)
+  created_at      DateTime                           @default(now()) @db.Timestamptz(6)
+  attachment_logbooks attachment_logbooks            @relation(fields: [logbook_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  resolutions     placement_log_dispute_resolutions[]
+
+  @@unique([tenant_id, logbook_id, intent_id], map: "placement_log_disputes_intent_key")
+  @@index([tenant_id, logbook_id, entry_version], map: "placement_log_disputes_entry_idx")
+  @@schema("public")
+}
+
+/// feature-92 FR-009: the human adjudication of a dispute. Never written by a timer.
+model placement_log_dispute_resolutions {
+  id              String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                 @db.Uuid
+  organization_id String                 @db.Uuid
+  dispute_id      String                 @db.Uuid
+  outcome         String                 @db.VarChar(16)
+  reason          String
+  resolved_by     String                 @db.Uuid
+  intent_id       String                 @db.VarChar(128)
+  created_at      DateTime               @default(now()) @db.Timestamptz(6)
+  placement_log_disputes placement_log_disputes @relation(fields: [dispute_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, dispute_id], map: "placement_log_dispute_resolutions_dispute_key")
+  @@unique([tenant_id, dispute_id, intent_id], map: "placement_log_dispute_resolutions_intent_key")
   @@schema("public")
 }
 

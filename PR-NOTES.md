@@ -25,3 +25,15 @@
 - Minimum-evidence rule for attestation is not in the spec or any published policy; attestation is unchanged. Open question: the approved minimum evidence per programme version.
 - Storage path binding checks an unexpired upload intent issued to the caller; the intent's `category` is not yet matched to the evidence purpose. Open question.
 - `dart-sdk` regeneration (`regenerate_contract_apis.sh --write`) also rewrote pre-existing drift for unrelated academic/alumni models; that drift is included in this commit as generator output.
+
+## FR-009 (supervisor of record, disputed hold, attestation stops)
+
+- Routes: POST /tvet/attachments/:id/supervisor, POST /tvet/logbook/:id/attest-supervisor, POST /tvet/logbook/:id/dispute, POST /tvet/logbook-disputes/:disputeId/resolve, GET /tvet/logbook/:id/claim-state. Spec: backend/src/tvet/tvet-placement-supervision.spec.ts.
+- Capabilities live in backend/src/common/capabilities/tvet-placement.capabilities.ts. The only grant source provided is DenyAllPlacementGrantSource (OWNER-GRANT-001, no grant source exists): assigning a supervisor and resolving a dispute refuse with PLACEMENT.CAPABILITY.UNGRANTED until the CTO binds a real PlacementGrantSource in TvetModule. The route door (`@Roles`) is only a coarse staff gate; authority is the supervisor assignment or the capability.
+- External-supervisor attestation is out of release 1 (no credential, OWNER-IDENTITY-001-EXTERNAL-CREDENTIALS): an external_contact assignment is a recorded name and can never attest.
+- A suspended or terminated placement stops all new attestations (PLACEMENT.SITE.SUSPENDED, details.recovery names the human emergency/transfer route). No writer sets those statuses until the FR-012 outcome route (suspended/terminated) and FR-015 recovery cases exist.
+- Employer outage has no state of its own in FR-009: nothing time-based ever writes an attestation or resolves a dispute, and claim-state takes no time input. An explicit outage record is FR-015.
+- Open question: supervisor-as-learner. The supervisor attest route does not check that the supervisor is not the learner's own account (FR-003 conflict set is proposer, learner, declared actors only).
+- Prior bug class fixed: an attestation intent replayed by another signer or for another version is now IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST instead of returning the stored row.
+- Unbounded findMany calls from earlier rounds (conflict declarations, evidence records) are now bounded; more than 100 conflict declarations fails closed.
+- placement_approvals.organization_id (CTO round-1 answer) is still not added.

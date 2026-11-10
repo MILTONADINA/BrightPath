@@ -10,6 +10,8 @@ import {
   digestOf,
   verifyEd25519Signature,
 } from './transcript-signature.helper';
+import { deriveKeyState } from './transcript-issuer-key-state.helper';
+import { loadKeyEvents } from './transcript-issuer-key-store.helper';
 
 /**
  * FR-015 (BP-BLUEPRINT-0586-001): the official issuance record. It reports the
@@ -19,6 +21,12 @@ import {
  * the row names. A digest mismatch is a conflict, never a verified record. The
  * record is school-scoped (ADR-006): a sibling school's issuance is the same 404 as a
  * missing one.
+ *
+ * US-90.10: the key state of the version that signed (superseded after a rotation, revoked
+ * after a revocation) and the corrected issuance that supersedes this one are reported
+ * with the record. The issuance row is never modified; the forward pointer is read from
+ * the successor row, which names this one in `supersedes`. A rotated key therefore keeps
+ * verifying the old bytes, and a revoked one is reported, never hidden.
  */
 @Injectable()
 export class TranscriptIssuanceRecordService {
@@ -66,6 +74,16 @@ export class TranscriptIssuanceRecordService {
         key.public_key_pem,
       );
 
+    const events = await loadKeyEvents(this.prisma, tenantId, row.issuer_id);
+    const successor = await this.prisma.transcript_issuances.findFirst({
+      where: {
+        tenant_id: tenantId,
+        request_id: row.request_id,
+        supersedes: row.id,
+      },
+      select: { id: true },
+    });
+
     return {
       id: row.id,
       request_id: row.request_id,
@@ -75,10 +93,12 @@ export class TranscriptIssuanceRecordService {
       issued_at: row.issued_at,
       artifact_digest: row.artifact_digest,
       supersedes: row.supersedes,
+      superseded_by: successor?.id ?? null,
       verification: {
         algorithm: row.algorithm,
         key_version: row.key_version,
         key_found: key !== null,
+        key_state: key ? deriveKeyState(events, row.key_version) : null,
         digest_matches: true,
         signature_valid: signatureValid,
       },

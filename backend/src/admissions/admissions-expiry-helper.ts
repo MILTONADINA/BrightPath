@@ -1,6 +1,7 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { tenantWallClockToUtc } from '../common/tenant-timezone.util';
+import { ExpiryHold } from './admissions-expiry-hold';
 
 export interface OfferExpiryView {
   id: string;
@@ -15,6 +16,8 @@ export interface OfferExpiryView {
 export interface ExpiryResult {
   offer: OfferExpiryView;
   transitioned: boolean;
+  /** Set when a due offer was held (pending appeal or accommodation not CLEAR). */
+  held_by?: ExpiryHold;
 }
 
 export function notFound(): DomainException {
@@ -45,10 +48,7 @@ export function toExpiryView(row: OfferExpiryView): OfferExpiryView {
  * tenant's IANA zone. `localDeadline` is a @db.Date, so its UTC calendar date is
  * the school-local date; the day ends at local midnight of the following day.
  */
-export function localDeadlineEndUtc(
-  timezone: string,
-  localDeadline: Date,
-): Date {
+function localDeadlineEndUtc(timezone: string, localDeadline: Date): Date {
   const day = localDeadline.toISOString().slice(0, 10);
   const next = new Date(`${day}T00:00:00Z`);
   next.setUTCDate(next.getUTCDate() + 1);

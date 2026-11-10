@@ -1,0 +1,114 @@
+/**
+ * In-memory Prisma double for the tertiary offering specs. Tables are plain
+ * row arrays keyed by model name. `$transaction` snapshots every table and
+ * restores it when the callback throws, so a refusal is checked for zero writes.
+ */
+export type Row = Record<string, unknown>;
+export type Tables = Record<string, Row[]>;
+
+type Cond = {
+  in?: unknown[];
+  not?: unknown;
+  lte?: unknown;
+  gte?: unknown;
+  lt?: unknown;
+  gt?: unknown;
+};
+
+function cmp(a: unknown, b: unknown): number {
+  const x = a instanceof Date ? a.getTime() : (a as number | string);
+  const y = b instanceof Date ? b.getTime() : (b as number | string);
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
+export function matches(row: Row, where: Row = {}): boolean {
+  return Object.entries(where).every(([key, cond]) => {
+    const value = row[key];
+    if (cond instanceof Date) return value instanceof Date && +value === +cond;
+    if (cond && typeof cond === 'object') {
+      const c = cond as Cond;
+      if (c.in) return c.in.includes(value);
+      if (c.not !== undefined) return value !== c.not;
+      if (c.lte !== undefined) return value != null && cmp(value, c.lte) <= 0;
+      if (c.gte !== undefined) return value != null && cmp(value, c.gte) >= 0;
+      if (c.lt !== undefined) return value != null && cmp(value, c.lt) < 0;
+      if (c.gt !== undefined) return value != null && cmp(value, c.gt) > 0;
+    }
+    return value === cond;
+  });
+}
+
+function sorted(rows: Row[], orderBy?: Record<string, 'asc' | 'desc'>): Row[] {
+  if (!orderBy) return rows;
+  const [[key, dir]] = Object.entries(orderBy);
+  return [...rows].sort((a, b) =>
+    dir === 'desc' ? cmp(b[key], a[key]) : cmp(a[key], b[key]),
+  );
+}
+
+export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
+  const model = (name: string) => ({
+    findFirst: ({
+      where,
+      orderBy,
+    }: {
+      where?: Row;
+      orderBy?: Record<string, 'asc' | 'desc'>;
+    } = {}) =>
+      sorted(
+        (tables[name] ?? []).filter((r) => matches(r, where)),
+        orderBy,
+      )[0] ?? null,
+    findMany: ({
+      where,
+      orderBy,
+      take,
+      skip,
+    }: {
+      where?: Row;
+      orderBy?: Record<string, 'asc' | 'desc'>;
+      take?: number;
+      skip?: number;
+    } = {}) =>
+      sorted(
+        (tables[name] ?? []).filter((r) => matches(r, where)),
+        orderBy,
+      ).slice(skip ?? 0, take === undefined ? undefined : (skip ?? 0) + take),
+    count: ({ where }: { where?: Row } = {}) =>
+      (tables[name] ?? []).filter((r) => matches(r, where)).length,
+    create: ({ data }: { data: Row }) => {
+      counter.n += 1;
+      const row = {
+        id: `${name}-${counter.n}`,
+        created_at: new Date('2026-11-10T00:00:00Z'),
+        ...data,
+      };
+      (tables[name] ??= []).push(row);
+      return row;
+    },
+    updateMany: ({ where, data }: { where?: Row; data: Row }) => {
+      const hits = (tables[name] ?? []).filter((r) => matches(r, where));
+      for (const r of hits) Object.assign(r, data);
+      return { count: hits.length };
+    },
+  });
+  const cache = new Map<string, ReturnType<typeof model>>();
+  const tx = new Proxy({} as Record<string, ReturnType<typeof model>>, {
+    get: (_t, name: string) => {
+      if (!cache.has(name)) cache.set(name, model(name));
+      return cache.get(name);
+    },
+  });
+  return {
+    $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => {
+      const snapshot = structuredClone(tables);
+      try {
+        return await fn(tx);
+      } catch (error) {
+        for (const k of Object.keys(tables)) delete tables[k];
+        Object.assign(tables, snapshot);
+        throw error;
+      }
+    },
+  };
+}

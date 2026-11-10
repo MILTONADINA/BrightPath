@@ -29,6 +29,12 @@ import { TertiaryProgrammeDraftController } from './tertiary-programme-draft.con
 import { UniversityProgrammeDraftService } from './university-programme-draft.service';
 import { TertiaryCataloguePublicationController } from './tertiary-catalogue-publication.controller';
 import { UniversityCataloguePublicationService } from './university-catalogue-publication.service';
+import { TertiaryOfferingPublicationController } from './tertiary-offering-publication.controller';
+import { UniversityOfferingPublicationService } from './university-offering-publication.service';
+import {
+  DenyAllTertiaryCapabilityGrants,
+  TertiaryCapabilityGrants,
+} from './university-capability-grants';
 import { UniversityAcademicPeriodReadService } from './university-academic-period-read.service';
 import { UniversityExamInvigilatorsReadService } from './university-exam-invigilators-read.service';
 import { UniversityService } from './university.service';
@@ -69,6 +75,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TertiaryCourseDraftController,
     TertiaryProgrammeDraftController,
     TertiaryCataloguePublicationController,
+    TertiaryOfferingPublicationController,
   ],
   providers: [
     UniversityService,
@@ -92,6 +99,11 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityCourseDraftService,
     UniversityProgrammeDraftService,
     UniversityCataloguePublicationService,
+    UniversityOfferingPublicationService,
+    {
+      provide: TertiaryCapabilityGrants,
+      useClass: DenyAllTertiaryCapabilityGrants,
+    },
   ],
   exports: [UniversityService],
 })

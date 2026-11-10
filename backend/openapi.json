@@ -66239,6 +66239,51 @@
         ]
       }
     },
+    "/api/v1/tertiary/offering-publications": {
+      "post": {
+        "operationId": "TertiaryOfferingPublicationController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishOfferingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Offering published or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted or school out of scope"
+          },
+          "409": {
+            "description": "Stale version, stale lecturer assignment, workload exceeded, reused intent or already published"
+          },
+          "422": {
+            "description": "Unknown offering, unadmitted provider, unqualified lecturer, unconfigured workload rule or unsafe override"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish one offering bound to the exact catalogue, programme and period versions (FR-016)",
+        "tags": [
+          "Tertiary Offerings"
+        ]
+      }
+    },
     "/api/v1/timetables/options/classes": {
       "get": {
         "operationId": "TimetableOptionsController_classes",
@@ -115097,6 +115142,114 @@
           "intent_id",
           "organization_id",
           "items"
+        ]
+      },
+      "OfferingCapacityDto": {
+        "type": "object",
+        "properties": {
+          "physical": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "instructional": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "safety": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "override": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Approved seats added on top of instructional capacity; never above physical or safety capacity"
+          }
+        },
+        "required": [
+          "physical",
+          "instructional",
+          "safety"
+        ]
+      },
+      "PublishOfferingDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this publication"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school of the offering"
+          },
+          "offering_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Existing offering to publish"
+          },
+          "catalogue_publication_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Catalogue publication version read"
+          },
+          "programme_key": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "programme_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Programme version read"
+          },
+          "period_key": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "period_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Academic period version read"
+          },
+          "delivery_provider": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Admitted delivery provider code"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Policy-selected browse category; no category is assumed"
+          },
+          "capacity": {
+            "$ref": "#/components/schemas/OfferingCapacityDto"
+          },
+          "lecturer_ids": {
+            "description": "Assigned lecturers (staff ids); empty when the coordinator assigns none",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "offering_id",
+          "catalogue_publication_version",
+          "programme_key",
+          "programme_version",
+          "period_key",
+          "period_version",
+          "delivery_provider",
+          "category",
+          "capacity",
+          "lecturer_ids"
         ]
       },
       "ReplaceTimetableEntryDto": {

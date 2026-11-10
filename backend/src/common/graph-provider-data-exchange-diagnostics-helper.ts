@@ -137,3 +137,106 @@ export class DiagnosticsGate {
     return this.decide().transmit ? event : null;
   }
 }
+
+// ------------------------------------------------ source masking (FR-009)
+
+export interface DiagnosticsFrame {
+  filename?: string;
+  function?: string;
+  lineno?: number;
+  colno?: number;
+}
+
+export interface DiagnosticsEventIn {
+  event_id?: string;
+  level?: string;
+  release?: string;
+  environment?: string;
+  message?: string;
+  exception?: {
+    values?: Array<{
+      type?: string;
+      value?: string;
+      stacktrace?: { frames?: DiagnosticsFrame[] };
+    }>;
+  };
+  tags?: Record<string, unknown>;
+  [extra: string]: unknown;
+}
+
+export interface DiagnosticsEventOut {
+  event_id?: string;
+  level?: string;
+  release?: string;
+  environment?: string;
+  message?: string;
+  exception?: {
+    values: Array<{
+      type?: string;
+      value?: string;
+      stacktrace?: { frames: DiagnosticsFrame[] };
+    }>;
+  };
+  tags?: { correlation_id?: string };
+}
+
+const SECRET_PATTERNS: ReadonlyArray<RegExp> = [
+  /Bearer\s+[A-Za-z0-9._~+/=-]+/gi,
+  /eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*/g,
+  /\b(?:password|passwd|secret|token|api[_-]?key|authorization)\s*[:=]\s*\S+/gi,
+  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
+  /\b\d{13,19}\b/g,
+];
+const MAX_TEXT = 200;
+
+/** Masks credential, email and card-like shapes and bounds length. */
+export function maskDiagnosticsText(
+  text: string | undefined,
+): string | undefined {
+  if (text === undefined) return undefined;
+  let out = text;
+  for (const re of SECRET_PATTERNS) out = out.replace(re, '[masked]');
+  return out.length > MAX_TEXT ? `${out.slice(0, MAX_TEXT)}...` : out;
+}
+
+/**
+ * FR-009: build the outgoing event from an ALLOWLIST of fields. Request
+ * bodies, headers, cookies, breadcrumbs, attachments/screenshots, user,
+ * contexts, extras, device/fingerprint data, vars and source maps are never
+ * copied, so anything a library adds by default is absent rather than masked
+ * after the fact. Free-text is masked and bounded; only a pseudonymous
+ * correlation id and the release id survive as identifiers.
+ */
+export function maskDiagnosticsEvent(
+  event: DiagnosticsEventIn,
+): DiagnosticsEventOut {
+  const out: DiagnosticsEventOut = {};
+  if (event.event_id) out.event_id = event.event_id;
+  if (event.level) out.level = event.level;
+  if (event.release) out.release = event.release;
+  if (event.environment) out.environment = event.environment;
+  if (event.message !== undefined)
+    out.message = maskDiagnosticsText(event.message);
+  const values = event.exception?.values;
+  if (values) {
+    out.exception = {
+      values: values.map((v) => ({
+        type: v.type,
+        value: maskDiagnosticsText(v.value),
+        stacktrace: {
+          frames: (v.stacktrace?.frames ?? []).map((f) => ({
+            filename: f.filename,
+            function: f.function,
+            lineno: f.lineno,
+            colno: f.colno,
+          })),
+        },
+      })),
+    };
+  }
+  const corr = event.tags?.['correlation_id'];
+  if (typeof corr === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(corr)) {
+    out.tags = { correlation_id: corr };
+  }
+  return out;
+}

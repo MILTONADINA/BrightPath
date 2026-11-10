@@ -43629,7 +43629,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Add a contribution from alumni",
+        "summary": "Refused 422: use contribution-offers",
         "tags": [
           "Alumni"
         ]

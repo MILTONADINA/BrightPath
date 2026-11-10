@@ -10,6 +10,7 @@ import {
   ParseUUIDPipe,
   HttpCode,
   HttpStatus,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -101,17 +102,16 @@ export class AlumniContributionsController {
 
   @Post(':alumniId/contributions')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Add a contribution from alumni' })
+  @ApiOperation({ summary: 'Refused 422: use contribution-offers' })
   addContribution(
-    @Param('alumniId', ParseUUIDPipe) alumniId: string,
-    @Body() data: CreateContributionDto,
+    @Param('alumniId', ParseUUIDPipe) _alumniId: string,
+    @Body() _data: CreateContributionDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.alumniService.addContribution(
-      { ...data, alumni_id: alumniId, tenant_id: tenantId },
-      ...alumniRouteScopeArgs(req),
-    );
+    requireTenantId(req.user?.tenant_id);
+    throw new UnprocessableEntityException({
+      code: 'contribution_family_invalid',
+    });
   }
 
   @Get('contributions/all')

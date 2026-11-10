@@ -1,4 +1,7 @@
-import { ForbiddenException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniContributionsController } from './alumni-contributions.controller';
 import { AlumniService } from './alumni.service';
@@ -184,16 +187,23 @@ describe('AlumniContributionsController', () => {
   // CONTRIBUTIONS
   // =========================================================================
   describe('addContribution', () => {
-    it('should add contribution with tenant_id and alumni_id', async () => {
-      mockAlumniService.addContribution.mockResolvedValue({ id: 'c1' });
-      const dto = { amount: 5000, type: 'donation' };
-      await controller.addContribution('alumni-1', dto as any, mockReq());
-      expect(mockAlumniService.addContribution).toHaveBeenCalledWith(
-        expect.objectContaining({
-          alumni_id: 'alumni-1',
-          tenant_id: 'tenant-1',
-        }),
-      );
+    it('FR-004 refuses a legacy contribution with no family reference and writes nothing', () => {
+      mockAlumniService.addContribution.mockClear();
+      let caught: unknown;
+      try {
+        controller.addContribution(
+          'alumni-1',
+          { contribution_type: 'financial', description: 'Gift' },
+          mockReq(),
+        );
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(UnprocessableEntityException);
+      expect((caught as UnprocessableEntityException).getResponse()).toEqual({
+        code: 'contribution_family_invalid',
+      });
+      expect(mockAlumniService.addContribution).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException when tenant is missing', () => {

@@ -849,6 +849,8 @@ model assets {
   notes             String?
   // FR-007 (BP-BLUEPRINT-0753-001): custody version; a handover moves it by two.
   custody_version   Int              @default(1)
+  // FR-008 (BP-BLUEPRINT-0753-001): legal owner; custody handovers never change it.
+  legal_owner_organization_id String? @db.Uuid
   created_at        DateTime         @default(now()) @db.Timestamptz(6)
   updated_at        DateTime         @default(now()) @db.Timestamptz(6)
   asset_categories  asset_categories @relation(fields: [asset_category_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -5840,6 +5842,41 @@ model asset_custody_events {
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([asset_id, version_no], map: "asset_custody_events_asset_version_key")
+  @@schema("public")
+}
+
+/// FR-008 (BP-BLUEPRINT-0753-001): an append-only request for a legal
+/// ownership change. The owner is derived server-side, never client-written.
+model asset_ownership_requests {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  asset_id             String   @db.Uuid
+  intent_id            String   @db.Uuid
+  intent_digest        String
+  from_organization_id String   @db.Uuid
+  to_organization_id   String   @db.Uuid
+  requested_by         String   @db.Uuid
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "asset_ownership_requests_tenant_intent_key")
+  @@schema("public")
+}
+
+/// FR-008: the approved legal ownership change; approver is distinct from the
+/// requester (CHECK). Append-only by trigger.
+model asset_ownership_transactions {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  request_id           String   @unique @db.Uuid
+  asset_id             String   @db.Uuid
+  intent_id            String   @db.Uuid
+  from_organization_id String   @db.Uuid
+  to_organization_id   String   @db.Uuid
+  requested_by         String   @db.Uuid
+  approved_by          String   @db.Uuid
+  approved_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "asset_ownership_transactions_tenant_intent_key")
   @@schema("public")
 }
 

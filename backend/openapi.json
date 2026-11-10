@@ -52475,6 +52475,97 @@
         ]
       }
     },
+    "/api/v1/assets/ownership-transfers": {
+      "post": {
+        "operationId": "AssetOwnershipController_request",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnershipRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ownership request recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Request a legal ownership change (separate from custody handover)",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
+    "/api/v1/assets/ownership-transfers/{id}/approval": {
+      "post": {
+        "operationId": "AssetOwnershipController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnershipApprovalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ownership transaction approved"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "ASSET.OWNERSHIP.SEPARATION_OF_DUTIES"
+          },
+          "409": {
+            "description": "ASSET.OWNERSHIP.STALE or already approved"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Independently approve an ownership request (approver must differ from the requester)",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
     "/api/v1/assets": {
       "get": {
         "operationId": "AssetsController_findAll",
@@ -111398,6 +111489,48 @@
           "baseCustodyVersion",
           "sourceOrganizationId",
           "destinationOrganizationId"
+        ]
+      },
+      "OwnershipRequestDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable operation id (idempotency)"
+          },
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toOrganizationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Proposed legal owner school leaf"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the change",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "assetId",
+          "toOrganizationId"
+        ]
+      },
+      "OwnershipApprovalDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable operation id (idempotency)"
+          }
+        },
+        "required": [
+          "intent_id"
         ]
       },
       "CreateAssetDto": {

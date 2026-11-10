@@ -11,6 +11,8 @@ import { AssetInventoryService } from './asset-inventory.service';
 import { AssetsStoresService } from './assets-stores.service';
 import { AssetCustodyService } from './asset-custody.service';
 import { AssetCustodyController } from './asset-custody.controller';
+import { AssetOwnershipService } from './asset-ownership.service';
+import { AssetOwnershipController } from './asset-ownership.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -28,6 +30,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetsStoresController,
     // FR-007: POST /assets/custody-handovers, before AssetsController's /:id routes.
     AssetCustodyController,
+    // FR-008: POST /assets/ownership-transfers and its approval route.
+    AssetOwnershipController,
     AssetsController,
     AssetsAssignmentsController,
   ],
@@ -38,6 +42,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetInventoryService,
     AssetsStoresService,
     AssetCustodyService,
+    AssetOwnershipService,
   ],
   exports: [AssetsService],
 })

@@ -79,6 +79,8 @@ export async function createScopedAsset(
           condition,
           asset_category_id: fks.asset_category_id,
           organization_id: fks.organization_id,
+          // FR-008: the registering leaf is the legal owner; custody moves later never do.
+          legal_owner_organization_id: fks.organization_id,
           tenant_id: tenantId,
         },
       }),

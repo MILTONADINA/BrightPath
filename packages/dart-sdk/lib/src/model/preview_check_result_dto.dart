@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
+import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -19,6 +20,9 @@ part 'preview_check_result_dto.g.dart';
 /// * [categories] - Sensitive-detail category names only; never the matched text.
 /// * [checkedCategories] - Every category the minimisation gate evaluated.
 /// * [previewChars] - Characters of text the preview surface shows
+/// * [smsEncoding] - SMS only: encoding the body is sent in (3GPP TS 23.038). Null for email.
+/// * [smsSegments] - SMS only: segments the body is sent as. Null for email. The approved segment budget is not yet configured, so this is measured, not judged.
+/// * [smsUtf8Bytes] - SMS only: UTF-8 byte length of the body. Null for email.
 /// * [replayed] - True when the intent had already been recorded
 @BuiltValue()
 abstract class PreviewCheckResultDto
@@ -48,6 +52,19 @@ abstract class PreviewCheckResultDto
   /// Characters of text the preview surface shows
   @BuiltValueField(wireName: r'preview_chars')
   num get previewChars;
+
+  /// SMS only: encoding the body is sent in (3GPP TS 23.038). Null for email.
+  @BuiltValueField(wireName: r'sms_encoding')
+  PreviewCheckResultDtoSmsEncodingEnum? get smsEncoding;
+  // enum smsEncodingEnum {  GSM-7,  UCS-2,  };
+
+  /// SMS only: segments the body is sent as. Null for email. The approved segment budget is not yet configured, so this is measured, not judged.
+  @BuiltValueField(wireName: r'sms_segments')
+  JsonObject? get smsSegments;
+
+  /// SMS only: UTF-8 byte length of the body. Null for email.
+  @BuiltValueField(wireName: r'sms_utf8_bytes')
+  JsonObject? get smsUtf8Bytes;
 
   /// True when the intent had already been recorded
   @BuiltValueField(wireName: r'replayed')
@@ -118,6 +135,29 @@ class _$PreviewCheckResultDtoSerializer
       object.previewChars,
       specifiedType: const FullType(num),
     );
+    yield r'sms_encoding';
+    yield object.smsEncoding == null
+        ? null
+        : serializers.serialize(
+            object.smsEncoding,
+            specifiedType: const FullType.nullable(
+              PreviewCheckResultDtoSmsEncodingEnum,
+            ),
+          );
+    yield r'sms_segments';
+    yield object.smsSegments == null
+        ? null
+        : serializers.serialize(
+            object.smsSegments,
+            specifiedType: const FullType.nullable(JsonObject),
+          );
+    yield r'sms_utf8_bytes';
+    yield object.smsUtf8Bytes == null
+        ? null
+        : serializers.serialize(
+            object.smsUtf8Bytes,
+            specifiedType: const FullType.nullable(JsonObject),
+          );
     yield r'replayed';
     yield serializers.serialize(
       object.replayed,
@@ -199,6 +239,32 @@ class _$PreviewCheckResultDtoSerializer
           ) as num;
           result.previewChars = valueDes;
           break;
+        case r'sms_encoding':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              PreviewCheckResultDtoSmsEncodingEnum,
+            ),
+          ) as PreviewCheckResultDtoSmsEncodingEnum?;
+          if (valueDes == null) continue;
+          result.smsEncoding = valueDes;
+          break;
+        case r'sms_segments':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(JsonObject),
+          ) as JsonObject?;
+          if (valueDes == null) continue;
+          result.smsSegments = valueDes;
+          break;
+        case r'sms_utf8_bytes':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(JsonObject),
+          ) as JsonObject?;
+          if (valueDes == null) continue;
+          result.smsUtf8Bytes = valueDes;
+          break;
         case r'replayed':
           final valueDes = serializers.deserialize(
             value,
@@ -271,4 +337,26 @@ class PreviewCheckResultDtoDecisionEnum extends EnumClass {
       _$previewCheckResultDtoDecisionEnumValues;
   static PreviewCheckResultDtoDecisionEnum valueOf(String name) =>
       _$previewCheckResultDtoDecisionEnumValueOf(name);
+}
+
+class PreviewCheckResultDtoSmsEncodingEnum extends EnumClass {
+  /// SMS only: encoding the body is sent in (3GPP TS 23.038). Null for email.
+  @BuiltValueEnumConst(wireName: r'GSM-7')
+  static const PreviewCheckResultDtoSmsEncodingEnum gSM7 =
+      _$previewCheckResultDtoSmsEncodingEnum_gSM7;
+
+  /// SMS only: encoding the body is sent in (3GPP TS 23.038). Null for email.
+  @BuiltValueEnumConst(wireName: r'UCS-2')
+  static const PreviewCheckResultDtoSmsEncodingEnum uCS2 =
+      _$previewCheckResultDtoSmsEncodingEnum_uCS2;
+
+  static Serializer<PreviewCheckResultDtoSmsEncodingEnum> get serializer =>
+      _$previewCheckResultDtoSmsEncodingEnumSerializer;
+
+  const PreviewCheckResultDtoSmsEncodingEnum._(String name) : super(name);
+
+  static BuiltSet<PreviewCheckResultDtoSmsEncodingEnum> get values =>
+      _$previewCheckResultDtoSmsEncodingEnumValues;
+  static PreviewCheckResultDtoSmsEncodingEnum valueOf(String name) =>
+      _$previewCheckResultDtoSmsEncodingEnumValueOf(name);
 }

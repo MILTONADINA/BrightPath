@@ -727,7 +727,9 @@ describe('SmsService', () => {
           content: 'Test log structure',
           recipient_count: 1,
           sent_count: 1,
-          delivered_count: 1,
+          // FR-014: the simulated path has no provider acceptance record, so
+          // the send is logged as sent and never as delivered.
+          delivered_count: 0,
           channels: ['sms'],
           initiated_by: null,
         }),

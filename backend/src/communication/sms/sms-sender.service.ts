@@ -4,6 +4,10 @@ import { EntitlementsService } from '../../entitlements/entitlements.service';
 import { SmsRecipient } from './sms-recipients.service';
 import { authorizeSmsDispatch } from './sms-dispatch-governance.helper';
 import type { SmsDispatchContext } from './sms-dispatch-governance.helper';
+import {
+  logSmsBroadcast,
+  recordProviderAcceptance,
+} from './sms-sender-records.helper';
 import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
 export interface SendSmsResult {
   success: boolean;
@@ -94,11 +98,21 @@ export class SmsSenderService {
             (r) => r.number === recipient.phone,
           );
           const delivered = providerRecipient?.status === 'Success';
+          const providerReference =
+            providerRecipient?.messageId ?? result.SMSMessageData.Message;
+          // FR-014: 'delivered' is only ever recorded from committed acceptance.
+          const accepted =
+            delivered && tenantId
+              ? await recordProviderAcceptance(this.prisma, {
+                  tenantId,
+                  provider: 'africastalking',
+                  providerReference,
+                })
+              : false;
 
           results.push({
             success: delivered,
-            messageId:
-              providerRecipient?.messageId ?? result.SMSMessageData.Message,
+            messageId: providerReference,
             cost: providerRecipient?.cost,
             error: delivered
               ? undefined
@@ -113,6 +127,8 @@ export class SmsSenderService {
               recipient.phone,
               message,
               delivered ? 'sent' : 'failed',
+              undefined,
+              accepted,
             );
           }
           continue;
@@ -170,30 +186,17 @@ export class SmsSenderService {
 
   private async logSms(
     tenantId: string,
-    recipient: string,
+    _recipient: string,
     message: string,
     status: 'sent' | 'failed',
     _error?: string,
-  ) {
-    try {
-      await this.prisma.broadcast_logs.create({
-        data: {
-          tenant_id: tenantId,
-          broadcast_type: 'sms',
-          subject: 'SMS Notification',
-          content: message,
-          recipient_count: 1,
-          sent_count: status === 'sent' ? 1 : 0,
-          delivered_count: status === 'sent' ? 1 : 0,
-          channels: ['sms'],
-          initiated_by: null,
-          sent_at: new Date(),
-        },
-      });
-    } catch {
-      this.logger.warn(
-        `Failed to log SMS to broadcast_logs: ${'unknown error'}`,
-      );
-    }
+    providerAccepted = false,
+  ): Promise<void> {
+    await logSmsBroadcast(this.prisma, this.logger, {
+      tenantId,
+      message,
+      status,
+      providerAccepted,
+    });
   }
 }

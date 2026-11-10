@@ -5,26 +5,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateDiscussionForumDto } from './dto/create-discussion-forum.dto';
 import { CreateForumPostDto } from './dto/create-forum-post.dto';
 import { authorizeLmsRefs } from './lms-refs-guard';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 import { LMS_FORUM_AUTHOR_ROLES } from './lms-access-roles';
-
-/** Portal-facing discussion-forum shape (dates as ISO strings). */
-export interface DiscussionForumView {
-  id: string;
-  tenant_id: string;
-  course_id: string | null;
-  subject_id: string | null;
-  class_id: string | null;
-  title: string;
-  description: string | null;
-  created_by: string;
-  is_locked: boolean;
-  created_at: string;
-  updated_at: string;
-}
 
 /** Portal-facing forum-post shape (dates as ISO strings). */
 export interface ForumPostView {
@@ -40,17 +24,13 @@ export interface ForumPostView {
   updated_at: string;
 }
 
-type ForumRow = Omit<DiscussionForumView, 'created_at' | 'updated_at'> & {
-  created_at: Date;
-  updated_at: Date;
-};
 type PostRow = Omit<ForumPostView, 'created_at' | 'updated_at'> & {
   created_at: Date;
   updated_at: Date;
 };
 
 /**
- * LmsForumsService — create discussion forums and forum posts.
+ * LmsForumsService — create forum posts (forum creation: LmsForumLifecycleService).
  *
  * The `discussion_forums` and `forum_posts` tables exist in the database
  * (baseline migration) but are NOT modeled in schema.prisma, so access goes
@@ -70,22 +50,6 @@ export class LmsForumsService {
     return u?.tenant_id ?? null;
   }
 
-  private static forumView(r: ForumRow): DiscussionForumView {
-    return {
-      id: r.id,
-      tenant_id: r.tenant_id,
-      course_id: r.course_id,
-      subject_id: r.subject_id,
-      class_id: r.class_id,
-      title: r.title,
-      description: r.description,
-      created_by: r.created_by,
-      is_locked: r.is_locked,
-      created_at: r.created_at.toISOString(),
-      updated_at: r.updated_at.toISOString(),
-    };
-  }
-
   private static postView(r: PostRow): ForumPostView {
     return {
       id: r.id,
@@ -99,36 +63,6 @@ export class LmsForumsService {
       created_at: r.created_at.toISOString(),
       updated_at: r.updated_at.toISOString(),
     };
-  }
-
-  /** POST /lms/forums — persist a discussion-forum row (tenant from JWT). */
-  async createForum(
-    userId: string,
-    dto: CreateDiscussionForumDto,
-    authorizedRoleRows: readonly ActorRoleRow[] = [],
-  ): Promise<DiscussionForumView | null> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return null;
-    await authorizeLmsRefs(
-      this.prisma,
-      tenantId,
-      dto,
-      authorizedRoleRows,
-      LMS_FORUM_AUTHOR_ROLES,
-    );
-    const rows = await this.prisma.$queryRaw<ForumRow[]>`
-      INSERT INTO discussion_forums
-        (tenant_id, course_id, subject_id, class_id, title, description,
-         created_by, is_locked, created_at, updated_at)
-      VALUES
-        (${tenantId}::uuid, ${dto.course_id ?? null}::uuid,
-         ${dto.subject_id ?? null}::uuid, ${dto.class_id ?? null}::uuid,
-         ${dto.title}, ${dto.description ?? null}, ${userId}::uuid,
-         ${dto.is_locked ?? false}, NOW(), NOW())
-      RETURNING id, tenant_id, course_id, subject_id, class_id, title,
-                description, created_by, is_locked, created_at, updated_at
-    `;
-    return LmsForumsService.forumView(rows[0]);
   }
 
   /** POST /lms/forums/:forumId/posts — persist a post after re-asserting the

@@ -15,6 +15,13 @@ import { LmsSubmissionsController } from './lms-submissions.controller';
 import { LmsSubmissionsService } from './lms-submissions.service';
 import { LmsForumsController } from './lms-forums.controller';
 import { LmsForumsService } from './lms-forums.service';
+import { LmsForumLifecycleController } from './lms-forum-lifecycle.controller';
+import { LmsForumLifecycleService } from './lms-forum-lifecycle.service';
+import { LmsForumModerationController } from './lms-forum-moderation.controller';
+import {
+  LMS_FORUM_CAPABILITY_GRANTS,
+  LMS_FORUM_GRANTS,
+} from '../common/capabilities/lms-forum.capabilities';
 import { PrismaModule } from '../prisma/prisma.module';
 import { FilesStorageService } from '../files/files-storage.service';
 
@@ -30,6 +37,8 @@ import { FilesStorageService } from '../files/files-storage.service';
     LmsMaterialsCreateController,
     LmsSubmissionsController,
     LmsForumsController,
+    LmsForumLifecycleController,
+    LmsForumModerationController,
   ],
   providers: [
     MaterialProgressService,
@@ -39,6 +48,8 @@ import { FilesStorageService } from '../files/files-storage.service';
     LmsMaterialsCreateService,
     LmsSubmissionsService,
     LmsForumsService,
+    LmsForumLifecycleService,
+    { provide: LMS_FORUM_GRANTS, useValue: LMS_FORUM_CAPABILITY_GRANTS },
     FilesStorageService,
   ],
   exports: [],

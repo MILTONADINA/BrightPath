@@ -40,64 +40,6 @@ describe('LmsForumsService', () => {
   const allValues = () =>
     prisma.$queryRaw.mock.calls.flatMap((c) => c.slice(1));
 
-  describe('createForum', () => {
-    const forumRow = {
-      id: 'f1',
-      tenant_id: 't1',
-      course_id: null,
-      subject_id: null,
-      class_id: null,
-      title: 'Week 1',
-      description: null,
-      created_by: 'u1',
-      is_locked: false,
-      created_at: D,
-      updated_at: D,
-    };
-
-    it('returns null when the user has no tenant (never writes)', async () => {
-      noTenant();
-      const out = await service.createForum('u1', { title: 'X' } as any);
-      expect(out).toBeNull();
-      expect(prisma.$queryRaw).not.toHaveBeenCalled();
-    });
-
-    it('inserts tenant-scoped and maps the row with ISO dates', async () => {
-      tenant();
-      prisma.$queryRaw.mockResolvedValueOnce([forumRow]);
-      const out = await service.createForum(
-        'u1',
-        { title: 'Week 1' } as any,
-        AUTHOR_ROWS,
-      );
-      expect(out).toEqual({
-        ...forumRow,
-        created_at: '2026-01-02T03:04:05.000Z',
-        updated_at: '2026-01-02T03:04:05.000Z',
-      });
-      // tenant_id and created_by come from the JWT, not the client
-      expect(allValues()).toEqual(expect.arrayContaining(['t1', 'u1']));
-    });
-
-    it('rejects a course reference outside the caller tenant before insert', async () => {
-      tenant();
-      prisma.courses.findFirst.mockResolvedValueOnce(null);
-      prisma.$queryRaw.mockResolvedValueOnce([forumRow]);
-
-      await expect(
-        service.createForum(
-          'u1',
-          {
-            title: 'Foreign course',
-            course_id: 'course-foreign',
-          } as any,
-          AUTHOR_ROWS,
-        ),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(prisma.$queryRaw).not.toHaveBeenCalled();
-    });
-  });
-
   describe('createPost', () => {
     const postRow = {
       id: 'p1',

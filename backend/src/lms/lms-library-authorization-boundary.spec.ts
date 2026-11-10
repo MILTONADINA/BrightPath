@@ -253,13 +253,6 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
         TEACHER_A,
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(
-      forums.createForum(
-        'actor-1',
-        { title: 'Forum', class_id: 'class-b' },
-        TEACHER_A,
-      ),
-    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(base.lms_assignments.create).not.toHaveBeenCalled();
     expect(base.course_materials.create).not.toHaveBeenCalled();
     expect(base.$queryRaw).not.toHaveBeenCalled();

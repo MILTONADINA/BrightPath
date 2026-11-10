@@ -117,7 +117,7 @@ export class RecognitionDefinitionPrismaStore implements RecognitionDefinitionSt
           tenant_id: scope.tenantId,
           user_id: approverId,
           school_id: scope.organizationId,
-          action: 'recognition.definition.approve',
+          action: 'recognition.definition.approved',
           resource_type: 'recognition_definition',
           resource_id: definitionId,
           changes: {},

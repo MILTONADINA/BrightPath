@@ -1,0 +1,90 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { SyncHelperService } from './sync-helper.service';
+import { SyncUpsertService, SyncUpsertResult } from './sync-upsert.service';
+import { SyncDeleteAuthzService } from './sync-delete-authz.service';
+import { definedSyncPushPayload } from './dto/sync-push-record.dto';
+import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
+import {
+  SYNC_OPERATION_CATALOGUE,
+  SyncOperationDescriptor,
+} from './sync-operation-catalogue';
+import { semanticDigest } from './sync-operation-digest.helper';
+
+export type SyncOperationResult = SyncUpsertResult | { success: true };
+
+/**
+ * Dispatches one generated operation record (FR-008) through the closed
+ * catalogue. The table comes from the catalogue descriptor, never the request;
+ * the semantic digest must match the canonical operation so a tampered or
+ * replayed body is refused before any write.
+ */
+@Injectable()
+export class SyncOperationService {
+  constructor(
+    private readonly helper: SyncHelperService,
+    private readonly upsertService: SyncUpsertService,
+    private readonly deleteAuthz: SyncDeleteAuthzService,
+  ) {}
+
+  async submit(
+    dto: SyncOperationRecordDto,
+    userId: string,
+    tenantId: string,
+    roles?: string[],
+  ): Promise<SyncOperationResult> {
+    // The DTO already restricts operation_id to the catalogue keys; the lookup
+    // is still checked so a wider runtime value can never reach a write.
+    const descriptor: SyncOperationDescriptor | undefined =
+      Object.prototype.hasOwnProperty.call(
+        SYNC_OPERATION_CATALOGUE,
+        dto.operation_id,
+      )
+        ? SYNC_OPERATION_CATALOGUE[dto.operation_id]
+        : undefined;
+    if (!descriptor) {
+      throw new DomainException(
+        ErrorCode.SYNC_ENVELOPE_REFUSED,
+        'Operation is not in the sync catalogue',
+      );
+    }
+    if (dto.dependencies.includes(dto.intent_id)) {
+      throw new BadRequestException('An intent cannot depend on itself');
+    }
+    const payload = definedSyncPushPayload(dto.payload ?? {});
+    if (payload.id !== undefined && payload.id !== dto.record_id) {
+      throw new BadRequestException('payload.id must equal record_id');
+    }
+    const expected = semanticDigest(dto.operation_id, dto.record_id, payload);
+    if (expected !== dto.semantic_digest) {
+      throw new DomainException(
+        ErrorCode.SYNC_OPERATION_DIGEST_MISMATCH,
+        'Semantic digest does not match the operation payload',
+      );
+    }
+    if (descriptor.action === 'delete') {
+      await this.deleteAuthz.assertCanDelete(
+        descriptor.table,
+        dto.record_id,
+        tenantId,
+        userId,
+        roles,
+      );
+      await this.helper.softDeleteSafe(
+        descriptor.table,
+        dto.record_id,
+        tenantId,
+        userId,
+      );
+      return { success: true };
+    }
+    return this.upsertService.upsert(
+      descriptor.table,
+      { ...payload, id: dto.record_id },
+      userId,
+      tenantId,
+      roles,
+    );
+  }
+}

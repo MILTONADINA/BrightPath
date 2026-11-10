@@ -1,0 +1,59 @@
+import {
+  Controller,
+  Post,
+  Body,
+  UseGuards,
+  Request,
+  BadRequestException,
+} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiResponse,
+} from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import { SYNC_WRITE_ROLES } from '../auth/app-roles';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
+import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
+import { ApiSyncPushBody } from './sync-push-body.decorator';
+import {
+  SyncOperationResult,
+  SyncOperationService,
+} from './sync-operation.service';
+
+/**
+ * POST /sync/operations: the only offline write path (FR-008). Accepts one
+ * generated, allowlisted operation record; table names and action envelopes
+ * are refused by SyncController and never reach a write here.
+ */
+@ApiTags('Sync')
+@ApiBearerAuth('supabase-jwt')
+@ApiSyncReplayIdentity()
+@Controller('sync')
+@UseGuards(SupabaseGuard, RolesGuard)
+// Offline writes (attendance/grades/students/classes) are staff-only.
+@Roles(...SYNC_WRITE_ROLES)
+export class SyncOperationController {
+  constructor(private readonly operations: SyncOperationService) {}
+
+  @Post('operations')
+  @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
+  @ApiOperation({ summary: 'Submit one generated offline operation record' })
+  @ApiResponse({ status: 201, description: 'Operation applied' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSyncPushBody()
+  async submit(
+    @Request() req: AuthenticatedRequest,
+    @Body() dto: SyncOperationRecordDto,
+  ): Promise<SyncOperationResult> {
+    const tenantId = req.user.tenant_id;
+    if (!tenantId) throw new BadRequestException('Tenant context required');
+    return this.operations.submit(dto, req.user.sub, tenantId, req.userRoles);
+  }
+}

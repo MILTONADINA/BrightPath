@@ -1,12 +1,4 @@
-import {
-  Controller,
-  Post,
-  Body,
-  Param,
-  UseGuards,
-  Request,
-  BadRequestException,
-} from '@nestjs/common';
+import { Controller, Post, UseGuards, HttpCode } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -17,87 +9,37 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SYNC_WRITE_ROLES } from '../auth/app-roles';
-import { ALLOWED_SYNC_TABLES, SyncableTable } from './sync-helper.service';
-import { SyncUpsertService, SyncUpsertResult } from './sync-upsert.service';
-import {
-  definedSyncPushPayload,
-  SyncPushRecordDto,
-} from './dto/sync-push-record.dto';
-import { ApiSyncPushBody } from './sync-push-body.decorator';
-
-interface AuthenticatedRequest extends Request {
-  user: { sub: string; tenant_id?: string };
-  // Normalized roles attached by RolesGuard — threaded into the grade upsert so
-  // the offline-sync grade write mirrors the online POST /grades object-level
-  // authorization (a plain teacher may only grade classes they are assigned to).
-  userRoles?: string[];
-}
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 /**
- * Sync Controller
- * Handles the legacy PWA offline sync route (POST /sync/:table) — the path the
- * portal's offline queue uses for ALL operations (sync-service.ts executeAction
- * `case 'create'`). It persists the offline-created/updated record through the
- * same tenant-scoped, FK-validated, idempotent, last-write-wins upsert the
- * Flutter record path uses, so a PWA offline create is actually written instead
- * of silently dropped (R7-10).
- *
- * Flutter record endpoints (POST/PATCH/DELETE /sync/record/:table[/:id])
- * live in SyncRecordController, sharing the @Controller('sync') prefix.
+ * Generic table envelopes are refused (FR-008, FR-019). POST /sync/:table used
+ * to accept an arbitrary table name and write it; that path is closed. Every
+ * request to it is refused before any body is read or any row is written.
+ * Offline writes go through POST /sync/operations (SyncOperationController).
  */
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
 @Controller('sync')
 @UseGuards(SupabaseGuard, RolesGuard)
-// Legacy PWA offline write path — staff-only (was @SkipRoles()).
 @Roles(...SYNC_WRITE_ROLES)
 export class SyncController {
-  constructor(private readonly upsertService: SyncUpsertService) {}
-
-  /**
-   * PWA sync: POST /sync/:table (legacy)
-   */
   @Post(':table')
-  @ApiOperation({ summary: 'Push offline sync data for a table (PWA)' })
-  @ApiSyncPushBody()
-  @ApiResponse({ status: 201, description: 'Sync data pushed' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @HttpCode(400)
+  @ApiOperation({
+    summary: 'Refused: generic table envelopes are not accepted',
+    deprecated: true,
+  })
+  @ApiResponse({
+    status: 400,
+    description:
+      'SYNC.ENVELOPE.REFUSED — submit a generated operation to POST /sync/operations',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 409, description: 'Sync conflict (server is newer)' })
-  async syncTable(
-    @Request() req: AuthenticatedRequest,
-    @Param('table') table: string,
-    // The aggregate DTO powers the global whitelist; SyncUpsertService then
-    // applies the selected table's stricter required-field DTO.
-    @Body() data: SyncPushRecordDto,
-  ): Promise<SyncUpsertResult> {
-    return this.handleSyncPush(req, table, data);
-  }
-
-  private async handleSyncPush(
-    req: AuthenticatedRequest,
-    table: string,
-    data: SyncPushRecordDto,
-  ): Promise<SyncUpsertResult> {
-    const tenantId = req.user.tenant_id;
-    if (!tenantId) throw new BadRequestException('Tenant context required');
-    if (!ALLOWED_SYNC_TABLES.includes(table as SyncableTable)) {
-      throw new BadRequestException(`Table '${table}' not allowed for sync`);
-    }
-    // R7-10: actually persist the offline record. Previously this only ran an
-    // UPDATE …SET updated_at when data.id was present (and nothing otherwise),
-    // so an offline-created attendance/grade was reported success:true but
-    // never written — silent data loss. SyncUpsertService.upsert insert-or-
-    // updates by the client UUID (tenant-scoped, FK-validated, idempotent, LWW)
-    // and throws on read-only tables (students/classes ⇒ 400) and stale writes
-    // (⇒ 409) so the portal queue branches on the real HTTP status (it treats a
-    // non-2xx as a retryable failure, never silently dropping the write).
-    return this.upsertService.upsert(
-      table as SyncableTable,
-      definedSyncPushPayload(data),
-      req.user.sub,
-      tenantId,
-      req.userRoles,
+  refuseTableEnvelope(): never {
+    throw new DomainException(
+      ErrorCode.SYNC_ENVELOPE_REFUSED,
+      'Generic table envelopes are refused; submit a generated operation to POST /sync/operations',
     );
   }
 }

@@ -77,6 +77,7 @@ import { LogsModule } from './logs/logs.module';
 import { ConsentsModule } from './consents/consents.module';
 import { SyncModule } from './sync/sync.module';
 import { EntitlementsModule } from './entitlements/entitlements.module';
+import { TenancyLifecycleModule } from './tenancy-lifecycle/tenancy-lifecycle.module';
 import { LmsModule } from './lms/lms.module';
 import { OfflineModule } from './offline/offline.module';
 import { AdminModule } from './admin/admin.module';
@@ -221,6 +222,7 @@ import { ImportModule } from './import/import.module';
     ConsentsModule,
     SyncModule,
     EntitlementsModule,
+    TenancyLifecycleModule,
     LmsModule,
     OfflineModule,
     AdminModule,

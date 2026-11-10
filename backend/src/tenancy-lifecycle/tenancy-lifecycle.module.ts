@@ -1,0 +1,56 @@
+import { Module } from '@nestjs/common';
+import { SupabaseModule } from '../supabase/supabase.module';
+import { PrismaModule } from '../prisma/prisma.module';
+import { CacheModule } from '../cache/cache.module';
+import {
+  DenyAllTenancyLifecycleGrants,
+  TENANCY_LIFECYCLE_GRANTS,
+  TENANCY_LIFECYCLE_STEP_UP,
+  TenancyLifecycleAuthority,
+  UnverifiedTenancyLifecycleStepUp,
+} from './tenancy-lifecycle-authority.port';
+import {
+  COLLECTION_EVIDENCE,
+  UnconfiguredCollectionEvidence,
+} from './collection-evidence.port';
+import { TenantRestrictionController } from './tenant-restriction.controller';
+import { TenantRestrictionService } from './tenant-restriction.service';
+import { CommercialOfferController } from './commercial-offer.controller';
+import { CommercialOfferService } from './commercial-offer.service';
+import { TenantOffersController } from './tenant-offers.controller';
+import { TenantSubscriptionTermsController } from './tenant-subscription-terms.controller';
+import { SubscriptionActivationService } from './subscription-activation.service';
+import { TenantTrialService } from './tenant-trial.service';
+import { SchoolRenameController } from './school-rename.controller';
+import { SchoolRenameService } from './school-rename.service';
+import { QuotaReservationService } from './quota-reservation.service';
+
+/**
+ * Feature 36 tenancy lifecycle. Grants, step-up and collection evidence are
+ * deny/indeterminate by default: every effectful operation stays disabled until
+ * an owner-approved source replaces the default provider.
+ */
+@Module({
+  imports: [SupabaseModule, PrismaModule, CacheModule],
+  controllers: [
+    TenantRestrictionController,
+    CommercialOfferController,
+    TenantOffersController,
+    TenantSubscriptionTermsController,
+    SchoolRenameController,
+  ],
+  providers: [
+    { provide: TENANCY_LIFECYCLE_GRANTS, useClass: DenyAllTenancyLifecycleGrants },
+    { provide: TENANCY_LIFECYCLE_STEP_UP, useClass: UnverifiedTenancyLifecycleStepUp },
+    { provide: COLLECTION_EVIDENCE, useClass: UnconfiguredCollectionEvidence },
+    TenancyLifecycleAuthority,
+    TenantRestrictionService,
+    CommercialOfferService,
+    SubscriptionActivationService,
+    TenantTrialService,
+    SchoolRenameService,
+    QuotaReservationService,
+  ],
+  exports: [QuotaReservationService],
+})
+export class TenancyLifecycleModule {}

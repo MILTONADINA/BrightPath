@@ -8849,3 +8849,148 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+/// Feature 36 FR-022: tenant restriction windows (restrict/suspend, lift). FKs in SQL.
+model tenant_restrictions {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  kind              String    @db.VarChar(16)
+  state             String    @db.VarChar(16)
+  effective_at      DateTime  @db.Timestamptz(6)
+  reason            String
+  restricted_by     String    @db.Uuid
+  lift_effective_at DateTime? @db.Timestamptz(6)
+  lift_reason       String?
+  lifted_by         String?   @db.Uuid
+  version           Int       @default(1)
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, state], map: "idx_tenant_restrictions_tenant_state")
+  @@schema("public")
+}
+
+/// Feature 36 FR-022: append-only restrict/lift transition facts.
+model tenant_restriction_events {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  restriction_id String   @db.Uuid
+  transition     String   @db.VarChar(16)
+  effective_at   DateTime @db.Timestamptz(6)
+  reason         String
+  actor_id       String   @db.Uuid
+  intent_id      String   @db.VarChar(128)
+  request_digest String   @db.VarChar(64)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "tenant_restriction_events_intent_key")
+  @@index([tenant_id, restriction_id], map: "idx_tenant_restriction_events_restriction")
+  @@schema("public")
+}
+
+/// Feature 36 FR-008: PLATFORM_CATALOGUE versioned commercial offers (no default row).
+model commercial_offers {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  offer_key          String    @db.VarChar(64)
+  version            Int
+  plan_code          String    @db.VarChar(100)
+  eligible_tenant_id String    @db.Uuid
+  cohort             String?   @db.VarChar(100)
+  country_code       String    @db.VarChar(2)
+  currency           String    @db.VarChar(3)
+  price_amount       Decimal?  @db.Decimal(14, 2)
+  billing_period     String    @db.VarChar(16)
+  tax_code           String    @db.VarChar(50)
+  tax_rate           Decimal   @db.Decimal(6, 4)
+  entitlements       Json
+  trial_days         Int?
+  trial_conversion   String?   @db.VarChar(16)
+  terms_ref          String    @db.VarChar(200)
+  state              String    @db.VarChar(16)
+  authored_by        String    @db.Uuid
+  approved_by        String?   @db.Uuid
+  approved_at        DateTime? @db.Timestamptz(6)
+  valid_from         DateTime  @db.Timestamptz(6)
+  valid_to           DateTime  @db.Timestamptz(6)
+  intent_id          String    @unique(map: "commercial_offers_intent_key") @db.VarChar(128)
+  request_digest     String    @db.VarChar(64)
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([offer_key, version], map: "commercial_offers_key_version_key")
+  @@index([eligible_tenant_id, state], map: "idx_commercial_offers_tenant_state")
+  @@schema("public")
+}
+
+/// Feature 36 FR-006/FR-007: subscription terms created only by activation.
+model tenant_subscription_terms {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  offer_id       String    @db.Uuid
+  offer_version  Int
+  state          String    @db.VarChar(20)
+  evidence_ref   String?   @db.VarChar(200)
+  effect_id      String    @unique(map: "tenant_subscription_terms_effect_key") @db.Uuid
+  intent_id      String    @db.VarChar(128)
+  request_digest String    @db.VarChar(64)
+  activated_by   String    @db.Uuid
+  activated_at   DateTime? @db.Timestamptz(6)
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "tenant_subscription_terms_intent_key")
+  @@index([tenant_id, state], map: "idx_tenant_subscription_terms_tenant_state")
+  @@schema("public")
+}
+
+/// Feature 36 FR-011/FR-012: one trial per tenant, only from approved trial terms.
+model tenant_trials {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @unique(map: "tenant_trials_tenant_key") @db.Uuid
+  offer_id       String   @db.Uuid
+  offer_version  Int
+  starts_at      DateTime @db.Timestamptz(6)
+  ends_at        DateTime @db.Timestamptz(6)
+  conversion     String   @db.VarChar(16)
+  state          String   @db.VarChar(16)
+  intent_id      String   @db.VarChar(128)
+  request_digest String   @db.VarChar(64)
+  started_by     String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// Feature 36 FR-016: append-only school display-name versions per leaf.
+model school_name_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  version         Int
+  display_name    String   @db.VarChar(255)
+  previous_name   String   @db.VarChar(255)
+  intent_id       String   @db.VarChar(128)
+  request_digest  String   @db.VarChar(64)
+  actor_id        String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "school_name_versions_intent_key")
+  @@unique([organization_id, version], map: "school_name_versions_version_key")
+  @@index([tenant_id, organization_id], map: "idx_school_name_versions_scope")
+  @@schema("public")
+}
+
+/// Feature 36 FR-002: seat quota reservations held until outcome proof.
+model quota_reservations {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  counter_key    String    @db.VarChar(32)
+  units          Int
+  state          String    @db.VarChar(16)
+  outcome_ref    String?   @db.VarChar(200)
+  intent_id      String    @db.VarChar(128)
+  request_digest String    @db.VarChar(64)
+  settled_at     DateTime? @db.Timestamptz(6)
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "quota_reservations_intent_key")
+  @@index([tenant_id, counter_key, state], map: "idx_quota_reservations_held")
+  @@schema("public")
+}

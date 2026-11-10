@@ -9,6 +9,7 @@ import { CounselingQueriesController } from './counseling-queries.controller';
 import { CounselingController } from './counseling.controller';
 import { WelfareRecordsController } from './welfare-records.controller';
 import { CounselingCaseNotesController } from './counseling-case-notes.controller';
+import { CounselingReferralsController } from './counseling-referrals.controller';
 import { AuditService } from '../audit/audit.service';
 
 const NOTE_TEXT = 'learner disclosed a private matter in the note';
@@ -100,6 +101,7 @@ describe('counseling denial audit filter (FR-008)', () => {
       CounselingActionsController,
       WelfareRecordsController,
       CounselingCaseNotesController,
+      CounselingReferralsController,
     ];
     for (const controller of controllers) {
       const filters = Reflect.getMetadata(

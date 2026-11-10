@@ -1611,20 +1611,24 @@ model conversations {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
-/// BPA-COUNSELING: minimum referral identity; one row per (referrer, intent). Learner link and reason follow with FR-004.
+/// BPA-COUNSELING: minimum referral identity; one row per (referrer, intent). learner_id has no FK (see migration 20261110151134).
 model counseling_referrals {
   id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id             String   @db.Uuid
   organization_id       String   @db.Uuid
   referrer_principal_id String   @db.Uuid
+  learner_id            String   @db.Uuid
   category_code         String   @db.VarChar(40)
+  reason_short          String?  @db.VarChar(280)
   status                String   @default("submitted") @db.VarChar(30)
+  status_at             DateTime @default(now()) @db.Timestamptz(6)
   intent_id             String   @db.Uuid
   request_digest        String   @db.VarChar(64)
   created_at            DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, referrer_principal_id, intent_id], map: "counseling_referrals_intent_key")
   @@unique([tenant_id, organization_id, id], map: "counseling_referrals_scope_key")
+  @@index([tenant_id, referrer_principal_id, created_at(sort: Desc), id(sort: Desc)], map: "counseling_referrals_referrer_idx")
   @@schema("public")
 }
 

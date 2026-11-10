@@ -24,6 +24,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { CounselingActor, counselingActor } from './counseling-actor';
 import { CounselingCaseNotesService } from './counseling-case-notes.service';
 import { CounselingDenialAuditFilter } from './counseling-denial-audit.filter';
+import { CounselingIdempotencyGuard } from './counseling-idempotency.guard';
 import {
   CounselingOperation,
   CounselingProfileGuard,
@@ -52,6 +53,7 @@ export class CounselingCaseNotesController {
 
   @Post()
   @SkipRoles()
+  @UseGuards(CounselingIdempotencyGuard)
   @Throttle({ long: { limit: 60, ttl: 60000 } })
   @ApiOperation({
     summary: 'Append a case note version (amendments add a version)',

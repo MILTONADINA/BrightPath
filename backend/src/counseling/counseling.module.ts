@@ -10,6 +10,8 @@ import { WelfareRecordsService } from './welfare-records.service';
 import { CounselingCaseNotesController } from './counseling-case-notes.controller';
 import { CounselingCaseNotesService } from './counseling-case-notes.service';
 import { CounselingCapabilityService } from './counseling-capability.service';
+import { CounselingReferralsController } from './counseling-referrals.controller';
+import { CounselingReferralsService } from './counseling-referrals.service';
 
 @Module({
   imports: [PrismaModule],
@@ -19,12 +21,14 @@ import { CounselingCapabilityService } from './counseling-capability.service';
     CounselingActionsController,
     WelfareRecordsController,
     CounselingCaseNotesController,
+    CounselingReferralsController,
   ],
   providers: [
     CounselingSessionsService,
     CounselingSessionActionsService,
     WelfareRecordsService,
     CounselingCaseNotesService,
+    CounselingReferralsService,
     CounselingCapabilityService,
   ],
   exports: [

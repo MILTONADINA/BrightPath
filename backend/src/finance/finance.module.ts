@@ -117,6 +117,9 @@ import { SubscriptionPaymentInitiationController } from './subscription-payment-
 import { SubscriptionStripePaymentService } from './subscription-stripe-payment.service';
 import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.service';
 
+import { RestrictedFundAllocationsController } from './restricted-fund-allocations.controller';
+import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
+
 @Module({
   imports: [PrismaModule, CommonModule, EntitlementsModule],
   controllers: [
@@ -124,6 +127,8 @@ import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.se
     // routes (payments/unreconciled, invoices/unreconciled, …) register ahead
     // of the :id param routes.
     FinancePaymentsExtraController,
+    // Feature 48: static 'finance/fund-allocations' prefix, no param clash.
+    RestrictedFundAllocationsController,
     FinanceReconciliationCandidatesController,
     FinanceInvoiceOpsController,
     // Static sub-routes (invoices/:id/cancel|void|send-reminder, receipts/:id/
@@ -174,6 +179,7 @@ import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.se
     SubscriptionPaymentInitiationController,
   ],
   providers: [
+    ...ALUMNI_OEC_PROVIDERS,
     FeeStructuresService,
     FeePolicyService,
     FeePolicyPublishService,

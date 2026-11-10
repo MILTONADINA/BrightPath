@@ -8849,3 +8849,269 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+/// BPB-ALUMNI-JOBS-COMMUNITY (feature 47); RLS deny-direct, backend predicates tenant + school.
+model alumni_job_destination_validations {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  normalized_url    String   @db.VarChar(2048)
+  scheme            String   @db.VarChar(20)
+  host              String   @db.VarChar(255)
+  result            String   @db.VarChar(20)
+  reason            String?  @db.VarChar(40)
+  validator_user_id String   @db.Uuid
+  validated_at      DateTime @db.Timestamptz(6)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, validated_at])
+  @@schema("public")
+}
+
+/// BPB-ALUMNI-JOBS-COMMUNITY (feature 47); RLS deny-direct, backend predicates tenant + school.
+model alumni_job_postings {
+  id                        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String   @db.Uuid
+  organization_id           String   @db.Uuid
+  poster_user_id            String   @db.Uuid
+  poster_verified           Boolean  @default(false)
+  title                     String   @db.VarChar(200)
+  company                   String   @db.VarChar(200)
+  description               String   @db.VarChar(5000)
+  destination_url           String   @db.VarChar(2048)
+  destination_validation_id String   @db.Uuid
+  destination_result        String   @default("VALID") @db.VarChar(20)
+  audience_graduation_years Int[]    @default([])
+  audience_programme_ids    String[] @default([]) @db.Uuid
+  expires_at                DateTime @db.Timestamptz(6)
+  moderation_state          String   @default("PENDING") @db.VarChar(20)
+  version                   Int      @default(1)
+  intent_id                 String   @db.Uuid
+  intent_digest             String   @db.VarChar(64)
+  created_at                DateTime @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, organization_id, moderation_state, expires_at])
+  @@schema("public")
+}
+
+/// BPB-ALUMNI-JOBS-COMMUNITY (feature 47); RLS deny-direct, backend predicates tenant + school.
+model alumni_job_moderation_decisions {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  posting_id        String   @db.Uuid
+  moderator_user_id String   @db.Uuid
+  decision          String   @db.VarChar(20)
+  reason            String   @db.VarChar(1000)
+  posting_version   Int
+  intent_id         String   @db.Uuid
+  intent_digest     String   @db.VarChar(64)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, organization_id, posting_id])
+  @@schema("public")
+}
+
+/// BPB-ALUMNI-JOBS-COMMUNITY (feature 47); RLS deny-direct, backend predicates tenant + school.
+model alumni_job_reports {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  posting_id       String   @db.Uuid
+  reporter_user_id String   @db.Uuid
+  reason           String   @db.VarChar(1000)
+  intent_id        String   @db.Uuid
+  intent_digest    String   @db.VarChar(64)
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, organization_id, posting_id])
+  @@schema("public")
+}
+
+/// BPB-ALUMNI-JOBS-COMMUNITY (feature 47); RLS deny-direct, backend predicates tenant + school.
+model alumni_job_handoffs {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  posting_id      String    @db.Uuid
+  viewer_user_id  String    @db.Uuid
+  token_hash      String    @db.VarChar(64)
+  notice_version  String    @db.VarChar(40)
+  expires_at      DateTime  @db.Timestamptz(6)
+  used_at         DateTime? @db.Timestamptz(6)
+  intent_id       String    @db.Uuid
+  intent_digest   String    @db.VarChar(64)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([token_hash])
+  @@index([tenant_id, organization_id, posting_id])
+  @@schema("public")
+}
+
+/// BPB-ALUMNI-JOBS-COMMUNITY (feature 47); RLS deny-direct, backend predicates tenant + school.
+model alumni_purpose_consents {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  alumni_id       String    @db.Uuid
+  purpose         String    @db.VarChar(20)
+  channel         String    @db.VarChar(20)
+  max_per_period  Int
+  period          String    @db.VarChar(10)
+  receipt_id      String    @db.Uuid
+  granted_at      DateTime  @db.Timestamptz(6)
+  withdrawn_at    DateTime? @db.Timestamptz(6)
+  intent_id       String    @db.Uuid
+  intent_digest   String    @db.VarChar(64)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, organization_id, alumni_id, purpose, channel])
+  @@schema("public")
+}
+
+/// BPB-ALUMNI-JOBS-COMMUNITY (feature 47); RLS deny-direct, backend predicates tenant + school.
+model alumni_quiet_hours_policies {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  timezone            String   @db.VarChar(64)
+  start_minute        Int
+  end_minute          Int
+  approved_by_user_id String   @db.Uuid
+  effective_from      DateTime @db.Timestamptz(6)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, effective_from])
+  @@schema("public")
+}
+
+/// BPB-ALUMNI-JOBS-COMMUNITY (feature 47); RLS deny-direct, backend predicates tenant + school.
+model alumni_cost_owner_approvals {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  purpose          String    @db.VarChar(20)
+  channel          String    @db.VarChar(20)
+  owner_user_id    String    @db.Uuid
+  budget_reference String    @db.VarChar(200)
+  approved_at      DateTime  @db.Timestamptz(6)
+  expires_at       DateTime? @db.Timestamptz(6)
+  revoked_at       DateTime? @db.Timestamptz(6)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, purpose, channel])
+  @@schema("public")
+}
+
+/// BPB-ALUMNI-JOBS-COMMUNITY (feature 47); RLS deny-direct, backend predicates tenant + school.
+model alumni_newsletters {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  title                 String    @db.VarChar(200)
+  status                String    @default("DRAFT") @db.VarChar(20)
+  composed_by_user_id   String    @db.Uuid
+  approved_by_user_id   String?   @db.Uuid
+  approved_at           DateTime? @db.Timestamptz(6)
+  approve_intent_id     String?   @db.Uuid
+  approve_intent_digest String?   @db.VarChar(64)
+  version               Int       @default(1)
+  intent_id             String    @db.Uuid
+  intent_digest         String    @db.VarChar(64)
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, organization_id, status])
+  @@schema("public")
+}
+
+/// BPB-ALUMNI-JOBS-COMMUNITY (feature 47); RLS deny-direct, backend predicates tenant + school.
+model alumni_newsletter_items {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  newsletter_id   String   @db.Uuid
+  kind            String   @db.VarChar(30)
+  body            String   @db.VarChar(5000)
+  position        Int
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, newsletter_id])
+  @@schema("public")
+}
+
+/// BPB-ALUMNI-JOBS-COMMUNITY (feature 47); RLS deny-direct, backend predicates tenant + school.
+model alumni_newsletter_dispatches {
+  id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String    @db.Uuid
+  organization_id         String    @db.Uuid
+  newsletter_id           String?   @db.Uuid
+  alumni_id               String    @db.Uuid
+  consent_id              String?   @db.Uuid
+  purpose                 String    @db.VarChar(20)
+  channel                 String    @db.VarChar(20)
+  urgent                  Boolean   @default(false)
+  emergency_authorized_by String?   @db.Uuid
+  status                  String    @default("QUEUED") @db.VarChar(20)
+  dropped_reason          String?   @db.VarChar(40)
+  job_key                 String    @db.VarChar(300)
+  enqueued_at             DateTime  @db.Timestamptz(6)
+  decided_at              DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, job_key])
+  @@index([tenant_id, organization_id, status, enqueued_at])
+  @@index([tenant_id, organization_id, alumni_id, purpose, channel, status])
+  @@schema("public")
+}
+
+/// BPB-ALUMNI-JOBS-COMMUNITY (feature 47); RLS deny-direct, backend predicates tenant + school.
+model alumni_community_links {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  provider_label         String   @db.VarChar(50)
+  title                  String   @db.VarChar(200)
+  url                    String   @db.VarChar(2048)
+  owner_principal_id     String   @db.Uuid
+  privacy_notice_ref     String   @db.VarChar(500)
+  moderation_notice_ref  String   @db.VarChar(500)
+  exit_path              String   @db.VarChar(1000)
+  state                  String   @default("PUBLISHED") @db.VarChar(20)
+  published_by_user_id   String   @db.Uuid
+  withdraw_intent_id     String?  @db.Uuid
+  withdraw_intent_digest String?  @db.VarChar(64)
+  withdrawn_reason       String?  @db.VarChar(1000)
+  intent_id              String   @db.Uuid
+  intent_digest          String   @db.VarChar(64)
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, organization_id, state])
+  @@schema("public")
+}
+
+/// BPB-ALUMNI-JOBS-COMMUNITY (feature 47); RLS deny-direct, backend predicates tenant + school.
+model alumni_community_link_reports {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  link_id          String    @db.Uuid
+  reporter_user_id String    @db.Uuid
+  reason           String    @db.VarChar(1000)
+  intent_id        String    @db.Uuid
+  intent_digest    String    @db.VarChar(64)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+  resolved_at      DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, organization_id, link_id, resolved_at])
+  @@schema("public")
+}

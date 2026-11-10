@@ -5,12 +5,26 @@ import { FilesService } from './files.service';
 import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
 import { FilesCronController } from './files-cron.controller';
+import { ApiFileIssuanceController } from './api-file-issuance.controller';
+import { FileLifecycleReadController } from './file-lifecycle-read.controller';
+import { FILE_OBJECT_STORE } from './file-object-store.port';
+import { SupabaseFileObjectStoreAdapter } from './supabase-file-object-store.adapter';
+import { FILE_SCANNER, UnconfiguredFileScanner } from './file-scanner.port';
+import { FileReservationService } from './file-reservation.service';
+import { FileQuarantineConfirmService } from './file-quarantine-confirm.service';
+import { FilePromotionService } from './file-promotion.service';
+import { FileScanAttachService } from './file-scan-attach.service';
+import { FilePromotedReadService } from './file-promoted-read.service';
+import { FileIssuanceAdmissionGuard } from './file-issuance-admission.guard';
 
 /**
  * Files Module
  *
  * Handles file uploads via presigned URLs (Supabase Storage),
  * upload confirmation, metadata retrieval, and soft-deletion.
+ * Feature 54 adds the private lifecycle (reserve, confirm into quarantine,
+ * promote, scan, attach, promoted read); no lifecycle operation is admitted
+ * in release 1.
  *
  * Depends on SupabaseModule (global) for storage access.
  */
@@ -20,8 +34,22 @@ import { FilesCronController } from './files-cron.controller';
     FilesManagementController,
     // Vercel Cron -> storage byte purge (the GC job the delete path promised).
     FilesCronController,
+    ApiFileIssuanceController,
+    FileLifecycleReadController,
   ],
-  providers: [FilesService, FilesStorageService, FilesUploadService],
-  exports: [FilesService, FilesStorageService],
+  providers: [
+    FilesService,
+    FilesStorageService,
+    FilesUploadService,
+    { provide: FILE_OBJECT_STORE, useClass: SupabaseFileObjectStoreAdapter },
+    { provide: FILE_SCANNER, useClass: UnconfiguredFileScanner },
+    FileReservationService,
+    FileQuarantineConfirmService,
+    FilePromotionService,
+    FileScanAttachService,
+    FilePromotedReadService,
+    FileIssuanceAdmissionGuard,
+  ],
+  exports: [FilesService, FilesStorageService, FILE_OBJECT_STORE],
 })
 export class FilesModule {}

@@ -3,6 +3,7 @@ import { CourseMaterialsWriteController } from '../academic/course-materials-wri
 import { DocumentsUploadController } from '../content/documents-upload.controller';
 import { LmsMaterialsCreateController } from '../lms/lms-materials-create.controller';
 import { StorageController } from '../storage/storage.controller';
+import { FilesController } from './files.controller';
 
 /**
  * Controllers that still carry legacy multipart / public-URL publication
@@ -15,4 +16,5 @@ export const LEGACY_FILE_CONTROLLERS = [
   LmsMaterialsCreateController,
   DocumentsUploadController,
   CourseMaterialsWriteController,
+  FilesController,
 ] as const;

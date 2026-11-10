@@ -29,6 +29,7 @@ import {
 } from './dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
@@ -44,6 +45,8 @@ export class FilesController {
   // ──────────────────────────────────────────────
 
   @Post('upload-url')
+  // FR-003: superseded by POST /files/reservations; closed, never reopened.
+  @LegacyFilePath()
   @ApiSyncReplayIdentity()
   @HttpCode(HttpStatus.OK)
   @Roles(
@@ -87,6 +90,8 @@ export class FilesController {
   // ──────────────────────────────────────────────
 
   @Post('confirm')
+  // FR-003: superseded by POST /files/reservations/:id/confirm.
+  @LegacyFilePath()
   @ApiSyncReplayIdentity()
   @HttpCode(HttpStatus.CREATED)
   @Roles(

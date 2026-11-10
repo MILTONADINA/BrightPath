@@ -6,7 +6,11 @@ import { FILE_OBJECT_STORE, FileObjectStorePort, PROMOTED_BUCKET } from './file-
 import { assertFileLifecycleAuthority } from './file-lifecycle-authority.helper';
 import type { FileLifecycleScope } from './file-lifecycle.types';
 import { findScopedFile, LifecycleFileRow } from './file-lifecycle-record.helper';
-import { hasPromotedIntegrity } from './file-lifecycle-view.helper';
+import {
+  FileLifecycleView,
+  hasPromotedIntegrity,
+  toFileLifecycleView,
+} from './file-lifecycle-view.helper';
 import { readVerifiedPromotedBytes } from './file-promoted-bytes.helper';
 
 export interface PromotedContent {
@@ -55,5 +59,11 @@ export class FilePromotedReadService {
     }
     const bytes = await readVerifiedPromotedBytes(this.prisma, this.store, scope, row);
     return { bytes, mimeType: row.mime_type, fileName: row.file_name };
+  }
+
+  /** State and age by reference id: no bytes, path, URL or digest. */
+  async describe(scope: FileLifecycleScope, fileId: string): Promise<FileLifecycleView> {
+    await assertFileLifecycleAuthority(this.prisma, scope, 'file.read');
+    return toFileLifecycleView(await findScopedFile(this.prisma, scope, fileId));
   }
 }

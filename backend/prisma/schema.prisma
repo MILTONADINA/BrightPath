@@ -5664,6 +5664,45 @@ model result_mappings {
   @@schema("public")
 }
 
+/// FR-016 / FR-022 (BP-BLUEPRINT-0587-001, BP-BLUEPRINT-0589-001): append-only disclosure
+/// grants per exact purpose and recipient; the latest row is the current state.
+/// Migration: 20261110134410_transcript_disclosure_grants.sql. Backend-only; RLS deny-all.
+model transcript_disclosure_grants {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String   @db.Uuid
+  intent_id    String   @db.Uuid
+  purpose_code String
+  recipient_id String
+  status       String
+  granted_by   String   @db.Uuid
+  recorded_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_disclosure_grants_intent_unique")
+  @@index([tenant_id, purpose_code, recipient_id, recorded_at], map: "transcript_disclosure_grants_pair_idx")
+  @@index([granted_by], map: "transcript_disclosure_grants_granted_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-016 (BP-BLUEPRINT-0587-001): append-only purpose/recipient/type selections per request.
+/// Migration: 20261110134410_transcript_disclosure_grants.sql. Backend-only; RLS deny-all.
+model transcript_request_selections {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  request_id      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  purpose_code    String
+  recipient_id    String
+  transcript_type String
+  selected_by     String   @db.Uuid
+  selected_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_request_selections_intent_unique")
+  @@index([tenant_id, request_id, selected_at], map: "transcript_request_selections_request_idx")
+  @@index([request_id], map: "transcript_request_selections_request_id_fk_idx")
+  @@index([selected_by], map: "transcript_request_selections_selected_by_fk_idx")
+  @@schema("public")
+}
+
 /// FR-014 (BP-BLUEPRINT-0586-001): append-only scope/authenticity labels per transcript
 /// request. Migration: 20261110132350_transcript_label_records.sql. Backend-only; RLS deny-all.
 model transcript_label_records {

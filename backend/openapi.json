@@ -36115,6 +36115,94 @@
         ]
       }
     },
+    "/api/v1/grades/transcript-disclosure-grants": {
+      "post": {
+        "operationId": "TranscriptDisclosureController_recordGrant",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordDisclosureGrantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a disclosure grant or withdrawal for one exact transcript purpose and recipient",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/transcript-requests/{id}/selection": {
+      "post": {
+        "operationId": "TranscriptDisclosureController_selectForRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectTranscriptRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Select purpose, recipient and transcript type for a request; the pair must hold a current grant",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/grades/gpa-rules": {
       "post": {
         "operationId": "GpaRuleController_activateRule",
@@ -103365,6 +103453,71 @@
           "authenticity",
           "completeness_rule_satisfied",
           "results"
+        ]
+      },
+      "RecordDisclosureGrantDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key. A retry with the same key returns the same grant row."
+          },
+          "purpose_code": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Approved purpose code (for example transfer)"
+          },
+          "recipient_id": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Opaque identifier of the recipient"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "granted",
+              "withdrawn"
+            ],
+            "description": "withdrawn refuses new disclosure for this exact pair; prior rows are kept"
+          }
+        },
+        "required": [
+          "intent_id",
+          "purpose_code",
+          "recipient_id",
+          "status"
+        ]
+      },
+      "SelectTranscriptRequestDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          },
+          "purpose_code": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "recipient_id": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "transcript_type": {
+            "type": "string",
+            "enum": [
+              "official",
+              "unofficial"
+            ]
+          }
+        },
+        "required": [
+          "intent_id",
+          "purpose_code",
+          "recipient_id",
+          "transcript_type"
         ]
       },
       "ActivateGpaRuleDto": {

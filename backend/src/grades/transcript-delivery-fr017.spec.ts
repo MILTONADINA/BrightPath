@@ -28,6 +28,8 @@ function setup(
     request?: { id: string } | null;
     replay?: Record<string, unknown> | null;
     createError?: unknown;
+    grant?: { status: string } | null;
+    selection?: { purpose_code: string; recipient_id: string } | null;
   } = {},
 ) {
   const created = {
@@ -44,6 +46,23 @@ function setup(
         .fn()
         .mockResolvedValue(
           opts.request === undefined ? { id: REQUEST } : opts.request,
+        ),
+    },
+    // FR-016: a current grant and a matching selection are required for delivery.
+    transcript_disclosure_grants: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(
+          opts.grant === undefined ? { status: 'granted' } : opts.grant,
+        ),
+    },
+    transcript_request_selections: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(
+          opts.selection === undefined
+            ? { purpose_code: 'transfer', recipient_id: 'school-B' }
+            : opts.selection,
         ),
     },
     transcript_delivery_records: {

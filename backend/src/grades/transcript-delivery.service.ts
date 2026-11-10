@@ -8,6 +8,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { RecordTranscriptDeliveryDto } from './dto/transcript-delivery.dto';
 import { buildTranscriptDeliveryRecord } from './transcript-delivery-record.helper';
+import {
+  assertDisclosureAuthorized,
+  assertSelectionMatches,
+} from './transcript-disclosure-authority.helper';
 
 /**
  * FR-017 / US-90.9: records that a transcript was DELIVERED to a recipient for a
@@ -39,6 +43,17 @@ export class TranscriptDeliveryService {
         if (!request) {
           throw new NotFoundException('Transcript request not found');
         }
+        // FR-016: the delivered pair must be the selected pair and hold a current grant.
+        const purpose = dto.purpose_code.trim();
+        const recipient = dto.recipient_id.trim();
+        await assertSelectionMatches(
+          tx,
+          tenantId,
+          requestId,
+          purpose,
+          recipient,
+        );
+        await assertDisclosureAuthorized(tx, tenantId, purpose, recipient);
         const record = buildTranscriptDeliveryRecord({
           request_id: requestId,
           purpose_code: dto.purpose_code,

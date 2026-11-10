@@ -50,6 +50,8 @@ import { TranscriptDeliveryController } from './transcript-delivery.controller';
 import { TranscriptDeliveryService } from './transcript-delivery.service';
 import { TranscriptLabelController } from './transcript-label.controller';
 import { TranscriptLabelService } from './transcript-label.service';
+import { TranscriptDisclosureController } from './transcript-disclosure.controller';
+import { TranscriptDisclosureService } from './transcript-disclosure.service';
 import { GpaRuleController } from './gpa-rule.controller';
 import { GpaRuleService } from './gpa-rule.service';
 import { TranscriptIssuerController } from './transcript-issuer.controller';
@@ -97,6 +99,7 @@ import { AcademicStandingDecisionService } from './academic-standing-decision.se
     GradesRevisionController,
     TranscriptDeliveryController,
     TranscriptLabelController,
+    TranscriptDisclosureController,
     GpaRuleController,
     TranscriptIssuerController,
     TranscriptFeeController,
@@ -137,6 +140,7 @@ import { AcademicStandingDecisionService } from './academic-standing-decision.se
     GradesRevisionDecisionService,
     TranscriptDeliveryService,
     TranscriptLabelService,
+    TranscriptDisclosureService,
     GpaRuleService,
     TranscriptIssuerSchemaService,
     TranscriptDocumentService,

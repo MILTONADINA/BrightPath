@@ -10,6 +10,16 @@ import { TertiaryWaitlistController } from './tertiary-waitlist.controller';
 import { TertiaryWaitlistReleaseService } from './tertiary-waitlist-release.service';
 import { TertiaryWaitlistResponseService } from './tertiary-waitlist-response.service';
 import { TertiaryWaitlistService } from './tertiary-waitlist.service';
+import { TertiaryAwardController } from './tertiary-award.controller';
+import { TertiaryAwardClassificationService } from './tertiary-award-classification.service';
+import { TertiaryAwardService } from './tertiary-award.service';
+import { TertiaryClearanceService } from './tertiary-clearance.service';
+import { TertiaryDeferralController } from './tertiary-deferral.controller';
+import { TertiaryDeferralReadService } from './tertiary-deferral-read.service';
+import { TertiaryDeferralService } from './tertiary-deferral.service';
+import { TertiaryProgressionController } from './tertiary-progression.controller';
+import { TertiaryProgressionService } from './tertiary-progression.service';
+import { TertiaryReinstatementService } from './tertiary-reinstatement.service';
 import { TertiaryEquivalencyController } from './tertiary-equivalency.controller';
 import { TertiaryEquivalencyService } from './tertiary-equivalency.service';
 import { TertiaryOfferResponseService } from './tertiary-offer-response.service';
@@ -32,6 +42,9 @@ import { TertiaryProgrammeService } from './tertiary-programme.service';
     TertiaryEquivalencyController,
     TertiaryEnrolmentController,
     TertiaryWaitlistController,
+    TertiaryProgressionController,
+    TertiaryDeferralController,
+    TertiaryAwardController,
   ],
   providers: [
     TertiaryPolicyService,
@@ -45,6 +58,13 @@ import { TertiaryProgrammeService } from './tertiary-programme.service';
     TertiaryWaitlistResponseService,
     TertiaryEnrolmentService,
     TertiaryIdentifierService,
+    TertiaryProgressionService,
+    TertiaryClearanceService,
+    TertiaryDeferralService,
+    TertiaryReinstatementService,
+    TertiaryDeferralReadService,
+    TertiaryAwardService,
+    TertiaryAwardClassificationService,
   ],
 })
 export class TertiaryModule {}

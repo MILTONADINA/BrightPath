@@ -163,3 +163,19 @@ export async function keysetPage<T extends { id: string }>(
       rows.length > size ? (data[data.length - 1]?.id ?? null) : null,
   };
 }
+
+/** A decider may never decide on themselves; refused and audited by code. */
+export async function assertNotSelf(
+  audit: Pick<AuditService, 'logAwait'>,
+  ctx: TertiaryCtx,
+  subjectUserId: string | undefined,
+  resource: string,
+): Promise<void> {
+  if (subjectUserId !== undefined && subjectUserId === ctx.actorId) {
+    await auditTertiaryRefusal(audit, ctx, resource, 'conflict_of_interest');
+    throw new DomainException(
+      ErrorCode.TERTIARY_CONFLICT_OF_INTEREST,
+      'A decision-maker cannot decide on their own record',
+    );
+  }
+}

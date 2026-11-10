@@ -521,6 +521,7 @@ model alumni_contribution_families {
   organizations                organizations?               @relation(fields: [leaf_organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   tenants                      tenants                       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   alumni_contribution_instants alumni_contribution_instants[]
+  in_kind_acceptance_versions  in_kind_acceptance_versions[]
 
   @@index([tenant_id], map: "idx_alumni_contribution_families_tenant")
   @@index([tenant_id, alumni_id], map: "idx_alumni_contribution_families_alumni")
@@ -542,6 +543,45 @@ model alumni_contribution_instants {
 
   @@unique([contribution_family_id, kind], map: "alumni_contribution_instants_one_per_kind")
   @@index([tenant_id], map: "idx_alumni_contribution_instants_tenant")
+  @@schema("public")
+}
+
+model valuation_policy_versions {
+  id                          String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String                        @db.Uuid
+  organization_id             String                        @db.Uuid
+  version_no                  Int
+  policy_reference            String                        @db.Text
+  approved_by_user_id         String?                       @db.Uuid
+  approved_at                 DateTime                      @db.Timestamptz(6)
+  created_at                  DateTime                      @default(now()) @db.Timestamptz(6)
+  organizations               organizations                 @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  tenants                     tenants                       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  in_kind_acceptance_versions in_kind_acceptance_versions[]
+
+  @@unique([tenant_id, organization_id, version_no], map: "valuation_policy_versions_one_per_version")
+  @@index([tenant_id], map: "idx_valuation_policy_versions_tenant")
+  @@schema("public")
+}
+
+model in_kind_acceptance_versions {
+  id                           String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                    String                      @db.Uuid
+  contribution_family_id       String                      @db.Uuid
+  version_no                   Int
+  valuation_policy_version_id  String                      @db.Uuid
+  accepted_by_user_id          String?                     @db.Uuid
+  custody_outcome              String                      @default("pending") @db.Text
+  intent_id                    String                      @db.Text
+  accepted_at                  DateTime                    @db.Timestamptz(6)
+  created_at                   DateTime                    @default(now()) @db.Timestamptz(6)
+  alumni_contribution_families alumni_contribution_families @relation(fields: [contribution_family_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  valuation_policy_versions    valuation_policy_versions    @relation(fields: [valuation_policy_version_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  tenants                      tenants                      @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([contribution_family_id, version_no], map: "in_kind_acceptance_versions_one_per_version")
+  @@unique([tenant_id, intent_id], map: "in_kind_acceptance_versions_intent")
+  @@index([tenant_id], map: "idx_in_kind_acceptance_versions_tenant")
   @@schema("public")
 }
 
@@ -3621,6 +3661,7 @@ model org_users {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model organizations {
+  valuation_policy_versions    valuation_policy_versions[]
   id                          String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                   String                        @db.Uuid
   name                        String                        @db.VarChar(255)
@@ -5199,6 +5240,8 @@ model tenants {
   alumni_contributions               alumni_contributions[]
   alumni_contribution_families alumni_contribution_families[]
   alumni_contribution_instants alumni_contribution_instants[]
+  valuation_policy_versions    valuation_policy_versions[]
+  in_kind_acceptance_versions  in_kind_acceptance_versions[]
   alumni_contributions_legacy_quarantine alumni_contributions_legacy_quarantine[]
   alumni_events                      alumni_events[]
   announcements                      announcements[]

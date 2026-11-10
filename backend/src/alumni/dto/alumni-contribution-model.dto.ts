@@ -1,11 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 
 /**
@@ -72,4 +75,32 @@ export class CreateContributionOfferDto {
   @IsNotEmpty()
   @MaxLength(2000)
   description!: string;
+}
+
+/**
+ * US-44.4 / FR-008 - in-kind acceptance request. Like the offer DTO it has no
+ * amount, tax or receipt property; the whitelist pipe refuses those keys.
+ * `expected_version` is the compare-and-swap guard on the acceptance version
+ * (the number of the last acceptance, 0 before the first one).
+ */
+export class AcceptContributionDto {
+  @ApiProperty({
+    description: 'Client intent identifier for idempotent replay',
+    maxLength: 128,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(128)
+  intent_id!: string;
+
+  @ApiPropertyOptional({
+    description: 'Acceptance version the caller last saw (0 before the first)',
+    minimum: 0,
+    maximum: 1000000,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1000000)
+  expected_version?: number;
 }

@@ -23,11 +23,18 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
-import { CreateContributionOfferDto } from './dto/alumni-contribution-model.dto';
+import {
+  CreateContributionOfferDto,
+  AcceptContributionDto,
+} from './dto/alumni-contribution-model.dto';
 import {
   offerContribution,
   UNCONFIGURED_CONTRIBUTION_PORTS,
 } from './alumni-contribution-model.helper';
+import {
+  acceptInKindOffer,
+  UNCONFIGURED_ACCEPTANCE_PORTS,
+} from './alumni-contribution-acceptance.helper';
 
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
@@ -66,6 +73,34 @@ export class AlumniContributionModelController {
         actorUserId: req.user?.sub ?? req.user?.userId ?? null,
         scope: req.organizationScope,
       },
+      body,
+    );
+  }
+
+  @Post('contributions/:id/accept')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary:
+      'Version an in-kind acceptance under the approved valuation policy (US-44.4, FR-008)',
+  })
+  accept(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: AcceptContributionDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return acceptInKindOffer(
+      {
+        prisma: this.prisma,
+        audit: this.audit,
+        ports: UNCONFIGURED_ACCEPTANCE_PORTS,
+      },
+      {
+        tenantId: requireTenantId(req.user?.tenant_id),
+        actorUserId: req.user?.sub ?? req.user?.userId ?? null,
+        scope: req.organizationScope,
+      },
+      id,
       body,
     );
   }

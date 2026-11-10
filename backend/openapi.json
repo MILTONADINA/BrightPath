@@ -43774,6 +43774,54 @@
         ]
       }
     },
+    "/api/v1/alumni/contributions/{id}/accept": {
+      "post": {
+        "operationId": "AlumniContributionModelController_accept",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptContributionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Version an in-kind acceptance under the approved valuation policy (US-44.4, FR-008)",
+        "tags": [
+          "Alumni"
+        ]
+      }
+    },
     "/api/v1/alumni/events": {
       "post": {
         "operationId": "AlumniEventsController_createEvent",
@@ -107085,6 +107133,25 @@
           "relationship_version_id",
           "intent_id",
           "description"
+        ]
+      },
+      "AcceptContributionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent identifier for idempotent replay",
+            "maxLength": 128
+          },
+          "expected_version": {
+            "type": "number",
+            "description": "Acceptance version the caller last saw (0 before the first)",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "intent_id"
         ]
       },
       "CreateEventDto": {

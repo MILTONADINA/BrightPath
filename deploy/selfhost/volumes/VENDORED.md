@@ -19,3 +19,5 @@ Re-vendor only with a reviewed diff. Check the new files against the image tags 
 Not vendored (not needed by this stack, which omits Studio, Realtime, analytics, pooler,
 edge-runtime, imgproxy, postgres-meta and the webhooks schema): `volumes/db/realtime.sql`,
 `volumes/db/webhooks.sql`, `volumes/db/logs.sql`, `volumes/db/pooler.sql`, `volumes/db/_supabase.sql`.
+
+Not vendored, BrightPath's own: `volumes/db/bp-selfhost-init.sql` (mounted as init-scripts/99-aa-bp-selfhost.sql, before roles.sql). It creates supabase_functions_admin, which the image does not create without pg_net. See the README, Synthetic seed section.

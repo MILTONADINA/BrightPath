@@ -3,6 +3,7 @@ import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { AssessmentsService } from './assessments.service';
 import { AssessmentsGradesService } from './assessments-grades.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 
 describe('AssessmentsService', () => {
@@ -509,7 +510,7 @@ describe('AssessmentsService', () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
       status: 'draft',
-      max_marks: 100,
+      max_marks_exact: '100',
     });
     // A grade of e.g. 80 exists; the proposed new max of 50 would orphan it.
     mockPrisma.grades.count.mockResolvedValue(1);
@@ -531,7 +532,7 @@ describe('AssessmentsService', () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
       status: 'draft',
-      max_marks: 100,
+      max_marks_exact: '100',
     });
     mockPrisma.grades.count.mockResolvedValue(0);
     mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
@@ -988,7 +989,8 @@ describe('AssessmentsService', () => {
         class_section_id: 'c1',
         term_id: 't1',
         type: 'exam',
-        max_marks: 100,
+        // FR-006: the replay comparison reads the exact decimal column.
+        max_marks_exact: new Prisma.Decimal(100),
         weight: null,
         passing_marks: null,
         due_date: null,

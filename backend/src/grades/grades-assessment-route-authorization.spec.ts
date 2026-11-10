@@ -50,6 +50,9 @@ function prismaMock() {
       findFirst: jest.fn().mockResolvedValue(null),
     },
     staff: { findFirst: jest.fn().mockResolvedValue(null) },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
     assessments: {
       findFirst: jest.fn().mockResolvedValue(TARGET),

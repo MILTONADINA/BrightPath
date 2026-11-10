@@ -16,7 +16,9 @@ import type {
 export class MTNMoMoProvider implements PaymentProvider {
   name = "mtn_momo";
 
-  constructor(private config: { apiKey: string; apiUser: string; subscriptionKey: string }) {}
+  // Constructor signature kept for call-site compatibility; the config was
+  // never read by any method, so nothing is retained.
+  constructor(_config: { apiKey: string; apiUser: string; subscriptionKey: string }) {}
 
   async initiate(params: {
     amount: string;

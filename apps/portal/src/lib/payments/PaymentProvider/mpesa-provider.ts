@@ -16,25 +16,16 @@ import { exactMoneyMinorUnits, normalizeExactMoney } from "@/lib/exact-money";
 
 export class MPesaProvider implements PaymentProvider {
   name = "mpesa";
-  private _consumerKey: string;
-  private _consumerSecret: string;
-  private _shortcode: string;
-  private _passkey: string;
-  private _isSandbox: boolean;
 
-  constructor(config: {
+  // Constructor signature kept for call-site compatibility; the credential
+  // fields were never read by any method, so nothing is retained.
+  constructor(_config: {
     consumerKey: string;
     consumerSecret: string;
     shortcode: string;
     passkey: string;
     isSandbox?: boolean;
-  }) {
-    this._consumerKey = config.consumerKey;
-    this._consumerSecret = config.consumerSecret;
-    this._shortcode = config.shortcode;
-    this._passkey = config.passkey;
-    this._isSandbox = config.isSandbox || false;
-  }
+  }) {}
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
     try {

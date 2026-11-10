@@ -11,6 +11,9 @@ import { PlatformInsightsController } from './platform-insights.controller';
 import { PlatformRevenueController } from './platform-revenue.controller';
 import { PlatformBulkController } from './platform-bulk.controller';
 import { PlatformHodAuditController } from './platform-hod-audit.controller';
+import { PlatformTenantDomainController } from './platform-tenant-domain.controller';
+import { PlatformTenantDomainService } from './platform-tenant-domain.service';
+import { DnsDomainProofReader } from './platform-tenant-domain-proof.reader';
 import { PlatformService } from './platform.service';
 import { PlatformStatsService } from './platform-stats.service';
 import { PlatformInsightsService } from './platform-insights.service';
@@ -46,6 +49,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformPoliciesController,
     PlatformTenantsController,
     PlatformTenantRestrictionsController,
+    PlatformTenantDomainController,
     PlatformSubscriptionsController,
     PlatformAdminController,
     PlatformSystemController,
@@ -69,6 +73,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     BillingCurrencyRatesService,
     PlatformTenantsService,
     PlatformTenantRestrictionsService,
+    PlatformTenantDomainService,
+    DnsDomainProofReader,
     PlatformTenantPrincipalService,
     PlatformTenantAnalyticsService,
     SubscriptionCacheService,

@@ -57979,6 +57979,167 @@
         ]
       }
     },
+    "/api/v1/platform/tenants/{id}/domain-claims": {
+      "post": {
+        "operationId": "PlatformTenantDomainController_issue",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueTenantDomainClaimDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pending claim with its challenge (or replayed)"
+          },
+          "400": {
+            "description": "Invalid domain or intent"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Tenant not the caller tenant"
+          },
+          "409": {
+            "description": "DOMAIN.CLAIM.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Claim a custom domain for the caller tenant (pending until proven)",
+        "tags": [
+          "Platform"
+        ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/domain-claims/{claimId}/verify": {
+      "post": {
+        "operationId": "PlatformTenantDomainController_verify",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "claimId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Claim bound (or already bound)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Claim not found for the caller tenant"
+          },
+          "409": {
+            "description": "DOMAIN.PROOF.INVALID or DOMAIN.CLAIM.STATE_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Bind a pending claim on the exact DNS challenge",
+        "tags": [
+          "Platform"
+        ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}/domain-claims/{claimId}/remove": {
+      "post": {
+        "operationId": "PlatformTenantDomainController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "claimId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Claim removed (or already removed)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Claim not found for the caller tenant"
+          },
+          "409": {
+            "description": "DOMAIN.CLAIM.STATE_CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Remove a bound domain claim (auditable; the row is kept)",
+        "tags": [
+          "Platform"
+        ]
+      }
+    },
     "/api/v1/platform/tenants/{tenantId}/subscription": {
       "get": {
         "operationId": "PlatformSubscriptionsController_getTenantSubscription",
@@ -112139,6 +112300,26 @@
           "reason",
           "intent_id",
           "base_version"
+        ]
+      },
+      "IssueTenantDomainClaimDto": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "maxLength": 253,
+            "description": "Lowercase fully qualified domain to claim"
+          },
+          "intent_id": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 200,
+            "description": "Client-generated idempotency intent for this claim"
+          }
+        },
+        "required": [
+          "domain",
+          "intent_id"
         ]
       },
       "UpsertSubscriptionPlanDto": {

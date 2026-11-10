@@ -89,9 +89,9 @@ export class WelfareRecordsController {
     @Req() req: RoleScopedRequest,
   ) {
     const tenantId = this.tenantOrThrow(req);
-    counselingActor(req);
+    const { actorId } = counselingActor(req);
     return this.access
-      .requireWelfareInScope(tenantId, req.organizationScope, id)
+      .requireWelfareInScope(tenantId, req.organizationScope, actorId, id)
       .then(() => {
         auditWelfare(this.auditService, req, 'UPDATE', 'status', id);
         return this.service.updateStatus(tenantId, id, dto);

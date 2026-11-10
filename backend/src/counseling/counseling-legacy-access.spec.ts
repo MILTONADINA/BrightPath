@@ -7,6 +7,7 @@ import {
 import { METHOD_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from '../auth/roles.decorator';
+import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   COUNSELING_CAPABILITY_KEY,
@@ -149,6 +150,7 @@ describe('FR-007: the assignment predicate of the legacy session and welfare rou
     welfare_records: { findFirst: jest.Mock };
     students: { findFirst: jest.Mock };
   };
+  let audit: { log: jest.Mock };
   let access: CounselingLegacyAccessService;
 
   beforeEach(() => {
@@ -158,8 +160,10 @@ describe('FR-007: the assignment predicate of the legacy session and welfare rou
       welfare_records: { findFirst: jest.fn() },
       students: { findFirst: jest.fn() },
     };
+    audit = { log: jest.fn() };
     access = new CounselingLegacyAccessService(
       prisma as unknown as PrismaService,
+      audit as unknown as AuditService,
     );
   });
 
@@ -226,7 +230,7 @@ describe('FR-007: the assignment predicate of the legacy session and welfare rou
     });
     prisma.students.findFirst.mockResolvedValue(null);
     const outcome = await access
-      .requireWelfareInScope('tenant-1', SCOPE, 'welfare-1')
+      .requireWelfareInScope('tenant-1', SCOPE, 'user-1', 'welfare-1')
       .catch((e: unknown) => e);
     expect(outcome).toBeInstanceOf(NotFoundException);
     expect((outcome as NotFoundException).message).toBe(
@@ -246,14 +250,60 @@ describe('FR-007: the assignment predicate of the legacy session and welfare rou
     prisma.welfare_records.findFirst.mockResolvedValue({ student_id: 'l-1' });
     prisma.students.findFirst.mockResolvedValue({ id: 'l-1' });
     await expect(
-      access.requireWelfareInScope('tenant-1', SCOPE, 'welfare-1'),
+      access.requireWelfareInScope('tenant-1', SCOPE, 'user-1', 'welfare-1'),
     ).resolves.toBeUndefined();
   });
 
   it('answers an absent welfare record with 404', async () => {
     prisma.welfare_records.findFirst.mockResolvedValue(null);
     await expect(
-      access.requireWelfareInScope('tenant-1', SCOPE, 'welfare-1'),
+      access.requireWelfareInScope('tenant-1', SCOPE, 'user-1', 'welfare-1'),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('FR-008: a refused session audits the scope class only, naming no id and no content', async () => {
+    prisma.counseling_sessions.findFirst.mockResolvedValue(null);
+    await access
+      .requireOwnSession('tenant-1', SCOPE, 'user-1', 'session-9')
+      .catch(() => undefined);
+    expect(audit.log).toHaveBeenCalledTimes(1);
+    expect(audit.log).toHaveBeenCalledWith({
+      tenantId: 'tenant-1',
+      userId: 'user-1',
+      action: 'READ',
+      resourceType: 'CounselingSession',
+      changes: { scope: 'session_denied' },
+    });
+  });
+
+  it('FR-008: a refused welfare record audits the scope class only, for a missing record and an out-of-school learner alike', async () => {
+    prisma.welfare_records.findFirst.mockResolvedValue(null);
+    await access
+      .requireWelfareInScope('tenant-1', SCOPE, 'user-1', 'welfare-1')
+      .catch(() => undefined);
+    prisma.welfare_records.findFirst.mockResolvedValue({ student_id: 'l-1' });
+    prisma.students.findFirst.mockResolvedValue(null);
+    await access
+      .requireWelfareInScope('tenant-1', SCOPE, 'user-1', 'welfare-1')
+      .catch(() => undefined);
+    expect(audit.log.mock.calls).toEqual([
+      [expect.objectContaining({ changes: { scope: 'welfare_denied' } })],
+      [expect.objectContaining({ changes: { scope: 'welfare_denied' } })],
+    ]);
+    expect(JSON.stringify(audit.log.mock.calls)).not.toContain('l-1');
+  });
+
+  it('FR-008: an admitted session or welfare record writes no denial fact', async () => {
+    prisma.counseling_sessions.findFirst.mockResolvedValue({ id: 'session-1' });
+    await access.requireOwnSession('tenant-1', SCOPE, 'user-1', 'session-1');
+    prisma.welfare_records.findFirst.mockResolvedValue({ student_id: 'l-1' });
+    prisma.students.findFirst.mockResolvedValue({ id: 'l-1' });
+    await access.requireWelfareInScope(
+      'tenant-1',
+      SCOPE,
+      'user-1',
+      'welfare-1',
+    );
+    expect(audit.log).not.toHaveBeenCalled();
   });
 });

@@ -68,6 +68,14 @@ describe('CounselingQueriesController', () => {
       SCHOOL_A,
       'staff-1',
     );
+    // FR-008: a statistics read is audited with its scope class only.
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'READ',
+        resourceType: 'CounselingSession',
+        changes: { scope: 'statistics' },
+      }),
+    );
   });
 
   it('statistics throws Forbidden without tenant context', () => {

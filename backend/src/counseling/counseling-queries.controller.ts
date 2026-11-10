@@ -72,9 +72,10 @@ export class CounselingQueriesController {
     const { actorId } = counselingActor(req);
     return this.access
       .ownCounselor(tenantId, actorId, counselorId)
-      .then((own) =>
-        this.service.getStatistics(tenantId, req.organizationScope, own),
-      );
+      .then((own) => {
+        auditCounseling(this.auditService, req, 'READ', 'statistics');
+        return this.service.getStatistics(tenantId, req.organizationScope, own);
+      });
   }
 
   @Get('students/:studentId/history')

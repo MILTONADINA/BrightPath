@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { AuditService } from '../audit/audit.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -19,7 +20,26 @@ import {
  */
 @Injectable()
 export class CounselingLegacyAccessService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
+
+  /** Denial audit fact (FR-008): the scope class only, never an id or content. */
+  private denied(
+    tenantId: string,
+    actorId: string,
+    resourceType: string,
+    scope: string,
+  ): void {
+    this.audit.log({
+      tenantId,
+      userId: actorId,
+      action: 'READ',
+      resourceType,
+      changes: { scope },
+    });
+  }
 
   /** The caller's own staff id; a counselor id naming anyone else is refused. */
   async ownCounselor(
@@ -61,6 +81,7 @@ export class CounselingLegacyAccessService {
         })
       : null;
     if (!found) {
+      this.denied(tenantId, actorId, 'CounselingSession', 'session_denied');
       throw new NotFoundException(`Counseling session ${sessionId} not found`);
     }
   }
@@ -69,6 +90,7 @@ export class CounselingLegacyAccessService {
   async requireWelfareInScope(
     tenantId: string,
     scope: ActorOrganizationScope | undefined,
+    actorId: string,
     recordId: string,
   ): Promise<void> {
     const record = await this.prisma.welfare_records.findFirst({
@@ -78,7 +100,10 @@ export class CounselingLegacyAccessService {
     const notFound = new NotFoundException(
       `Welfare record ${recordId} not found`,
     );
-    if (!record) throw notFound;
+    if (!record) {
+      this.denied(tenantId, actorId, 'WelfareRecord', 'welfare_denied');
+      throw notFound;
+    }
     // The learner's own 404 would name the learner; answer as a missing record.
     await assertCounselingStudentInScope(
       this.prisma,
@@ -86,7 +111,11 @@ export class CounselingLegacyAccessService {
       record.student_id,
       scope,
     ).catch((err: unknown) => {
-      throw err instanceof NotFoundException ? notFound : err;
+      if (err instanceof NotFoundException) {
+        this.denied(tenantId, actorId, 'WelfareRecord', 'welfare_denied');
+        throw notFound;
+      }
+      throw err;
     });
   }
 }

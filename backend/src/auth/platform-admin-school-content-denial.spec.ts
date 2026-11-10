@@ -50,12 +50,28 @@ const REMOVED_SCHOOL_CONTENT_ROUTES: ReadonlyArray<
   ['admin test-data cleanup', AdminController, 'cleanupTestData'],
   ['data import log', DataImportLogController, 'logImport'],
   ['admin cost-metrics', AdminCostMetricsController, 'costMetrics'],
-  ['analytics network', AnalyticsPlatformMetricsController, 'getNetworkAnalytics'],
+  [
+    'analytics network',
+    AnalyticsPlatformMetricsController,
+    'getNetworkAnalytics',
+  ],
   ['analytics dashboard stats', AnalyticsController, 'getDashboardStats'],
-  ['analytics grade-level overview', AnalyticsGradeLevelsController, 'getGradeLevelOverview'],
-  ['assignment submissions list', AssignmentSubmissionsController, 'listForAssignment'],
+  [
+    'analytics grade-level overview',
+    AnalyticsGradeLevelsController,
+    'getGradeLevelOverview',
+  ],
+  [
+    'assignment submissions list',
+    AssignmentSubmissionsController,
+    'listForAssignment',
+  ],
   ['assignment submission grade', AssignmentSubmissionsController, 'grade'],
-  ['assignment submission return', AssignmentSubmissionsController, 'returnSubmission'],
+  [
+    'assignment submission return',
+    AssignmentSubmissionsController,
+    'returnSubmission',
+  ],
   ['assignment create', AssignmentsAdminController, 'create'],
   ['assignment update', AssignmentsAdminController, 'update'],
   ['assignment publish', AssignmentsAdminController, 'publish'],
@@ -74,17 +90,41 @@ const REMOVED_SCHOOL_CONTENT_ROUTES: ReadonlyArray<
   ['finance user organization', FinanceDashboardController, 'userOrganization'],
   ['finance summary', FinanceInvoicesController, 'getSummary'],
   ['finance summary stats', FinanceInvoicesController, 'getSummaryStats'],
-  ['integrations country config', IntegrationsCountryConfigController, 'countryConfig'],
+  [
+    'integrations country config',
+    IntegrationsCountryConfigController,
+    'countryConfig',
+  ],
   ['integrations list', IntegrationsManagementController, 'list'],
-  ['integrations by provider', IntegrationsManagementController, 'getByProvider'],
+  [
+    'integrations by provider',
+    IntegrationsManagementController,
+    'getByProvider',
+  ],
   ['integrations update', IntegrationsManagementController, 'update'],
   ['integrations save credentials', IntegrationsController, 'saveCredentials'],
   ['integrations test connection', IntegrationsController, 'testConnection'],
-  ['staff invitation create', OnboardingInvitationsController, 'createInvitation'],
-  ['grade release current term', PrincipalGradeReleaseController, 'currentTerm'],
-  ['grade release term assessments', PrincipalGradeReleaseController, 'termAssessments'],
+  [
+    'staff invitation create',
+    OnboardingInvitationsController,
+    'createInvitation',
+  ],
+  [
+    'grade release current term',
+    PrincipalGradeReleaseController,
+    'currentTerm',
+  ],
+  [
+    'grade release term assessments',
+    PrincipalGradeReleaseController,
+    'termAssessments',
+  ],
   ['grade release grade stats', PrincipalGradeReleaseController, 'gradeStats'],
-  ['grade release active students', PrincipalGradeReleaseController, 'activeStudentCount'],
+  [
+    'grade release active students',
+    PrincipalGradeReleaseController,
+    'activeStudentCount',
+  ],
   ['assign HOD', PrincipalHodController, 'assignHod'],
   ['principal recipient counts', PrincipalController, 'recipientCounts'],
   ['principal approval counts', PrincipalController, 'approvalCounts'],
@@ -93,9 +133,21 @@ const REMOVED_SCHOOL_CONTENT_ROUTES: ReadonlyArray<
   ['principal leave count', PrincipalController, 'leaveRequestsCount'],
   ['principal system alerts', PrincipalController, 'systemAlerts'],
   ['principal orphaned HODs', PrincipalController, 'orphanedHods'],
-  ['approvals pending assessments', PrincipalApprovalsListController, 'pendingAssessments'],
-  ['approvals pending leave', PrincipalApprovalsListController, 'pendingLeaveRequests'],
-  ['approvals recent communications', PrincipalApprovalsListController, 'recentCommunications'],
+  [
+    'approvals pending assessments',
+    PrincipalApprovalsListController,
+    'pendingAssessments',
+  ],
+  [
+    'approvals pending leave',
+    PrincipalApprovalsListController,
+    'pendingLeaveRequests',
+  ],
+  [
+    'approvals recent communications',
+    PrincipalApprovalsListController,
+    'recentCommunications',
+  ],
   ['settings system read', SettingsSystemController, 'getSystem'],
   ['settings system upsert', SettingsSystemController, 'upsertSystem'],
   ['settings tenant localization', SettingsSystemController, 'updateTenant'],
@@ -162,7 +214,11 @@ describe('FR-002: platform_admin is denied school-content routes (RBAC.md)', () 
     '%s (%s.%s): a tenant-scoped platform_admin row gets 403',
     async (_label, ctrl, method) => {
       userRolesFindMany.mockResolvedValue([
-        { role: 'platform_admin', tenant_id: 'tenant-1', organization_id: null },
+        {
+          role: 'platform_admin',
+          tenant_id: 'tenant-1',
+          organization_id: null,
+        },
       ]);
       const request = {
         user: { sub: 'operator-1', tenant_id: 'tenant-1' },
@@ -172,9 +228,7 @@ describe('FR-002: platform_admin is denied school-content routes (RBAC.md)', () 
         params: {},
       };
       await expect(
-        guard.canActivate(
-          contextFor(handlerOf(ctrl, method), ctrl, request),
-        ),
+        guard.canActivate(contextFor(handlerOf(ctrl, method), ctrl, request)),
       ).rejects.toBeInstanceOf(ForbiddenException);
     },
   );
@@ -193,9 +247,7 @@ describe('FR-002: platform_admin is denied school-content routes (RBAC.md)', () 
         params: {},
       };
       await expect(
-        guard.canActivate(
-          contextFor(handlerOf(ctrl, method), ctrl, request),
-        ),
+        guard.canActivate(contextFor(handlerOf(ctrl, method), ctrl, request)),
       ).rejects.toBeInstanceOf(ForbiddenException);
     },
   );

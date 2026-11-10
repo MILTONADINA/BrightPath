@@ -31,7 +31,10 @@ function listFiles(dir: string, out: string[] = []): string[] {
     if (entry.isDirectory()) {
       if (entry.name === 'node_modules') continue;
       listFiles(full, out);
-    } else if (/\.(ts|sql)$/.test(entry.name) && !/\.spec\.ts$/.test(entry.name)) {
+    } else if (
+      /\.(ts|sql)$/.test(entry.name) &&
+      !/\.spec\.ts$/.test(entry.name)
+    ) {
       out.push(full);
     }
   }
@@ -76,7 +79,8 @@ describe('FR-014 / FR-013 / US-37.5: support elevation is disabled and denied (B
 
   it('US-37.5: the operator audit search cannot reach school content, so no elevation is needed for it', async () => {
     const { buildAuditSearchWhere } = await import('./audit-search.service');
-    const { AuditSearchQueryDto } = await import('./dto/audit-search-query.dto');
+    const { AuditSearchQueryDto } =
+      await import('./dto/audit-search-query.dto');
     const query = Object.assign(new AuditSearchQueryDto(), {
       entity_type: 'Assessment',
     });

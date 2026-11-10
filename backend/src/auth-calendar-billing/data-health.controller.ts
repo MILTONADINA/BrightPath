@@ -33,11 +33,7 @@ export class DataHealthController {
 
   @Get('data-health')
   @CrossTenantResourceTarget({ query: ['tenantId'] })
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-  )
+  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get data-health check counts for the tenant' })
   @ApiResponse({ status: 200, description: 'Data-health results returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })

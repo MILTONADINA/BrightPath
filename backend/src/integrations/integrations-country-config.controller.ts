@@ -34,11 +34,7 @@ export class IntegrationsCountryConfigController {
   constructor(private readonly service: IntegrationsCountryConfigService) {}
 
   @Get('country-config/:tenantId')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-  )
+  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({
     summary: "The tenant country's available payment gateways",
   })

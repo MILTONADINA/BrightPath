@@ -49,11 +49,7 @@ export class AnalyticsPlatformMetricsController {
   @ApiOperation({ summary: 'Get network analytics' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(
-    UserRole.OWNER,
-    UserRole.SCHOOL_OWNER,
-    UserRole.ORG_ADMIN,
-  )
+  @Roles(UserRole.OWNER, UserRole.SCHOOL_OWNER, UserRole.ORG_ADMIN)
   getNetworkAnalytics(
     @CurrentUser() user: { sub: string },
     @Query('organizationId', ParseUUIDPipe) organizationId: string,

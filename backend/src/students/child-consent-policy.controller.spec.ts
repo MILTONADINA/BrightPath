@@ -57,11 +57,11 @@ describe('ChildConsentPolicyController', () => {
   it('FR-002: the platform operator role is not admitted to the child-consent policy routes', () => {
     const getRoles = (handler: (...args: never[]) => unknown) =>
       Reflect.getMetadata(ROLES_KEY, handler) as string[];
-    expect(getRoles(ChildConsentPolicyController.prototype.getPolicy)).not.toContain(
-      UserRole.PLATFORM_ADMIN,
-    );
-    expect(getRoles(ChildConsentPolicyController.prototype.updatePolicy)).not.toContain(
-      UserRole.PLATFORM_ADMIN,
-    );
+    expect(
+      getRoles(ChildConsentPolicyController.prototype.getPolicy),
+    ).not.toContain(UserRole.PLATFORM_ADMIN);
+    expect(
+      getRoles(ChildConsentPolicyController.prototype.updatePolicy),
+    ).not.toContain(UserRole.PLATFORM_ADMIN);
   });
 });

@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TvetAttachmentsService } from './tvet-attachments.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -334,5 +335,22 @@ describe('FR-001/FR-002/FR-004 placement evidence gate on approval', () => {
     expect(prisma.industry_attachments.updateMany).not.toHaveBeenCalled();
     expect(prisma.placement_approvals.create).not.toHaveBeenCalled();
     expect(audit.logAwait).not.toHaveBeenCalled();
+  });
+
+  it('FR-004 records an evidence refusal through the denial logger with no identifiers', async () => {
+    requiredProgram();
+    prisma.placement_evidence_records.findMany.mockResolvedValue([]);
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+
+    await expect(
+      service.approveAttachment(PLACEMENT, TENANT, APPROVER, APPROVE_INPUT),
+    ).rejects.toMatchObject({ code: 'PLACEMENT.EVIDENCE.MISSING' });
+
+    const line = String(warn.mock.calls[0][0]);
+    expect(line).toContain('operation=placement.approve');
+    expect(line).toContain('code=PLACEMENT.EVIDENCE.MISSING');
+    expect(line).not.toContain(PLACEMENT);
+    expect(line).not.toContain(APPROVER);
+    warn.mockRestore();
   });
 });

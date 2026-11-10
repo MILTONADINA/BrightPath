@@ -73,6 +73,7 @@ export async function startPlacementOnce(
       },
       undefined,
       new Date(),
+      'placement.start',
     );
   } catch (err) {
     await markUnderReview(prisma, audit, {

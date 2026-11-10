@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Request } from 'express';
@@ -5,7 +6,6 @@ import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { TvetLogbookAttestController } from './tvet-logbook-attest.controller';
 import { TvetLogbookAttestService } from './tvet-logbook-attest.service';
-import { logbookEntryDigest } from './tvet-logbook-attest.helper';
 
 const TENANT = 'tenant-a';
 const ENTRY = 'entry-1';
@@ -17,6 +17,23 @@ const ATTEST_INPUT = {
   intent_id: 'intent-logbook-attest-01',
   signature: 'I confirm this entry is accurate',
 };
+
+/** Independent re-computation of the spec'd digest: SHA-256 over the canonical entry content. */
+function expectedDigest(entry: typeof ENTRY_ROW): string {
+  return createHash('sha256')
+    .update(
+      JSON.stringify([
+        entry.entry_date.toISOString().slice(0, 10),
+        entry.week_number,
+        entry.hours_worked,
+        entry.activities_description,
+        entry.skills_learned,
+        entry.supervisor_comments,
+        entry.supervisor_signature_url,
+      ]),
+    )
+    .digest('hex');
+}
 
 const ENTRY_ROW = {
   attachment_id: 'att-1',
@@ -99,7 +116,7 @@ describe('FR-007 learner attestation of an exact log entry version', () => {
         organization_id: ORG,
         logbook_id: ENTRY,
         entry_version: 3,
-        content_digest: logbookEntryDigest(ENTRY_ROW),
+        content_digest: expectedDigest(ENTRY_ROW),
         signer_id: LEARNER,
         kind: 'learner',
         signer_authority_snapshot: {
@@ -188,15 +205,25 @@ describe('FR-007 learner attestation of an exact log entry version', () => {
     expect(prisma.placement_log_attestations.create).not.toHaveBeenCalled();
   });
 
-  it('FR-007 digest binds the exact entry content: an edit changes the digest', () => {
-    const edited = { ...ENTRY_ROW, supervisor_comments: 'Corrected hours' };
+  it('FR-007 digest binds the exact entry content: an edit changes the stored digest', async () => {
+    prisma.placement_log_attestations.create.mockResolvedValue({ id: 'a' });
+    await controller.attestEntry(ENTRY, ATTEST_INPUT, request(['student']));
+    prisma.attachment_logbooks.findFirst.mockResolvedValue({
+      ...ENTRY_ROW,
+      supervisor_comments: 'Corrected hours',
+    });
+    await controller.attestEntry(
+      ENTRY,
+      { ...ATTEST_INPUT, intent_id: 'intent-logbook-attest-02' },
+      request(['student']),
+    );
 
-    expect(logbookEntryDigest(ENTRY_ROW)).toMatch(/^[0-9a-f]{64}$/);
-    expect(logbookEntryDigest(edited)).not.toEqual(
-      logbookEntryDigest(ENTRY_ROW),
+    const digests = prisma.placement_log_attestations.create.mock.calls.map(
+      (call: [{ data: { content_digest: string } }]) =>
+        call[0].data.content_digest,
     );
-    expect(logbookEntryDigest({ ...ENTRY_ROW })).toEqual(
-      logbookEntryDigest(ENTRY_ROW),
-    );
+    expect(digests[0]).toMatch(/^[0-9a-f]{64}$/);
+    expect(digests[0]).toEqual(expectedDigest(ENTRY_ROW));
+    expect(digests[1]).not.toEqual(digests[0]);
   });
 });

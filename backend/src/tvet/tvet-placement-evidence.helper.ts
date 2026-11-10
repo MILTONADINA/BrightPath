@@ -1,6 +1,7 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { logPlacementDenial } from './tvet-placement-conflict.helper';
 
 /**
  * feature-92 FR-001/FR-002: the closed evidence-class enum. Each class applies
@@ -53,7 +54,7 @@ export interface PlacementEvidenceSubject {
 }
 
 /** Whether a published requirement record for the programme version requires a placement. */
-export async function placementRequiredFor(
+async function placementRequiredFor(
   prisma: PrismaService,
   tenantId: string,
   enrollmentId: string,
@@ -104,7 +105,7 @@ export async function latestRequirementVersion(
  * class is the highest version recorded; it blocks when absent, not yet valid,
  * or expired (valid_until <= now). Nothing is inferred from site flags.
  */
-export async function evaluatePlacementEvidence(
+async function evaluatePlacementEvidence(
   prisma: PrismaService,
   placement: PlacementEvidenceSubject,
   now: Date,
@@ -199,7 +200,7 @@ export async function evaluatePlacementEvidence(
 }
 
 /** Exact equality of the approver's reviewed snapshot and the server's current one. */
-export function sameEvidenceVersions(
+function sameEvidenceVersions(
   reviewed: Record<string, number>,
   current: Record<string, number>,
 ): boolean {
@@ -221,9 +222,11 @@ export async function gateApprovalEvidence(
   placement: PlacementEvidenceSubject,
   reviewed: Record<string, number> | undefined,
   now: Date,
+  operation: 'placement.approve' | 'placement.start' = 'placement.approve',
 ): Promise<PlacementEvidenceGate> {
   const gate = await evaluatePlacementEvidence(prisma, placement, now);
   if (gate.gaps.length > 0) {
+    logPlacementDenial(operation, ErrorCode.PLACEMENT_EVIDENCE_MISSING);
     throw new DomainException(
       ErrorCode.PLACEMENT_EVIDENCE_MISSING,
       'Placement lacks current site or plan evidence',
@@ -234,6 +237,7 @@ export async function gateApprovalEvidence(
     reviewed !== undefined &&
     !sameEvidenceVersions(reviewed, gate.versions)
   ) {
+    logPlacementDenial(operation, ErrorCode.PLACEMENT_EVIDENCE_STALE);
     throw new DomainException(
       ErrorCode.PLACEMENT_EVIDENCE_STALE,
       'Site or plan evidence changed since it was reviewed',

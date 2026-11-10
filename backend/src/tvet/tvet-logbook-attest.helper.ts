@@ -24,7 +24,7 @@ export interface LogbookAttestableContent {
 }
 
 /** SHA-256 over the canonical content of one entry version (feature-92 FR-007). */
-export function logbookEntryDigest(entry: LogbookAttestableContent): string {
+function logbookEntryDigest(entry: LogbookAttestableContent): string {
   const canonical = JSON.stringify([
     entry.entry_date.toISOString().slice(0, 10),
     entry.week_number,

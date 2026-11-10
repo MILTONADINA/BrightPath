@@ -25,7 +25,7 @@ export function logPlacementDenial(operation: string, code: string): void {
  * with a recorded conflict declaration for it. The site supervisor has no
  * principal link in the current schema, so it is covered by declarations.
  */
-export async function placementConflictActors(
+async function placementConflictActors(
   prisma: PrismaService,
   tenantId: string,
   placement: { id: string; proposedBy: string | null; studentId: string },

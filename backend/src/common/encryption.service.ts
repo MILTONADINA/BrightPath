@@ -6,6 +6,7 @@ import {
   createCipheriv,
   createDecipheriv,
 } from 'crypto';
+import { DecryptionFailedError } from './field-envelope.helper';
 
 /**
  * AES-256-GCM Encryption Service for sensitive data at rest.
@@ -86,15 +87,20 @@ export class EncryptionService {
       return decrypted.toString('utf8');
     } catch {
       // Fall back to legacy key for data encrypted before the PBKDF2 upgrade
-      const decipher = createDecipheriv(this.algorithm, this.legacyKey, iv, {
-        authTagLength: 16,
-      });
-      decipher.setAuthTag(authTag);
-      const decrypted = Buffer.concat([
-        decipher.update(encrypted),
-        decipher.final(),
-      ]);
-      return decrypted.toString('utf8');
+      try {
+        const decipher = createDecipheriv(this.algorithm, this.legacyKey, iv, {
+          authTagLength: 16,
+        });
+        decipher.setAuthTag(authTag);
+        const decrypted = Buffer.concat([
+          decipher.update(encrypted),
+          decipher.final(),
+        ]);
+        return decrypted.toString('utf8');
+      } catch {
+        // FR-004: typed, detail-free failure; never the stored bytes.
+        throw new DecryptionFailedError('FIELD_ENCRYPTION');
+      }
     }
   }
 

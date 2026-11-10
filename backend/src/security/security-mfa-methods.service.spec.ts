@@ -343,7 +343,8 @@ describe('SecurityMfaService (methods by id)', () => {
       expect(mockEncryption.decrypt).toHaveBeenCalledWith('cipher');
     });
 
-    it('falls back to the stored value when decryption throws (legacy plaintext)', async () => {
+    it('FR-004 fails closed with DECRYPTION_FAILED instead of returning stored bytes when decryption throws', async () => {
+      delete process.env.ENCRYPTION_LEGACY_PLAINTEXT_UNTIL;
       (mockPrisma.user_mfa as any).findFirst = jest.fn().mockResolvedValue({
         id: 'factor-1',
         secret_encrypted: 'legacy-plaintext',
@@ -353,9 +354,9 @@ describe('SecurityMfaService (methods by id)', () => {
       mockEncryption.decrypt.mockImplementation(() => {
         throw new Error('not ciphertext');
       });
-      await expect(service.getMFASecret('user-1')).resolves.toBe(
-        'legacy-plaintext',
-      );
+      await expect(service.getMFASecret('user-1')).rejects.toMatchObject({
+        code: 'SECURITY.DECRYPTION.FAILED',
+      });
     });
   });
 });

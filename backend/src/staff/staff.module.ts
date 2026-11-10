@@ -15,6 +15,8 @@ import { PayrollController } from './payroll.controller';
 import { PayrollRecoveryController } from './payroll.recovery.controller';
 import { PayrollReturnController } from './payroll.return.controller';
 import { PayrollSettlementController } from './payroll.settlement.controller';
+import { PayrollAggregateController } from './payroll.aggregate.controller';
+import { PayrollAggregateService } from './payroll/payroll-aggregate.service';
 import { PayrollSettlementService } from './payroll/payroll-settlement.service';
 import { PayrollRecoveryService } from './payroll/payroll-recovery.service';
 import { PayrollProfileService } from './payroll/payroll-profile';
@@ -46,6 +48,7 @@ import { PayrollPayslipService } from './payroll/payroll-payslip.service';
     { provide: PayrollBankFileAdapter, useClass: SandboxBankFileAdapter },
     PayrollPaymentService,
     PayrollSettlementService,
+    PayrollAggregateService,
     PayrollPayslipService,
     PayrollRecoveryService,
   ],
@@ -63,6 +66,7 @@ import { PayrollPayslipService } from './payroll/payroll-payslip.service';
     PayrollRecoveryController,
     PayrollReturnController,
     PayrollSettlementController,
+    PayrollAggregateController,
   ],
   exports: [StaffService],
 })

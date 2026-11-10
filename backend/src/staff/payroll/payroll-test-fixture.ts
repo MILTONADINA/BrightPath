@@ -6,6 +6,8 @@ import { PayrollRecoveryController } from '../payroll.recovery.controller';
 import { PayrollReturnController } from '../payroll.return.controller';
 import { PayrollSettlementController } from '../payroll.settlement.controller';
 import { PayrollSettlementService } from './payroll-settlement.service';
+import { PayrollAggregateController } from '../payroll.aggregate.controller';
+import { PayrollAggregateService } from './payroll-aggregate.service';
 import { PayrollRecoveryService } from './payroll-recovery.service';
 import { PayrollRunCreateDto } from '../dto/payroll.dto';
 import { PayrollProfileService } from './payroll-profile';
@@ -32,7 +34,7 @@ export const EMP1_USER = 'user-emp-1';
 export const EMP2_USER = 'user-emp-2';
 export const RECOVERY = 'recover-1';
 
-const PAYROLL_ENV = {
+export const PAYROLL_ENV = {
   PAYROLL_ENABLED: 'true',
   PAYROLL_APPROVED_PROFILE_REF: 'profile:za-sandbox@v1',
   PAYROLL_SEPARATION_OF_DUTIES: 'true',
@@ -45,6 +47,7 @@ export interface PayrollFixture {
   recovery: PayrollRecoveryController;
   returns: PayrollReturnController;
   settlements: PayrollSettlementController;
+  aggregates: PayrollAggregateController;
   exports: PayrollExportService;
   req: (principalId: string, tenantId?: string) => RoleScopedRequest;
   actor: (principalId: string) => PayrollActor;
@@ -67,6 +70,7 @@ export async function createPayrollFixture(
       PayrollRecoveryController,
       PayrollReturnController,
       PayrollSettlementController,
+      PayrollAggregateController,
     ],
     providers: [
       PayrollRecoveryService,
@@ -78,6 +82,7 @@ export async function createPayrollFixture(
       { provide: PayrollBankFileAdapter, useClass: SandboxBankFileAdapter },
       PayrollPaymentService,
       PayrollSettlementService,
+      PayrollAggregateService,
       PayrollPayslipService,
     ],
   })
@@ -97,6 +102,7 @@ export async function createPayrollFixture(
     recovery: module.get(PayrollRecoveryController),
     returns: module.get(PayrollReturnController),
     settlements: module.get(PayrollSettlementController),
+    aggregates: module.get(PayrollAggregateController),
     exports: module.get(PayrollExportService),
     req,
     actor: (principalId: string) => ({

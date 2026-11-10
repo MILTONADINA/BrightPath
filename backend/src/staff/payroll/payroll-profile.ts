@@ -9,12 +9,15 @@ import { PayrollProfile } from './payroll-profile-gate';
 export interface PayrollRuntimeProfile extends PayrollProfile {
   separationOfDuties: boolean | undefined;
   providerEnvironment: 'SANDBOX' | undefined;
+  /** Approved small-cohort disclosure threshold (FR-028); absent means refuse. */
+  disclosureMinCohort: number | undefined;
 }
 
 export function payrollProfileFromEnv(
   env: NodeJS.ProcessEnv,
 ): PayrollRuntimeProfile {
   const sod = env.PAYROLL_SEPARATION_OF_DUTIES;
+  const cohort = env.PAYROLL_DISCLOSURE_MIN_COHORT;
   return {
     payrollEnabled: env.PAYROLL_ENABLED === 'true',
     approvedProfileRef: env.PAYROLL_APPROVED_PROFILE_REF || null,
@@ -22,6 +25,8 @@ export function payrollProfileFromEnv(
       sod === 'true' ? true : sod === 'false' ? false : undefined,
     providerEnvironment:
       env.PAYROLL_PROVIDER_ENVIRONMENT === 'SANDBOX' ? 'SANDBOX' : undefined,
+    disclosureMinCohort:
+      cohort && /^[1-9]\d*$/.test(cohort) ? Number(cohort) : undefined,
   };
 }
 

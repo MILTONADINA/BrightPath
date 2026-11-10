@@ -208,3 +208,14 @@ export class PayrollSettlementDto {
   @MaxLength(128)
   signature!: string;
 }
+
+export class PayrollAggregateQueryDto {
+  @ApiProperty({
+    example: 'payroll.bank_file',
+    description:
+      'Purpose the aggregate is requested for; only "payroll" is served (FR-028)',
+  })
+  @IsString()
+  @MaxLength(64)
+  purpose!: string;
+}

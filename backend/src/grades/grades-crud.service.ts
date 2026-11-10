@@ -11,7 +11,11 @@ import { GradesOwnershipService } from './grades-ownership.service';
 import { scopeAndAuthorizeGradeWrites } from './grades-tenant-guard';
 import { assertGradeMarksWithinAssessmentMax } from './grades-marks-guard.helper';
 import { buildGradeUpdateData } from './grades-update-data.helper';
-import { publishGradeCas, publishGradesBulkCas } from './grades-publish.helper';
+import {
+  assertNotPreparerOfUnverified,
+  publishGradeCas,
+  publishGradesBulkChecked,
+} from './grades-publish.helper';
 import { logGradeMutation } from './grade-audit.helper';
 import { assertGradeMutated } from './grade-lock.helper';
 import { updateGradeWithAssessmentLock } from './grade-update-locked.helper';
@@ -143,13 +147,14 @@ export class GradesCrudService {
   }
 
   async publish(id: string, tenantId: string, userId: string) {
-    await this.findGradeOrThrow(id, tenantId); // 404 if absent/deleted
+    const grade = await this.findGradeOrThrow(id, tenantId); // 404 if absent/deleted
+    assertNotPreparerOfUnverified(grade, userId);
     await publishGradeCas(this.prisma, this.auditService, id, tenantId, userId);
     return this.findGradeOrThrow(id, tenantId);
   }
 
   async publishBulk(ids: string[], tenantId: string, userId: string) {
-    return publishGradesBulkCas(
+    return publishGradesBulkChecked(
       this.prisma,
       this.auditService,
       ids,

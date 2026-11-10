@@ -6,7 +6,12 @@ import {
   Req,
   UnauthorizedException,
 } from '@nestjs/common';
-import { ApiCookieAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiCookieAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Request } from 'express';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SkipIdempotency } from '../common/skip-idempotency.decorator';
@@ -43,7 +48,8 @@ export class BffWebSessionCsrfController {
   @BffRoute('handle')
   @ApiCookieAuth(BFF_SESSION_SECURITY)
   @ApiOperation({
-    summary: 'Session-bound CSRF value for the live portal session (no provider call)',
+    summary:
+      'Session-bound CSRF value for the live portal session (no provider call)',
   })
   @ApiOkResponse({ type: BffCsrfDto })
   @BffSessionApiErrors(401, 403, 429)

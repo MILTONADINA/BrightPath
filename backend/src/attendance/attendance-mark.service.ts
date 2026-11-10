@@ -1,8 +1,19 @@
-import { Injectable, Logger, Inject, forwardRef } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  Inject,
+  forwardRef,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationService } from '../notifications/notification.service';
-import { resolveAttendanceClassOrganizationFromSnapshot } from './attendance-class-ownership.helper';
+import {
+  ATTENDANCE_CLASS_SCOPE_UNRESOLVED,
+  ATTENDANCE_SCHOOL_SCOPE_DENIED,
+  resolveAttendanceClassOrganizationFromSnapshot,
+} from './attendance-class-ownership.helper';
 import {
   consumeAttendanceMarkAuthorization,
   type AttendanceMarkAuthorization,
@@ -37,13 +48,24 @@ export class AttendanceMarkService {
     await assertNotFutureTenantDay(this.prisma, tenantId, date);
 
     // Object-level authz: a plain teacher may only mark a class assigned to them.
+    // A class outside the caller's school scope (or outside the tenant) answers
+    // 404, not 403, so another school's class identifiers are not confirmed.
     const organizationId = await resolveAttendanceClassOrganizationFromSnapshot(
       this.prisma,
       userId,
       classId,
       tenantId,
       authorizedRoleRows,
-    );
+    ).catch((error: unknown) => {
+      if (
+        error instanceof ForbiddenException &&
+        (error.message === ATTENDANCE_CLASS_SCOPE_UNRESOLVED ||
+          error.message === ATTENDANCE_SCHOOL_SCOPE_DENIED)
+      ) {
+        throw new NotFoundException('Class not found');
+      }
+      throw error;
+    });
 
     const { record, results, newlyAbsentStudentIds } =
       await commitBulkAttendance(this.prisma, {

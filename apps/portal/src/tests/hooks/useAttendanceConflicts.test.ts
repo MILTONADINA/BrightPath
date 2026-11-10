@@ -120,11 +120,45 @@ describe('useAttendanceConflicts', () => {
     await act(async () => {
       await result.current.handleSave();
     });
-    expect(createAttendanceSession).toHaveBeenCalledWith({
-      class_id: 'cls1',
-      date: '2026-04-09',
-      entries: [],
+    expect(createAttendanceSession).toHaveBeenCalledWith(
+      {
+        class_id: 'cls1',
+        date: '2026-04-09',
+        entries: [],
+      },
+      { idempotencyKey: expect.stringMatching(/:session$/) },
+    );
+  });
+
+  it('reuses the register idempotency key on a retry of the same draft and renews it after success', async () => {
+    const createAttendanceSession = vi.fn().mockResolvedValue({ id: 'sess99' });
+    const bulkUpsertAttendance = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('connection dropped'))
+      .mockResolvedValue(undefined);
+    const opts = buildOptions({
+      isOnline: true,
+      createAttendanceSession,
+      bulkUpsertAttendance,
     });
+    const { result } = renderHook(() => useAttendanceConflicts(opts));
+
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    const entriesKeys = bulkUpsertAttendance.mock.calls.map(
+      ([, options]) => (options as { idempotencyKey: string }).idempotencyKey,
+    );
+    expect(entriesKeys).toHaveLength(3);
+    expect(entriesKeys[1]).toBe(entriesKeys[0]);
+    expect(entriesKeys[2]).not.toBe(entriesKeys[1]);
   });
 
   it('sends only whitelisted bulk-entry DTO keys and maps remarks to notes', async () => {

@@ -78,6 +78,27 @@ export class PreviewCheckResultDto {
   preview_chars!: number;
 
   @ApiProperty({
+    enum: ['GSM-7', 'UCS-2'],
+    nullable: true,
+    description:
+      'SMS only: encoding the body is sent in (3GPP TS 23.038). Null for email.',
+  })
+  sms_encoding!: 'GSM-7' | 'UCS-2' | null;
+
+  @ApiProperty({
+    nullable: true,
+    description:
+      'SMS only: segments the body is sent as. Null for email. The approved segment budget is not yet configured, so this is measured, not judged.',
+  })
+  sms_segments!: number | null;
+
+  @ApiProperty({
+    nullable: true,
+    description: 'SMS only: UTF-8 byte length of the body. Null for email.',
+  })
+  sms_utf8_bytes!: number | null;
+
+  @ApiProperty({
     description: 'True when the intent had already been recorded',
   })
   replayed!: boolean;

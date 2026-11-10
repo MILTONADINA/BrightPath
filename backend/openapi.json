@@ -98664,6 +98664,25 @@
             "type": "number",
             "description": "Characters of text the preview surface shows"
           },
+          "sms_encoding": {
+            "type": "string",
+            "enum": [
+              "GSM-7",
+              "UCS-2"
+            ],
+            "nullable": true,
+            "description": "SMS only: encoding the body is sent in (3GPP TS 23.038). Null for email."
+          },
+          "sms_segments": {
+            "type": "object",
+            "nullable": true,
+            "description": "SMS only: segments the body is sent as. Null for email. The approved segment budget is not yet configured, so this is measured, not judged."
+          },
+          "sms_utf8_bytes": {
+            "type": "object",
+            "nullable": true,
+            "description": "SMS only: UTF-8 byte length of the body. Null for email."
+          },
           "replayed": {
             "type": "boolean",
             "description": "True when the intent had already been recorded"
@@ -98677,6 +98696,9 @@
           "categories",
           "checked_categories",
           "preview_chars",
+          "sms_encoding",
+          "sms_segments",
+          "sms_utf8_bytes",
           "replayed"
         ]
       },

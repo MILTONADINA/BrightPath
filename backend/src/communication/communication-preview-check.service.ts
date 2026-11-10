@@ -17,6 +17,10 @@ import {
   CreatePreviewCheckDto,
   PreviewCheckResultDto,
 } from './dto/communication-preview-check.dto';
+import {
+  measureSmsSegments,
+  type SmsSegmentation,
+} from './sms/sms-segmentation.helper';
 
 /**
  * Preview-minimisation gate for outbound email and SMS (features/feature-09
@@ -51,6 +55,8 @@ export class CommunicationPreviewCheckService {
     const categories = findSensitivePreviewCategories(preview.text);
     const decision: 'allowed' | 'refused' =
       categories.length > 0 ? 'refused' : 'allowed';
+    const segmentation =
+      dto.channel === 'sms' ? measureSmsSegments(dto.body) : null;
     const digest = idempotencyFingerprint('communication-preview-check', {
       channel: dto.channel,
       organization_id: dto.organization_id,
@@ -68,7 +74,7 @@ export class CommunicationPreviewCheckService {
             'intent_id was already used for a different preview check',
           );
         }
-        return toResult(committed, true);
+        return toResult(committed, true, segmentation);
       }
       const row = await tx.communication_preview_checks.create({
         data: {
@@ -95,7 +101,7 @@ export class CommunicationPreviewCheckService {
         },
         { tx },
       );
-      return toResult(row, false);
+      return toResult(row, false, segmentation);
     });
   }
 }
@@ -132,6 +138,7 @@ function toResult(
     preview_chars: number;
   },
   replayed: boolean,
+  segmentation: SmsSegmentation | null,
 ): PreviewCheckResultDto {
   return {
     id: row.id,
@@ -141,6 +148,9 @@ function toResult(
     categories: row.categories,
     checked_categories: [...SENSITIVE_PREVIEW_CATEGORIES],
     preview_chars: row.preview_chars,
+    sms_encoding: segmentation?.encoding ?? null,
+    sms_segments: segmentation?.segments ?? null,
+    sms_utf8_bytes: segmentation?.utf8_bytes ?? null,
     replayed,
   };
 }

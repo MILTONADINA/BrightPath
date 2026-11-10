@@ -134,6 +134,33 @@ test('fixture: a route in source that the catalogue lacks is reported missing', 
   assert.deepEqual(missing, ['backend:GET /api/v1/widgets', 'backend:POST /api/v1/widgets/:id']);
 });
 
+test('fixture: aliased and namespace-imported Nest decorators are still catalogued (PR #527 review)', () => {
+  const aliased = `
+import { Controller as Ctl, Get as Read, Post } from '@nestjs/common';
+@Ctl('widgets')
+export class WidgetsController {
+  @Read()
+  list() {}
+  @Post(':id')
+  make() {}
+}
+`;
+  const namespaced = `
+import * as nest from '@nestjs/common';
+import { WidgetsController } from './widgets.controller';
+@nest.Module({ controllers: [WidgetsController] })
+export class WidgetsModule {}
+`;
+  const root = fixtureRoot({
+    'backend/src/widgets/widgets.controller.ts': aliased,
+    'backend/src/widgets/widgets.module.ts': namespaced,
+  });
+  assert.deepEqual(
+    enumerateOperations(root).map((o) => o.id),
+    ['backend:GET /api/v1/widgets', 'backend:POST /api/v1/widgets/:id'],
+  );
+});
+
 test('fixture: a catalogued operation that no longer exists is reported stale', () => {
   const root = fixtureRoot({ ...WIDGETS_FILES });
   const expected = enumerateOperations(root);

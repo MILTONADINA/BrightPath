@@ -89,9 +89,37 @@ function decoratorExpressions(ts, node) {
   return (decorators ?? []).map((d) => d.expression);
 }
 
+// Local names bound to @nestjs/common exports in one source file, so an
+// aliased import (`Get as Read`) or a namespace import (`nest.Get`) resolves
+// to the canonical decorator name instead of being skipped silently.
+function nestImportAliases(ts, sf) {
+  const named = new Map();
+  const namespaces = new Set();
+  for (const stmt of sf.statements) {
+    if (!ts.isImportDeclaration(stmt) || !ts.isStringLiteral(stmt.moduleSpecifier)) continue;
+    if (stmt.moduleSpecifier.text !== '@nestjs/common') continue;
+    const bindings = stmt.importClause?.namedBindings;
+    if (!bindings) continue;
+    if (ts.isNamespaceImport(bindings)) namespaces.add(bindings.name.text);
+    else
+      for (const el of bindings.elements)
+        named.set(el.name.text, (el.propertyName ?? el.name).text);
+  }
+  return { named, namespaces };
+}
+
+let currentAliases = { named: new Map(), namespaces: new Set() };
+
 function decoratorName(ts, expr) {
   const target = ts.isCallExpression(expr) ? expr.expression : expr;
-  return ts.isIdentifier(target) ? target.text : null;
+  if (ts.isIdentifier(target)) return currentAliases.named.get(target.text) ?? target.text;
+  if (
+    ts.isPropertyAccessExpression(target) &&
+    ts.isIdentifier(target.expression) &&
+    currentAliases.namespaces.has(target.expression.text)
+  )
+    return target.name.text;
+  return null;
 }
 
 function fail(file, ts, node, message) {
@@ -173,9 +201,10 @@ function scanModuleRegistrations(root, ts) {
   const registered = new Set();
   for (const file of walkTsFiles(srcRoot)) {
     const text = readFileSync(file, 'utf8');
-    if (!text.includes('@Module')) continue;
+    if (!text.includes('@nestjs/common')) continue;
     const rel = toPosix(relative(root, file));
     const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    currentAliases = nestImportAliases(ts, sf);
     const visit = (node) => {
       if (ts.isClassDeclaration(node)) {
         for (const expr of decoratorExpressions(ts, node)) {
@@ -216,8 +245,11 @@ function scanBackendRoutes(root, ts) {
   for (const file of walkTsFiles(srcRoot)) {
     const relFile = toPosix(relative(root, file));
     const text = readFileSync(file, 'utf8');
-    if (!text.includes('@Controller')) continue;
+    // Prefilter on the Nest import, not the literal `@Controller`, so an
+    // aliased Controller decorator is still scanned.
+    if (!text.includes('@nestjs/common')) continue;
     const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    currentAliases = nestImportAliases(ts, sf);
     const visit = (node) => {
       if (ts.isClassDeclaration(node)) {
         const classExprs = decoratorExpressions(ts, node);

@@ -120,8 +120,9 @@ export class PlatformRevenueService {
   /** GET /platform/audit-logs/actions — distinct action values for a filter. */
   async getAuditActions(): Promise<string[]> {
     const rows = await this.prisma.audit_logs.findMany({
-      // prisma-scan-allow-unbounded: distinct-action list for the filter dropdown
+      // FR-012 (feature 78): bounded vocabulary, no per-tenant counts.
       distinct: ['action'],
+      take: 100,
       select: { action: true },
       orderBy: { action: 'asc' },
     });
@@ -131,8 +132,8 @@ export class PlatformRevenueService {
   /** GET /platform/audit-logs/entity-types — distinct resource_type values. */
   async getAuditEntityTypes(): Promise<string[]> {
     const rows = await this.prisma.audit_logs.findMany({
-      // prisma-scan-allow-unbounded: distinct-entity list for the filter dropdown
       distinct: ['resource_type'],
+      take: 100,
       select: { resource_type: true },
       orderBy: { resource_type: 'asc' },
     });

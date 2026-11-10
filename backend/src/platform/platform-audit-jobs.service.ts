@@ -13,9 +13,8 @@ export class PlatformAuditJobsService {
   // ===== AUDIT LOGS =====
 
   async getAuditLogs(limit = 100) {
-    // Cap the client-supplied limit (1..500) so a huge `take` can't be used to
-    // pull the entire audit table at scale, matching the sibling methods.
-    const safeLimit = Math.min(Math.max(1, Number(limit) || 100), 500);
+    // FR-012 (feature 78): interactive audit reads page at 100 or fewer.
+    const safeLimit = Math.min(Math.max(1, Number(limit) || 100), 100);
     return this.prisma.audit_log_entries.findMany({
       orderBy: { created_at: 'desc' },
       take: safeLimit,

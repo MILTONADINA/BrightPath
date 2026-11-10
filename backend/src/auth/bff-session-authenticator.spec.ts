@@ -286,3 +286,45 @@ describe('BFF intake through the canonical token/live-account validator', () => 
     expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
   });
 });
+
+// ------------------------------------------------- BPA-SESSION-CUSTODY D3
+import { ForbiddenException } from '@nestjs/common';
+import { BffSessionCrypto as Crypto34 } from './bff-session-crypto.helper';
+import { BFF_COOKIE as COOKIE34, BffHttpPolicy as Policy34 } from './bff-http-policy.helper';
+import {
+  classifyCredentialPresentation as classify34,
+  evaluateCredentialAuthority as authority34,
+} from '../common/session-custody/credential-authority.helper';
+
+describe('BPA-SESSION-CUSTODY D3 single credential authority at intake', () => {
+  it('BPA-SESSION-CUSTODY D3 BP-BLUEPRINT-0153-AC-001: cookie plus Bearer is rejected as ambiguous and one credential authority holds whatever custody is proposed', () => {
+    const crypto34 = new Crypto34('k1', [
+      { id: 'k1', handleKey: Buffer.alloc(32, 3), encryptionKey: Buffer.alloc(32, 5) },
+    ]);
+    const policy34 = new Policy34('https://portal.brightpath.example', 3600, crypto34);
+    const handle34 = crypto34.createHandle().handle;
+    const headers = {
+      cookie: `${COOKIE34}=${handle34}`,
+      authorization: 'Bearer provider-access-token',
+    };
+    const req = { method: 'GET', headers, rawHeaders: Object.entries(headers).flat() };
+    expect(classify34({ hasSessionCookie: true, hasAuthorizationHeader: true })).toBe('ambiguous');
+    expect(() => policy34.sessionHandle(req as never)).toThrow(ForbiddenException);
+    // Cookie alone resolves to the one BFF authority.
+    const cookieOnly = { cookie: headers.cookie };
+    expect(
+      policy34.sessionHandle({
+        method: 'GET',
+        headers: cookieOnly,
+        rawHeaders: Object.entries(cookieOnly).flat(),
+      } as never),
+    ).toBe(handle34);
+    // A proposed native design never adds a second portal authority.
+    expect(
+      authority34([
+        { surface: 'portal', kind: 'bff_server_session', location: 'bff_sessions', holdsProviderCredential: true },
+        { surface: 'portal', kind: 'browser_storage', location: 'localStorage', holdsProviderCredential: true },
+      ]).violations.map((v) => v.reason),
+    ).toEqual(['forbidden_store']);
+  });
+});

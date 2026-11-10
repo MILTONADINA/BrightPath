@@ -1,5 +1,12 @@
 import { Module } from '@nestjs/common';
 import { AlumniController } from './alumni.controller';
+import { AlumniJobsCommunityController } from './alumni-jobs-community.controller';
+import { AlumniCommunicationsController } from './alumni-communications.controller';
+import { AlumniCommunityController } from './alumni-community.controller';
+import {
+  ALUMNI_JOBS_COMMUNITY_PORTS,
+  UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS,
+} from './alumni-jobs-community.ports';
 import { AlumniContributionsController } from './alumni-contributions.controller';
 import { AlumniContributionModelController } from './alumni-contribution-model.controller';
 import { AlumniContributionIndexController } from './alumni-contribution-index.controller';
@@ -21,6 +28,10 @@ import { AlumniCollectionPagesService } from './alumni-collection-pages.service'
     // @Get(':id') otherwise shadows /alumni/events, /alumni/contributions/all,
     // etc. (the literal segment hits ParseUUIDPipe → 400 "uuid is expected").
     AlumniCollectionPagesController,
+    // Feature 47: static /alumni/jobs, /alumni/community* paths before ':id'.
+    AlumniJobsCommunityController,
+    AlumniCommunicationsController,
+    AlumniCommunityController,
     AlumniContributionsController,
     AlumniContributionModelController,
     AlumniContributionIndexController,
@@ -35,6 +46,11 @@ import { AlumniCollectionPagesService } from './alumni-collection-pages.service'
     AlumniRecordsService,
     AlumniEventsService,
     AlumniCollectionPagesService,
+    // Deny-by-default adapters until the owning features bind real sources.
+    {
+      provide: ALUMNI_JOBS_COMMUNITY_PORTS,
+      useValue: UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS,
+    },
   ],
   exports: [AlumniService],
 })

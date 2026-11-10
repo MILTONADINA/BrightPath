@@ -18,8 +18,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requestActorId, requestTenantId } from '../common/request-identity';
@@ -68,10 +67,7 @@ export class AttendanceConfiguredSessionController {
     description:
       'ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_SESSION_NOT_CONFIGURED or ATTENDANCE_INTENT_CONFLICT',
   })
-  open(
-    @Req() req: AuthenticatedRequest,
-    @Body() dto: OpenConfiguredSessionDto,
-  ) {
+  open(@Req() req: RoleScopedRequest, @Body() dto: OpenConfiguredSessionDto) {
     return this.sessions.open(
       requestActorId(req),
       requestTenantId(req),
@@ -90,7 +86,7 @@ export class AttendanceConfiguredSessionController {
     type: ConfiguredSessionPageDto,
   })
   list(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Query() query: ConfiguredSessionsQueryDto,
   ) {
     return this.sessions.list(
@@ -109,10 +105,7 @@ export class AttendanceConfiguredSessionController {
     type: ConfiguredSessionViewDto,
   })
   @ApiResponse({ status: 404, description: 'ATTENDANCE_SESSION_NOT_FOUND' })
-  get(
-    @Req() req: AuthenticatedRequest,
-    @Param('id', ParseUUIDPipe) id: string,
-  ) {
+  get(@Req() req: RoleScopedRequest, @Param('id', ParseUUIDPipe) id: string) {
     return this.sessions.get(
       requestActorId(req),
       requestTenantId(req),
@@ -133,7 +126,7 @@ export class AttendanceConfiguredSessionController {
   })
   @ApiResponse({ status: 404, description: 'ATTENDANCE_SESSION_NOT_FOUND' })
   roster(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: ConfiguredRosterQueryDto,
   ) {

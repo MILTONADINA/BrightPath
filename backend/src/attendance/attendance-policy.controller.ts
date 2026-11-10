@@ -18,8 +18,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
@@ -69,7 +68,7 @@ export class AttendancePolicyController {
       'ATTENDANCE_INTENT_CONFLICT or ATTENDANCE_POLICY_VERSION_CONFLICT',
   })
   createDraft(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Body() dto: CreatePolicyDraftDto,
   ) {
     return this.policies.createDraft(
@@ -86,7 +85,7 @@ export class AttendancePolicyController {
     summary: 'List policy versions, newest first (max 100 per page)',
   })
   @ApiOkResponse({ description: 'Cursor page of policy versions' })
-  list(@Req() req: AuthenticatedRequest, @Query() query: PoliciesQueryDto) {
+  list(@Req() req: RoleScopedRequest, @Query() query: PoliciesQueryDto) {
     return this.policies.list(
       requestActorId(req),
       requestTenantId(req),
@@ -108,7 +107,7 @@ export class AttendancePolicyController {
     status: 409,
     description: 'ATTENDANCE_POLICY_NOT_CONFIGURED: no published policy',
   })
-  current(@Req() req: AuthenticatedRequest) {
+  current(@Req() req: RoleScopedRequest) {
     return this.policies.current(
       requestActorId(req),
       requestTenantId(req),
@@ -133,7 +132,7 @@ export class AttendancePolicyController {
       'ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_POLICY_NOT_DRAFT or ATTENDANCE_INTENT_CONFLICT',
   })
   publish(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PublishPolicyDto,
   ) {

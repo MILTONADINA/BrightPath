@@ -21,22 +21,26 @@ export function logPlacementDenial(operation: string, code: string): void {
 
 /**
  * feature-92 FR-003: the actors who may not approve a placement are its
- * proposer and every actor with a recorded conflict declaration for it. The
- * learner's own account and the site supervisor have no principal link in the
- * current schema, so they are covered by declarations (see PR-NOTES.md).
+ * proposer, the learner's own account (students.profile_id) and every actor
+ * with a recorded conflict declaration for it. The site supervisor has no
+ * principal link in the current schema, so it is covered by declarations.
  */
 export async function placementConflictActors(
   prisma: PrismaService,
   tenantId: string,
-  placementId: string,
-  proposedBy: string | null,
+  placement: { id: string; proposedBy: string | null; studentId: string },
 ): Promise<Set<string>> {
   const declared = await prisma.placement_conflict_declarations.findMany({
-    where: { tenant_id: tenantId, placement_id: placementId },
+    where: { tenant_id: tenantId, placement_id: placement.id },
     select: { declared_actor_id: true },
   });
+  const learner = await prisma.students.findFirst({
+    where: { id: placement.studentId, tenant_id: tenantId },
+    select: { profile_id: true },
+  });
   const actors = new Set(declared.map((row) => row.declared_actor_id));
-  if (proposedBy) actors.add(proposedBy);
+  if (placement.proposedBy) actors.add(placement.proposedBy);
+  if (learner?.profile_id) actors.add(learner.profile_id);
   return actors;
 }
 
@@ -44,16 +48,10 @@ export async function placementConflictActors(
 export async function assertApproverNotConflicted(
   prisma: PrismaService,
   tenantId: string,
-  placementId: string,
-  proposedBy: string | null,
+  placement: { id: string; proposedBy: string | null; studentId: string },
   approverId: string,
 ): Promise<void> {
-  const actors = await placementConflictActors(
-    prisma,
-    tenantId,
-    placementId,
-    proposedBy,
-  );
+  const actors = await placementConflictActors(prisma, tenantId, placement);
   if (!actors.has(approverId)) return;
   logPlacementDenial('placement.approve', ErrorCode.PLACEMENT_ACTOR_CONFLICTED);
   throw new DomainException(

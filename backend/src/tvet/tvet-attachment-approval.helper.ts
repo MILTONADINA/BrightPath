@@ -86,6 +86,7 @@ export async function approveAttachmentOnce(
       id: true,
       status: true,
       proposed_by: true,
+      student_id: true,
       placement_version: true,
       enrollment_id: true,
       site_partner_id: true,
@@ -96,8 +97,7 @@ export async function approveAttachmentOnce(
   await assertApproverNotConflicted(
     prisma,
     tenantId,
-    id,
-    row.proposed_by,
+    { id, proposedBy: row.proposed_by, studentId: row.student_id },
     approverId,
   );
   if (row.status !== 'pending') {

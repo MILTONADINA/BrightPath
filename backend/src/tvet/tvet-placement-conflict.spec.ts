@@ -12,6 +12,7 @@ const PLACEMENT = 'att-1';
 const PROPOSER = 'proposer-1';
 const APPROVER = 'approver-1';
 const CONFLICTED = 'conflicted-1';
+const LEARNER_PROFILE = 'learner-profile-1';
 const APPROVE_INPUT = {
   intent_id: 'intent-placement-approve-02',
   base_version: 1,
@@ -62,6 +63,7 @@ describe('FR-003 placement approval authority: conflicted actors and declaration
     enrollment_id: 'enr-1',
     site_partner_id: null,
     requirement_version: null,
+    student_id: 'stu-1',
     ...overrides,
   });
 
@@ -117,6 +119,29 @@ describe('FR-003 placement approval authority: conflicted actors and declaration
     expect(prisma.industry_attachments.updateMany).not.toHaveBeenCalled();
     expect(prisma.placement_approvals.create).not.toHaveBeenCalled();
     expect(audit.logAwait).not.toHaveBeenCalled();
+  });
+
+  it('FR-003 refuses the learner account as approver with PLACEMENT.ACTOR.CONFLICTED', async () => {
+    prisma.students.findFirst.mockResolvedValue({
+      profile_id: LEARNER_PROFILE,
+    });
+    prisma.industry_attachments.findFirst.mockResolvedValue(pendingRow());
+
+    await expect(
+      attachments.approveAttachment(
+        PLACEMENT,
+        TENANT,
+        LEARNER_PROFILE,
+        APPROVE_INPUT,
+      ),
+    ).rejects.toMatchObject({ code: 'PLACEMENT.ACTOR.CONFLICTED' });
+
+    expect(prisma.students.findFirst).toHaveBeenCalledWith({
+      where: { id: 'stu-1', tenant_id: TENANT },
+      select: { profile_id: true },
+    });
+    expect(prisma.industry_attachments.updateMany).not.toHaveBeenCalled();
+    expect(prisma.placement_approvals.create).not.toHaveBeenCalled();
   });
 
   it('FR-003 looks conflicts up inside the tenant and placement predicates', async () => {

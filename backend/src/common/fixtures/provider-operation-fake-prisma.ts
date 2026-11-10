@@ -73,8 +73,7 @@ class Table {
   };
 
   findMany = async ({ where, take }: { where?: Row; take?: number } = {}) =>
-    this.rows.filter((r) => matches(r, where)).slice(0, take ?? 1000).map((r) => ({ ...r })),
-  );
+    this.rows.filter((r) => matches(r, where)).slice(0, take ?? 1000).map((r) => ({ ...r }));
 
   updateMany = async ({ where, data }: { where: Row; data: Row }) => {
     const hit = this.rows.filter((r) => matches(r, where));

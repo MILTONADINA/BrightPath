@@ -1036,6 +1036,7 @@ import 'package:brightpath_api/src/model/students_records_controller_get_certifi
 import 'package:brightpath_api/src/model/students_transcript_controller_get_history200_response.dart';
 import 'package:brightpath_api/src/model/submit_assignment_dto.dart';
 import 'package:brightpath_api/src/model/submit_practice_test_result_dto.dart';
+import 'package:brightpath_api/src/model/submit_thesis_dto.dart';
 import 'package:brightpath_api/src/model/subscribe_to_plan_dto.dart';
 import 'package:brightpath_api/src/model/subscription_invoice_cursor_item_dto.dart';
 import 'package:brightpath_api/src/model/subscription_invoice_cursor_page_dto.dart';
@@ -2345,6 +2346,7 @@ part 'serializers.g.dart';
   StudentsTranscriptControllerGetHistory200Response,
   SubmitAssignmentDto,
   SubmitPracticeTestResultDto,
+  SubmitThesisDto,
   SubscribeToPlanDto,
   SubscriptionInvoiceCursorItemDto,
   SubscriptionInvoiceCursorPageDto,

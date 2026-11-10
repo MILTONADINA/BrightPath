@@ -7,6 +7,7 @@ import type { LmsQuizCapability } from '../common/capabilities/lms-quiz-model.ca
 import { LMS_QUIZ_CAPABILITY_GRANTS, type LmsQuizCapabilityGrantPort } from './lms-quiz-model-ports';
 import {
   loadScopedQuiz,
+  isUniqueViolation,
   requireQuizCapability,
   resolveQuizTenant,
   writeQuizAudit,
@@ -89,7 +90,7 @@ export class LmsQuizKeysService {
         reason: verdict.reason,
       });
     }
-    await this.prisma.$transaction(async (tx) => {
+    const written = await this.prisma.$transaction(async (tx) => {
       const key = await tx.lms_question_keys.create({
         data: {
           tenant_id: scope.tenantId,
@@ -105,8 +106,19 @@ export class LmsQuizKeysService {
         select: { id: true },
       });
       await writeQuizAudit(tx, scope, 'quiz.key_written', 'lms_question_key', key.id);
+      return true;
+    }).catch((error: unknown) => {
+      if (isUniqueViolation(error)) return false;
+      throw error;
     });
-    return ack;
+    if (written) return ack;
+    // A concurrent writer won the (question, version) or intent key.
+    const winner = await this.prisma.lms_question_keys.findFirst({
+      where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, question_id: question.id, version_no: question.version_no },
+      select: { intent_id: true },
+    });
+    if (winner?.intent_id === dto.intent_id) return ack;
+    throw new DomainException(ErrorCode.QUIZ_INTENT_CONFLICT, 'A key already exists for this question version');
   }
 
   async readKey(userId: string, quizId: string, questionId: string, purpose: string) {

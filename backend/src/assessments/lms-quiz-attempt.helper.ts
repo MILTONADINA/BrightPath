@@ -114,9 +114,11 @@ export async function learnerAttemptProjection(
     }),
     prisma.lms_answer_entries.findMany({
       where: { ...scope, attempt_id: attempt.id },
+      // Latest entry per question (highest sequence); every entry stays stored.
       orderBy: [{ question_id: 'asc' }, { sequence_no: 'desc' }],
+      distinct: ['question_id'],
       select: { question_id: true, sequence_no: true, state: true, response: true, response_type: true },
-      take: 5000,
+      take: LMS_QUIZ_MAX_QUESTIONS_PER_VERSION,
     }),
   ]);
   // No result aggregate exists in this feature, so a released result is never assumed.

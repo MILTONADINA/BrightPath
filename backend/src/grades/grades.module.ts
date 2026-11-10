@@ -78,6 +78,8 @@ import { GpaProjectionController } from './gpa-projection.controller';
 import { GpaProjectionService } from './gpa-projection.service';
 import { TranscriptIssuerKeyController } from './transcript-issuer-key.controller';
 import { TranscriptIssuerKeyService } from './transcript-issuer-key.service';
+import { TranscriptVerifyController } from './transcript-verify.controller';
+import { TranscriptVerifyService } from './transcript-verify.service';
 
 @Module({
   imports: [PrismaModule],
@@ -115,6 +117,7 @@ import { TranscriptIssuerKeyService } from './transcript-issuer-key.service';
     AcademicStandingDecisionController,
     GpaProjectionController,
     TranscriptIssuerKeyController,
+    TranscriptVerifyController,
   ],
   providers: [
     GradesService,
@@ -162,6 +165,7 @@ import { TranscriptIssuerKeyService } from './transcript-issuer-key.service';
     AcademicStandingDecisionService,
     GpaProjectionService,
     TranscriptIssuerKeyService,
+    TranscriptVerifyService,
   ],
   exports: [GradesService],
 })

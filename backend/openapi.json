@@ -37364,6 +37364,45 @@
         ]
       }
     },
+    "/api/v1/grades/transcripts/verify": {
+      "post": {
+        "operationId": "TranscriptVerifyController_verify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyTranscriptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Verify a transcript document against the issuer key version; a scanned seal, a substituted issuer, algorithm or key version, or altered bytes are refused with a generic 422",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",
@@ -104242,6 +104281,43 @@
         "required": [
           "intent_id",
           "reason"
+        ]
+      },
+      "VerifyTranscriptDto": {
+        "type": "object",
+        "properties": {
+          "issuer_id": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Claimed transcript issuer identifier"
+          },
+          "key_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Claimed issuer key version"
+          },
+          "algorithm": {
+            "type": "string",
+            "enum": [
+              "ed25519"
+            ],
+            "description": "Claimed signature algorithm"
+          },
+          "document_base64": {
+            "type": "string",
+            "description": "Exact document bytes, base64 (at most 10 MiB decoded). Digest is computed server-side."
+          },
+          "signature_base64": {
+            "type": "string",
+            "description": "Detached Ed25519 signature over the exact bytes, base64"
+          }
+        },
+        "required": [
+          "issuer_id",
+          "key_version",
+          "algorithm",
+          "document_base64",
+          "signature_base64"
         ]
       },
       "CreateLeaveRequestDto": {

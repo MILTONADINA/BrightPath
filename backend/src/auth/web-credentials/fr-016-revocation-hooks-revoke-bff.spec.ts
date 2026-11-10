@@ -53,7 +53,7 @@ describe('FR-016 suspension, offboarding, lockout and reset revoke BFF sessions 
     const tx = fakeTx();
     tx.$queryRaw
       .mockResolvedValueOnce([{ installed: true }])
-      .mockResolvedValueOnce([]);
+      .mockResolvedValueOnce([{ epoch: 0 }]);
     await expect(
       revokeAllUserSessions(tx as never, USER, { transactionClient: true }),
     ).rejects.toThrow();

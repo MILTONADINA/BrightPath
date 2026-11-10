@@ -67,7 +67,10 @@ describe('InvitationsManagementService.list cursor pagination (INV-TRUTH-022)', 
     created_at: new Date(Date.UTC(2026, 0, 1) + i * 60_000),
   }));
 
-  const mockPrisma = {
+  // US-52.1 / FR-002: the page and the cohort count share one snapshot.
+  const mockPrisma: any = {
+    $queryRaw: jest.fn().mockResolvedValue([{ now: new Date(0) }]),
+    $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(mockPrisma)),
     user_roles: {
       findMany: jest.fn(({ where }: { where: Where }) =>
         Promise.resolve(userRoles.filter((row) => rowMatches(row, where))),
@@ -106,14 +109,17 @@ describe('InvitationsManagementService.list cursor pagination (INV-TRUTH-022)', 
 
   afterEach(() => jest.clearAllMocks());
 
-  it('signals completeness (not a bare array) when a tenant has more than 100 pending invitations', async () => {
+  it('US-52.1 FR-002 signals completeness (not a bare array) with page_count and cohort_total when a tenant has more than 100 pending invitations', async () => {
     const result = await service.list(TENANT, 'pending', ACTOR);
     expect(Array.isArray(result)).toBe(false);
-    expect(result.meta).toEqual({
+    expect(result.meta).toMatchObject({
       total: 101,
+      cohort_total: 101,
+      page_count: 25,
       limit: 25,
       hasMore: true,
       nextCursor: 'inv-76',
+      completeness: 'SNAPSHOT',
     });
     expect(result.data).toHaveLength(25);
     // Newest first: the page starts with the most recent row.

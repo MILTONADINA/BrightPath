@@ -67,7 +67,10 @@ function matches(row: Record<string, unknown>, where: Where): boolean {
 describe('InvitationsController.list school scope (c1r1 repro)', () => {
   let controller: InvitationsController;
 
-  const mockPrisma = {
+  const mockPrisma: any = {
+    // US-52.1 / FR-002: the list reads rows and count in one snapshot.
+    $queryRaw: jest.fn().mockResolvedValue([{ now: new Date(0) }]),
+    $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(mockPrisma)),
     user_invitations_v2: {
       findMany: jest.fn(({ where }: { where: Where }) =>
         Promise.resolve(invitations.filter((row) => matches(row, where))),

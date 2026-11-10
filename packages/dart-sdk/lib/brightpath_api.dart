@@ -598,6 +598,7 @@ export 'package:brightpath_api/src/model/finance_invoices_controller_get_summary
 export 'package:brightpath_api/src/model/finance_message_templates_controller_list200_response.dart';
 export 'package:brightpath_api/src/model/finance_page_meta_dto.dart';
 export 'package:brightpath_api/src/model/finance_payment_gateways_controller_list_gateways200_response.dart';
+export 'package:brightpath_api/src/model/finance_payment_reversal_approvals_controller_list_pending200_response.dart';
 export 'package:brightpath_api/src/model/finance_payment_reversals_controller_request_reversal201_response.dart';
 export 'package:brightpath_api/src/model/finance_payments_controller_find_all_payments200_response.dart';
 export 'package:brightpath_api/src/model/finance_payments_extra_controller_export_payments_page200_response.dart';
@@ -839,6 +840,8 @@ export 'package:brightpath_api/src/model/payment_plan_student_response_dto.dart'
 export 'package:brightpath_api/src/model/payment_plan_summary_response_dto.dart';
 export 'package:brightpath_api/src/model/payment_reversal_response_dto.dart';
 export 'package:brightpath_api/src/model/payments_gateway_controller_by_reference200_response.dart';
+export 'package:brightpath_api/src/model/pending_payment_reversal_dto.dart';
+export 'package:brightpath_api/src/model/pending_payment_reversal_page_dto.dart';
 export 'package:brightpath_api/src/model/platform_controller_get_payment_issues200_response.dart';
 export 'package:brightpath_api/src/model/platform_controller_get_platform_metrics200_response.dart';
 export 'package:brightpath_api/src/model/platform_controller_get_platform_revenue200_response.dart';

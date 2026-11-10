@@ -37,6 +37,7 @@ const FeeReminders = lazyWithRetry(() => import("@/pages/finance/FeeRemindersPag
 const InvoiceDetail = lazyWithRetry(() => import("@/pages/InvoiceDetail"), "InvoiceDetail");
 const PaymentHistoryPage = lazyWithRetry(() => import("@/pages/PaymentHistory"), "PaymentHistoryPage");
 const RefundsPage = lazyWithRetry(() => import("@/pages/finance/RefundsPage"), "RefundsPage");
+const PaymentReversalApprovalsPage = lazyWithRetry(() => import("@/pages/finance/PaymentReversalApprovalsPage"), "PaymentReversalApprovalsPage");
 const BankTransfersPage = lazyWithRetry(() => import("@/pages/BankTransfers"), "BankTransfersPage");
 
 export const financeRoutes: RouteObject[] = [
@@ -69,6 +70,7 @@ export const financeRoutes: RouteObject[] = [
   rbacRoute("/finance/payment-gateway-settings", PaymentGatewaySettingsPage),
   rbacRoute("/finance/payment-history", PaymentHistoryPage),
   rbacRoute("/finance/refunds", RefundsPage),
+  rbacRoute("/finance/payment-reversals", PaymentReversalApprovalsPage),
   rbacRoute("/finance/bank-transfers", BankTransfersPage),
   rbacRoute("/invoice/:id", InvoiceDetail),
 ];

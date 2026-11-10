@@ -23438,6 +23438,89 @@
         ]
       }
     },
+    "/api/v1/finance/payment-reversals/pending": {
+      "get": {
+        "operationId": "FinancePaymentReversalApprovalsController_listPending",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PendingPaymentReversalPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid limit (1 to 100) or offset (0 or more)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List pending payment reversal requests the caller may decide (paginated, max 100)",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/finance/reports/by-term": {
       "get": {
         "operationId": "FinanceReportsController_reportByTerm",
@@ -97200,6 +97283,161 @@
         },
         "required": [
           "note"
+        ]
+      },
+      "PendingPaymentReversalDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "payment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "string",
+            "example": "1234.56",
+            "description": "Exact money as a decimal string"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "payment_method": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "cheque",
+              "bank_transfer"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "applied",
+              "rejected"
+            ]
+          },
+          "idempotency_key": {
+            "type": "string",
+            "description": "Caller-supplied idempotency key"
+          },
+          "request_digest": {
+            "type": "string",
+            "description": "SHA-256 digest of the request facts"
+          },
+          "requested_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decided_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "decision_note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "invoice_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "invoice_currency": {
+            "type": "string",
+            "nullable": true,
+            "example": "KES",
+            "minLength": 3,
+            "maxLength": 3
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "payment_id",
+          "student_id",
+          "amount",
+          "currency",
+          "payment_method",
+          "reason",
+          "status",
+          "idempotency_key",
+          "request_digest",
+          "requested_by",
+          "decided_by",
+          "decided_at",
+          "decision_note",
+          "created_at",
+          "updated_at",
+          "invoice_id"
+        ]
+      },
+      "PendingPaymentReversalPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingPaymentReversalDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Requests the caller may decide in scope"
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "offset": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
         ]
       },
       "TermCurrencyTotalDto": {

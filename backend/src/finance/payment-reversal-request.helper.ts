@@ -10,6 +10,10 @@ import {
   paymentReversalDigest,
   planManualReversal,
 } from './payment-reversal-core.helper';
+import {
+  hasScopedLiveReversal,
+  scopedReversalIdByKey,
+} from './payment-reversal-scope.helper';
 
 export interface RequestPaymentReversalArgs {
   tenantId: string;
@@ -51,9 +55,17 @@ export async function requestPaymentReversal(
     if (!payment) throw new NotFoundException('Payment not found');
 
     const digest = paymentReversalDigest(paymentId, args.reason);
-    const existing = await tx.payment_reversals.findFirst({
-      where: { tenant_id: tenantId, idempotency_key: args.idempotencyKey },
-    });
+    const existingId = await scopedReversalIdByKey(
+      tx,
+      tenantId,
+      args.idempotencyKey,
+      actorScope,
+    );
+    const existing = existingId
+      ? await tx.payment_reversals.findFirst({
+          where: { id: existingId, tenant_id: tenantId },
+        })
+      : null;
     if (existing) {
       if (
         existing.payment_id === paymentId &&
@@ -66,14 +78,12 @@ export async function requestPaymentReversal(
       );
     }
 
-    const live = await tx.payment_reversals.findFirst({
-      where: {
-        tenant_id: tenantId,
-        payment_id: paymentId,
-        status: { in: ['requested', 'applied'] },
-      },
-      select: { id: true },
-    });
+    const live = await hasScopedLiveReversal(
+      tx,
+      tenantId,
+      paymentId,
+      actorScope,
+    );
     if (live) {
       throw new ConflictException(
         'Payment already has a live reversal request or applied reversal',

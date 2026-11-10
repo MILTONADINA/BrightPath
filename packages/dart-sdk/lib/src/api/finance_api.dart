@@ -56,6 +56,7 @@ import 'package:brightpath_api/src/model/finance_invoices_controller_get_stats20
 import 'package:brightpath_api/src/model/finance_invoices_controller_get_summary_stats200_response.dart';
 import 'package:brightpath_api/src/model/finance_message_templates_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/finance_payment_gateways_controller_list_gateways200_response.dart';
+import 'package:brightpath_api/src/model/finance_payment_reversal_approvals_controller_list_pending200_response.dart';
 import 'package:brightpath_api/src/model/finance_payment_reversals_controller_request_reversal201_response.dart';
 import 'package:brightpath_api/src/model/finance_payments_controller_find_all_payments200_response.dart';
 import 'package:brightpath_api/src/model/finance_payments_extra_controller_export_payments_page200_response.dart';
@@ -6976,6 +6977,108 @@ class FinanceApi {
     );
 
     return _response;
+  }
+
+  /// List pending payment reversal requests the caller may decide (paginated, max 100)
+  ///
+  ///
+  /// Parameters:
+  /// * [limit]
+  /// * [offset]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [FinancePaymentReversalApprovalsControllerListPending200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<
+    Response<FinancePaymentReversalApprovalsControllerListPending200Response>
+  >
+  financePaymentReversalApprovalsControllerListPending({
+    num? limit = 25,
+    num? offset = 0,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/finance/payment-reversals/pending';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (offset != null)
+        r'offset': encodeQueryParameter(
+          _serializers,
+          offset,
+          const FullType(num),
+        ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    FinancePaymentReversalApprovalsControllerListPending200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePaymentReversalApprovalsControllerListPending200Response,
+              ),
+            ) as FinancePaymentReversalApprovalsControllerListPending200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      FinancePaymentReversalApprovalsControllerListPending200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Approve a requested payment reversal and apply it to the invoice

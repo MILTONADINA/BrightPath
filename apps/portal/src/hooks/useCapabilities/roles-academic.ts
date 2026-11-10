@@ -4,6 +4,7 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
   principal: {
     routes: [
       '/dashboard',
+      '/finance/payment-reversals',
       '/grading/verification',
       '/principal/dashboard',
       '/principal/approvals',

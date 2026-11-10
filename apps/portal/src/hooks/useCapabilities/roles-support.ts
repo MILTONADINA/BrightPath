@@ -54,6 +54,7 @@ export const SUPPORT_ROLES: Record<string, RoleCapabilities> = {
       '/finance/dashboard',
       '/finance/invoices',
       '/finance/payments-receipts',
+      '/finance/payment-reversals',
       '/finance/analytics',
       '/finance/bank-transfers',
     ],

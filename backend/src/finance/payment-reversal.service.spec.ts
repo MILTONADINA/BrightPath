@@ -74,6 +74,11 @@ const INVOICE = '55555555-5555-4555-8555-555555555555';
 const PREPARER = '66666666-6666-4666-8666-666666666666';
 const APPROVER = '77777777-7777-4777-8777-777777777777';
 const KEY = `reversal:${PAYMENT}:cheque-004512`;
+const ROW_B = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const PAYMENT_B = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const INVOICE_B = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+const STUDENT_B = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+const ROW_SELF = '10101010-1010-4101-8101-101010101010';
 
 const D = (value: string | number) => new Prisma.Decimal(value);
 
@@ -182,6 +187,8 @@ function buildDb(state: Db) {
       const row = state[name].find((r) => matches(r, where));
       return row ? { ...row } : null;
     },
+    findMany: async ({ where }: { where?: Row } = {}) =>
+      state[name].filter((r) => matches(r, where)).map((r) => ({ ...r })),
     count: async ({ where }: { where?: Row } = {}) =>
       state[name].filter((r) => matches(r, where)).length,
     updateMany: async ({ where, data }: { where: Row; data: Row }) => {
@@ -215,16 +222,58 @@ function buildDb(state: Db) {
         : [];
     }
     if (sql.sql.includes('FROM payment_reversals r')) {
+      const orgIds = values.find((v): v is string[] => Array.isArray(v));
+      const inScope = (r: Row) =>
+        !orgIds || orgIds.includes(r.organization_id as string);
+      if (sql.sql.includes('r.idempotency_key')) {
+        const [tenant, key] = values;
+        return state.payment_reversals
+          .filter(
+            (r) =>
+              r.tenant_id === tenant && r.idempotency_key === key && inScope(r),
+          )
+          .slice(0, 1)
+          .map((r) => ({ id: r.id }));
+      }
+      if (sql.sql.includes('r.payment_id')) {
+        const [tenant, paymentId] = values;
+        return state.payment_reversals
+          .filter(
+            (r) =>
+              r.tenant_id === tenant &&
+              r.payment_id === paymentId &&
+              ['requested', 'applied'].includes(r.status as string) &&
+              inScope(r),
+          )
+          .slice(0, 1)
+          .map((r) => ({ id: r.id }));
+      }
+      if (sql.sql.includes('r.requested_by <>')) {
+        const [tenant, actor] = values;
+        const pending = state.payment_reversals
+          .filter(
+            (r) =>
+              r.tenant_id === tenant &&
+              r.status === 'requested' &&
+              r.requested_by !== actor &&
+              inScope(r),
+          )
+          .sort(
+            (a, b) =>
+              new Date(a.created_at as Date).getTime() -
+                new Date(b.created_at as Date).getTime() ||
+              String(a.id).localeCompare(String(b.id)),
+          );
+        if (sql.sql.includes('count(*)')) return [{ total: pending.length }];
+        const [limit, offset] = values.filter(
+          (v): v is number => typeof v === 'number',
+        );
+        return pending.slice(offset, offset + limit).map((r) => ({ id: r.id }));
+      }
       const id = values[0];
       const tenant = values[1];
-      const orgIds = values.find((v): v is string[] => Array.isArray(v));
       return state.payment_reversals
-        .filter(
-          (r) =>
-            r.id === id &&
-            r.tenant_id === tenant &&
-            (!orgIds || orgIds.includes(r.organization_id as string)),
-        )
+        .filter((r) => r.id === id && r.tenant_id === tenant && inScope(r))
         .map((r) => ({ id: r.id }));
     }
     throw new Error(`unexpected raw query: ${sql.sql}`);
@@ -640,5 +689,193 @@ describe('PaymentReversalService (BP-PAYMENT-REVERSAL-001)', () => {
     expect(h.state().payment_reversals[0].status).toBe('requested');
     expect(money(h.state().invoices[0].amount_paid)).toBe('1234.56');
     expect(h.state().payment_reversal_allocations).toHaveLength(0);
+  });
+
+  describe('school scope of request lookups and the approver queue', () => {
+    /** A school-B reversal row; overrides pick the scenario. */
+    const schoolBRow = (overrides: Row = {}): Row => ({
+      id: ROW_B,
+      tenant_id: TENANT_A,
+      organization_id: ORG_B,
+      payment_id: PAYMENT_B,
+      student_id: STUDENT_B,
+      amount: D('75.00'),
+      currency: 'USD',
+      payment_method: 'cheque',
+      reason: 'School B cheque',
+      status: 'requested',
+      idempotency_key: KEY,
+      request_digest: 'b'.repeat(64),
+      requested_by: PREPARER,
+      decided_by: null,
+      decided_at: null,
+      decision_note: null,
+      created_at: new Date('2026-11-01T00:00:00Z'),
+      updated_at: new Date('2026-11-01T00:00:00Z'),
+      ...overrides,
+    });
+    const paymentB: Row = {
+      id: PAYMENT_B,
+      tenant_id: TENANT_A,
+      organization_id: ORG_B,
+      student_id: STUDENT_B,
+      invoice_id: INVOICE_B,
+      amount: D('75.00'),
+      payment_method: 'cheque',
+      status: 'completed',
+      currency: 'USD',
+      deleted_at: null,
+    };
+    const invoiceB: Row = {
+      id: INVOICE_B,
+      tenant_id: TENANT_A,
+      total_amount: D('75.00'),
+      amount_paid: D('75.00'),
+      balance: D('0'),
+      status: 'paid',
+      currency: 'USD',
+      deleted_at: null,
+    };
+
+    it('negative: a school B reversal with the same key is invisible to a school A request', async () => {
+      const h = await makeHarness();
+      h.seed({ payment_reversals: [schoolBRow()] });
+      const row = await h.service.request(
+        TENANT_A,
+        PAYMENT,
+        PREPARER,
+        KEY,
+        'School A request',
+        schoolScope,
+      );
+      expect(row.payment_id).toBe(PAYMENT);
+      const schoolB = h.state().payment_reversals.find((r) => r.id === ROW_B);
+      expect(schoolB?.status).toBe('requested');
+    });
+
+    it('control: a tenant-wide caller sees the school B row, so the same key conflicts', async () => {
+      const h = await makeHarness();
+      h.seed({ payment_reversals: [schoolBRow()] });
+      await expect(
+        h.service.request(TENANT_A, PAYMENT, PREPARER, KEY, 'Tenant request'),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('negative: a school B live reversal is invisible to a school A live-reversal check', async () => {
+      // The row sits on the school-A payment on purpose: only the school
+      // predicate can hide it from the live-reversal lookup.
+      const h = await makeHarness();
+      h.seed({
+        payment_reversals: [
+          schoolBRow({
+            payment_id: PAYMENT,
+            idempotency_key: `reversal:${PAYMENT}:other-token`,
+            status: 'applied',
+          }),
+        ],
+      });
+      const row = await h.service.request(
+        TENANT_A,
+        PAYMENT,
+        PREPARER,
+        KEY,
+        'School A live check',
+        schoolScope,
+      );
+      expect(row.status).toBe('requested');
+    });
+
+    it('control: a tenant-wide caller sees the school B live reversal and is refused', async () => {
+      const h = await makeHarness();
+      h.seed({
+        payment_reversals: [
+          schoolBRow({
+            payment_id: PAYMENT,
+            idempotency_key: `reversal:${PAYMENT}:other-token`,
+            status: 'applied',
+          }),
+        ],
+      });
+      await expect(
+        h.service.request(TENANT_A, PAYMENT, PREPARER, KEY, 'Tenant live'),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('positive: the approver queue is school-scoped, excludes own requests, pages, and shows invoice currency', async () => {
+      const h = await makeHarness();
+      const schoolARequest = await h.service.request(
+        TENANT_A,
+        PAYMENT,
+        PREPARER,
+        KEY,
+        'School A request',
+        schoolScope,
+      );
+      h.seed({
+        payments: [...h.state().payments, paymentB],
+        invoices: [...h.state().invoices, invoiceB],
+        payment_reversals: [
+          ...h.state().payment_reversals,
+          schoolBRow(),
+          schoolBRow({
+            id: ROW_SELF,
+            organization_id: ORG_A,
+            student_id: STUDENT,
+            payment_id: PAYMENT,
+            requested_by: APPROVER,
+            amount: D('1234.56'),
+            currency: 'KES',
+            idempotency_key: `reversal:${PAYMENT}:self-token`,
+            created_at: new Date('2026-11-02T00:00:00Z'),
+          }),
+        ],
+      });
+
+      const schoolA = await h.service.listPending(
+        TENANT_A,
+        APPROVER,
+        { limit: 25, offset: 0 },
+        schoolScope,
+      );
+      expect(schoolA.items.map((item) => item.id)).toEqual([schoolARequest.id]);
+      expect(schoolA.items[0].invoice_currency).toBe('KES');
+      expect(schoolA.total).toBe(1);
+
+      const schoolB = await h.service.listPending(
+        TENANT_A,
+        APPROVER,
+        { limit: 25, offset: 0 },
+        { tenantWide: false, organizationIds: [ORG_B] },
+      );
+      expect(schoolB.items.map((item) => item.id)).toEqual([ROW_B]);
+      expect(schoolB.items[0].invoice_currency).toBe('USD');
+
+      const tenant = await h.service.listPending(TENANT_A, APPROVER, {
+        limit: 25,
+        offset: 0,
+      });
+      expect(tenant.items.map((item) => item.id)).toEqual([
+        ROW_B,
+        schoolARequest.id,
+      ]);
+      expect(tenant.items.map((item) => item.invoice_currency)).toEqual([
+        'USD',
+        'KES',
+      ]);
+      // Per-row currencies only: the page never carries a money total.
+      expect(Object.keys(tenant).sort()).toEqual([
+        'items',
+        'limit',
+        'offset',
+        'total',
+      ]);
+
+      const second = await h.service.listPending(TENANT_A, APPROVER, {
+        limit: 1,
+        offset: 1,
+      });
+      expect(second.items.map((item) => item.id)).toEqual([schoolARequest.id]);
+      expect(second.total).toBe(2);
+    });
   });
 });

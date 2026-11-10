@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertLegacySubmitPath } from '../assignments/assignment-model-path-fence.guard';
 import { assertStudentEnrolledInAssignmentClass } from '../assignments/assignment-grade-authz';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
@@ -75,11 +76,14 @@ export async function assertLmsSubmitAllowed(
       due_date: true,
       is_published: true,
       allow_late_submission: true,
+      anchor_kind: true,
     },
   });
   if (!assignment) {
     throw new NotFoundException('Assignment not found');
   }
+  // A versioned-model assignment is never served by this legacy mutable-column policy.
+  assertLegacySubmitPath(assignment);
 
   // 2. Draft assignments are not open to students at all.
   if (!assignment.is_published) {

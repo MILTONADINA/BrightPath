@@ -67,6 +67,7 @@ describe('assertLmsSubmitAllowed', () => {
         due_date: true,
         is_published: true,
         allow_late_submission: true,
+        anchor_kind: true,
       },
     });
   });
@@ -214,5 +215,35 @@ describe('assertLmsSubmitAllowed', () => {
       assignment({ due_date: new Date(NOW.getTime()) }),
     );
     await expect(call()).resolves.toMatchObject({ status: 'submitted' });
+  });
+});
+
+describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
+  it('FR-005 / US-65.5: the legacy mutable-column policy (late status, late_penalty_percent) never serves a versioned assignment', async () => {
+    const prisma: any = {
+      lms_assignments: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'a1',
+          class_id: 'c1',
+          course_id: null,
+          course_offering_id: null,
+          due_date: new Date('2026-01-01T00:00:00Z'),
+          is_published: true,
+          allow_late_submission: true,
+          anchor_kind: 'class_subject',
+        }),
+      },
+      student_enrollments: { findFirst: jest.fn() },
+    };
+    await expect(
+      assertLmsSubmitAllowed(prisma as PrismaService, {
+        assignmentId: 'a1',
+        tenantId: 't1',
+        studentId: 'stud1',
+        now: new Date('2026-06-01T00:00:00Z'),
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    // Lateness for a versioned assignment is a fact bound to its receipt; see lms-attempt-model.service.spec.ts.
+    expect(prisma.student_enrollments.findFirst).not.toHaveBeenCalled();
   });
 });

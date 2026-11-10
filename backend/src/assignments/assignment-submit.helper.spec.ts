@@ -220,3 +220,39 @@ describe('assignment-submit.helper', () => {
     });
   });
 });
+
+describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
+  it('FR-007 / FR-006: the legacy single-row submit path cannot overwrite a versioned attempt: a model assignment is not found there', async () => {
+    const prisma: any = {
+      students: { findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }) },
+      lms_assignments: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'a1',
+          class_id: 'c1',
+          due_date: null,
+          is_published: true,
+          allow_late_submission: false,
+          anchor_kind: 'class_subject',
+        }),
+      },
+      assignment_submissions: {
+        findFirst: jest.fn(),
+        create: jest.fn(),
+        updateMany: jest.fn(),
+        upsert: jest.fn(),
+      },
+      student_enrollments: { findFirst: jest.fn() },
+    };
+    await expect(
+      submitStudentAssignment(prisma, {
+        assignmentId: 'a1',
+        tenantId: 't1',
+        userId: 'u-student',
+        dto: { text_content: 'overwrite attempt' } as never,
+      }),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(prisma.assignment_submissions.create).not.toHaveBeenCalled();
+    expect(prisma.assignment_submissions.updateMany).not.toHaveBeenCalled();
+    expect(prisma.assignment_submissions.upsert).not.toHaveBeenCalled();
+  });
+});

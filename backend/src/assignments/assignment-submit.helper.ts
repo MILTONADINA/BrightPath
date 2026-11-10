@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertLegacySubmitPath } from './assignment-model-path-fence.guard';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
 import { SaveDraftDto } from './dto/save-draft.dto';
 import { assertStudentEnrolledInAssignmentClass } from './assignment-grade-authz';
@@ -127,11 +128,13 @@ async function resolveStudentAndAssignment(
       due_date: true,
       is_published: true,
       allow_late_submission: true,
+      anchor_kind: true,
     },
   });
   if (!assignment) {
     throw new NotFoundException('Assignment not found');
   }
+  assertLegacySubmitPath(assignment);
   if (!assignment.is_published) {
     throw new BadRequestException('This assignment is not open for submission');
   }

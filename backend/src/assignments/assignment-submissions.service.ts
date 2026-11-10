@@ -10,6 +10,7 @@ import { ReturnSubmissionDto } from './dto/return-submission.dto';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
 import { SaveDraftDto } from './dto/save-draft.dto';
 import { assertCanGradeAssignment } from './assignment-grade-authz';
+import { assertLegacyGradePath } from './assignment-model-path-fence.guard';
 import {
   submitStudentAssignment,
   saveStudentAssignmentDraft,
@@ -38,6 +39,7 @@ export class AssignmentSubmissionsService {
             class_id: true,
             subject_id: true,
             max_score: true,
+            anchor_kind: true,
           },
         },
       },
@@ -46,6 +48,7 @@ export class AssignmentSubmissionsService {
       throw new NotFoundException('Submission not found');
     }
     const assignment = submission.lms_assignments;
+    assertLegacyGradePath(assignment);
     await assertCanGradeAssignment(this.prisma, {
       tenantId,
       assignment,

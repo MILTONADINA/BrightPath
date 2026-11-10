@@ -2088,6 +2088,58 @@ model conduct_safety_assignments {
   @@schema("public")
 }
 
+model conduct_policy_versions {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  jurisdiction       String
+  effective_from     DateTime  @db.Timestamptz(6)
+  effective_until    DateTime? @db.Timestamptz(6)
+  appeal_window_days Int?
+  created_by         String?   @db.Uuid
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, effective_from], map: "idx_conduct_policy_versions_school")
+  @@schema("public")
+}
+
+model conduct_appeals {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  student_id            String    @db.Uuid
+  behavior_incident_id  String    @db.Uuid
+  hearing_id            String    @db.Uuid
+  policy_version_id     String    @db.Uuid
+  intent_id             String    @db.Uuid
+  request_digest        String
+  appellant_user_id     String    @db.Uuid
+  filed_at              DateTime  @db.Timestamptz(6)
+  finding_decided_at    DateTime  @db.Timestamptz(6)
+  window_days_applied   Int
+  deadline_exception_id String?
+  channel_available     Boolean
+  channel_exception_id  String?
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "conduct_appeals_intent_key")
+  @@index([tenant_id, hearing_id], map: "idx_conduct_appeals_hearing")
+  @@schema("public")
+}
+
+model conduct_appeal_decisions {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  appeal_id        String   @db.Uuid
+  outcome          String
+  reasons          String
+  reviewer_user_id String   @db.Uuid
+  decided_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, appeal_id], map: "conduct_appeal_decisions_one_per_appeal")
+  @@schema("public")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.

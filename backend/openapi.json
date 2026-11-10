@@ -47627,6 +47627,206 @@
         ]
       }
     },
+    "/api/v1/disciplinary/conduct-policy-versions": {
+      "post": {
+        "operationId": "ConductAppealController_createPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConductPolicyVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "School not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a versioned conduct policy for a school",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/hearings/{id}/appeals": {
+      "post": {
+        "operationId": "ConductAppealController_fileAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Appeal filed or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Hearing not found"
+          },
+          "409": {
+            "description": "intent reused for another request"
+          },
+          "422": {
+            "description": "Out of window, policy missing, channel unavailable or finding not valid"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "File an appeal of a substantiated hearing finding",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/appeals/{id}/decision": {
+      "post": {
+        "operationId": "ConductAppealController_decideAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Decision recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Appeal not found"
+          },
+          "409": {
+            "description": "Appeal already decided"
+          },
+          "422": {
+            "description": "Reviewer conflicted, stale, or reasons missing"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Decide a filed appeal with reasons",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/appeals/{id}": {
+      "get": {
+        "operationId": "ConductAppealController_appealProjection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Projection with history retained"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Appeal not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the learner projection after an appeal",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
     "/api/v1/tvet/competency-units": {
       "post": {
         "operationId": "TvetController_createCompetencyUnit",
@@ -108876,6 +109076,97 @@
           "reason_code",
           "review_by",
           "expires_at"
+        ]
+      },
+      "CreateConductPolicyVersionDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the policy governs",
+            "format": "uuid"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "description": "Competent jurisdiction",
+            "maxLength": 60
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Instant this version takes effect",
+            "format": "date-time"
+          },
+          "effective_until": {
+            "type": "string",
+            "description": "Instant this version expires",
+            "format": "date-time"
+          },
+          "appeal_window_days": {
+            "type": "number",
+            "description": "Appeal window in days",
+            "minimum": 1,
+            "maximum": 365
+          }
+        },
+        "required": [
+          "organization_id",
+          "jurisdiction",
+          "effective_from"
+        ]
+      },
+      "FileAppealDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay yields one appeal",
+            "format": "uuid"
+          },
+          "channel_available": {
+            "type": "boolean",
+            "description": "Whether the appeal channel is available to the learner"
+          },
+          "deadline_exception_id": {
+            "type": "string",
+            "description": "Approved late-filing exception id",
+            "maxLength": 120
+          },
+          "channel_exception_id": {
+            "type": "string",
+            "description": "Approved accessibility or outage exception id",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "intent_id",
+          "channel_available"
+        ]
+      },
+      "DecideAppealDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "upheld",
+              "overturned"
+            ]
+          },
+          "reasons": {
+            "type": "string",
+            "description": "Reasons for the decision",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "intent_id",
+          "outcome",
+          "reasons"
         ]
       },
       "CreateCompetencyUnitDto": {

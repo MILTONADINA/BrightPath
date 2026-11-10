@@ -1,14 +1,9 @@
-import {
-  ForbiddenException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { Entitlement } from './entitlements.service';
 import { resolveAppliedEntitlements } from './entitlements-failclosed.helper';
-import { buildSelfServiceSubscriptionData } from './self-service-subscription.helper';
+import { unapprovedActivationError } from './self-service-subscription.helper';
 import { cancelTenantSubscription } from './subscription-cancel.helper';
 @Injectable()
 export class EntitlementsPlansService {
@@ -68,66 +63,17 @@ export class EntitlementsPlansService {
   }
 
   /**
-   * Self-service may activate a zero-cost plan or start one paid-plan trial.
-   * Paid activation remains payment/webhook/platform-admin only. Existing
-   * billing state is never reset and trial dates are never extended on retry.
+   * FR-006/FR-007/FR-009/FR-012: a tenant-initiated request for a free plan, a
+   * paid plan or a trial has no approved offer to take terms from, so it is
+   * refused before any plan or subscription read or write. Activation is
+   * reachable only through approved terms (see self-service-subscription.helper.ts).
    */
-  async subscribeToPlan(
-    tenantId: string,
-    planId: string,
-    startTrial: boolean = true,
-  ) {
-    const plan = await this.prisma.plan_catalog.findUnique({
-      where: { id: planId },
-    });
-
-    if (!plan || plan.is_active !== true) {
-      throw new NotFoundException(`Plan ${planId} not found`);
-    }
-    const isFreePlan = plan.monthly_price_cents === 0;
-    if (!isFreePlan && !startTrial) {
-      throw new ForbiddenException(
-        'Self-service subscription can only start a trial; a paid plan is activated through billing.',
-      );
-    }
-
-    const existing = await this.prisma.tenant_subscription.findUnique({
-      where: { tenant_id: tenantId },
-    });
-    if (existing) {
-      const isSameFreePlan =
-        isFreePlan &&
-        existing.plan_id === planId &&
-        existing.status === 'active';
-      const isSamePaidTrial =
-        !isFreePlan &&
-        existing.plan_id === planId &&
-        (existing.status === 'trial' || existing.status === 'trialing');
-      if (isSameFreePlan || isSamePaidTrial) return existing;
-
-      // Already paying/trialing → no self-service re-grant (also blocks the
-      // "restart my trial" farm and a silent downgrade of a paid plan).
-      if (
-        existing.status === 'active' ||
-        existing.status === 'trial' ||
-        existing.status === 'trialing'
-      ) {
-        throw new ForbiddenException(
-          'This tenant already has a subscription; change plans through billing.',
-        );
-      }
-      // Delinquent/terminal → must be resolved in billing, never self-cleared.
-      throw new ForbiddenException(
-        `Subscription is ${existing.status}; contact billing to reactivate.`,
-      );
-    }
-
-    const subscription = await this.prisma.tenant_subscription.create({
-      data: buildSelfServiceSubscriptionData(tenantId, planId, isFreePlan),
-    });
-    // Guard caches status for 60s — clear it so the new status takes effect now.
-    await this.subscriptionCache.invalidateTenantCache(tenantId);
-    return subscription;
+  subscribeToPlan(
+    _tenantId: string,
+    _planId: string,
+    _startTrial: boolean = true,
+  ): Promise<never> {
+    return Promise.reject(unapprovedActivationError());
   }
 
   /**

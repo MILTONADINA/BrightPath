@@ -1,22 +1,16 @@
-const TRIAL_DAYS = 30;
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { DomainException, ErrorCode } from '../common/errors';
 
-export function buildSelfServiceSubscriptionData(
-  tenantId: string,
-  planId: string,
-  isFreePlan: boolean,
-  now = new Date(),
-) {
-  const trialEndsAt = isFreePlan
-    ? null
-    : new Date(now.getTime() + TRIAL_DAYS * DAY_MS);
-
-  return {
-    tenant_id: tenantId,
-    plan_id: planId,
-    status: isFreePlan ? 'active' : 'trial',
-    current_period_start: now,
-    current_period_end: trialEndsAt,
-    trial_ends_at: trialEndsAt,
-  };
+/**
+ * FR-006, FR-009, FR-012 (BP-SAAS-ACTIVATE-001, BP-SAAS-CATALOG-001,
+ * BP-SAAS-TRIAL-001). Tenant-initiated activation has no terms until an
+ * approved, versioned commercial offer exists; none is modelled in this
+ * codebase. A free plan, a paid plan, a trial and a plan change are therefore
+ * all refused, and the refusal happens before any ledger read or write. The
+ * former hard-coded 30-day trial and direct zero-cost activation are removed.
+ */
+export function unapprovedActivationError(): DomainException {
+  return new DomainException(
+    ErrorCode.SUBSCRIPTION_OFFER_UNAVAILABLE,
+    'No approved offer is available for this tenant. Contact BrightPath.',
+  );
 }

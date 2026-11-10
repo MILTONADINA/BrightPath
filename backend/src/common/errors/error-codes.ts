@@ -44,6 +44,9 @@ export enum ErrorCode {
 
   // Subscription (SubscriptionGuard denial of a lapsed tenant)
   SUBSCRIPTION_INACTIVE = 'SUBSCRIPTION.INACTIVE',
+  // No approved commercial offer exists for the tenant: absence reads as
+  // "unavailable", never as an invented free plan or trial (FR-009).
+  SUBSCRIPTION_OFFER_UNAVAILABLE = 'SUBSCRIPTION.OFFER.UNAVAILABLE',
 
   // Quota / Entitlements
   QUOTA_EXCEEDED = 'QUOTA.EXCEEDED',
@@ -119,6 +122,7 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   [ErrorCode.PAYMENT_DUPLICATE]: 409,
   [ErrorCode.PAYMENT_INVALID_AMOUNT]: 400,
   [ErrorCode.SUBSCRIPTION_INACTIVE]: 402,
+  [ErrorCode.SUBSCRIPTION_OFFER_UNAVAILABLE]: 409,
   [ErrorCode.QUOTA_EXCEEDED]: 403,
   [ErrorCode.QUOTA_STUDENTS_LIMIT]: 403,
   [ErrorCode.QUOTA_STAFF_LIMIT]: 403,

@@ -61,14 +61,16 @@ export class SmsSenderService {
     tenantId?: string,
     dispatchContext?: SmsDispatchContext,
   ): Promise<SendSmsResult[]> {
+    // FR-022 (BP-COMMS-PROVIDER-CHANNEL-001): an installed provider SDK must not
+    // open an ungoverned send path. Once a provider client is present outside
+    // development/test, every send needs a governance context, even when the
+    // caller supplied no tenant.
     const authorization = await authorizeSmsDispatch(
       this.prisma,
       tenantId,
       recipients.length,
       dispatchContext,
-      Boolean(
-        tenantId && !isExplicitDevelopmentOrTest() && this.africastalking,
-      ),
+      Boolean(this.africastalking && !isExplicitDevelopmentOrTest()),
     );
     if (authorization.error) {
       return recipients.map(() => ({

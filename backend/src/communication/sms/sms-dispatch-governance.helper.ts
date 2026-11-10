@@ -74,7 +74,9 @@ export async function authorizeSmsDispatch(
   context: SmsDispatchContext | undefined,
   requireContext: boolean,
 ): Promise<SmsDispatchAuthorization> {
-  if (requireContext && !context) {
+  // A governed provider call needs both a tenant to reserve against and a
+  // context naming the actor; either missing is refused before the provider.
+  if (requireContext && (!context || !tenantId)) {
     return { governed: false, error: 'SMS_GOVERNANCE_CONTEXT_REQUIRED' };
   }
   if (!tenantId || !context) return { governed: false };

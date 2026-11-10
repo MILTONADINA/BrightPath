@@ -49,7 +49,7 @@ export class BrowseOfferingsQueryDto {
       'Policy-selected categories to filter by (comma separated); only categories in the programme policy are accepted',
   })
   @IsOptional()
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.split(',').filter(Boolean) : value,
   )
   @IsArray()

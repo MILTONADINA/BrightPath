@@ -140,13 +140,16 @@ export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
     },
   });
   const cache = new Map<string, ReturnType<typeof model>>();
-  const tx = new Proxy({} as Record<string, ReturnType<typeof model>>, {
-    get: (_t, name: string) => {
-      if (name === '$queryRaw') return () => Promise.resolve([]);
-      if (!cache.has(name)) cache.set(name, model(name));
-      return cache.get(name);
+  const tx = new Proxy<Record<string, ReturnType<typeof model>>>(
+    {},
+    {
+      get: (_t, name: string) => {
+        if (name === '$queryRaw') return () => Promise.resolve([]);
+        if (!cache.has(name)) cache.set(name, model(name));
+        return cache.get(name);
+      },
     },
-  });
+  );
   const isolationLevels: Array<string | undefined> = [];
   const client = {
     /** Isolation level requested by every transaction, in call order. */

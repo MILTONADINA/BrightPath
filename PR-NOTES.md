@@ -33,3 +33,6 @@
 - CUSTODY_REF_FIELDS wired into the FR-016 custody service.
 
 - FR-017 conflict source (CTO 10:20): 20261110163128_tertiary_exam_conflict_declarations.sql adds an append-only declaration table (tenant + school + registration). approveMark refuses a reviewer with a recorded declaration or who is the candidate (students.profile_id). Spec gap: fuller reviewer/learner relations (own supervisor/examiner pairs beyond a recorded declaration) have no source; the self-declared 'clear' field stays in the DTO but no longer authorises anything.
+
+- FR-021 (CTO 08:19): web session end purges cached exam views. The manifest now carries purge_on (logout, principal_switch, revocation, device_loss) and uncached_first_load_offline=connected_path (ea1767a43). Flutter is P4, out. The portal purge itself is not built here (spec only, per CTO).
+- FR-022 cross-school replay, re-checked: no university exam service in this feature reads or writes school_id (every idempotency lookup is tenant_id + intent_id; tenant-wide until FR-002 is unblocked), so no school-scoped source exists to assert. Stays deferred with FR-002.

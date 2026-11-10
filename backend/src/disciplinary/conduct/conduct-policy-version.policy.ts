@@ -57,7 +57,7 @@ function isPresent(policy: ConductPolicyVersion, key: RequiredPolicyElement) {
 }
 
 /** Names of required elements the policy does not decide. */
-export function missingPolicyElements(
+function missingPolicyElements(
   policy: ConductPolicyVersion,
 ): RequiredPolicyElement[] {
   return REQUIRED_ELEMENTS.filter((key) => !isPresent(policy, key));

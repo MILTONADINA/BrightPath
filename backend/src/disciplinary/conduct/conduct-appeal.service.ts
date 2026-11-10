@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { DecideAppealDto, FileAppealDto } from '../dto/conduct-appeal.dto';
+import { FileAppealDto } from '../dto/conduct-appeal.dto';
 import { intakeRequestDigest, runConductGate } from './conduct-intake.helper';
 import { ConductGateError } from './conduct-errors';
 import {
@@ -14,8 +14,7 @@ import {
 } from './conduct-appeal.policy';
 import { ConductPolicyVersionService } from './conduct-policy-version.service';
 
-export const APPEAL_REUSED_MESSAGE =
-  'intent_id was already used for another request';
+const APPEAL_REUSED_MESSAGE = 'intent_id was already used for another request';
 
 function isUniqueViolation(error: unknown): boolean {
   return (

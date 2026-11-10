@@ -14,14 +14,14 @@ import {
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-export const RETENTION_COPIES = [
+const RETENTION_COPIES = [
   'evidence',
   'projection',
   'export',
   'backup',
 ] as const;
 
-export const RETENTION_ACTIONS = ['purge', 'retain', 'seal'] as const;
+const RETENTION_ACTIONS = ['purge', 'retain', 'seal'] as const;
 
 /** FR-014: places a legal hold on one evidence item. Holds are append-only. */
 export class PlaceLegalHoldDto {

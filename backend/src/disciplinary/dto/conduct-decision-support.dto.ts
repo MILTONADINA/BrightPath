@@ -14,7 +14,7 @@ import { ApiProperty } from '@nestjs/swagger';
  * may name as its sources. Labels (dangerousness, risk score) are not members
  * and are refused by validation before any service runs.
  */
-export const DECISION_SUPPORT_SOURCE_FIELDS = [
+const DECISION_SUPPORT_SOURCE_FIELDS = [
   'severity_category',
   'prior_allegation_count',
   'incident_type',

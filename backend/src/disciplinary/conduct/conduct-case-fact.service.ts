@@ -13,9 +13,9 @@ import { intakeRequestDigest } from './conduct-intake.helper';
 
 export const FACT_REUSED_MESSAGE =
   'intent_id was already used for another request';
-export const FACT_VERSION_RACE_MESSAGE =
+const FACT_VERSION_RACE_MESSAGE =
   'A fact of this kind was recorded concurrently; retry the request';
-export const MAX_FACT_PAGE = 100;
+const MAX_FACT_PAGE = 100;
 
 export interface CaseFactResult {
   fact_id: string;

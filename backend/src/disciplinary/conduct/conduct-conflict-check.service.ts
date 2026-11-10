@@ -7,7 +7,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RecordConflictCheckDto } from '../dto/conduct-conflict-check.dto';
 
-export const CONFLICT_CHECK_REUSED_MESSAGE =
+const CONFLICT_CHECK_REUSED_MESSAGE =
   'intent_id was already used for another conflict check';
 
 function isUniqueViolation(error: unknown): boolean {

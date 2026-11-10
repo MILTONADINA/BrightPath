@@ -6,7 +6,7 @@ import { ConductGateError } from './conduct-errors';
  * safe advocacy or safeguarding escalation, and restorative participation is
  * voluntary and non-retaliatory.
  */
-export const PROTECTED_RIGHTS = [
+const PROTECTED_RIGHTS = [
   'disability_accommodation',
   'safe_advocacy',
   'safeguarding_escalation',

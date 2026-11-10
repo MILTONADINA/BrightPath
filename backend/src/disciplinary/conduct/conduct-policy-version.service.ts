@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateConductPolicyVersionDto } from '../dto/conduct-appeal.dto';
 
-export const CONDUCT_POLICY_ORG_MISSING = 'Organization not found';
+const CONDUCT_POLICY_ORG_MISSING = 'Organization not found';
 
 export interface ConductPolicyVersionView {
   id: string;

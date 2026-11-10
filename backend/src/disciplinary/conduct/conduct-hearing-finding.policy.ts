@@ -82,9 +82,7 @@ export function assertFairProcessForFinding(input: FairProcessFacts): void {
 }
 
 /** Refuse a conflicted or stale decision maker (impartial current authority). */
-export function assertImpartialPanel(
-  panel: readonly HearingPanelMember[],
-): void {
+function assertImpartialPanel(panel: readonly HearingPanelMember[]): void {
   if (panel.length === 0) {
     throw new ConductGateError(
       'PANEL_CONFLICT',

@@ -21,9 +21,8 @@ import {
 
 export type { ProtectiveMeasureView } from './conduct-protective-measure-view.helper';
 
-export const MEASURE_REUSED_MESSAGE =
-  'intent_id was already used for another request';
-export const MAX_MEASURE_PAGE = 100;
+const MEASURE_REUSED_MESSAGE = 'intent_id was already used for another request';
+const MAX_MEASURE_PAGE = 100;
 
 function isUniqueViolation(error: unknown): boolean {
   return (

@@ -37,7 +37,7 @@ export interface ExecutionContext {
 }
 
 /** Validate that an approved outcome may exist at all under the policy. */
-export function assertOutcomeApproval(
+function assertOutcomeApproval(
   outcome: OutcomeApproval,
   policy: ConductPolicyVersion,
 ): void {

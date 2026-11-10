@@ -1,14 +1,14 @@
 import { IsIn, IsUUID, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
-export const EVIDENCE_REFERENCE_TYPES = [
+const EVIDENCE_REFERENCE_TYPES = [
   'document',
   'image',
   'statement_reference',
   'other',
 ] as const;
 
-export const CUSTODY_CHANGE_KINDS = [
+const CUSTODY_CHANGE_KINDS = [
   'quarantined',
   'released',
   'correction_appended',

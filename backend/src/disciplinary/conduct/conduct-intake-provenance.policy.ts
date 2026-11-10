@@ -7,7 +7,7 @@ import { ConductGateError } from './conduct-errors';
  */
 
 /** Labels that assert a criminal or external outcome. Denied without referral authority. */
-export const UNSUPPORTED_LABELS = [
+const UNSUPPORTED_LABELS = [
   'criminal',
   'crime',
   'police',

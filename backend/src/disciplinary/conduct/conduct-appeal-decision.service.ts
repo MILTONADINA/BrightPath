@@ -14,7 +14,7 @@ import {
   projectAfterAppeal,
 } from './conduct-appeal.policy';
 
-export const APPEAL_DECIDED_MESSAGE = 'The appeal has already been decided';
+const APPEAL_DECIDED_MESSAGE = 'The appeal has already been decided';
 
 function isUniqueViolation(error: unknown): boolean {
   return (

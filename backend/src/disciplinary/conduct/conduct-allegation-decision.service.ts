@@ -11,12 +11,11 @@ import { assertConflictCleared } from './conduct-conflict-gate';
 import { intakeRequestDigest, runConductGate } from './conduct-intake.helper';
 import { ConductPolicyVersionService } from './conduct-policy-version.service';
 
-export const ALLEGATION_DECISION_REUSED_MESSAGE =
+const ALLEGATION_DECISION_REUSED_MESSAGE =
   'intent_id was already used for another request';
-export const ALLEGATION_ALREADY_DECIDED_MESSAGE =
+const ALLEGATION_ALREADY_DECIDED_MESSAGE =
   'This allegation already has a decision for this hearing';
-export const HEARING_FINAL_MESSAGE =
-  'Hearing outcome has already been finalized';
+const HEARING_FINAL_MESSAGE = 'Hearing outcome has already been finalized';
 
 function isUniqueViolation(error: unknown): boolean {
   return (

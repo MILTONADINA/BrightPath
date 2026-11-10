@@ -9,7 +9,7 @@ import { AssignInvestigatorDto } from '../dto/conduct-investigation.dto';
 import { assertConflictCleared } from './conduct-conflict-gate';
 import { intakeRequestDigest } from './conduct-intake.helper';
 
-export const INVESTIGATOR_REUSED_MESSAGE =
+const INVESTIGATOR_REUSED_MESSAGE =
   'intent_id was already used for another investigator assignment';
 
 function isUniqueViolation(error: unknown): boolean {

@@ -9,9 +9,9 @@ import { RecordRestorationDto } from '../dto/conduct-restoration.dto';
 import { intakeRequestDigest, runConductGate } from './conduct-intake.helper';
 import { ConductGateError } from './conduct-errors';
 
-export const RESTORATION_REUSED_MESSAGE =
+const RESTORATION_REUSED_MESSAGE =
   'intent_id was already used for another request';
-export const RESTORATION_RECORDED_MESSAGE =
+const RESTORATION_RECORDED_MESSAGE =
   'This overturned decision already has a recorded restoration';
 
 function isUniqueViolation(error: unknown): boolean {

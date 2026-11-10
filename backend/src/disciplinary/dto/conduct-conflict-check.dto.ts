@@ -1,7 +1,7 @@
 import { IsBoolean, IsIn, IsUUID } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
-export const CONFLICT_CHECK_ROLES = [
+const CONFLICT_CHECK_ROLES = [
   'investigator',
   'decision_maker',
   'appeal_reviewer',

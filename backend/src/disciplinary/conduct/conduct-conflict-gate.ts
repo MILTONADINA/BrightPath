@@ -9,7 +9,7 @@ export type ConflictRole =
 /** Reads the conflict register; a transaction client satisfies this type too. */
 export type ConflictReader = Pick<PrismaService, 'conduct_conflict_checks'>;
 
-export const CONFLICTED_MESSAGE =
+const CONFLICTED_MESSAGE =
   'The executor declared a conflict for this case and role';
 
 /**

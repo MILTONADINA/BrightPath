@@ -21,6 +21,15 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { ProvisioningCleanupService } from './provisioning-cleanup.service';
 import { ProvisioningAttemptReconciliationService } from './provisioning-attempt-reconciliation.service';
 import { ImportModule } from '../import/import.module';
+import { WebhookProcessor } from './processors/webhook.processor';
+import { WebhookOutboxService } from './webhook-outbox.service';
+import { WebhookRetentionService } from './webhook-retention.service';
+import { ProviderWebhookDeliveryService } from './provider-webhook-delivery.service';
+import { ProviderWebhookDeliveryController } from './provider-webhook-delivery.controller';
+import { ProviderSandboxRecorderService } from './provider-sandbox-recorder.service';
+import { ProviderSandboxRecordsController } from './provider-sandbox-records.controller';
+import { WebhookAdmissionGuard } from '../integrations/webhook-admission.guard';
+import { WebhookCapabilityGuard } from '../integrations/webhook-capability.guard';
 
 /**
  * Queue Module — durable Postgres-backed job queue (no Redis/BullMQ).
@@ -40,7 +49,13 @@ import { ImportModule } from '../import/import.module';
     forwardRef(() => ReportCardsModule),
     ImportModule,
   ],
-  controllers: [JobQueueController, QueueStatusController, JobResultController],
+  controllers: [
+    JobQueueController,
+    QueueStatusController,
+    JobResultController,
+    ProviderWebhookDeliveryController,
+    ProviderSandboxRecordsController,
+  ],
   providers: [
     PgQueueService,
     QueueService,
@@ -55,8 +70,21 @@ import { ImportModule } from '../import/import.module';
     ImportProcessor,
     ProvisioningCleanupService,
     ProvisioningAttemptReconciliationService,
+    WebhookProcessor,
+    WebhookOutboxService,
+    WebhookRetentionService,
+    ProviderWebhookDeliveryService,
+    ProviderSandboxRecorderService,
+    WebhookAdmissionGuard,
+    WebhookCapabilityGuard,
   ],
-  exports: [QueueService, PgQueueService, JobDrainService],
+  exports: [
+    QueueService,
+    PgQueueService,
+    JobDrainService,
+    WebhookOutboxService,
+    WebhookRetentionService,
+  ],
 })
 export class QueueModule {
   /**

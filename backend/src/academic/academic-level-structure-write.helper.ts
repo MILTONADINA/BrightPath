@@ -85,6 +85,7 @@ export function assertNoStructureForSchool(head: unknown): void {
 
 export function levelStructureDigest(input: {
   operation: 'create' | 'supersede';
+  actor_user_id: string;
   structure_id?: string;
   organization_id: string;
   institution_type: string;

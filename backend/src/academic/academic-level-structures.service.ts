@@ -46,6 +46,7 @@ export class AcademicLevelStructuresService {
     const levels = normalizeLevelRows(dto.levels);
     const digest = levelStructureDigest({
       operation: 'create',
+      actor_user_id: actor.actorUserId,
       organization_id: dto.organization_id,
       institution_type: dto.institution_type,
       effective_from: dto.effective_from,
@@ -86,6 +87,7 @@ export class AcademicLevelStructuresService {
     const levels = normalizeLevelRows(dto.levels);
     const digest = levelStructureDigest({
       operation: 'supersede',
+      actor_user_id: actor.actorUserId,
       structure_id: structureId,
       organization_id: current.organization_id,
       institution_type: current.institution_type,

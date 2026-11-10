@@ -44,6 +44,7 @@ export class SubjectDefinitionsService {
     const code = dto.code.normalize('NFC').trim();
     const digest = academicRequestDigest({
       kind: 'academic.subject',
+      actor_user_id: actor.actorUserId,
       operation: 'create',
       organization_id: dto.organization_id,
       code_normalized: normalizeSubjectCode(code),
@@ -113,6 +114,7 @@ export class SubjectDefinitionsService {
     const curriculumVersion = dto.curriculum_version.trim();
     const digest = academicRequestDigest({
       kind: 'academic.subject',
+      actor_user_id: actor.actorUserId,
       operation: 'supersede',
       subject_id: id,
       name,

@@ -9,7 +9,7 @@ import { scrubLogText } from '../common/log-redaction.util';
 const PROTECTED_KEY_PATTERN =
   /welfare|health|medical|clinical|sick|conduct|counsel|diagnos|incident|phone|contact|msisdn|mobile|e_?mail|guardian|recipient|nok|next_of_kin/i;
 
-export function isBoardingProtectedKey(key: string): boolean {
+function isBoardingProtectedKey(key: string): boolean {
   return PROTECTED_KEY_PATTERN.test(key);
 }
 

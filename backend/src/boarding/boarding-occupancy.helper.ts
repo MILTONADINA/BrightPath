@@ -127,10 +127,7 @@ export async function projectOccupancy(
   return projected;
 }
 
-export function occupancyEffectDigest(
-  actorId: string,
-  dto: RecordOccupancyDto,
-) {
+function occupancyEffectDigest(actorId: string, dto: RecordOccupancyDto) {
   const canonical = JSON.stringify([
     actorId,
     dto.learner_id,

@@ -1,4 +1,4 @@
-import type { ActivityFactsPort, LeafScope } from './activities-facts.port';
+import type { ActivityFactsPort, LeafScope } from '../activities-facts.port';
 
 /** Shared fixtures for BP-ACTIVITY behaviour specs. Synthetic ids only. */
 

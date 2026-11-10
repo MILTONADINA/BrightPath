@@ -22,7 +22,7 @@ import {
   WITHDRAW_INTENT,
   grantingFacts,
   mockPrisma,
-} from './activities-behaviour.spec-helper';
+} from './testing/activities-behaviour.fixtures';
 
 /**
  * FR-009 (INV-CONC-008, API-OP-AC-001): the withdraw route runs behind the

@@ -21,7 +21,7 @@ import {
   WITHDRAW_INTENT,
   grantingFacts,
   mockPrisma,
-} from './activities-behaviour.spec-helper';
+} from './testing/activities-behaviour.fixtures';
 
 async function build(prisma: ReturnType<typeof mockPrisma>) {
   const module: TestingModule = await Test.createTestingModule({

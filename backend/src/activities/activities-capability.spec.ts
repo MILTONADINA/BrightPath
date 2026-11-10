@@ -22,7 +22,7 @@ import {
   ACTIVITY_ENABLED_OPERATIONS,
   ACTIVITY_OPERATION_IDS,
 } from './activities-operations';
-import { ACTOR, SCOPE } from './activities-behaviour.spec-helper';
+import { ACTOR, SCOPE } from './testing/activities-behaviour.fixtures';
 
 const ACTIVITY_UUID = '22222222-2222-4222-8222-222222222222';
 const LEARNER_UUID = '33333333-3333-4333-8333-333333333333';

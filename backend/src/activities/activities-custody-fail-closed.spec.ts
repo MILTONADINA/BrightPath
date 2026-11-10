@@ -5,7 +5,7 @@ import {
   LEARNER_ID,
   SCOPE,
   mockPrisma,
-} from './activities-behaviour.spec-helper';
+} from './testing/activities-behaviour.fixtures';
 
 /**
  * FR-002 custody fail-closed (BP-ACTIVITY-PARTICIPATION-RECORD-001). Only an

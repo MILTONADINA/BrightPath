@@ -55,11 +55,11 @@ beyond the custody fail-closed change under FR-002.
   `src/activities`. The feature spec and `features/anchors/BPA-ACTIVITIES.json`
   still name the old `backend/src/common/...` path; the CTO reconciles those
   digest-bound declarations at PR time (not hand-edited here).
-- Spec-helper exports: `OTHER_LEAF` is now used by the FR-008 sibling-leaf tests;
-  `CUSTODY_REF` and `CHECKED_AT` had no importer and are no longer exported. The
-  remaining exports are imported by the behaviour specs; they are test fixtures,
-  excluded from the production build by tsconfig.build.json, and have no
-  production caller by design.
+- Spec-helper exports: the CTO unwired scan matched `activities-behaviour.spec-helper.ts`
+  only because its name ends in `helper.ts`. It holds test fixtures (ids, intents,
+  `mockPrisma`, `grantingFacts`), not production helpers, so there is nothing to wire.
+  It moved to `backend/src/activities/testing/activities-behaviour.fixtures.ts`
+  (`src/**/testing/**` is already excluded from the build); the eight specs import it there.
 - Spec-test coverage: `activities-capability.spec.ts` (FR-007 / OWNER-GRANT-001)
   and the FR-008 sibling-leaf tests in `activities-participation.behaviour.spec.ts`.
 

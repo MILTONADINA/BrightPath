@@ -1,0 +1,8 @@
+# PR notes: feature/p5-s23-20261110
+
+## Test-count quotes
+
+- Commit 047f59890 (feat(library): bind licence seat grant and release to intent_id, FR-003): the test counts quoted in its commit message were not verbatim jest output. Do not rely on them.
+- Verbatim jest line for the seat-intent and licence specs, run this round with `npx jest src/library/library-seat-intent-fr-003.spec.ts src/library/library-licences-us-23-3.spec.ts --maxWorkers=3`: `Tests:       13 passed, 13 total`
+- US-23.4 spec, run this round with `npx jest src/library/library-reservations-us-23-4.spec.ts --maxWorkers=3`: `Tests:       12 passed, 12 total`
+- US-23.7 spec, run this round with `npx jest src/library/library-losses-us-23-7.spec.ts --maxWorkers=3`: `Tests:       12 passed, 12 total`

@@ -8,6 +8,16 @@ import type {
   LeafScope,
 } from './activities-facts.port';
 import type { ScanState } from '../common/graph-activities-policy-helper';
+import { CustodyRights } from '../guardians/dto/link-guardian.dto';
+
+/** The only custody values that count as resolved (FR-002, fail closed). */
+const RECOGNISED_RESOLVED_CUSTODY: ReadonlySet<string> = new Set(
+  Object.values(CustodyRights),
+);
+
+function isRecognisedResolvedCustody(value: string | null): boolean {
+  return value !== null && RECOGNISED_RESOLVED_CUSTODY.has(value);
+}
 
 /**
  * Prisma adapter for ActivityFactsPort. Every read carries the tenant and, for
@@ -84,22 +94,20 @@ export class ActivityFactsReader implements ActivityFactsPort {
 
   async readCustody(scope: LeafScope, learnerId: string): Promise<CustodyFact> {
     const checkedAt = new Date();
+    // Fail closed (FR-002): every guardian link must carry an explicit,
+    // recognised custody value. Null, disputed, unknown and unrecognised values
+    // block; absence of a disputed marker never counts as resolved.
     const rows = await this.prisma.student_guardians.findMany({
-      where: {
-        tenant_id: scope.tenantId,
-        student_id: learnerId,
-        custody_rights: { not: null },
-      },
+      where: { tenant_id: scope.tenantId, student_id: learnerId },
       select: { id: true, custody_rights: true },
       take: 100,
     });
-    const resolved = rows.find(
-      (row) =>
-        row.custody_rights !== null &&
-        !/disput|unknown/i.test(row.custody_rights),
-    );
-    return resolved
-      ? { state: 'RESOLVED', custodyRef: resolved.id, checkedAt }
+    const resolved =
+      rows.length > 0 &&
+      rows.every((row) => isRecognisedResolvedCustody(row.custody_rights));
+    const anchor = rows[0];
+    return resolved && anchor
+      ? { state: 'RESOLVED', custodyRef: anchor.id, checkedAt }
       : { state: 'UNRESOLVED', custodyRef: null, checkedAt };
   }
 

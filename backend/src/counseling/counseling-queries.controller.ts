@@ -38,7 +38,7 @@ import { requireActorId } from '../common/require-actor-id';
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('counseling')
 @CounselingOperation('counseling.queries')
-@UseGuards(CounselingProfileGuard, SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, CounselingProfileGuard, RolesGuard)
 export class CounselingQueriesController {
   constructor(
     private readonly service: CounselingSessionsService,

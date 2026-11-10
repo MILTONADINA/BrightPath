@@ -36,7 +36,7 @@ import { WelfareRecordsQueryDto } from './dto/welfare-records-query.dto';
 @ApiBearerAuth('supabase-jwt')
 @Controller('counseling/welfare-records')
 @CounselingOperation('counseling.welfare-records')
-@UseGuards(CounselingProfileGuard, SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, CounselingProfileGuard, RolesGuard)
 export class WelfareRecordsController {
   constructor(
     private readonly service: WelfareRecordsService,

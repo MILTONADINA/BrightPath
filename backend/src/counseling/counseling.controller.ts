@@ -37,7 +37,7 @@ import { CounselingSessionListQueryDto } from './dto/counseling-page-query.dto';
 @ApiBearerAuth('supabase-jwt')
 @Controller('counseling')
 @CounselingOperation('counseling.sessions')
-@UseGuards(CounselingProfileGuard, SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, CounselingProfileGuard, RolesGuard)
 export class CounselingController {
   constructor(
     private readonly service: CounselingSessionsService,

@@ -36,7 +36,7 @@ import { COUNSELING_ROLES, auditCounseling } from './counseling.access';
 @ApiBearerAuth('supabase-jwt')
 @Controller('counseling/sessions')
 @CounselingOperation('counseling.session-actions')
-@UseGuards(CounselingProfileGuard, SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, CounselingProfileGuard, RolesGuard)
 export class CounselingActionsController {
   constructor(
     private readonly service: CounselingSessionActionsService,

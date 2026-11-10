@@ -12,6 +12,7 @@ part 'record_handover_dto.g.dart';
 ///
 /// Properties:
 /// * [intentId] - Client-generated idempotency key for this handover
+/// * [leaveId] - The departed leave being handed over
 /// * [recipientAuthorizationId] - Active recipient authorization that the handover is made to
 /// * [handedOverAt] - Observed handover time (ISO 8601)
 /// * [evidenceRef] - Reference to the minimum evidence kept for the handover (no contact data)
@@ -21,6 +22,10 @@ abstract class RecordHandoverDto
   /// Client-generated idempotency key for this handover
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
+
+  /// The departed leave being handed over
+  @BuiltValueField(wireName: r'leave_id')
+  String get leaveId;
 
   /// Active recipient authorization that the handover is made to
   @BuiltValueField(wireName: r'recipient_authorization_id')
@@ -63,6 +68,11 @@ class _$RecordHandoverDtoSerializer
     yield r'intent_id';
     yield serializers.serialize(
       object.intentId,
+      specifiedType: const FullType(String),
+    );
+    yield r'leave_id';
+    yield serializers.serialize(
+      object.leaveId,
       specifiedType: const FullType(String),
     );
     yield r'recipient_authorization_id';
@@ -113,6 +123,13 @@ class _$RecordHandoverDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.intentId = valueDes;
+          break;
+        case r'leave_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.leaveId = valueDes;
           break;
         case r'recipient_authorization_id':
           final valueDes = serializers.deserialize(

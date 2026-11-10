@@ -6,43 +6,53 @@
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'reject_exeat_dto.g.dart';
+part 'correct_leave_dto.g.dart';
 
-/// RejectExeatDto
+/// CorrectLeaveDto
 ///
 /// Properties:
-/// * [reason] - Reason for rejection
+/// * [reason] - Reason for the appeal
+/// * [baseVersion] - Decision version the appellant read; must be current
+/// * [intentId] - Client-generated idempotency key for this appeal
 @BuiltValue()
-abstract class RejectExeatDto
-    implements Built<RejectExeatDto, RejectExeatDtoBuilder> {
-  /// Reason for rejection
+abstract class CorrectLeaveDto
+    implements Built<CorrectLeaveDto, CorrectLeaveDtoBuilder> {
+  /// Reason for the appeal
   @BuiltValueField(wireName: r'reason')
   String get reason;
 
-  RejectExeatDto._();
+  /// Decision version the appellant read; must be current
+  @BuiltValueField(wireName: r'base_version')
+  num get baseVersion;
 
-  factory RejectExeatDto([void updates(RejectExeatDtoBuilder b)]) =
-      _$RejectExeatDto;
+  /// Client-generated idempotency key for this appeal
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
+
+  CorrectLeaveDto._();
+
+  factory CorrectLeaveDto([void updates(CorrectLeaveDtoBuilder b)]) =
+      _$CorrectLeaveDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(RejectExeatDtoBuilder b) => b;
+  static void _defaults(CorrectLeaveDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RejectExeatDto> get serializer =>
-      _$RejectExeatDtoSerializer();
+  static Serializer<CorrectLeaveDto> get serializer =>
+      _$CorrectLeaveDtoSerializer();
 }
 
-class _$RejectExeatDtoSerializer
-    implements PrimitiveSerializer<RejectExeatDto> {
+class _$CorrectLeaveDtoSerializer
+    implements PrimitiveSerializer<CorrectLeaveDto> {
   @override
-  final Iterable<Type> types = const [RejectExeatDto, _$RejectExeatDto];
+  final Iterable<Type> types = const [CorrectLeaveDto, _$CorrectLeaveDto];
 
   @override
-  final String wireName = r'RejectExeatDto';
+  final String wireName = r'CorrectLeaveDto';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    RejectExeatDto object, {
+    CorrectLeaveDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'reason';
@@ -50,12 +60,22 @@ class _$RejectExeatDtoSerializer
       object.reason,
       specifiedType: const FullType(String),
     );
+    yield r'base_version';
+    yield serializers.serialize(
+      object.baseVersion,
+      specifiedType: const FullType(num),
+    );
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override
   Object serialize(
     Serializers serializers,
-    RejectExeatDto object, {
+    CorrectLeaveDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -70,7 +90,7 @@ class _$RejectExeatDtoSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required RejectExeatDtoBuilder result,
+    required CorrectLeaveDtoBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -84,6 +104,20 @@ class _$RejectExeatDtoSerializer
           ) as String;
           result.reason = valueDes;
           break;
+        case r'base_version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.baseVersion = valueDes;
+          break;
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -93,12 +127,12 @@ class _$RejectExeatDtoSerializer
   }
 
   @override
-  RejectExeatDto deserialize(
+  CorrectLeaveDto deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = RejectExeatDtoBuilder();
+    final result = CorrectLeaveDtoBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

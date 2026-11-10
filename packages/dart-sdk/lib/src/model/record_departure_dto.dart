@@ -12,6 +12,7 @@ part 'record_departure_dto.g.dart';
 ///
 /// Properties:
 /// * [intentId] - Client-generated idempotency key for this departure
+/// * [leaveId] - The approved leave this departure belongs to
 /// * [departedAt] - Observed departure time (ISO 8601)
 /// * [recipientName] - Name of the person who received the learner
 /// * [recipientRelationship] - Relationship of the recipient to the learner
@@ -21,6 +22,10 @@ abstract class RecordDepartureDto
   /// Client-generated idempotency key for this departure
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
+
+  /// The approved leave this departure belongs to
+  @BuiltValueField(wireName: r'leave_id')
+  String get leaveId;
 
   /// Observed departure time (ISO 8601)
   @BuiltValueField(wireName: r'departed_at')
@@ -63,6 +68,11 @@ class _$RecordDepartureDtoSerializer
     yield r'intent_id';
     yield serializers.serialize(
       object.intentId,
+      specifiedType: const FullType(String),
+    );
+    yield r'leave_id';
+    yield serializers.serialize(
+      object.leaveId,
       specifiedType: const FullType(String),
     );
     yield r'departed_at';
@@ -113,6 +123,13 @@ class _$RecordDepartureDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.intentId = valueDes;
+          break;
+        case r'leave_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.leaveId = valueDes;
           break;
         case r'departed_at':
           final valueDes = serializers.deserialize(

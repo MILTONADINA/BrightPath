@@ -59,6 +59,7 @@ import 'package:brightpath_api/src/model/api_key_page_response_dto.dart';
 import 'package:brightpath_api/src/model/api_key_view_dto.dart';
 import 'package:brightpath_api/src/model/app_role.dart';
 import 'package:brightpath_api/src/model/app_version_controller_version_check200_response.dart';
+import 'package:brightpath_api/src/model/appeal_leave_dto.dart';
 import 'package:brightpath_api/src/model/apply_credit_note_dto.dart';
 import 'package:brightpath_api/src/model/appoint_prefect_dto.dart';
 import 'package:brightpath_api/src/model/approve_grade_dto.dart';
@@ -197,6 +198,7 @@ import 'package:brightpath_api/src/model/complete_action_dto.dart';
 import 'package:brightpath_api/src/model/complete_attachment_dto.dart';
 import 'package:brightpath_api/src/model/complete_sanction_dto.dart';
 import 'package:brightpath_api/src/model/complete_session_dto.dart';
+import 'package:brightpath_api/src/model/configure_leave_policy_dto.dart';
 import 'package:brightpath_api/src/model/configure_payment_gateway_dto.dart';
 import 'package:brightpath_api/src/model/configure_placement_policy_dto.dart';
 import 'package:brightpath_api/src/model/confirm_upload_dto.dart';
@@ -208,6 +210,7 @@ import 'package:brightpath_api/src/model/contact_paused_error_response_dto.dart'
 import 'package:brightpath_api/src/model/conversation_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/conversation_response_dto.dart';
 import 'package:brightpath_api/src/model/convert_to_alumni_dto.dart';
+import 'package:brightpath_api/src/model/correct_leave_dto.dart';
 import 'package:brightpath_api/src/model/counseling_cancel_session_dto.dart';
 import 'package:brightpath_api/src/model/counseling_create_session_dto.dart';
 import 'package:brightpath_api/src/model/counseling_session_counselor_dto.dart';
@@ -406,6 +409,7 @@ import 'package:brightpath_api/src/model/current_user_roles_response_dto.dart';
 import 'package:brightpath_api/src/model/custody_event_dto.dart';
 import 'package:brightpath_api/src/model/dashboard_stats_response_dto.dart';
 import 'package:brightpath_api/src/model/decide_grade_revision_dto.dart';
+import 'package:brightpath_api/src/model/decide_leave_dto.dart';
 import 'package:brightpath_api/src/model/decide_transfer_dto.dart';
 import 'package:brightpath_api/src/model/dedup_guardian_dto.dart';
 import 'package:brightpath_api/src/model/dedup_staff_dto.dart';
@@ -850,7 +854,6 @@ import 'package:brightpath_api/src/model/regenerate_backup_codes_response_dto.da
 import 'package:brightpath_api/src/model/register_device_token_dto.dart';
 import 'package:brightpath_api/src/model/register_for_event_dto.dart';
 import 'package:brightpath_api/src/model/register_subject_combination_dto.dart';
-import 'package:brightpath_api/src/model/reject_exeat_dto.dart';
 import 'package:brightpath_api/src/model/reject_leave_request_dto.dart';
 import 'package:brightpath_api/src/model/reject_payment_reversal_dto.dart';
 import 'package:brightpath_api/src/model/reorder_stops_dto.dart';
@@ -1319,6 +1322,7 @@ part 'serializers.g.dart';
   ApiKeyViewDto,
   AppRole,
   AppVersionControllerVersionCheck200Response,
+  AppealLeaveDto,
   ApplyCreditNoteDto,
   AppointPrefectDto,
   ApproveGradeDto,
@@ -1457,6 +1461,7 @@ part 'serializers.g.dart';
   CompleteAttachmentDto,
   CompleteSanctionDto,
   CompleteSessionDto,
+  ConfigureLeavePolicyDto,
   ConfigurePaymentGatewayDto,
   ConfigurePlacementPolicyDto,
   ConfirmUploadDto,
@@ -1468,6 +1473,7 @@ part 'serializers.g.dart';
   ConversationPageMetaDto,
   ConversationResponseDto,
   ConvertToAlumniDto,
+  CorrectLeaveDto,
   CounselingCancelSessionDto,
   CounselingCreateSessionDto,
   CounselingSessionCounselorDto,
@@ -1666,6 +1672,7 @@ part 'serializers.g.dart';
   CustodyEventDto,
   DashboardStatsResponseDto,
   DecideGradeRevisionDto,
+  DecideLeaveDto,
   DecideTransferDto,
   DedupGuardianDto,
   DedupStaffDto,
@@ -2110,7 +2117,6 @@ part 'serializers.g.dart';
   RegisterDeviceTokenDto,
   RegisterForEventDto,
   RegisterSubjectCombinationDto,
-  RejectExeatDto,
   RejectLeaveRequestDto,
   RejectPaymentReversalDto,
   ReorderStopsDto,

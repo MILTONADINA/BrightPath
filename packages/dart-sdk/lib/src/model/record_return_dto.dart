@@ -12,6 +12,7 @@ part 'record_return_dto.g.dart';
 ///
 /// Properties:
 /// * [intentId] - Client-generated idempotency key for this return
+/// * [leaveId] - The departed leave this return closes
 /// * [arrivedAt] - Observed arrival time (ISO 8601), not the expected return time
 @BuiltValue()
 abstract class RecordReturnDto
@@ -19,6 +20,10 @@ abstract class RecordReturnDto
   /// Client-generated idempotency key for this return
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
+
+  /// The departed leave this return closes
+  @BuiltValueField(wireName: r'leave_id')
+  String get leaveId;
 
   /// Observed arrival time (ISO 8601), not the expected return time
   @BuiltValueField(wireName: r'arrived_at')
@@ -53,6 +58,11 @@ class _$RecordReturnDtoSerializer
     yield r'intent_id';
     yield serializers.serialize(
       object.intentId,
+      specifiedType: const FullType(String),
+    );
+    yield r'leave_id';
+    yield serializers.serialize(
+      object.leaveId,
       specifiedType: const FullType(String),
     );
     yield r'arrived_at';
@@ -93,6 +103,13 @@ class _$RecordReturnDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.intentId = valueDes;
+          break;
+        case r'leave_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.leaveId = valueDes;
           break;
         case r'arrived_at':
           final valueDes = serializers.deserialize(

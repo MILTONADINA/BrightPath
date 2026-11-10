@@ -115550,6 +115550,27 @@
             "description": "Retention period in days set by policy (required; no default)",
             "minimum": 1,
             "maximum": 36500
+          },
+          "subjects": {
+            "type": "array",
+            "description": "Ethics subject classes this revision was collected under (FR-007 gate; required)",
+            "items": {
+              "type": "string",
+              "enum": [
+                "people",
+                "animals",
+                "sensitive_data",
+                "hazardous_work",
+                "external_site"
+              ]
+            }
+          },
+          "site_ids": {
+            "description": "Sites this revision was collected at",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -115557,7 +115578,8 @@
           "content_digest",
           "object_ref",
           "classification",
-          "retention_days"
+          "retention_days",
+          "subjects"
         ]
       },
       "DraftScanResultDto": {

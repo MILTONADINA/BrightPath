@@ -75,6 +75,8 @@ export function draftDigest(
         dto.object_ref,
         dto.classification,
         dto.retention_days,
+        [...dto.subjects].sort(),
+        [...(dto.site_ids ?? [])].sort(),
       ]),
     )
     .digest('hex');

@@ -2,8 +2,10 @@
  * BPB-RESEARCH-SUPERVISION FR-007 / FR-008 / US-77.4 - ethics scope gate and progress.
  *
  * The EthicsSafetyApproval shape (state and instant of suspension or revocation)
- * is the input of the ethics model. The collection gate itself was removed: no
- * spec'd API operation writes research data (see the PR body spec gap).
+ * is the input of the ethics model. evaluateCollectionWrite is the deny-before-
+ * collection gate; the spec's collection write is the student's drafts write
+ * (features/feature-77-research-supervision.md API table), which applies it
+ * inside its write transaction.
  *
  * Progress check-ins follow a programme-approved frequency rule with NO default
  * (no quarterly fallback). A missing rule refuses with RULE_NOT_CONFIGURED. A
@@ -32,6 +34,80 @@ export interface EthicsSafetyApproval {
   readonly state: 'active' | 'suspended' | 'revoked';
   /** Instant the suspension or revocation took effect; null while active. */
   readonly stateChangedAt: number | null;
+}
+
+export interface CollectionRequest {
+  readonly projectId: string;
+  readonly subjects: readonly EthicsSubjectClass[];
+  readonly siteIds: readonly string[];
+  readonly at: number;
+}
+
+export type CollectionVerdict =
+  | { readonly allowed: true }
+  | {
+      readonly allowed: false;
+      readonly code: 'ETHICS_SCOPE_REVOKED' | 'AUTHORITY_MISSING';
+      readonly reviewRequired: boolean;
+      readonly pendingDecision: 'ethics approval' | null;
+    };
+
+/** True only when the approval is in force for the instant and covers the request. */
+function coversRequest(
+  approval: EthicsSafetyApproval,
+  request: CollectionRequest,
+): boolean {
+  if (approval.projectId !== request.projectId) return false;
+  if (request.at < approval.validFrom) return false;
+  if (approval.validTo !== null && request.at >= approval.validTo) return false;
+  if (approval.state === 'revoked' || approval.state === 'suspended') {
+    // A state change takes effect from its recorded instant only.
+    if (
+      approval.stateChangedAt === null ||
+      request.at >= approval.stateChangedAt
+    )
+      return false;
+  }
+  const subjectsCovered = request.subjects.every((subject) =>
+    approval.scope.includes(subject),
+  );
+  const sitesCovered = request.siteIds.every((site) =>
+    approval.siteIds.includes(site),
+  );
+  return subjectsCovered && sitesCovered;
+}
+
+/**
+ * Decides one collection write. A revoked or suspended approval is reported as
+ * ETHICS_SCOPE_REVOKED with a review; no approval at all is AUTHORITY_MISSING.
+ */
+export function evaluateCollectionWrite(
+  approvals: readonly EthicsSafetyApproval[],
+  request: CollectionRequest,
+): CollectionVerdict {
+  if (approvals.some((approval) => coversRequest(approval, request)))
+    return { allowed: true };
+  const revokedOrSuspended = approvals.some(
+    (approval) =>
+      approval.projectId === request.projectId &&
+      (approval.state === 'revoked' || approval.state === 'suspended') &&
+      approval.stateChangedAt !== null &&
+      request.at >= approval.stateChangedAt,
+  );
+  if (revokedOrSuspended) {
+    return {
+      allowed: false,
+      code: 'ETHICS_SCOPE_REVOKED',
+      reviewRequired: true,
+      pendingDecision: null,
+    };
+  }
+  return {
+    allowed: false,
+    code: 'AUTHORITY_MISSING',
+    reviewRequired: false,
+    pendingDecision: 'ethics approval',
+  };
 }
 
 export interface ProgressRule {

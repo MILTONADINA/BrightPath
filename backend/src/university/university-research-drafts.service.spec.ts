@@ -80,6 +80,7 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
   const mockTx = {
     research_draft_objects: { updateMany: jest.fn(), create: jest.fn() },
     research_data_grants: { create: jest.fn() },
+    research_ethics_approvals: { findMany: jest.fn() },
     audit_logs: { create: jest.fn() },
   };
 
@@ -96,6 +97,7 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
       findFirst: jest.fn(),
       create: jest.fn(),
     },
+    research_ethics_approvals: { findMany: jest.fn() },
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -124,6 +126,9 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
       async (fn: (tx: unknown) => unknown) => fn(mockTx),
     );
     mockTx.research_draft_objects.updateMany.mockResolvedValue({ count: 1 });
+    mockTx.research_ethics_approvals.findMany.mockResolvedValue([
+      activeApproval(),
+    ]);
     mockTx.research_data_grants.create.mockImplementation(
       async ({ data }: { data: Record<string, unknown> }) => ({
         id: 'g-1',
@@ -154,7 +159,70 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
     object_ref: 'drafts/obj-1',
     classification: 'confidential',
     retention_days: 365,
+    subjects: ['people'],
+    site_ids: ['site-north'],
     ...over,
+  });
+
+  /** An approval in force for the whole test run, covering people at site-north. */
+  const activeApproval = (over: Record<string, unknown> = {}) => ({
+    id: 'approval-1',
+    project_id: PROJECT,
+    scope: ['people', 'sensitive_data'],
+    site_ids: ['site-north'],
+    valid_from: new Date('2020-01-01T00:00:00Z'),
+    valid_to: null,
+    state: 'active',
+    state_changed_at: null,
+    ...over,
+  });
+
+  it('US-77.4 suspended or revoked approval refuses the write and audits the denial', async () => {
+    const instant = new Date('2020-06-01T00:00:00Z');
+    for (const state of ['suspended', 'revoked']) {
+      jest.clearAllMocks();
+      mockPrisma.$transaction.mockImplementation(
+        async (fn: (tx: unknown) => unknown) => fn(mockTx),
+      );
+      mockTx.research_ethics_approvals.findMany.mockResolvedValue([
+        activeApproval({ state, state_changed_at: instant }),
+      ]);
+      await expect(
+        drafts.createDraft(SUPERVISOR_CONTEXT, PROJECT, registerDto()),
+      ).rejects.toMatchObject({
+        code: ErrorCode.RESEARCH_ETHICS_SCOPE_REVOKED,
+      });
+      expect(mockPrisma.research_draft_objects.create).not.toHaveBeenCalled();
+      expect(mockTx.research_draft_objects.create).not.toHaveBeenCalled();
+      expect(mockTx.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: 'research.collection.denied',
+          status: 'denied',
+          changes: { code: 'ETHICS_SCOPE_REVOKED' },
+        }),
+      });
+    }
+  });
+
+  it('US-77.4 a write with no approval covering its subjects is refused as AUTHORITY_MISSING', async () => {
+    mockTx.research_ethics_approvals.findMany.mockResolvedValue([]);
+    await expect(
+      drafts.createDraft(SUPERVISOR_CONTEXT, PROJECT, registerDto()),
+    ).rejects.toMatchObject({ code: ErrorCode.RESEARCH_AUTHORITY_MISSING });
+    expect(mockTx.research_draft_objects.create).not.toHaveBeenCalled();
+  });
+
+  it('US-77.4 a write covered by an active approval is recorded', async () => {
+    mockTx.research_ethics_approvals.findMany.mockResolvedValue([
+      activeApproval(),
+    ]);
+    const view = await drafts.createDraft(
+      SUPERVISOR_CONTEXT,
+      PROJECT,
+      registerDto(),
+    );
+    expect(view.version).toBe(1);
+    expect(mockTx.research_draft_objects.create).toHaveBeenCalledTimes(1);
   });
 
   it('FR-010 a draft_access grant never opens participant data (purpose partition, SC-006)', async () => {

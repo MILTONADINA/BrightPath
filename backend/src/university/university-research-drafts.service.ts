@@ -6,6 +6,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import { loadProjectForCaller } from './university-research-project-scope.helper';
 import { appendDraftRevision } from './research-draft-partition.helper';
+import { evaluateCollectionWrite } from './research-ethics-progress.helper';
 import { isUniqueViolation } from './university-research-review.helper';
 import {
   assertAssignedSupervisor,
@@ -15,6 +16,10 @@ import {
   toDraftObject,
   type DraftView,
 } from './university-research-drafts.helper';
+import {
+  ethicsDenial,
+  toEthicsApproval,
+} from './university-research-ethics.helper';
 import type { CreateResearchDraftDto } from './dto/university-research-drafts.dto';
 
 type Db = Prisma.TransactionClient;
@@ -82,7 +87,38 @@ export class UniversityResearchDraftsService {
       );
 
     try {
-      const row = await this.prisma.$transaction(async (tx: Db) => {
+      const outcome = await this.prisma.$transaction(async (tx: Db) => {
+        const approvals = await tx.research_ethics_approvals.findMany({
+          where: {
+            tenant_id: tenantId,
+            organization_id: project.organizationId,
+            project_id: project.id,
+          },
+        });
+        const verdict = evaluateCollectionWrite(
+          approvals.map((row) => toEthicsApproval(row)),
+          {
+            projectId: project.id,
+            subjects: dto.subjects,
+            siteIds: dto.site_ids ?? [],
+            at: Date.now(),
+          },
+        );
+        if (!verdict.allowed) {
+          await tx.audit_logs.create({
+            data: {
+              tenant_id: tenantId,
+              user_id: userId,
+              action: 'research.collection.denied',
+              resource_type: 'research_project',
+              resource_id: project.id,
+              school_id: project.organizationId,
+              changes: { code: verdict.code },
+              status: 'denied',
+            },
+          });
+          return { kind: 'denied' as const, denied: verdict };
+        }
         const created = await tx.research_draft_objects.create({
           data: {
             tenant_id: tenantId,
@@ -114,9 +150,10 @@ export class UniversityResearchDraftsService {
             status: 'success',
           },
         });
-        return created;
+        return { kind: 'written' as const, row: created };
       });
-      return draftView(row);
+      if (outcome.kind === 'denied') throw ethicsDenial(outcome.denied);
+      return draftView(outcome.row);
     } catch (error) {
       if (isUniqueViolation(error)) throw draftIntentConflict();
       throw error;

@@ -1,5 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsIn,
   IsInt,
   IsOptional,
@@ -17,6 +20,10 @@ import {
   type DraftClassification,
   type DraftQuarantineState,
 } from '../research-draft-partition.helper';
+import {
+  ETHICS_SUBJECT_CLASSES,
+  type EthicsSubjectClass,
+} from '../research-ethics-progress.helper';
 
 /** A scan may record only a terminal quarantine outcome. */
 type ScanOutcome = Exclude<DraftQuarantineState, 'pending_scan'>;
@@ -85,6 +92,29 @@ export class CreateResearchDraftDto {
   @Min(1)
   @Max(36500)
   retention_days!: number;
+
+  @ApiProperty({
+    description:
+      'Ethics subject classes this revision was collected under (FR-007 gate; required)',
+    enum: ETHICS_SUBJECT_CLASSES,
+    isArray: true,
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(ETHICS_SUBJECT_CLASSES.length)
+  @IsIn(ETHICS_SUBJECT_CLASSES as readonly string[], { each: true })
+  subjects!: EthicsSubjectClass[];
+
+  @ApiPropertyOptional({
+    description: 'Sites this revision was collected at',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(100, { each: true })
+  site_ids?: string[];
 }
 
 /** Body for POST /university/research/:id/drafts/:draftId/scan. */

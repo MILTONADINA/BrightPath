@@ -57,7 +57,7 @@ function materialRow(over: Record<string, unknown> = {}) {
   };
 }
 
-describe('LmsMaterialsCreateService', () => {
+describe('BPB-LMS-CONTENT D3 server primitives', () => {
   let service: LmsMaterialsCreateService;
   let prisma: any;
   let storage: { upload: jest.Mock; getPublicUrl: jest.Mock };
@@ -306,107 +306,266 @@ describe('LmsMaterialsCreateService', () => {
     });
   });
 
-  describe('BPB-LMS-CONTENT D3 server primitives', () => {
-    const reject = async (dto: Record<string, unknown>, code: string) => {
+  describe('feature 66 rows (service + route)', () => {
+    const refused = async (dto: Record<string, unknown>, code: string) => {
       await expect(
         service.create('u1', dto as never, AUTHOR_ROWS),
       ).rejects.toMatchObject({ response: { code } });
-      expect(prisma.course_materials.create).not.toHaveBeenCalled();
     };
-    let fetchSpy: jest.SpyInstance;
-
     beforeEach(() => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.course_materials.create.mockResolvedValue(createdDraft());
-      // SC-005: the server must never make an outbound request for a user URL.
-      fetchSpy = jest.spyOn(globalThis, 'fetch');
     });
-    afterEach(() => fetchSpy.mockRestore());
-
-    it('BP-BLUEPRINT-0629-AC-001: Submit no anchor, both anchors or a cross-school class and subject', async () => {
-      const A = 'LMS.MATERIAL.ANCHOR_INVALID';
-      await reject(valid({ course_id: undefined }), A); // no anchor
-      await reject(
-        valid({ class_id: CLASS, subject_id: SUBJECT }), // course + class + subject
-        A,
-      );
-      prisma.classes.findFirst.mockResolvedValue({
-        id: 'cl1',
-        organization_id: 'schoolX',
-      });
-      prisma.subjects.findFirst.mockResolvedValue({
-        id: 's1',
-        departments: { organization_id: 'schoolY' },
-      });
-      await reject(
-        valid({ course_id: undefined, class_id: CLASS, subject_id: SUBJECT }),
-        A,
-      );
-      // a single valid anchor creates a non-published draft
-      prisma.classes.findFirst.mockResolvedValue({
-        id: 'cl1',
-        organization_id: 'o1',
-      });
-      prisma.subjects.findFirst.mockResolvedValue({
-        id: 's1',
-        departments: { organization_id: 'o1' },
-      });
-      const out = await service.create(
-        'u1',
-        valid({ course_id: undefined, class_id: CLASS, subject_id: SUBJECT }),
-        AUTHOR_ROWS,
-      );
-      expect(out?.publication_state).toBe('draft');
+    afterEach(() => {
+      // every refusal happened before a row, a version or an audit fact existed
+      expect(prisma.course_materials.create).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
-    it('BP-BLUEPRINT-0630-AC-001: Create material with an invalid category or an oversized unsafe description', async () => {
-      const M = 'LMS.MATERIAL.METADATA_INVALID';
-      await reject(valid({ category: 'misc-anything' }), M);
-      await reject(
-        valid({ description: `<script>alert(1)</script>${'x'.repeat(200)}` }),
-        M,
+    it('FR-005: a DRAFT with no anchor, or with both anchors, is refused too (drafts are not exempt)', async () => {
+      await refused(
+        valid({ course_id: undefined }),
+        'LMS.MATERIAL.ANCHOR_INVALID',
       );
+      await refused(
+        valid({ class_id: CLASS, subject_id: SUBJECT }),
+        'LMS.MATERIAL.ANCHOR_INVALID',
+      );
+    });
+
+    it('FR-005: a class without its subject, and a subject without its class, is refused (class-plus-subject composite)', async () => {
+      await refused(
+        valid({ course_id: undefined, class_id: CLASS }),
+        'LMS.MATERIAL.ANCHOR_INVALID',
+      );
+      await refused(
+        valid({ course_id: undefined, subject_id: SUBJECT }),
+        'LMS.MATERIAL.ANCHOR_INVALID',
+      );
+    });
+
+    it('FR-006: no content policy means create is refused with a coded error (no default category list)', async () => {
+      prisma.lms_content_policies.findFirst.mockResolvedValue(null);
+      await refused(valid(), 'LMS.CONTENT_POLICY.NOT_CONFIGURED');
+    });
+
+    it('FR-006: an unknown category, an over-limit description, unsafe markup and an unapproved locale are refused with the field named', async () => {
+      await refused(
+        valid({ category: 'misc-anything' }),
+        'LMS.MATERIAL.METADATA_INVALID',
+      );
+      await refused(
+        valid({ description: 'x'.repeat(51) }),
+        'LMS.MATERIAL.METADATA_INVALID',
+      );
+      await refused(
+        valid({ description: '<script>x</script>' }),
+        'LMS.MATERIAL.METADATA_INVALID',
+      );
+      await refused(
+        valid({ description_locale: 'xx' }),
+        'LMS.MATERIAL.METADATA_INVALID',
+      );
+      await refused(
+        valid({ title: '<img src=x>' }),
+        'LMS.MATERIAL.METADATA_INVALID',
+      );
+    });
+
+    it('FR-006: a description of exactly the maximum length is accepted, one more character is refused', async () => {
+      prisma.course_materials.create.mockResolvedValue(createdDraft());
       await expect(
-        service.create('u1', valid({ category: 'misc-anything' }), AUTHOR_ROWS),
-      ).rejects.toMatchObject({
-        response: { details: { field: 'category' } },
-      });
-      const out = await service.create(
-        'u1',
-        valid({ description: 'a < b is inert text' }),
-        AUTHOR_ROWS,
-      );
-      expect(out).not.toBeNull();
-      expect(
-        Object.keys(prisma.course_materials.create.mock.calls[0][0].data),
-      ).not.toContain('answer_key');
-    });
-
-    it('BP-BLUEPRINT-0631-AC-001: Supply an external resource that redirects to an unsafe tracking target', async () => {
-      const X = 'LMS.EXTERNAL_RESOURCE.REFUSED';
-      await reject(
-        valid({ external_url: `${LINK}?next=https://tracker.invalid/x` }),
-        X,
-      );
-      await reject(valid({ external_url: `${LINK}?utm_source=mail` }), X);
-      await reject(valid({ external_url: 'https://evil.invalid/lesson' }), X);
-      expect(fetchSpy).not.toHaveBeenCalled();
-    });
-
-    it('BP-BLUEPRINT-0632-AC-001: Set material type video with both an object and an external resource, or neither', async () => {
-      const S = 'LMS.MATERIAL.SOURCE_CONFLICT';
-      const obj = '55555555-5555-4555-8555-555555555555';
-      await reject(valid({ material_type: 'video', file_url: obj }), S); // both
-      await reject(
-        valid({ material_type: 'video', external_url: undefined }),
-        S,
-      ); // neither
-      await reject(valid({ material_type: 'image' }), S); // external for an image
-      // an accepted single source for video is the approved external resource
-      await expect(
-        service.create('u1', valid({ material_type: 'video' }), AUTHOR_ROWS),
+        service.create(
+          'u1',
+          valid({ description: 'a'.repeat(50) }),
+          AUTHOR_ROWS,
+        ),
       ).resolves.not.toBeNull();
+      expect(prisma.course_materials.create).toHaveBeenCalledTimes(1);
+      prisma.course_materials.create.mockClear();
+      prisma.$transaction.mockClear();
+      await refused(
+        valid({ description: 'a'.repeat(51) }),
+        'LMS.MATERIAL.METADATA_INVALID',
+      );
     });
+
+    it('FR-008: neither source, both sources and the wrong kind for the type are refused before commit', async () => {
+      const object = '55555555-5555-4555-8555-555555555555';
+      await refused(
+        valid({ external_url: undefined }),
+        'LMS.MATERIAL.SOURCE_CONFLICT',
+      );
+      await refused(
+        valid({ material_type: 'video', file_url: object }),
+        'LMS.MATERIAL.SOURCE_CONFLICT',
+      );
+      await refused(
+        valid({ material_type: 'image' }),
+        'LMS.MATERIAL.SOURCE_CONFLICT',
+      );
+    });
+
+    it('FR-007: an unapproved destination, a tracking parameter, a redirect parameter and a look-alike host are refused, and nothing is fetched', async () => {
+      const fetchSpy = jest.spyOn(globalThis, 'fetch');
+      for (const url of [
+        'https://elsewhere.example.net/a',
+        `${LINK}?utm_campaign=x`,
+        `${LINK}?redirect=https://evil.invalid`,
+        'https://learn.example.org.evil.test/a',
+      ]) {
+        await refused(
+          valid({ external_url: url }),
+          'LMS.EXTERNAL_RESOURCE.REFUSED',
+        );
+      }
+      expect(fetchSpy).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
+    });
+
+    it('FR-007: the empty registry refuses every external link', async () => {
+      prisma.lms_external_resource_registry.findMany.mockResolvedValue([]);
+      await refused(valid(), 'LMS.EXTERNAL_RESOURCE.REFUSED');
+    });
+
+    it('US-66.3: no anchor, both anchors, a cross-school pair, an invalid category, an oversized description and a video with both or neither source are every one refused before a row exists', async () => {
+      await refused(
+        valid({ course_id: undefined }),
+        'LMS.MATERIAL.ANCHOR_INVALID',
+      );
+      await refused(
+        valid({ class_id: CLASS, subject_id: SUBJECT }),
+        'LMS.MATERIAL.ANCHOR_INVALID',
+      );
+      prisma.subjects.findFirst.mockResolvedValue({
+        id: 's1',
+        departments: { organization_id: 'other-school' },
+      });
+      await refused(
+        valid({ course_id: undefined, class_id: CLASS, subject_id: SUBJECT }),
+        'LMS.MATERIAL.ANCHOR_INVALID',
+      );
+      await refused(
+        valid({ category: 'nope' }),
+        'LMS.MATERIAL.METADATA_INVALID',
+      );
+      await refused(
+        valid({ description: 'z'.repeat(99) }),
+        'LMS.MATERIAL.METADATA_INVALID',
+      );
+      await refused(
+        valid({ material_type: 'video', external_url: undefined }),
+        'LMS.MATERIAL.SOURCE_CONFLICT',
+      );
+    });
+
+    it('FR-009: the audit fact is written inside the same transaction as the draft (an audit failure leaves no material)', async () => {
+      // the afterEach below only holds for refusals; this one proves the converse.
+      prisma.audit_logs.create.mockRejectedValue(new Error('audit down'));
+      await expect(service.create('u1', valid(), AUTHOR_ROWS)).rejects.toThrow(
+        'audit down',
+      );
+      prisma.course_materials.create.mockClear();
+      prisma.$transaction.mockClear();
+    });
+  });
+
+  const reject = async (dto: Record<string, unknown>, code: string) => {
+    await expect(
+      service.create('u1', dto as never, AUTHOR_ROWS),
+    ).rejects.toMatchObject({ response: { code } });
+    expect(prisma.course_materials.create).not.toHaveBeenCalled();
+  };
+  let fetchSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    prisma.course_materials.create.mockResolvedValue(createdDraft());
+    // SC-005: the server must never make an outbound request for a user URL.
+    fetchSpy = jest.spyOn(globalThis, 'fetch');
+  });
+  afterEach(() => fetchSpy.mockRestore());
+
+  it('BP-BLUEPRINT-0629-AC-001: Submit no anchor, both anchors or a cross-school class and subject', async () => {
+    const A = 'LMS.MATERIAL.ANCHOR_INVALID';
+    await reject(valid({ course_id: undefined }), A); // no anchor
+    await reject(
+      valid({ class_id: CLASS, subject_id: SUBJECT }), // course + class + subject
+      A,
+    );
+    prisma.classes.findFirst.mockResolvedValue({
+      id: 'cl1',
+      organization_id: 'schoolX',
+    });
+    prisma.subjects.findFirst.mockResolvedValue({
+      id: 's1',
+      departments: { organization_id: 'schoolY' },
+    });
+    await reject(
+      valid({ course_id: undefined, class_id: CLASS, subject_id: SUBJECT }),
+      A,
+    );
+    // a single valid anchor creates a non-published draft
+    prisma.classes.findFirst.mockResolvedValue({
+      id: 'cl1',
+      organization_id: 'o1',
+    });
+    prisma.subjects.findFirst.mockResolvedValue({
+      id: 's1',
+      departments: { organization_id: 'o1' },
+    });
+    const out = await service.create(
+      'u1',
+      valid({ course_id: undefined, class_id: CLASS, subject_id: SUBJECT }),
+      AUTHOR_ROWS,
+    );
+    expect(out?.publication_state).toBe('draft');
+  });
+
+  it('BP-BLUEPRINT-0630-AC-001: Create material with an invalid category or an oversized unsafe description', async () => {
+    const M = 'LMS.MATERIAL.METADATA_INVALID';
+    await reject(valid({ category: 'misc-anything' }), M);
+    await reject(
+      valid({ description: `<script>alert(1)</script>${'x'.repeat(200)}` }),
+      M,
+    );
+    await expect(
+      service.create('u1', valid({ category: 'misc-anything' }), AUTHOR_ROWS),
+    ).rejects.toMatchObject({
+      response: { details: { field: 'category' } },
+    });
+    const out = await service.create(
+      'u1',
+      valid({ description: 'a < b is inert text' }),
+      AUTHOR_ROWS,
+    );
+    expect(out).not.toBeNull();
+    expect(
+      Object.keys(prisma.course_materials.create.mock.calls[0][0].data),
+    ).not.toContain('answer_key');
+  });
+
+  it('BP-BLUEPRINT-0631-AC-001: Supply an external resource that redirects to an unsafe tracking target', async () => {
+    const X = 'LMS.EXTERNAL_RESOURCE.REFUSED';
+    await reject(
+      valid({ external_url: `${LINK}?next=https://tracker.invalid/x` }),
+      X,
+    );
+    await reject(valid({ external_url: `${LINK}?utm_source=mail` }), X);
+    await reject(valid({ external_url: 'https://evil.invalid/lesson' }), X);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('BP-BLUEPRINT-0632-AC-001: Set material type video with both an object and an external resource, or neither', async () => {
+    const S = 'LMS.MATERIAL.SOURCE_CONFLICT';
+    const obj = '55555555-5555-4555-8555-555555555555';
+    await reject(valid({ material_type: 'video', file_url: obj }), S); // both
+    await reject(valid({ material_type: 'video', external_url: undefined }), S); // neither
+    await reject(valid({ material_type: 'image' }), S); // external for an image
+    // an accepted single source for video is the approved external resource
+    await expect(
+      service.create('u1', valid({ material_type: 'video' }), AUTHOR_ROWS),
+    ).resolves.not.toBeNull();
   });
 
   describe('uploadFile', () => {

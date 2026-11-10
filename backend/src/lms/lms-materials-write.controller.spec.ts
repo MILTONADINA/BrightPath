@@ -12,6 +12,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { LmsCapabilityGuard } from './lms-capability.guard';
 import { LmsMaterialDraftService } from './lms-material-draft.service';
+import { LmsContentConfigController } from './lms-content-config.controller';
+import { LmsContentConfigService } from './lms-content-config.service';
 import { ForbiddenException } from '@nestjs/common';
 
 describe('LmsMaterialsWriteController', () => {
@@ -223,5 +225,94 @@ describe('LmsMaterialsWriteController', () => {
         NotFoundException,
       );
     });
+  });
+});
+
+describe('BPB-LMS-CONTENT D4 joined journey', () => {
+  const rowsFor = (state: string) => ({
+    id: 'm1',
+    tenant_id: 't1',
+    organization_id: 'o1',
+    uploaded_by: 'u1',
+    title: 'Notes',
+    category: 'notes',
+    description: null,
+    description_locale: null,
+    uploader_assignment_version: 'sa1:x',
+    publication_state: state,
+    publication_version_no: 3,
+  });
+  const req = {
+    user: { sub: 'u1', tenant_id: 't1' },
+    authorizedRoleRows: [{ role: 'teacher', organization_id: 'o1' }],
+  } as never;
+
+  it('BP-BLUEPRINT-0631-AC-001: Supply an external resource that redirects to an unsafe tracking target', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+    const registry = {
+      host: 'learn.example.org',
+      allow_subdomains: false,
+      path_prefix: '/',
+      redirect_policy: 'none',
+      tracking_params_allowed: false,
+      age_safety_status: 'approved',
+      accessibility_status: 'approved',
+      link_status: 'available',
+      alternative_url: null,
+    };
+    const prisma: any = {
+      lms_external_resource_registry: {
+        findMany: jest.fn().mockResolvedValue([registry]),
+      },
+    };
+    const controller = new LmsContentConfigController(
+      new LmsContentConfigService(prisma),
+    );
+    const scoped = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      organizationScope: { tenantWide: false, organizationIds: ['o1'] },
+    } as never;
+    const check = (external_url: string) =>
+      controller.validateExternalResource(scoped, { external_url });
+    await expect(
+      check('https://learn.example.org/a?next=https://tracker.invalid/x'),
+    ).resolves.toMatchObject({ accepted: false, reason: 'EXTERNAL_REDIRECT' });
+    await expect(check('https://tracker.invalid/a')).resolves.toMatchObject({
+      accepted: false,
+      reason: 'EXTERNAL_NOT_APPROVED',
+    });
+    registry.accessibility_status = 'unreviewed';
+    await expect(check('https://learn.example.org/a')).resolves.toMatchObject({
+      accepted: false,
+      reason: 'EXTERNAL_ACCESSIBILITY',
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+
+  it('BP-BLUEPRINT-0633-AC-001: Withdraw material or revoke audience membership after publication', async () => {
+    const prisma: any = {
+      course_materials: {
+        findFirst: jest.fn().mockResolvedValue(rowsFor('published')),
+        updateMany: jest.fn(),
+      },
+    };
+    const controller = new LmsMaterialsWriteController(
+      prisma,
+      {} as never,
+      new LmsMaterialDraftService(prisma),
+    );
+    // a published version is immutable: the edit route answers 409 and writes nothing
+    await expect(
+      controller.editDraft('m1', { base_version: 3, title: 'Changed' }, req),
+    ).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'LMS.MATERIAL.PUBLISHED_IMMUTABLE' },
+    });
+    prisma.course_materials.findFirst.mockResolvedValue(rowsFor('withdrawn'));
+    await expect(
+      controller.editDraft('m1', { base_version: 3, title: 'Changed' }, req),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(prisma.course_materials.updateMany).not.toHaveBeenCalled();
   });
 });

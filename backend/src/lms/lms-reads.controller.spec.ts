@@ -77,3 +77,69 @@ describe('LmsReadsController', () => {
     );
   });
 });
+
+describe('BPB-LMS-CONTENT D4 joined journey', () => {
+  it('BP-BLUEPRINT-0627-AC-001: Remove a guardian relationship before reading a published assignment or material', async () => {
+    const material = {
+      id: 'm1',
+      tenant_id: 't1',
+      organization_id: 'o1',
+      class_id: 'k1',
+      course_id: null,
+      visibility: 'students_only',
+      file_size_bytes: null,
+      created_at: new Date(),
+      updated_at: new Date(),
+    };
+    const links: Array<{ student_id: string }> = [{ student_id: 'stu1' }];
+    const prisma: any = {
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+      },
+      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+      lms_capability_profile: {
+        findMany: jest.fn().mockResolvedValue([{ organization_id: 'o1' }]),
+      },
+      student_guardians: {
+        findMany: jest.fn(() => Promise.resolve([...links])),
+      },
+      lms_material_guardian_grants: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            organization_id: 'o1',
+            material_id: 'm1',
+            student_id: 'stu1',
+            guardian_user_id: 'g1',
+            purpose: 'learning_content',
+            projection: 'content',
+            revoked_at: null,
+          },
+        ]),
+      },
+      student_enrollments: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ class_sections: { class_id: 'k1' } }]),
+      },
+      student_course_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
+      lms_external_resource_registry: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      course_materials: { findMany: jest.fn().mockResolvedValue([material]) },
+      material_progress: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const joined = new LmsReadsController(new LmsReadsService(prisma));
+    const req = {
+      user: { sub: 'g1', tenant_id: 't1' },
+      userRoles: ['parent'],
+    } as never;
+    const query = {} as never;
+    const before = await joined.listMaterials(req, query);
+    expect(before).toHaveLength(1);
+    // the guardian's relationship is removed: the otherwise valid identity reads nothing
+    links.length = 0;
+    prisma.course_materials.findMany.mockClear();
+    await expect(joined.listMaterials(req, query)).resolves.toEqual([]);
+    expect(prisma.course_materials.findMany).not.toHaveBeenCalled();
+  });
+});

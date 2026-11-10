@@ -21,7 +21,8 @@
  */
 
 /** Last migration before the feature-66 migration; LMS tables created later are admitted by this gate. */
-export const LMS_ADMISSION_CUTOFF = '20261110124002_attendance_enabled_status_guard.sql';
+export const LMS_ADMISSION_CUTOFF =
+  '20261110124002_attendance_enabled_status_guard.sql';
 
 export interface LmsMigrationFile {
   name: string;
@@ -95,7 +96,8 @@ function topLevelParts(body: string): string[] {
   return parts;
 }
 
-const CONSTRAINT_START = /^(constraint|primary|unique|check|foreign|exclude|like)\b/i;
+const CONSTRAINT_START =
+  /^(constraint|primary|unique|check|foreign|exclude|like)\b/i;
 
 function createBody(statement: string): string | null {
   const open = statement.indexOf('(');
@@ -113,7 +115,10 @@ function replay(chain: readonly LmsMigrationFile[]): {
     const statements = stripDollarQuoted(stripComments(file.sql)).split(';');
     for (const raw of statements) {
       const statement = raw.trim();
-      const create = /^create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?"?(\w+)"?\s*\(/i.exec(statement);
+      const create =
+        /^create\s+table\s+(?:if\s+not\s+exists\s+)?(?:"?public"?\.)?"?(\w+)"?\s*\(/i.exec(
+          statement,
+        );
       if (create) {
         const name = create[1].toLowerCase();
         const columns = new Set<string>();
@@ -123,26 +128,43 @@ function replay(chain: readonly LmsMigrationFile[]): {
             columns.add(text.split(/\s+/)[0].replace(/"/g, '').toLowerCase());
           }
         }
-        tables.set(name, { name, createdIn: file.name, columns, rls: false, policies: 0 });
+        tables.set(name, {
+          name,
+          createdIn: file.name,
+          columns,
+          rls: false,
+          policies: 0,
+        });
         continue;
       }
-      const alter = /^alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?(?:public\.)?"?(\w+)"?\s+([\s\S]*)$/i.exec(statement);
+      const alter =
+        /^alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?(?:"?public"?\.)?"?(\w+)"?\s+([\s\S]*)$/i.exec(
+          statement,
+        );
       if (alter) {
         const table = tables.get(alter[1].toLowerCase());
         if (!table) continue;
         if (/enable\s+row\s+level\s+security/i.test(alter[2])) table.rls = true;
-        for (const add of alter[2].matchAll(/add\s+column\s+(?:if\s+not\s+exists\s+)?"?(\w+)"?/gi)) {
+        for (const add of alter[2].matchAll(
+          /add\s+column\s+(?:if\s+not\s+exists\s+)?"?(\w+)"?/gi,
+        )) {
           table.columns.add(add[1].toLowerCase());
           if (file.name > LMS_ADMISSION_CUTOFF) touched.add(table.name);
         }
         continue;
       }
-      const policy = /^create\s+policy\s+"?\w+"?\s+on\s+(?:public\.)?"?(\w+)"?/i.exec(statement);
+      const policy =
+        /^create\s+policy\s+"?\w+"?\s+on\s+(?:"?public"?\.)?"?(\w+)"?/i.exec(
+          statement,
+        );
       if (policy) {
         const table = tables.get(policy[1].toLowerCase());
         if (table) table.policies += 1;
       }
-      const drop = /^drop\s+table\s+(?:if\s+exists\s+)?(?:public\.)?"?(\w+)"?/i.exec(statement);
+      const drop =
+        /^drop\s+table\s+(?:if\s+exists\s+)?(?:"?public"?\.)?"?(\w+)"?/i.exec(
+          statement,
+        );
       if (drop) tables.delete(drop[1].toLowerCase());
     }
   }
@@ -157,7 +179,11 @@ const isPartition = (name: string): boolean =>
 
 /** Which partition a protected column name belongs to, or null for an ordinary column. */
 export function protectedPartitionFor(column: string): string | null {
-  if (/(^|_)answer_?keys?($|_)|(^|_)correct_answers?($|_)|marking_scheme/.test(column)) {
+  if (
+    /(^|_)answer_?keys?($|_)|(^|_)correct_answers?($|_)|marking_scheme/.test(
+      column,
+    )
+  ) {
     return LMS_PARTITION_TABLES.answer_key;
   }
   if (/accommodations?/.test(column)) return LMS_PARTITION_TABLES.accommodation;

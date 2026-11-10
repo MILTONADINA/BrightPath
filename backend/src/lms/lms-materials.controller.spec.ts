@@ -1,3 +1,10 @@
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
+import { LmsForumsController } from './lms-forums.controller';
+import { LmsAssignmentsController } from './lms-assignments.controller';
+import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   InternalServerErrorException,
@@ -345,5 +352,82 @@ describe('LmsMaterialsController', () => {
         expect(prisma.course_materials.updateMany).not.toHaveBeenCalled();
       });
     });
+  });
+});
+
+describe('BPB-LMS-CONTENT D4 joined journey', () => {
+  const guardWith = (rows: unknown[]) =>
+    new LmsCapabilityGuard(new Reflector(), {
+      lms_capability_profile: { findMany: jest.fn().mockResolvedValue(rows) },
+    } as never);
+  const callRoute = (
+    guard: LmsCapabilityGuard,
+    controller: { prototype: Record<string, unknown> },
+    handler: string,
+  ) =>
+    guard.canActivate({
+      getHandler: () => controller.prototype[handler],
+      getClass: () => controller,
+      switchToHttp: () => ({
+        getRequest: () => ({ user: { tenant_id: 't1' } }),
+      }),
+    } as never);
+  const profileRow = (capability: string) => ({
+    capability,
+    enabled: true,
+    outcome_id: 'OUT-1',
+  });
+
+  it('BP-BLUEPRINT-0625-AC-001: Enable LMS materials while quizzes, recording and analytics stay unapproved', async () => {
+    const guard = guardWith([profileRow('materials')]);
+    await expect(
+      callRoute(guard, LmsMaterialsController, 'deleteMaterial'),
+    ).resolves.toBe(true);
+    // quiz/assignment creation, discussion and the provider/analytics capabilities stay denied
+    await expect(
+      callRoute(guard, LmsAssignmentsController, 'create'),
+    ).rejects.toMatchObject({
+      status: 404,
+      response: { code: 'RELEASE.OPERATION.DISABLED' },
+    });
+    await expect(
+      callRoute(guard, LmsForumsController, 'createForum'),
+    ).rejects.toMatchObject({ status: 404 });
+    class RecordingStart {
+      start() {}
+    }
+    class AnalyticsFeed {
+      feed() {}
+    }
+    RequireLmsCapability('provider')(RecordingStart);
+    RequireLmsCapability('analytics')(AnalyticsFeed);
+    await expect(
+      callRoute(guard, RecordingStart, 'start'),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(callRoute(guard, AnalyticsFeed, 'feed')).rejects.toMatchObject(
+      { status: 404 },
+    );
+  });
+
+  it('BP-BLUEPRINT-0626-AC-001: Select a university taxonomy with no approved online-learning outcomes', async () => {
+    // the tenant is a university: the guard reads only the projection, so no rows means no operation
+    const none = guardWith([]);
+    await expect(
+      callRoute(none, LmsMaterialsController, 'deleteMaterial'),
+    ).rejects.toMatchObject({
+      status: 404,
+      response: { code: 'RELEASE.OPERATION.DISABLED' },
+    });
+    await expect(
+      callRoute(none, LmsAssignmentsController, 'create'),
+    ).rejects.toMatchObject({ status: 404 });
+    // adding an approved outcome enables exactly the named operation and no neighbour
+    const approved = guardWith([profileRow('discussion')]);
+    await expect(
+      callRoute(approved, LmsForumsController, 'createForum'),
+    ).resolves.toBe(true);
+    await expect(
+      callRoute(approved, LmsMaterialsController, 'deleteMaterial'),
+    ).rejects.toMatchObject({ status: 404 });
   });
 });

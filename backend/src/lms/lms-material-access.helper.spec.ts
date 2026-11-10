@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import {
   hasTenantMaterialAccess,
+  materialAccessWhereForCaller,
   materialAudienceWhere,
   resolveMaterialAudienceForCaller,
   resolveMaterialClassIdsForCaller,
@@ -409,5 +410,104 @@ describe('lms-material-access.helper', () => {
     for (const role of learners) {
       expect(hasTenantMaterialAccess([role])).toBe(false);
     }
+  });
+});
+
+describe('BPB-LMS-CONTENT D3 server primitives', () => {
+  const TENANT = 'tenant-1';
+
+  it('BP-BLUEPRINT-0627-AC-001: Remove a guardian relationship before reading a published assignment or material', async () => {
+    const prisma: any = {
+      lms_capability_profile: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ organization_id: 'school-1' }]),
+      },
+      student_guardians: {
+        findMany: jest.fn().mockResolvedValue([{ student_id: 'stu-1' }]),
+      },
+      lms_material_guardian_grants: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            organization_id: 'school-1',
+            material_id: 'mat-1',
+            student_id: 'stu-1',
+            guardian_user_id: 'guardian-user',
+            purpose: 'learning_content',
+            projection: 'content',
+            revoked_at: null,
+          },
+        ]),
+      },
+      course_materials: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'mat-1',
+            organization_id: 'school-1',
+            class_id: 'cls-a',
+            course_id: null,
+          },
+        ]),
+      },
+      student_enrollments: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ class_sections: { class_id: 'cls-a' } }]),
+      },
+      student_course_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const branches = () =>
+      materialAccessWhereForCaller(prisma, 'guardian-user', TENANT, [
+        APP_ROLES.PARENT,
+      ]);
+    await expect(branches()).resolves.toEqual([
+      { AND: [{ id: { in: ['mat-1'] } }, { publication_state: 'published' }] },
+    ]);
+    // the relationship is removed: the otherwise valid guardian identity gets nothing
+    prisma.student_guardians.findMany.mockResolvedValue([]);
+    await expect(branches()).resolves.toEqual([]);
+    // a wrong-school grant, and release 1 (no profile enabling guardian reads), deny the same way
+    prisma.student_guardians.findMany.mockResolvedValue([
+      { student_id: 'stu-1' },
+    ]);
+    prisma.course_materials.findMany.mockResolvedValue([
+      {
+        id: 'mat-1',
+        organization_id: 'school-2',
+        class_id: 'cls-a',
+        course_id: null,
+      },
+    ]);
+    await expect(branches()).resolves.toEqual([]);
+    prisma.lms_capability_profile.findMany.mockResolvedValue([]);
+    await expect(branches()).resolves.toEqual([]);
+  });
+
+  it('BP-BLUEPRINT-0633-AC-001: Withdraw material or revoke audience membership after publication', async () => {
+    const prisma: any = {
+      students: { findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }) },
+      student_enrollments: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ class_sections: { class_id: 'cls-a' } }]),
+      },
+      student_course_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const branches = () =>
+      materialAccessWhereForCaller(prisma, 'learner-user', TENANT, [
+        APP_ROLES.STUDENT,
+      ]);
+    // a learner reads only the published version of the classes they are enrolled in NOW
+    await expect(branches()).resolves.toEqual([
+      {
+        AND: [
+          { class_id: { in: ['cls-a'] } },
+          { publication_state: 'published' },
+        ],
+      },
+    ]);
+    // removed from class 7A: the direct read is denied by the current grant
+    prisma.student_enrollments.findMany.mockResolvedValue([]);
+    await expect(branches()).resolves.toEqual([]);
   });
 });

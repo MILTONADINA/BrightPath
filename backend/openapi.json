@@ -80582,13 +80582,13 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Delete a course material",
+        "summary": "Discard a never-published draft material (a published one answers 409; withdraw it instead)",
         "tags": [
           "LMS"
         ]
       },
       "patch": {
-        "operationId": "LmsMaterialsWriteController_setPublishStatus",
+        "operationId": "LmsMaterialsWriteController_editDraft",
         "parameters": [
           {
             "name": "id",
@@ -80605,14 +80605,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateMaterialPublishDto"
+                "$ref": "#/components/schemas/LmsMaterialDraftEditDto"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Material publish status updated"
+            "description": "Draft updated"
           },
           "401": {
             "description": "Unauthorized"
@@ -80620,8 +80620,8 @@
           "403": {
             "description": "Forbidden"
           },
-          "404": {
-            "description": "Course material not found"
+          "409": {
+            "description": "LMS.MATERIAL.PUBLISHED_IMMUTABLE or version conflict"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -80632,7 +80632,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Publish or unpublish a course material",
+        "summary": "Edit a draft material (published versions are immutable)",
         "tags": [
           "LMS"
         ]
@@ -81222,6 +81222,537 @@
           }
         ],
         "summary": "Create a post in a discussion forum",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/capabilities": {
+      "get": {
+        "operationId": "LmsContentConfigController_capabilities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsCapabilitiesResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Which LMS operations the tenant release profile enables (read-only; never inferred from institution type)",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/external-resources/validate": {
+      "post": {
+        "operationId": "LmsContentConfigController_validateExternalResource",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LmsExternalResourceValidateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsExternalResourceValidationDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Validate an external link against the approved destination registry (never fetches the URL)",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/materials/{id}/review": {
+      "post": {
+        "operationId": "LmsMaterialPublicationController_review",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LmsMaterialTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsMaterialPublicationOutcomeDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "LMS.MATERIAL.VERSION_CONFLICT (stale base_version or illegal transition) or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Review a draft (needs the review capability; separate reviewer where the school requires it)",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/materials/{id}/publish": {
+      "post": {
+        "operationId": "LmsMaterialPublicationController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LmsMaterialTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsMaterialPublicationOutcomeDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LMS.MATERIAL.PUBLICATION_DENIED (stale staff authority)"
+          },
+          "409": {
+            "description": "LMS.MATERIAL.VERSION_CONFLICT (stale base_version or illegal transition) or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a reviewed material as an immutable audience version (compare-and-set on base_version)",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/materials/{id}/withdraw": {
+      "post": {
+        "operationId": "LmsMaterialPublicationController_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LmsMaterialTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsMaterialPublicationOutcomeDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "LMS.MATERIAL.VERSION_CONFLICT (stale base_version or illegal transition) or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Withdraw a published material: denies new reads; delivered bytes cannot be recalled",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/materials/{id}/content": {
+      "get": {
+        "operationId": "LmsMaterialContentController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsMaterialContentDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found or not in your audience"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read a material under the caller’s CURRENT audience (denied after withdrawal or relationship loss)",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/materials/{id}/versions": {
+      "get": {
+        "operationId": "LmsMaterialContentController_versions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Exclusive version_no cursor.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsMaterialVersionsPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Material not found in your school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Immutable publication history (keyset, at most 100 per page)",
         "tags": [
           "LMS"
         ]
@@ -123541,6 +124072,32 @@
                 "$ref": "#/components/schemas/LmsMaterialCourseRefDto"
               }
             ]
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "publication_state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "reviewed",
+              "published",
+              "withdrawn"
+            ]
+          },
+          "external_resource_state": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unavailable",
+              "none"
+            ],
+            "description": "unavailable: the approved destination failed its check; the approved alternative is offered."
+          },
+          "alternative_url": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -123562,7 +124119,11 @@
           "display_order",
           "created_at",
           "updated_at",
-          "courses"
+          "courses",
+          "category",
+          "publication_state",
+          "external_resource_state",
+          "alternative_url"
         ]
       },
       "LmsMaterialsDetailedPageDto": {
@@ -123583,17 +124144,32 @@
           "meta"
         ]
       },
-      "UpdateMaterialPublishDto": {
+      "LmsMaterialDraftEditDto": {
         "type": "object",
         "properties": {
-          "isPublished": {
-            "type": "boolean",
-            "description": "Whether the material is published (visible to students) or kept as a draft.",
-            "example": true
+          "base_version": {
+            "type": "number",
+            "minimum": 0
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "description_locale": {
+            "type": "string",
+            "maxLength": 35
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 100
           }
         },
         "required": [
-          "isPublished"
+          "base_version"
         ]
       },
       "TrackMaterialProgressDto": {
@@ -123740,7 +124316,23 @@
             "maxLength": 500
           },
           "description": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 10000
+          },
+          "description_locale": {
+            "type": "string",
+            "description": "Language of the description (must be an approved locale).",
+            "example": "en"
+          },
+          "category": {
+            "type": "string",
+            "description": "A category from the school's approved content policy.",
+            "maxLength": 100
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Optional client intent id: a retry with the same id returns the original outcome."
           },
           "material_type": {
             "type": "string",
@@ -123771,14 +124363,6 @@
             "type": "string",
             "format": "uuid"
           },
-          "visibility": {
-            "type": "string",
-            "enum": [
-              "public",
-              "students_only",
-              "draft"
-            ]
-          },
           "file_size_bytes": {
             "type": "number",
             "minimum": 0
@@ -123802,6 +124386,7 @@
         },
         "required": [
           "title",
+          "category",
           "material_type"
         ]
       },
@@ -123866,6 +124451,229 @@
         },
         "required": [
           "content"
+        ]
+      },
+      "LmsCapabilitiesResponseDto": {
+        "type": "object",
+        "properties": {
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "materials",
+                "assessment",
+                "discussion",
+                "analytics",
+                "provider",
+                "offline"
+              ]
+            }
+          }
+        },
+        "required": [
+          "capabilities"
+        ]
+      },
+      "LmsExternalResourceValidateDto": {
+        "type": "object",
+        "properties": {
+          "external_url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "external_url"
+        ]
+      },
+      "LmsExternalResourceValidationDto": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "normalized_url": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "accepted",
+          "reason",
+          "normalized_url"
+        ]
+      },
+      "LmsMaterialTransitionDto": {
+        "type": "object",
+        "properties": {
+          "base_version": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Version the caller last saw (compare-and-set). A stale value answers 409."
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id: a retry with the same id returns the original outcome."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "base_version",
+          "intent_id"
+        ]
+      },
+      "LmsMaterialPublicationOutcomeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version_no": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "version_no"
+        ]
+      },
+      "LmsMaterialContentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "material_type": {
+            "type": "string"
+          },
+          "publication_state": {
+            "type": "string"
+          },
+          "projection": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "content"
+            ]
+          },
+          "external_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "external_resource_state": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unavailable",
+              "none"
+            ]
+          },
+          "alternative_url": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "category",
+          "material_type",
+          "publication_state",
+          "projection",
+          "external_url",
+          "external_resource_state",
+          "alternative_url"
+        ]
+      },
+      "LmsMaterialVersionDto": {
+        "type": "object",
+        "properties": {
+          "version_no": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string"
+          },
+          "actor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actor_authority_version": {
+            "type": "string"
+          },
+          "audience_rule_version": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version_no",
+          "state",
+          "actor_id",
+          "actor_authority_version",
+          "audience_rule_version",
+          "reason",
+          "created_at"
+        ]
+      },
+      "LmsMaterialVersionsPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LmsMaterialVersionDto"
+            }
+          },
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "data",
+          "limit",
+          "hasMore",
+          "nextCursor"
         ]
       },
       "CreateOfflinePackDto": {

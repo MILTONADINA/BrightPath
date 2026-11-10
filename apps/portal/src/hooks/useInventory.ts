@@ -50,7 +50,7 @@ export function useCreateInventoryItem() {
                 action: "inventory_item.created",
                 entityType: "inventory_item",
                 entityId: result?.id,
-                details: { name: item.name },
+                details: { name: item.item_name },
             });
 
             return result;

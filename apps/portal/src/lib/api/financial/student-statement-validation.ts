@@ -48,9 +48,10 @@ export interface StudentStatementSnapshot {
   invoices: StudentStatementInvoice[];
   payments: StudentStatementPayment[];
   summary: {
-    totalInvoiced: string;
-    totalPaid: string;
-    totalOutstanding: string;
+    // Scalar only when exactly one currency is present; otherwise null (FR-033).
+    totalInvoiced: string | null;
+    totalPaid: string | null;
+    totalOutstanding: string | null;
     currencies: string[];
     byCurrency: Array<{
       currency: string;
@@ -165,16 +166,7 @@ function hasValidPayment(
 function summaryMatches(snapshot: Record<string, unknown>, ledger: NonNullable<ReturnType<typeof invoiceLedger>>) {
   if (!isWireRecord(snapshot.summary)) return false;
   const summary = snapshot.summary;
-  const invoiced = exactMinor(summary.totalInvoiced);
-  const paid = exactMinor(summary.totalPaid);
-  const outstanding = exactMinor(summary.totalOutstanding);
-  if (
-    invoiced !== ledger.invoiced ||
-    paid !== ledger.paid ||
-    outstanding !== ledger.invoiced - ledger.paid ||
-    !Array.isArray(summary.currencies) ||
-    !Array.isArray(summary.byCurrency)
-  ) {
+  if (!Array.isArray(summary.currencies) || !Array.isArray(summary.byCurrency)) {
     return false;
   }
   const currencies = [...ledger.byCurrency.keys()].sort();
@@ -185,7 +177,7 @@ function summaryMatches(snapshot: Record<string, unknown>, ledger: NonNullable<R
   ) {
     return false;
   }
-  return summary.byCurrency.every((raw, index) => {
+  const perCurrencyMatches = summary.byCurrency.every((raw, index) => {
     if (!isWireRecord(raw) || raw.currency !== currencies[index]) return false;
     const expected = ledger.byCurrency.get(currencies[index])!;
     return (
@@ -194,6 +186,21 @@ function summaryMatches(snapshot: Record<string, unknown>, ledger: NonNullable<R
       exactMinor(raw.totalOutstanding) === expected.invoiced - expected.paid
     );
   });
+  if (!perCurrencyMatches) return false;
+  // FR-033: a scalar total exists only for exactly one currency; otherwise null.
+  if (currencies.length !== 1) {
+    return (
+      summary.totalInvoiced === null &&
+      summary.totalPaid === null &&
+      summary.totalOutstanding === null
+    );
+  }
+  const only = ledger.byCurrency.get(currencies[0])!;
+  return (
+    exactMinor(summary.totalInvoiced) === only.invoiced &&
+    exactMinor(summary.totalPaid) === only.paid &&
+    exactMinor(summary.totalOutstanding) === only.invoiced - only.paid
+  );
 }
 
 export function assertStudentStatementResponse(

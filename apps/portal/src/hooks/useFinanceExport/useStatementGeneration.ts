@@ -42,6 +42,7 @@ export function useStatementGeneration() {
           totalInvoiced: result.summary.totalInvoiced,
           totalPaid: result.summary.totalPaid,
           totalOutstanding: result.summary.totalOutstanding,
+          byCurrency: result.summary.byCurrency,
         },
       };
     },

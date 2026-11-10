@@ -5105,6 +5105,67 @@ model tenant_subscription {
   @@schema("public")
 }
 
+/// feature-36 FR-008: approved, versioned commercial offer (platform catalogue).
+model commercial_offers {
+  id                       String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  plan_id                  String                    @db.Uuid
+  version                  Int
+  country_code             String                    @db.Char(2)
+  currency                 String                    @db.Char(3)
+  price_minor              Int
+  tax_code                 String
+  cohort                   String
+  author_id                String                    @db.Uuid
+  approved_by              String?                   @db.Uuid
+  approved_at              DateTime?                 @db.Timestamptz(6)
+  valid_from               DateTime                  @db.Timestamptz(6)
+  valid_to                 DateTime                  @db.Timestamptz(6)
+  created_at               DateTime                  @default(now()) @db.Timestamptz(6)
+  tenant_subscription_terms tenant_subscription_terms[]
+
+  @@unique([plan_id, version, country_code, currency, cohort], map: "commercial_offers_version_key")
+  @@schema("public")
+}
+
+/// feature-36 O-36-1: manual no-charge controlled-release agreement (tenant-scoped).
+model controlled_release_agreements {
+  id                        String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String                    @db.Uuid
+  plan_id                   String                    @db.Uuid
+  agreement_ref             String
+  zero_cost                 Boolean
+  author_id                 String                    @db.Uuid
+  approved_by               String                    @db.Uuid
+  approved_at               DateTime                  @db.Timestamptz(6)
+  valid_from                DateTime                  @db.Timestamptz(6)
+  valid_to                  DateTime                  @db.Timestamptz(6)
+  created_at                DateTime                  @default(now()) @db.Timestamptz(6)
+  tenant_subscription_terms tenant_subscription_terms[]
+
+  @@unique([id, tenant_id], map: "controlled_release_agreements_id_tenant_key")
+  @@index([tenant_id])
+  @@schema("public")
+}
+
+/// feature-36 FR-006: the terms an activation was made from; written only by activation.
+model tenant_subscription_terms {
+  id                        String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String                         @db.Uuid
+  plan_id                   String                         @db.Uuid
+  basis                     String
+  agreement_id              String?                        @db.Uuid
+  offer_id                  String?                        @db.Uuid
+  evidence_ref              String?
+  state                     String
+  period_end                DateTime                       @db.Timestamptz(6)
+  created_at                DateTime                       @default(now()) @db.Timestamptz(6)
+  commercial_offers         commercial_offers?             @relation(fields: [offer_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  controlled_release_agreements controlled_release_agreements? @relation(fields: [agreement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, agreement_id], map: "tenant_subscription_terms_tenant_agreement_key")
+  @@schema("public")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.

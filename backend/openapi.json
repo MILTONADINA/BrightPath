@@ -111772,7 +111772,7 @@
           },
           "status": {
             "type": "string",
-            "description": "Subscription status",
+            "description": "Subscription status. Activation (\"active\") requires terms.",
             "enum": [
               "active",
               "trial",
@@ -111782,6 +111782,16 @@
               "cancelled",
               "expired"
             ]
+          },
+          "zero_cost_agreement_id": {
+            "type": "string",
+            "description": "Approved manual no-charge controlled-release agreement for this tenant (O-36-1).",
+            "format": "uuid"
+          },
+          "offer_id": {
+            "type": "string",
+            "description": "Approved commercial offer (FR-006); requires collection evidence.",
+            "format": "uuid"
           }
         },
         "required": [

@@ -9,6 +9,7 @@ import {
   UpsertSubscriptionPlanDto,
 } from './dto/update-tenant.dto';
 import { TransferRequestsQueryDto } from './dto/transfer-requests-query.dto';
+import type { SubscriptionActivationInput } from './platform-subscription-activation.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   logSuccessfulScheduledJobUpdate,
@@ -60,7 +61,7 @@ export class PlatformService {
   }
   upsertTenantSubscription(
     tenantId: string,
-    data: { plan_id: string; status?: string },
+    data: SubscriptionActivationInput,
   ) {
     return this.tenants.upsertTenantSubscription(tenantId, data);
   }

@@ -31,9 +31,10 @@ describe('PlatformTenantsService create/delete', () => {
       },
       tenant_subscription: {
         findUnique: jest.fn(),
-        update: jest.fn(),
-        create: jest.fn(),
+        update: jest.fn((args: unknown) => ({ args })),
+        create: jest.fn((args: unknown) => ({ args })),
       },
+      $transaction: jest.fn(async (ops: unknown[]) => ops),
       user_roles: { findFirst: jest.fn() },
       profiles: { findFirst: jest.fn() },
     };
@@ -230,12 +231,17 @@ describe('PlatformTenantsService create/delete', () => {
       );
     });
 
+    // FR-006: a bare active upsert is refused without terms, so the update path
+    // is exercised with a lifecycle status (activation needs an approved basis).
     it('invalidates the guard status cache after updating an existing subscription', async () => {
       prisma.tenant_subscription.findUnique.mockResolvedValue({
         current_period_end: new Date(),
       });
       prisma.tenant_subscription.update.mockResolvedValue({ id: 'sub-1' });
-      await service.upsertTenantSubscription('t-2', { plan_id: 'p2' });
+      await service.upsertTenantSubscription('t-2', {
+        plan_id: 'p2',
+        status: 'past_due',
+      });
       expect(subscriptionCache.invalidateTenantCache).toHaveBeenCalledWith(
         't-2',
       );

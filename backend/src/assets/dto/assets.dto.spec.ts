@@ -166,48 +166,77 @@ describe('UpdateInventoryItemDto numeric bounds (R14-07)', () => {
 });
 
 describe('CreateAssetDto money bounds (R14-07 sweep)', () => {
-  it('rejects negative purchase_price and current_value', async () => {
+  it('rejects negative purchase_price', async () => {
     const dto = plainToInstance(CreateAssetDto, {
       asset_name: 'Projector',
       purchase_price: '-100',
-      current_value: '-1',
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'purchase_price')).toBe(true);
-    expect(errors.some((e) => e.property === 'current_value')).toBe(true);
   });
 
   // Money columns are @db.Decimal(12,2) — reject sub-cent precision so a value
   // like 12.345 cannot silently round on persist.
-  it('rejects sub-cent purchase_price and current_value (>2 decimals)', async () => {
+  it('rejects sub-cent purchase_price (>2 decimals)', async () => {
     const dto = plainToInstance(CreateAssetDto, {
       asset_name: 'Projector',
       purchase_price: '12.345',
-      current_value: '9.999',
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'purchase_price')).toBe(true);
-    expect(errors.some((e) => e.property === 'current_value')).toBe(true);
   });
 
-  it('accepts purchase_price/current_value with exactly 2 decimals', async () => {
+  it('accepts purchase_price with exactly 2 decimals', async () => {
     const dto = plainToInstance(CreateAssetDto, {
       asset_name: 'Projector',
       purchase_price: '12.34',
-      current_value: '9.50',
     });
     expect(await validate(dto)).toHaveLength(0);
   });
 
-  it('rejects float purchase_price/current_value (money is a decimal string)', async () => {
+  it('rejects float purchase_price (money is a decimal string)', async () => {
     const dto = plainToInstance(CreateAssetDto, {
       asset_name: 'Projector',
       purchase_price: 12.34,
-      current_value: 9.5,
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'purchase_price')).toBe(true);
-    expect(errors.some((e) => e.property === 'current_value')).toBe(true);
+  });
+});
+
+// FR-005 (BP-BLUEPRINT-0751-001): carrying value is derived from transactions
+// and evidence is a private file reference. The DTOs must refuse client-written
+// `current_value` and `photo_url` (and the other derived keys) as unknown
+// properties under the global whitelist + forbidNonWhitelisted pipe.
+describe('FR-005 BP-BLUEPRINT-0751-001: client cannot write current_value or photo_url', () => {
+  const strict = { whitelist: true, forbidNonWhitelisted: true };
+  const refused = (errors: { property: string }[], property: string) =>
+    errors.some((e) => e.property === property);
+
+  it('CreateAssetDto refuses current_value and photo_url', async () => {
+    const dto = plainToInstance(CreateAssetDto, {
+      asset_name: 'Projector',
+      current_value: '1.00',
+      photo_url: 'https://example.com/p.jpg',
+    });
+    const errors = await validate(dto, strict);
+    expect(refused(errors, 'current_value')).toBe(true);
+    expect(refused(errors, 'photo_url')).toBe(true);
+  });
+
+  it('UpdateAssetDto refuses current_value and photo_url', async () => {
+    const dto = plainToInstance(UpdateAssetDto, {
+      current_value: '1.00',
+      photo_url: 'https://example.com/p.jpg',
+    });
+    const errors = await validate(dto, strict);
+    expect(refused(errors, 'current_value')).toBe(true);
+    expect(refused(errors, 'photo_url')).toBe(true);
+  });
+
+  it('UpdateAssetDto still accepts a valid update without derived fields', async () => {
+    const dto = plainToInstance(UpdateAssetDto, { location: 'Room 201' });
+    expect(await validate(dto, strict)).toHaveLength(0);
   });
 });
 
@@ -249,14 +278,12 @@ describe('AssetTransferItemDto.to_user is a UUID', () => {
 });
 
 describe('UpdateAssetDto money bounds', () => {
-  it('rejects sub-cent purchase_price and current_value (>2 decimals)', async () => {
+  it('rejects sub-cent purchase_price (>2 decimals)', async () => {
     const dto = plainToInstance(UpdateAssetDto, {
       purchase_price: 100.001,
-      current_value: 50.555,
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'purchase_price')).toBe(true);
-    expect(errors.some((e) => e.property === 'current_value')).toBe(true);
   });
 
   it('accepts an empty (no-op) update', async () => {

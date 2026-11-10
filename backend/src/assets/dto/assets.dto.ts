@@ -92,8 +92,9 @@ export class CreateAssetDto {
   @IsDateString()
   purchase_date?: string;
 
-  // R14-07 (sweep): purchase_price/current_value are non-negative money; a
-  // negative value corrupts asset-value rollups. Bound them with @Min(0)/@Max.
+  // R14-07 (sweep): purchase_price is non-negative money; a negative value
+  // corrupts asset-value rollups. FR-005 (BP-BLUEPRINT-0751-001): carrying value
+  // is derived from transactions, so current_value is NOT a request property.
   @ApiPropertyOptional({
     description: 'Exact decimal purchase price',
     example: '25000.00',
@@ -102,15 +103,6 @@ export class CreateAssetDto {
   @IsOptional()
   @IsExactMoney({ min: '0', max: '10000000' })
   purchase_price?: string;
-
-  @ApiPropertyOptional({
-    description: 'Exact decimal current value',
-    example: '20000.00',
-    type: String,
-  })
-  @IsOptional()
-  @IsExactMoney({ min: '0', max: '10000000' })
-  current_value?: string;
 
   // The assets table has a supplier VarChar(255) column (schema.prisma); the
   // edit form round-trips an existing asset's supplier value, so the DTO must
@@ -211,14 +203,6 @@ export class UpdateAssetDto {
   @IsOptional()
   @IsExactMoney({ min: '0', max: '10000000' })
   purchase_price?: string;
-
-  @ApiPropertyOptional({
-    description: 'Exact decimal current value',
-    type: String,
-  })
-  @IsOptional()
-  @IsExactMoney({ min: '0', max: '10000000' })
-  current_value?: string;
 
   // Mirror CreateAssetDto: the edit form re-submits an asset's supplier value.
   @ApiPropertyOptional({ description: 'Supplier', maxLength: 255 })

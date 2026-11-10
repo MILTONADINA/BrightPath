@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import {
   NotFoundException,
   BadRequestException,
@@ -750,6 +751,35 @@ describe('AssetsService', () => {
           updated_at: expect.any(Date),
         }),
       });
+    });
+
+    // FR-005 (BP-BLUEPRINT-0751-001): carrying value and photo evidence are not
+    // writable through the service even if a caller hands them in.
+    it('FR-005 BP-BLUEPRINT-0751-001: update never persists current_value or photo_url', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.assets.findFirst.mockResolvedValue({
+        id: 'asset-1',
+        tenant_id: tenantId,
+        organization_id: 'org-1',
+      });
+      mockPrismaService.assets.update.mockResolvedValue({ id: 'asset-1' });
+
+      await service.update(
+        'asset-1',
+        {
+          location: 'Science Lab',
+          current_value: '999999.00',
+          photo_url: 'https://public.example/x.jpg',
+        } as Prisma.assetsUpdateInput,
+        userId,
+      );
+
+      const call = mockPrismaService.assets.update.mock.calls[0][0];
+      expect(call.data.location).toBe('Science Lab');
+      expect(call.data).not.toHaveProperty('current_value');
+      expect(call.data).not.toHaveProperty('photo_url');
     });
 
     it('does not let TEACHER@school-B widen ADMIN@school-A write scope', async () => {

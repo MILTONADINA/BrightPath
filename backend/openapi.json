@@ -111145,11 +111145,6 @@
             "description": "Exact decimal purchase price",
             "example": "25000.00"
           },
-          "current_value": {
-            "type": "string",
-            "description": "Exact decimal current value",
-            "example": "20000.00"
-          },
           "supplier": {
             "type": "string",
             "description": "Supplier",
@@ -111226,10 +111221,6 @@
           "purchase_price": {
             "type": "string",
             "description": "Exact decimal purchase price"
-          },
-          "current_value": {
-            "type": "string",
-            "description": "Exact decimal current value"
           },
           "supplier": {
             "type": "string",

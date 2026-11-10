@@ -56,7 +56,6 @@ export async function createScopedAsset(
       model: data.model,
       purchase_date: data.purchase_date,
       purchase_price: purchasePrice,
-      current_value: data.current_value,
       supplier: (assetData.supplier as string | undefined) ?? undefined,
       location: data.location,
       status: data.status || 'available',
@@ -103,8 +102,23 @@ export async function updateScopedAsset(
       tenant_id: tenantId,
       organization_id: existing.organization_id,
     },
-    data: { ...data, updated_at: new Date() },
+    data: { ...withoutDerivedAssetFields(data), updated_at: new Date() },
   });
+}
+
+/**
+ * FR-005 (BP-BLUEPRINT-0751-001): carrying value and evidence are never client
+ * writable. The DTOs already refuse these keys (forbidNonWhitelisted); this
+ * strips them again at the persistence boundary so no other caller can write
+ * `current_value` or `photo_url` through the generic update spread.
+ */
+export function withoutDerivedAssetFields(
+  data: Prisma.assetsUpdateInput,
+): Prisma.assetsUpdateInput {
+  const writable: Record<string, unknown> = { ...data };
+  delete writable.current_value;
+  delete writable.photo_url;
+  return writable as Prisma.assetsUpdateInput;
 }
 
 export async function removeScopedAsset(

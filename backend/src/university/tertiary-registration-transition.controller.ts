@@ -1,0 +1,74 @@
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { RegistrationTransitionDto } from './dto/tertiary-registration-transition.dto';
+import { UniversityRegistrationTransitionService } from './university-registration-transition.service';
+import { universityAuthorizationContext } from './university-authorization-context.helper';
+
+const TRANSITION_ROLES = [
+  UserRole.ADMIN,
+  UserRole.VICE_CHANCELLOR,
+  UserRole.DEPUTY_VICE_CHANCELLOR,
+  UserRole.REGISTRAR,
+] as const;
+
+/**
+ * TertiaryRegistrationTransitionController — FR-009 / BP-BLUEPRINT-0508-001.
+ * Each transition is its own route and its own idempotent, versioned intent.
+ * Learner-facing transitions are out of scope (LB-08).
+ */
+@ApiTags('Tertiary Registration')
+@ApiBearerAuth('supabase-jwt')
+@Controller('tertiary')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class TertiaryRegistrationTransitionController {
+  constructor(
+    private readonly service: UniversityRegistrationTransitionService,
+  ) {}
+
+  @Post('registrations/correct')
+  @Roles(...TRANSITION_ROLES)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Correct a held seat to a replacement offering as one idempotent, versioned transition (FR-011)',
+  })
+  @ApiResponse({ status: 200, description: 'Correction applied or replayed' })
+  @ApiResponse({ status: 400, description: 'Invalid transition' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
+  @ApiResponse({
+    status: 409,
+    description: 'Stale base, changed capacity, full target or reused intent',
+  })
+  @ApiResponse({
+    status: 422,
+    description: 'Closed window, seat not held or invalid target',
+  })
+  correctRegistration(
+    @Body() dto: RegistrationTransitionDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.transition(
+      'correct',
+      universityAuthorizationContext(req),
+      dto,
+    );
+  }
+}

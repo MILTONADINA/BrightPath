@@ -65654,6 +65654,54 @@
         ]
       }
     },
+    "/api/v1/tertiary/registrations/correct": {
+      "post": {
+        "operationId": "TertiaryRegistrationTransitionController_correctRegistration",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Correction applied or replayed"
+          },
+          "400": {
+            "description": "Invalid transition"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Stale base, changed capacity, full target or reused intent"
+          },
+          "422": {
+            "description": "Closed window, seat not held or invalid target"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Correct a held seat to a replacement offering as one idempotent, versioned transition (FR-011)",
+        "tags": [
+          "Tertiary Registration"
+        ]
+      }
+    },
     "/api/v1/timetables/options/classes": {
       "get": {
         "operationId": "TimetableOptionsController_classes",
@@ -114166,6 +114214,57 @@
           "semester",
           "base_version",
           "offering_ids"
+        ]
+      },
+      "RegistrationTransitionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this transition intent"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "semester": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "base_version": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Registration version the caller based this transition on (aggregates plus transitions for the learner, year and semester)"
+          },
+          "offering_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Offering acted on (drop, withdraw) or given up (correct)"
+          },
+          "target_offering_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Replacement offering; required for correct only"
+          },
+          "capacity_version": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Enrolled count the caller observed on the offering the transition acts on (the target for correct). A later change refuses the transition; it is a staleness token, never an authority input."
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id",
+          "academic_year_id",
+          "semester",
+          "base_version",
+          "offering_id",
+          "capacity_version"
         ]
       },
       "ReplaceTimetableEntryDto": {

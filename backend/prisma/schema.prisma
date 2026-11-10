@@ -237,6 +237,7 @@ model academic_programs {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model academic_years {
+  tertiary_registration_transitions tertiary_registration_transitions[]
   tertiary_registration_aggregates tertiary_registration_aggregates[]
   id                           String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                    String                         @db.Uuid
@@ -1605,6 +1606,8 @@ model course_materials {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model course_offerings {
+  tertiary_registration_transitions tertiary_registration_transitions[] @relation("tertiary_transition_offering")
+  tertiary_registration_transitions_target tertiary_registration_transitions[] @relation("tertiary_transition_target")
   id                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String            @db.Uuid
   course_id          String            @db.Uuid
@@ -3572,6 +3575,7 @@ model org_users {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model organizations {
+  tertiary_registration_transitions tertiary_registration_transitions[]
   course_offerings course_offerings[]
   tertiary_registration_aggregates tertiary_registration_aggregates[]
   tertiary_course_reservations tertiary_course_reservations[]
@@ -4846,6 +4850,7 @@ model student_subject_combinations {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model students {
+  tertiary_registration_transitions tertiary_registration_transitions[]
   tertiary_registration_aggregates tertiary_registration_aggregates[]
   tertiary_course_reservations tertiary_course_reservations[]
   id                           String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -5120,6 +5125,7 @@ model tenant_subscription {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model tenants {
+  tertiary_registration_transitions tertiary_registration_transitions[]
   tertiary_registration_aggregates tertiary_registration_aggregates[]
   tertiary_course_reservations tertiary_course_reservations[]
   id                                 String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -8384,19 +8390,54 @@ model tertiary_course_reservations {
   id                                  String                                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                           String                                @db.Uuid
   organization_id                     String                                @db.Uuid
-  aggregate_id                        String                                @db.Uuid
+  aggregate_id                        String?                               @db.Uuid
+  transition_id                       String?                               @db.Uuid
   offering_id                         String                                @db.Uuid
   student_id                          String                                @db.Uuid
   outcome                             String                                @default("reserved")
   created_at                          DateTime                              @default(now()) @db.Timestamptz(6)
   tenants                             tenants                               @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   organizations                       organizations                         @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  aggregate                           tertiary_registration_aggregates      @relation(fields: [aggregate_id, tenant_id], references: [id, tenant_id], onDelete: Cascade, onUpdate: NoAction)
+  aggregate                           tertiary_registration_aggregates?     @relation(fields: [aggregate_id, tenant_id], references: [id, tenant_id], onDelete: Cascade, onUpdate: NoAction)
+  transition                          tertiary_registration_transitions?    @relation(fields: [transition_id, tenant_id], references: [id, tenant_id], onDelete: Restrict, onUpdate: NoAction)
   course_offerings                    course_offerings                      @relation(fields: [offering_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   students                            students                              @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  // The partial unique index (offering_id, student_id) WHERE outcome = 'reserved'
+  // is managed by supabase/migrations (Prisma cannot express partial indexes).
   @@unique([aggregate_id, offering_id], map: "tertiary_course_reservations_aggregate_offering_key")
-  @@unique([offering_id, student_id], map: "uq_tertiary_reservation_student_offering")
   @@index([tenant_id, offering_id], map: "idx_tertiary_reservation_offering")
+  @@schema("public")
+}
+
+/// BP-BLUEPRINT-0508-001 (FR-009, FR-011, FR-012, FR-014): one idempotent,
+/// versioned add/correct/drop/swap/withdraw transition. Managed by
+/// supabase/migrations (RLS deny-direct, tenant_id + organization_id).
+model tertiary_registration_transitions {
+  id                                  String                                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                           String                                @db.Uuid
+  organization_id                     String                                @db.Uuid
+  student_id                          String                                @db.Uuid
+  academic_year_id                    String                                @db.Uuid
+  semester                            Int
+  kind                                String                                @db.VarChar(16)
+  intent_id                           String                                @db.VarChar(128)
+  transition_id                       String
+  offering_id                         String                                @db.Uuid
+  target_offering_id                  String?                               @db.Uuid
+  from_version                        Int
+  to_version                          Int
+  actor_id                            String                                @db.Uuid
+  created_at                          DateTime                              @default(now()) @db.Timestamptz(6)
+  tenants                             tenants                               @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations                       organizations                         @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  students                            students                              @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  academic_years                      academic_years                        @relation(fields: [academic_year_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  course_offerings                    course_offerings                      @relation("tertiary_transition_offering", fields: [offering_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  target_course_offering              course_offerings?                     @relation("tertiary_transition_target", fields: [target_offering_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  tertiary_course_reservations        tertiary_course_reservations[]
+
+  @@unique([id, tenant_id], map: "tertiary_registration_transitions_id_tenant_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_registration_transitions_intent_key")
   @@schema("public")
 }

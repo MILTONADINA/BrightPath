@@ -1,9 +1,4 @@
-import {
-  ConflictException,
-  ForbiddenException,
-  Injectable,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { commitAllOrNone } from '../academic/tertiary-registration.helper';
@@ -11,8 +6,12 @@ import type { UniversityAuthorizationContext } from './university-authorization-
 import type { CommitTertiaryRegistrationDto } from './dto/tertiary-registration-commit.dto';
 import {
   checkOfferingScope,
+  commitResultOf,
+  registrationScopeError,
+  sameCommitIntent,
   type CommitOfferingRow,
 } from './university-registration-commit.helper';
+import { membershipVersion } from './university-registration-transition.helper';
 
 export interface RegistrationCommitResult {
   status: 'committed' | 'replayed';
@@ -70,30 +69,22 @@ export class UniversityTertiaryRegistrationService {
       include: { tertiary_course_reservations: true },
     });
     if (prior) {
-      const same =
-        prior.student_id === dto.student_id &&
-        prior.academic_year_id === dto.academic_year_id &&
-        prior.semester === dto.semester &&
-        JSON.stringify(
-          prior.tertiary_course_reservations.map((r) => r.offering_id).sort(),
-        ) === JSON.stringify(requested);
-      if (!same) {
+      if (!sameCommitIntent(prior, dto, requested)) {
         throw new ConflictException({
           code: 'INTENT_ID_REUSED',
           message: 'intent_id was already used for a different registration',
         });
       }
-      return this.resultOf(prior, 'replayed');
+      return commitResultOf(prior, 'replayed');
     }
 
-    const versions = await tx.tertiary_registration_aggregates.count({
-      where: {
-        tenant_id: tenantId,
-        student_id: dto.student_id,
-        academic_year_id: dto.academic_year_id,
-        semester: dto.semester,
-      },
-    });
+    const versions = await membershipVersion(
+      tx,
+      tenantId,
+      dto.student_id,
+      dto.academic_year_id,
+      dto.semester,
+    );
     if (versions !== dto.base_version) {
       throw new ConflictException({
         code: 'STALE_REGISTRATION_BASE',
@@ -117,22 +108,15 @@ export class UniversityTertiaryRegistrationService {
       requested.length,
       context.organizationScope,
     );
-    if (!scope.ok) {
-      if (scope.refusal === 'school_scope_refused') {
-        throw new ForbiddenException({
-          code: 'REGISTRATION_SCHOOL_SCOPE_REFUSED',
-          message: 'Your role is not scoped to these course offerings',
-        });
-      }
-      throw new UnprocessableEntityException({
-        code: `REGISTRATION_${scope.refusal.toUpperCase()}`,
-        message: 'Course offerings cannot be registered',
-      });
-    }
+    if (!scope.ok) throw registrationScopeError(scope.refusal);
 
     const held = await tx.tertiary_course_reservations.groupBy({
       by: ['offering_id'],
-      where: { tenant_id: tenantId, offering_id: { in: requested } },
+      where: {
+        tenant_id: tenantId,
+        offering_id: { in: requested },
+        outcome: 'reserved',
+      },
       _count: { _all: true },
     });
     const heldBy = new Map(held.map((h) => [h.offering_id, h._count._all]));
@@ -141,6 +125,7 @@ export class UniversityTertiaryRegistrationService {
         tenant_id: tenantId,
         student_id: dto.student_id,
         offering_id: { in: requested },
+        outcome: 'reserved',
       },
     });
     if (alreadyHeld > 0) {
@@ -185,15 +170,15 @@ export class UniversityTertiaryRegistrationService {
       })),
     });
     for (const offeringId of requested) {
-      await tx.course_offerings.update({
-        where: { id: offeringId },
+      await tx.course_offerings.updateMany({
+        where: { id: offeringId, tenant_id: tenantId },
         data: {
           current_enrollment: (heldBy.get(offeringId) ?? 0) + 1,
         },
       });
     }
 
-    return this.resultOf(
+    return commitResultOf(
       {
         ...aggregate,
         tertiary_course_reservations: requested.map((id) => ({
@@ -202,26 +187,5 @@ export class UniversityTertiaryRegistrationService {
       },
       'committed',
     );
-  }
-
-  private resultOf(
-    aggregate: {
-      id: string;
-      organization_id: string;
-      base_version: number;
-      tertiary_course_reservations: { offering_id: string }[];
-    },
-    status: 'committed' | 'replayed',
-  ): RegistrationCommitResult {
-    return {
-      status,
-      aggregate_id: aggregate.id,
-      organization_id: aggregate.organization_id,
-      base_version: aggregate.base_version,
-      reservations: aggregate.tertiary_course_reservations.map((r) => ({
-        offering_id: r.offering_id,
-        outcome: 'reserved' as const,
-      })),
-    };
   }
 }

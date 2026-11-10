@@ -113,6 +113,14 @@ function buildPrisma(state: State) {
         Object.assign(row, data);
         return row;
       },
+      updateMany: ({ where, data }: { where: Row; data: Row }) => {
+        const hit = state.offerings.filter((o) => matches(o, where));
+        hit.forEach((o) => Object.assign(o, data));
+        return { count: hit.length };
+      },
+    },
+    tertiary_registration_transitions: {
+      count: () => 0,
     },
     $queryRaw: () => Promise.resolve([]),
   };

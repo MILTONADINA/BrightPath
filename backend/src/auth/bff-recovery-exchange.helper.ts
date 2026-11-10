@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type { BffProviderCredentials } from './bff-session-crypto.helper';
@@ -25,6 +26,7 @@ const discard = async (response: Response): Promise<void> => {
  * single-use recovery material. Provider bodies and tokens are never echoed.
  */
 export class BffRecoveryExchange {
+  private readonly logger = new Logger('BffRecoveryExchange');
   readonly #origin: string;
   readonly #apiKey: string;
   readonly #timeoutMs: number;
@@ -62,9 +64,10 @@ export class BffRecoveryExchange {
   }
 
   /**
-   * Asks the provider to send recovery material. Every provider answer below
-   * 500 resolves identically, so the caller answers the same for known and
-   * unknown addresses. Only a provider outage is reported.
+   * Asks the provider to send recovery material. Every outcome resolves the same
+   * way, so the caller answers identically for known and unknown addresses and
+   * for a mailer outage. Provider failures are logged for operators without the
+   * address (BP-IDENTITY-RECOVERY-001: no account signal on the response).
    */
   async requestRecovery(email: string): Promise<void> {
     if (!boundedString(email, 320)) return;
@@ -75,9 +78,14 @@ export class BffRecoveryExchange {
       { email },
       async (response) => {
         await discard(response);
-        if (response.status >= 500) throw unavailable();
+        if (response.status >= 500)
+          this.logger.error(
+            `Recovery mail provider failed with HTTP ${response.status}`,
+          );
       },
-    );
+    ).catch(() => {
+      this.logger.error('Recovery mail provider was unreachable');
+    });
   }
 
   /** Exchanges one emailed token hash for a provider session (single use). */

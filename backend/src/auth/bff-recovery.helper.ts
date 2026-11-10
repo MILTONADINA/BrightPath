@@ -27,7 +27,8 @@ export class BffRecoveryLifecycle {
   ) {}
 
   async request(email: string): Promise<void> {
-    await this.provider.requestRecovery(email);
+    // Identical answer for every outcome: a provider failure is never surfaced.
+    await this.provider.requestRecovery(email).catch(() => undefined);
   }
 
   async complete(tokenHash: string, password: string): Promise<void> {

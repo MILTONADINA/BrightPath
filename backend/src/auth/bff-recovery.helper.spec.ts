@@ -54,7 +54,7 @@ describe('BffRecoveryLifecycle (BP-IDENTITY-RECOVERY-001)', () => {
     );
   });
 
-  it('request propagates a provider outage without any account signal', async () => {
+  it('request answers identically when the provider call fails, without any account signal', async () => {
     const { lifecycle } = fixtures({
       requestRecovery: jest
         .fn()
@@ -62,7 +62,7 @@ describe('BffRecoveryLifecycle (BP-IDENTITY-RECOVERY-001)', () => {
     });
     await expect(
       lifecycle.request('user@school.example'),
-    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    ).resolves.toBeUndefined();
   });
 
   it('complete sets the password, then revokes every BFF session of the verified subject, then signs out', async () => {

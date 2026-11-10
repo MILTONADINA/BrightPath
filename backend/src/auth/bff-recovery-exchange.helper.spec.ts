@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { BffRecoveryExchange } from './bff-recovery-exchange.helper';
@@ -51,17 +52,20 @@ describe('BffRecoveryExchange (provider recovery calls)', () => {
     expect(JSON.parse(init.body)).toEqual({ email: 'a@b.example' });
   });
 
-  it('requestRecovery reports only a provider outage, as 503', async () => {
+  it('requestRecovery answers identically when the provider outage or network fails', async () => {
+    const logged = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
     const server = exchange(jest.fn().mockResolvedValue(json(500, {})));
-    await expect(server.requestRecovery('a@b.example')).rejects.toBeInstanceOf(
-      ServiceUnavailableException,
-    );
+    await expect(server.requestRecovery('a@b.example')).resolves.toBeUndefined();
     const network = exchange(
       jest.fn().mockRejectedValue(new Error('socket hang up')),
     );
-    await expect(network.requestRecovery('a@b.example')).rejects.toBeInstanceOf(
-      ServiceUnavailableException,
-    );
+    await expect(network.requestRecovery('a@b.example')).resolves.toBeUndefined();
+    // Operators see the outage; the address never reaches the log.
+    expect(logged).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(logged.mock.calls)).not.toContain('a@b.example');
+    logged.mockRestore();
   });
 
   it('verifyRecovery exchanges a token hash for provider credentials', async () => {

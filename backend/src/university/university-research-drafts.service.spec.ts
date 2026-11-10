@@ -8,10 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import { universityTestContext } from './university-test-context.spec-helper';
 import { draftDigest } from './university-research-drafts.helper';
-import {
-  isDraftQuarantineState,
-  quarantineStateOf,
-} from './research-draft-partition.helper';
+import { quarantineStateOf } from './research-draft-partition.helper';
 import {
   CreateResearchDraftDto,
   CreatePurposeGrantDto,
@@ -202,6 +199,28 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
         }),
       });
     }
+  });
+
+  it('US-77.4 a reinstated approval (back to active) admits the write again', async () => {
+    const instant = new Date('2020-06-01T00:00:00Z');
+    mockTx.research_ethics_approvals.findMany.mockResolvedValue([
+      activeApproval({ state: 'suspended', state_changed_at: instant }),
+    ]);
+    await expect(
+      drafts.createDraft(SUPERVISOR_CONTEXT, PROJECT, registerDto()),
+    ).rejects.toMatchObject({ code: ErrorCode.RESEARCH_ETHICS_SCOPE_REVOKED });
+    mockTx.research_ethics_approvals.findMany.mockResolvedValue([
+      activeApproval({
+        state: 'active',
+        state_changed_at: new Date('2020-07-01T00:00:00Z'),
+      }),
+    ]);
+    const view = await drafts.createDraft(
+      SUPERVISOR_CONTEXT,
+      PROJECT,
+      registerDto(),
+    );
+    expect(view.version).toBe(1);
   });
 
   it('US-77.4 a write with no approval covering its subjects is refused as AUTHORITY_MISSING', async () => {
@@ -471,11 +490,18 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
       ).resolves.toMatchObject({ purpose: 'draft_access' });
     });
 
-    it('maps only a closed-vocabulary value through unchanged; anything else is quarantined', () => {
-      expect(isDraftQuarantineState('usable')).toBe(true);
-      expect(isDraftQuarantineState('USABLE')).toBe(false);
-      expect(quarantineStateOf('USABLE')).toBe('quarantined');
+    it('maps only a closed-vocabulary value through unchanged; anything else is quarantined', async () => {
       expect(quarantineStateOf('rejected')).toBe('rejected');
+      expect(quarantineStateOf('USABLE')).toBe('quarantined');
+      mockPrisma.research_data_grants.findMany.mockResolvedValue(
+        grantRows(['draft_access']),
+      );
+      mockPrisma.research_draft_objects.findFirst.mockResolvedValueOnce(
+        draftRow({ quarantine_state: 'USABLE' }),
+      );
+      await expect(
+        access.capability(COLLAB_CONTEXT, PROJECT, DRAFT, 600),
+      ).rejects.toMatchObject({ code: ErrorCode.RESEARCH_DRAFT_NOT_USABLE });
     });
   });
 });

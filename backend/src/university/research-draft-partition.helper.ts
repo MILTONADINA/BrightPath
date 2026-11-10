@@ -23,9 +23,8 @@ export const DRAFT_QUARANTINE_STATES = [
 ] as const;
 export type DraftQuarantineState = (typeof DRAFT_QUARANTINE_STATES)[number];
 
-export function isDraftQuarantineState(
-  value: string,
-): value is DraftQuarantineState {
+/** Module-private: callers reach the closed vocabulary through quarantineStateOf. */
+function isDraftQuarantineState(value: string): value is DraftQuarantineState {
   return (DRAFT_QUARANTINE_STATES as readonly string[]).includes(value);
 }
 

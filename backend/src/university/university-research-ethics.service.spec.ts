@@ -12,6 +12,10 @@ import {
 } from './dto/university-research-ethics.dto';
 import { ETHICS_SUBJECT_CLASSES } from './research-ethics-progress.helper';
 import { transitionDigest } from './university-research-ethics.helper';
+import {
+  applyEthicsTransition,
+  type EthicsTransition,
+} from './university-research-ethics-transition.helper';
 
 /**
  * FR-007 / US-77.4 - the ethics scope gate, exercised through
@@ -76,6 +80,7 @@ function dto<T extends object>(cls: new () => T, value: object): T {
 
 describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)', () => {
   let service: UniversityResearchEthicsService;
+  let prisma: PrismaService;
 
   const mockTx = {
     research_ethics_approvals: {
@@ -110,6 +115,7 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
       ],
     }).compile();
     service = module.get(UniversityResearchEthicsService);
+    prisma = module.get<PrismaService>(PrismaService);
     mockPrisma.research_projects.findFirst.mockResolvedValue(project);
     mockPrisma.research_capability_grants.findMany.mockResolvedValue([
       capabilityGrantRow(),
@@ -302,17 +308,17 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
       expect(mockTx.research_ethics_approvals.create).not.toHaveBeenCalled();
     });
 
-    it('FR-001 denies a suspension with no ETHICS_APPROVE grant before any state change', async () => {
+    it('FR-001 denies a revocation with no ETHICS_APPROVE grant before any state change', async () => {
       mockPrisma.research_capability_grants.findMany.mockResolvedValue([]);
       mockPrisma.research_ethics_approvals.findFirst.mockResolvedValue(
         approvalRow(),
       );
       await expect(
-        service.suspendApproval(
+        service.revokeApproval(
           CONTEXT,
           PROJECT,
           APPROVAL,
-          dto(RevokeEthicsApprovalDto, { intent_id: SUSPEND_INTENT }),
+          dto(RevokeEthicsApprovalDto, { intent_id: REVOKE_INTENT }),
         ),
       ).rejects.toMatchObject({ code: ErrorCode.RESEARCH_AUTHORITY_MISSING });
       expect(
@@ -321,7 +327,17 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
     });
   });
 
-  describe('FR-007 / US-77.4 suspension and reinstatement', () => {
+  describe('FR-007 / US-77.4 suspension state model (applyEthicsTransition)', () => {
+    const transition = (intent: string, action: EthicsTransition) =>
+      applyEthicsTransition(
+        prisma,
+        CONTEXT,
+        { projectId: PROJECT, organizationId: ORG },
+        APPROVAL,
+        intent,
+        action,
+      );
+
     it('FR-007 suspends an active approval at its own state instant', async () => {
       mockPrisma.research_ethics_approvals.findFirst.mockResolvedValue(
         approvalRow(),
@@ -336,12 +352,7 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
           state_intent_id: SUSPEND_INTENT,
         }),
       );
-      const view = await service.suspendApproval(
-        CONTEXT,
-        PROJECT,
-        APPROVAL,
-        dto(RevokeEthicsApprovalDto, { intent_id: SUSPEND_INTENT }),
-      );
+      const view = await transition(SUSPEND_INTENT, 'suspend');
       expect(view.state).toBe('suspended');
       expect(mockTx.research_ethics_approvals.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -373,12 +384,7 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
           state_intent_id: REINSTATE_INTENT,
         }),
       );
-      const view = await service.reinstateApproval(
-        CONTEXT,
-        PROJECT,
-        APPROVAL,
-        dto(RevokeEthicsApprovalDto, { intent_id: REINSTATE_INTENT }),
-      );
+      const view = await transition(REINSTATE_INTENT, 'reinstate');
       expect(view.state).toBe('active');
       expect(mockTx.research_ethics_approvals.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -397,12 +403,7 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
         }),
       );
       await expect(
-        service.reinstateApproval(
-          CONTEXT,
-          PROJECT,
-          APPROVAL,
-          dto(RevokeEthicsApprovalDto, { intent_id: REINSTATE_INTENT }),
-        ),
+        transition(REINSTATE_INTENT, 'reinstate'),
       ).rejects.toMatchObject({ code: ErrorCode.RESEARCH_INTENT_CONFLICT });
       expect(
         mockTx.research_ethics_approvals.updateMany,
@@ -418,12 +419,7 @@ describe('FR-007 / US-77.4 ethics scope gate (UniversityResearchEthicsService)',
           state_intent_digest: transitionDigest('suspend', APPROVAL),
         }),
       );
-      const view = await service.suspendApproval(
-        CONTEXT,
-        PROJECT,
-        APPROVAL,
-        dto(RevokeEthicsApprovalDto, { intent_id: SUSPEND_INTENT }),
-      );
+      const view = await transition(SUSPEND_INTENT, 'suspend');
       expect(view.state).toBe('suspended');
       expect(
         mockTx.research_ethics_approvals.updateMany,

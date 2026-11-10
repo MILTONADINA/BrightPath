@@ -10,10 +10,7 @@ import {
   approvalView,
   loadProjectInWriteScope,
 } from './university-research-ethics.helper';
-import {
-  applyEthicsTransition,
-  type EthicsTransition,
-} from './university-research-ethics-transition.helper';
+import { applyEthicsTransition } from './university-research-ethics-transition.helper';
 import { RESEARCH_CAPABILITY } from './research-capability.helper';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import type {
@@ -113,42 +110,16 @@ export class UniversityResearchEthicsService {
     }
   }
 
-  /** Revokes an approval (terminal). Requires ETHICS_APPROVE in the school. */
-  revokeApproval(
+  /**
+   * Revokes an approval (terminal). Requires ETHICS_APPROVE in the school. The
+   * spec names no suspend or reinstate operation, so the service exposes only
+   * revocation; `suspended` remains a state the collection gate refuses.
+   */
+  async revokeApproval(
     context: UniversityAuthorizationContext,
     projectId: string,
     approvalId: string,
     dto: RevokeEthicsApprovalDto,
-  ) {
-    return this.transition(context, projectId, approvalId, dto, 'revoke');
-  }
-
-  /** Suspends an active approval from the instant of the write (FR-007). */
-  suspendApproval(
-    context: UniversityAuthorizationContext,
-    projectId: string,
-    approvalId: string,
-    dto: RevokeEthicsApprovalDto,
-  ) {
-    return this.transition(context, projectId, approvalId, dto, 'suspend');
-  }
-
-  /** Reinstates a suspended approval; a revoked approval cannot be reinstated. */
-  reinstateApproval(
-    context: UniversityAuthorizationContext,
-    projectId: string,
-    approvalId: string,
-    dto: RevokeEthicsApprovalDto,
-  ) {
-    return this.transition(context, projectId, approvalId, dto, 'reinstate');
-  }
-
-  private async transition(
-    context: UniversityAuthorizationContext,
-    projectId: string,
-    approvalId: string,
-    dto: RevokeEthicsApprovalDto,
-    action: EthicsTransition,
   ) {
     const project = await loadProjectInWriteScope(
       this.prisma,
@@ -166,7 +137,7 @@ export class UniversityResearchEthicsService {
       { projectId: project.id, organizationId: project.organizationId },
       approvalId,
       dto.intent_id,
-      action,
+      'revoke',
     );
   }
 }

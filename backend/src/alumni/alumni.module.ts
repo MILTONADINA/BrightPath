@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AlumniController } from './alumni.controller';
 import { AlumniContributionsController } from './alumni-contributions.controller';
+import { AlumniContributionModelController } from './alumni-contribution-model.controller';
 import { AlumniEventsController } from './alumni-events.controller';
 import { AlumniEmploymentController } from './alumni-employment.controller';
 import { AlumniService } from './alumni.service';
@@ -19,6 +20,7 @@ import { AlumniCollectionPagesService } from './alumni-collection-pages.service'
     // etc. (the literal segment hits ParseUUIDPipe → 400 "uuid is expected").
     AlumniCollectionPagesController,
     AlumniContributionsController,
+    AlumniContributionModelController,
     AlumniEventsController,
     AlumniEmploymentController,
     AlumniController,

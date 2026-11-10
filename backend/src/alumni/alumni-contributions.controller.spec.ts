@@ -5,6 +5,7 @@ import { AlumniService } from './alumni.service';
 import { AlumniStatsService } from './alumni-stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { offerContribution } from './alumni-contribution-model.helper';
 
 describe('AlumniContributionsController', () => {
   let controller: AlumniContributionsController;
@@ -309,5 +310,82 @@ describe('AlumniContributionsController', () => {
         /* expected */
       }
     });
+  });
+});
+
+// Spec: features/feature-44-alumni-contribution-model.md (BP-BLUEPRINT-0695, 0698).
+describe('graph-alumni-contribution-model D3 contract', () => {
+  const offerDeps = () => {
+    const tx = {
+      alumni_contribution_families: {
+        create: jest.fn().mockResolvedValue({ id: 'family-9' }),
+      },
+      alumni_contribution_instants: { create: jest.fn().mockResolvedValue({}) },
+    };
+    return {
+      tx,
+      deps: {
+        prisma: {
+          alumni: {
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'alumnus-1',
+              students: { organization_id: 'org-1' },
+            }),
+          },
+          $transaction: jest.fn(async (cb: (t: typeof tx) => unknown) =>
+            cb(tx),
+          ),
+        } as never,
+        audit: { logAwait: jest.fn().mockResolvedValue(undefined) } as never,
+        ports: {
+          relationshipFacts: async () => ({
+            alumnus_id: 'alumnus-1',
+            status: 'current' as const,
+          }),
+          schoolCalendar: async () => ({
+            timezone: 'Africa/Nairobi',
+            timezone_calendar_version: 'tz-2026a',
+          }),
+        },
+      },
+    };
+  };
+  const ctx = {
+    tenantId: 'tenant-1',
+    alumniId: 'alumnus-1',
+    actorUserId: 'user-1',
+    scope: { tenantWide: false, organizationIds: ['org-1'] } as never,
+  };
+  const offerBody = {
+    family: 'in_kind' as const,
+    relationship_version_id: '22222222-2222-4222-8222-222222222222',
+    in_kind_aggregate_id: '33333333-3333-4333-8333-333333333333',
+    intent_id: 'intent-1',
+    description: 'Ten laptops',
+  };
+
+  it('BP-BLUEPRINT-0695-AC-001 A service or in-kind offer is not settlement or custody', async () => {
+    const { deps, tx } = offerDeps();
+    const result = await offerContribution(deps, ctx, offerBody);
+    expect(result).toMatchObject({
+      settled: false,
+      custody: false,
+      completed: false,
+      monetary_amount: null,
+    });
+    expect(
+      tx.alumni_contribution_families.create.mock.calls[0][0].data.state,
+    ).toBe('OFFERED');
+  });
+
+  it('BP-BLUEPRINT-0698-AC-001 Offer time is never the accepted or completed time', async () => {
+    const { deps, tx } = offerDeps();
+    await offerContribution(deps, ctx, offerBody);
+    const kinds = tx.alumni_contribution_instants.create.mock.calls.map(
+      (c) => c[0].data.kind,
+    );
+    expect(kinds).toEqual(['offer']);
+    expect(kinds).not.toContain('acceptance');
+    expect(kinds).not.toContain('service_completion');
   });
 });

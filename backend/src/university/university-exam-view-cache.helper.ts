@@ -15,6 +15,18 @@ const CONNECTED_ONLY_CEREMONIES = [
   'accommodations',
 ] as const;
 
+/**
+ * Web portal session events that end custody of a cached exam view. On any of
+ * these the portal must purge the cached views; nothing is queued for replay
+ * and no submission is claimed (FR-021). Native clients are out of scope here.
+ */
+export const VIEW_PURGE_EVENTS = [
+  'logout',
+  'principal_switch',
+  'revocation',
+  'device_loss',
+] as const;
+
 export interface ViewCachePolicyRow {
   view_key: string;
   policy_version: number;
@@ -84,5 +96,7 @@ export function buildViewManifest(
     issued_at: now.toISOString(),
     views,
     connected_only: [...CONNECTED_ONLY_CEREMONIES],
+    purge_on: [...VIEW_PURGE_EVENTS],
+    uncached_first_load_offline: 'connected_path' as const,
   };
 }

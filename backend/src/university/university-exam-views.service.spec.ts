@@ -191,6 +191,28 @@ describe('FR-021 cached exam views', () => {
     });
   });
 
+  it('FR-021 manifest names the session events that purge cached views and the offline first-load path', async () => {
+    prisma.university_exam_view_cache_policies.findMany.mockResolvedValue([
+      {
+        view_key: 'exam_timetable',
+        policy_version: 1,
+        cache_enabled: true,
+        max_stale_seconds: 900,
+        max_exposure_seconds: 3600,
+      },
+    ]);
+
+    const manifest = await views.manifest(context, NOW);
+
+    expect(manifest.purge_on).toEqual([
+      'logout',
+      'principal_switch',
+      'revocation',
+      'device_loss',
+    ]);
+    expect(manifest.uncached_first_load_offline).toBe('connected_path');
+  });
+
   it('FR-021 a disabled view stays connected-only even with a window on record', async () => {
     prisma.university_exam_view_cache_policies.findMany.mockResolvedValue([
       {

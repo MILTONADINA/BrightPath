@@ -7,3 +7,4 @@
 - US-23.4 spec, run this round with `npx jest src/library/library-reservations-us-23-4.spec.ts --maxWorkers=3`: `Tests:       12 passed, 12 total`
 - US-23.7 spec, run this round with `npx jest src/library/library-losses-us-23-7.spec.ts --maxWorkers=3`: `Tests:       12 passed, 12 total`
 - Verbatim jest lines for the dual-read (US-23.5, FR-017) and US-23.7 correction specs, run this round: `npx jest src/library/library-loan-fr-017.spec.ts src/library/library-loan-dual-read-us-23-5.spec.ts --maxWorkers=3` gives `Tests:       17 passed, 17 total`; `npx jest src/library/library-losses-us-23-7.spec.ts --maxWorkers=3` gives `Tests:       16 passed, 16 total`.
+- Verbatim jest output for the FR-014/FR-015 round (npx jest src/common/errors src/library/library-fine-appeal-fr-014.spec.ts src/library/library-fine-assess-fr-015.spec.ts --maxWorkers=3): "Tests:       31 passed, 31 total". Commit 047f59890 counts are not this output.

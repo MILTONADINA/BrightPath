@@ -32,6 +32,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
 import { requireActorId } from '../common/require-actor-id';
+import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator';
 
 /**
  * AssignmentFileUploadsController — multipart attachment uploads for
@@ -48,6 +49,7 @@ export class AssignmentFileUploadsController {
   constructor(private readonly service: AssignmentFileUploadsService) {}
 
   @Post(':assignmentId/files')
+  @LegacyFilePath()
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
@@ -75,6 +77,7 @@ export class AssignmentFileUploadsController {
   }
 
   @Post('submissions/:submissionId/files')
+  @LegacyFilePath()
   @HttpCode(HttpStatus.CREATED)
   @Roles(
     UserRole.ADMIN,

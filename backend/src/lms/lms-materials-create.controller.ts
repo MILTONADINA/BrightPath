@@ -29,6 +29,7 @@ import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
+import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator';
 
 /**
  * LmsMaterialsCreateController — create course-material metadata rows and the
@@ -44,6 +45,7 @@ export class LmsMaterialsCreateController {
   constructor(private readonly service: LmsMaterialsCreateService) {}
 
   @Post('materials')
+  @LegacyFilePath()
   @HttpCode(HttpStatus.CREATED)
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Create a course-material metadata record' })
@@ -53,6 +55,7 @@ export class LmsMaterialsCreateController {
   }
 
   @Post('materials/upload')
+  @LegacyFilePath()
   @HttpCode(HttpStatus.OK)
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))

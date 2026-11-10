@@ -38,6 +38,7 @@ import {
   DocumentResponseDto,
 } from './dto/document-response.dto';
 import { requireActorId } from '../common/require-actor-id';
+import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator';
 
 const WRITE_ROLES = [
   UserRole.ADMIN,
@@ -62,6 +63,7 @@ export class DocumentsUploadController {
   constructor(private readonly service: DocumentsUploadService) {}
 
   @Post('upload-file')
+  @LegacyFilePath()
   @HttpCode(HttpStatus.OK)
   @Roles(...WRITE_ROLES)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
@@ -84,6 +86,7 @@ export class DocumentsUploadController {
   }
 
   @Post()
+  @LegacyFilePath()
   @HttpCode(HttpStatus.CREATED)
   @Roles(...WRITE_ROLES)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))

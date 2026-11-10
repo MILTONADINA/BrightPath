@@ -12,11 +12,18 @@ export interface AttendanceProjectionCounts {
   late: number;
   excused: number;
   total: number;
+  /** UNMARKED entries: excluded from the denominator, reported as exclusions. */
+  unmarked: number;
 }
 
-export interface AttendanceProjection extends AttendanceProjectionCounts {
+export interface AttendanceProjection extends Omit<
+  AttendanceProjectionCounts,
+  'unmarked'
+> {
   numerator: number;
   denominator: number;
+  exclusions: number;
+  exclusionBasis: 'UNMARKED';
   attendanceRate: number;
   rateState: AttendanceRateState;
   rateBasis: 'PRESENT_OVER_COUNTED_MARKS';
@@ -31,9 +38,13 @@ export function countAttendanceEntries(
     late: 0,
     excused: 0,
     total: 0,
+    unmarked: 0,
   };
   entries.forEach((entry) => {
-    if (!entry.status) return;
+    if (!entry.status) {
+      counts.unmarked += entry._count.status;
+      return;
+    }
     const n = entry._count.status;
     counts.total += n;
     if (isCountedStatus(entry.status)) counts[entry.status] += n;
@@ -53,10 +64,13 @@ export function projectAttendanceRate(
   const denominator = counts.total;
   const numerator = counts.present;
   const hasDenominator = denominator > 0;
+  const { unmarked, ...rest } = counts;
   return {
-    ...counts,
+    ...rest,
     numerator,
     denominator,
+    exclusions: unmarked,
+    exclusionBasis: 'UNMARKED',
     // Kept numeric for existing consumers; rateState is the authoritative label.
     attendanceRate: hasDenominator ? (numerator / denominator) * 100 : 0,
     rateState: hasDenominator ? 'COMPUTED' : 'NO_MARKED_ENTRIES',

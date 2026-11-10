@@ -8448,6 +8448,20 @@ model export_physical_issues {
   @@schema("public")
 }
 
+model export_retained_reports {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  export_id       String    @db.Uuid
+  as_of           DateTime  @db.Timestamptz(6)
+  expires_at      DateTime  @db.Timestamptz(6)
+  revoked_at      DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([export_id], map: "export_retained_reports_once")
+  @@schema("public")
+}
+
 model export_disclosure_receipts {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid

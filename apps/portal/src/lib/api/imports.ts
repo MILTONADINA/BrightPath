@@ -5,7 +5,7 @@
  * All endpoints are authenticated via JWT - tenant context is derived from token.
  */
 
-import { supabase } from '@/lib/auth/supabase-client';
+import { getAuthenticatedUser } from '@/lib/auth/bff-identity';
 import { backendApi } from './backendApi';
 
 // ============================================================================
@@ -81,12 +81,7 @@ export interface BulkImportErrorsPage {
  * NOTE: Auth must use Supabase client directly for security
  */
 export async function getCurrentUserForImport() {
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error) throw error;
-  return user;
+  return getAuthenticatedUser();
 }
 
 /**

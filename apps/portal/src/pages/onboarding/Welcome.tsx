@@ -1,10 +1,10 @@
+import { getAuthenticatedUser } from '@/lib/auth/bff-identity';
 import { useEffect, useState, type ReactNode } from "react";
 import BusinessIcon from "@mui/icons-material/Business";
 import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { supabase } from "@/lib/auth/supabase-client";
 import { onActivate } from "@/lib/a11y/activate";
 import Box from "@mui/material/Box";
 
@@ -54,10 +54,9 @@ export default function OnboardingWelcome() {
     }
 
     // Greet the signed-in user by name when available.
-    supabase.auth.getUser().then(({ data, error }) => {
-      if (error) return;
-      if (data.user) {
-        setFullName(data.user.user_metadata.full_name || "");
+    getAuthenticatedUser().then((user) => {
+      if (user) {
+        setFullName(user.user_metadata.full_name || "");
       }
     }).catch(() => {
       // The greeting is optional; leave the name empty when the lookup fails.

@@ -8249,6 +8249,67 @@
         ]
       }
     },
+    "/api/v1/auth/web-session/csrf": {
+      "get": {
+        "operationId": "BffWebSessionCsrfController_csrf",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BffCsrfDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No live portal session, or the supplied credentials were rejected."
+          },
+          "403": {
+            "description": "Browser proof denied: origin, fetch metadata, CSRF or Bearer mixing."
+          },
+          "429": {
+            "description": "Rate limit exceeded for this client."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "bff-session": []
+          }
+        ],
+        "summary": "Session-bound CSRF value for the live portal session (no provider call)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/users/me/profile": {
       "get": {
         "operationId": "UsersController_getMyProfile",
@@ -89861,6 +89922,18 @@
         },
         "required": [
           "principal",
+          "csrfToken"
+        ]
+      },
+      "BffCsrfDto": {
+        "type": "object",
+        "properties": {
+          "csrfToken": {
+            "type": "string",
+            "description": "Session-bound CSRF value for unsafe requests (X-BP-CSRF)."
+          }
+        },
+        "required": [
           "csrfToken"
         ]
       },

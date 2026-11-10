@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/auth/supabase-client";
+import { getAuthenticatedUser } from "@/lib/auth/bff-identity";
 import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 import { logLoginSuccess } from "@/lib/auth/securityAuditLogger";
@@ -11,12 +11,7 @@ import { logLoginSuccess } from "@/lib/auth/securityAuditLogger";
 export async function recordSuccessfulLogin(): Promise<void> {
   let userId: string | undefined;
   try {
-    const { data, error } = await supabase.auth.getUser();
-    if (error) {
-      prodConsole.debug("Post-login user lookup failed", error);
-    } else {
-      userId = data.user?.id;
-    }
+    userId = (await getAuthenticatedUser())?.id;
   } catch (error) {
     prodConsole.debug("Post-login user lookup failed", error);
   }

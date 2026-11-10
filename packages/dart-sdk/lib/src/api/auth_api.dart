@@ -12,6 +12,7 @@ import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/auth_controller_get_current_user_roles200_response.dart';
 import 'package:brightpath_api/src/model/bff_login_dto.dart';
 import 'package:brightpath_api/src/model/bff_web_session_controller_login200_response.dart';
+import 'package:brightpath_api/src/model/bff_web_session_csrf_controller_csrf200_response.dart';
 import 'package:brightpath_api/src/model/check_permission_dto.dart';
 import 'package:brightpath_api/src/model/dev_assign_role_dto.dart';
 import 'package:brightpath_api/src/model/end_impersonation_dto.dart';
@@ -1740,6 +1741,88 @@ class AuthApi {
     }
 
     return Response<BffWebSessionControllerLogin200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Session-bound CSRF value for the live portal session (no provider call)
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BffWebSessionCsrfControllerCsrf200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BffWebSessionCsrfControllerCsrf200Response>>
+  bffWebSessionCsrfControllerCsrf({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/auth/web-session/csrf';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'bff-session',
+            'keyName': '__Host-bp_session',
+            'where': '',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BffWebSessionCsrfControllerCsrf200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                BffWebSessionCsrfControllerCsrf200Response,
+              ),
+            ) as BffWebSessionCsrfControllerCsrf200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BffWebSessionCsrfControllerCsrf200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

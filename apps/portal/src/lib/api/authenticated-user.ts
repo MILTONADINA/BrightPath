@@ -13,8 +13,12 @@
  * a URL with `undefined` in it.
  */
 import { supabase } from '@/lib/auth/supabase-client';
+import { getBffPrincipal, isBffWebSessionEnabled } from '@/lib/auth/bff-web-session';
 
 export async function getAuthenticatedUserId(): Promise<string | null> {
+  // ADR-005: under the BFF the adopted portal principal is the identity; the
+  // browser holds no provider session to read.
+  if (isBffWebSessionEnabled()) return getBffPrincipal()?.userId ?? null;
   const { data, error } = await supabase.auth.getSession();
   if (error) return null;
   return data.session?.user?.id ?? null;

@@ -1,3 +1,4 @@
+import { getAuthenticatedUser } from '@/lib/auth/bff-identity';
 import { useEffect, useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
@@ -9,7 +10,6 @@ import { ProfileStep } from "@/components/onboarding/steps/user/ProfileStep";
 import { ConsentStep } from "@/components/onboarding/steps/user/ConsentStep";
 import { PreferencesStep } from "@/components/onboarding/steps/user/PreferencesStep";
 import { TourStep } from "@/components/onboarding/steps/user/TourStep";
-import { supabase } from "@/lib/auth/supabase-client";
 import { fetchOnboardingState } from "@/lib/api/analytics";
 import Box from "@mui/material/Box";
 
@@ -40,11 +40,7 @@ export default function EndUserOnboarding() {
     useEffect(() => {
         const checkOnboardingCompletion = async () => {
             try {
-                const {
-                    data: { user },
-                    error: authError,
-                } = await supabase.auth.getUser();
-                if (authError) throw authError;
+                const user = await getAuthenticatedUser();
                 if (!user) {
                     void navigate("/auth");
                     return;

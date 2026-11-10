@@ -29,6 +29,14 @@ export class BffPrincipalDto {
   mustChangePassword!: boolean;
 }
 
+/** Session-bound CSRF value only; no principal, no provider data. */
+export class BffCsrfDto {
+  @ApiProperty({
+    description: 'Session-bound CSRF value for unsafe requests (X-BP-CSRF).',
+  })
+  csrfToken!: string;
+}
+
 /** Browser-safe projection. Carries no provider token and no handle. */
 export class BffSessionStatusDto {
   @ApiProperty({ type: BffPrincipalDto })

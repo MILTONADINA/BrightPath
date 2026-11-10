@@ -3,6 +3,7 @@
  */
 
 import { supabase } from '@/lib/auth/supabase-client';
+import { getAuthenticatedUser } from '@/lib/auth/bff-identity';
 import { backendApi } from '../backendApi';
 import { GENERIC_LOGIN_FAILURE } from '../../auth/primary-auth-errors';
 
@@ -18,8 +19,7 @@ export interface SignupResult { user: { id: string } | null; id: string; needsEm
 // ============================================================================
 
 export async function getCurrentUser() {
-    const { data: { user }, error } = await supabase.auth.getUser();
-    if (error) throw error; return user;
+    return getAuthenticatedUser();
 }
 
 export async function fetchUserProfile(_userId: string) {

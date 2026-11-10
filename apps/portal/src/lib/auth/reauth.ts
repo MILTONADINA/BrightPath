@@ -3,6 +3,7 @@
  * Phase 1: Step-up re-auth for sensitive actions
  */
 
+import { getAuthenticatedUser } from '@/lib/auth/bff-identity';
 import { supabase } from "@/lib/auth/supabase-client"; // auth only
 import { backendApi } from "@/lib/api/backendApi";
 import { updateLastReauth, isReauthRequired } from "./usernameAuth";
@@ -45,9 +46,9 @@ export async function performReauth(
   password: string
 ): Promise<ReauthResult> {
   try {
-    const { data: { user }, error } = await supabase.auth.getUser();
+    const user = await getAuthenticatedUser().catch(() => null);
 
-    if (error || !user) {
+    if (!user) {
       return {
         required: true,
         success: false,

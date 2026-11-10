@@ -17,6 +17,8 @@ export const BFF_API_BASE = '/api/v1';
 export const BFF_CSRF_HEADER = 'X-BP-CSRF';
 const SESSION_PATH = '/auth/web-session';
 const SIGN_IN_PATH = '/auth';
+// Carries only "the session changed" notices between tabs; never a token.
+const SYNC_CHANNEL = 'brightpath-bff-session';
 
 export interface BffPrincipal {
   userId: string;
@@ -39,8 +41,10 @@ export const bffHttp = axios.create({
 });
 
 let csrfToken: string | null = null;
+let principal: BffPrincipal | null = null;
 let refreshInFlight: Promise<boolean> | null = null;
 let signInRequested = false;
+let syncChannel: BroadcastChannel | null = null;
 let navigateToSignIn = (path: string): void => {
   window.location.assign(path);
 };
@@ -49,29 +53,46 @@ export function getBffCsrfToken(): string | null {
   return csrfToken;
 }
 
+/** The adopted portal principal; the only identity a browser holds under the BFF. */
+export function getBffPrincipal(): BffPrincipal | null {
+  return principal;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
 // The global ResponseInterceptor wraps plain payloads as { success, data, meta }.
+function unwrapBody(body: unknown): unknown {
+  return isRecord(body) && 'success' in body ? body.data : body;
+}
+
 function unwrapSession(body: unknown): BffSessionBody {
-  const candidate = isRecord(body) && 'success' in body ? body.data : body;
+  const candidate = unwrapBody(body);
   if (
     isRecord(candidate) &&
     typeof candidate.csrfToken === 'string' &&
     isRecord(candidate.principal) &&
     typeof candidate.principal.userId === 'string'
   ) {
-    const { principal } = candidate;
+    const { principal: next } = candidate;
     return {
       csrfToken: candidate.csrfToken,
       principal: {
-        userId: String(principal.userId),
-        tenantId: typeof principal.tenantId === 'string' ? principal.tenantId : null,
-        role: typeof principal.role === 'string' ? principal.role : '',
-        mustChangePassword: principal.mustChangePassword === true,
+        userId: String(next.userId),
+        tenantId: typeof next.tenantId === 'string' ? next.tenantId : null,
+        role: typeof next.role === 'string' ? next.role : '',
+        mustChangePassword: next.mustChangePassword === true,
       },
     };
+  }
+  throw new Error('Malformed portal session response');
+}
+
+function unwrapCsrf(body: unknown): string {
+  const candidate = unwrapBody(body);
+  if (isRecord(candidate) && typeof candidate.csrfToken === 'string') {
+    return candidate.csrfToken;
   }
   throw new Error('Malformed portal session response');
 }
@@ -79,45 +100,101 @@ function unwrapSession(body: unknown): BffSessionBody {
 function adopt(body: unknown): BffPrincipal {
   const session = unwrapSession(body);
   csrfToken = session.csrfToken;
+  principal = session.principal;
   return session.principal;
+}
+
+function forget(): void {
+  csrfToken = null;
+  principal = null;
 }
 
 function statusOf(error: unknown): number | undefined {
   return axios.isAxiosError(error) ? error.response?.status : undefined;
 }
 
+/** Tells sibling tabs that the shared cookie session changed. Carries no token. */
+function announceChange(): void {
+  syncChannel?.postMessage({ type: 'changed' });
+}
+
+/**
+ * Re-reads the principal and CSRF value after a sibling tab changed the
+ * session. Never rotates and never announces, so tabs cannot ping-pong.
+ */
+async function syncFromSibling(): Promise<void> {
+  try {
+    const { data } = await bffHttp.get<unknown>(`${SESSION_PATH}/status`);
+    adopt(data);
+  } catch (error) {
+    if (statusOf(error) === 401) forget();
+  }
+}
+
+/** Session-bound CSRF for the live cookie session; null when there is none. */
+async function readCsrf(): Promise<string | null> {
+  try {
+    const { data } = await bffHttp.get<unknown>(`${SESSION_PATH}/csrf`);
+    return unwrapCsrf(data);
+  } catch (error) {
+    if (statusOf(error) === 401) return null;
+    throw error;
+  }
+}
+
 /** Password login. Stores the CSRF value in memory only; no cookie is readable. */
 export async function bffLogin(email: string, password: string): Promise<BffPrincipal> {
   const { data } = await bffHttp.post<unknown>(`${SESSION_PATH}/login`, { email, password });
-  return adopt(data);
+  const next = adopt(data);
+  announceChange();
+  return next;
 }
 
-/** Current portal session, or null when the browser holds none. */
+/**
+ * Current portal session, or null when the browser holds none. A 401 with a
+ * live cookie means the provider access token expired while the BFF session
+ * is still refreshable (ADR-005), so the session is rotated once.
+ */
 export async function bffStatus(): Promise<BffPrincipal | null> {
   try {
     const { data } = await bffHttp.get<unknown>(`${SESSION_PATH}/status`);
     return adopt(data);
   } catch (error) {
-    if (statusOf(error) === 401) {
-      csrfToken = null;
-      return null;
-    }
-    throw error;
+    if (statusOf(error) !== 401) throw error;
+    forget();
+    return (await rotate()) ? principal : null;
   }
 }
 
+/** Rotates the cookie session using its session-bound CSRF value. */
 async function rotate(): Promise<boolean> {
-  if (csrfToken === null) return false;
-  try {
-    const { data } = await bffHttp.post<unknown>(`${SESSION_PATH}/refresh`, undefined, {
-      headers: { [BFF_CSRF_HEADER]: csrfToken },
-    });
-    adopt(data);
-    return true;
-  } catch {
-    csrfToken = null;
+  const current = csrfToken ?? (await readCsrf());
+  if (current === null) {
+    forget();
     return false;
   }
+  try {
+    const { data } = await bffHttp.post<unknown>(`${SESSION_PATH}/refresh`, undefined, {
+      headers: { [BFF_CSRF_HEADER]: current },
+    });
+    adopt(data);
+    announceChange();
+    return true;
+  } catch {
+    forget();
+    return false;
+  }
+}
+
+/**
+ * Re-reads the CSRF value bound to the current cookie session (the cookie is
+ * shared by every tab). Null when the session is gone.
+ */
+export async function refreshBffCsrf(): Promise<string | null> {
+  const fresh = await readCsrf();
+  if (fresh === null) forget();
+  else csrfToken = fresh;
+  return fresh;
 }
 
 /** Single-flight rotation: concurrent 401s share one refresh, so none loses to another. */
@@ -137,7 +214,8 @@ export async function bffLogout(): Promise<void> {
   } catch (error) {
     if (statusOf(error) !== 401) throw error;
   } finally {
-    csrfToken = null;
+    forget();
+    announceChange();
   }
 }
 
@@ -145,7 +223,7 @@ export async function bffLogout(): Promise<void> {
 export function redirectToBffSignIn(): void {
   if (signInRequested) return;
   signInRequested = true;
-  csrfToken = null;
+  forget();
   navigateToSignIn(SIGN_IN_PATH);
 }
 
@@ -170,5 +248,14 @@ export function purgeLegacyProviderSession(): void {
 }
 
 // Runs whenever the BFF transport module loads, so no browser keeps a provider
-// session persisted by the pre-BFF build (ADR-005).
-if (isBffWebSessionEnabled()) purgeLegacyProviderSession();
+// session persisted by the pre-BFF build (ADR-005). Sibling tabs share the
+// cookie, so each tab listens for session-change notices.
+if (isBffWebSessionEnabled()) {
+  purgeLegacyProviderSession();
+  if (typeof BroadcastChannel !== 'undefined') {
+    syncChannel = new BroadcastChannel(SYNC_CHANNEL);
+    syncChannel.onmessage = () => {
+      void syncFromSibling();
+    };
+  }
+}

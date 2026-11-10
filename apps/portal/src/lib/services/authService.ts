@@ -4,6 +4,7 @@
  */
 
 import { supabase } from "@/lib/auth/supabase-client";
+import { getAuthenticatedUser } from "@/lib/auth/bff-identity";
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backend-api-client";
 
@@ -12,12 +13,12 @@ import { backendApi } from "@/lib/api/backend-api-client";
  * @returns User object or null if not authenticated
  */
 export async function getCurrentUser() {
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error) {
+  try {
+    return await getAuthenticatedUser();
+  } catch (error) {
     prodConsole.error("Error getting current user:", error);
     return null;
   }
-  return user;
 }
 
 /**

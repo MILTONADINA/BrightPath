@@ -3,7 +3,7 @@
  * Centralized utility for logging business operations to audit_logs table
  */
 
-import { supabase } from "@/lib/auth/supabase-client"; // auth only
+import { getAuthenticatedUser } from '@/lib/auth/bff-identity';
 import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 
@@ -43,11 +43,12 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
     };
 
     // Get current user context if not provided (auth call - allowed)
-    const authResult = await supabase.auth.getUser();
-    if (authResult.error) {
-      prodConsole.warn("Audit user lookup failed; persisting without a client user id:", authResult.error);
+    let user: Awaited<ReturnType<typeof getAuthenticatedUser>> = null;
+    try {
+      user = await getAuthenticatedUser();
+    } catch (authError) {
+      prodConsole.warn("Audit user lookup failed; persisting without a client user id:", authError);
     }
-    const user = authResult.error ? null : authResult.data.user;
     const userId = normalizedEntry.user_id || user?.id;
 
     // Persist via the security events endpoint (POST /security/events,

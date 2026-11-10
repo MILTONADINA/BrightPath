@@ -187,6 +187,15 @@ export class BffSessionLifecycle {
     await this.store.failRefresh(claim).catch(() => undefined);
   }
 
+  /**
+   * Proves the cookie session is still live, with no provider call and no
+   * access-token check, so a portal whose provider token expired can still
+   * re-obtain its session-bound CSRF value (ADR-005).
+   */
+  async verify(handle: string): Promise<void> {
+    await this.store.load(handle);
+  }
+
   async logout(handle: string): Promise<void> {
     // A matching historical handle may revoke, but can never load/refresh.
     await this.store.revoke(handle);

@@ -5,6 +5,7 @@
  * cookie and the in-memory CSRF header; no provider bearer is ever attached.
  * Legacy (VITE_BFF_WEB_SESSION=false): Supabase JWT bearer tokens.
  */
+import axios, { AxiosHeaders } from 'axios';
 import { createAuthenticatedApiClient } from '@brightpath/shared/api';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/auth/supabase-client';
@@ -15,6 +16,7 @@ import {
   getBffCsrfToken,
   isBffWebSessionEnabled,
   redirectToBffSignIn,
+  refreshBffCsrf,
 } from '@/lib/auth/bff-web-session';
 import { getConfig } from '../config';
 import { prodConsole } from '@/lib/production-logger';
@@ -202,11 +204,34 @@ if (bffSession) {
 // The shared transport also accepts older error shapes. The NestJS exception
 // filter's canonical envelope is { error: { code } }, so keep this portal-side
 // compatibility interceptor until all generated/shared clients consume it.
+const csrfRetried = new WeakSet<object>();
+
+/**
+ * Another tab rotates the shared cookie session, which makes this tab's CSRF
+ * value stale, so an unsafe request is refused with 403. Re-read the
+ * session-bound value once and retry, but only when it actually changed.
+ */
+async function retryWithFreshCsrf(error: unknown): Promise<unknown> {
+    if (!axios.isAxiosError(error) || error.response?.status !== 403 || !error.config) {
+        throw error;
+    }
+    const config = error.config;
+    const method = (config.method ?? 'get').toLowerCase();
+    if (NETWORK_RETRYABLE_READ_METHODS.has(method) || csrfRetried.has(config)) throw error;
+    const sent = AxiosHeaders.from(config.headers).get(BFF_CSRF_HEADER);
+    const fresh = await refreshBffCsrf().catch(() => null);
+    if (fresh === null || fresh === sent) throw error;
+    csrfRetried.add(config);
+    AxiosHeaders.from(config.headers).set(BFF_CSRF_HEADER, fresh);
+    return backendApi.request(config);
+}
+
 backendApi.interceptors.response.use(
     (response) => response,
-    (error: unknown) => {
+    async (error: unknown) => {
         if (hasCanonicalMfaError(error)) redirectToMfa();
         if (isSubscriptionInactive(error)) redirectToSubscriptionRequired();
+        if (bffSession) return retryWithFreshCsrf(error);
         return Promise.reject(error);
     },
 );

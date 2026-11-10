@@ -33,6 +33,7 @@ import { BffSessionLifecycle } from './bff-session-lifecycle.helper';
 import type { BffRefreshClaim } from './bff-session.store';
 import { BffIntakeGate } from './bff-intake.gate';
 import { BffWebSessionController } from './bff-web-session.controller';
+import { BffWebSessionCsrfController } from './bff-web-session-csrf.controller';
 import {
   BFF_WEB_SESSION_RUNTIME,
   type BffWebSessionRuntime,
@@ -255,7 +256,11 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
   ) {
     const module = await Test.createTestingModule({
       imports: [PassportModule, ...imports],
-      controllers: [BffWebSessionController, BoundaryController],
+      controllers: [
+        BffWebSessionController,
+        BffWebSessionCsrfController,
+        BoundaryController,
+      ],
       providers: [
         { provide: BFF_WEB_SESSION_RUNTIME, useValue: runtime },
         { provide: SupabaseStrategy, useValue: strategy },
@@ -479,6 +484,60 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
         .expect(403);
       expect(denied.body).not.toHaveProperty('principal');
       expect(denied.body).not.toHaveProperty('csrfToken');
+    });
+
+    it('csrf re-obtains the session-bound CSRF value with the cookie alone and makes no provider call', async () => {
+      const session = await login();
+      const res = await request(app.getHttpServer())
+        .get('/auth/web-session/csrf')
+        .set({ ...browser, Cookie: session.cookie })
+        .expect(200);
+      expect(res.body).toEqual({ csrfToken: policy.csrfToken(session.handle) });
+      expect(res.headers['set-cookie']).toBeUndefined();
+      expect(res.headers['cache-control']).toBe('private, no-store');
+      expect(providerStub.refresh).not.toHaveBeenCalled();
+    });
+
+    it('status is 401 once the provider access token has expired, while csrf and refresh still recover the live session', async () => {
+      const session = await login();
+      jest
+        .spyOn(strategy, 'validateProviderAccessToken')
+        .mockRejectedValueOnce(new UnauthorizedException('expired'));
+      await request(app.getHttpServer())
+        .get('/auth/web-session/status')
+        .set({ ...browser, Cookie: session.cookie })
+        .expect(401);
+      const csrf = await request(app.getHttpServer())
+        .get('/auth/web-session/csrf')
+        .set({ ...browser, Cookie: session.cookie })
+        .expect(200);
+      const rotated = await request(app.getHttpServer())
+        .post('/auth/web-session/refresh')
+        .set(cookieHeaders(session.cookie, csrf.body.csrfToken))
+        .expect(200);
+      expect(rotated.body.principal.userId).toBe(userId);
+      expect(providerStub.refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('csrf is refused without a cookie, with cookie plus Bearer, and for an ended session', async () => {
+      await request(app.getHttpServer())
+        .get('/auth/web-session/csrf')
+        .set(browser)
+        .expect(401);
+      const session = await login();
+      await request(app.getHttpServer())
+        .get('/auth/web-session/csrf')
+        .set({
+          ...browser,
+          Cookie: session.cookie,
+          Authorization: `Bearer ${accessToken()}`,
+        })
+        .expect(403);
+      store.expire(session.handle);
+      await request(app.getHttpServer())
+        .get('/auth/web-session/csrf')
+        .set({ ...browser, Cookie: session.cookie })
+        .expect(401);
     });
 
     it('refresh rotates the handle: the new cookie works and the old handle is denied', async () => {

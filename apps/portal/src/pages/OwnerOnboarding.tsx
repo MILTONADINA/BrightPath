@@ -1,3 +1,4 @@
+import { getAuthenticatedUser } from '@/lib/auth/bff-identity';
 import { lazy, useEffect, useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useTranslation } from "react-i18next";
@@ -11,7 +12,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { supabase } from "@/lib/auth/supabase-client";
 import { prodConsole } from "@/lib/production-logger";
 import Box from "@mui/material/Box";
 import { PlanStepAdapter } from "@/components/onboarding/PlanStepAdapter";
@@ -154,11 +154,7 @@ export default function OwnerOnboarding() {
       const start = performance.now();
       prodConsole.log('[OwnerOnboarding] Checking onboarding completion...');
       try {
-        const {
-          data: { user },
-          error: authError,
-        } = await supabase.auth.getUser();
-        if (authError) throw authError;
+        const user = await getAuthenticatedUser();
         prodConsole.log(`[OwnerOnboarding] Got user in ${performance.now() - start}ms`);
 
         if (!user) {

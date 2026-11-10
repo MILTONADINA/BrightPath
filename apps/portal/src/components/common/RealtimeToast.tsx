@@ -54,7 +54,9 @@ function eventToToast(event: SsePayload): { severity: AlertColor; text: string }
  * a Snackbar for each incoming event. Toasts auto-dismiss after 5 seconds.
  */
 export function RealtimeToast() {
-  const { session } = useAuth();
+  // Authenticated under the BFF means a principal is adopted (cookie-only, no
+  // provider session); gate on the user, never on a provider access token.
+  const { user } = useAuth();
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const handleEvent = useCallback((event: SsePayload) => {
@@ -75,7 +77,7 @@ export function RealtimeToast() {
   // Only connect when the user is authenticated
   useRealtimeEvents({
     handlers,
-    enabled: !!session?.access_token,
+    enabled: !!user,
   });
 
   const handleClose = useCallback(

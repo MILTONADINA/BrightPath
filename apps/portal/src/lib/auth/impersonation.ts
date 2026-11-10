@@ -4,8 +4,8 @@
  * All actions are logged for audit trail
  */
 
+import { getAuthenticatedUser } from '@/lib/auth/bff-identity';
 import { backendApi } from "@/lib/api/backendApi";
-import { supabase } from "@/lib/auth/supabase-client";
 import { notifyFinanceAuthorityChanged } from "@/lib/finance-authority-cache";
 
 export interface ImpersonationSession {
@@ -30,8 +30,7 @@ export async function startImpersonation(
   metadata?: Record<string, unknown>
 ): Promise<{ session: ImpersonationSession; token: string }> {
   // Get current admin user (auth stays with Supabase)
-  const { data: { user: adminUser }, error: authError } = await supabase.auth.getUser();
-  if (authError) throw authError;
+  const adminUser = await getAuthenticatedUser();
   if (!adminUser) {
     throw new Error("Not authenticated");
   }
@@ -64,8 +63,7 @@ export async function startImpersonation(
  * End an impersonation session
  */
 export async function endImpersonation(sessionId: string): Promise<void> {
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError) throw authError;
+  const user = await getAuthenticatedUser();
   if (!user) throw new Error("Not authenticated");
 
   const originalUserId = sessionStorage.getItem("original_user_id");

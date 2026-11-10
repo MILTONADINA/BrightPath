@@ -5,6 +5,7 @@
  */
 
 import { supabase } from '@/lib/auth/supabase-client';
+import { getAuthenticatedUser } from '@/lib/auth/bff-identity';
 import type { Provider } from '@supabase/supabase-js';
 import { GENERIC_LOGIN_FAILURE } from './primary-auth-errors';
 
@@ -69,9 +70,7 @@ export async function signUp(data: SignUpData) {
 
 // ========== GET USER ==========
 export async function getUser() {
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error) throw error;
-  return user;
+  return getAuthenticatedUser();
 }
 
 // ========== GET SESSION ==========

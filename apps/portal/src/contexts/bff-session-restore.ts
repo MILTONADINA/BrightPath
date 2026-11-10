@@ -5,6 +5,7 @@
  * and roles then load through the same-origin BFF.
  */
 import type { Session, User } from "@supabase/supabase-js";
+import { bffUserFromPrincipal } from "@/lib/auth/bff-identity";
 import { bffStatus, type BffPrincipal } from "@/lib/auth/bff-web-session";
 import { prodConsole } from "@/lib/production-logger";
 import type { UserDataLoadOptions, UserDataLoadResult } from "./useProfileManager";
@@ -19,16 +20,6 @@ export interface BffRestoreCallbacks {
     accessToken?: string,
     options?: UserDataLoadOptions,
   ) => Promise<UserDataLoadResult | undefined>;
-}
-
-export function bffUserFromPrincipal(principal: BffPrincipal): User {
-  return {
-    id: principal.userId,
-    aud: "authenticated",
-    app_metadata: {},
-    user_metadata: {},
-    created_at: "",
-  };
 }
 
 /** Adopts an authenticated BFF principal. No token is passed; the cookie authenticates. */

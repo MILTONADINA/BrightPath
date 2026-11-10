@@ -50,6 +50,23 @@ export class AlumniDmScopeService {
     return { tenantId, organizationId, actorId };
   }
 
+  /** First granted capability wins (e.g. participant, else reviewer). */
+  async resolveAny(
+    req: Request,
+    capabilities: readonly AlumniDmCapability[],
+  ): Promise<AlumniDmScope> {
+    let denied: unknown;
+    for (const capability of capabilities) {
+      try {
+        return await this.resolve(req, capability);
+      } catch (e) {
+        if (!(e instanceof DomainException)) throw e;
+        denied = e;
+      }
+    }
+    throw denied;
+  }
+
   /** True when the actor holds `capability` in the same leaf (no throw). */
   async holds(
     scope: AlumniDmScope,

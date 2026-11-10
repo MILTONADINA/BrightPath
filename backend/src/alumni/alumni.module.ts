@@ -25,6 +25,15 @@ import {
   ALUMNI_DM_CAPABILITY_GRANTS,
   DenyAllAlumniDmCapabilityGrants,
 } from './alumni-dm-capability-grants.port';
+import { AlumniMentorshipController } from './alumni-mentorship.controller';
+import { AlumniMentorshipRelationshipController } from './alumni-mentorship-relationship.controller';
+import { AlumniMentorshipMatchService } from './alumni-mentorship-match.service';
+import { AlumniMentorshipReviewService } from './alumni-mentorship-review.service';
+import { AlumniMentorshipRelationshipService } from './alumni-mentorship-relationship.service';
+import {
+  ALUMNI_MENTORSHIP_IDENTITY,
+  UnboundAlumniMentorshipIdentity,
+} from './alumni-mentorship-identity.port';
 import {
   ALUMNI_FIELD_GRANTS,
   NoGrantsAlumniFieldGrantReader,
@@ -44,6 +53,8 @@ import {
     AlumniContributionCustodyController,
     AlumniEventsController,
     AlumniEmploymentController,
+    AlumniMentorshipController,
+    AlumniMentorshipRelationshipController,
     AlumniController,
   ],
   providers: [
@@ -56,6 +67,13 @@ import {
     AlumniDirectoryService,
     AlumniDmScopeService,
     AlumniDmOperationGuard,
+    AlumniMentorshipMatchService,
+    AlumniMentorshipReviewService,
+    AlumniMentorshipRelationshipService,
+    {
+      provide: ALUMNI_MENTORSHIP_IDENTITY,
+      useClass: UnboundAlumniMentorshipIdentity,
+    },
     {
       provide: ALUMNI_DM_ENABLED_OPERATIONS,
       useValue: DEFAULT_ALUMNI_DM_ENABLED_OPERATIONS,

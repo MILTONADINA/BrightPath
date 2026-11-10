@@ -27,6 +27,7 @@ import {
 } from './tvet-attachment-access';
 import { CompleteAttachmentDto, GradeAttachmentDto } from './dto/tvet.dto';
 import { ApproveAttachmentDto } from './dto/approve-attachment.dto';
+import { StartAttachmentDto } from './dto/placement-plan.dto';
 import {
   tvetOrganizationCaller,
   TvetOrganizationRequest,
@@ -72,12 +73,22 @@ export class TvetAttachmentTransitionsController {
 
   @Post('attachments/:id/start')
   @Roles(...ATTACHMENT_MANAGE_ROLES)
-  @ApiOperation({ summary: 'Mark an attachment as started' })
+  @ApiOperation({
+    summary:
+      'Start an approved placement after revalidating authority (idempotent by intent_id)',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
-  startAttachment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  @ApiBody({ type: StartAttachmentDto })
+  startAttachment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: StartAttachmentDto,
+    @Req() req: Request,
+  ) {
     return this.tvetService.startAttachment(
       id,
       requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+      dto,
       caller(req),
     );
   }

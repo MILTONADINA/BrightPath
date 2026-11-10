@@ -2819,10 +2819,13 @@ model industry_attachments {
   placement_version           Int                         @default(1)
   site_partner_id             String?                     @db.Uuid
   requirement_version         Int?
+  under_review                Boolean                     @default(false)
   created_at                  DateTime                    @default(now()) @db.Timestamptz(6)
   updated_at                  DateTime                    @default(now()) @db.Timestamptz(6)
   attachment_logbooks         attachment_logbooks[]
   placement_approvals         placement_approvals[]
+  placement_plan_obligations  placement_plan_obligations[]
+  placement_starts            placement_starts[]
   industry_partners           industry_partners?          @relation(fields: [site_partner_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   users                       public_users?               @relation(fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   student_program_enrollments student_program_enrollments @relation(fields: [enrollment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -5467,6 +5470,8 @@ model tenants {
   placement_approvals placement_approvals[]
   placement_requirements placement_requirements[]
   placement_evidence_records placement_evidence_records[]
+  placement_plan_obligations placement_plan_obligations[]
+  placement_starts placement_starts[]
 
   @@index([country_preset_id], map: "idx_tenants_country_preset_id")
   @@index([created_at(sort: Desc)], map: "idx_tenants_created_at")
@@ -5488,6 +5493,7 @@ model placement_approvals {
   industry_attachments industry_attachments @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   predecessor        placement_approvals? @relation("placement_approval_supersedes", fields: [supersedes], references: [id], onDelete: Restrict, onUpdate: NoAction)
   successors         placement_approvals[] @relation("placement_approval_supersedes")
+  placement_starts   placement_starts[]
 
   @@unique([tenant_id, placement_id, intent_id], map: "placement_approvals_intent_key")
   @@schema("public")
@@ -5528,6 +5534,55 @@ model placement_evidence_records {
   tenants         tenants  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenant_id, subject_kind, subject_id, evidence_class, version], map: "placement_evidence_version_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-006: append-only plan obligations (duration, attendance, evidence). No default.
+model placement_plan_obligations {
+  id                      String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String               @db.Uuid
+  placement_id            String               @db.Uuid
+  version                 Int
+  intent_id               String               @db.VarChar(128)
+  duration_days           Int
+  attendance_min_percent  Int
+  log_frequency_days      Int
+  min_evidence_items      Int
+  evidence_obligations    Json                 @default("[]")
+  published_by            String?              @db.Uuid
+  created_at              DateTime             @default(now()) @db.Timestamptz(6)
+  tenants                 tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  industry_attachments    industry_attachments @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  placement_starts        placement_starts[]
+
+  @@unique([tenant_id, placement_id, version], map: "placement_plan_obligations_version_key")
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_plan_obligations_intent_key")
+  @@schema("public")
+}
+
+/// feature-92 FR-005: one immutable start per placement, bound to its approval and obligations.
+model placement_starts {
+  id                     String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String                    @db.Uuid
+  placement_id           String                    @db.Uuid
+  intent_id              String                    @db.VarChar(128)
+  approval_id            String                    @db.Uuid
+  obligations_id         String                    @db.Uuid
+  obligations_version    Int
+  duration_days          Int
+  attendance_min_percent Int
+  log_frequency_days     Int
+  min_evidence_items     Int
+  evidence_obligations   Json                      @default("[]")
+  started_by             String                    @db.Uuid
+  started_at             DateTime                  @default(now()) @db.Timestamptz(6)
+  tenants                tenants                   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  industry_attachments   industry_attachments      @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  placement_approvals    placement_approvals       @relation(fields: [approval_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  placement_plan_obligations placement_plan_obligations @relation(fields: [obligations_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, placement_id], map: "placement_starts_placement_key")
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_starts_intent_key")
   @@schema("public")
 }
 

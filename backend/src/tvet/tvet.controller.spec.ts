@@ -21,6 +21,13 @@ import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Request } from 'express';
 
+const APPROVE_DTO = {
+  intent_id: 'intent-approve-01',
+  base_version: 1,
+  reason: 'Site and plan evidence reviewed',
+};
+const START_DTO = { intent_id: 'intent-start-01' };
+
 describe('TvetController', () => {
   // Proxy-merged across 5 controllers (tvet + assessments + attachments +
   // logbook + industry) so existing tests that call methods moved to
@@ -445,11 +452,12 @@ describe('TvetController', () => {
 
   describe('approveAttachment', () => {
     it('should call service with id, tenant_id, and approver sub', () => {
-      controller.approveAttachment('att1', mockReq());
+      controller.approveAttachment('att1', APPROVE_DTO, mockReq());
       expect(mockTvetService.approveAttachment).toHaveBeenCalledWith(
         'att1',
         'tenant-1',
         'user-1',
+        APPROVE_DTO,
         emptyOrganizationCaller,
       );
     });
@@ -457,10 +465,12 @@ describe('TvetController', () => {
 
   describe('startAttachment', () => {
     it('should call service with id and tenant_id', () => {
-      controller.startAttachment('att1', mockReq());
+      controller.startAttachment('att1', START_DTO, mockReq());
       expect(mockTvetService.startAttachment).toHaveBeenCalledWith(
         'att1',
         'tenant-1',
+        'user-1',
+        START_DTO,
         emptyOrganizationCaller,
       );
     });
@@ -1046,7 +1056,7 @@ describe('TvetController', () => {
     // approveAttachment — missing tenant_id is refused AND missing sub is refused
     it('approveAttachment with missing tenant_id and sub', async () => {
       await expect(async () =>
-        controller.approveAttachment('id1', reqEmpty()),
+        controller.approveAttachment('id1', APPROVE_DTO, reqEmpty()),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTvetService.approveAttachment).not.toHaveBeenCalled();
     });
@@ -1054,7 +1064,7 @@ describe('TvetController', () => {
     // startAttachment — missing tenant_id is refused
     it('startAttachment with missing tenant_id', async () => {
       await expect(async () =>
-        controller.startAttachment('id1', reqNoTenant()),
+        controller.startAttachment('id1', START_DTO, reqNoTenant()),
       ).rejects.toThrow(ForbiddenException);
       expect(mockTvetService.startAttachment).not.toHaveBeenCalled();
     });
@@ -1391,11 +1401,12 @@ describe('TvetController', () => {
 
     // ── approveAttachment: both tenant_id and sub present ──
     it('approveAttachment with tenant_id and sub present', () => {
-      controller.approveAttachment('a1', mockReq());
+      controller.approveAttachment('a1', APPROVE_DTO, mockReq());
       expect(mockTvetService.approveAttachment).toHaveBeenCalledWith(
         'a1',
         'tenant-1',
         'user-1',
+        APPROVE_DTO,
         emptyOrganizationCaller,
       );
     });
@@ -1403,7 +1414,7 @@ describe('TvetController', () => {
     // ── approveAttachment: sub missing ──
     it('approveAttachment with missing sub', async () => {
       await expect(async () =>
-        controller.approveAttachment('a1', reqNoSub()),
+        controller.approveAttachment('a1', APPROVE_DTO, reqNoSub()),
       ).rejects.toThrow(UnauthorizedException);
       expect(mockTvetService.approveAttachment).not.toHaveBeenCalled();
     });
@@ -1512,10 +1523,12 @@ describe('TvetController', () => {
 
     // ── startAttachment: tenant present ──
     it('startAttachment with tenant present', () => {
-      controller.startAttachment('a1', mockReq());
+      controller.startAttachment('a1', START_DTO, mockReq());
       expect(mockTvetService.startAttachment).toHaveBeenCalledWith(
         'a1',
         'tenant-1',
+        'user-1',
+        START_DTO,
         emptyOrganizationCaller,
       );
     });

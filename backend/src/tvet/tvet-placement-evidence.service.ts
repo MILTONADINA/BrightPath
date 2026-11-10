@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   RecordPlacementEvidenceDto,
   PublishPlacementRequirementDto,
 } from './dto/placement-evidence.dto';
+import { PublishPlanObligationsDto } from './dto/placement-plan.dto';
+import { publishPlanObligations } from './tvet-placement-plan.helper';
 import {
   publishPlacementRequirement,
   recordPlacementEvidence,
@@ -39,6 +42,22 @@ export class TvetPlacementEvidenceService {
       tenantId,
       actorId,
       input,
+    });
+  }
+
+  publishPlanObligations(
+    placementId: string,
+    tenantId: string,
+    actorId: string,
+    input: PublishPlanObligationsDto,
+    organizationScope?: ActorOrganizationScope,
+  ) {
+    return publishPlanObligations(this.prisma, this.audit, {
+      placementId,
+      tenantId,
+      actorId,
+      input,
+      organizationScope,
     });
   }
 }

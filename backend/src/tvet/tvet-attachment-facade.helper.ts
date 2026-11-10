@@ -13,6 +13,7 @@ import {
 } from './tvet-logbook.service';
 import { TvetOrganizationCaller } from './tvet-organization-scope.helper';
 import { ApproveAttachmentDto } from './dto/approve-attachment.dto';
+import { StartAttachmentDto } from './dto/placement-plan.dto';
 
 /** Attachment/logbook delegation extracted from TvetService's public facade. */
 export class TvetAttachmentFacadeHelper {
@@ -78,9 +79,17 @@ export class TvetAttachmentFacadeHelper {
   startAttachment(
     id: string,
     tenantId: string,
+    actorId: string,
+    input: StartAttachmentDto,
     caller?: TvetOrganizationCaller,
   ) {
-    return this.attachments.startAttachment(id, tenantId, caller);
+    return this.attachments.startAttachment(
+      id,
+      tenantId,
+      actorId,
+      input,
+      caller,
+    );
   }
 
   completeAttachment(

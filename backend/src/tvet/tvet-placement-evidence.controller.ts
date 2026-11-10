@@ -1,8 +1,17 @@
-import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBody,
   ApiOperation,
+  ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
@@ -22,6 +31,11 @@ import {
   RecordPlacementEvidenceDto,
 } from './dto/placement-evidence.dto';
 import { TvetPlacementEvidenceService } from './tvet-placement-evidence.service';
+import { PublishPlanObligationsDto } from './dto/placement-plan.dto';
+import {
+  tvetOrganizationCaller,
+  TvetOrganizationRequest,
+} from './tvet-organization-scope.helper';
 
 /** feature-92 FR-001/FR-002: placement requirement and evidence records. */
 @ApiTags('TVET')
@@ -32,6 +46,31 @@ import { TvetPlacementEvidenceService } from './tvet-placement-evidence.service'
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetPlacementEvidenceController {
   constructor(private readonly evidence: TvetPlacementEvidenceService) {}
+
+  @Post('attachments/:id/plan-obligations')
+  @Roles(...ATTACHMENT_MANAGE_ROLES)
+  @ApiOperation({
+    summary:
+      'Publish the next versioned plan obligations (duration, attendance, evidence) for a pending placement',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiBody({ type: PublishPlanObligationsDto })
+  publishPlanObligations(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: PublishPlanObligationsDto,
+    @Req() req: Request,
+  ) {
+    const caller = tvetOrganizationCaller(
+      req as Request & TvetOrganizationRequest,
+    );
+    return this.evidence.publishPlanObligations(
+      id,
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+      dto,
+      caller.organizationScope,
+    );
+  }
 
   @Post('placement-requirements')
   @Roles(...ATTACHMENT_APPROVAL_ROLES)

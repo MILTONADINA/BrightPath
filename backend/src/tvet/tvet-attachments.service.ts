@@ -15,6 +15,8 @@ import { TvetOrganizationCaller } from './tvet-organization-scope.helper';
 import { TvetAttachmentsCrudHelper } from './tvet-attachments-crud.helper';
 import { latestRequirementVersion } from './tvet-placement-evidence.helper';
 import { assertSiteInTenant } from './tvet-placement-evidence-write.helper';
+import { startPlacementOnce } from './tvet-placement-start.helper';
+import { StartAttachmentDto } from './dto/placement-plan.dto';
 export type { AttachmentUpdateInput } from './tvet-attachments-crud.helper';
 
 @Injectable()
@@ -92,20 +94,22 @@ export class TvetAttachmentsService extends TvetAttachmentsCrudHelper {
     });
   }
 
+  // FR-005: start revalidates authority and records an immutable start
+  // (see tvet-placement-start.helper.ts); it never flips status unconditionally.
   async startAttachment(
     id: string,
     tenantId: string,
+    actorId: string,
+    input: StartAttachmentDto,
     caller?: TvetOrganizationCaller,
   ) {
-    return transitionAttachmentStatus(
-      this.prisma,
+    return startPlacementOnce(this.prisma, this.audit, {
       id,
       tenantId,
-      'approved',
-      { status: 'ongoing' },
-      'Attachment must be approved first',
-      caller?.organizationScope,
-    );
+      actorId,
+      intentId: input.intent_id,
+      organizationScope: caller?.organizationScope,
+    });
   }
 
   async completeAttachment(

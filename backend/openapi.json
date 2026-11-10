@@ -49109,6 +49109,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartAttachmentDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": ""
@@ -49128,7 +49138,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Mark an attachment as started",
+        "summary": "Start an approved placement after revalidating authority (idempotent by intent_id)",
         "tags": [
           "TVET"
         ]
@@ -49227,6 +49237,55 @@
           }
         ],
         "summary": "Grade an attachment with both score components",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
+    "/api/v1/tvet/attachments/{id}/plan-obligations": {
+      "post": {
+        "operationId": "TvetPlacementEvidenceController_publishPlanObligations",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishPlanObligationsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish the next versioned plan obligations (duration, attendance, evidence) for a pending placement",
         "tags": [
           "TVET"
         ]
@@ -110355,6 +110414,20 @@
           "reason"
         ]
       },
+      "StartAttachmentDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Client intent identity; a retry with the same value returns the stored start",
+            "example": "intent-placement-start-01"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
       "CompleteAttachmentDto": {
         "type": "object",
         "properties": {
@@ -110382,6 +110455,60 @@
         "required": [
           "industry_supervisor_score",
           "institution_assessor_score"
+        ]
+      },
+      "PublishPlanObligationsDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Client intent identity; a retry with the same value replays the stored version",
+            "example": "intent-plan-obligations-01"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Next obligations version (current + 1)"
+          },
+          "duration_days": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Approved placement duration in days"
+          },
+          "attendance_min_percent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Minimum attendance percentage"
+          },
+          "log_frequency_days": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Log-entry frequency in days"
+          },
+          "min_evidence_items": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Minimum verified evidence items per log period"
+          },
+          "evidence_obligations": {
+            "description": "Further evidence obligations, as plan-owned text",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "version",
+          "duration_days",
+          "attendance_min_percent",
+          "log_frequency_days",
+          "min_evidence_items",
+          "evidence_obligations"
         ]
       },
       "PublishPlacementRequirementDto": {

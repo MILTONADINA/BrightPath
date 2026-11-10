@@ -1,6 +1,19 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { InstitutionStatsService } from './institution-stats.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  ACTIVE_RELEASE_PROFILE,
+  ActiveReleaseProfile,
+  UNSIGNED_EMPTY_RELEASE_PROFILE,
+} from '../../common/active-release-profile';
+
+/** Test fixture: a signed profile admitting every school level (feature 61). */
+const ALL_LEVELS_PROFILE: ActiveReleaseProfile = {
+  profileId: 'TEST_ALL_LEVELS_FIXTURE',
+  signed: true,
+  rows: [],
+  admittedLevels: ['PRE_PRIMARY', 'PRIMARY', 'JUNIOR_SECONDARY', 'SECONDARY'],
+};
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -39,6 +52,7 @@ describe('InstitutionStatsService', () => {
       providers: [
         InstitutionStatsService,
         { provide: PrismaService, useValue: prisma },
+        { provide: ACTIVE_RELEASE_PROFILE, useValue: ALL_LEVELS_PROFILE },
       ],
     }).compile();
     service = module.get(InstitutionStatsService);
@@ -133,5 +147,111 @@ describe('InstitutionStatsService', () => {
     expect(prisma.subject_combinations.count).toHaveBeenCalledWith({
       where: { tenant_id: T, is_active: true },
     });
+  });
+});
+
+// BPA-DEPARTMENT-ACCEPTANCE D3: the departments module as one exemplar
+// DepartmentAtomicRow, judged by the acceptance validator (INV-VERIFY-091).
+describe('department acceptance server primitives', () => {
+  it('BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit', () => {
+    const evidence = manifestEvidence(DEPARTMENT_SERVICE_LEGACY_MANIFEST);
+    // Every legacy title still exists in this file (otherwise it is stale).
+    expect(evidence.every((e) => e.current_digest === e.reviewed_digest)).toBe(true);
+
+    // Against the committed register cells (001..012 PENDING) the row is
+    // pending for each undecided global criterion.
+    const [registered] = assertDepartmentAcceptance(
+      [DEPARTMENT_EXEMPLAR_ROW],
+      evidence,
+      DEPARTMENT_EXEMPLAR_REGISTER,
+    );
+    expect(registered.verdict).toBe('APPLICABILITY_PENDING');
+    expect(
+      registered.reasons.filter((r) => r.code === 'MISSING_APPLICABILITY'),
+    ).toHaveLength(12);
+
+    // With the legacy tests only, the verdict names the missing service-level
+    // adverse categories; a valid success path is proven, so it is not a
+    // denial-only rejection.
+    const [legacy] = assertDepartmentAcceptance(
+      [DEPARTMENT_EXEMPLAR_ROW],
+      evidence,
+      DEPARTMENT_DECIDED_REGISTER,
+    );
+    expect(legacy.verdict).toBe('APPLICABILITY_PENDING');
+    const missing = legacy.reasons
+      .filter((r) => r.code === 'MISSING_ADVERSE_CATEGORY')
+      .map((r) => r.subject);
+    expect(missing).toEqual(
+      expect.arrayContaining([
+        'sibling school',
+        'stale or revoked authority',
+        'duplicate or concurrent transition',
+      ]),
+    );
+    expect(missing).not.toContain('wrong tenant');
+    expect(missing).not.toContain('retention or deletion');
+    expect(legacy.reasons.map((r) => r.code)).not.toContain(
+      'DENIAL_ONLY_EVIDENCE',
+    );
+    expect(legacy.reasons.map((r) => r.code)).not.toContain(
+      'MISSING_SUCCESS_PATH',
+    );
+  });
+
+  it('removing one mapped legacy test from the manifest re-opens exactly its category', () => {
+    const baseline = assertDepartmentAcceptance(
+      [DEPARTMENT_EXEMPLAR_ROW],
+      manifestEvidence(DEPARTMENT_SERVICE_LEGACY_MANIFEST),
+      DEPARTMENT_DECIDED_REGISTER,
+    )[0].reasons;
+    const [reopened] = assertDepartmentAcceptance(
+      [DEPARTMENT_EXEMPLAR_ROW],
+      manifestEvidence(
+        DEPARTMENT_SERVICE_LEGACY_MANIFEST.filter(
+          (e) => e.category !== 'retention_or_deletion',
+        ),
+      ),
+      DEPARTMENT_DECIDED_REGISTER,
+    );
+    const added = reopened.reasons.filter(
+      (r) =>
+        !baseline.some((b) => b.code === r.code && b.subject === r.subject),
+    );
+    expect(added).toEqual([
+      { code: 'MISSING_ADVERSE_CATEGORY', subject: 'retention or deletion' },
+    ]);
+  });
+
+  it('a renamed legacy test is stale evidence, not proof', () => {
+    const renamed = DEPARTMENT_SERVICE_LEGACY_MANIFEST.map((e) =>
+      e.category === 'wrong_tenant'
+        ? { ...e, title: `${e.title} (renamed away)` }
+        : e,
+    );
+    const [verdict] = assertDepartmentAcceptance(
+      [DEPARTMENT_EXEMPLAR_ROW],
+      manifestEvidence(renamed),
+      DEPARTMENT_DECIDED_REGISTER,
+    );
+    expect(verdict.reasons).toContainEqual({
+      code: 'MISSING_ADVERSE_CATEGORY',
+      subject: 'wrong tenant',
+    });
+    expect(verdict.reasons.map((r) => r.code)).toContain('STALE_EVIDENCE');
+  });
+
+  it('legacy tests authored by the implementation author are not independent', () => {
+    const [verdict] = assertDepartmentAcceptance(
+      [DEPARTMENT_EXEMPLAR_ROW],
+      manifestEvidence(
+        DEPARTMENT_SERVICE_LEGACY_MANIFEST,
+        DEPARTMENT_EXEMPLAR_ROW.implementation_authors[0],
+      ),
+      DEPARTMENT_DECIDED_REGISTER,
+    );
+    expect(verdict.reasons.map((r) => r.code)).toEqual(
+      expect.arrayContaining(['MISSING_SUCCESS_PATH', 'NOT_INDEPENDENT']),
+    );
   });
 });

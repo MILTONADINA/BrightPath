@@ -1,4 +1,6 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { ACTIVE_RELEASE_PROFILE_PROVIDER } from '../common/active-release-profile';
+import { InstitutionLevelAdmissionMiddleware } from './institution-level-admission.middleware';
 import { InstitutionController } from './institution.controller';
 import { InstitutionPrePrimaryController } from './institution-pre-primary.controller';
 import { InstitutionPrePrimaryLogsController } from './institution-pre-primary-logs.controller';
@@ -36,26 +38,29 @@ import { SecondaryCareerListService } from './services/secondary-career-list.ser
 import { SecondarySubjectCombinationService } from './services/secondary-subject-combination.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
+/** Every InstitutionModule controller; all sit behind level admission (feature 61 FR-003). */
+const INSTITUTION_CONTROLLERS = [
+  InstitutionController,
+  InstitutionPrePrimaryController,
+  InstitutionPrePrimaryLogsController,
+  InstitutionPrePrimaryToiletLogsController,
+  InstitutionPrimaryController,
+  InstitutionJssController,
+  InstitutionJssCareerController,
+  InstitutionJssClubsController,
+  InstitutionSecondaryController,
+  InstitutionSecondaryPrefectController,
+  InstitutionSecondaryUniController,
+  InstitutionSecondaryCourseRegController,
+  InstitutionStatsController,
+  InstitutionPrimaryHomeworkController,
+  InstitutionJssPathwayController,
+  PortalCompatController,
+];
+
 @Module({
   imports: [PrismaModule],
-  controllers: [
-    InstitutionController,
-    InstitutionPrePrimaryController,
-    InstitutionPrePrimaryLogsController,
-    InstitutionPrePrimaryToiletLogsController,
-    InstitutionPrimaryController,
-    InstitutionJssController,
-    InstitutionJssCareerController,
-    InstitutionJssClubsController,
-    InstitutionSecondaryController,
-    InstitutionSecondaryPrefectController,
-    InstitutionSecondaryUniController,
-    InstitutionSecondaryCourseRegController,
-    InstitutionStatsController,
-    InstitutionPrimaryHomeworkController,
-    InstitutionJssPathwayController,
-    PortalCompatController,
-  ],
+  controllers: INSTITUTION_CONTROLLERS,
   providers: [
     PortalCompatService,
     InstitutionStatsService,
@@ -76,7 +81,18 @@ import { PrismaModule } from '../prisma/prisma.module';
     SecondaryCareerAssessmentService,
     SecondaryCareerListService,
     SecondarySubjectCombinationService,
+    ACTIVE_RELEASE_PROFILE_PROVIDER,
+    InstitutionLevelAdmissionMiddleware,
   ],
   exports: [PrePrimaryService, PrimaryService, JssService, SecondaryService],
 })
-export class InstitutionModule {}
+export class InstitutionModule implements NestModule {
+  /**
+   * Feature 61 FR-003: profile admission in front of every institution route
+   * and method, fail-closed. The active profile is server-derived (no request
+   * input, no environment switch); unsigned it admits no level.
+   */
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(InstitutionLevelAdmissionMiddleware).forRoutes(...INSTITUTION_CONTROLLERS);
+  }
+}

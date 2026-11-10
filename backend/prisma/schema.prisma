@@ -8456,3 +8456,21 @@ model employment_appeal_events {
   @@unique([tenant_id, intent_id])
   @@schema("public")
 }
+
+/// Protected employment complaint receipt, one case per intake intent (feature-16 FR-003).
+model employment_complaints {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  complainant_staff_id String   @db.Uuid
+  intent_id            String   @db.Uuid
+  category             String   @db.VarChar(40)
+  allegation_ref       String   @db.VarChar(200)
+  status               String   @default("received") @db.VarChar(20)
+  received_on          DateTime @default(now()) @db.Date
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id])
+  @@schema("public")
+}

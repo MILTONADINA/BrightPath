@@ -4204,6 +4204,97 @@
         ]
       }
     },
+    "/api/v1/staff/employment-complaints": {
+      "post": {
+        "operationId": "EmploymentComplaintController_submit",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmploymentComplaintDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or no staff record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Intake intent reuse conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "File a protected complaint as one case per intake intent; creates no finding, sanction or external report",
+        "tags": [
+          "Staff"
+        ]
+      },
+      "get": {
+        "operationId": "EmploymentComplaintController_listForSupervisor",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid pagination"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List complaints in scope for a supervisor: permitted minimum only, at most 100 per page",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
     "/api/v1/staff/hod-assignments": {
       "get": {
         "operationId": "StaffHodController_listAssignments",
@@ -88138,6 +88229,32 @@
             "example": "Lives abroad, available by phone"
           }
         }
+      },
+      "CreateEmploymentComplaintDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intake intent id; a replay returns the same case"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "workplace_grievance",
+              "conduct_concern"
+            ]
+          },
+          "allegation_ref": {
+            "type": "string",
+            "description": "Opaque reference to the allegation record held elsewhere. Allegation text is never accepted.",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "intent_id",
+          "category",
+          "allegation_ref"
+        ]
       },
       "CreateStaffDto": {
         "type": "object",

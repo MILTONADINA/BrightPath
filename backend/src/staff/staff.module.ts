@@ -18,6 +18,8 @@ import { EmploymentAppealService } from './employment-appeal.service';
 import { EmploymentAppealController } from './employment-appeal.controller';
 import { EmploymentExitCustodyService } from './employment-exit-custody.service';
 import { EmploymentExitCustodyController } from './employment-exit-custody.controller';
+import { EmploymentComplaintService } from './employment-complaint.service';
+import { EmploymentComplaintController } from './employment-complaint.controller';
 
 @Module({
   providers: [
@@ -32,8 +34,12 @@ import { EmploymentExitCustodyController } from './employment-exit-custody.contr
     EmploymentPolicyService,
     EmploymentAppealService,
     EmploymentExitCustodyService,
+    EmploymentComplaintService,
   ],
   controllers: [
+    // EmploymentComplaintController's static GET /staff/employment-complaints must
+    // precede StaffController's catch-all @Get(':id'), as the static routes below do.
+    EmploymentComplaintController,
     // StaffHodController and StaffByUserController are registered first so
     // their static routes (e.g. /staff/hod-assignments, /staff/by-user/:id)
     // resolve before StaffController's catch-all `@Get(':id')`, which would

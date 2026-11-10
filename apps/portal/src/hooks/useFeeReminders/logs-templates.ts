@@ -49,7 +49,7 @@ export function useFeeReminderStats() {
     queryKey: ["fee-reminder-stats", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      return financialApi.fetchFeeReminderStats(profile.tenant_id);
+      return financialApi.fetchFeeReminderStats();
     },
     enabled: !!profile?.tenant_id,
   });

@@ -25,7 +25,7 @@ export type { SchoolDirectoryItem, SchoolFormData, TenantWithSchools, CreateInst
 export function useSchoolsDirectoryList(organizationId: string | undefined, searchQuery?: string) {
     return useQuery({
         queryKey: ['owner-schools', organizationId, searchQuery],
-        queryFn: () => fetchSchoolsDirectoryList(organizationId!, searchQuery),
+        queryFn: () => fetchSchoolsDirectoryList(searchQuery),
         enabled: !!organizationId,
     });
 }

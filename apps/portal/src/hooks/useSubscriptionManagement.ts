@@ -7,7 +7,7 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // Re-export types from API
 export type {
-  SubscriptionPlan,
+  SubscriptionPlanData,
   OrganizationInstitution,
   SubscriptionAddon,
 } from "@/lib/api/financial";

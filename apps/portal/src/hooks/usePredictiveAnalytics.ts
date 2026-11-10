@@ -14,7 +14,7 @@ export type { RiskLevel, AlertSeverity, AlertStatus, AlertType, StudentRiskScore
 // Risk Score Hooks
 export function useStudentRiskScores(filters?: analyticsApi.RiskScoreFilters, enabled = true) {
   const { profile } = useAuth();
-  return useQuery({ queryKey: ["student-risk-scores", profile?.tenant_id, filters], queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return analyticsApi.fetchStudentRiskScores(profile.tenant_id, filters); }, enabled: enabled && !!profile?.tenant_id });
+  return useQuery({ queryKey: ["student-risk-scores", profile?.tenant_id, filters], queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return analyticsApi.fetchStudentRiskScores(filters); }, enabled: enabled && !!profile?.tenant_id });
 }
 
 export function useStudentRiskScore(studentId?: string) {
@@ -30,7 +30,7 @@ export function useCalculateRiskScore() {
     mutationFn: async ({ studentId, termId }: { studentId: string; termId?: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "risk_scores");
-      const result = await analyticsApi.calculateRiskScore(studentId, termId);
+      const result = await analyticsApi.calculateRiskScore(studentId);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "risk_score.calculated", entityType: "risk_score", details: { studentId, termId } });
       return result;
     },
@@ -70,7 +70,7 @@ export function useAcknowledgeAlert() {
     mutationFn: async (alertId: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "risk_alerts", alertId);
-      const result = await analyticsApi.acknowledgeRiskAlert(alertId, profile.id);
+      const result = await analyticsApi.acknowledgeRiskAlert(alertId);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "risk_alert.acknowledged", entityType: "risk_alert", entityId: alertId, details: { acknowledged: true } });
       return result;
     },
@@ -87,7 +87,7 @@ export function useResolveAlert() {
     mutationFn: async ({ alertId, notes }: { alertId: string; notes?: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "risk_alerts", alertId);
-      const result = await analyticsApi.resolveRiskAlert(alertId, profile.id, notes);
+      const result = await analyticsApi.resolveRiskAlert(alertId, notes);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "risk_alert.resolved", entityType: "risk_alert", entityId: alertId, details: { resolved: true, hasNotes: !!notes } });
       return result;
     },
@@ -122,7 +122,7 @@ export function useStudentGradeTrends(studentId?: string, subjectId?: string) {
 // Attendance Pattern Hooks
 export function useAttendancePatterns(studentId?: string, activeOnly = true) {
   const { profile } = useAuth();
-  return useQuery({ queryKey: ["attendance-patterns", studentId, activeOnly], queryFn: async () => { if (!studentId) throw new Error("Student ID required"); return analyticsApi.fetchAttendancePatterns(studentId, activeOnly); }, enabled: !!studentId && !!profile?.tenant_id });
+  return useQuery({ queryKey: ["attendance-patterns", studentId, activeOnly], queryFn: async () => { if (!studentId) throw new Error("Student ID required"); return analyticsApi.fetchAttendancePatterns(studentId); }, enabled: !!studentId && !!profile?.tenant_id });
 }
 
 export function useDetectAttendancePatterns() {
@@ -145,5 +145,5 @@ export function useDetectAttendancePatterns() {
 // Dashboard Statistics
 export function useRiskDashboardStats() {
   const { profile } = useAuth();
-  return useQuery({ queryKey: ["risk-dashboard-stats", profile?.tenant_id], queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return analyticsApi.fetchRiskDashboardStats(profile.tenant_id); }, enabled: !!profile?.tenant_id });
+  return useQuery({ queryKey: ["risk-dashboard-stats", profile?.tenant_id], queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return analyticsApi.fetchRiskDashboardStats(); }, enabled: !!profile?.tenant_id });
 }

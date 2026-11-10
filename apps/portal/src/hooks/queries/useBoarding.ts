@@ -107,7 +107,7 @@ export function useApproveExeat() {
     mutationFn: async (id: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "exeat_requests", id);
-      const result = await boardingApi.approveExeat(id, profile.id);
+      const result = await boardingApi.approveExeat(id);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exeat_request.approved", entityType: "exeat_request", entityId: id, details: { approved: true } });
       return result;
     },

@@ -9,11 +9,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
 // Re-export types from API
-export type { MPesaSettings, StripeSettings } from "@/lib/api/financial";
+export type { MpesaSettings, StripeSettings } from "@/lib/api/financial";
 
 const sameMpesaSettings = (
-  left: financialApi.MPesaSettings,
-  right: financialApi.MPesaSettings,
+  left: financialApi.MpesaSettings,
+  right: financialApi.MpesaSettings,
 ) =>
   (left.shortcode ?? left.business_shortcode ?? "") ===
     (right.shortcode ?? right.business_shortcode ?? "") &&
@@ -40,7 +40,7 @@ export function usePaymentGatewaySettings() {
   const [isTesting, setIsTesting] = useState<"mpesa" | "stripe" | null>(null);
   const [loadError, setLoadError] = useState<Error | null>(null);
 
-  const [mpesaSettings, setMpesaSettings] = useState<financialApi.MPesaSettings>({
+  const [mpesaSettings, setMpesaSettings] = useState<financialApi.MpesaSettings>({
     shortcode: "",
     consumer_key: "",
     consumer_secret: "",
@@ -71,7 +71,7 @@ export function usePaymentGatewaySettings() {
       if (mpesa) {
         // Secrets are write-only. Preserve the UI's legacy `shortcode` field
         // while consuming the safe GET shape's canonical business_shortcode.
-        const legacyShortcode = (mpesa as financialApi.MPesaSettings).shortcode;
+        const legacyShortcode = (mpesa as financialApi.MpesaSettings).shortcode;
         const normalized = {
           ...mpesa,
           shortcode: legacyShortcode ?? mpesa.business_shortcode ?? "",
@@ -101,7 +101,7 @@ export function usePaymentGatewaySettings() {
     void loadSettings(); // loadSettings catches its own errors
   }, [profile?.tenant_id, loadSettings]);
 
-  const saveMpesaSettings = async (settings: financialApi.MPesaSettings) => {
+  const saveMpesaSettings = async (settings: financialApi.MpesaSettings) => {
     if (!profile?.tenant_id) {
       toast.error("No tenant found");
       return { success: false };
@@ -149,7 +149,7 @@ export function usePaymentGatewaySettings() {
     }
   };
 
-  const testMpesaConnection = async (settings?: financialApi.MPesaSettings) => {
+  const testMpesaConnection = async (settings?: financialApi.MpesaSettings) => {
     const settingsToTest = settings || mpesaSettings;
     if (!sameMpesaSettings(settingsToTest, savedMpesaSettings.current)) {
       const message = "Save M-Pesa settings before testing the connection";

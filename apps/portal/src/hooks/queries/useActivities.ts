@@ -86,11 +86,11 @@ export function useUnenrollStudent() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
   return useMutation({
-    mutationFn: async ({ activityId, studentId }: { activityId: string; studentId: string }) => {
+    mutationFn: async (participationId: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "activity_participants");
-      const result = await activitiesApi.unenrollStudent(activityId, studentId);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "activity.student_unenrolled", entityType: "activity_participant", details: { activityId, studentId } });
+      const result = await activitiesApi.unenrollStudent(participationId);
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "activity.student_unenrolled", entityType: "activity_participant", entityId: participationId, details: { participationId } });
       return result;
     },
     onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: ['activities'] }), queryClient.invalidateQueries({ queryKey: ['activity-participants'] })]); toast.success('Student unenrolled'); },

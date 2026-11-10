@@ -45,7 +45,7 @@ export type {
 export function useOwnerOrganization(userId: string | undefined) {
     return useQuery({
         queryKey: ['owner-organization', userId],
-        queryFn: () => fetchOwnerOrganization(userId!),
+        queryFn: () => fetchOwnerOrganization(),
         enabled: !!userId,
         staleTime: 1000 * 60 * 5,
     });
@@ -99,7 +99,7 @@ export function useSharedResources(
 export function useOwnerOrgViaRoles(userId: string | undefined) {
     return useQuery({
         queryKey: ['owner-organization', userId],
-        queryFn: () => fetchOwnerOrgViaRoles(userId!),
+        queryFn: () => fetchOwnerOrgViaRoles(),
         enabled: !!userId,
     });
 }
@@ -107,7 +107,7 @@ export function useOwnerOrgViaRoles(userId: string | undefined) {
 export function useNetworkStats(organizationId: string | undefined) {
     return useQuery({
         queryKey: ['network-stats', organizationId],
-        queryFn: () => fetchNetworkStats(organizationId!),
+        queryFn: () => fetchNetworkStats(),
         enabled: !!organizationId,
     });
 }
@@ -115,7 +115,7 @@ export function useNetworkStats(organizationId: string | undefined) {
 export function useNetworkSubscription(organizationId: string | undefined) {
     return useQuery({
         queryKey: ['network-subscription', organizationId],
-        queryFn: () => fetchNetworkSubscription(organizationId!),
+        queryFn: () => fetchNetworkSubscription(),
         enabled: !!organizationId,
     });
 }

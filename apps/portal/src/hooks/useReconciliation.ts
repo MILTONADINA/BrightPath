@@ -57,7 +57,7 @@ export function useStudentInvoicesForMatch(studentId: string | undefined) {
 
   return useQuery({
     queryKey: ["student-invoices-for-match", studentId, profile?.tenant_id],
-    queryFn: () => fetchStudentInvoicesForMatch(profile!.tenant_id!, studentId!),
+    queryFn: () => fetchStudentInvoicesForMatch(studentId!),
     enabled: !!profile?.tenant_id && !!studentId,
   });
 }

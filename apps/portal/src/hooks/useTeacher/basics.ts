@@ -50,7 +50,7 @@ export type {
 export function useStaffRecord(userId: string | undefined, tenantId: string | undefined) {
   return useQuery({
     queryKey: ['staff-record', userId, tenantId],
-    queryFn: () => fetchStaffRecord(userId!, tenantId!),
+    queryFn: () => fetchStaffRecord(),
     enabled: !!userId && !!tenantId,
     staleTime: 5 * 60 * 1000,
   });
@@ -60,7 +60,7 @@ export function useStaffRecord(userId: string | undefined, tenantId: string | un
 export function useTeacherClasses(staffId: string | undefined, tenantId: string | undefined) {
   return useQuery({
     queryKey: ['teacher-classes', staffId, tenantId],
-    queryFn: () => fetchTeacherClasses(staffId!, tenantId!),
+    queryFn: () => fetchTeacherClasses(),
     enabled: !!staffId && !!tenantId,
     staleTime: 5 * 60 * 1000,
   });
@@ -69,7 +69,7 @@ export function useTeacherClasses(staffId: string | undefined, tenantId: string 
 export function useTeacherClassSubjects(staffId: string | undefined, tenantId: string | undefined) {
   return useQuery({
     queryKey: ['teacher-class-subjects', staffId, tenantId],
-    queryFn: () => fetchTeacherClassSubjects(staffId!, tenantId!),
+    queryFn: () => fetchTeacherClassSubjects(),
     enabled: !!staffId && !!tenantId,
     staleTime: 5 * 60 * 1000,
   });
@@ -78,7 +78,7 @@ export function useTeacherClassSubjects(staffId: string | undefined, tenantId: s
 export function useTeacherTodayTimetable(staffId: string | undefined, dayOfWeek: string) {
   return useQuery({
     queryKey: ['teacher-today-timetable', staffId, dayOfWeek],
-    queryFn: () => fetchTeacherTodayTimetable(staffId!, dayOfWeek),
+    queryFn: () => fetchTeacherTodayTimetable(dayOfWeek),
     enabled: !!staffId,
     staleTime: 5 * 60 * 1000,
   });
@@ -88,7 +88,7 @@ export function useTeacherTodayTimetable(staffId: string | undefined, dayOfWeek:
 export function useTeacherStats(staffId: string | undefined, tenantId: string | undefined) {
   return useQuery({
     queryKey: ['teacher-stats', staffId, tenantId],
-    queryFn: () => fetchTeacherStats(staffId!, tenantId!),
+    queryFn: () => fetchTeacherStats(),
     enabled: !!staffId && !!tenantId,
   });
 }
@@ -96,7 +96,7 @@ export function useTeacherStats(staffId: string | undefined, tenantId: string | 
 export function useLMSStats(staffId: string | undefined) {
   return useQuery({
     queryKey: ['lms-stats', staffId],
-    queryFn: () => fetchLMSStats(staffId!),
+    queryFn: () => fetchLMSStats(),
     enabled: !!staffId,
   });
 }
@@ -105,7 +105,7 @@ export function useLMSStats(staffId: string | undefined) {
 export function useTeacherAssignments(staffId: string | undefined) {
   return useQuery({
     queryKey: ['teacher-assignments', staffId],
-    queryFn: () => fetchTeacherAssignments(staffId!),
+    queryFn: () => fetchTeacherAssignments(),
     enabled: !!staffId,
   });
 }
@@ -129,7 +129,7 @@ export function useClassGrades(classId: string | undefined, subjectId: string | 
 export function useCurrentTerm(tenantId: string | undefined) {
   return useQuery({
     queryKey: ['current-term', tenantId],
-    queryFn: () => fetchCurrentTerm(tenantId!),
+    queryFn: () => fetchCurrentTerm(),
     enabled: !!tenantId,
     staleTime: 10 * 60 * 1000,
   });
@@ -139,7 +139,7 @@ export function useCurrentTerm(tenantId: string | undefined) {
 export function useTeacherMaterials(staffId: string | undefined) {
   return useQuery({
     queryKey: ['teacher-materials', staffId],
-    queryFn: () => fetchTeacherMaterials(staffId!),
+    queryFn: () => fetchTeacherMaterials(),
     enabled: !!staffId,
   });
 }
@@ -147,7 +147,7 @@ export function useTeacherMaterials(staffId: string | undefined) {
 export function useRecentAssignments(staffId: string | undefined, limit = 5) {
   return useQuery({
     queryKey: ['recent-assignments', staffId, limit],
-    queryFn: () => fetchRecentAssignments(staffId!, limit),
+    queryFn: () => fetchRecentAssignments(limit),
     enabled: !!staffId,
   });
 }
@@ -155,7 +155,7 @@ export function useRecentAssignments(staffId: string | undefined, limit = 5) {
 export function useRecentSubmissions(staffId: string | undefined, limit = 10) {
   return useQuery({
     queryKey: ['recent-submissions', staffId, limit],
-    queryFn: () => fetchRecentSubmissions(staffId!, limit),
+    queryFn: () => fetchRecentSubmissions(limit),
     enabled: !!staffId,
   });
 }
@@ -164,7 +164,7 @@ export function useRecentSubmissions(staffId: string | undefined, limit = 10) {
 export function useTeacherStudents(staffId: string | undefined) {
   return useQuery({
     queryKey: ['teacher-students', staffId],
-    queryFn: () => fetchTeacherStudents(staffId!),
+    queryFn: () => fetchTeacherStudents(),
     enabled: !!staffId,
   });
 }
@@ -172,7 +172,7 @@ export function useTeacherStudents(staffId: string | undefined) {
 export function useTeacherMessages(staffId: string | undefined, tenantId: string | undefined) {
   return useQuery({
     queryKey: ['teacher-messages', staffId, tenantId],
-    queryFn: () => fetchTeacherMessages(staffId!, tenantId!),
+    queryFn: () => fetchTeacherMessages(),
     enabled: !!staffId && !!tenantId,
   });
 }

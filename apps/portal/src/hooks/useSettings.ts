@@ -27,7 +27,7 @@ export type { AISettings, AdmissionNumberSettings, ContractOverride, SecurityEve
 export function useAISettings(tenantId: string | undefined) {
   return useQuery({
     queryKey: ['ai-settings', tenantId],
-    queryFn: () => fetchAISettings(tenantId!),
+    queryFn: () => fetchAISettings(),
     enabled: !!tenantId,
   });
 }
@@ -36,7 +36,7 @@ export function useAISettings(tenantId: string | undefined) {
 export function useAdmissionNumberSettings(tenantId: string | undefined) {
   return useQuery({
     queryKey: ['admission-number-settings', tenantId],
-    queryFn: () => fetchAdmissionNumberSettings(tenantId!),
+    queryFn: () => fetchAdmissionNumberSettings(),
     enabled: !!tenantId,
   });
 }

@@ -111,7 +111,7 @@ describe('useOwner hooks', () => {
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
       expect(result.current.data).toEqual(org);
-      expect(mockFetchOwnerOrganization).toHaveBeenCalledWith('user-1');
+      expect(mockFetchOwnerOrganization).toHaveBeenCalledWith();
     });
 
     it('does not fetch when userId is undefined', () => {
@@ -163,7 +163,7 @@ describe('useOwner hooks', () => {
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
       expect(result.current.data).toEqual(schools);
-      expect(mockFetchSchoolsWithPrincipals).toHaveBeenCalledWith('org-1');
+      expect(mockFetchSchoolsWithPrincipals).toHaveBeenCalledWith();
     });
   });
 

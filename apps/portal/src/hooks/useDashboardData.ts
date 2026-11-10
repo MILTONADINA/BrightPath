@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getConfig } from "@/lib/config";
 
 // Re-export types from API
-export type { DashboardOverviewData, DashboardAlert } from "@/lib/api/analytics";
+export type { DashboardOverview, AlertItem } from "@/lib/api/analytics";
 
 export function useDashboardOverview() {
   const { profile } = useAuth();
@@ -14,7 +14,7 @@ export function useDashboardOverview() {
     queryKey: ["dashboard-overview", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-      return analyticsApi.fetchDashboardOverview(profile.tenant_id);
+      return analyticsApi.fetchDashboardOverview();
     },
     enabled: !!profile?.tenant_id,
     refetchInterval: config.polling.dashboardRefetchMs,
@@ -29,7 +29,7 @@ export function useRecentAlerts() {
     queryKey: ["recent-alerts", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      return analyticsApi.fetchRecentAlerts(profile.tenant_id, config.database.queryLimit);
+      return analyticsApi.fetchRecentAlerts(config.database.queryLimit);
     },
     enabled: !!profile?.tenant_id,
   });

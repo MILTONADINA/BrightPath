@@ -49,7 +49,7 @@ export function useAssessmentGrades(assessmentId: string) {
     const { profile } = useAuth();
     return useQuery({
         queryKey: gradeKeys.assessmentGrades(assessmentId),
-        queryFn: () => fetchAssessmentGrades(assessmentId, profile?.tenant_id || ''),
+        queryFn: () => fetchAssessmentGrades(assessmentId),
         enabled: !!assessmentId && !!profile?.tenant_id,
     });
 }

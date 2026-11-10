@@ -54,7 +54,7 @@ export function useHodDepartment() {
   const { user, profile } = useAuth();
   return useQuery({
     queryKey: ["hod-department", user?.id],
-    queryFn: () => fetchHodDepartmentId(profile!.id!),
+    queryFn: () => fetchHodDepartmentId(),
     enabled: !!user?.id && !!profile?.id,
     staleTime: 60 * 60 * 1000,
   });

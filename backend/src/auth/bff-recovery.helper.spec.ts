@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { BffRecoveryLifecycle } from './bff-recovery.helper';
@@ -129,8 +130,11 @@ describe('BffRecoveryLifecycle (BP-IDENTITY-RECOVERY-001)', () => {
     expect(provider.signOutGlobal).not.toHaveBeenCalled();
   });
 
-  it('a failed provider sign-out is best effort after local revocation', async () => {
-    const { lifecycle, store } = fixtures({
+  it('a failed provider sign-out is retried once, then logged without identifiers', async () => {
+    const logged = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    const { lifecycle, store, provider } = fixtures({
       signOutGlobal: jest
         .fn()
         .mockRejectedValue(new ServiceUnavailableException()),
@@ -139,6 +143,28 @@ describe('BffRecoveryLifecycle (BP-IDENTITY-RECOVERY-001)', () => {
       lifecycle.complete('hash-1', 'new-pass-1'),
     ).resolves.toBeUndefined();
     expect(store.revokeAll).toHaveBeenCalledWith(userId);
+    expect(provider.signOutGlobal).toHaveBeenCalledTimes(2);
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(logged.mock.calls)).not.toMatch(/acc-1|hash-1|new-pass-1/);
+    logged.mockRestore();
+  });
+
+  it('a provider sign-out that succeeds on retry is not logged', async () => {
+    const logged = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    const { lifecycle, provider } = fixtures({
+      signOutGlobal: jest
+        .fn()
+        .mockRejectedValueOnce(new ServiceUnavailableException())
+        .mockResolvedValueOnce(undefined),
+    });
+    await expect(
+      lifecycle.complete('hash-1', 'new-pass-1'),
+    ).resolves.toBeUndefined();
+    expect(provider.signOutGlobal).toHaveBeenCalledTimes(2);
+    expect(logged).not.toHaveBeenCalled();
+    logged.mockRestore();
   });
 
   it('rejects a password over the 72-byte bcrypt limit before any provider call', async () => {

@@ -1,4 +1,7 @@
-import { BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Logger,
+} from '@nestjs/common';
 import type { BffSessionStore } from './bff-session.store';
 import type { SupabaseStrategy } from './supabase.strategy';
 import type { BffRecoveryExchange } from './bff-recovery-exchange.helper';
@@ -18,6 +21,8 @@ const MAX_PASSWORD_BYTES = 72;
  * the user signs in again with the new password.
  */
 export class BffRecoveryLifecycle {
+  private readonly logger = new Logger(BffRecoveryLifecycle.name);
+
   constructor(
     private readonly store: Pick<BffSessionStore, 'revokeAll'>,
     private readonly provider: Pick<
@@ -59,8 +64,24 @@ export class BffRecoveryLifecycle {
     // already ended, so no failure window leaves sessions alive.
     await this.store.revokeAll(principal.userId);
     await this.provider.updatePassword(credentials.accessToken, password);
-    await this.provider
-      .signOutGlobal(credentials.accessToken)
-      .catch(() => undefined);
+    await this.endProviderSessions(credentials.accessToken);
+  }
+
+  /**
+   * Ends the provider sessions of the reset account. One retry, then a logged
+   * failure: the password is already changed and the token spent, so the
+   * outcome cannot be re-driven, but the gap must not be silent.
+   */
+  private async endProviderSessions(accessToken: string): Promise<void> {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const ended = await this.provider.signOutGlobal(accessToken).then(
+        () => true,
+        () => false,
+      );
+      if (ended) return;
+    }
+    this.logger.error(
+      'Provider sign-out after recovery failed; provider sessions may survive',
+    );
   }
 }

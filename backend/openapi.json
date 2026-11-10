@@ -5508,6 +5508,60 @@
         ]
       }
     },
+    "/api/v1/staff/employment-complaints/{id}/routing": {
+      "post": {
+        "operationId": "EmploymentComplaintCaseController_route",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteEmploymentComplaintDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input or unknown record"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not scoped to the complaint school"
+          },
+          "409": {
+            "description": "Intent id reuse conflict"
+          },
+          "422": {
+            "description": "Case state does not allow routing, or reviewer is conflicted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Route a received complaint to a restricted reviewer; returns confidentiality and retaliation notices and creates no finding or sanction",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
     "/api/v1/search": {
       "get": {
         "operationId": "SearchController_globalSearch",
@@ -88908,6 +88962,23 @@
           "outcome",
           "evidence_version_ref",
           "notice_ref"
+        ]
+      },
+      "RouteEmploymentComplaintDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same routing"
+          },
+          "reviewer_staff_id": {
+            "type": "string",
+            "description": "Staff member of the same school who reviews the case. Must not be the complainant."
+          }
+        },
+        "required": [
+          "intent_id",
+          "reviewer_staff_id"
         ]
       },
       "BulkNotificationItemDto": {

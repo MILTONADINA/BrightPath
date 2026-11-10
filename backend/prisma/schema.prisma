@@ -8475,6 +8475,23 @@ model employment_complaints {
   @@schema("public")
 }
 
+/// Append-only case-state event for one protected complaint (feature-16 FR-010, FR-021).
+model employment_complaint_events {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  complaint_id       String   @db.Uuid
+  intent_id          String   @db.Uuid
+  event_kind         String   @db.VarChar(30)
+  actor_user_id      String   @db.Uuid
+  reviewer_staff_id  String?  @db.Uuid
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, complaint_id, event_kind])
+  @@schema("public")
+}
+
 model employment_findings {
   id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id             String   @db.Uuid

@@ -22,6 +22,8 @@ import { EmploymentComplaintService } from './employment-complaint.service';
 import { EmploymentComplaintController } from './employment-complaint.controller';
 import { EmploymentFindingService } from './employment-finding.service';
 import { EmploymentFindingController } from './employment-finding.controller';
+import { EmploymentComplaintCaseService } from './employment-complaint-case.service';
+import { EmploymentComplaintCaseController } from './employment-complaint-case.controller';
 
 @Module({
   providers: [
@@ -38,6 +40,7 @@ import { EmploymentFindingController } from './employment-finding.controller';
     EmploymentExitCustodyService,
     EmploymentComplaintService,
     EmploymentFindingService,
+    EmploymentComplaintCaseService,
   ],
   controllers: [
     // EmploymentComplaintController's static GET /staff/employment-complaints must
@@ -56,6 +59,7 @@ import { EmploymentFindingController } from './employment-finding.controller';
     EmploymentAppealController,
     EmploymentExitCustodyController,
     EmploymentFindingController,
+    EmploymentComplaintCaseController,
   ],
   exports: [StaffService],
 })

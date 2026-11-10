@@ -118,7 +118,7 @@ export function useExeatRequests(filters?: { studentId?: string; status?: string
       const rows = await fetchAllRows<Record<string, unknown>>((after) => {
         const pageParams = new URLSearchParams(params);
         if (after) pageParams.set('after', after);
-        return backendApi.get(`/boarding/exeats?${pageParams}`);
+        return backendApi.get(`/boarding/leave-requests?${pageParams}`);
       });
       // backendApi already unwraps the {success,data} envelope; tolerate a bare
       // array or a paginated {data,meta}. Map backend leave_start/leave_end →
@@ -153,7 +153,7 @@ export function useCreateExeatRequest() {
         ...(request.guardian_contact ? { guardian_contact: request.guardian_contact } : {}),
       };
 
-      const { data } = await backendApi.post("/boarding/exeats", body);
+      const { data } = await backendApi.post("/boarding/leave-requests", body);
 
       await logAuditEvent({
         userId: profile.id,
@@ -187,7 +187,7 @@ export function useApproveExeat() {
 
       await requirePermission(profile.id, "update", "exeat_requests", id);
 
-      const { data } = await backendApi.post(`/boarding/exeats/${id}/approve`);
+      const { data } = await backendApi.post(`/boarding/leave-requests/${id}/decision`, { decision: "APPROVE" });
 
       await logAuditEvent({
         userId: profile.id,
@@ -221,7 +221,7 @@ export function useRejectExeat() {
 
       await requirePermission(profile.id, "update", "exeat_requests", id);
 
-      const { data } = await backendApi.post(`/boarding/exeats/${id}/reject`, { reason });
+      const { data } = await backendApi.post(`/boarding/leave-requests/${id}/decision`, { decision: "REJECT", reason });
 
       await logAuditEvent({
         userId: profile.id,
@@ -255,7 +255,11 @@ export function useRecordExeatReturn() {
 
       await requirePermission(profile.id, "update", "exeat_requests", id);
 
-      const { data } = await backendApi.post(`/boarding/exeats/${id}/return`);
+      const { data } = await backendApi.post("/boarding/returns", {
+        leave_id: id,
+        intent_id: crypto.randomUUID(),
+        arrived_at: new Date().toISOString(),
+      });
 
       await logAuditEvent({
         userId: profile.id,

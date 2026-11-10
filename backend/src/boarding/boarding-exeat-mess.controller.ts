@@ -30,7 +30,7 @@ import { requireActorId } from '../common/require-actor-id';
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingExeatMessController {
   constructor(private readonly boardingService: BoardingService) {}
-  @Post('exeats')
+  @Post('leave-requests')
   @Roles(...BOARDING_EXEAT_REQUEST_ROLES)
   @ApiOperation({ summary: 'Create a new exeat (leave) request' })
   @ApiResponse({ status: 201, description: 'Exeat request created' })
@@ -47,7 +47,7 @@ export class BoardingExeatMessController {
       boardingRequestScope(req),
     );
   }
-  @Get('exeats')
+  @Get('leave-requests')
   @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({ summary: 'List exeat requests with optional filters' })
   @ApiQuery({ name: 'studentId', required: false })

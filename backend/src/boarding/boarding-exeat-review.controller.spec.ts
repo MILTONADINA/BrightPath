@@ -42,9 +42,9 @@ describe('BoardingExeatReviewController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  describe('approveExeat', () => {
-    it('should call service with id, tenant_id, and approver sub', () => {
-      controller.approveExeat('e1', mockReq());
+  describe('decideLeave (POST /boarding/leave-requests/:id/decision)', () => {
+    it('BP-BOARDING-LEAVE-APPROVE-001: APPROVE calls the service with id, tenant_id, and approver sub', () => {
+      controller.decideLeave('e1', { decision: 'APPROVE' }, mockReq());
       expect(mockExeat.approveExeatRequest).toHaveBeenCalledWith(
         'e1',
         'tenant-1',
@@ -59,17 +59,18 @@ describe('BoardingExeatReviewController', () => {
         organizationScope: emptyScope,
       } as unknown as Request;
       await expect(
-        (async () => controller.approveExeat('e1', req))(),
+        (async () =>
+          controller.decideLeave('e1', { decision: 'APPROVE' }, req))(),
       ).rejects.toThrow(UnauthorizedException);
       expect(mockExeat.approveExeatRequest).not.toHaveBeenCalled();
     });
   });
 
-  describe('rejectExeat', () => {
-    it('should call service with id, tenant_id, and reason', () => {
-      controller.rejectExeat(
+  describe('decideLeave REJECT', () => {
+    it('BP-BOARDING-LEAVE-APPROVE-001: REJECT calls the service with id, tenant_id, and reason', () => {
+      controller.decideLeave(
         'e1',
-        { reason: 'Insufficient notice' } as never,
+        { decision: 'REJECT', reason: 'Insufficient notice' },
         mockReq(),
       );
       expect(mockExeat.rejectExeatRequest).toHaveBeenCalledWith(
@@ -81,14 +82,18 @@ describe('BoardingExeatReviewController', () => {
       );
     });
 
-    it('rejectExeat with missing tenant_id throws Forbidden and calls nothing', async () => {
+    it('decideLeave REJECT with missing tenant_id throws Forbidden and calls nothing', async () => {
       const req = {
         user: { sub: 'u1' },
         organizationScope: emptyScope,
       } as unknown as Request;
       await expect(
         (async () =>
-          controller.rejectExeat('e1', { reason: 'No' } as never, req))(),
+          controller.decideLeave(
+            'e1',
+            { decision: 'REJECT', reason: 'No' },
+            req,
+          ))(),
       ).rejects.toThrow(ForbiddenException);
       expect(mockExeat.rejectExeatRequest).not.toHaveBeenCalled();
     });
@@ -110,11 +115,7 @@ describe('BoardingExeatReviewController', () => {
     });
 
     it('BP-BOARDING-LEAVE-APPROVE-AC-001: leave decisions are restricted to the manage roles, so a parent cannot grant or appeal leave', () => {
-      const routes = [
-        controller.approveExeat,
-        controller.rejectExeat,
-        controller.recordCustodyReview,
-      ];
+      const routes = [controller.decideLeave, controller.recordCustodyReview];
       for (const route of routes) {
         const roles = Reflect.getMetadata(ROLES_KEY, route) as string[];
         expect(roles).toEqual([...BOARDING_WELFARE_MANAGE_ROLES]);

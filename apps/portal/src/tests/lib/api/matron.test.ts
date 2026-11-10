@@ -113,15 +113,15 @@ describe('api/matron', () => {
   });
 
   describe('fetchWelfareRecords', () => {
-    it('calls GET /boarding/exeats with default limit (tenant arg ignored)', async () => {
+    it('calls GET /boarding/leave-requests with default limit (tenant arg ignored)', async () => {
       await fetchWelfareRecords(TENANT);
       // R25-09: the leading tenant arg must NOT leak into the limit query param.
-      expect(mockGet).toHaveBeenCalledWith('/boarding/exeats', { params: { limit: 20 } });
+      expect(mockGet).toHaveBeenCalledWith('/boarding/leave-requests', { params: { limit: 20 } });
     });
 
     it('passes custom limit', async () => {
       await fetchWelfareRecords(TENANT, 5);
-      expect(mockGet).toHaveBeenCalledWith('/boarding/exeats', { params: { limit: 5 } });
+      expect(mockGet).toHaveBeenCalledWith('/boarding/leave-requests', { params: { limit: 5 } });
     });
 
     it('returns records array', async () => {
@@ -176,26 +176,29 @@ describe('api/matron', () => {
   });
 
   describe('updateWelfareStatus', () => {
-    // R25-07: there is no PATCH /boarding/exeats/:id — resolving maps to the real
-    // POST .../return transition route.
-    it('POSTs to the real /boarding/exeats/:id/return route for resolved', async () => {
+    // POST /boarding/returns: the observed return of the leave (leave_id)
+    it('POSTs to /boarding/returns with the leave id for resolved', async () => {
       mockPost.mockResolvedValue({ data: { id: 'wr1' } });
       await updateWelfareStatus('wr1', 'resolved');
-      expect(mockPost).toHaveBeenCalledWith('/boarding/exeats/wr1/return', {});
+      expect(mockPost).toHaveBeenCalledWith('/boarding/returns', {
+        leave_id: 'wr1',
+        intent_id: expect.any(String),
+        arrived_at: expect.any(String),
+      });
       expect(mockPatch).not.toHaveBeenCalled();
     });
 
     it('does not PATCH the nonexistent exeats route', async () => {
       mockPost.mockResolvedValue({ data: { id: 'wr1' } });
       await updateWelfareStatus('wr1', 'in_progress');
-      expect(mockPatch).not.toHaveBeenCalledWith('/boarding/exeats/wr1', expect.anything());
+      expect(mockPatch).not.toHaveBeenCalledWith('/boarding/leave-requests/wr1', expect.anything());
     });
   });
 
   describe('createWelfareRecord', () => {
     // R25-06/R25-09: takes (tenantId, input) and POSTs the exact
     // CreateExeatRequestDto fields — student_id, leave_start, leave_end, reason.
-    it('calls POST /boarding/exeats with the required DTO fields', async () => {
+    it('calls POST /boarding/leave-requests with the required DTO fields', async () => {
       const input = {
         studentId: 's1',
         type: 'illness',
@@ -205,7 +208,7 @@ describe('api/matron', () => {
       await createWelfareRecord(TENANT, input);
       const url = mockPost.mock.calls[0][0] as string;
       const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
-      expect(url).toBe('/boarding/exeats');
+      expect(url).toBe('/boarding/leave-requests');
       expect(body).toMatchObject({
         student_id: 's1',
         reason: 'Fever',

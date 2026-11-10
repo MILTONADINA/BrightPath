@@ -266,7 +266,7 @@ describe('useBoarding — mutation hooks', () => {
       status: 'approved',
       actual_return_date: '2026-01-18',
     });
-    expect(backendApi.post).toHaveBeenCalledWith('/boarding/exeats', {
+    expect(backendApi.post).toHaveBeenCalledWith('/boarding/leave-requests', {
       student_id: 's1',
       leave_start: '2026-01-15',
       leave_end: '2026-01-17',

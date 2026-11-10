@@ -44867,7 +44867,7 @@
         ]
       }
     },
-    "/api/v1/boarding/exeats": {
+    "/api/v1/boarding/leave-requests": {
       "post": {
         "operationId": "BoardingExeatMessController_createExeat",
         "parameters": [],
@@ -44982,9 +44982,9 @@
         ]
       }
     },
-    "/api/v1/boarding/exeats/{id}/approve": {
+    "/api/v1/boarding/leave-requests/{id}/decision": {
       "post": {
-        "operationId": "BoardingExeatReviewController_approveExeat",
+        "operationId": "BoardingExeatReviewController_decideLeave",
         "parameters": [
           {
             "name": "id",
@@ -44996,9 +44996,19 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideLeaveDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Exeat approved"
+            "description": "Leave decision recorded"
           },
           "401": {
             "description": "Unauthorized"
@@ -45018,62 +45028,13 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Approve an exeat request against the custody facts it was reviewed on",
+        "summary": "Approve or reject a leave request against the custody facts it was reviewed on",
         "tags": [
           "Boarding"
         ]
       }
     },
-    "/api/v1/boarding/exeats/{id}/reject": {
-      "post": {
-        "operationId": "BoardingExeatReviewController_rejectExeat",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RejectExeatDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Exeat rejected"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Reject an exeat request",
-        "tags": [
-          "Boarding"
-        ]
-      }
-    },
-    "/api/v1/boarding/exeats/{id}/custody-review": {
+    "/api/v1/boarding/leave-requests/{id}/custody-review": {
       "post": {
         "operationId": "BoardingExeatReviewController_recordCustodyReview",
         "parameters": [
@@ -45116,7 +45077,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Record a fresh human custody review of a pending exeat request with a reason",
+        "summary": "Record a fresh human custody review of a pending leave request with a reason",
         "tags": [
           "Boarding"
         ]
@@ -45226,20 +45187,10 @@
         ]
       }
     },
-    "/api/v1/boarding/exeats/{id}/departures": {
+    "/api/v1/boarding/departures": {
       "post": {
         "operationId": "BoardingExeatCustodyController_recordDeparture",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -45278,20 +45229,10 @@
         ]
       }
     },
-    "/api/v1/boarding/exeats/{id}/return": {
+    "/api/v1/boarding/returns": {
       "post": {
         "operationId": "BoardingExeatCustodyController_recordExeatReturn",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -45514,20 +45455,10 @@
         ]
       }
     },
-    "/api/v1/boarding/exeats/{id}/handovers": {
+    "/api/v1/boarding/handovers": {
       "post": {
         "operationId": "BoardingHandoverController_recordHandover",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -108523,16 +108454,24 @@
           "reason"
         ]
       },
-      "RejectExeatDto": {
+      "DecideLeaveDto": {
         "type": "object",
         "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ]
+          },
           "reason": {
             "type": "string",
-            "description": "Reason for rejection"
+            "description": "Required when decision is REJECT",
+            "maxLength": 1000
           }
         },
         "required": [
-          "reason"
+          "decision"
         ]
       },
       "ExeatReasonDto": {
@@ -108606,6 +108545,11 @@
             "description": "Client-generated idempotency key for this departure",
             "format": "uuid"
           },
+          "leave_id": {
+            "type": "string",
+            "description": "The approved leave this departure belongs to",
+            "format": "uuid"
+          },
           "departed_at": {
             "type": "string",
             "description": "Observed departure time (ISO 8601)",
@@ -108624,6 +108568,7 @@
         },
         "required": [
           "intent_id",
+          "leave_id",
           "departed_at",
           "recipient_name",
           "recipient_relationship"
@@ -108637,6 +108582,11 @@
             "description": "Client-generated idempotency key for this return",
             "format": "uuid"
           },
+          "leave_id": {
+            "type": "string",
+            "description": "The departed leave this return closes",
+            "format": "uuid"
+          },
           "arrived_at": {
             "type": "string",
             "description": "Observed arrival time (ISO 8601), not the expected return time",
@@ -108645,6 +108595,7 @@
         },
         "required": [
           "intent_id",
+          "leave_id",
           "arrived_at"
         ]
       },
@@ -108711,6 +108662,11 @@
             "description": "Client-generated idempotency key for this handover",
             "format": "uuid"
           },
+          "leave_id": {
+            "type": "string",
+            "description": "The departed leave being handed over",
+            "format": "uuid"
+          },
           "recipient_authorization_id": {
             "type": "string",
             "description": "Active recipient authorization that the handover is made to",
@@ -108729,6 +108685,7 @@
         },
         "required": [
           "intent_id",
+          "leave_id",
           "recipient_authorization_id",
           "handed_over_at",
           "evidence_ref"

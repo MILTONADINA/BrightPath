@@ -35,7 +35,7 @@ export async function createExeatRequest(
   });
   if (!student) throw new NotFoundException('Student not found');
 
-  // Cross-family child-safety guard: POST /boarding/exeats is the only
+  // Cross-family child-safety guard: POST /boarding/leave-requests is the only
   // PARENT-callable boarding write. The tenant check proves the student is
   // in-tenant but NOT that a parent caller is LINKED to them, so a parent
   // could file a leave/release request (with an attacker-chosen pickup

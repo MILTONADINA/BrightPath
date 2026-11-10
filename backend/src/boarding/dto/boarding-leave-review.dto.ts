@@ -1,12 +1,35 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsString,
   IsUUID,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
+
+/**
+ * Approve or reject a leave request (BP-BOARDING-LEAVE-APPROVE-001). A reject
+ * must carry a reason; an approve needs none.
+ */
+export class DecideLeaveDto {
+  @ApiProperty({ enum: ['APPROVE', 'REJECT'] })
+  @IsIn(['APPROVE', 'REJECT'])
+  decision!: 'APPROVE' | 'REJECT';
+
+  @ApiProperty({
+    description: 'Required when decision is REJECT',
+    required: false,
+    maxLength: 1000,
+  })
+  @ValidateIf((o: DecideLeaveDto) => o.decision === 'REJECT')
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1000)
+  reason?: string;
+}
 
 /** Appeal of a rejected leave decision (BP-BOARDING-LEAVE-APPROVE-001). */
 export class AppealLeaveDto {

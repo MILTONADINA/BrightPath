@@ -1,12 +1,4 @@
-import {
-  Controller,
-  Post,
-  Body,
-  Param,
-  UseGuards,
-  Req,
-  ParseUUIDPipe,
-} from '@nestjs/common';
+import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
 import { BoardingApiController } from './boarding-api-controller.decorator';
 import {
   ApiOperation,
@@ -34,27 +26,25 @@ import { requireActorId } from '../common/require-actor-id';
 export class BoardingExeatCustodyController {
   constructor(private readonly exeat: BoardingExeatService) {}
 
-  @Post('exeats/:id/departures')
+  @Post('departures')
   @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({
     summary:
       'Record the actual departure of a learner on an approved leave (idempotent by intent_id)',
   })
-  @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Departure recorded' })
   @ApiConflictResponse({
     description:
       'TRANSITION_OUT_OF_ORDER, ALREADY_DEPARTED, INTENT_CONFLICT or CUSTODY_CHANGED',
   })
   recordDeparture(
-    @Param('id', ParseUUIDPipe) id: string,
     @Body() data: RecordDepartureDto,
     @Req() req: BoardingRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const actorId = requireActorId(req.user?.sub);
     return this.exeat.recordDeparture(
-      id,
+      data.leave_id,
       tenantId,
       actorId,
       data,
@@ -62,27 +52,25 @@ export class BoardingExeatCustodyController {
     );
   }
 
-  @Post('exeats/:id/return')
+  @Post('returns')
   @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({
     summary:
       'Record the observed return of a departed learner (idempotent by intent_id; the arrival time is observed, not expected)',
   })
-  @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Return recorded' })
   @ApiConflictResponse({
     description:
       'TRANSITION_OUT_OF_ORDER or ALREADY_RETURNED; the discrepancy is kept for reconciliation',
   })
   recordExeatReturn(
-    @Param('id', ParseUUIDPipe) id: string,
     @Body() data: RecordReturnDto,
     @Req() req: BoardingRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const actorId = requireActorId(req.user?.sub);
     return this.exeat.recordExeatReturn(
-      id,
+      data.leave_id,
       tenantId,
       actorId,
       data,

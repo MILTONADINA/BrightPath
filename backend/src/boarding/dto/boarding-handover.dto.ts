@@ -85,6 +85,13 @@ export class RecordHandoverDto {
   intent_id!: string;
 
   @ApiProperty({
+    description: 'The departed leave being handed over',
+    format: 'uuid',
+  })
+  @IsUUID()
+  leave_id!: string;
+
+  @ApiProperty({
     description: 'Active recipient authorization that the handover is made to',
     format: 'uuid',
   })

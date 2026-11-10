@@ -187,16 +187,16 @@ describe('api/boarding', () => {
 
   // ---- Exeat Requests ----
 
-  it('fetchExeatRequests calls GET /boarding/exeats', async () => {
+  it('fetchExeatRequests calls GET /boarding/leave-requests', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'ex1', status: 'pending' }] });
     const result = await fetchExeatRequests('pending', 's1');
-    expect(mockGet).toHaveBeenCalledWith('/boarding/exeats', {
+    expect(mockGet).toHaveBeenCalledWith('/boarding/leave-requests', {
       params: { status: 'pending', studentId: 's1' },
     });
     expect(result).toHaveLength(1);
   });
 
-  it('createExeatRequest calls POST /boarding/exeats', async () => {
+  it('createExeatRequest calls POST /boarding/leave-requests', async () => {
     mockPost.mockResolvedValue({ data: { id: 'ex1', reason: 'Medical' } });
     const result = await createExeatRequest({
       student_id: 's1',
@@ -213,7 +213,7 @@ describe('api/boarding', () => {
     // departure_date/expected_return_date → leave_start/leave_end, and the
     // non-DTO keys (approved_by/notes/actual_return_date) are dropped so the
     // global ValidationPipe (forbidNonWhitelisted) accepts the body.
-    expect(mockPost).toHaveBeenCalledWith('/boarding/exeats', {
+    expect(mockPost).toHaveBeenCalledWith('/boarding/leave-requests', {
       student_id: 's1',
       leave_start: '2026-01-15',
       leave_end: '2026-01-17',
@@ -229,25 +229,32 @@ describe('api/boarding', () => {
     expect(result.id).toBe('ex1');
   });
 
-  it('approveExeat calls POST /boarding/exeats/:id/approve', async () => {
+  it('approveExeat calls POST /boarding/leave-requests/:id/decision with APPROVE', async () => {
     mockPost.mockResolvedValue({ data: { id: 'ex1', status: 'approved' } });
     const result = await approveExeat('ex1');
-    expect(mockPost).toHaveBeenCalledWith('/boarding/exeats/ex1/approve');
+    expect(mockPost).toHaveBeenCalledWith('/boarding/leave-requests/ex1/decision', {
+      decision: 'APPROVE',
+    });
     expect(result.status).toBe('approved');
   });
 
-  it('rejectExeat calls POST /boarding/exeats/:id/reject', async () => {
+  it('rejectExeat calls POST /boarding/leave-requests/:id/decision with REJECT and a reason', async () => {
     mockPost.mockResolvedValue({ data: { id: 'ex1', status: 'rejected' } });
     await rejectExeat('ex1', 'Not approved by parent');
-    expect(mockPost).toHaveBeenCalledWith('/boarding/exeats/ex1/reject', {
+    expect(mockPost).toHaveBeenCalledWith('/boarding/leave-requests/ex1/decision', {
+      decision: 'REJECT',
       reason: 'Not approved by parent',
     });
   });
 
-  it('returnFromExeat calls POST /boarding/exeats/:id/return', async () => {
+  it('returnFromExeat calls POST /boarding/returns with leave_id, intent_id and arrived_at', async () => {
     mockPost.mockResolvedValue({ data: { id: 'ex1', status: 'returned' } });
     const result = await returnFromExeat('ex1');
-    expect(mockPost).toHaveBeenCalledWith('/boarding/exeats/ex1/return');
+    expect(mockPost).toHaveBeenCalledWith('/boarding/returns', {
+      leave_id: 'ex1',
+      intent_id: expect.any(String),
+      arrived_at: expect.any(String),
+    });
     expect(result.id).toBe('ex1');
   });
 

@@ -19,7 +19,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { BOARDING_WELFARE_MANAGE_ROLES } from './boarding-welfare.access';
-import { ExeatReasonDto, RejectExeatDto } from './dto/boarding.dto';
+import { ExeatReasonDto } from './dto/boarding.dto';
+import { DecideLeaveDto } from './dto/boarding-leave-review.dto';
 import {
   type BoardingRequest,
   boardingRequestScope,
@@ -37,58 +38,43 @@ import { requireActorId } from '../common/require-actor-id';
 export class BoardingExeatReviewController {
   constructor(private readonly exeat: BoardingExeatService) {}
 
-  @Post('exeats/:id/approve')
+  @Post('leave-requests/:id/decision')
   @Roles(...BOARDING_WELFARE_MANAGE_ROLES)
   @ApiOperation({
     summary:
-      'Approve an exeat request against the custody facts it was reviewed on',
+      'Approve or reject a leave request against the custody facts it was reviewed on',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Exeat approved' })
+  @ApiResponse({ status: 200, description: 'Leave decision recorded' })
   @ApiConflictResponse({
     description:
       'CUSTODY_CHANGED, CUSTODY_REVIEW_REQUIRED or request no longer pending',
   })
-  approveExeat(
+  decideLeave(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: BoardingRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const approverId = requireActorId(req.user?.sub);
-    return this.exeat.approveExeatRequest(
-      id,
-      tenantId,
-      approverId,
-      boardingRequestScope(req),
-    );
-  }
-
-  @Post('exeats/:id/reject')
-  @Roles(...BOARDING_WELFARE_MANAGE_ROLES)
-  @ApiOperation({ summary: 'Reject an exeat request' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Exeat rejected' })
-  rejectExeat(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: RejectExeatDto,
+    @Body() data: DecideLeaveDto,
     @Req() req: BoardingRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const actorId = requireActorId(req.user?.sub);
-    return this.exeat.rejectExeatRequest(
-      id,
-      tenantId,
-      actorId,
-      data.reason,
-      boardingRequestScope(req),
-    );
+    const scope = boardingRequestScope(req);
+    if (data.decision === 'REJECT') {
+      return this.exeat.rejectExeatRequest(
+        id,
+        tenantId,
+        actorId,
+        data.reason ?? '',
+        scope,
+      );
+    }
+    return this.exeat.approveExeatRequest(id, tenantId, actorId, scope);
   }
 
-  @Post('exeats/:id/custody-review')
+  @Post('leave-requests/:id/custody-review')
   @Roles(...BOARDING_WELFARE_MANAGE_ROLES)
   @ApiOperation({
     summary:
-      'Record a fresh human custody review of a pending exeat request with a reason',
+      'Record a fresh human custody review of a pending leave request with a reason',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Custody review recorded' })

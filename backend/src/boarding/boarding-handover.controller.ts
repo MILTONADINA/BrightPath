@@ -94,13 +94,12 @@ export class BoardingHandoverController {
     );
   }
 
-  @Post('exeats/:id/handovers')
+  @Post('handovers')
   @Roles(...BOARDING_WELFARE_READ_ROLES)
   @ApiOperation({
     summary:
       'Record custody handover of a learner to an active, authorized recipient (idempotent by intent_id)',
   })
-  @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Handover recorded' })
   @ApiConflictResponse({
     description:
@@ -109,16 +108,12 @@ export class BoardingHandoverController {
   @ApiUnprocessableEntityResponse({
     description: 'RECIPIENT_NOT_AUTHORIZED or SEPARATION_OF_DUTIES',
   })
-  recordHandover(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: RecordHandoverDto,
-    @Req() req: BoardingRequest,
-  ) {
+  recordHandover(@Body() data: RecordHandoverDto, @Req() req: BoardingRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const actorId = requireActorId(req.user?.sub);
     return recordHandover(
       this.prisma,
-      id,
+      data.leave_id,
       tenantId,
       actorId,
       data,

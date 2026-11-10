@@ -16,6 +16,7 @@ describe('BoardingExeatCustodyController', () => {
   } as unknown as Request;
   const body = {
     intent_id: '6f1f8c9e-1d2a-4b3c-8d4e-5f6a7b8c9d0e',
+    leave_id: '3b2c1d0e-9f8a-4b7c-8d6e-5f4a3b2c1d0e',
     departed_at: '2026-03-25T08:05:00Z',
     recipient_name: 'Mary Adina',
     recipient_relationship: 'mother',
@@ -36,10 +37,10 @@ describe('BoardingExeatCustodyController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('BP-BOARDING-DEPART-AC-001: a departure passes the id, tenant, actor, payload and scope to the service', () => {
-    controller.recordDeparture('e1', body, req);
+  it('BP-BOARDING-DEPART-AC-001: POST /boarding/departures passes the body leave_id, tenant, actor, payload and scope to the service', () => {
+    controller.recordDeparture(body, req);
     expect(exeat.recordDeparture).toHaveBeenCalledWith(
-      'e1',
+      body.leave_id,
       'tenant-1',
       'user-1',
       body,

@@ -14,7 +14,7 @@ import { toExactMoneyString } from '@/lib/exact-money';
 type CreateExeatInput = Omit<ExeatRequest, 'id' | 'tenant_id' | 'status' | 'created_at' | 'updated_at' | 'students'>;
 
 export async function fetchExeatRequests(status?: ExeatStatus, studentId?: string): Promise<ExeatRequest[]> {
-  return fetchAllRows((after) => backendApi.get<ExeatRequest[]>('/boarding/exeats', {
+  return fetchAllRows((after) => backendApi.get<ExeatRequest[]>('/boarding/leave-requests', {
     params: after ? { status, studentId, after } : { status, studentId },
   }));
 }
@@ -31,19 +31,27 @@ export async function createExeatRequest(input: CreateExeatInput): Promise<Exeat
     ...(input.destination ? { destination: input.destination } : {}),
     ...(input.guardian_contact ? { guardian_contact: input.guardian_contact } : {}),
   };
-  const { data } = await backendApi.post<ExeatRequest>('/boarding/exeats', body); return data;
+  const { data } = await backendApi.post<ExeatRequest>('/boarding/leave-requests', body); return data;
 }
 
 export async function approveExeat(id: string): Promise<ExeatRequest> {
-  const { data } = await backendApi.post<ExeatRequest>(`/boarding/exeats/${id}/approve`); return data;
+  const { data } = await backendApi.post<ExeatRequest>(`/boarding/leave-requests/${id}/decision`, { decision: 'APPROVE' }); return data;
 }
 
 export async function rejectExeat(id: string, reason?: string): Promise<ExeatRequest> {
-  const { data } = await backendApi.post<ExeatRequest>(`/boarding/exeats/${id}/reject`, { reason: reason || '' }); return data;
+  const { data } = await backendApi.post<ExeatRequest>(`/boarding/leave-requests/${id}/decision`, { decision: 'REJECT', reason: reason || '' }); return data;
 }
 
+/**
+ * Records the observed return (POST /boarding/returns). The backend requires an
+ * intent_id and the observed arrival time, so both are supplied here.
+ */
 export async function returnFromExeat(id: string): Promise<ExeatRequest> {
-  const { data } = await backendApi.post<ExeatRequest>(`/boarding/exeats/${id}/return`); return data;
+  const { data } = await backendApi.post<ExeatRequest>('/boarding/returns', {
+    leave_id: id,
+    intent_id: crypto.randomUUID(),
+    arrived_at: new Date().toISOString(),
+  }); return data;
 }
 
 // ============================================================================

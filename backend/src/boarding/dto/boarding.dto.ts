@@ -602,6 +602,13 @@ export class RecordDepartureDto {
   intent_id!: string;
 
   @ApiProperty({
+    description: 'The approved leave this departure belongs to',
+    format: 'uuid',
+  })
+  @IsUUID()
+  leave_id!: string;
+
+  @ApiProperty({
     description: 'Observed departure time (ISO 8601)',
     example: '2026-03-25T08:05:00Z',
   })
@@ -635,6 +642,13 @@ export class RecordReturnDto {
   })
   @IsUUID()
   intent_id!: string;
+
+  @ApiProperty({
+    description: 'The departed leave this return closes',
+    format: 'uuid',
+  })
+  @IsUUID()
+  leave_id!: string;
 
   @ApiProperty({
     description:

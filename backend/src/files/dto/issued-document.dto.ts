@@ -4,7 +4,7 @@ import { IsIn, IsInt, IsOptional, IsUUID, Matches, Max, Min } from 'class-valida
 import { ISSUANCE_STATES, IssuanceState } from '../issued-document.types';
 import { FileIssuanceSchoolScopeDto } from './api-file-issuance.dto';
 
-export class IssuedDocumentRequestDto extends FileIssuanceSchoolScopeDto {
+export class FileIssuanceDocumentRequestDto extends FileIssuanceSchoolScopeDto {
   @ApiProperty({ format: 'uuid', description: 'Client intent; a replay returns the same issue' })
   @IsUUID()
   intent_id!: string;
@@ -27,7 +27,7 @@ export class IssuedDocumentRequestDto extends FileIssuanceSchoolScopeDto {
   supersedes_id?: string;
 }
 
-export class IssuedDocumentListQueryDto extends FileIssuanceSchoolScopeDto {
+export class FileIssuanceDocumentListQueryDto extends FileIssuanceSchoolScopeDto {
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
   @IsOptional()
   @Type(() => Number)
@@ -47,7 +47,7 @@ export class IssuedDocumentListQueryDto extends FileIssuanceSchoolScopeDto {
   state?: IssuanceState;
 }
 
-export class IssuedDocumentResponseDto {
+export class FileIssuanceDocumentResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty() purpose!: string;
   @ApiProperty({ enum: ISSUANCE_STATES }) state!: string;
@@ -58,7 +58,7 @@ export class IssuedDocumentResponseDto {
   @ApiProperty({ format: 'date-time', nullable: true, type: String }) issuedAt!: string | null;
 }
 
-export class IssuedDocumentListResponseDto {
-  @ApiProperty({ type: [IssuedDocumentResponseDto] }) items!: IssuedDocumentResponseDto[];
+export class FileIssuanceDocumentListResponseDto {
+  @ApiProperty({ type: [FileIssuanceDocumentResponseDto] }) items!: FileIssuanceDocumentResponseDto[];
   @ApiProperty({ format: 'uuid', nullable: true, type: String }) nextCursor!: string | null;
 }

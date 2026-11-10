@@ -6,7 +6,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { FileIssuanceSchoolScopeDto } from './dto/api-file-issuance.dto';
-import { IssuedDocumentListQueryDto, IssuedDocumentListResponseDto, IssuedDocumentResponseDto } from './dto/issued-document.dto';
+import { FileIssuanceDocumentListQueryDto, FileIssuanceDocumentListResponseDto, FileIssuanceDocumentResponseDto } from './dto/issued-document.dto';
 import { FileIssuanceOperation } from './file-issuance-admission.guard';
 import { promotedContentHeaders, resolveFileLifecycleScope } from './api-file-issuance.helper';
 import { IssuedDocumentReadService } from './issued-document-read.service';
@@ -28,8 +28,8 @@ export class IssuedDocumentsReadController {
   @Get()
   @FileIssuanceOperation('document.read')
   @ApiOperation({ summary: 'List issues with state and age (keyset, max 100)' })
-  @ApiOkResponse({ type: IssuedDocumentListResponseDto })
-  async list(@Query() query: IssuedDocumentListQueryDto, @Req() req: Request) {
+  @ApiOkResponse({ type: FileIssuanceDocumentListResponseDto })
+  async list(@Query() query: FileIssuanceDocumentListQueryDto, @Req() req: Request) {
     const scope = await resolveFileLifecycleScope(this.prisma, req, query.organization_id);
     return this.reader.list(scope, { limit: query.limit, cursor: query.cursor, state: query.state });
   }
@@ -37,7 +37,7 @@ export class IssuedDocumentsReadController {
   @Get(':id')
   @FileIssuanceOperation('document.read')
   @ApiOperation({ summary: 'Issue state and age' })
-  @ApiOkResponse({ type: IssuedDocumentResponseDto })
+  @ApiOkResponse({ type: FileIssuanceDocumentResponseDto })
   async get(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Query() query: FileIssuanceSchoolScopeDto,

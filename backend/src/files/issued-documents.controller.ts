@@ -6,7 +6,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { FileIssuanceSchoolScopeDto } from './dto/api-file-issuance.dto';
-import { IssuedDocumentRequestDto, IssuedDocumentResponseDto } from './dto/issued-document.dto';
+import { FileIssuanceDocumentRequestDto, FileIssuanceDocumentResponseDto } from './dto/issued-document.dto';
 import { FileIssuanceOperation } from './file-issuance-admission.guard';
 import { resolveFileLifecycleScope } from './api-file-issuance.helper';
 import { IssuedDocumentRequestService } from './issued-document-request.service';
@@ -39,8 +39,8 @@ export class IssuedDocumentsController {
   @FileIssuanceOperation('document.request')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Request an issue and freeze its complete source set' })
-  @ApiOkResponse({ type: IssuedDocumentResponseDto })
-  async request(@Body() dto: IssuedDocumentRequestDto, @Req() req: Request): Promise<IssuedDocumentView> {
+  @ApiOkResponse({ type: FileIssuanceDocumentResponseDto })
+  async request(@Body() dto: FileIssuanceDocumentRequestDto, @Req() req: Request): Promise<IssuedDocumentView> {
     const scope = await resolveFileLifecycleScope(this.prisma, req, dto.organization_id);
     return this.requests.request(scope, {
       intentId: dto.intent_id,
@@ -55,7 +55,7 @@ export class IssuedDocumentsController {
   @FileIssuanceOperation('document.generate')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Generate and verify the frozen generation (retry-safe)' })
-  @ApiOkResponse({ type: IssuedDocumentResponseDto })
+  @ApiOkResponse({ type: FileIssuanceDocumentResponseDto })
   async generate(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() dto: FileIssuanceSchoolScopeDto,
@@ -69,7 +69,7 @@ export class IssuedDocumentsController {
   @FileIssuanceOperation('document.issue')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Issue a verified document under an issuer key' })
-  @ApiOkResponse({ type: IssuedDocumentResponseDto })
+  @ApiOkResponse({ type: FileIssuanceDocumentResponseDto })
   async issue(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() dto: FileIssuanceSchoolScopeDto,

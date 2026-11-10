@@ -814,6 +814,67 @@ describe('FinanceStudentsService', () => {
       prisma.payments.findMany.mockResolvedValue([]);
     });
 
+    it('changes the source version when any displayed field changes, not only the amounts', async () => {
+      const baseInvoice = () =>
+        invoiceRow({
+          invoice_number: 'INV-1',
+          due_date: new Date('2026-01-10T00:00:00.000Z'),
+          terms: { id: 'term-1', name: 'Term 1' },
+        });
+      const basePayment = () =>
+        statementPayment({
+          amount: 100,
+          currency: 'KES',
+          status: 'completed',
+          payment_method: 'mpesa',
+          payment_reference: 'REF-1',
+          payment_date: new Date('2026-01-05T00:00:00.000Z'),
+        });
+      const readVersion = async (
+        invoice: Record<string, unknown>,
+        payment: Record<string, unknown>,
+      ) => {
+        prisma.invoices.findMany.mockResolvedValueOnce([invoice]);
+        prisma.payments.findMany.mockResolvedValueOnce([payment]);
+        return (await service.getStatement(U, 's-1')).meta.sourceVersion;
+      };
+
+      const first = await readVersion(baseInvoice(), basePayment());
+      // Identical input must reproduce the identical digest.
+      expect(await readVersion(baseInvoice(), basePayment())).toBe(first);
+
+      expect(
+        await readVersion(
+          { ...baseInvoice(), due_date: new Date('2026-02-10T00:00:00.000Z') },
+          basePayment(),
+        ),
+      ).not.toBe(first);
+      expect(
+        await readVersion(baseInvoice(), {
+          ...basePayment(),
+          payment_reference: 'REF-2',
+        }),
+      ).not.toBe(first);
+      expect(
+        await readVersion(
+          { ...baseInvoice(), terms: { id: 'term-1', name: 'Term 2' } },
+          basePayment(),
+        ),
+      ).not.toBe(first);
+      expect(
+        await readVersion(baseInvoice(), {
+          ...basePayment(),
+          payment_method: 'bank_transfer',
+        }),
+      ).not.toBe(first);
+      expect(
+        await readVersion(
+          { ...baseInvoice(), invoice_number: 'INV-2' },
+          basePayment(),
+        ),
+      ).not.toBe(first);
+    });
+
     it('keeps every obligation past the internal page boundary in the rows and the count', async () => {
       const page = (start: number, size: number) =>
         Array.from({ length: size }, (_, i) =>

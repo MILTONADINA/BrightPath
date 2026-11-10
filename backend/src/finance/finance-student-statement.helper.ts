@@ -1,5 +1,5 @@
-import { createHash } from 'crypto';
 import { Prisma } from '@prisma/client';
+import { statementSourceVersion } from './finance-statement-digest.helper';
 import { decimalFromUnknown } from './exact-decimal.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
@@ -245,23 +245,6 @@ function statementDisclosure(input: {
     coverage: { capped: false as const, estimated: false as const },
     authorization: { scope },
   };
-}
-
-function statementSourceVersion(
-  invoices: StatementDisclosureRow[],
-  payments: StatementDisclosureRow[],
-): string {
-  const byId = (a: unknown[], b: unknown[]) =>
-    a[0] === b[0] ? 0 : String(a[0]) < String(b[0]) ? -1 : 1;
-  const canonical = {
-    invoices: invoices
-      .map((i) => [i.id, i.status, i.currency, i.total_amount, i.amount_paid])
-      .sort(byId),
-    payments: payments
-      .map((p) => [p.id, p.status, p.amount, p.currency, p.invoice_id])
-      .sort(byId),
-  };
-  return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
 }
 
 /**

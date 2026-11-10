@@ -27,6 +27,9 @@ describe('BoardingAllocationsService', () => {
     academic_years: {
       findFirst: jest.fn(),
     },
+    boarding_placement_policy_versions: {
+      findFirst: jest.fn(),
+    },
     students: {
       findFirst: jest.fn(),
     },
@@ -46,6 +49,7 @@ describe('BoardingAllocationsService', () => {
     bedNumber: 'B1',
     startDate: new Date('2024-01-15'),
     tenantId: 'tenant-1',
+    placementReason: 'House placement',
   };
   const ownedRoom = (capacity = 4) => ({
     id: 'r1',
@@ -78,6 +82,15 @@ describe('BoardingAllocationsService', () => {
     mockPrismaService.$queryRaw
       .mockReset()
       .mockResolvedValue([{ id: 'locked' }]);
+    // BP-BOARDING-PLACE-001: a configured policy (no review required) is the
+    // default for the happy-path placement tests; policy-specific cases override it.
+    mockPrismaService.boarding_placement_policy_versions.findFirst.mockResolvedValue(
+      {
+        version: 1,
+        inclusive_placement_review: false,
+        safeguarding_review_required: false,
+      },
+    );
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -768,6 +781,82 @@ describe('BoardingAllocationsService', () => {
       expect(err).toBeInstanceOf(ConflictException);
       expect(err.getResponse()).toMatchObject({ code: 'BED_TAKEN' });
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+    });
+  });
+  describe('FR-002 placement policy (BP-BOARDING-PLACE-001)', () => {
+    const codeOfPlacement = async (promise: Promise<unknown>) => {
+      const err = await promise.catch((e: unknown) => e);
+      return err as ConflictException | BadRequestException;
+    };
+
+    beforeEach(() => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        ownedRoom(4),
+      );
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+    });
+
+    it('BP-BOARDING-PLACE-AC-001: a school with no configured placement policy refuses the placement with PLACEMENT_POLICY_NOT_CONFIGURED and writes nothing', async () => {
+      mockPrismaService.boarding_placement_policy_versions.findFirst.mockResolvedValue(
+        null,
+      );
+
+      const err = await codeOfPlacement(service.allocateBed(allocInput));
+      expect(err).toBeInstanceOf(ConflictException);
+      expect(err.getResponse()).toMatchObject({
+        code: 'PLACEMENT_POLICY_NOT_CONFIGURED',
+      });
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('BP-BOARDING-PLACE-AC-001: a placement under a review-requiring policy without a review note is refused with SAFEGUARDING_REVIEW_REQUIRED', async () => {
+      mockPrismaService.boarding_placement_policy_versions.findFirst.mockResolvedValue(
+        {
+          version: 3,
+          inclusive_placement_review: false,
+          safeguarding_review_required: true,
+        },
+      );
+
+      const err = await codeOfPlacement(service.allocateBed(allocInput));
+      expect(err).toBeInstanceOf(BadRequestException);
+      expect(err.getResponse()).toMatchObject({
+        code: 'SAFEGUARDING_REVIEW_REQUIRED',
+      });
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('BP-BOARDING-PLACE-AC-001: a reviewed placement stores its reason, the policy version in force and the review note, and no welfare detail', async () => {
+      mockPrismaService.boarding_placement_policy_versions.findFirst.mockResolvedValue(
+        {
+          version: 3,
+          inclusive_placement_review: false,
+          safeguarding_review_required: true,
+        },
+      );
+      mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'a1' });
+
+      await service.allocateBed({
+        ...allocInput,
+        safeguardingReviewNote: 'Reviewed by safeguarding lead',
+      });
+
+      expect(mockPrismaService.bed_allocations.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          placement_reason: 'House placement',
+          placement_policy_version: 3,
+          safeguarding_review_note: 'Reviewed by safeguarding lead',
+        }),
+      });
+      const data = mockPrismaService.bed_allocations.create.mock.calls[0][0]
+        .data as Record<string, unknown>;
+      expect(Object.keys(data)).not.toEqual(
+        expect.arrayContaining(['welfare', 'health', 'conduct', 'counselling']),
+      );
     });
   });
 });

@@ -78,6 +78,13 @@ describe('BoardingService', () => {
     boarding_return_discrepancies: {
       create: jest.fn(),
     },
+    boarding_placement_policy_versions: {
+      findFirst: jest.fn().mockResolvedValue({
+        version: 1,
+        inclusive_placement_review: false,
+        safeguarding_review_required: false,
+      }),
+    },
     hostel_allocations: {
       findFirst: jest.fn(),
     },

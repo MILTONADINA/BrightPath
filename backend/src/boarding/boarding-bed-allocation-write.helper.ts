@@ -7,6 +7,10 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockCurrentBoardingAcademicYear } from './boarding-academic-year-lock.helper';
 import { lockLiveBoardingStudent } from './boarding-student-lock.helper';
+import {
+  assertPlacementReview,
+  requirePlacementPolicy,
+} from './boarding-placement-policy.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   assertSameBoardingOrganization,
@@ -23,6 +27,10 @@ export interface BedAllocationInput {
   startDate: Date;
   tenantId: string;
   organizationScope?: ActorOrganizationScope;
+  /** Short placement reason (BP-BOARDING-PLACE-001); never welfare detail. */
+  placementReason: string;
+  /** Safeguarding or inclusive review note, required when the school policy asks for one. */
+  safeguardingReviewNote?: string | null;
 }
 
 const SERIALIZABLE_ATTEMPTS = 3;
@@ -123,6 +131,14 @@ export async function allocateBedAtomic(
               );
             }
           }
+          // BP-BOARDING-PLACE-001: a placement is made under the school's
+          // configured policy (no default) and its review requirement.
+          const policy = await requirePlacementPolicy(
+            tx,
+            data.tenantId,
+            room.dormitories.organization_id,
+          );
+          assertPlacementReview(policy, data.safeguardingReviewNote);
           // The service preflight can also go stale while another allocation
           // holds the student row. Recheck after our lock so a concurrent
           // double-submit cannot assign the student to a second occupied bed.
@@ -171,6 +187,9 @@ export async function allocateBedAtomic(
               allocation_date: data.startDate,
               status: 'occupied',
               tenant_id: data.tenantId,
+              placement_reason: data.placementReason,
+              placement_policy_version: policy.version,
+              safeguarding_review_note: data.safeguardingReviewNote ?? null,
             },
           });
         },

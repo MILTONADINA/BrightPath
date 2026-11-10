@@ -346,6 +346,26 @@ export class AllocateBedDto {
   })
   @IsDateString()
   startDate!: string;
+
+  @ApiProperty({
+    description:
+      'Short reason for this placement (not welfare or health detail)',
+    maxLength: 500,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  placementReason!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Safeguarding or inclusive review note, required when the school policy asks for one',
+    maxLength: 500,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  safeguardingReviewNote?: string;
 }
 
 export class EndAllocationDto {
@@ -615,4 +635,31 @@ export class RecordReturnDto {
   })
   @IsDateString()
   arrived_at!: string;
+}
+
+/** A school's placement policy version (BP-BOARDING-PLACE-001). */
+export class ConfigurePlacementPolicyDto {
+  @ApiProperty({
+    description: 'School (organization) the policy applies to',
+    format: 'uuid',
+  })
+  @IsUUID()
+  organization_id!: string;
+
+  @ApiProperty({
+    description: 'Client-generated idempotency key',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
+    description: 'Placements require an inclusive-placement review note',
+  })
+  @IsBoolean()
+  inclusive_placement_review!: boolean;
+
+  @ApiProperty({ description: 'Placements require a safeguarding review note' })
+  @IsBoolean()
+  safeguarding_review_required!: boolean;
 }

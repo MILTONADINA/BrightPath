@@ -17,6 +17,13 @@ function allocationTransaction(capacity: number, occupied: number) {
       .mockResolvedValueOnce([{ id: input.studentId }])
       .mockResolvedValueOnce([{ id: 'year-W011' }])
       .mockResolvedValueOnce([{ id: input.roomId }]),
+    boarding_placement_policy_versions: {
+      findFirst: jest.fn().mockResolvedValue({
+        version: 1,
+        inclusive_placement_review: false,
+        safeguarding_review_required: false,
+      }),
+    },
     dormitory_rooms: {
       findFirst: jest.fn().mockResolvedValue({
         id: input.roomId,

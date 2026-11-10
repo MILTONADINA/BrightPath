@@ -8341,3 +8341,109 @@ model parent_verifications {
 
   @@schema("public")
 }
+
+// Feature 52 export lifecycle (migration 20261110090000_feature52_export_lifecycle.sql).
+// Scalar-only models: the composite same-scope keys and checks live in SQL.
+model export_jobs {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String    @db.Uuid
+  organization_id        String    @db.Uuid
+  requester_id           String    @db.Uuid
+  purpose                String
+  catalogue_operation_id String
+  intent_id              String    @db.Uuid
+  state                  String    @default("REQUESTED")
+  filters                Json      @default("{}")
+  snapshot_ref           String?   @db.Uuid
+  cohort_row_count       Int?
+  cohort_digest          String?
+  as_of                  DateTime? @db.Timestamptz(6)
+  row_limit              Int
+  byte_limit             BigInt
+  completeness           String?
+  truncation_evidence    Json?
+  artifact_row_count     Int?
+  template_id            String?
+  template_version       String?
+  locale                 String?
+  artifact_digest        String?
+  issuer_key_id          String?
+  supersedes_id          String?   @db.Uuid
+  expires_at             DateTime? @db.Timestamptz(6)
+  retain_until           DateTime? @db.Timestamptz(6)
+  state_changed_at       DateTime  @default(now()) @db.Timestamptz(6)
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "export_jobs_intent_key")
+  @@unique([id, tenant_id, organization_id], map: "export_jobs_scope_key")
+  @@schema("public")
+}
+
+model export_snapshot_members {
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  export_id       String @db.Uuid
+  student_id      String @db.Uuid
+
+  @@id([export_id, student_id])
+  @@schema("public")
+}
+
+model export_artifacts {
+  tenant_id       String   @db.Uuid
+  digest          String
+  organization_id String   @db.Uuid
+  bucket          String
+  object_path     String
+  size_bytes      BigInt
+  format          String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, digest])
+  @@schema("public")
+}
+
+model export_recipients {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  export_id       String    @db.Uuid
+  recipient_id    String    @db.Uuid
+  role            String
+  confirmed_at    DateTime? @db.Timestamptz(6)
+  revoked_at      DateTime? @db.Timestamptz(6)
+
+  @@unique([export_id, recipient_id], map: "export_recipients_once")
+  @@schema("public")
+}
+
+model export_retrievals {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  export_id       String    @db.Uuid
+  requester_id    String    @db.Uuid
+  purpose         String
+  grant_kind      String
+  issued_at       DateTime  @default(now()) @db.Timestamptz(6)
+  expires_at      DateTime  @db.Timestamptz(6)
+  cutoff_boundary String?
+  revoked_at      DateTime? @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, organization_id, export_id], map: "export_retrievals_scope_key")
+  @@schema("public")
+}
+
+model export_disclosure_receipts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  export_id       String   @db.Uuid
+  retrieval_id    String   @db.Uuid
+  requester_id    String   @db.Uuid
+  purpose         String
+  artifact_digest String
+  committed_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}

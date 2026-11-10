@@ -62,7 +62,7 @@ const school1 = { tenantWide: false, organizationIds: [S1] };
 const wide = { tenantWide: true, organizationIds: [] };
 const none = { tenantWide: false, organizationIds: [] };
 /** The reader of a school-wide (admin) role row per school the scope names. */
-const as = (organizationScope: typeof wide) => ({
+const as = (organizationScope: { tenantWide: boolean; organizationIds: string[] }) => ({
   userId: 'u1',
   organizationScope,
   authorizedRoleRows: organizationScope.tenantWide
@@ -80,10 +80,15 @@ describe('enrolment lists and aggregates are school-scoped (INV-TENANCY-013)', (
   let compat: StudentEnrollmentsCompatService;
 
   beforeEach(async () => {
-    const prisma = {
+    const prisma: any = {
+      $queryRaw: jest.fn(async () => [{ now: new Date('2026-11-10T07:00:00.000Z') }]),
+      $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
       student_enrollments: {
-        findMany: jest.fn(async ({ where }: { where: Row }) =>
-          enrollments.filter((row) => matches(row, where)),
+        findMany: jest.fn(
+          async ({ where, skip = 0, take }: { where: Row; skip?: number; take?: number }) =>
+            enrollments
+              .filter((row) => matches(row, where))
+              .slice(skip, take === undefined ? undefined : skip + take),
         ),
         findFirst: jest.fn(
           async ({ where }: { where: Row }) =>
@@ -114,6 +119,21 @@ describe('enrolment lists and aggregates are school-scoped (INV-TENANCY-013)', (
       const page = await lists.findAll(A, as(school1));
       expect(ids(page.data)).toEqual(['e1', 'e2', 'e3']);
       expect(page.meta.total).toBe(3);
+    });
+
+    it('FR-002 labels the school-1 count as a SNAPSHOT: cohort_total excludes school 2 and page_count is this page only', async () => {
+      const page = await lists.findAll(A, as(school1), { page: 1, limit: 2 });
+      expect(page.meta).toMatchObject({
+        total: 3,
+        cohort_total: 3,
+        page_count: 2,
+        hasMore: true,
+        completeness: 'SNAPSHOT',
+        as_of: '2026-11-10T07:00:00.000Z',
+      });
+      expect(page.meta.scope_digest).toMatch(/^[a-f0-9]{64}$/);
+      const wideMeta = (await lists.findAll(A, as(wide))).meta;
+      expect(wideMeta.scope_digest).not.toBe(page.meta.scope_digest);
     });
 
     it('a school-1 principal cannot widen the list with a sibling section filter', async () => {

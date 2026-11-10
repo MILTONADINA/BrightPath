@@ -23,6 +23,7 @@ function requiredColumnNullFilters(where: unknown, found: string[] = []) {
 
 function makePrisma() {
   const tx = {
+    $queryRaw: jest.fn().mockResolvedValue([{ now: new Date('2026-11-10T07:00:00.000Z') }]),
     students: {
       findMany: jest.fn().mockResolvedValue([]),
       count: jest.fn().mockResolvedValue(0),
@@ -35,6 +36,44 @@ function makePrisma() {
   };
   return { prisma, tx };
 }
+
+describe('listStudentsPage FR-001/FR-002 labels', () => {
+  it('FR-002 labels cohort_total as a SNAPSHOT read in the same transaction as the page', async () => {
+    const { prisma, tx } = makePrisma();
+    tx.students.count.mockResolvedValue(7);
+    tx.students.findMany.mockResolvedValue([{ id: 's1' }, { id: 's2' }]);
+
+    const result = await listStudentsPage(prisma, 'tenant-1', { page: 1, limit: 2 }, { organization_id: { in: ['school-1'] } });
+
+    expect(result.meta).toMatchObject({
+      total: 7,
+      cohort_total: 7,
+      page_count: 2,
+      hasMore: true,
+      completeness: 'SNAPSHOT',
+      as_of: '2026-11-10T07:00:00.000Z',
+    });
+    expect(result.meta).toHaveProperty('scope_digest', expect.stringMatching(/^[a-f0-9]{64}$/));
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: 'RepeatableRead',
+    });
+  });
+
+  it('FR-001 the count excludes students outside the school scope (predicate in the count WHERE)', async () => {
+    const { prisma, tx } = makePrisma();
+    const scope = { organization_id: { in: ['school-1'] } };
+
+    await listStudentsPage(prisma, 'tenant-1', { page: 1, limit: 20 }, scope);
+
+    expect(tx.students.count.mock.calls[0][0].where).toMatchObject({
+      tenant_id: 'tenant-1',
+      ...scope,
+    });
+    expect(tx.students.count.mock.calls[0][0].where).toBe(
+      tx.students.findMany.mock.calls[0][0].where,
+    );
+  });
+});
 
 describe('listStudentsPage organization scope', () => {
   it('declares students.organization_id as a required column in the Prisma schema', () => {

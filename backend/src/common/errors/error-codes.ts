@@ -86,6 +86,9 @@ export enum ErrorCode {
   RESOURCE_ALREADY_EXISTS = 'RESOURCE.ALREADY_EXISTS',
   OPERATION_NOT_PERMITTED = 'OPERATION.NOT_PERMITTED',
   INTERNAL_ERROR = 'INTERNAL.ERROR',
+
+  // Release admission (O-53-4 / DC-5): an operation the active profile does not admit.
+  RELEASE_OPERATION_DISABLED = 'RELEASE.OPERATION.DISABLED',
 }
 
 /**
@@ -145,4 +148,5 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   [ErrorCode.RESOURCE_ALREADY_EXISTS]: 409,
   [ErrorCode.OPERATION_NOT_PERMITTED]: 403,
   [ErrorCode.INTERNAL_ERROR]: 500,
+  [ErrorCode.RELEASE_OPERATION_DISABLED]: 404,
 };

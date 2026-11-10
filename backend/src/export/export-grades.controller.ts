@@ -27,6 +27,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
+import { LegacyExportDisabledGuard } from './legacy-export-disabled.guard';
 function asString(value: unknown, fallback = ''): string {
   if (value === null || value === undefined) return fallback;
   if (typeof value === 'string') return value;
@@ -42,7 +43,7 @@ function asString(value: unknown, fallback = ''): string {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('export')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(LegacyExportDisabledGuard, SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
 export class ExportGradesController {
   private readonly logger = new Logger(ExportGradesController.name);

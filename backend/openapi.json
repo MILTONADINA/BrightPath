@@ -91554,15 +91554,23 @@
             "minimum": 0,
             "maximum": 100
           },
+          "cohort_total": {
+            "type": "integer",
+            "minimum": 0
+          },
           "completeness": {
             "type": "string",
             "enum": [
-              "LIVE"
+              "SNAPSHOT"
             ]
           },
           "as_of": {
             "type": "string",
             "format": "date-time"
+          },
+          "scope_digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
           }
         },
         "required": [
@@ -91571,8 +91579,10 @@
           "limit",
           "hasMore",
           "page_count",
+          "cohort_total",
           "completeness",
-          "as_of"
+          "as_of",
+          "scope_digest"
         ]
       },
       "CoursesPageResponseDto": {

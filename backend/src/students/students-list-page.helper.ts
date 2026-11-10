@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { cohortListMeta } from '../common/list-snapshot.helper';
 import { ENROLLED_STATUSES } from './enrollment-status';
 import {
   STUDENTS_LIST_SELECT,
@@ -63,9 +64,13 @@ export async function listStudentsPage(
     };
   }
 
-  const [students, total, newestMutation] = await prisma.$transaction(
-    async (tx) =>
-      Promise.all([
+  // FR-001/FR-002: the school predicate is inside `where` before skip/take/count;
+  // rows, the cohort count and the snapshot instant come from ONE REPEATABLE READ
+  // transaction (O-52-3: SNAPSHOT is the only completeness this total claims).
+  const snapshot = await prisma.$transaction(
+    async (tx) => {
+      const [{ now }] = await tx.$queryRaw<Array<{ now: Date }>>`SELECT now() AS now`;
+      const [students, total, newestMutation] = await Promise.all([
         tx.students.findMany({
           where,
           // PII clamp: list callers receive only the explicit safe projection.
@@ -82,9 +87,17 @@ export async function listStudentsPage(
           select: { id: true, updated_at: true },
           orderBy: [{ updated_at: 'desc' }, { id: 'desc' }],
         }),
-      ]),
+      ]);
+      return {
+        students,
+        total,
+        newestMutation,
+        asOf: new Date(now).toISOString(),
+      };
+    },
     { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
   );
+  const { students, total, newestMutation, asOf } = snapshot;
   const snapshotVersion = createHash('sha256')
     .update(
       `${total}:${newestMutation?.updated_at?.toISOString() ?? ''}:` +
@@ -94,10 +107,23 @@ export async function listStudentsPage(
   return {
     data: students,
     meta: {
-      total,
-      page,
-      limit,
-      hasMore: page * limit < total,
+      ...cohortListMeta({
+        page,
+        limit,
+        cohortTotal: total,
+        pageCount: students.length,
+        asOf,
+        scope: {
+          tenant_id: tenantId,
+          read_scope: readScope,
+          filters: {
+            search: search ?? null,
+            status: status ?? null,
+            classId: classId ?? null,
+            identityOnly: identityOnly === true,
+          },
+        },
+      }),
       snapshotVersion,
     },
   };

@@ -18,6 +18,7 @@ import {
   loadStudentExportJson,
 } from './export-json.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { LegacyExportDisabledGuard } from './legacy-export-disabled.guard';
 
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
@@ -26,7 +27,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('export')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(LegacyExportDisabledGuard, SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
 export class ExportController {
   constructor(

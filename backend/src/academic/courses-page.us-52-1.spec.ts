@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { listCoursesPage } from './courses-page.helper';
 
 /**
@@ -95,8 +96,14 @@ function buildFakePrisma(
       COURSES.filter((c) => matchCourse(c, args.where)).length,
     ),
   };
-  return {
+  const fake: any = {
     courses,
+    $queryRaw: jest.fn(async () => [{ now: new Date('2026-11-10T07:00:00.000Z') }]),
+    $transaction: jest.fn(async (fn: any, options: any) => {
+      fake.transactionOptions.push(options);
+      return fn(fake);
+    }),
+    transactionOptions: [] as any[],
     profiles: { findUnique: jest.fn(async () => ({ tenant_id: 'tenant-1' })) },
     user_roles: { findMany: jest.fn(async () => actorRoles) },
     programs: {
@@ -105,6 +112,7 @@ function buildFakePrisma(
       ),
     },
   };
+  return fake;
 }
 
 describe('US-52.1 counts and totals are scoped and honestly labelled', () => {
@@ -116,8 +124,9 @@ describe('US-52.1 counts and totals are scoped and honestly labelled', () => {
     expect(result.data.map((c) => c.id)).toEqual(['c-A', 'c-C']);
     expect(result.meta).toMatchObject({
       total: 2,
+      cohort_total: 2,
       page_count: 2,
-      completeness: 'LIVE',
+      completeness: 'SNAPSHOT',
       hasMore: false,
     });
     expect(typeof result.meta.as_of).toBe('string');
@@ -161,5 +170,32 @@ describe('US-52.1 counts and totals are scoped and honestly labelled', () => {
     await expect(
       listCoursesPage(prisma, 'user-1', { programId: 'p-other' }),
     ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('FR-002 reads rows and cohort_total in one REPEATABLE READ transaction and stamps the database snapshot time', async () => {
+    const prisma = buildFakePrisma([{ role: 'teacher', organization_id: 'org-1' }]);
+
+    const result = await listCoursesPage(prisma, 'user-1', {});
+
+    expect(prisma.transactionOptions).toEqual([
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    ]);
+    expect(result.meta.as_of).toBe('2026-11-10T07:00:00.000Z');
+    expect(result.meta.cohort_total).toBe(result.meta.total);
+  });
+
+  it('FR-002 scope_digest identifies the exact scope and filters a total was computed over', async () => {
+    const teacher = buildFakePrisma([{ role: 'teacher', organization_id: 'org-1' }]);
+    const admin = buildFakePrisma([{ role: 'admin', organization_id: null }]);
+
+    const a = await listCoursesPage(teacher, 'user-1', {});
+    const b = await listCoursesPage(teacher, 'user-1', {});
+    const c = await listCoursesPage(admin, 'user-1', {});
+    const d = await listCoursesPage(teacher, 'user-1', { search: 'A101' });
+
+    expect(a.meta.scope_digest).toMatch(/^[a-f0-9]{64}$/);
+    expect(a.meta.scope_digest).toBe(b.meta.scope_digest);
+    expect(a.meta.scope_digest).not.toBe(c.meta.scope_digest);
+    expect(a.meta.scope_digest).not.toBe(d.meta.scope_digest);
   });
 });

@@ -619,6 +619,12 @@ describe('ClassesService', () => {
       });
       (mockPrismaService as any).class_sections.findMany.mockResolvedValue([]);
       (mockPrismaService as any).class_sections.count.mockResolvedValue(205);
+      (mockPrismaService as any).$queryRaw = jest.fn(async () => [
+        { now: new Date('2026-11-10T07:00:00.000Z') },
+      ]);
+      (mockPrismaService as any).$transaction = jest.fn((cb) =>
+        cb(mockPrismaService),
+      );
 
       const result = await service.findAllSections('user-1', {
         page: 3,
@@ -634,11 +640,15 @@ describe('ClassesService', () => {
           orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         }),
       );
-      expect(result.meta).toEqual({
+      expect(result.meta).toMatchObject({
         total: 205,
+        cohort_total: 205,
         page: 3,
         limit: 25,
         hasMore: true,
+        page_count: 0,
+        completeness: 'SNAPSHOT',
+        as_of: '2026-11-10T07:00:00.000Z',
       });
     });
 

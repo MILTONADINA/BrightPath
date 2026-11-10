@@ -7,6 +7,7 @@ import {
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
+import { cohortListMeta, readListSnapshot } from '../common/list-snapshot.helper';
 import { CLASSES_READ_ROLES } from './classes-policy.roles';
 
 export interface ClassSectionsPageQuery {
@@ -62,19 +63,34 @@ export async function listClassSectionsPage(
 
   if (query.page !== undefined) {
     const page = query.page;
-    const [data, total] = await Promise.all([
-      prisma.class_sections.findMany({
-        where,
-        select: SECTION_SELECT,
-        orderBy,
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      prisma.class_sections.count({ where }),
-    ]);
+    // FR-001/FR-002: scope is in `where` before skip/take/count; rows and the
+    // cohort count come from one snapshot.
+    const { value, as_of } = await readListSnapshot(prisma, async (tx) => {
+      const [rows, count] = await Promise.all([
+        tx.class_sections.findMany({
+          where,
+          select: SECTION_SELECT,
+          orderBy,
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+        tx.class_sections.count({ where }),
+      ]);
+      return { rows, count };
+    });
     return {
-      data,
-      meta: { total, page, limit, hasMore: page * limit < total },
+      data: value.rows,
+      meta: cohortListMeta({
+        page,
+        limit,
+        cohortTotal: value.count,
+        pageCount: value.rows.length,
+        asOf: as_of,
+        scope: {
+          tenant_id: profile.tenant_id,
+          scope: scope.tenantWide ? 'TENANT' : [...scope.organizationIds].sort(),
+        },
+      }),
     };
   }
 

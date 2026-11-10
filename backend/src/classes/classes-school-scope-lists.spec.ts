@@ -76,7 +76,9 @@ describe('class lists are school-scoped (INV-TENANCY-013)', () => {
   let gradeLevelsService: ClassesGradeLevelsService;
 
   beforeEach(async () => {
-    const fake = {
+    const fake: any = {
+      $queryRaw: jest.fn(async () => [{ now: new Date('2026-11-10T07:00:00.000Z') }]),
+      $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(fake)),
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: A }) },
       user_roles: {
         findMany: jest.fn(async ({ where }: { where: Row }) =>
@@ -95,8 +97,11 @@ describe('class lists are school-scoped (INV-TENANCY-013)', () => {
         ),
       },
       class_sections: {
-        findMany: jest.fn(async ({ where }: { where: Row }) =>
-          sections.filter((row) => matches(row, where)),
+        findMany: jest.fn(
+          async ({ where, skip = 0, take }: { where: Row; skip?: number; take?: number }) =>
+            sections
+              .filter((row) => matches(row, where))
+              .slice(skip, take === undefined ? undefined : skip + take),
         ),
         count: jest.fn(
           async ({ where }: { where: Row }) =>
@@ -150,6 +155,24 @@ describe('class lists are school-scoped (INV-TENANCY-013)', () => {
       });
       expect(ids(page.data)).toEqual(['sec1']);
       expect(page.meta.total).toBe(1);
+    });
+
+    it('FR-001/FR-002 a school-1 admin page is labelled SNAPSHOT: cohort_total excludes school 2 sections', async () => {
+      const page = await listClassSectionsPage(prisma, 'school-1-admin', {
+        page: 1,
+        limit: 1,
+      });
+      expect(page.meta).toMatchObject({
+        total: 1,
+        cohort_total: 1,
+        page_count: 1,
+        completeness: 'SNAPSHOT',
+        as_of: '2026-11-10T07:00:00.000Z',
+      });
+      expect(page.meta).toHaveProperty(
+        'scope_digest',
+        expect.stringMatching(/^[a-f0-9]{64}$/),
+      );
     });
 
     it('a tenant-wide admin lists its whole tenant, never another', async () => {

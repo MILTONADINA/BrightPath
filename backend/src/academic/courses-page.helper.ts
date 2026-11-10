@@ -2,6 +2,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
+import { readListSnapshot, scopeDigest } from '../common/list-snapshot.helper';
 import {
   assertProgramInActorScope,
   COURSE_READ_ROLES,
@@ -68,21 +69,27 @@ export async function listCoursesPage(
     };
   }
 
-  const [rows, total] = await Promise.all([
-    prisma.courses.findMany({
-      where,
-      orderBy: [{ course_code: 'asc' }, { id: 'asc' }],
-      include: {
-        program_courses: {
-          where: programCourseWhere,
-          include: { programs: { select: { id: true, program_name: true } } },
+  // US-52.1 / FR-002 / O-52-3: rows and the cohort count come from ONE
+  // REPEATABLE READ snapshot, so the total is a SNAPSHOT, never a live count.
+  const { value, as_of } = await readListSnapshot(prisma, async (tx) => {
+    const [rows, count] = await Promise.all([
+      tx.courses.findMany({
+        where,
+        orderBy: [{ course_code: 'asc' }, { id: 'asc' }],
+        include: {
+          program_courses: {
+            where: programCourseWhere,
+            include: { programs: { select: { id: true, program_name: true } } },
+          },
         },
-      },
-      skip: (page - 1) * limit,
-      take: limit,
-    }),
-    prisma.courses.count({ where }),
-  ]);
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      tx.courses.count({ where }),
+    ]);
+    return { rows, count };
+  });
+  const { rows, count: total } = value;
   const data = rows.map((course) => ({
     ...course,
     programs: course.program_courses[0]
@@ -92,19 +99,28 @@ export async function listCoursesPage(
         }
       : null,
   }));
-  // US-52.1 / FR-002: `total` is a live count (no snapshot), so it is labelled
-  // `completeness: 'LIVE'` with `as_of`; `page_count` is the size of THIS page
-  // and never a cohort total. Additive: `total` is kept until the contract step.
+  // US-52.1 / FR-002: `cohort_total` is the authoritative count of the whole
+  // scoped set, taken in the same snapshot as the rows (`completeness:
+  // 'SNAPSHOT'`, `as_of`, `scope_digest`). `page_count` is the size of THIS page
+  // only. `total` is the same cohort count kept for compatibility until the
+  // contract step.
   return {
     data,
     meta: {
       total,
+      cohort_total: total,
       page,
       limit,
       hasMore: page * limit < total,
       page_count: data.length,
-      completeness: 'LIVE' as const,
-      as_of: new Date().toISOString(),
+      completeness: 'SNAPSHOT' as const,
+      as_of,
+      scope_digest: scopeDigest({
+        tenant_id: user.tenant_id,
+        scope: scope.tenantWide ? 'TENANT' : [...scope.organizationIds].sort(),
+        programId: query.programId ?? null,
+        search: query.search?.trim() ?? null,
+      }),
     },
   };
 }

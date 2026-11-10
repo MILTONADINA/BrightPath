@@ -79,7 +79,7 @@ export class ProgramEnrollmentsPageResponseDto {
 
 /** `meta` of the numbered-page course list. */
 export class CoursesPageMetaDto {
-  /** Live count of the whole matching set; not a snapshot (US-52.1 / FR-002). */
+  /** Same snapshot count as `cohort_total`; kept for compatibility (US-52.1 / FR-002). */
   @ApiProperty({ type: 'integer' })
   total!: number;
 
@@ -96,13 +96,21 @@ export class CoursesPageMetaDto {
   @ApiProperty({ type: 'integer', minimum: 0, maximum: 100 })
   page_count!: number;
 
-  /** `LIVE`: `total` may change while the list is viewed. */
-  @ApiProperty({ enum: ['LIVE'] })
-  completeness!: 'LIVE';
+  /** Authoritative count of the whole scoped set, read in the same snapshot as the rows. */
+  @ApiProperty({ type: 'integer', minimum: 0 })
+  cohort_total!: number;
 
-  /** ISO-8601 instant the live counts were read. */
+  /** `SNAPSHOT` only: a LIVE count is not offered in release 1 (O-52-3). */
+  @ApiProperty({ enum: ['SNAPSHOT'] })
+  completeness!: 'SNAPSHOT';
+
+  /** Database snapshot instant (ISO-8601) the cohort total was read at. */
   @ApiProperty({ type: 'string', format: 'date-time' })
   as_of!: string;
+
+  /** SHA-256 of the exact scope and filters the cohort total was computed over. */
+  @ApiProperty({ type: 'string', pattern: '^[a-f0-9]{64}$' })
+  scope_digest!: string;
 }
 
 /** `GET /academic/courses`: always the envelope, never a bare array. */

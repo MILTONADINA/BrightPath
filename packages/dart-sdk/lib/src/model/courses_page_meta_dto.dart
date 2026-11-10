@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -15,6 +16,11 @@ part 'courses_page_meta_dto.g.dart';
 /// * [page]
 /// * [limit]
 /// * [hasMore]
+/// * [pageCount]
+/// * [cohortTotal]
+/// * [completeness]
+/// * [asOf]
+/// * [scopeDigest]
 @BuiltValue()
 abstract class CoursesPageMetaDto
     implements Built<CoursesPageMetaDto, CoursesPageMetaDtoBuilder> {
@@ -29,6 +35,22 @@ abstract class CoursesPageMetaDto
 
   @BuiltValueField(wireName: r'hasMore')
   bool get hasMore;
+
+  @BuiltValueField(wireName: r'page_count')
+  int get pageCount;
+
+  @BuiltValueField(wireName: r'cohort_total')
+  int get cohortTotal;
+
+  @BuiltValueField(wireName: r'completeness')
+  CoursesPageMetaDtoCompletenessEnum get completeness;
+  // enum completenessEnum {  SNAPSHOT,  };
+
+  @BuiltValueField(wireName: r'as_of')
+  DateTime get asOf;
+
+  @BuiltValueField(wireName: r'scope_digest')
+  String get scopeDigest;
 
   CoursesPageMetaDto._();
 
@@ -75,6 +97,31 @@ class _$CoursesPageMetaDtoSerializer
     yield serializers.serialize(
       object.hasMore,
       specifiedType: const FullType(bool),
+    );
+    yield r'page_count';
+    yield serializers.serialize(
+      object.pageCount,
+      specifiedType: const FullType(int),
+    );
+    yield r'cohort_total';
+    yield serializers.serialize(
+      object.cohortTotal,
+      specifiedType: const FullType(int),
+    );
+    yield r'completeness';
+    yield serializers.serialize(
+      object.completeness,
+      specifiedType: const FullType(CoursesPageMetaDtoCompletenessEnum),
+    );
+    yield r'as_of';
+    yield serializers.serialize(
+      object.asOf,
+      specifiedType: const FullType(DateTime),
+    );
+    yield r'scope_digest';
+    yield serializers.serialize(
+      object.scopeDigest,
+      specifiedType: const FullType(String),
     );
   }
 
@@ -131,6 +178,41 @@ class _$CoursesPageMetaDtoSerializer
           ) as bool;
           result.hasMore = valueDes;
           break;
+        case r'page_count':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.pageCount = valueDes;
+          break;
+        case r'cohort_total':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.cohortTotal = valueDes;
+          break;
+        case r'completeness':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CoursesPageMetaDtoCompletenessEnum),
+          ) as CoursesPageMetaDtoCompletenessEnum;
+          result.completeness = valueDes;
+          break;
+        case r'as_of':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
+          result.asOf = valueDes;
+          break;
+        case r'scope_digest':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.scopeDigest = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -158,4 +240,20 @@ class _$CoursesPageMetaDtoSerializer
     );
     return result.build();
   }
+}
+
+class CoursesPageMetaDtoCompletenessEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'SNAPSHOT')
+  static const CoursesPageMetaDtoCompletenessEnum SNAPSHOT =
+      _$coursesPageMetaDtoCompletenessEnum_SNAPSHOT;
+
+  static Serializer<CoursesPageMetaDtoCompletenessEnum> get serializer =>
+      _$coursesPageMetaDtoCompletenessEnumSerializer;
+
+  const CoursesPageMetaDtoCompletenessEnum._(String name) : super(name);
+
+  static BuiltSet<CoursesPageMetaDtoCompletenessEnum> get values =>
+      _$coursesPageMetaDtoCompletenessEnumValues;
+  static CoursesPageMetaDtoCompletenessEnum valueOf(String name) =>
+      _$coursesPageMetaDtoCompletenessEnumValueOf(name);
 }

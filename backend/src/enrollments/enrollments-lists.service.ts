@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { cohortListMeta, readListSnapshot } from '../common/list-snapshot.helper';
 import { enrollmentStatusWhere } from '../students/enrollment-status';
 import type { EnrollmentFilters } from './enrollment-filters';
 import {
@@ -58,23 +59,44 @@ export class EnrollmentsListsService {
     // transitional set so legacy un-backfilled 'active' rows aren't dropped.
     if (filters?.status) where.status = enrollmentStatusWhere(filters.status);
 
-    const [data, total] = await Promise.all([
-      this.prisma.student_enrollments.findMany({
-        where,
-        include: {
-          students: { select: STUDENT_REF_SELECT },
-          class_sections: { select: CLASS_SECTION_REF_SELECT },
-        },
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      this.prisma.student_enrollments.count({ where }),
-    ]);
+    // FR-001/FR-002: rows and the cohort count are read in one snapshot; the
+    // school predicate is already inside `where` before skip/take/count.
+    const { value, as_of } = await readListSnapshot(this.prisma, async (tx) => {
+      const [rows, count] = await Promise.all([
+        tx.student_enrollments.findMany({
+          where,
+          include: {
+            students: { select: STUDENT_REF_SELECT },
+            class_sections: { select: CLASS_SECTION_REF_SELECT },
+          },
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+        tx.student_enrollments.count({ where }),
+      ]);
+      return { rows, count };
+    });
+    const { rows: data, count: total } = value;
 
     return {
       data,
-      meta: { total, page, limit, hasMore: page * limit < total },
+      meta: cohortListMeta({
+        page,
+        limit,
+        cohortTotal: total,
+        pageCount: data.length,
+        asOf: as_of,
+        scope: {
+          tenant_id: tenantId,
+          filters: {
+            classSectionId: filters?.classSectionId ?? null,
+            academicYearId: filters?.academicYearId ?? null,
+            status: filters?.status ?? null,
+          },
+          reader: reader.organizationScope,
+        },
+      }),
     };
   }
 

@@ -123,6 +123,7 @@ import 'package:brightpath_api/src/model/bff_principal_dto.dart';
 import 'package:brightpath_api/src/model/bff_session_status_dto.dart';
 import 'package:brightpath_api/src/model/bff_web_session_controller_login200_response.dart';
 import 'package:brightpath_api/src/model/billing_contact_dto.dart';
+import 'package:brightpath_api/src/model/block_user_dto.dart';
 import 'package:brightpath_api/src/model/boarding_response_dto.dart';
 import 'package:brightpath_api/src/model/borrow_book_dto.dart';
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
@@ -341,6 +342,7 @@ import 'package:brightpath_api/src/model/create_meal_plan_dto.dart';
 import 'package:brightpath_api/src/model/create_medical_record_dto.dart';
 import 'package:brightpath_api/src/model/create_mess_bill_dto.dart';
 import 'package:brightpath_api/src/model/create_message_dto.dart';
+import 'package:brightpath_api/src/model/create_message_report_dto.dart';
 import 'package:brightpath_api/src/model/create_message_template_dto.dart';
 import 'package:brightpath_api/src/model/create_notification_dto.dart';
 import 'package:brightpath_api/src/model/create_offline_pack_dto.dart';
@@ -637,6 +639,7 @@ import 'package:brightpath_api/src/model/library_fines_controller_find_fines200_
 import 'package:brightpath_api/src/model/library_fines_controller_pay_fine201_response.dart';
 import 'package:brightpath_api/src/model/library_return_response_dto.dart';
 import 'package:brightpath_api/src/model/library_stats_response_dto.dart';
+import 'package:brightpath_api/src/model/lift_user_block_dto.dart';
 import 'package:brightpath_api/src/model/link_guardian_to_student_dto.dart';
 import 'package:brightpath_api/src/model/link_household_student_dto.dart';
 import 'package:brightpath_api/src/model/lms_controller_get_materials_detailed200_response.dart';
@@ -664,6 +667,8 @@ import 'package:brightpath_api/src/model/markable_attendance_class_dto.dart';
 import 'package:brightpath_api/src/model/markable_attendance_classes_meta_dto.dart';
 import 'package:brightpath_api/src/model/markable_attendance_classes_response_dto.dart';
 import 'package:brightpath_api/src/model/match_payment_dto.dart';
+import 'package:brightpath_api/src/model/message_report_controller_create200_response.dart';
+import 'package:brightpath_api/src/model/message_report_response_dto.dart';
 import 'package:brightpath_api/src/model/message_response_dto.dart';
 import 'package:brightpath_api/src/model/message_sender_dto.dart';
 import 'package:brightpath_api/src/model/message_template_page_response_dto.dart';
@@ -1244,6 +1249,8 @@ import 'package:brightpath_api/src/model/upsert_system_setting_dto.dart';
 import 'package:brightpath_api/src/model/upsert_tenant_subscription_dto.dart';
 import 'package:brightpath_api/src/model/upsert_user_notification_preferences_dto.dart';
 import 'package:brightpath_api/src/model/upsert_whatsapp_settings_dto.dart';
+import 'package:brightpath_api/src/model/user_block_controller_block200_response.dart';
+import 'package:brightpath_api/src/model/user_block_response_dto.dart';
 import 'package:brightpath_api/src/model/user_directory_entry_dto.dart';
 import 'package:brightpath_api/src/model/user_directory_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/user_directory_page_response_dto.dart';
@@ -1390,6 +1397,7 @@ part 'serializers.g.dart';
   BffSessionStatusDto,
   BffWebSessionControllerLogin200Response,
   BillingContactDto,
+  BlockUserDto,
   BoardingResponseDto,
   BorrowBookDto,
   BrightPathResponseMeta,
@@ -1608,6 +1616,7 @@ part 'serializers.g.dart';
   CreateMedicalRecordDto,
   CreateMessBillDto,
   CreateMessageDto,
+  CreateMessageReportDto,
   CreateMessageTemplateDto,
   CreateNotificationDto,
   CreateOfflinePackDto,
@@ -1904,6 +1913,7 @@ part 'serializers.g.dart';
   LibraryFinesControllerPayFine201Response,
   LibraryReturnResponseDto,
   LibraryStatsResponseDto,
+  LiftUserBlockDto,
   LinkGuardianToStudentDto,
   LinkHouseholdStudentDto,
   LmsControllerGetMaterialsDetailed200Response,
@@ -1931,6 +1941,8 @@ part 'serializers.g.dart';
   MarkableAttendanceClassesMetaDto,
   MarkableAttendanceClassesResponseDto,
   MatchPaymentDto,
+  MessageReportControllerCreate200Response,
+  MessageReportResponseDto,
   MessageResponseDto,
   MessageSenderDto,
   MessageTemplatePageResponseDto,
@@ -2511,6 +2523,8 @@ part 'serializers.g.dart';
   UpsertTenantSubscriptionDto,
   UpsertUserNotificationPreferencesDto,
   UpsertWhatsappSettingsDto,
+  UserBlockControllerBlock200Response,
+  UserBlockResponseDto,
   UserDirectoryEntryDto,
   UserDirectoryPageMetaDto,
   UserDirectoryPageResponseDto,

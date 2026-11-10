@@ -5989,6 +5989,26 @@ model boarding_placement_policy_versions {
   @@schema("public")
 }
 
+/// BP-BOARDING-OCCUPANCY-001 (US-06.3): append-only physical occupancy observations.
+model boarding_occupancy_observations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  student_id      String   @db.Uuid
+  location        String   @db.VarChar(120)
+  physical_state  String   @db.VarChar(20)
+  observed_at     DateTime @db.Timestamptz(6)
+  observed_by     String   @db.Uuid
+  uncertain       Boolean  @default(false)
+  intent_id       String   @db.Uuid
+  effect_digest   String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "boarding_occupancy_observations_intent_key")
+  @@index([tenant_id, student_id, observed_at(sort: Desc)], map: "boarding_occupancy_observations_student_idx")
+  @@schema("public")
+}
+
 /// BPA-TRANSPORT: append-only custody transitions. id is the client-generated uuid; uncertain is a state, never deleted.
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.

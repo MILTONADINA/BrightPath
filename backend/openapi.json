@@ -46339,6 +46339,104 @@
         ]
       }
     },
+    "/api/v1/boarding/occupancy-observations": {
+      "post": {
+        "operationId": "BoardingOccupancyController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordOccupancyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Observation recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "INTENT_CONFLICT or UNCERTAIN_STATE"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a physical occupancy observation (idempotent by intent_id; contradictions are UNCERTAIN_STATE)",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/dormitories/{id}/occupancy": {
+      "get": {
+        "operationId": "BoardingOccupancyController_occupancy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "1 to 100",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Occupancy page"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Dormitory not in actor scope"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Latest physical observation per placed learner; no observation is NOT_RECORDED",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
     "/api/v1/disciplinary/incidents": {
       "post": {
         "operationId": "DisciplinaryController_createIncident",
@@ -108221,6 +108319,46 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "RecordOccupancyDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "description": "Learner observed",
+            "format": "uuid"
+          },
+          "location": {
+            "type": "string",
+            "description": "Where the learner was observed (e.g. \"Hall A - room 3\")",
+            "maxLength": 120
+          },
+          "physical_state": {
+            "type": "string",
+            "description": "Observed physical state",
+            "enum": [
+              "PRESENT",
+              "ABSENT"
+            ]
+          },
+          "observed_at": {
+            "type": "string",
+            "description": "When the learner was observed (ISO 8601)",
+            "format": "date-time"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated idempotency key for this observation",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "learner_id",
+          "location",
+          "physical_state",
+          "observed_at",
+          "intent_id"
         ]
       },
       "DisciplinaryCreateIncidentDto": {

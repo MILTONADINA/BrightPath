@@ -31,6 +31,10 @@ describe('BoardingAllocationsService', () => {
     boarding_placement_policy_versions: {
       findFirst: jest.fn(),
     },
+    // US-06.3: the placement list projects the latest physical observation.
+    boarding_occupancy_observations: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     students: {
       findFirst: jest.fn(),
     },

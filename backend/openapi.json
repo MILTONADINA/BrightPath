@@ -65241,6 +65241,128 @@
         ]
       }
     },
+    "/api/v1/university/research/{id}/reviews": {
+      "post": {
+        "operationId": "UniversityResearchReviewController_createReview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateResearchReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Panel decision recorded"
+          },
+          "400": {
+            "description": "Validation failed or reason required"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "409": {
+            "description": "RESEARCH.VERSION.CONFLICT, RESEARCH.CONFLICT.OF_INTEREST or RESEARCH.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a panel decision (approve, require revision, reject or refer) on an examined proposal version",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/reviews/{reviewId}/feedback": {
+      "get": {
+        "operationId": "UniversityResearchReviewController_feedback",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "reviewId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "audience",
+            "required": true,
+            "in": "query",
+            "description": "Audience the feedback is requested for",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "supervisor_assigned",
+                "registrar_scope"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reasons for the named audience"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING"
+          },
+          "404": {
+            "description": "Research project or review not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the reasons of one panel decision for an audience it was released to",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/registrar/stats": {
       "get": {
         "operationId": "UniversityRegistrarController_getRegistrarStats",
@@ -113967,6 +114089,70 @@
           "admission_year",
           "expected_completion_year",
           "registration_number"
+        ]
+      },
+      "CreateResearchReviewDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this panel decision",
+            "format": "uuid"
+          },
+          "examined_version": {
+            "type": "number",
+            "description": "Proposal version the panel examined",
+            "minimum": 1,
+            "example": 1
+          },
+          "decision": {
+            "type": "string",
+            "description": "Panel decision on the examined version",
+            "enum": [
+              "approve",
+              "require_revision",
+              "reject",
+              "refer_for_ethics"
+            ]
+          },
+          "reasons": {
+            "description": "Reasons. Required for every decision other than approve; each reason is shown to the audiences named in feedback_audiences.",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "feedback_audiences": {
+            "type": "array",
+            "description": "Audiences that may receive the reasons (none by default)",
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "enum": [
+                "supervisor_assigned",
+                "registrar_scope"
+              ]
+            }
+          },
+          "internal_notes": {
+            "type": "string",
+            "description": "Internal notes. Never released by any read path; stored for the panel only.",
+            "maxLength": 2000
+          },
+          "declared_conflict_person_ids": {
+            "description": "Person ids the panel member declares as a relationship to the student or supervisor (recusal basis)",
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "examined_version",
+          "decision"
         ]
       },
       "ReplaceTimetableEntryDto": {

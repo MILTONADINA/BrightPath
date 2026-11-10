@@ -4130,6 +4130,7 @@ model research_projects {
   supervisor_id                                   String                      @db.Uuid
   co_supervisor_id                                String?                     @db.Uuid
   status                                          String?                     @default("proposal") @db.VarChar(50)
+  proposal_version                                Int                         @default(1)
   proposal_date                                   DateTime?                   @db.Date
   submission_date                                 DateTime?                   @db.Date
   defense_date                                    DateTime?                   @db.Date
@@ -4148,6 +4149,42 @@ model research_projects {
   @@index([student_program_enrollment_id], map: "idx_research_projects_student")
   @@index([supervisor_id], map: "idx_research_projects_supervisor")
   @@index([tenant_id], map: "idx_research_projects_tenant")
+  @@schema("public")
+}
+
+model research_panel_members {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  project_id      String    @db.Uuid
+  staff_id        String    @db.Uuid
+  valid_from      DateTime  @default(now()) @db.Timestamptz(6)
+  valid_to        DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, project_id, staff_id, valid_from], map: "research_panel_members_key")
+  @@index([tenant_id, project_id], map: "research_panel_members_project_idx")
+  @@schema("public")
+}
+
+model research_proposal_reviews {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  project_id         String   @db.Uuid
+  examined_version   Int
+  decision           String   @db.VarChar(40)
+  reasons            String[]
+  feedback_audiences String[]
+  appeal_state       String   @db.VarChar(20)
+  internal_notes     String?
+  panel_member_id    String   @db.Uuid
+  intent_id          String   @db.Uuid
+  intent_digest      String   @db.VarChar(64)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "research_proposal_reviews_intent_key")
+  @@index([tenant_id, project_id, created_at(sort: Desc)], map: "research_proposal_reviews_project_idx")
   @@schema("public")
 }
 

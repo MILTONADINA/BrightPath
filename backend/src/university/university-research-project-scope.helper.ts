@@ -1,0 +1,67 @@
+import { NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+
+/**
+ * BPB-RESEARCH-SUPERVISION FR-022 - the one place a research project is loaded
+ * for a university write or read. The project carries no school column of its
+ * own: its school is the programme of its enrolment. Every lookup predicates
+ * the tenant on the project AND on the enrolment and programme, and the school
+ * predicate follows the caller's organization scope. A project outside that
+ * scope answers 404, never 403, so the existence of another school's project
+ * is not disclosed.
+ */
+export interface ResearchProjectInScope {
+  readonly id: string;
+  readonly tenantId: string;
+  readonly organizationId: string;
+  readonly studentId: string;
+  readonly supervisorId: string;
+  readonly proposalVersion: number;
+}
+
+export async function loadResearchProjectInScope(
+  prisma: PrismaService,
+  tenantId: string,
+  scope: ActorOrganizationScope,
+  projectId: string,
+): Promise<ResearchProjectInScope> {
+  const schoolWhere = scope.tenantWide
+    ? {}
+    : { organization_id: { in: scope.organizationIds } };
+  const project = await prisma.research_projects.findFirst({
+    where: {
+      id: projectId,
+      tenant_id: tenantId,
+      student_program_enrollments: {
+        is: {
+          tenant_id: tenantId,
+          programs: { is: { tenant_id: tenantId, ...schoolWhere } },
+        },
+      },
+    },
+    select: {
+      id: true,
+      supervisor_id: true,
+      proposal_version: true,
+      student_program_enrollments: {
+        select: {
+          student_id: true,
+          programs: { select: { organization_id: true } },
+        },
+      },
+    },
+  });
+  const enrolment = project?.student_program_enrollments;
+  if (!project || !enrolment) {
+    throw new NotFoundException('Research project not found');
+  }
+  return {
+    id: project.id,
+    tenantId,
+    organizationId: enrolment.programs.organization_id,
+    studentId: enrolment.student_id,
+    supervisorId: project.supervisor_id,
+    proposalVersion: project.proposal_version,
+  };
+}

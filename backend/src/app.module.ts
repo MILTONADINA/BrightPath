@@ -43,6 +43,7 @@ import { IntegrationsModule } from './integrations/integrations.module';
 // New modules for 100% BLUEPRINT coverage
 import { LibraryModule } from './library/library.module';
 import { TransportModule } from './transport/transport.module';
+import { ProviderMoneyMessagesIdentityModule } from './finance/provider-money-messages-identity.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
 import { BoardingModule } from './boarding/boarding.module';
@@ -182,6 +183,7 @@ import { ImportModule } from './import/import.module';
     // New modules for 100% BLUEPRINT coverage
     LibraryModule,
     TransportModule,
+    ProviderMoneyMessagesIdentityModule,
     MaintenanceModule,
     AlumniModule,
     BoardingModule,

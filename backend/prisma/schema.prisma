@@ -8849,3 +8849,164 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+/// BPB-PROVIDER-MONEY-MESSAGES-IDENTITY (feature 75): one exact admitted provider operation for one
+/// tenant school, provider, account, environment, country and currency, inside its validity window.
+/// A row for one operation never admits another. No row exists in any release profile (O-19-3).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model provider_operation_decisions {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  family          String    @db.VarChar(16)
+  operation       String    @db.VarChar(60)
+  provider        String    @db.VarChar(60)
+  product_version String    @db.VarChar(60)
+  account_ref     String    @db.VarChar(120)
+  environment     String    @db.VarChar(16)
+  country         String    @db.Char(2)
+  currency        String?   @db.Char(3)
+  evidence_digest String    @db.VarChar(128)
+  valid_from      DateTime  @db.Timestamptz(6)
+  valid_to        DateTime  @db.Timestamptz(6)
+  revoked_at      DateTime? @db.Timestamptz(6)
+  created_by      String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "provider_operation_decisions_scope_key")
+  @@index([tenant_id, organization_id, family, operation], map: "provider_operation_decisions_lookup_idx")
+  @@schema("public")
+}
+
+/// Feature 75 OperationIntent: what the user asked for. Unique (tenant_id, intent_id); input_digest
+/// binds every effect-defining input so a changed input is a new intent (FR-012).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model operation_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  operation       String   @db.VarChar(16)
+  intent_id       String   @db.Uuid
+  input_digest    String   @db.Char(64)
+  state           String   @db.VarChar(24)
+  decision_id     String   @db.Uuid
+  provider        String   @db.VarChar(60)
+  account_ref     String   @db.VarChar(120)
+  environment     String   @db.VarChar(16)
+  country         String   @db.Char(2)
+  amount_minor    BigInt?
+  currency        String?  @db.Char(3)
+  payer_id        String?  @db.Uuid
+  recipient_ref   String?  @db.VarChar(120)
+  obligation_ref  String?  @db.VarChar(120)
+  requested_by    String   @db.Uuid
+  approved_by     String?  @db.Uuid
+  version         Int      @default(0)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "operation_intents_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "operation_intents_scope_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc), id(sort: Desc)], map: "operation_intents_scope_idx")
+  @@schema("public")
+}
+
+/// Feature 75 OperationEffect: what the provider did, one per intent, distinct namespace from the intent
+/// and from the provider reference. Transitions are monotonic (INV-CONC-021).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model operation_effects {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  intent_ref           String   @db.Uuid
+  provider_ref         String?  @db.VarChar(200)
+  state                String   @db.VarChar(24)
+  settled_amount_minor BigInt?
+  currency             String?  @db.Char(3)
+  version              Int      @default(0)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_ref], map: "operation_effects_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "operation_effects_scope_key")
+  @@schema("public")
+}
+
+/// Feature 75: append-only effect transition log (a trigger rejects UPDATE and DELETE).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model operation_effect_transitions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  effect_ref      String   @db.Uuid
+  sequence        Int
+  from_state      String?  @db.VarChar(24)
+  to_state        String   @db.VarChar(24)
+  actor_id        String?  @db.Uuid
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, effect_ref, sequence], map: "operation_effect_transitions_sequence_key")
+  @@schema("public")
+}
+
+/// Feature 75 ProviderReference for tokenization: an opaque provider token bound to tenant, school and
+/// payer. No PAN, CVV or expiry column exists; the token is encrypted at rest and never returned.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payment_methods_tokens {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String    @db.Uuid
+  organization_id           String    @db.Uuid
+  payer_id                  String    @db.Uuid
+  intent_ref                String    @db.Uuid
+  provider                  String    @db.VarChar(60)
+  provider_token_ciphertext String
+  provider_token_digest     String    @db.Char(64)
+  brand_last4_masked        String?   @db.VarChar(32)
+  revoked_at                DateTime? @db.Timestamptz(6)
+  created_at                DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([provider, provider_token_digest], map: "payment_methods_tokens_token_key")
+  @@unique([tenant_id, intent_ref], map: "payment_methods_tokens_intent_key")
+  @@index([tenant_id, organization_id, payer_id], map: "payment_methods_tokens_payer_idx")
+  @@schema("public")
+}
+
+/// Feature 75 recurring mandate record; money in integer minor units with an explicit currency.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model mandates {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  intent_ref          String   @db.Uuid
+  operation_effect_id String   @db.Uuid
+  payer_id            String   @db.Uuid
+  amount_minor        BigInt
+  currency            String   @db.Char(3)
+  status              String   @db.VarChar(24)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_ref], map: "mandates_intent_key")
+  @@index([tenant_id, organization_id, payer_id], map: "mandates_payer_idx")
+  @@schema("public")
+}
+
+/// Feature 75 payout record; money in integer minor units with an explicit currency.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payouts {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  intent_ref          String   @db.Uuid
+  operation_effect_id String   @db.Uuid
+  recipient_ref       String   @db.VarChar(120)
+  amount_minor        BigInt
+  currency            String   @db.Char(3)
+  status              String   @db.VarChar(24)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_ref], map: "payouts_intent_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "payouts_scope_idx")
+  @@schema("public")
+}

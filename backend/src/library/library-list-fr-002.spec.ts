@@ -50,6 +50,7 @@ describe('FR-002 library lists are cursor-paginated with a page cap of 100', () 
             { role: 'librarian', organization_id: 'org-fr002' },
           ]),
       },
+      $queryRaw: jest.fn().mockResolvedValue([]),
       library_titles: delegate,
       library_copies: delegate,
       library_licences: delegate,

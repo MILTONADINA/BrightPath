@@ -13,6 +13,7 @@ import {
 import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
 import { LibraryCursorListQueryDto } from './dto/library-cursor-list.dto';
 import { listLibraryTitlesPage } from './library-list-pages.helper';
+import { withDerivedAvailability } from './library-title-availability.helper';
 import { libraryIntentDigest, runLibraryIntent } from './library-intent.helper';
 
 /**
@@ -105,7 +106,12 @@ export class LibraryTitlesService {
       },
     });
     if (!title) throw new NotFoundException('Title not found');
-    return title;
+    const [withAvailability] = await withDerivedAvailability(
+      this.prisma,
+      tenantId,
+      [title],
+    );
+    return withAvailability;
   }
 
   async updateTitle(

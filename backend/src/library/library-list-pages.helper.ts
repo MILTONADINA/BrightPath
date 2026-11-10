@@ -14,6 +14,7 @@ import {
   LibraryCopyListQueryDto,
   LibraryCursorListQueryDto,
 } from './dto/library-cursor-list.dto';
+import { withDerivedAvailability } from './library-title-availability.helper';
 
 /**
  * FR-002 cursor pages for the titles, copies and licences lists. The page size
@@ -50,7 +51,12 @@ export async function listLibraryTitlesPage(
     }),
     prisma.library_titles.count({ where }),
   ]);
-  return toCursorPage(rows, limit, total);
+  const page = toCursorPage(rows, limit, total);
+  // The catalogue shows availability derived from copies, never a counter.
+  return {
+    ...page,
+    data: await withDerivedAvailability(prisma, tenantId, page.data),
+  };
 }
 
 export async function listLibraryCopiesPage(

@@ -27,6 +27,10 @@ import {
   toExportJobView,
   type ExportJobView,
 } from './export-lifecycle-common.helper';
+import {
+  listOwnExports,
+  type ExportListPage,
+} from './export-lifecycle-list.helper';
 
 export {
   EXPORT_DEFAULT_BYTE_LIMIT,
@@ -117,6 +121,14 @@ export class ExportLifecycleService {
   async getExport(userId: string, jobId: string): Promise<ExportJobView> {
     const job = await this.readOwnJob(userId, jobId);
     return toExportJobView(job);
+  }
+
+  /** FR-001: keyset page of the caller's own jobs, scoped before the page is taken. */
+  listExports(
+    userId: string,
+    input: { limit: number; after?: string },
+  ): Promise<ExportListPage> {
+    return listOwnExports(this.prisma, userId, input);
   }
 
   /**

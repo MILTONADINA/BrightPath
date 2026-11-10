@@ -5,6 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -22,12 +23,14 @@ import {
   requireRequestUserId,
 } from '../common/guards/request-user-id';
 import { ExportLifecycleDisabledGuard } from './export-lifecycle-disabled.guard';
+import { type ExportListPage } from './export-lifecycle-list.helper';
 import {
   ExportLifecycleService,
   type ExportJobView,
 } from './export-lifecycle.service';
 import { CreateExportDto } from './dto/create-export.dto';
 import { CreateRetrievalDto } from './dto/create-retrieval.dto';
+import { CursorListQueryDto } from '../common/dto/cursor-list-query.dto';
 import {
   ExportRetrievalService,
   type RetrievalGrantView,
@@ -60,6 +63,20 @@ export class ExportLifecycleController {
       purpose: body.purpose,
       intentId: body.intent_id,
       filters: body.filters ?? {},
+    });
+  }
+
+  @Get()
+  @ApiOperation({
+    summary: 'List my export jobs (keyset, at most 100 per page)',
+  })
+  list(
+    @Query() query: CursorListQueryDto,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<ExportListPage> {
+    return this.exports.listExports(requireRequestUserId(req), {
+      limit: query.limit ?? 25,
+      after: query.after,
     });
   }
 

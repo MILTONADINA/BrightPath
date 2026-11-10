@@ -49,6 +49,11 @@
       "reason": "Shared reference exchange rates, not tenant-owned."
     },
     {
+      "table": "custody_evidence_receipts",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 34 custody verdict, security-parameter comparison and redacted legacy-credential inventory receipts (digests and counts only); platform-level, append-only, written only by the backend operator path."
+    },
+    {
       "table": "department_presets",
       "class": "GLOBAL_REFERENCE",
       "reason": "Shared department preset catalogue used during onboarding."
@@ -164,6 +169,11 @@
       "table": "role_permissions",
       "class": "GLOBAL_REFERENCE",
       "reason": "Shared role-to-permission mapping catalogue; not tenant data."
+    },
+    {
+      "table": "security_profile_versions",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 34 approved, versioned security profile (algorithms, lifetimes, abuse limits) for one provider project and environment; platform-level, append-only, never tenant-keyed."
     },
     {
       "table": "signup_intents",

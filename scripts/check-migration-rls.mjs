@@ -38,8 +38,8 @@ const ALLOWLIST_FILE = 'scripts/migration-rls-control-plane-allowlist.json';
 const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // The control-plane catalogue is content-addressed like the legacy lists: a new tenant-less table cannot be exempted by adding
 // an entry alone. Changing the catalogue means changing this size and hash in the same reviewed diff.
-export const ALLOWLIST_SIZE = 46;
-export const ALLOWLIST_SHA256 = '4ce83e4c3aca132be74d7f82f99679cb7f9cc7ab914e8191e6d5b5c8302a2d3d';
+export const ALLOWLIST_SIZE = 48;
+export const ALLOWLIST_SHA256 = 'd390fd7956b982faa152cee8c523951132f46ca7cc9fcc118793b0fd2414e347';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

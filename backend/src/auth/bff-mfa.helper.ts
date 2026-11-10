@@ -19,7 +19,7 @@ import {
   CODE_ATTEMPT_BUDGET,
   type BffAttemptBudget,
 } from './bff-attempt-budget.helper';
-import { Audited } from './bff-ceremony-audit.helper';
+import { CeremonyAudit, type CeremonyScope } from './bff-ceremony-audit.helper';
 
 export interface BffMfaPolicy {
   idleMs: number;
@@ -36,6 +36,10 @@ export interface BffRotatedSession {
 }
 
 const denied = () => new UnauthorizedException('Authentication failed');
+const scopeOf = (principal: Principal): CeremonyScope => ({
+  tenantId: principal.tenant_id,
+  userId: principal.userId,
+});
 const stepUp = () =>
   new ForbiddenException({
     code: 'STEP_UP_REQUIRED',
@@ -84,6 +88,7 @@ export class BffMfaLifecycle {
     private readonly policy: BffMfaPolicy,
     private readonly now: () => number,
     private readonly budget: BffAttemptBudget,
+    private readonly audit: Pick<CeremonyAudit, 'run'> = new CeremonyAudit(),
   ) {}
 
   /**
@@ -91,15 +96,17 @@ export class BffMfaLifecycle {
    * (its secret was shown once and cannot be recovered), so a lost enrolment
    * never blocks the account.
    */
-  @Audited('mfa.enroll')
   async enroll(handle: string): Promise<EnrolledTotp> {
-    const { accessToken } = await this.current(handle);
-    const factors = await this.provider.listFactors(accessToken);
-    for (const f of factors) {
-      if (f.type === 'totp' && f.status !== 'verified')
-        await this.provider.deleteFactor(accessToken, f.id);
-    }
-    return this.provider.enrollTotp(accessToken);
+    return this.audit.run('mfa.enroll', async (bind) => {
+      const { principal, accessToken } = await this.current(handle);
+      bind(scopeOf(principal));
+      const factors = await this.provider.listFactors(accessToken);
+      for (const f of factors) {
+        if (f.type === 'totp' && f.status !== 'verified')
+          await this.provider.deleteFactor(accessToken, f.id);
+      }
+      return this.provider.enrollTotp(accessToken);
+    });
   }
 
   /**
@@ -107,13 +114,15 @@ export class BffMfaLifecycle {
    * A pending (unverified) factor is activated by its first correct code; a
    * verified factor is preferred when one exists.
    */
-  @Audited('mfa.challenge')
   async challenge(handle: string, code: string): Promise<BffRotatedSession> {
-    const { principal, accessToken } = await this.current(handle);
-    await this.spendCodeAttempt(principal.userId);
-    const factor = await this.challengeableTotp(accessToken);
-    const tokens = await this.verifyCode(accessToken, factor, code);
-    return this.rotate(handle, tokens);
+    return this.audit.run('mfa.challenge', async (bind) => {
+      const { principal, accessToken } = await this.current(handle);
+      bind(scopeOf(principal));
+      await this.spendCodeAttempt(principal.userId);
+      const factor = await this.challengeableTotp(accessToken);
+      const tokens = await this.verifyCode(accessToken, factor, code);
+      return this.rotate(handle, tokens);
+    });
   }
 
   /**
@@ -121,47 +130,55 @@ export class BffMfaLifecycle {
    * TOTP code. The aal2 tokens of that grant become the BFF custody; the old
    * provider session is ended locally.
    */
-  @Audited('session.elevate')
   async elevate(
     handle: string,
     password: string,
     code: string,
   ): Promise<BffRotatedSession> {
-    const { principal, accessToken: previous } = await this.current(handle);
-    // Counted before the password grant: the grant itself is a guess oracle.
-    await this.spendCodeAttempt(principal.userId);
-    const grant = await this.password.password(principal.email, password);
-    const proven = await this.strategy
-      .validateProviderAccessToken(grant.accessToken)
-      .catch(() => null);
-    if (
-      proven === null ||
-      proven.userId !== principal.userId ||
-      proven.tenant_id !== principal.tenant_id
-    ) {
-      throw denied();
-    }
-    const tokens = await this.verifyFor(grant.accessToken, code).catch(
-      async (error: unknown) => {
-        await this.provider
-          .signOut(grant.accessToken, 'local')
-          .catch(() => undefined);
-        throw error;
-      },
-    );
-    const session = await this.rotate(handle, tokens);
-    await this.provider.signOut(previous, 'local').catch(() => undefined); // Best effort; the BFF custody has moved on.
-    return session;
+    return this.audit.run('session.elevate', async (bind) => {
+      const { principal, accessToken: previous } = await this.current(handle);
+      bind(scopeOf(principal));
+      // Counted before the password grant: the grant itself is a guess oracle.
+      await this.spendCodeAttempt(principal.userId);
+      const grant = await this.password.password(principal.email, password);
+      const proven = await this.strategy
+        .validateProviderAccessToken(grant.accessToken)
+        .catch(() => null);
+      if (
+        proven === null ||
+        proven.userId !== principal.userId ||
+        proven.tenant_id !== principal.tenant_id
+      ) {
+        throw denied();
+      }
+      const tokens = await this.verifyFor(grant.accessToken, code).catch(
+        async (error: unknown) => {
+          await this.provider
+            .signOut(grant.accessToken, 'local')
+            .catch(() => undefined);
+          throw error;
+        },
+      );
+      const session = await this.rotate(handle, tokens);
+      await this.provider.signOut(previous, 'local').catch(() => undefined); // Best effort; the BFF custody has moved on.
+      return session;
+    });
   }
 
-  /** Removes a factor only under a fresh elevation; ends every session of the user. */
-  @Audited('mfa.remove')
+  /**
+   * Removes a factor only under a fresh elevation; ends every session of the user.
+   * Each attempt spends the per-user code budget, as code and step-up do.
+   */
   async remove(handle: string, factorId: string): Promise<void> {
-    const { principal, accessToken } = await this.current(handle);
-    if (!hasFreshElevation(principal.amr, this.now())) throw stepUp();
-    await this.provider.deleteFactor(accessToken, factorId);
-    await this.store.revokeAll(principal.userId);
-    await this.provider.signOut(accessToken, 'global').catch(() => undefined); // The BFF revocation above already ends the portal.
+    return this.audit.run('mfa.remove', async (bind) => {
+      const { principal, accessToken } = await this.current(handle);
+      bind(scopeOf(principal));
+      await this.spendCodeAttempt(principal.userId);
+      if (!hasFreshElevation(principal.amr, this.now())) throw stepUp();
+      await this.provider.deleteFactor(accessToken, factorId);
+      await this.store.revokeAll(principal.userId);
+      await this.provider.signOut(accessToken, 'global').catch(() => undefined); // The BFF revocation above already ends the portal.
+    });
   }
 
   private async current(

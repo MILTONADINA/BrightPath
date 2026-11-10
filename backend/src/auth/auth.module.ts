@@ -17,6 +17,7 @@ import { EmailModule } from '../communication/email/email.module';
 import { ImpersonationService } from './impersonation.service';
 import { ImpersonationAuditService } from './impersonation-audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { SecurityService } from '../security/security.service';
 import { AuthHookController } from './auth-hook.controller';
 import { SecuritySessionsService } from '../security/security-sessions.service';
@@ -86,14 +87,21 @@ const bffWebSessionRoutes =
     SecurityLockoutService,
     RecentReauthGuard,
     PasskeyService,
+    AuditService,
     {
       // ADR-005 runtime. Null unless BFF_WEB_SESSION_ENABLED=true (INV-SEC-035).
       provide: BFF_WEB_SESSION_RUNTIME,
-      inject: [PrismaService, SupabaseStrategy, 'SUPABASE_CLIENT'],
+      inject: [
+        PrismaService,
+        SupabaseStrategy,
+        'SUPABASE_CLIENT',
+        AuditService,
+      ],
       useFactory: (
         prisma: PrismaService,
         strategy: SupabaseStrategy,
         client: SupabaseClient,
+        audit: AuditService,
       ) =>
         createBffWebSessionRuntime(
           loadBffConfig(process.env),
@@ -101,6 +109,7 @@ const bffWebSessionRoutes =
           prisma,
           strategy,
           createBffCeremonyDeps(prisma, client),
+          audit,
         ),
     },
     {

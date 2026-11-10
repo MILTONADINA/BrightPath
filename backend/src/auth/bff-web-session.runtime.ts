@@ -17,6 +17,10 @@ import { BffSetupLifecycle, type BffCeremonyDeps } from './bff-setup.helper';
 import { BffMfaExchange } from './bff-mfa-exchange.helper';
 import { BffMfaLifecycle } from './bff-mfa.helper';
 import { postgresAttemptBudget } from './bff-attempt-budget.helper';
+import {
+  CeremonyAudit,
+  type CeremonyAuditWriter,
+} from './bff-ceremony-audit.helper';
 
 /** Injection token. Its value is null whenever BFF_WEB_SESSION_ENABLED is off. */
 export const BFF_WEB_SESSION_RUNTIME = 'BFF_WEB_SESSION_RUNTIME';
@@ -49,6 +53,7 @@ export function createBffWebSessionRuntime(
   db: Pick<PrismaService, '$queryRaw'>,
   strategy: Pick<SupabaseStrategy, 'validateProviderAccessToken'>,
   ceremonies: BffCeremonyDeps,
+  audit: CeremonyAuditWriter | null = null,
 ): BffWebSessionRuntime | null {
   if (!config.enabled) return null;
   if (!config.lifetime || !config.keys) {
@@ -103,11 +108,13 @@ export function createBffWebSessionRuntime(
       refreshAttemptMs: REFRESH_ATTEMPT_MS,
     },
   );
+  const ceremonyAudit = new CeremonyAudit(audit);
   const recovery = new BffRecoveryLifecycle(
     store,
     recoveryProvider,
     strategy,
     budget,
+    ceremonyAudit,
   );
   const setup = new BffSetupLifecycle(ceremonies, store);
   const mfaProvider = wrapConfig(
@@ -132,6 +139,7 @@ export function createBffWebSessionRuntime(
     },
     Date.now,
     budget,
+    ceremonyAudit,
   );
   return { policy, authenticator, lifecycle, recovery, setup, mfa, idleMs };
 }

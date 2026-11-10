@@ -14,6 +14,7 @@ import { toInvitationAcceptanceFailure } from './onboarding-invitation-acceptanc
 import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import { hashInvitationToken } from './invitation-token.helper';
 import { assertInviterStillCanGrant } from './onboarding-invitation-inviter-ceiling.helper';
+import { INVITATION_ACCEPTANCE_TX_OPTIONS } from './onboarding-invitation-acceptance-timeout';
 
 export interface AuthenticatedUser {
   sub: string;
@@ -184,7 +185,7 @@ export class OnboardingInvitationAcceptanceService {
         // the claim back so the invitation stays pending for a retry.
         await options.beforeCommit?.();
         return { acceptedRole, organizationId, auditUserId, staffId };
-      });
+      }, INVITATION_ACCEPTANCE_TX_OPTIONS);
 
       return { success: true };
     } catch (error) {

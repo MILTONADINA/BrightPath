@@ -6,10 +6,27 @@ import {
   RECOVERY_REQUEST_BUDGET,
   type BffAttemptBudget,
 } from './bff-attempt-budget.helper';
-import { Audited, recordCeremony } from './bff-ceremony-audit.helper';
+import { CeremonyAudit, recordCeremony } from './bff-ceremony-audit.helper';
+import { PasswordPolicy } from './password-policy';
 
 /** bcrypt, which the provider uses, reads at most 72 bytes of a password. */
 const MAX_PASSWORD_BYTES = 72;
+
+/**
+ * Every recovery request answers no sooner than this after it started, on
+ * every branch (sent, unknown address, mailer outage, budget spent), so the
+ * response time reveals no account signal.
+ */
+export const RECOVERY_REQUEST_FLOOR_MS = 800;
+
+const refused = () =>
+  new BadRequestException('Recovery could not be completed');
+
+async function holdUntil(startedAt: number, floorMs: number): Promise<void> {
+  const remaining = floorMs - (Date.now() - startedAt);
+  if (remaining > 0)
+    await new Promise<void>((resolve) => setTimeout(resolve, remaining));
+}
 
 /**
  * Recovery ceremony orchestration (BP-IDENTITY-RECOVERY-001, FR-003).
@@ -32,9 +49,19 @@ export class BffRecoveryLifecycle {
       'validateProviderAccessToken'
     >,
     private readonly budget: BffAttemptBudget,
+    private readonly audit: Pick<CeremonyAudit, 'run'> = new CeremonyAudit(),
   ) {}
 
   async request(email: string): Promise<void> {
+    const startedAt = Date.now();
+    try {
+      await this.answerRequest(email);
+    } finally {
+      await holdUntil(startedAt, RECOVERY_REQUEST_FLOOR_MS);
+    }
+  }
+
+  private async answerRequest(email: string): Promise<void> {
     // Identical answer for every outcome. A spent per-address budget sends no
     // mail; a failing budget store also sends nothing (fail closed).
     const within = await this.budget
@@ -52,22 +79,34 @@ export class BffRecoveryLifecycle {
     recordCeremony('recovery.request', 'accepted');
   }
 
-  @Audited('recovery.complete')
+  /**
+   * Policy is checked before the single-use token is spent: a refused password
+   * leaves the emailed link usable. Other refusals stay identity-opaque.
+   */
   async complete(tokenHash: string, password: string): Promise<void> {
-    if (Buffer.byteLength(password, 'utf8') > MAX_PASSWORD_BYTES)
-      throw new BadRequestException('Recovery could not be completed');
-    const credentials = await this.provider.verifyRecovery(tokenHash);
-    const principal = await this.strategy
-      .validateProviderAccessToken(credentials.accessToken)
-      .catch(() => {
-        throw new BadRequestException('Recovery could not be completed');
-      });
-    // Local revocation comes first: if it fails, the password is untouched and
-    // no reset is reported. Once the password is set, every BFF session is
-    // already ended, so no failure window leaves sessions alive.
-    await this.store.revokeAll(principal.userId);
-    await this.provider.updatePassword(credentials.accessToken, password);
-    await this.endProviderSessions(credentials.accessToken);
+    await this.audit.run('recovery.complete', async (bind) => {
+      if (Buffer.byteLength(password, 'utf8') > MAX_PASSWORD_BYTES)
+        throw refused();
+      const policy = PasswordPolicy.validate(password);
+      if (!policy.valid)
+        throw new BadRequestException({
+          message: 'Password does not meet policy requirements',
+          errors: policy.errors,
+        });
+      const credentials = await this.provider.verifyRecovery(tokenHash);
+      const principal = await this.strategy
+        .validateProviderAccessToken(credentials.accessToken)
+        .catch(() => {
+          throw refused();
+        });
+      bind({ tenantId: principal.tenant_id, userId: principal.userId });
+      // Revoke-first is fail-closed: a refused reset still ends every session
+      // (trade-off: the user is signed out even when no new password is set).
+      // Once the password is set, every BFF session is already ended.
+      await this.store.revokeAll(principal.userId);
+      await this.provider.updatePassword(credentials.accessToken, password);
+      await this.endProviderSessions(credentials.accessToken);
+    });
   }
 
   /**

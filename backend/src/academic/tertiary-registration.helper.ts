@@ -439,3 +439,179 @@ export function publishCalendarDate(): {
 } {
   return { calendarPublished: true, resultsPublished: false };
 }
+
+// ---------------------------------------------------------------------------
+// FR-004 / FR-005 / FR-008 / US-88.3, US-88.5: one consistent snapshot, one
+// predicate per refusal, version-checked commit and all-or-none intents.
+// ---------------------------------------------------------------------------
+
+export type RegistrationPredicate =
+  | 'authority'
+  | 'membership'
+  | 'window'
+  | 'prerequisite'
+  | 'corequisite'
+  | 'repeat'
+  | 'load'
+  | 'accommodation'
+  | 'timetable_collision';
+
+export interface RegistrationLoadRule {
+  /** Load kind named by the policy fixture (credit, contact, practical, placement, ...). */
+  kind: string;
+  /** Configured bound. Undefined means not decided yet (LB-07): refuses, never defaults. */
+  limit: number | undefined;
+  /** Load this intent adds to the learner, of the same kind. */
+  requested: number;
+  /** Load the learner already holds, of the same kind. */
+  current: number;
+}
+
+export interface RegistrationSnapshot {
+  /** Versions read once; commit re-reads these to detect change. */
+  versions: {
+    catalogue: number;
+    achievement: number;
+    timetable: number;
+    membership: number;
+  };
+  authorityOk: boolean;
+  membershipOk: boolean;
+  windowOpen: boolean;
+  prerequisitesMet: boolean;
+  corequisitesMet: boolean;
+  repeatAllowed: boolean;
+  loads: RegistrationLoadRule[];
+  accommodation: { required: boolean; valid: boolean };
+  timetableCollision: { present: boolean; authorised: boolean };
+}
+
+/** Returns every failing predicate, so each refusal is reported before any reservation. */
+export function evaluateRegistrationPredicates(
+  snap: RegistrationSnapshot,
+): RegistrationPredicate[] {
+  const failing: RegistrationPredicate[] = [];
+  if (!snap.authorityOk) failing.push('authority');
+  if (!snap.membershipOk) failing.push('membership');
+  if (!snap.windowOpen) failing.push('window');
+  if (!snap.prerequisitesMet) failing.push('prerequisite');
+  if (!snap.corequisitesMet) failing.push('corequisite');
+  if (!snap.repeatAllowed) failing.push('repeat');
+  const loadFails = snap.loads.some(
+    (l) => l.limit === undefined || l.current + l.requested > l.limit,
+  );
+  if (loadFails) failing.push('load');
+  if (snap.accommodation.required && !snap.accommodation.valid) {
+    failing.push('accommodation');
+  }
+  if (snap.timetableCollision.present && !snap.timetableCollision.authorised) {
+    failing.push('timetable_collision');
+  }
+  return failing;
+}
+
+export type RegistrationCommitRefusal =
+  RegistrationPredicate | 'version_changed' | 'capacity_full';
+
+/**
+ * Commit one registration against the snapshot read at validation. Any version
+ * change since validation or a last-seat loss refuses; nothing is combined with newer state.
+ */
+export function commitRegistrationAgainstSnapshot(input: {
+  snapshot: RegistrationSnapshot;
+  liveVersions: RegistrationSnapshot['versions'];
+  seatsRemaining: number;
+}):
+  | { status: 'committed' }
+  | { status: 'refused'; reason: RegistrationCommitRefusal } {
+  const failing = evaluateRegistrationPredicates(input.snapshot);
+  if (failing.length > 0) {
+    return { status: 'refused', reason: failing[0] };
+  }
+  const s = input.snapshot.versions;
+  const l = input.liveVersions;
+  if (
+    s.catalogue !== l.catalogue ||
+    s.achievement !== l.achievement ||
+    s.timetable !== l.timetable ||
+    s.membership !== l.membership
+  ) {
+    return { status: 'refused', reason: 'version_changed' };
+  }
+  if (input.seatsRemaining <= 0) {
+    return { status: 'refused', reason: 'capacity_full' };
+  }
+  return { status: 'committed' };
+}
+
+export interface AllOrNoneCourse {
+  offeringId: string;
+  seatsRemaining: number;
+  /** Fee obligation identity required by approved policy, if any; never a paid status. */
+  feeObligationId?: string;
+}
+
+export type AllOrNoneOutcome =
+  | {
+      status: 'committed';
+      intentId: string;
+      reservations: string[];
+      obligations: string[];
+    }
+  | {
+      status: 'not_committed';
+      intentId: string;
+      diagnostics: Array<{
+        offeringId: string;
+        reason: 'capacity_full' | 'committed_nothing';
+      }>;
+      reservations: [];
+      obligations: [];
+    }
+  | {
+      status: 'replayed';
+      intentId: string;
+      reservations: string[];
+      obligations: string[];
+    };
+
+/**
+ * All-or-none: any full course returns a capacity diagnostic for it and commits zero
+ * reservations and zero obligations. Lost-response replay with the same intent returns
+ * the same committed set, not a second allocation.
+ */
+export function commitAllOrNone(
+  intentId: string,
+  courses: AllOrNoneCourse[],
+  previouslyCommitted: Map<
+    string,
+    { reservations: string[]; obligations: string[] }
+  >,
+): AllOrNoneOutcome {
+  const prior = previouslyCommitted.get(intentId);
+  if (prior) {
+    return { status: 'replayed', intentId, ...prior };
+  }
+  const full = courses.filter((c) => c.seatsRemaining <= 0);
+  if (full.length > 0) {
+    return {
+      status: 'not_committed',
+      intentId,
+      diagnostics: courses.map((c) =>
+        c.seatsRemaining <= 0
+          ? { offeringId: c.offeringId, reason: 'capacity_full' as const }
+          : { offeringId: c.offeringId, reason: 'committed_nothing' as const },
+      ),
+      reservations: [],
+      obligations: [],
+    };
+  }
+  return {
+    status: 'committed',
+    intentId,
+    reservations: courses.map((c) => `res:${intentId}:${c.offeringId}`),
+    obligations: courses
+      .filter((c) => c.feeObligationId !== undefined)
+      .map((c) => c.feeObligationId as string),
+  };
+}

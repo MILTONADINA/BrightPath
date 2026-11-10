@@ -88,7 +88,10 @@ function setup(opts: {
   const revisions = opts.revisions ?? [];
 
   const assessmentsFindFirst = jest.fn(async ({ where }: { where: Row }) => {
-    if (where.id !== assessment.id || where.tenant_id !== assessment.tenant_id) {
+    if (
+      where.id !== assessment.id ||
+      where.tenant_id !== assessment.tenant_id
+    ) {
       return null;
     }
     const schoolIn = where.AND?.[0]?.classes?.is?.organization_id?.in;
@@ -98,46 +101,50 @@ function setup(opts: {
     return assessment;
   });
 
-  const updateMany = jest.fn(async ({ where, data }: { where: Row; data: Row }) => {
-    if (opts.casCount !== undefined) {
-      if (opts.casCount === 0) return { count: 0 };
-    }
-    const matches =
-      where.id === assessment.id &&
-      where.tenant_id === assessment.tenant_id &&
-      where.updated_at?.getTime() === assessment.updated_at.getTime() &&
-      where.status === assessment.status;
-    if (!matches) return { count: 0 };
-    Object.assign(assessment, data);
-    return { count: 1 };
-  });
+  const updateMany = jest.fn(
+    async ({ where, data }: { where: Row; data: Row }) => {
+      if (opts.casCount !== undefined) {
+        if (opts.casCount === 0) return { count: 0 };
+      }
+      const matches =
+        where.id === assessment.id &&
+        where.tenant_id === assessment.tenant_id &&
+        where.updated_at?.getTime() === assessment.updated_at.getTime() &&
+        where.status === assessment.status;
+      if (!matches) return { count: 0 };
+      Object.assign(assessment, data);
+      return { count: 1 };
+    },
+  );
 
   const tx = {
     assessments: { updateMany },
     grades: {
-      findMany: jest.fn(async ({ where, take }: { where: Row; take?: number }) =>
-        grades
-          .filter(
-            (g) =>
-              g.tenant_id === where.tenant_id &&
-              g.assessment_id === where.assessment_id &&
-              g.deleted_at === null,
-          )
-          .slice(0, take ?? Infinity),
+      findMany: jest.fn(
+        async ({ where, take }: { where: Row; take?: number }) =>
+          grades
+            .filter(
+              (g) =>
+                g.tenant_id === where.tenant_id &&
+                g.assessment_id === where.assessment_id &&
+                g.deleted_at === null,
+            )
+            .slice(0, take ?? Infinity),
       ),
     },
     student_enrollments: {
-      findMany: jest.fn(async ({ where, take }: { where: Row; take?: number }) =>
-        enrolments
-          .filter(
-            (e) =>
-              e.tenant_id === where.tenant_id &&
-              e.deleted_at === null &&
-              where.status.in.includes(e.status) &&
-              e.class_sections.class_id === where.class_sections.class_id &&
-              (e.term_id === null || e.term_id === where.OR[0].term_id),
-          )
-          .slice(0, take ?? Infinity),
+      findMany: jest.fn(
+        async ({ where, take }: { where: Row; take?: number }) =>
+          enrolments
+            .filter(
+              (e) =>
+                e.tenant_id === where.tenant_id &&
+                e.deleted_at === null &&
+                where.status.in.includes(e.status) &&
+                e.class_sections.class_id === where.class_sections.class_id &&
+                (e.term_id === null || e.term_id === where.OR[0].term_id),
+            )
+            .slice(0, take ?? Infinity),
       ),
     },
     grade_revisions: {
@@ -161,7 +168,15 @@ function setup(opts: {
   };
   const audit = { log: jest.fn(), logAwait: jest.fn(async () => undefined) };
   const service = new GradesSubmissionService(prisma as never, audit as never);
-  return { service, prisma, tx, audit, assessment, updateMany, assessmentsFindFirst };
+  return {
+    service,
+    prisma,
+    tx,
+    audit,
+    assessment,
+    updateMany,
+    assessmentsFindFirst,
+  };
 }
 
 const CALLER = { userId: 'teacher-1', roles: ['teacher'] };
@@ -192,7 +207,10 @@ describe('BP-GRADE-SUBMIT-001 submit one assessment draft to the next review sta
 
     expect(updateMany).toHaveBeenCalledTimes(1);
     const data = updateMany.mock.calls[0][0].data;
-    expect(data).toMatchObject({ status: 'submitted', workflow_status: 'submitted' });
+    expect(data).toMatchObject({
+      status: 'submitted',
+      workflow_status: 'submitted',
+    });
     expect(data).not.toHaveProperty('verified_at');
     expect(data).not.toHaveProperty('verified_by');
     expect(assessment.status).toBe('submitted');
@@ -217,7 +235,11 @@ describe('BP-GRADE-SUBMIT-001 submit one assessment draft to the next review sta
         action: 'UPDATE',
         resourceType: 'Grade',
         resourceId: ASSESSMENT_ID,
-        changes: { operation: 'submit', previousStatus: 'draft', newStatus: 'submitted' },
+        changes: {
+          operation: 'submit',
+          previousStatus: 'draft',
+          newStatus: 'submitted',
+        },
       }),
       { tx },
     );
@@ -264,7 +286,12 @@ describe('BP-GRADE-SUBMIT-001 submit one assessment draft to the next review sta
     });
 
     const error = await service
-      .submitAssessment(ASSESSMENT_ID, 't1', SUBMIT({ base_version: T.toISOString() }), CALLER)
+      .submitAssessment(
+        ASSESSMENT_ID,
+        't1',
+        SUBMIT({ base_version: T.toISOString() }),
+        CALLER,
+      )
       .catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ConflictException);
@@ -290,7 +317,10 @@ describe('BP-GRADE-SUBMIT-001 submit one assessment draft to the next review sta
         CALLER,
       ),
     ).rejects.toMatchObject({
-      response: { code: 'GRADE.STALE_BASE_VERSION', current_version: LATER.toISOString() },
+      response: {
+        code: 'GRADE.STALE_BASE_VERSION',
+        current_version: LATER.toISOString(),
+      },
     });
     expect(updateMany).not.toHaveBeenCalled();
   });
@@ -306,10 +336,12 @@ describe('BP-GRADE-SUBMIT-001 submit one assessment draft to the next review sta
       .catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(UnprocessableEntityException);
-    expect((error as UnprocessableEntityException).getResponse()).toMatchObject({
-      code: 'GRADE.INCOMPLETE',
-      missing_count: 1,
-    });
+    expect((error as UnprocessableEntityException).getResponse()).toMatchObject(
+      {
+        code: 'GRADE.INCOMPLETE',
+        missing_count: 1,
+      },
+    );
     expect(JSON.stringify(error)).not.toContain('s2');
     expect(updateMany).not.toHaveBeenCalled();
   });
@@ -408,7 +440,7 @@ describe('BP-GRADE-SUBMIT-001 submit one assessment draft to the next review sta
     expect(updateMany).not.toHaveBeenCalled();
   });
 
-  it('second tenant: another tenant\'s assessment is not found for this caller and nothing is written', async () => {
+  it("second tenant: another tenant's assessment is not found for this caller and nothing is written", async () => {
     const { service, updateMany } = setup({
       assessment: baseAssessment({ tenant_id: 't2' }),
       grades: LEARNERS.map((s) => gradeRow(s)),
@@ -424,10 +456,16 @@ describe('BP-GRADE-SUBMIT-001 submit one assessment draft to the next review sta
 
 describe('SubmitAssessmentGradesDto requires an intent and both review bases', () => {
   it('refuses a submit that names no intent or base versions', async () => {
-    const errors = await validate(Object.assign(new SubmitAssessmentGradesDto(), {}));
+    const errors = await validate(
+      Object.assign(new SubmitAssessmentGradesDto(), {}),
+    );
     const props = errors.map((e) => e.property);
     expect(props).toEqual(
-      expect.arrayContaining(['intent_id', 'base_version', 'grades_base_version']),
+      expect.arrayContaining([
+        'intent_id',
+        'base_version',
+        'grades_base_version',
+      ]),
     );
   });
 
@@ -453,4 +491,3 @@ describe('SubmitAssessmentGradesDto requires an intent and both review bases', (
     expect(errors).toHaveLength(0);
   });
 });
-

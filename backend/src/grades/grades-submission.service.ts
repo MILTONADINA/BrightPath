@@ -71,7 +71,9 @@ export class GradesSubmissionService {
       },
     });
     if (!assessment) {
-      throw new NotFoundException(`Assessment with ID ${assessmentId} not found`);
+      throw new NotFoundException(
+        `Assessment with ID ${assessmentId} not found`,
+      );
     }
     await assertCanMutateAssessment(
       this.prisma,
@@ -97,14 +99,18 @@ export class GradesSubmissionService {
     if (!assessment.class_section_id) {
       throw new UnprocessableEntityException({
         code: 'GRADE.COHORT_EMPTY',
-        message: 'This assessment is not linked to a class, so there is no cohort to submit.',
+        message:
+          'This assessment is not linked to a class, so there is no cohort to submit.',
       });
     }
 
     const result = await this.prisma.$transaction(
       async (tx) => {
         const snapshot = await loadSubmissionSnapshot(tx, tenantId, assessment);
-        assertGradeVersionCurrent(dto.grades_base_version, snapshot.latestGradeVersion);
+        assertGradeVersionCurrent(
+          dto.grades_base_version,
+          snapshot.latestGradeVersion,
+        );
         assertCohortComplete(snapshot);
         assertNoPendingCorrection(snapshot);
         const now = new Date();
@@ -141,7 +147,11 @@ export class GradesSubmissionService {
             action: 'UPDATE',
             resourceType: 'Grade',
             resourceId: assessment.id,
-            changes: { operation: 'submit', previousStatus: current, newStatus: 'submitted' },
+            changes: {
+              operation: 'submit',
+              previousStatus: current,
+              newStatus: 'submitted',
+            },
           },
           { tx },
         );

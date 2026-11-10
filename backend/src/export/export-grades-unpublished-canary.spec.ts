@@ -36,7 +36,11 @@ const ROWS: Row[] = [
     verified_at: new Date('2026-10-01'),
     deleted_at: new Date('2026-10-02'),
   }),
-  grade({ marks_obtained: 44.44, id: 'published', verified_at: new Date('2026-10-01') }),
+  grade({
+    marks_obtained: 44.44,
+    id: 'published',
+    verified_at: new Date('2026-10-01'),
+  }),
 ];
 
 function evaluate(rows: Row[], filters: Filter[]): Row[] {
@@ -68,7 +72,10 @@ function fakeSupabase(rows: Row[]) {
       filters.push({ op: 'not-is', col, val: null });
       return builder;
     },
-    then: (resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) =>
+    then: (
+      resolve: (v: unknown) => unknown,
+      reject?: (e: unknown) => unknown,
+    ) =>
       Promise.resolve({ data: evaluate(rows, filters), error: null }).then(
         resolve,
         reject,
@@ -91,7 +98,10 @@ describe('FR-009 unpublished-grade canary: grade export channel', () => {
       })),
     };
     const res = { setHeader: jest.fn(), send: jest.fn() };
-    const controller = new ExportGradesController(exportService as never, supabase);
+    const controller = new ExportGradesController(
+      exportService as never,
+      supabase,
+    );
     await controller.exportGrades(
       'csv',
       '',

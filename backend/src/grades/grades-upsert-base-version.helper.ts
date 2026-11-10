@@ -38,7 +38,9 @@ export function staleBaseVersionError(
       'A grade in this save changed after it was opened, or already exists. Nothing was saved; reload to see the current values.',
     stale_rows: staleRows,
     ...(currentVersion !== undefined
-      ? { current_version: currentVersion ? currentVersion.toISOString() : null }
+      ? {
+          current_version: currentVersion ? currentVersion.toISOString() : null,
+        }
       : {}),
   });
 }
@@ -84,9 +86,7 @@ export async function assertBulkBaseVersionsCurrent(
     },
     take: dtos.length,
   });
-  const byKey = new Map(
-    rows.map((row) => [rowKey(row), row] as const),
-  );
+  const byKey = new Map(rows.map((row) => [rowKey(row), row] as const));
   const stale = dtos.filter((dto) =>
     isUpsertBaseStale(dto, byKey.get(rowKey(dto)) ?? null),
   ).length;
@@ -111,5 +111,11 @@ function rowKey(row: {
   assessment_id: string;
   term_id: string;
 }): string {
-  return [row.tenant_id, row.student_id, row.subject_id, row.assessment_id, row.term_id].join('|');
+  return [
+    row.tenant_id,
+    row.student_id,
+    row.subject_id,
+    row.assessment_id,
+    row.term_id,
+  ].join('|');
 }

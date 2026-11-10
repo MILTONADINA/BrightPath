@@ -33,15 +33,17 @@ function txWith(existing: Record<string, unknown> | null) {
       // Honours the live/tombstone predicate the way the database does: a live
       // lookup (deleted_at: null) never returns a tombstone, and a tombstone
       // lookup (deleted_at: not null) never returns a live row.
-      findFirst: jest.fn(async ({ where }: { where: Record<string, unknown> }) => {
-        if (!existing) return null;
-        const live = !existing.deleted_at;
-        if (where.deleted_at === null) return live ? existing : null;
-        if (where.deleted_at && typeof where.deleted_at === 'object') {
-          return live ? null : existing;
-        }
-        return existing;
-      }),
+      findFirst: jest.fn(
+        async ({ where }: { where: Record<string, unknown> }) => {
+          if (!existing) return null;
+          const live = !existing.deleted_at;
+          if (where.deleted_at === null) return live ? existing : null;
+          if (where.deleted_at && typeof where.deleted_at === 'object') {
+            return live ? null : existing;
+          }
+          return existing;
+        },
+      ),
       update: jest.fn().mockResolvedValue({ id: 'g1' }),
       create: jest.fn().mockResolvedValue({ id: 'new' }),
     },

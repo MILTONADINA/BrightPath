@@ -125,7 +125,7 @@ describe('BP-GRADE-DRAFT-001 single-row draft save (US-01.4)', () => {
     expect(tx.grades.update).not.toHaveBeenCalled();
   });
 
-  it('second tenant: a row with the same key in another tenant is not the editor\'s version', async () => {
+  it("second tenant: a row with the same key in another tenant is not the editor's version", async () => {
     const tx = fakeTx([liveRow({ tenant_id: 't2', updated_at: T })]);
 
     await expect(
@@ -146,7 +146,10 @@ describe('BP-GRADE-DRAFT-001 single-row draft save (US-01.4)', () => {
     await expect(
       upsertOneGrade(tx as never, dto(), 'u1', 100),
     ).rejects.toMatchObject({
-      response: { code: 'GRADE.STALE_BASE_VERSION', current_version: T.toISOString() },
+      response: {
+        code: 'GRADE.STALE_BASE_VERSION',
+        current_version: T.toISOString(),
+      },
     });
     expect(tx.grades.update).not.toHaveBeenCalled();
   });

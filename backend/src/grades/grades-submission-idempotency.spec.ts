@@ -20,19 +20,34 @@ type Row = { response: unknown; expires_at: Date };
 function fakeIdempotencyPrisma() {
   const rows = new Map<string, Row>();
   const idempotency_keys = {
-    create: jest.fn(async ({ data }: { data: { key: string; response: unknown; expires_at: Date } }) => {
-      if (rows.has(data.key)) throw Object.assign(new Error('duplicate'), { code: 'P2002' });
-      rows.set(data.key, { response: data.response, expires_at: data.expires_at });
-      return data;
-    }),
-    findFirst: jest.fn(async ({ where }: { where: { key: string } }) => rows.get(where.key) ?? null),
-    update: jest.fn(async ({ where, data }: { where: { key: string }; data: Row }) => {
-      const row = rows.get(where.key);
-      if (!row) throw new Error('missing row');
-      row.response = data.response;
-      row.expires_at = data.expires_at;
-      return row;
-    }),
+    create: jest.fn(
+      async ({
+        data,
+      }: {
+        data: { key: string; response: unknown; expires_at: Date };
+      }) => {
+        if (rows.has(data.key))
+          throw Object.assign(new Error('duplicate'), { code: 'P2002' });
+        rows.set(data.key, {
+          response: data.response,
+          expires_at: data.expires_at,
+        });
+        return data;
+      },
+    ),
+    findFirst: jest.fn(
+      async ({ where }: { where: { key: string } }) =>
+        rows.get(where.key) ?? null,
+    ),
+    update: jest.fn(
+      async ({ where, data }: { where: { key: string }; data: Row }) => {
+        const row = rows.get(where.key);
+        if (!row) throw new Error('missing row');
+        row.response = data.response;
+        row.expires_at = data.expires_at;
+        return row;
+      },
+    ),
     updateMany: jest.fn(async () => ({ count: 0 })),
   };
   return { prisma: { idempotency_keys }, idempotency_keys };
@@ -87,7 +102,10 @@ function setup() {
               ASSESSMENT_ID,
               request.body as SubmitAssessmentGradesDto,
               request.headers['idempotency-key'] as string | undefined,
-              { user: request.user, authorizedRoles: request.authorizedRoles } as never,
+              {
+                user: request.user,
+                authorizedRoles: request.authorizedRoles,
+              } as never,
             ),
           ),
         ),
@@ -118,9 +136,9 @@ describe('BP-GRADE-SUBMIT-001 explicit intent (Idempotency-Key = intent_id)', ()
       ...dto(INTENT),
       grades_base_version: '2026-11-09T12:00:00.000Z',
     } as SubmitAssessmentGradesDto;
-    const error = await send(submitRequest({ key: INTENT, dto: changed })).catch(
-      (e: unknown) => e,
-    );
+    const error = await send(
+      submitRequest({ key: INTENT, dto: changed }),
+    ).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ConflictException);
     expect((error as ConflictException).getResponse()).toMatchObject({

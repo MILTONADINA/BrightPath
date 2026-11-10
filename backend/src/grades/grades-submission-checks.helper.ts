@@ -1,4 +1,7 @@
-import { ConflictException, UnprocessableEntityException } from '@nestjs/common';
+import {
+  ConflictException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
@@ -48,11 +51,16 @@ export async function loadSubmissionSnapshot(
   if (enrolments.length > MAX_SUBMISSION_COHORT) {
     throw new UnprocessableEntityException({
       code: 'GRADE.COHORT_TOO_LARGE',
-      message: 'This class is larger than one submission can review. Contact support.',
+      message:
+        'This class is larger than one submission can review. Contact support.',
     });
   }
   const grades = await tx.grades.findMany({
-    where: { tenant_id: tenantId, assessment_id: assessment.id, deleted_at: null },
+    where: {
+      tenant_id: tenantId,
+      assessment_id: assessment.id,
+      deleted_at: null,
+    },
     select: { id: true, student_id: true, updated_at: true },
     take: MAX_SUBMISSION_COHORT + 1,
   });
@@ -61,7 +69,11 @@ export async function loadSubmissionSnapshot(
     gradeIds.length === 0
       ? null
       : await tx.grade_revisions.findFirst({
-          where: { tenant_id: tenantId, status: 'PENDING', grade_id: { in: gradeIds } },
+          where: {
+            tenant_id: tenantId,
+            status: 'PENDING',
+            grade_id: { in: gradeIds },
+          },
           select: { id: true },
         });
   let latest: Date | null = null;
@@ -111,7 +123,8 @@ export function assertCohortComplete(snapshot: SubmissionSnapshot): void {
   if (snapshot.learnerIds.length === 0) {
     throw new UnprocessableEntityException({
       code: 'GRADE.COHORT_EMPTY',
-      message: 'No enrolled learners are in this class, so there is nothing to submit.',
+      message:
+        'No enrolled learners are in this class, so there is nothing to submit.',
     });
   }
   const missing = snapshot.learnerIds.filter(

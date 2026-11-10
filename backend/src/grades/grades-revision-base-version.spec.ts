@@ -104,7 +104,7 @@ describe('BP-GRADE-CORRECT-001 / WITHDRAW-001 expected-version compare-and-set',
     });
   });
 
-  it('second tenant: another tenant\'s grade is not found, never a base-version answer', async () => {
+  it("second tenant: another tenant's grade is not found, never a base-version answer", async () => {
     const { service, prisma } = setup('t1', T);
 
     await expect(

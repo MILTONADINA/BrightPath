@@ -51,8 +51,9 @@ function liveRow(over: Row = {}): Row {
 function fakeTx(rows: Row[]) {
   return {
     grades: {
-      findFirst: jest.fn(async ({ where }: { where: Row }) =>
-        rows.find((r) => matches(r, where)) ?? null,
+      findFirst: jest.fn(
+        async ({ where }: { where: Row }) =>
+          rows.find((r) => matches(r, where)) ?? null,
       ),
       findMany: jest.fn(async ({ where }: { where: { OR: Row[] } }) =>
         rows.filter((r) => where.OR.some((c) => matches(r, c))),
@@ -187,7 +188,9 @@ describe('BP-GRADE-DRAFT-001 create path: a second first-draft is a conflict', (
         update: jest.fn(async () => ({ id: 'g1' })),
       },
     };
-    const prisma = { $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)) };
+    const prisma = {
+      $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)),
+    };
     const service = new GradesUpsertService(prisma as never, {} as never);
     return { service, tx };
   }

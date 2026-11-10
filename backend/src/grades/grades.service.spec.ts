@@ -808,7 +808,9 @@ describe('GradesService', () => {
       // A tombstone holds the slot (live lookup returns nothing, tombstone lookup finds it).
       mockPrismaService.grades.findFirst.mockImplementation(
         async ({ where }: { where: { deleted_at: unknown } }) =>
-          where.deleted_at === null ? null : { id: 'tomb-1', deleted_at: new Date() },
+          where.deleted_at === null
+            ? null
+            : { id: 'tomb-1', deleted_at: new Date() },
       );
       mockPrismaService.grades.update.mockResolvedValue({
         id: 'tomb-1',

@@ -267,7 +267,11 @@ describe('grades-upsert.service.ts bulkUpsert audits each row by what its write 
     const { log, audit } = auditSpy();
     await new GradesUpsertService(prisma, audit).bulkUpsert(
       [
-        dto({ student_id: 's1', marks_obtained: 95, base_version: BASE_VERSION }),
+        dto({
+          student_id: 's1',
+          marks_obtained: 95,
+          base_version: BASE_VERSION,
+        }),
         dto({ student_id: 's2', marks_obtained: 70 }),
       ],
       'u1',

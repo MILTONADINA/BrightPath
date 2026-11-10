@@ -36517,6 +36517,162 @@
         ]
       }
     },
+    "/api/v1/grades/support/grants": {
+      "post": {
+        "operationId": "SupportGrantController_grant",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSupportGrantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Grant one grantee minimum-purpose access to a learner support plan (expires; idempotent)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/support/grants/{id}/revoke": {
+      "post": {
+        "operationId": "SupportGrantController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revoke a support grant (one-way; idempotent)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/support/plans": {
+      "post": {
+        "operationId": "SupportGrantController_recordPlan",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSupportPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append a support plan entry for a learner (append-only; idempotent)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/support/grants/{id}/plan": {
+      "get": {
+        "operationId": "SupportGrantController_readPlan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the latest support plan under a grant held by the caller (403 without a valid grant)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",
@@ -102935,6 +103091,68 @@
           "intent_id",
           "issuer_id",
           "disclosed_recognition_fields"
+        ]
+      },
+      "CreateSupportGrantDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "grantee_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The one user the grant is for"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "support_plan_delivery"
+            ],
+            "description": "Only the support_plan_delivery purpose exists for this grant"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Grant expiry (after now)"
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id",
+          "grantee_id",
+          "purpose",
+          "expires_at"
+        ]
+      },
+      "RecordSupportPlanDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client idempotency key"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plan_body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id",
+          "plan_body"
         ]
       },
       "CreateLeaveRequestDto": {

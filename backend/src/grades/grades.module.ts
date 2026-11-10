@@ -55,6 +55,9 @@ import { TranscriptIssuerSchemaService } from './transcript-issuer-schema.servic
 import { TranscriptDocumentService } from './transcript-document.service';
 import { TranscriptFeeController } from './transcript-fee.controller';
 import { TranscriptFeeService } from './transcript-fee.service';
+import { SupportGrantController } from './support-grant.controller';
+import { SupportGrantService } from './support-grant.service';
+import { SupportPlanService } from './support-plan.service';
 import { TranscriptFeeAccessService } from './transcript-fee-access.service';
 import { TranscriptRecognitionController } from './transcript-recognition.controller';
 import { TranscriptRecognitionService } from './transcript-recognition.service';
@@ -87,6 +90,7 @@ import { TranscriptRecognitionReadService } from './transcript-recognition-read.
     TranscriptIssuerController,
     TranscriptFeeController,
     TranscriptRecognitionController,
+    SupportGrantController,
   ],
   providers: [
     GradesService,
@@ -122,6 +126,8 @@ import { TranscriptRecognitionReadService } from './transcript-recognition-read.
     TranscriptDocumentService,
     TranscriptFeeService,
     TranscriptFeeAccessService,
+    SupportGrantService,
+    SupportPlanService,
     TranscriptRecognitionService,
     TranscriptRecognitionReadService,
   ],

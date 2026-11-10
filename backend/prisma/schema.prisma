@@ -8465,3 +8465,42 @@ model parent_verifications {
 
   @@schema("public")
 }
+
+/// FR-024 (BP-BLUEPRINT-0590-001): support-plan access grant. Bound to one learner,
+/// one grantee and purpose support_plan_delivery, with an expiry. Only revoked_at may
+/// change, one-way. Migration: 20261110120235_support_grants_and_plans.sql. Backend-only; RLS deny-all.
+model support_grants {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String    @db.Uuid
+  student_id String    @db.Uuid
+  grantee_id String    @db.Uuid
+  purpose    String
+  intent_id  String    @db.Uuid
+  expires_at DateTime  @db.Timestamptz(6)
+  revoked_at DateTime? @db.Timestamptz(6)
+  granted_by String    @db.Uuid
+  granted_at DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "support_grants_intent_unique")
+  @@index([tenant_id, student_id], map: "support_grants_student_idx")
+  @@index([grantee_id], map: "support_grants_grantee_id_fk_idx")
+  @@index([granted_by], map: "support_grants_granted_by_fk_idx")
+  @@schema("public")
+}
+
+/// FR-024 (BP-BLUEPRINT-0590-001): append-only support plan entries, kept apart from
+/// the standing projection. Migration: 20261110120235_support_grants_and_plans.sql. Backend-only; RLS deny-all.
+model support_plans {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String   @db.Uuid
+  student_id  String   @db.Uuid
+  intent_id   String   @db.Uuid
+  plan_body   String
+  recorded_by String   @db.Uuid
+  recorded_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "support_plans_intent_unique")
+  @@index([tenant_id, student_id, recorded_at], map: "support_plans_student_idx")
+  @@index([recorded_by], map: "support_plans_recorded_by_fk_idx")
+  @@schema("public")
+}

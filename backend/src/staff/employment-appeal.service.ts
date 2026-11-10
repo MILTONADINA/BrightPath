@@ -9,7 +9,6 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import {
   assertIndependentReviewer,
   assertMayRecordRestoration,
-  type EmploymentAppealOutcome,
 } from './employment-appeal.rules';
 import {
   auditAppealEvent,
@@ -17,8 +16,13 @@ import {
   openAppealInTransaction,
 } from './employment-appeal.helper';
 import {
+  appendAppealEvent,
+  findAppealEventByIntent,
+} from './employment-appeal-history.helper';
+import {
   CreateEmploymentAppealDto,
   CreateEmploymentRestorationDto,
+  ResolveEmploymentAppealDto,
 } from './dto/employment-appeal.dto';
 
 const SERIALIZABLE = {
@@ -26,10 +30,11 @@ const SERIALIZABLE = {
 };
 
 /**
- * feature-16 US-16.4: appeal and restore without erasing history. Opening, review
- * and restoration are each one serializable transaction with a value-free audit
- * row (FR-023). A restoration is a new linked row; it never edits the original
- * transition or re-issues revoked grants (FR-014).
+ * feature-16 US-16.4 and FR-002: appeal, review and restore without erasing history.
+ * Each step is one serializable transaction that appends a versioned event with its
+ * own intent id (replays return the stored event) and a value-free audit row (FR-023).
+ * A restoration is a new linked row; it never edits the original transition or
+ * re-issues revoked grants (FR-014).
  */
 @Injectable()
 export class EmploymentAppealService {
@@ -62,7 +67,7 @@ export class EmploymentAppealService {
     appealId: string,
     tenantId: string,
     scope: ActorOrganizationScope,
-    outcome: EmploymentAppealOutcome,
+    dto: ResolveEmploymentAppealDto,
     actorUserId: string,
   ) {
     return this.inTransaction(() =>
@@ -73,16 +78,29 @@ export class EmploymentAppealService {
           appeal.decided_by,
           appeal.opened_by,
         );
-        if (appeal.outcome) {
-          if (appeal.outcome === outcome) return appeal;
+        const replayed = await findAppealEventByIntent(
+          tx,
+          tenantId,
+          dto.intent_id,
+        );
+        if (replayed) {
+          if (
+            replayed.appeal_id === appeal.id &&
+            replayed.event_kind === 'resolved'
+          ) {
+            return appeal;
+          }
           throw new ConflictException(
-            'This appeal was already resolved with a different outcome',
+            'This intent id was already used for a different appeal event',
           );
+        }
+        if (appeal.outcome) {
+          throw new ConflictException('This appeal was already resolved');
         }
         const updated = await tx.employment_appeals.updateMany({
           where: { id: appeal.id, tenant_id: tenantId, outcome: null },
           data: {
-            outcome,
+            outcome: dto.outcome,
             reviewer_user_id: actorUserId,
             resolved_at: new Date(),
           },
@@ -90,10 +108,22 @@ export class EmploymentAppealService {
         if (updated.count !== 1) {
           throw new ConflictException('This appeal was resolved concurrently');
         }
-        await auditAppealEvent(tx, tenantId, actorUserId, appeal, 'resolved', {
-          outcome,
+        await appendAppealEvent(tx, {
+          tenantId,
+          appeal,
+          kind: 'resolved',
+          intentId: dto.intent_id,
+          actorUserId,
+          snapshot: { outcome: dto.outcome },
         });
-        return { ...appeal, outcome, reviewer_user_id: actorUserId };
+        await auditAppealEvent(tx, tenantId, actorUserId, appeal, 'resolved', {
+          outcome: dto.outcome,
+        });
+        return {
+          ...appeal,
+          outcome: dto.outcome,
+          reviewer_user_id: actorUserId,
+        };
       }, SERIALIZABLE),
     );
   }
@@ -133,6 +163,14 @@ export class EmploymentAppealService {
             intent_id: dto.intent_id,
             restored_by: actorUserId,
           },
+        });
+        await appendAppealEvent(tx, {
+          tenantId,
+          appeal,
+          kind: 'restored',
+          intentId: dto.intent_id,
+          actorUserId,
+          snapshot: { restoration_id: restoration.id },
         });
         await auditAppealEvent(tx, tenantId, actorUserId, appeal, 'restored', {
           outcome: 'upheld',

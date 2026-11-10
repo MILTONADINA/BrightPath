@@ -83,7 +83,7 @@ export class EmploymentAppealController {
       appealId,
       requireTenantId(req.user?.tenant_id),
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
-      dto.outcome,
+      dto,
       requireActorId(req.user?.sub),
     );
   }

@@ -7,6 +7,7 @@ import {
 } from './staff-organization-scope.helper';
 import { assertMayOpenAppeal } from './employment-appeal.rules';
 import { CreateEmploymentAppealDto } from './dto/employment-appeal.dto';
+import { appendAppealEvent } from './employment-appeal-history.helper';
 
 export type Tx = Prisma.TransactionClient;
 
@@ -103,7 +104,13 @@ export async function openAppealInTransaction(
       tenant_id: tenantId,
       staff_id: staff.id,
     },
-    select: { id: true, recorded_by: true },
+    select: {
+      id: true,
+      recorded_by: true,
+      transition_type: true,
+      effective_date: true,
+      policy_version_id: true,
+    },
   });
   if (!transition) {
     throw new BadRequestException('Employment transition not found');
@@ -119,6 +126,20 @@ export async function openAppealInTransaction(
       intent_id: dto.intent_id,
       decided_by: transition.recorded_by,
       opened_by: actorUserId,
+    },
+  });
+  // Version 1 snapshots the appealed decision so later changes cannot rewrite it.
+  await appendAppealEvent(tx, {
+    tenantId,
+    appeal,
+    kind: 'received',
+    intentId: dto.intent_id,
+    actorUserId,
+    snapshot: {
+      appealed_transition_id: transition.id,
+      transition_type: transition.transition_type,
+      effective_date: transition.effective_date.toISOString().slice(0, 10),
+      policy_version_id: transition.policy_version_id,
     },
   });
   await auditAppealEvent(tx, tenantId, actorUserId, appeal, 'opened', {});

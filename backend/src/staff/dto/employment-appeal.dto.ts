@@ -21,6 +21,13 @@ export class CreateEmploymentAppealDto {
 
 /** Record the independent reviewer's outcome (feature-16 FR-002). */
 export class ResolveEmploymentAppealDto {
+  @ApiProperty({
+    description:
+      'Client-generated intent id; a replay returns the same resolution',
+  })
+  @IsUUID()
+  intent_id!: string;
+
   @ApiProperty({ enum: EMPLOYMENT_APPEAL_OUTCOMES })
   @IsIn(EMPLOYMENT_APPEAL_OUTCOMES)
   outcome!: EmploymentAppealOutcome;

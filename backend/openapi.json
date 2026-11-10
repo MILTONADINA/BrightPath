@@ -88575,6 +88575,10 @@
       "ResolveEmploymentAppealDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay returns the same resolution"
+          },
           "outcome": {
             "type": "string",
             "enum": [
@@ -88584,6 +88588,7 @@
           }
         },
         "required": [
+          "intent_id",
           "outcome"
         ]
       },

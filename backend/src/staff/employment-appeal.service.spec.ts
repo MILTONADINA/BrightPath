@@ -7,6 +7,7 @@ import { EmploymentAppealService } from './employment-appeal.service';
 import {
   CreateEmploymentAppealDto,
   CreateEmploymentRestorationDto,
+  ResolveEmploymentAppealDto,
 } from './dto/employment-appeal.dto';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
 
@@ -19,6 +20,8 @@ const REVIEWER = '46464646-4646-4646-8646-464646464646';
 const TRANSITION = '55555555-5555-4555-8555-555555555555';
 const APPEAL = '66666666-6666-4666-8666-666666666666';
 const INTENT = '77777777-7777-4777-8777-777777777777';
+const POLICY = '99999999-9999-4999-8999-999999999999';
+const RESOLVE_INTENT = '78787878-7878-4787-8787-787878787878';
 const SCOPE: ActorOrganizationScope = { tenantWide: true, organizationIds: [] };
 
 function appealRow(over: Record<string, unknown> = {}) {
@@ -48,9 +51,21 @@ function build(
       updateMany: jest.fn(),
     },
     employment_transitions: {
-      findFirst: jest
+      findFirst: jest.fn().mockResolvedValue({
+        id: TRANSITION,
+        recorded_by: DECIDER,
+        transition_type: 'resignation',
+        effective_date: new Date('2026-12-31T00:00:00.000Z'),
+        policy_version_id: POLICY,
+      }),
+    },
+    employment_appeal_events: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest
         .fn()
-        .mockResolvedValue({ id: TRANSITION, recorded_by: DECIDER }),
+        .mockImplementation(({ data }) =>
+          Promise.resolve({ id: 'event', ...data }),
+        ),
     },
     employment_appeals: {
       findFirst: jest
@@ -94,6 +109,13 @@ function restoreDto(): CreateEmploymentRestorationDto {
   });
 }
 
+function resolveDto(outcome: 'upheld' | 'dismissed' = 'upheld') {
+  return Object.assign(new ResolveEmploymentAppealDto(), {
+    intent_id: RESOLVE_INTENT,
+    outcome,
+  });
+}
+
 describe('US-16.4 appeal and restore without erasing history', () => {
   it('refuses the deciding actor opening an appeal of their own decision', async () => {
     const { service, tx } = build({ appeal: null });
@@ -123,11 +145,11 @@ describe('US-16.4 appeal and restore without erasing history', () => {
   it('refuses review by the deciding actor or by the opener', async () => {
     const decider = build();
     await expect(
-      decider.service.resolve(APPEAL, TENANT, SCOPE, 'upheld', DECIDER),
+      decider.service.resolve(APPEAL, TENANT, SCOPE, resolveDto(), DECIDER),
     ).rejects.toBeInstanceOf(ForbiddenException);
     const opener = build();
     await expect(
-      opener.service.resolve(APPEAL, TENANT, SCOPE, 'upheld', OPENER),
+      opener.service.resolve(APPEAL, TENANT, SCOPE, resolveDto(), OPENER),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(decider.tx.employment_appeals.updateMany).not.toHaveBeenCalled();
     expect(opener.tx.employment_appeals.updateMany).not.toHaveBeenCalled();
@@ -135,7 +157,7 @@ describe('US-16.4 appeal and restore without erasing history', () => {
 
   it('records one independent outcome with the reviewer identity', async () => {
     const { service, tx } = build();
-    await service.resolve(APPEAL, TENANT, SCOPE, 'upheld', REVIEWER);
+    await service.resolve(APPEAL, TENANT, SCOPE, resolveDto(), REVIEWER);
     const call = tx.employment_appeals.updateMany.mock.calls[0][0];
     expect(call.where).toMatchObject({ id: APPEAL, outcome: null });
     expect(call.data).toMatchObject({
@@ -197,7 +219,7 @@ describe('US-16.4 appeal and restore without erasing history', () => {
     const { service, tx } = build();
     tx.staff.findFirst.mockResolvedValueOnce(null);
     await expect(
-      service.resolve(APPEAL, TENANT, SCOPE, 'upheld', REVIEWER),
+      service.resolve(APPEAL, TENANT, SCOPE, resolveDto(), REVIEWER),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(tx.employment_appeals.updateMany).not.toHaveBeenCalled();
   });

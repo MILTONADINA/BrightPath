@@ -8438,3 +8438,21 @@ model employment_exit_work_items {
   @@unique([id, tenant_id])
   @@schema("public")
 }
+
+/// Versioned, append-only history of one employment appeal (feature-16 FR-002).
+model employment_appeal_events {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String   @db.Uuid
+  organization_id String @db.Uuid
+  appeal_id     String   @db.Uuid
+  version_no    Int
+  event_kind    String   @db.VarChar(20)
+  intent_id     String   @db.Uuid
+  actor_user_id String   @db.Uuid
+  snapshot      Json
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([appeal_id, version_no])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}

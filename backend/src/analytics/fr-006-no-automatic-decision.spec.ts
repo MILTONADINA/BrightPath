@@ -1,4 +1,5 @@
 import { evaluateEngagementUse } from './lms-analytics-policy-guard.helper';
+import { toReviewRequiredCueRow } from './legacy-risk-cue.helper';
 
 /**
  * FR-006 (feature 63): low or incomplete engagement never creates an at-risk
@@ -91,5 +92,31 @@ describe('FR-006 no automatic engagement decision', () => {
       allowed: false,
       code: 'ENGAGEMENT_HUMAN_CONFIRMATION_REQUIRED',
     });
+  });
+
+  it('FR-006 the legacy at-risk output, now a projected cue, can only be an automatic SUGGESTED cue', () => {
+    const projected = toReviewRequiredCueRow({
+      id: 's1',
+      name: 'Jane',
+      admissionNumber: 'ADM9',
+      class: 'Form 2',
+      reasons: ['Poor attendance'],
+    });
+    expect(
+      evaluateEngagementUse({
+        origin: 'AUTOMATIC',
+        useKind: 'CUE_SUGGEST',
+        cueState: projected.cue.state,
+        hasIndependentEvidence: false,
+      }),
+    ).toEqual({ allowed: true });
+    expect(
+      evaluateEngagementUse({
+        origin: 'AUTOMATIC',
+        useKind: 'AT_RISK_STATE',
+        cueState: projected.cue.state,
+        hasIndependentEvidence: true,
+      }),
+    ).toEqual({ allowed: false, code: 'ENGAGEMENT_AUTOMATIC_USE_FORBIDDEN' });
   });
 });

@@ -1,9 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
   IsIn,
+  IsInt,
   IsOptional,
+  Max,
+  Min,
   IsString,
   IsUUID,
   Matches,
@@ -52,6 +56,15 @@ export class RequestDisclosureDto {
   @MaxLength(60, { each: true })
   fields?: string[];
 
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'The recipient as a principal. Only a disclosure that names one can be seen by its recipient once approved.',
+  })
+  @IsOptional()
+  @IsUUID()
+  recipient_principal_id?: string;
+
   @ApiPropertyOptional({ enum: ['EMERGENCY', 'ROUTINE'] })
   @IsOptional()
   @IsIn(['EMERGENCY', 'ROUTINE'])
@@ -95,4 +108,56 @@ export class DisclosureDecisionDto {
 
   @ApiProperty({ format: 'date-time', nullable: true })
   decided_at!: string | null;
+}
+
+/** Page request for the recipient's disclosures: keyset, at most 100 per page. */
+export class ReceivedDisclosureQueryDto {
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit: number = 25;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Last disclosure id from the prior page',
+  })
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
+}
+
+/**
+ * What a recipient sees of an approved disclosure: the recorded elements only
+ * (reason, recipient, lawful basis, exact fields) and the decision time. No case
+ * id, requester, decider, note text or any field not listed.
+ */
+export class ReceivedDisclosureDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty()
+  reason!: string;
+
+  @ApiProperty()
+  recipient!: string;
+
+  @ApiProperty()
+  lawful_basis_code!: string;
+
+  @ApiProperty({ type: [String] })
+  fields!: string[];
+
+  @ApiProperty({ format: 'date-time' })
+  decided_at!: string;
+}
+
+export class ReceivedDisclosurePageDto {
+  @ApiProperty({ type: [ReceivedDisclosureDto] })
+  items!: ReceivedDisclosureDto[];
+
+  @ApiProperty({ format: 'uuid', nullable: true })
+  next_cursor!: string | null;
 }

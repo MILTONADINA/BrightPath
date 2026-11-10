@@ -13,6 +13,7 @@ import { CounselingCapabilityService } from './counseling-capability.service';
 import { CounselingLegacyAccessService } from './counseling-legacy-access.service';
 import { CounselingReferralsController } from './counseling-referrals.controller';
 import { CounselingDisclosuresController } from './counseling-disclosures.controller';
+import { CounselingDisclosuresReceivedController } from './counseling-disclosures-received.controller';
 import { CounselingDisclosureService } from './counseling-disclosure.service';
 import { CounselingSafeguardingController } from './counseling-safeguarding.controller';
 import { CounselingSafeguardingService } from './counseling-safeguarding.service';
@@ -38,6 +39,7 @@ import { CounselingSafetyActionService } from './counseling-safety-action.servic
     CounselingCaseNotesController,
     CounselingReferralsController,
     CounselingDisclosuresController,
+    CounselingDisclosuresReceivedController,
     CounselingSafeguardingController,
     CounselingPolicyController,
     CounselingCasesController,

@@ -11,6 +11,11 @@ import { WelfareRecordsController } from './welfare-records.controller';
 import { CounselingCaseNotesController } from './counseling-case-notes.controller';
 import { CounselingReferralsController } from './counseling-referrals.controller';
 import { CounselingDisclosuresController } from './counseling-disclosures.controller';
+import { CounselingDisclosuresReceivedController } from './counseling-disclosures-received.controller';
+import { CounselingPolicyController } from './counseling-policy.controller';
+import { CounselingCasesController } from './counseling-cases.controller';
+import { CounselingSupportPlanController } from './counseling-support-plan.controller';
+import { CounselingSafetyActionController } from './counseling-safety-action.controller';
 import { CounselingSafeguardingController } from './counseling-safeguarding.controller';
 import { AuditService } from '../audit/audit.service';
 
@@ -106,6 +111,11 @@ describe('counseling denial audit filter (FR-008)', () => {
       CounselingReferralsController,
       CounselingDisclosuresController,
       CounselingSafeguardingController,
+      CounselingDisclosuresReceivedController,
+      CounselingPolicyController,
+      CounselingCasesController,
+      CounselingSupportPlanController,
+      CounselingSafetyActionController,
     ];
     for (const controller of controllers) {
       const filters = Reflect.getMetadata(

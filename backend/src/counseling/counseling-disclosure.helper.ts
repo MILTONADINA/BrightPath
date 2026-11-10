@@ -52,6 +52,9 @@ export function disclosureRequestDigest(
         dto.lawful_basis_code ?? null,
         dto.fields ?? null,
         dto.urgency ?? null,
+        // Present only when named, so a request without a principal keeps the
+        // digest it always had.
+        ...(dto.recipient_principal_id ? [dto.recipient_principal_id] : []),
       ]),
     )
     .digest('hex');

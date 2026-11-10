@@ -6,6 +6,7 @@ export const COUNSELING_CAPABILITY = {
   REFERRAL_CREATE: 'counseling.referral.create',
   DISCLOSE_REQUEST: 'counseling.disclose.request',
   DISCLOSE_AUTHORIZE: 'counseling.disclose.authorize',
+  DISCLOSE_RECEIVE: 'counseling.disclose.receive',
   SAFEGUARDING_READ: 'counseling.safeguarding.read',
   SAFEGUARDING_HOLD: 'counseling.safeguarding.hold',
   SAFEGUARDING_RELEASE: 'counseling.safeguarding.release',

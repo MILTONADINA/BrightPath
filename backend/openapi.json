@@ -33382,6 +33382,57 @@
         ]
       }
     },
+    "/api/v1/counseling/disclosures/received": {
+      "get": {
+        "operationId": "CounselingDisclosuresReceivedController_listReceived",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Last disclosure id from the prior page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List approved disclosures addressed to me (recorded elements only)",
+        "tags": [
+          "Counseling"
+        ]
+      }
+    },
     "/api/v1/counseling/cases/{caseId}/safeguarding-holds": {
       "get": {
         "operationId": "CounselingSafeguardingController_listHolds",
@@ -103084,6 +103135,11 @@
             "items": {
               "type": "string"
             }
+          },
+          "recipient_principal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The recipient as a principal. Only a disclosure that names one can be seen by its recipient once approved."
           },
           "urgency": {
             "type": "string",

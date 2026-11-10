@@ -24,8 +24,11 @@ import {
   DecideDisclosureDto,
   DisclosureDecisionDto,
   DisclosureRequestDto,
+  ReceivedDisclosurePageDto,
+  ReceivedDisclosureQueryDto,
   RequestDisclosureDto,
 } from './dto/disclosure.dto';
+import { listReceivedDisclosures } from './counseling-disclosure-received.helper';
 
 const RESOURCE = 'CounselingDisclosure';
 
@@ -104,6 +107,7 @@ export class CounselingDisclosureService {
           case_id: found.id,
           reason: complete.reason,
           recipient: complete.recipient,
+          recipient_principal_id: dto.recipient_principal_id ?? null,
           lawful_basis_code: complete.lawful_basis_code,
           fields: complete.fields,
           urgency: dto.urgency ?? 'ROUTINE',
@@ -139,6 +143,18 @@ export class CounselingDisclosureService {
       caseId,
       disclosureId,
       dto,
+    );
+  }
+
+  /** The approved disclosures addressed to the caller (recipient projection). */
+  listReceived(
+    actor: CounselingActor,
+    query: ReceivedDisclosureQueryDto,
+  ): Promise<ReceivedDisclosurePageDto> {
+    return listReceivedDisclosures(
+      { prisma: this.prisma, audit: this.audit, capability: this.capability },
+      actor,
+      query,
     );
   }
 }

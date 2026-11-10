@@ -7,7 +7,7 @@ export const MAX_PLAN_CANDIDATES = 80;
 /** Invigilators a plan may propose (DB check mirrors this). */
 export const MAX_PLAN_INVIGILATORS = 20;
 /** Pool read cap; a larger pool is refused rather than silently truncated. */
-export const MAX_PLAN_POOL = 100;
+const MAX_PLAN_POOL = 100;
 
 export interface SeatPlanInputs {
   capacity: number;

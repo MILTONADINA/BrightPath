@@ -73,6 +73,8 @@ describe('FR-009 venue safety evidence', () => {
           valid_until: { gte: new Date('2026-03-09T08:00:00.000Z') },
         },
         select: { evidence_kind: true },
+        distinct: ['evidence_kind'],
+        take: 100,
       },
     );
   });

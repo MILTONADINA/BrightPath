@@ -22,7 +22,7 @@ export interface ExamClockProvenance {
  * Derive instant, school-local wall time (stored as the UTC-representation of
  * its components, matching the `timestamp` column), timezone and source.
  */
-export function buildExamClockProvenance(
+function buildExamClockProvenance(
   now: Date,
   timezone: string,
 ): ExamClockProvenance {

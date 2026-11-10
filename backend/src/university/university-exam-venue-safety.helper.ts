@@ -106,6 +106,8 @@ export async function assertExamVenueSchedulable(
       valid_until: { gte: end },
     },
     select: { evidence_kind: true },
+    distinct: ['evidence_kind'],
+    take: 100,
   });
   const covered = new Set(rows.map((row) => row.evidence_kind));
   const missing = REQUIRED_VENUE_EVIDENCE.filter((kind) => !covered.has(kind));

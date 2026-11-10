@@ -3,7 +3,6 @@ import { UniversityExamSeatPlansService } from './university-exam-seat-plans.ser
 import { PrismaService } from '../prisma/prisma.service';
 import { universityTestContext } from './university-test-context.spec-helper';
 import {
-  MAX_PLAN_POOL,
   seatPlanDigest,
   seatReservationIntent,
 } from './university-exam-seat-plan.helper';
@@ -161,9 +160,9 @@ describe('FR-015 deterministic seat and invigilator plans', () => {
     expect(prisma.university_exam_seat_plans.create).not.toHaveBeenCalled();
   });
 
-  it('FR-015 refuses a plan whose invigilator pool exceeds MAX_PLAN_POOL and writes nothing', async () => {
+  it('FR-015 refuses a plan whose invigilator pool exceeds the 100-row pool read cap and writes nothing', async () => {
     prisma.university_exam_invigilators.findMany.mockResolvedValue(
-      Array.from({ length: MAX_PLAN_POOL + 1 }, (_, i) => ({
+      Array.from({ length: 101 }, (_, i) => ({
         staff_id: `00000000-0000-0000-0000-${String(i).padStart(12, '0')}`,
       })),
     );
@@ -174,6 +173,9 @@ describe('FR-015 deterministic seat and invigilator plans', () => {
         invigilators_required: 1,
       }),
     ).rejects.toThrow(/Invigilator pool is too large to plan safely/);
+    expect(prisma.university_exam_invigilators.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 101 }),
+    );
     expect(prisma.university_exam_seat_plans.create).not.toHaveBeenCalled();
     expect(
       prisma.university_exam_seat_plan_items.createMany,

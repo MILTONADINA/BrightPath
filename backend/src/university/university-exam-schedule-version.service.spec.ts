@@ -9,7 +9,6 @@ import { plainToInstance } from 'class-transformer';
 import { PrismaService } from '../prisma/prisma.service';
 import { UniversityExamScheduleVersionService } from './university-exam-schedule-version.service';
 import { PublishScheduleVersionDto } from './dto/university-exam-schedule-version.dto';
-import { MAX_VERSION_RECIPIENTS } from './university-exam-schedule-version.helper';
 import { universityTestContext } from './university-test-context.spec-helper';
 
 // FR-007 revalidation has its own spec; this spec isolates the FR-012 transaction.
@@ -271,9 +270,9 @@ describe('FR-012 atomic immutable schedule publication', () => {
     );
   });
 
-  it('FR-012 a recipient set at the cap is refused rather than silently truncated', async () => {
+  it('FR-012 a recipient set at the 500-row cap is refused rather than silently truncated', async () => {
     tx.university_exam_invigilators.findMany.mockResolvedValueOnce(
-      Array.from({ length: MAX_VERSION_RECIPIENTS }, (_, i) => ({
+      Array.from({ length: 500 }, (_, i) => ({
         staff_id: `44444444-4444-4444-8444-${String(i).padStart(12, '0')}`,
       })),
     );
@@ -281,7 +280,59 @@ describe('FR-012 atomic immutable schedule publication', () => {
     await expect(service.publishVersion(context, dto())).rejects.toThrow(
       ConflictException,
     );
+    expect(tx.university_exam_invigilators.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 500 }),
+    );
     expect(tx.university_exam_schedule_versions.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-012 a recipient set just under the cap is published in full', async () => {
+    tx.university_exam_invigilators.findMany.mockResolvedValueOnce(
+      Array.from({ length: 499 }, (_, i) => ({
+        staff_id: `44444444-4444-4444-8444-${String(i).padStart(12, '0')}`,
+      })),
+    );
+
+    await service.publishVersion(context, dto());
+
+    expect(
+      tx.university_exam_publication_notifications.createMany,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.arrayContaining([
+          expect.objectContaining({
+            recipient_staff_id: '44444444-4444-4444-8444-000000000498',
+          }),
+        ]),
+      }),
+    );
+  });
+
+  it('FR-022 venue race: two slots in one venue over an overlapping interval refuse the whole version', async () => {
+    tx.university_exam_timetable.findMany.mockResolvedValueOnce([
+      slot(SLOT_A, 'venue-1', 9, 11),
+      slot(SLOT_B, 'venue-1', 10, 12),
+    ]);
+
+    await expect(service.publishVersion(context, dto())).rejects.toThrow(
+      'Schedule version has a venue conflict between two slots; nothing published',
+    );
+    expect(tx.university_exam_schedule_versions.create).not.toHaveBeenCalled();
+    expect(tx.university_exam_timetable.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('FR-022 venue race: back-to-back slots in one venue do not conflict under the half-open interval', async () => {
+    tx.university_exam_timetable.findMany
+      .mockResolvedValueOnce([
+        slot(SLOT_A, 'venue-1', 9, 11),
+        slot(SLOT_B, 'venue-1', 11, 12),
+      ])
+      .mockResolvedValueOnce([]);
+
+    const result = await service.publishVersion(context, dto());
+
+    expect(result.schedule_version).toBe(1);
+    expect(tx.university_exam_schedule_versions.create).toHaveBeenCalled();
   });
 
   it('FR-012 a school-scoped caller cannot publish a tenant schedule version', async () => {

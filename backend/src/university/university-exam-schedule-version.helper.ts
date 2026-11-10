@@ -4,7 +4,7 @@ import { assertScheduleCurrent } from './university-exam-schedule-publish.helper
 import { assertModeCustodyDefined } from './university-exam-mode-custody.helper';
 
 /** Upper bound on invigilator recipients per version; above it the version is split, never truncated. */
-export const MAX_VERSION_RECIPIENTS = 500;
+const MAX_VERSION_RECIPIENTS = 500;
 
 interface TimedSlot {
   id: string;
@@ -29,7 +29,7 @@ function overlaps(a: TimedSlot, b: TimedSlot): boolean {
 }
 
 /** FR-012: two members of one version may not hold the same venue over overlapping intervals. */
-export function assertNoSelfVenueConflicts(slots: TimedSlot[]): void {
+function assertNoSelfVenueConflicts(slots: TimedSlot[]): void {
   for (let i = 0; i < slots.length; i += 1) {
     for (let j = i + 1; j < slots.length; j += 1) {
       const a = slots[i];

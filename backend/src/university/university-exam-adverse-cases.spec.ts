@@ -4,12 +4,11 @@ import {
   type ExamPeriodWindowRow,
 } from './university-exam-period-window.helper';
 import { projectOperational } from './university-exam-accommodation.helper';
-import { assertNoSelfVenueConflicts } from './university-exam-schedule-version.helper';
 
 /**
  * FR-022 / US-87.13 adverse cases that have a source in this repository. Each
  * case asserts the exact refusal or recovery for a concurrent or boundary
- * condition, driven through the pure rules the services call. Cases whose source
+ * condition, driven through the pure rules the services call (the venue race case lives in university-exam-schedule-version.service.spec.ts, driven through publishVersion). Cases whose source
  * does not exist here are listed as gaps in PR-NOTES.md, not asserted.
  */
 describe('FR-022 adverse cases with an in-repo source', () => {
@@ -56,46 +55,6 @@ describe('FR-022 adverse cases with an in-repo source', () => {
           new Date('2026-11-10T00:00:00.000Z'),
         ),
       ).toThrow('Exam period is not open for registration');
-    });
-  });
-
-  describe('venue race (FR-012 self-conflict between members of one version)', () => {
-    it('venue race: two slots in one venue over an overlapping interval refuse the whole version', () => {
-      const slots = [
-        {
-          id: 'slot-a',
-          exam_venue_id: 'venue-1',
-          start_instant: new Date('2026-11-20T09:00:00.000Z'),
-          end_instant: new Date('2026-11-20T11:00:00.000Z'),
-        },
-        {
-          id: 'slot-b',
-          exam_venue_id: 'venue-1',
-          start_instant: new Date('2026-11-20T10:30:00.000Z'),
-          end_instant: new Date('2026-11-20T12:00:00.000Z'),
-        },
-      ];
-      expect(() => assertNoSelfVenueConflicts(slots)).toThrow(
-        'Schedule version has a venue conflict between two slots; nothing published',
-      );
-    });
-
-    it('venue race: back-to-back slots in one venue do not conflict under the half-open interval', () => {
-      const slots = [
-        {
-          id: 'slot-a',
-          exam_venue_id: 'venue-1',
-          start_instant: new Date('2026-11-20T09:00:00.000Z'),
-          end_instant: new Date('2026-11-20T11:00:00.000Z'),
-        },
-        {
-          id: 'slot-b',
-          exam_venue_id: 'venue-1',
-          start_instant: new Date('2026-11-20T11:00:00.000Z'),
-          end_instant: new Date('2026-11-20T12:00:00.000Z'),
-        },
-      ];
-      expect(() => assertNoSelfVenueConflicts(slots)).not.toThrow();
     });
   });
 

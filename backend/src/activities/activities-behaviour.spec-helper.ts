@@ -21,8 +21,8 @@ export const LEARNER_ID = 'learner-1';
 export const OTHER_LEARNER_ID = 'learner-2';
 export const PERIOD_ID = 'term-1';
 export const CONSENT_REF = 'consent-ref-1';
-export const CUSTODY_REF = 'custody-ref-1';
-export const CHECKED_AT = new Date('2026-11-10T08:00:00Z');
+const CUSTODY_REF = 'custody-ref-1';
+const CHECKED_AT = new Date('2026-11-10T08:00:00Z');
 
 /** Idempotency values: *_INTENT names, plain literals (gitleaks-safe fixtures). */
 export const ENROL_INTENT = 'intent-enrol-01';

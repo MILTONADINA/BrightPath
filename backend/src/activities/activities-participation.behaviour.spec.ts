@@ -12,6 +12,7 @@ import {
   CONSENT_REF,
   ENROL_INTENT,
   LEARNER_ID,
+  OTHER_LEAF,
   OTHER_LEARNER_ID,
   OTHER_TENANT,
   PERIOD_ID,
@@ -319,6 +320,69 @@ describe('FR-008 school leaf predicates on every activity query', () => {
       }),
     );
     expect(prisma.activity_participation_records.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('FR-008 sibling school leaf in the same tenant', () => {
+  /** A store that answers only for rows owned by SCOPE's leaf, as the predicate would. */
+  function leafOwnedStore() {
+    const prisma = mockPrisma();
+    const owned = (args: { where: { organization_id?: string } }) =>
+      args.where.organization_id === SCOPE.organizationId;
+    prisma.extra_curricular_activities.findFirst.mockImplementation(
+      (args: { where: { organization_id?: string } }) =>
+        Promise.resolve(owned(args) ? { id: ACTIVITY_ID } : null),
+    );
+    prisma.activity_participation_records.findFirst.mockImplementation(
+      (args: { where: { organization_id?: string } }) =>
+        Promise.resolve(
+          owned(args) ? { id: 'participation-1', status: 'enrolled' } : null,
+        ),
+    );
+    return prisma;
+  }
+
+  it('FR-008: a sibling leaf of the same tenant cannot enrol into, or withdraw, another leaf record', async () => {
+    const prisma = leafOwnedStore();
+    const facts = grantingFacts();
+    const service = await build(prisma, facts);
+
+    await expect(
+      service.enrolLearner(OTHER_LEAF, ACTOR, ACTIVITY_ID, enrolInput),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.withdrawParticipation(
+        OTHER_LEAF,
+        ACTOR,
+        'participation-1',
+        WITHDRAW_INTENT,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    expect(OTHER_LEAF.tenantId).toBe(SCOPE.tenantId);
+    expect(OTHER_LEAF.organizationId).not.toBe(SCOPE.organizationId);
+    expect(facts.readConsent).not.toHaveBeenCalled();
+    expect(prisma.activity_participation_records.create).not.toHaveBeenCalled();
+    expect(
+      prisma.activity_participation_records.updateMany,
+    ).not.toHaveBeenCalled();
+    expect(prisma.audit_logs.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-008: the same replay intent used from a sibling leaf finds nothing of the first leaf', async () => {
+    const prisma = leafOwnedStore();
+    const service = await build(prisma, grantingFacts());
+
+    await expect(
+      service.enrolLearner(OTHER_LEAF, ACTOR, ACTIVITY_ID, enrolInput),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    for (const [args] of prisma.extra_curricular_activities.findFirst.mock
+      .calls) {
+      expect(args.where).toMatchObject({
+        tenant_id: OTHER_LEAF.tenantId,
+        organization_id: OTHER_LEAF.organizationId,
+      });
+    }
   });
 });
 

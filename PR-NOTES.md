@@ -35,28 +35,40 @@ beyond the custody fail-closed change under FR-002.
   control. Legacy test under `src/tests/pages/activities` removed (superseded).
   Vitest: 4 passed.
 
-## Not done in this round
+## Round 4 (capability conversion, helper wiring)
 
-1. Capability conversion (CTO 09:10: replace ACTIVITIES_OPERATOR_ROLES with
-   per-capability checks in the ONE backend capability catalogue). Not done.
-   There is no single backend capability catalogue in the code:
-   `docs/architecture/RBAC.md` says ADR-007's catalogue is not accepted, and
-   the role-to-capability maps are per feature (for example
-   ASSIGNMENT_READ_CAPABILITY_ROLES, BROADCAST_ADMIN_CAPABILITY_ROLES). Where
-   the catalogue lives is an open question for the CTO. ACTIVITIES_OPERATOR_ROLES
-   is still used in activities-leaf.helper.ts, activities-participation.service.ts,
-   activities-participation.controller.ts, activities-participation-page.helper.ts,
-   activities-records.controller.ts and activities-sports.controller.ts.
-2. CTO review list of `activities-behaviour.spec-helper` exports (OTHER_LEAF,
-   ACTIVITY_ID, mockPrisma, grantingFacts and others). These are test-only
-   fixtures. They are imported only by spec files, which is their purpose. No
-   production caller is meaningful. Not closed; the CTO needs to decide whether
-   they stay as spec fixtures.
-3. Portal withdraw caller. There is no portal caller of the participation
-   withdraw route (grep of apps/portal and packages/shared found none), so
-   nothing was updated. Per-attempt intent_id on the portal side is therefore
-   not applicable yet. Flutter is P4 and was not touched.
-4. Rows FR-008 and FR-010 were already wired and passing; no further change.
+- Capabilities: `backend/src/common/capabilities/activities.capabilities.ts` holds
+  the nine activity capability ids and their type (the only new shared file; no
+  existing capability file was edited). `ACTIVITY_OPERATION_CAPABILITY` in
+  `activities-capability-grants.port.ts` maps each operation id to one capability.
+- The records, event-schedule, results and publications controllers no longer
+  carry `@Roles(...ACTIVITIES_OPERATOR_ROLES)` or `RolesGuard`. Each handler
+  resolves its leaf through `ActivitiesLeafScopeService.resolve(tenant, actor,
+  operationId)`, which asks `ActivityCapabilityGrantPort`. The only provider is
+  `DenyAllActivityCapabilityGrants` (OWNER-GRANT-001 open): every call answers 403
+  `ACTIVITY.CAPABILITY.NOT_GRANTED` (registered in error-codes.ts) before any
+  domain read. A grant source must implement the port and name the leaf.
+- The legacy pre-feature controllers (activities, participation, sessions,
+  sports, houses, house-points, session-actions) still use their role arrays;
+  they are not feature-03 operations and were not converted in this round.
+- `graph-activities-policy-helper.ts` and its spec moved from `src/common` to
+  `src/activities`. The feature spec and `features/anchors/BPA-ACTIVITIES.json`
+  still name the old `backend/src/common/...` path; the CTO reconciles those
+  digest-bound declarations at PR time (not hand-edited here).
+- Spec-helper exports: `OTHER_LEAF` is now used by the FR-008 sibling-leaf tests;
+  `CUSTODY_REF` and `CHECKED_AT` had no importer and are no longer exported. The
+  remaining exports are imported by the behaviour specs; they are test fixtures,
+  excluded from the production build by tsconfig.build.json, and have no
+  production caller by design.
+- Spec-test coverage: `activities-capability.spec.ts` (FR-007 / OWNER-GRANT-001)
+  and the FR-008 sibling-leaf tests in `activities-participation.behaviour.spec.ts`.
+
+## Carried over
+
+- Portal withdraw caller: no portal caller of the participation withdraw route
+  exists (grep of apps/portal and packages/shared found none), so there is no
+  per-attempt intent_id to send yet. Flutter is P4 and was not touched.
+- Rows FR-008 and FR-010 were already wired and passing.
 
 ## Open questions
 
@@ -68,7 +80,9 @@ beyond the custody fail-closed change under FR-002.
 - Dashboard data source: GET /activities allows ACTIVITIES_READ_ROLES, which
   include student and parent. The portal page is staff-facing; the server gate
   is unchanged in this round.
-- Capability catalogue placement (see item 1).
+- Legacy activity controllers keep role arrays until the CTO says whether the
+  capability conversion extends to them.
+- Which grant source replaces DenyAllActivityCapabilityGrants (OWNER-GRANT-001).
 
 ## Verification run in this session
 

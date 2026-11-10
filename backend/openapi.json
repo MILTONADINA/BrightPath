@@ -66728,6 +66728,141 @@
         ]
       }
     },
+    "/api/v1/tertiary/prerequisite-evaluations": {
+      "post": {
+        "operationId": "TertiaryPrerequisiteEvaluationController_evaluate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluatePrerequisitesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decision recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted or school out of scope"
+          },
+          "409": {
+            "description": "Reused intent or concurrent change"
+          },
+          "422": {
+            "description": "Unknown learner or course"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Evaluate a learner against the prerequisites of a course version and record the explainable decision (FR-006)",
+        "tags": [
+          "Tertiary Registration"
+        ]
+      }
+    },
+    "/api/v1/tertiary/waitlist/positions": {
+      "post": {
+        "operationId": "TertiaryWaitlistController_join",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinWaitlistDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Placed or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability or school scope refused"
+          },
+          "409": {
+            "description": "Waitlist disabled, rank or learner already placed, or reused intent"
+          },
+          "422": {
+            "description": "Unpublished offering or unknown learner"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Place a learner at an explicit rank on an offering waitlist (FR-015)",
+        "tags": [
+          "Tertiary Registration"
+        ]
+      }
+    },
+    "/api/v1/tertiary/waitlist/offers": {
+      "post": {
+        "operationId": "TertiaryWaitlistController_offer",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferReleasedSeatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Offer created, replayed or none eligible"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability or school scope refused"
+          },
+          "409": {
+            "description": "Waitlist disabled or concurrent change"
+          },
+          "422": {
+            "description": "Unpublished offering or release not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create at most one time-bound offer for a released seat; nobody is enrolled (FR-015)",
+        "tags": [
+          "Tertiary Registration"
+        ]
+      }
+    },
     "/api/v1/timetables/options/classes": {
       "get": {
         "operationId": "TimetableOptionsController_classes",
@@ -115606,7 +115741,7 @@
             "minimum": 0,
             "maximum": 100000
           },
-          "override": {
+          "approved_override": {
             "type": "number",
             "minimum": 0,
             "maximum": 100000,
@@ -115914,6 +116049,97 @@
           "period_key",
           "intent_id",
           "base_version"
+        ]
+      },
+      "EvaluatePrerequisitesDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this evaluation"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "course_key": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Course whose prerequisites apply"
+          },
+          "catalogue_publication_version": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Catalogue publication version the client read; a different live version yields a stale-catalogue outcome"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "student_id",
+          "course_key",
+          "catalogue_publication_version"
+        ]
+      },
+      "JoinWaitlistDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this placement"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offering_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Published offering"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rank": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Explicit position under the approved priority policy; unique per offering, never assumed first-come"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "offering_id",
+          "student_id",
+          "rank"
+        ]
+      },
+      "OfferReleasedSeatDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "release_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Registration transition (drop, withdraw or swap) that released the seat"
+          }
+        },
+        "required": [
+          "organization_id",
+          "offering_id",
+          "release_id"
         ]
       },
       "ReplaceTimetableEntryDto": {

@@ -4,7 +4,6 @@ import {
   AcademicPeriodVersion,
   periodVersionEffectiveOn,
   publishCalendarDate,
-  validateAcademicPeriodVersion,
 } from './tertiary-registration.helper';
 
 /*
@@ -49,7 +48,7 @@ const blocks: AcademicPeriodVersionInput = {
 
 describe('FR-002 / US-88.2 academic period versions (BP-BLUEPRINT-0504-001)', () => {
   it('a valid semester version is accepted with its explicit model and school timezone', () => {
-    const result = validateAcademicPeriodVersion(semester, 1);
+    const result = appendAcademicPeriodVersion([], semester);
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.version.model).toBe('semester');
@@ -59,41 +58,42 @@ describe('FR-002 / US-88.2 academic period versions (BP-BLUEPRINT-0504-001)', ()
 
   it('refuses a version with no selected model (taxonomy selects nothing)', () => {
     expect(
-      validateAcademicPeriodVersion({ ...semester, model: undefined }, 1),
-    ).toEqual({ ok: false, reason: 'model_not_selected' });
+      appendAcademicPeriodVersion([], { ...semester, model: undefined }),
+    ).toEqual({ ok: false, reason: 'model_not_selected', history: [] });
   });
 
   it('refuses an invalid timezone', () => {
     expect(
-      validateAcademicPeriodVersion({ ...semester, timezone: 'Not/AZone' }, 1),
-    ).toEqual({ ok: false, reason: 'timezone_invalid' });
+      appendAcademicPeriodVersion([], { ...semester, timezone: 'Not/AZone' }),
+    ).toEqual({ ok: false, reason: 'timezone_invalid', history: [] });
   });
 
   it('refuses a label-only period: no dates are inferred from semester labels', () => {
     expect(
-      validateAcademicPeriodVersion(
-        { ...semester, startDate: undefined, endDate: undefined },
-        1,
-      ),
-    ).toEqual({ ok: false, reason: 'date_missing' });
+      appendAcademicPeriodVersion([], {
+        ...semester,
+        startDate: undefined,
+        endDate: undefined,
+      }),
+    ).toEqual({ ok: false, reason: 'date_missing', history: [] });
   });
 
   it('refuses invalid ordering: registration end after term start', () => {
     expect(
-      validateAcademicPeriodVersion(
-        { ...semester, registrationEnd: '2027-02-01' },
-        1,
-      ),
-    ).toEqual({ ok: false, reason: 'interval_order_invalid' });
+      appendAcademicPeriodVersion([], {
+        ...semester,
+        registrationEnd: '2027-02-01',
+      }),
+    ).toEqual({ ok: false, reason: 'interval_order_invalid', history: [] });
   });
 
   it('refuses a mid-period break outside the term', () => {
     expect(
-      validateAcademicPeriodVersion(
-        { ...semester, midBreakEnd: '2027-06-01' },
-        1,
-      ),
-    ).toEqual({ ok: false, reason: 'break_outside_term' });
+      appendAcademicPeriodVersion([], {
+        ...semester,
+        midBreakEnd: '2027-06-01',
+      }),
+    ).toEqual({ ok: false, reason: 'break_outside_term', history: [] });
   });
 
   it('switching semesters to blocks keeps the past version and the new one takes effect later', () => {

@@ -338,7 +338,7 @@ function isValidTimezone(value: string | undefined): value is string {
 }
 
 /** Validates one period version. Returns the refusal reason instead of inferring anything. */
-export function validateAcademicPeriodVersion(
+function validateAcademicPeriodVersion(
   input: AcademicPeriodVersionInput,
   version: number,
 ): AcademicPeriodResult {

@@ -7,6 +7,11 @@ import { encodeCreatedAtCursor } from '../common/keyset-pagination.helper';
 const U = 'user-1';
 const T = 'tenant-1';
 
+/** US-52.1: the list snapshot's as-of read (`SELECT now()`), at a fixed instant. */
+const isAsOfQuery = (query: unknown) =>
+  Array.isArray(query) && query.join('').includes('now()');
+const AS_OF_ROW = [{ now: new Date('2026-11-10T08:00:00.000Z') }];
+
 describe('FinanceStudentsService', () => {
   let service: FinanceStudentsService;
   let prisma: {
@@ -62,12 +67,16 @@ describe('FinanceStudentsService', () => {
         count: jest.fn().mockResolvedValue(0),
         aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
       },
-      $queryRaw: jest.fn().mockResolvedValue([
-        {
-          poisoned_invoice_relation: false,
-          poisoned_payment_relation: false,
-        },
-      ]),
+      $queryRaw: jest.fn(async (query: unknown) =>
+        isAsOfQuery(query)
+          ? AS_OF_ROW
+          : [
+              {
+                poisoned_invoice_relation: false,
+                poisoned_payment_relation: false,
+              },
+            ],
+      ),
       $transaction: jest.fn(),
     };
     prisma.$transaction.mockImplementation(
@@ -164,6 +173,12 @@ describe('FinanceStudentsService', () => {
     expect(page.data).toEqual([]);
     expect(page.meta).toEqual({
       total: 40,
+      cohort_total: 40,
+      page_count: 0,
+      completeness: 'SNAPSHOT',
+      as_of: '2026-11-10T08:00:00.000Z',
+      scope_digest:
+        '80725d78a18be366c6475cc21b47884383426cf0fca99349fab07d8ac5ef53e4',
       limit: 37,
       hasMore: false,
       nextCursor: null,
@@ -197,7 +212,18 @@ describe('FinanceStudentsService', () => {
           },
         },
       ],
-      meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+      meta: {
+        total: 1,
+        cohort_total: 1,
+        page_count: 1,
+        completeness: 'SNAPSHOT',
+        as_of: '2026-11-10T08:00:00.000Z',
+        scope_digest:
+          '80725d78a18be366c6475cc21b47884383426cf0fca99349fab07d8ac5ef53e4',
+        limit: 100,
+        hasMore: false,
+        nextCursor: null,
+      },
     });
   });
 

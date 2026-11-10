@@ -25,6 +25,11 @@ jest.mock('./finance-exact-payment-plan-guard.helper', () => ({
 
 const invoiceRelationGuard = lockAndAssertInvoiceRelations as jest.Mock;
 
+/** US-52.1: the list snapshot's as-of read (`SELECT now()`), at a fixed instant. */
+const isAsOfQuery = (query: unknown) =>
+  Array.isArray(query) && query.join('').includes('now()');
+const AS_OF_ROW = [{ now: new Date('2026-11-10T08:00:00.000Z') }];
+
 describe('PaymentsService', () => {
   let service: PaymentsService;
   const userId = 'user-1';
@@ -124,7 +129,9 @@ describe('PaymentsService', () => {
     // happy-path specs reach the create/createMany under test.
     mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
     mockPrisma.$executeRaw.mockResolvedValue(0);
-    mockPrisma.$queryRaw.mockResolvedValue([{ id: 's1' }]);
+    mockPrisma.$queryRaw.mockImplementation(async (query: unknown) =>
+      isAsOfQuery(query) ? AS_OF_ROW : [{ id: 's1' }],
+    );
     mockPrisma.payments.count.mockResolvedValue(0);
     // R79 idempotency: default to no existing plan so happy-path createPaymentPlan
     // specs proceed to the create; the dedup test overrides this.
@@ -233,8 +240,11 @@ describe('PaymentsService', () => {
       }));
       mockPrisma.payments.findMany.mockResolvedValue(rows);
       mockPrisma.payments.count.mockResolvedValue(4);
+      // The generation read runs first; the snapshot's as-of read follows it.
       mockPrisma.$queryRaw
         .mockResolvedValueOnce([{ generation: 'a'.repeat(32) }])
+        .mockResolvedValueOnce(AS_OF_ROW)
+        // The second continuation is refused before its snapshot read.
         .mockResolvedValueOnce([{ generation: 'b'.repeat(32) }]);
 
       const first = await service.findAll(

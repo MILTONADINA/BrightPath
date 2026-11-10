@@ -32,6 +32,11 @@ const reportCursorFor = (id: string, generation = EMPTY_GENERATION) =>
     generation,
   ).meta.nextCursor!;
 
+/** US-52.1: the list snapshot's as-of read (`SELECT now()`), at a fixed instant. */
+const isAsOfQuery = (query: unknown) =>
+  Array.isArray(query) && query.join('').includes('now()');
+const AS_OF_ROW = [{ now: new Date('2026-11-10T08:00:00.000Z') }];
+
 describe('InvoicesService', () => {
   let service: InvoicesService;
 
@@ -166,7 +171,11 @@ describe('InvoicesService', () => {
     // clearAllMocks() only clears call history, not mockOnce queues.
     mockPrismaService.$queryRaw
       .mockReset()
-      .mockResolvedValue([{ id: 'stu-1', organization_id: 'school-1' }]);
+      .mockImplementation(async (query: unknown) =>
+        isAsOfQuery(query)
+          ? AS_OF_ROW
+          : [{ id: 'stu-1', organization_id: 'school-1' }],
+      );
   });
 
   afterEach(() => {
@@ -1162,6 +1171,12 @@ describe('InvoicesService', () => {
         data: rows.slice(0, 100).map(publicListedInvoice),
         meta: {
           total: 250,
+          cohort_total: 250,
+          page_count: 100,
+          completeness: 'SNAPSHOT',
+          as_of: '2026-11-10T08:00:00.000Z',
+          scope_digest:
+            'f6c0fc9ebbae25cc61983796964c1284daa453b9333d095c0ea6ec65f256e928',
           limit: 100,
           hasMore: true,
           nextCursor: expect.any(String),
@@ -1198,6 +1213,12 @@ describe('InvoicesService', () => {
         data: [],
         meta: {
           total: 40,
+          cohort_total: 40,
+          page_count: 0,
+          completeness: 'SNAPSHOT',
+          as_of: '2026-11-10T08:00:00.000Z',
+          scope_digest:
+            'f6c0fc9ebbae25cc61983796964c1284daa453b9333d095c0ea6ec65f256e928',
           limit: 37,
           hasMore: false,
           nextCursor: null,
@@ -1229,6 +1250,12 @@ describe('InvoicesService', () => {
         data: [publicListedInvoice(row)],
         meta: {
           total: 1,
+          cohort_total: 1,
+          page_count: 1,
+          completeness: 'SNAPSHOT',
+          as_of: '2026-11-10T08:00:00.000Z',
+          scope_digest:
+            'f6c0fc9ebbae25cc61983796964c1284daa453b9333d095c0ea6ec65f256e928',
           limit: 100,
           hasMore: false,
           nextCursor: null,
@@ -1269,9 +1296,12 @@ describe('InvoicesService', () => {
         );
         mockPrismaService.invoices.findMany.mockResolvedValue(rows);
         mockPrismaService.invoices.count.mockResolvedValue(4);
+        // The generation read runs first; the snapshot's as-of read follows it.
         mockPrismaService.$queryRaw
           .mockResolvedValueOnce([{ generation: 'a'.repeat(32) }])
-          .mockResolvedValueOnce([{ generation: 'b'.repeat(32) }]);
+          .mockResolvedValueOnce(AS_OF_ROW)
+          .mockResolvedValueOnce([{ generation: 'b'.repeat(32) }])
+          .mockResolvedValueOnce(AS_OF_ROW);
 
         const first = await service.findAll(
           userId,

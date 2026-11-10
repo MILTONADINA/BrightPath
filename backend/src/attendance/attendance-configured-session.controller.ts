@@ -27,6 +27,7 @@ import {
   ATTENDANCE_STAFF_READ_ROLES,
   ATTENDANCE_WRITE_ROLES,
 } from './attendance-access';
+import { attendanceReadAuthority } from './attendance-configured-session-read.helper';
 import { AttendanceConfiguredSessionService } from './attendance-configured-session.service';
 import {
   ConfiguredRosterPageDto,
@@ -95,7 +96,7 @@ export class AttendanceConfiguredSessionController {
     return this.sessions.list(
       requestActorId(req),
       requestTenantId(req),
-      req.authorizedRoles ?? req.userRoles ?? [],
+      attendanceReadAuthority(req),
       query,
     );
   }
@@ -115,7 +116,7 @@ export class AttendanceConfiguredSessionController {
     return this.sessions.get(
       requestActorId(req),
       requestTenantId(req),
-      req.authorizedRoles ?? req.userRoles ?? [],
+      attendanceReadAuthority(req),
       id,
     );
   }
@@ -139,7 +140,7 @@ export class AttendanceConfiguredSessionController {
     return this.sessions.roster(
       requestActorId(req),
       requestTenantId(req),
-      req.authorizedRoles ?? req.userRoles ?? [],
+      attendanceReadAuthority(req),
       id,
       query,
     );

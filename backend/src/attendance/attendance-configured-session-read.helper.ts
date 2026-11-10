@@ -1,6 +1,8 @@
 import { ForbiddenException } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { requestRoleScope } from '../common/request-identity';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveAttendanceScope } from './attendance-organization-scope.helper';
 import { assertAttendanceClassReadable } from './attendance-read-scope.helper';
@@ -18,22 +20,67 @@ import {
 
 const SCHOOL_CONTEXT_MESSAGE =
   'An authorized school context is required for attendance sessions';
+const SCHOOL_DIFFERS_MESSAGE =
+  'Your profile school is not one your role authorizes for attendance';
 
-/** The caller's school, bound to the request tenant. Never taken from the body. */
+/**
+ * The school an attendance policy or session request acts in (ADR-006). It is the
+ * school the route-authorizing role rows cover, never the profile school alone: a
+ * profile school outside those schools is refused, and a role covering several
+ * schools with no profile school is refused rather than guessed.
+ */
 export async function attendanceSchoolScope(
   prisma: PrismaService,
   actorId: string,
   tenantId: string,
+  roleScope: ActorOrganizationScope,
 ): Promise<string> {
-  const scope = await resolveAttendanceScope(
-    prisma,
-    actorId,
-    SCHOOL_CONTEXT_MESSAGE,
-  );
-  if (scope.tenantId !== tenantId) {
+  if (roleScope.tenantWide) {
+    const scope = await resolveAttendanceScope(
+      prisma,
+      actorId,
+      SCHOOL_CONTEXT_MESSAGE,
+    );
+    if (scope.tenantId !== tenantId) {
+      throw new ForbiddenException(SCHOOL_CONTEXT_MESSAGE);
+    }
+    return scope.organizationId;
+  }
+  const profile = await prisma.profiles.findUnique({
+    where: { id: actorId },
+    select: { tenant_id: true, organization_id: true, school_id: true },
+  });
+  if (!profile || profile.tenant_id !== tenantId) {
     throw new ForbiddenException(SCHOOL_CONTEXT_MESSAGE);
   }
-  return scope.organizationId;
+  const profileOrganizationId = profile.organization_id ?? profile.school_id;
+  if (profileOrganizationId) {
+    if (roleScope.organizationIds.includes(profileOrganizationId)) {
+      return profileOrganizationId;
+    }
+    throw new ForbiddenException(SCHOOL_DIFFERS_MESSAGE);
+  }
+  if (roleScope.organizationIds.length === 1) {
+    return roleScope.organizationIds[0];
+  }
+  throw new ForbiddenException(SCHOOL_CONTEXT_MESSAGE);
+}
+
+/** The caller's roles and the school scope their route-authorizing rows cover. */
+export interface AttendanceReadAuthority {
+  roles: string[];
+  roleScope: ActorOrganizationScope;
+}
+
+export function attendanceReadAuthority(req: {
+  authorizedRoles?: string[];
+  userRoles?: string[];
+  organizationScope?: ActorOrganizationScope;
+}): AttendanceReadAuthority {
+  return {
+    roles: req.authorizedRoles ?? req.userRoles ?? [],
+    roleScope: requestRoleScope(req),
+  };
 }
 
 /** A session in the caller's tenant AND school, readable for its cohort, or 404. */
@@ -41,10 +88,15 @@ export async function readScopedSession(
   prisma: PrismaService,
   actorId: string,
   tenantId: string,
-  roles: string[],
+  { roles, roleScope }: AttendanceReadAuthority,
   sessionId: string,
 ): Promise<ConfiguredSessionRow> {
-  const organizationId = await attendanceSchoolScope(prisma, actorId, tenantId);
+  const organizationId = await attendanceSchoolScope(
+    prisma,
+    actorId,
+    tenantId,
+    roleScope,
+  );
   const row = await prisma.attendance_sessions.findFirst({
     where: {
       id: sessionId,
@@ -73,10 +125,15 @@ export async function listConfiguredSessions(
   prisma: PrismaService,
   actorId: string,
   tenantId: string,
-  roles: string[],
+  { roles, roleScope }: AttendanceReadAuthority,
   query: ConfiguredSessionsQueryDto,
 ): Promise<CursorPage<ConfiguredSessionView>> {
-  const organizationId = await attendanceSchoolScope(prisma, actorId, tenantId);
+  const organizationId = await attendanceSchoolScope(
+    prisma,
+    actorId,
+    tenantId,
+    roleScope,
+  );
   await assertAttendanceClassReadable(
     prisma,
     tenantId,
@@ -104,7 +161,7 @@ export async function listSessionRoster(
   prisma: PrismaService,
   actorId: string,
   tenantId: string,
-  roles: string[],
+  { roles, roleScope }: AttendanceReadAuthority,
   sessionId: string,
   query: ConfiguredRosterQueryDto,
 ): Promise<CursorPage<{ learner_id: string; status: string }>> {
@@ -112,7 +169,7 @@ export async function listSessionRoster(
     prisma,
     actorId,
     tenantId,
-    roles,
+    { roles, roleScope },
     sessionId,
   );
   const limit = query.limit ?? 50;

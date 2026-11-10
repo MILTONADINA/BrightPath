@@ -23,6 +23,7 @@ jest.mock('./attendance-organization-scope.helper', () => ({
 }));
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] as string[] };
 const ORG = '22222222-2222-4222-8222-222222222222';
 const ACTOR = '44444444-4444-4444-8444-444444444444';
 const VERSION = '55555555-5555-4555-8555-555555555555';
@@ -85,7 +86,7 @@ describe('BP-ATTENDANCE-POLICY-001 attendance policy versions', () => {
   });
 
   it('drafts a version with the school configuration and no default', async () => {
-    await service.createDraft(ACTOR, TENANT, draftDto(config()));
+    await service.createDraft(ACTOR, TENANT, TENANT_WIDE, draftDto(config()));
 
     const data = prisma.attendance_policy_versions.create.mock.calls[0][0].data;
     expect(data).toMatchObject({
@@ -102,7 +103,7 @@ describe('BP-ATTENDANCE-POLICY-001 attendance policy versions', () => {
   });
 
   it('stores no configuration when the school supplies none, so publication refuses', async () => {
-    await service.createDraft(ACTOR, TENANT, draftDto(undefined));
+    await service.createDraft(ACTOR, TENANT, TENANT_WIDE, draftDto(undefined));
 
     const data = prisma.attendance_policy_versions.create.mock.calls[0][0].data;
     expect(data.configuration).toBe(Prisma.DbNull);
@@ -131,7 +132,12 @@ describe('BP-ATTENDANCE-POLICY-001 attendance policy versions', () => {
       }),
     );
 
-    const view = await service.createDraft(ACTOR, TENANT, draftDto(config()));
+    const view = await service.createDraft(
+      ACTOR,
+      TENANT,
+      TENANT_WIDE,
+      draftDto(config()),
+    );
 
     expect(view.id).toBe(VERSION);
     expect(prisma.attendance_policy_versions.create).not.toHaveBeenCalled();
@@ -143,7 +149,7 @@ describe('BP-ATTENDANCE-POLICY-001 attendance policy versions', () => {
     );
 
     await expect(
-      service.createDraft(ACTOR, TENANT, draftDto(config())),
+      service.createDraft(ACTOR, TENANT, TENANT_WIDE, draftDto(config())),
     ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_INTENT_CONFLICT,
     });
@@ -151,7 +157,7 @@ describe('BP-ATTENDANCE-POLICY-001 attendance policy versions', () => {
   });
 
   it('scopes every draft lookup to the caller tenant AND school', async () => {
-    await service.createDraft(ACTOR, TENANT, draftDto(config()));
+    await service.createDraft(ACTOR, TENANT, TENANT_WIDE, draftDto(config()));
 
     expect(prisma.attendance_policy_versions.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -176,7 +182,7 @@ describe('BP-ATTENDANCE-POLICY-001 attendance policy versions', () => {
       );
     prisma.$executeRaw.mockResolvedValueOnce(1);
 
-    const view = await service.publish(ACTOR, TENANT, VERSION, {
+    const view = await service.publish(ACTOR, TENANT, TENANT_WIDE, VERSION, {
       intent_id: OTHER_INTENT,
     });
 
@@ -197,7 +203,9 @@ describe('BP-ATTENDANCE-POLICY-001 attendance policy versions', () => {
     );
 
     await expect(
-      service.publish(ACTOR, TENANT, VERSION, { intent_id: OTHER_INTENT }),
+      service.publish(ACTOR, TENANT, TENANT_WIDE, VERSION, {
+        intent_id: OTHER_INTENT,
+      }),
     ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_POLICY_NOT_CONFIGURED,
     });
@@ -209,7 +217,9 @@ describe('BP-ATTENDANCE-POLICY-001 attendance policy versions', () => {
     );
 
     await expect(
-      service.publish(ACTOR, TENANT, VERSION, { intent_id: INTENT }),
+      service.publish(ACTOR, TENANT, TENANT_WIDE, VERSION, {
+        intent_id: INTENT,
+      }),
     ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_POLICY_NOT_DRAFT,
     });
@@ -221,7 +231,7 @@ describe('BP-ATTENDANCE-POLICY-001 attendance policy versions', () => {
       policyRow({ status: 'superseded', publish_intent_id: OTHER_INTENT }),
     );
 
-    const view = await service.publish(ACTOR, TENANT, VERSION, {
+    const view = await service.publish(ACTOR, TENANT, TENANT_WIDE, VERSION, {
       intent_id: OTHER_INTENT,
     });
 
@@ -232,10 +242,12 @@ describe('BP-ATTENDANCE-POLICY-001 attendance policy versions', () => {
   it('scopes the current published policy to the caller tenant AND school, and refuses when none is published', async () => {
     prisma.attendance_policy_versions.findFirst.mockResolvedValueOnce(null);
 
-    await expect(service.current(ACTOR, TENANT)).rejects.toBeInstanceOf(
-      DomainException,
-    );
-    await expect(service.current(ACTOR, TENANT)).rejects.toMatchObject({
+    await expect(
+      service.current(ACTOR, TENANT, TENANT_WIDE),
+    ).rejects.toBeInstanceOf(DomainException);
+    await expect(
+      service.current(ACTOR, TENANT, TENANT_WIDE),
+    ).rejects.toMatchObject({
       code: ErrorCode.ATTENDANCE_POLICY_NOT_CONFIGURED,
     });
     expect(
@@ -257,7 +269,7 @@ describe('BP-ATTENDANCE-POLICY-001 attendance policy versions', () => {
       policyRow({ version_no: 2 }),
     ]);
 
-    const page = await service.list(ACTOR, TENANT, { limit: 1 });
+    const page = await service.list(ACTOR, TENANT, TENANT_WIDE, { limit: 1 });
 
     expect(prisma.attendance_policy_versions.findMany).toHaveBeenCalledWith(
       expect.objectContaining({

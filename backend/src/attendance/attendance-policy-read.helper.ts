@@ -1,6 +1,7 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { attendanceSchoolScope } from './attendance-configured-session-read.helper';
 import { pageOf, type CursorPage } from './attendance-page.helper';
 import {
@@ -33,8 +34,14 @@ export async function currentPolicy(
   prisma: PrismaService,
   actorId: string,
   tenantId: string,
+  roleScope: ActorOrganizationScope,
 ): Promise<AttendancePolicyView> {
-  const organizationId = await attendanceSchoolScope(prisma, actorId, tenantId);
+  const organizationId = await attendanceSchoolScope(
+    prisma,
+    actorId,
+    tenantId,
+    roleScope,
+  );
   const row = await prisma.attendance_policy_versions.findFirst({
     where: {
       tenant_id: tenantId,
@@ -57,9 +64,15 @@ export async function listPolicies(
   prisma: PrismaService,
   actorId: string,
   tenantId: string,
+  roleScope: ActorOrganizationScope,
   query: PoliciesQueryDto,
 ): Promise<CursorPage<AttendancePolicyView>> {
-  const organizationId = await attendanceSchoolScope(prisma, actorId, tenantId);
+  const organizationId = await attendanceSchoolScope(
+    prisma,
+    actorId,
+    tenantId,
+    roleScope,
+  );
   const limit = query.limit ?? 20;
   const rows = await prisma.attendance_policy_versions.findMany({
     where: {

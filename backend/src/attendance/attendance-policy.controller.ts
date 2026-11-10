@@ -22,7 +22,11 @@ import type { AuthenticatedRequest } from '../auth/authenticated-request.interfa
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { requestActorId, requestTenantId } from '../common/request-identity';
+import {
+  requestActorId,
+  requestRoleScope,
+  requestTenantId,
+} from '../common/request-identity';
 import {
   ATTENDANCE_APPROVER_ROLES,
   ATTENDANCE_STAFF_READ_ROLES,
@@ -71,6 +75,7 @@ export class AttendancePolicyController {
     return this.policies.createDraft(
       requestActorId(req),
       requestTenantId(req),
+      requestRoleScope(req),
       dto,
     );
   }
@@ -82,7 +87,12 @@ export class AttendancePolicyController {
   })
   @ApiOkResponse({ description: 'Cursor page of policy versions' })
   list(@Req() req: AuthenticatedRequest, @Query() query: PoliciesQueryDto) {
-    return this.policies.list(requestActorId(req), requestTenantId(req), query);
+    return this.policies.list(
+      requestActorId(req),
+      requestTenantId(req),
+      requestRoleScope(req),
+      query,
+    );
   }
 
   @Get('current')
@@ -99,7 +109,11 @@ export class AttendancePolicyController {
     description: 'ATTENDANCE_POLICY_NOT_CONFIGURED: no published policy',
   })
   current(@Req() req: AuthenticatedRequest) {
-    return this.policies.current(requestActorId(req), requestTenantId(req));
+    return this.policies.current(
+      requestActorId(req),
+      requestTenantId(req),
+      requestRoleScope(req),
+    );
   }
 
   @Post(':id/publish')
@@ -126,6 +140,7 @@ export class AttendancePolicyController {
     return this.policies.publish(
       requestActorId(req),
       requestTenantId(req),
+      requestRoleScope(req),
       id,
       dto,
     );

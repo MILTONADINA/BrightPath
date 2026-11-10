@@ -33,6 +33,7 @@ jest.mock('./attendance-read-scope.helper', () => ({
 }));
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] as string[] };
 const ORG = '22222222-2222-4222-8222-222222222222';
 const COHORT = '33333333-3333-4333-8333-333333333333';
 const ACTOR = '44444444-4444-4444-8444-444444444444';
@@ -271,10 +272,15 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
   it('lists a cohort with tenant and school predicates and a bounded probe of limit+1', async () => {
     prisma.attendance_sessions.findMany.mockResolvedValueOnce([sessionRow()]);
 
-    const page = await service.list(ACTOR, TENANT, [], {
-      cohort_id: COHORT,
-      limit: 20,
-    } as ConfiguredSessionsQueryDto);
+    const page = await service.list(
+      ACTOR,
+      TENANT,
+      { roles: [], roleScope: TENANT_WIDE },
+      {
+        cohort_id: COHORT,
+        limit: 20,
+      } as ConfiguredSessionsQueryDto,
+    );
 
     expect(prisma.attendance_sessions.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -292,11 +298,16 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
   it('refuses a session outside the caller school as not found', async () => {
     prisma.attendance_sessions.findFirst.mockResolvedValueOnce(null);
 
-    await expect(service.get(ACTOR, TENANT, [], SESSION)).rejects.toMatchObject(
-      {
-        code: ErrorCode.ATTENDANCE_SESSION_NOT_FOUND,
-      },
-    );
+    await expect(
+      service.get(
+        ACTOR,
+        TENANT,
+        { roles: [], roleScope: TENANT_WIDE },
+        SESSION,
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.ATTENDANCE_SESSION_NOT_FOUND,
+    });
     expect(prisma.attendance_sessions.findFirst).toHaveBeenLastCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({

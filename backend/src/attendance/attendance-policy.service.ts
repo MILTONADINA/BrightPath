@@ -2,11 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ATTENDANCE_CONFIGURED_FEATURE,
   ATTENDANCE_POLICY_INTENTS_MIGRATION,
-  canonicalJson,
   isUniqueViolation,
 } from './attendance-intent.helper';
 import { attendanceSchoolScope } from './attendance-configured-session-read.helper';
@@ -15,8 +15,6 @@ import {
   AttendancePolicyView,
   POLICY_SELECT,
   policyConfigurationJson,
-  policyConfigurationPlain,
-  policyPublishRefusal,
   toPolicyView,
 } from './attendance-policy.helper';
 import {
@@ -24,6 +22,10 @@ import {
   findPolicyVersion,
   listPolicies,
 } from './attendance-policy-read.helper';
+import {
+  policyDraftByIntent,
+  publishReplayOrRefuse,
+} from './attendance-policy-replay.helper';
 import {
   CreatePolicyDraftDto,
   PoliciesQueryDto,
@@ -42,6 +44,7 @@ export class AttendancePolicyService {
   createDraft(
     actorId: string,
     tenantId: string,
+    roleScope: ActorOrganizationScope,
     dto: CreatePolicyDraftDto,
   ): Promise<AttendancePolicyView> {
     return requireAppliedSchema(
@@ -52,8 +55,14 @@ export class AttendancePolicyService {
           this.prisma,
           actorId,
           tenantId,
+          roleScope,
         );
-        const replay = await this.draftByIntent(tenantId, organizationId, dto);
+        const replay = await policyDraftByIntent(
+          this.prisma,
+          tenantId,
+          organizationId,
+          dto,
+        );
         if (replay) return replay;
         const latest = await this.prisma.attendance_policy_versions.findFirst({
           where: { tenant_id: tenantId, organization_id: organizationId },
@@ -76,7 +85,8 @@ export class AttendancePolicyService {
         } catch (error) {
           if (!isUniqueViolation(error)) throw error;
           // Lost race: the same intent, or another draft took this version number.
-          const winner = await this.draftByIntent(
+          const winner = await policyDraftByIntent(
+            this.prisma,
             tenantId,
             organizationId,
             dto,
@@ -91,34 +101,10 @@ export class AttendancePolicyService {
     );
   }
 
-  /** The draft this intent created: the same configuration returns it; another is a conflict. */
-  private async draftByIntent(
-    tenantId: string,
-    organizationId: string,
-    dto: CreatePolicyDraftDto,
-  ): Promise<AttendancePolicyView | null> {
-    const row = await this.prisma.attendance_policy_versions.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        draft_intent_id: dto.intent_id,
-      },
-      select: POLICY_SELECT,
-    });
-    if (!row) return null;
-    const wanted = canonicalJson(policyConfigurationPlain(dto.configuration));
-    if (canonicalJson(row.configuration) !== wanted) {
-      throw new DomainException(
-        ErrorCode.ATTENDANCE_INTENT_CONFLICT,
-        'This intent was already used for a different policy draft',
-      );
-    }
-    return toPolicyView(row);
-  }
-
   publish(
     actorId: string,
     tenantId: string,
+    roleScope: ActorOrganizationScope,
     versionId: string,
     dto: PublishPolicyDto,
   ): Promise<AttendancePolicyView> {
@@ -130,6 +116,7 @@ export class AttendancePolicyService {
           this.prisma,
           actorId,
           tenantId,
+          roleScope,
         );
         const row = await findPolicyVersion(
           this.prisma,
@@ -157,7 +144,8 @@ export class AttendancePolicyService {
           await this.prisma
             .$executeRaw`SELECT public.attendance_policy_publish(${tenantId}::uuid, ${organizationId}::uuid, ${versionId}::uuid, ${actorId}::uuid, ${dto.intent_id}::uuid)`;
         } catch (error) {
-          return this.publishRefusal(
+          return publishReplayOrRefuse(
+            this.prisma,
             error,
             tenantId,
             organizationId,
@@ -182,52 +170,28 @@ export class AttendancePolicyService {
     );
   }
 
-  /** Map a refusal from the publish function; a same-intent retry returns the version. */
-  private async publishRefusal(
-    error: unknown,
+  current(
+    actorId: string,
     tenantId: string,
-    organizationId: string,
-    versionId: string,
-    dto: PublishPolicyDto,
+    roleScope: ActorOrganizationScope,
   ): Promise<AttendancePolicyView> {
-    const message = error instanceof Error ? error.message : '';
-    if (message.includes('uq_attendance_policy_publish_intent')) {
-      throw new DomainException(
-        ErrorCode.ATTENDANCE_INTENT_CONFLICT,
-        'This intent was already used to publish a different policy version',
-      );
-    }
-    const refusal = policyPublishRefusal(error);
-    if (!refusal) throw error;
-    // A concurrent retry of this same publish intent won the race: return its result.
-    const row = await findPolicyVersion(
-      this.prisma,
-      tenantId,
-      organizationId,
-      versionId,
-    );
-    if (row && row.publish_intent_id === dto.intent_id)
-      return toPolicyView(row);
-    throw refusal;
-  }
-
-  current(actorId: string, tenantId: string): Promise<AttendancePolicyView> {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,
       ATTENDANCE_POLICY_INTENTS_MIGRATION,
-      () => currentPolicy(this.prisma, actorId, tenantId),
+      () => currentPolicy(this.prisma, actorId, tenantId, roleScope),
     );
   }
 
   list(
     actorId: string,
     tenantId: string,
+    roleScope: ActorOrganizationScope,
     query: PoliciesQueryDto,
   ): Promise<CursorPage<AttendancePolicyView>> {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,
       ATTENDANCE_POLICY_INTENTS_MIGRATION,
-      () => listPolicies(this.prisma, actorId, tenantId, query),
+      () => listPolicies(this.prisma, actorId, tenantId, roleScope, query),
     );
   }
 }

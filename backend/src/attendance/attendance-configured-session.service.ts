@@ -18,6 +18,7 @@ import {
   openByIntent,
 } from './attendance-configured-session-open.helper';
 import {
+  type AttendanceReadAuthority,
   listConfiguredSessions,
   listSessionRoster,
   readScopedSession,
@@ -85,21 +86,27 @@ export class AttendanceConfiguredSessionService {
   list(
     actorId: string,
     tenantId: string,
-    roles: string[],
+    authority: AttendanceReadAuthority,
     query: ConfiguredSessionsQueryDto,
   ): Promise<CursorPage<ConfiguredSessionView>> {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,
       ATTENDANCE_OPEN_INTENT_MIGRATION,
       () =>
-        listConfiguredSessions(this.prisma, actorId, tenantId, roles, query),
+        listConfiguredSessions(
+          this.prisma,
+          actorId,
+          tenantId,
+          authority,
+          query,
+        ),
     );
   }
 
   get(
     actorId: string,
     tenantId: string,
-    roles: string[],
+    authority: AttendanceReadAuthority,
     sessionId: string,
   ): Promise<ConfiguredSessionView> {
     return requireAppliedSchema(
@@ -111,7 +118,7 @@ export class AttendanceConfiguredSessionService {
             this.prisma,
             actorId,
             tenantId,
-            roles,
+            authority,
             sessionId,
           ),
         ),
@@ -121,7 +128,7 @@ export class AttendanceConfiguredSessionService {
   roster(
     actorId: string,
     tenantId: string,
-    roles: string[],
+    authority: AttendanceReadAuthority,
     sessionId: string,
     query: ConfiguredRosterQueryDto,
   ): Promise<CursorPage<{ learner_id: string; status: string }>> {
@@ -133,7 +140,7 @@ export class AttendanceConfiguredSessionService {
           this.prisma,
           actorId,
           tenantId,
-          roles,
+          authority,
           sessionId,
           query,
         ),

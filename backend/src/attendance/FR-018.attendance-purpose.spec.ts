@@ -17,6 +17,7 @@ jest.mock('./attendance-read-scope.helper', () => ({
 }));
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] as string[] };
 const ORG = '22222222-2222-4222-8222-222222222222';
 const COHORT = '33333333-3333-4333-8333-333333333333';
 const ACTOR = '44444444-4444-4444-8444-444444444444';
@@ -64,7 +65,14 @@ describe('BP-ATTENDANCE-PROJECTION-001 FR-018 attendance-purpose projection', ()
 
   it('selects only learner_id and status from the mark table', async () => {
     const { prisma, findMany } = makePrisma([]);
-    await listSessionRoster(prisma, ACTOR, TENANT, ['TEACHER'], SESSION, {});
+    await listSessionRoster(
+      prisma,
+      ACTOR,
+      TENANT,
+      { roles: ['TEACHER'], roleScope: TENANT_WIDE },
+      SESSION,
+      {},
+    );
     const args = findMany.mock.calls[0][0];
     expect(Object.keys(args.select).sort()).toEqual(['learner_id', 'status']);
     for (const field of FORBIDDEN_PURPOSE_FIELDS) {
@@ -74,7 +82,14 @@ describe('BP-ATTENDANCE-PROJECTION-001 FR-018 attendance-purpose projection', ()
 
   it('scopes the mark read to tenant and school of the session', async () => {
     const { prisma, findMany } = makePrisma([]);
-    await listSessionRoster(prisma, ACTOR, TENANT, ['TEACHER'], SESSION, {});
+    await listSessionRoster(
+      prisma,
+      ACTOR,
+      TENANT,
+      { roles: ['TEACHER'], roleScope: TENANT_WIDE },
+      SESSION,
+      {},
+    );
     expect(findMany.mock.calls[0][0].where).toEqual(
       expect.objectContaining({
         tenant_id: TENANT,
@@ -95,7 +110,7 @@ describe('BP-ATTENDANCE-PROJECTION-001 FR-018 attendance-purpose projection', ()
       prisma,
       ACTOR,
       TENANT,
-      ['TEACHER'],
+      { roles: ['TEACHER'], roleScope: TENANT_WIDE },
       SESSION,
       {},
     );

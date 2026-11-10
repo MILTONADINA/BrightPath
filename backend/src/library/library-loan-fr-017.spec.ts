@@ -20,7 +20,6 @@ const TENANT = 'tenant-fr017';
 const SCHOOL = 'org-fr017';
 const OTHER_SCHOOL = 'org-fr017-other';
 const ACTOR = 'user-fr017';
-const COPY_INTENT = 'intent-fr017-loan-01';
 
 type Row = Record<string, unknown> & { id: string };
 
@@ -34,6 +33,7 @@ function fakeDb() {
     custody: [] as Row[],
     reservations: [] as Row[],
     intents: [] as Row[],
+    conflicts: [] as Row[],
     audits: [] as Row[],
     students: [] as Row[],
   };
@@ -138,6 +138,26 @@ function fakeDb() {
         return row;
       }),
     },
+    library_intent_conflicts: {
+      ...delegate(rows.conflicts),
+      create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
+        if (
+          rows.conflicts.some(
+            (row) =>
+              row.tenant_id === data.tenant_id &&
+              row.intent_id === data.intent_id,
+          )
+        ) {
+          throw new Prisma.PrismaClientKnownRequestError('unique', {
+            code: 'P2002',
+            clientVersion: '7.10.0',
+          });
+        }
+        const row: Row = { id: nextId('conflict'), ...data };
+        rows.conflicts.push(row);
+        return row;
+      }),
+    },
     students: delegate(rows.students),
     staff: delegate([]),
     audit_logs: {
@@ -157,6 +177,7 @@ function fakeDb() {
       ]),
     },
     tenants: { findUnique: jest.fn(async () => ({ timezone: 'UTC' })) },
+    library_intent_conflicts: tx.library_intent_conflicts,
     $transaction: jest.fn(async (cb: (t: typeof tx) => unknown) => cb(tx)),
   };
   return { prisma, tx, rows };
@@ -510,5 +531,123 @@ describe('FR-017 a loan binds one copy at its custody version (BP-LIBRARY-LOAN-A
     expect(db.rows.reservations[0]).toEqual(
       expect.objectContaining({ status: 'fulfilled' }),
     );
+  });
+});
+
+const LOSER_INTENT = '44444444-4444-4444-8444-444444444444';
+const OTHER_BORROWER = '33333333-3333-4333-8333-333333333333';
+
+describe('FR-013 the loser of a custody race is stored as CONFLICTED (BP-LIBRARY-CUSTODY-AC-001)', () => {
+  let db: ReturnType<typeof fakeDb>;
+  let loans: LibraryCopyLoansService;
+
+  beforeEach(() => {
+    db = fakeDb();
+    seed(db);
+    loans = new LibraryCopyLoansService(db.prisma as unknown as PrismaService);
+  });
+
+  const commit = (dto: CommitCopyLoanDto) =>
+    loans.commitCopyLoan(dto, TENANT, ACTOR);
+  const loserBody = () =>
+    loanBody({ borrower_id: OTHER_BORROWER, intent_id: LOSER_INTENT });
+
+  it('FR-013 two borrowers claim one copy at one version: one loan, and the loser intent is kept with its reason', async () => {
+    const winner = await commit(loanBody());
+
+    await expect(commit(loserBody())).rejects.toBeInstanceOf(ConflictException);
+
+    expect(db.rows.loans.map((loan) => loan.id)).toEqual([winner.id]);
+    expect(db.rows.conflicts).toEqual([
+      expect.objectContaining({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        operation: 'loan.commit',
+        intent_id: LOSER_INTENT,
+        resource_id: 'copy-fr017',
+        reason: 'custody_version_changed',
+      }),
+    ]);
+  });
+
+  it('FR-013 a retry of the conflicted intent is answered from the stored conflict and never re-run, even after the copy is free again', async () => {
+    await commit(loanBody());
+    await expect(commit(loserBody())).rejects.toBeInstanceOf(ConflictException);
+    // The winner returns the copy: it is free at its current version.
+    db.rows.loans.length = 0;
+    db.rows.copies[0].custody_version = 1;
+
+    const retry = commit(loserBody());
+
+    await expect(retry).rejects.toBeInstanceOf(ConflictException);
+    await expect(retry).rejects.toMatchObject({
+      message: 'Intent was already resolved as a conflict',
+    });
+    expect(db.rows.loans).toHaveLength(0);
+    expect(db.rows.copies[0]).toEqual(
+      expect.objectContaining({ custody_version: 1 }),
+    );
+    expect(db.rows.conflicts).toHaveLength(1);
+  });
+
+  it('FR-013 the same conflicted intent with another body is refused as a different request and stores nothing new', async () => {
+    await commit(loanBody());
+    await expect(commit(loserBody())).rejects.toBeInstanceOf(ConflictException);
+
+    await expect(
+      commit({ ...loserBody(), due_date: '2026-12-15' }),
+    ).rejects.toMatchObject({
+      message: 'Intent was already used for a different request',
+    });
+    expect(db.rows.conflicts).toHaveLength(1);
+  });
+
+  it('FR-013 a conflict is evidence only: no fine, loss or extra audit fact is written and the winner loan is unchanged', async () => {
+    const winner = await commit(loanBody());
+    const auditsBefore = db.rows.audits.length;
+
+    await expect(commit(loserBody())).rejects.toBeInstanceOf(ConflictException);
+
+    // The fake has no fine or loss tables: any such write would throw a
+    // TypeError instead of the 409 above.
+    expect(db.rows.audits).toHaveLength(auditsBefore);
+    expect(db.rows.loans).toEqual([
+      expect.objectContaining({ id: winner.id, returned_date: null }),
+    ]);
+    expect(Object.keys(db.tx)).not.toEqual(
+      expect.arrayContaining(['library_fines', 'library_loss_facts']),
+    );
+  });
+
+  it('FR-013 a race that passes the version read and trips the open-loan unique index is stored as copy_on_loan', async () => {
+    db.rows.loans.push({
+      id: 'loan-open',
+      copy_id: 'copy-fr017',
+      returned_date: null,
+      tenant_id: TENANT,
+    });
+
+    await expect(commit(loanBody())).rejects.toBeInstanceOf(ConflictException);
+
+    expect(db.rows.conflicts).toEqual([
+      expect.objectContaining({ reason: 'copy_on_loan' }),
+    ]);
+  });
+
+  it('FR-013 an intent held by another school reads as absent and a first-time success stores no conflict', async () => {
+    await commit(loanBody());
+    expect(db.rows.conflicts).toHaveLength(0);
+
+    db.rows.conflicts.push({
+      id: 'conflict-foreign',
+      tenant_id: TENANT,
+      organization_id: OTHER_SCHOOL,
+      operation: 'loan.commit',
+      intent_id: LOSER_INTENT,
+      digest: 'x',
+      resource_id: 'copy-other',
+      reason: 'copy_on_loan',
+    });
+    await expect(commit(loserBody())).rejects.toBeInstanceOf(NotFoundException);
   });
 });

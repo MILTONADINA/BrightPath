@@ -1,4 +1,3 @@
-import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { auditLibraryMutation } from './library-audit.helper';
@@ -6,7 +5,13 @@ import {
   assertBorrowerInBookOrganization,
   resolveLibraryActorScope,
 } from './library-organization-scope.helper';
-import { libraryIntentDigest, runLibraryIntent } from './library-intent.helper';
+import { libraryIntentDigest } from './library-intent.helper';
+import {
+  LibraryCustodyConflictException,
+  recordLibraryIntentConflict,
+  runLibraryCustodyIntent,
+  type LibraryConflictContext,
+} from './library-intent-conflict.helper';
 import { lockLiveLibraryBorrower } from './library.helpers';
 import { resolveReservationHold } from './library-reservation-policy.helper';
 import {
@@ -47,6 +52,13 @@ export async function reserveLibraryAllocation(
   const scope = await resolveLibraryActorScope(prisma, tenantId, actorUserId, [
     ...ALLOCATION_ROLES,
   ]);
+  const digest = libraryIntentDigest('allocation.reserve', {
+    kind,
+    resource_id: resourceId,
+    borrower_id: args.borrowerId,
+    borrower_type: args.borrowerType,
+  });
+  let conflict: LibraryConflictContext | undefined;
   return prisma
     .$transaction(async (tx) => {
       const target = await lockAllocationTarget(
@@ -56,20 +68,17 @@ export async function reserveLibraryAllocation(
         tenantId,
         scope,
       );
-      return runLibraryIntent(
+      const intentScope = {
+        tenantId,
+        organizationId: target.organizationId,
+        operation: 'allocation.reserve',
+        intentId: args.intentId,
+      };
+      conflict = { scope: intentScope, digest, resourceId };
+      return runLibraryCustodyIntent(
         tx,
-        {
-          tenantId,
-          organizationId: target.organizationId,
-          operation: 'allocation.reserve',
-          intentId: args.intentId,
-        },
-        libraryIntentDigest('allocation.reserve', {
-          kind,
-          resource_id: resourceId,
-          borrower_id: args.borrowerId,
-          borrower_type: args.borrowerType,
-        }),
+        intentScope,
+        digest,
         async () => {
           const now = new Date();
           const hold = await resolveReservationHold(
@@ -133,15 +142,19 @@ export async function reserveLibraryAllocation(
         (id) => readReservation(tx, id, tenantId),
       );
     })
-    .catch((err: unknown) => {
-      // The partial unique index on active copy reservations decides a race that
-      // passed the capacity read; the loser is a conflict, not a 500.
-      if (
+    .catch(async (err: unknown) => {
+      // The partial unique index on active copy reservations decides a race
+      // that passed the capacity read; the loser is a conflict, not a 500, and
+      // is stored as a CONFLICTED intent (FR-013).
+      const failure =
         err instanceof Prisma.PrismaClientKnownRequestError &&
         err.code === 'P2002'
-      ) {
-        throw new ConflictException('Copy is already reserved');
-      }
-      throw err;
+          ? new LibraryCustodyConflictException(
+              'copy_reserved',
+              'Copy is already reserved',
+            )
+          : err;
+      await recordLibraryIntentConflict(prisma, conflict, failure);
+      throw failure;
     });
 }

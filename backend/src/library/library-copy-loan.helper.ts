@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
@@ -8,7 +8,13 @@ import {
 } from './library-organization-scope.helper';
 import { lockLiveLibraryBorrower } from './library.helpers';
 import { createAuditedLibraryLoan } from './library-audit.helper';
-import { libraryIntentDigest, runLibraryIntent } from './library-intent.helper';
+import { libraryIntentDigest } from './library-intent.helper';
+import {
+  LibraryCustodyConflictException,
+  recordLibraryIntentConflict,
+  runLibraryCustodyIntent,
+  type LibraryConflictContext,
+} from './library-intent-conflict.helper';
 import { claimLoanReservation } from './library-loan-reservation.helper';
 
 /**
@@ -45,6 +51,17 @@ export async function commitLibraryCopyLoan(
     'admin',
     'librarian',
   ]);
+  const digest = libraryIntentDigest('loan.commit', {
+    copy_id: copyId,
+    borrower_id: borrowerId,
+    borrower_type: borrowerType,
+    due_date: args.dueDate.toISOString(),
+    expected_version: args.expectedVersion,
+    // Present only when a reservation is named, so a loan without one keeps
+    // the digest of an intent recorded before the field existed.
+    ...(args.reservationId ? { reservation_id: args.reservationId } : {}),
+  });
+  let conflict: LibraryConflictContext | undefined;
   return prisma
     .$transaction(async (tx) => {
       const copy = await tx.library_copies.findFirst({
@@ -55,30 +72,27 @@ export async function commitLibraryCopyLoan(
         },
       });
       if (!copy) throw new NotFoundException('Copy not found');
-      return runLibraryIntent(
+      const intentScope = {
+        tenantId,
+        organizationId: copy.organization_id,
+        operation: 'loan.commit',
+        intentId: args.intentId,
+      };
+      conflict = { scope: intentScope, digest, resourceId: copyId };
+      return runLibraryCustodyIntent(
         tx,
-        {
-          tenantId,
-          organizationId: copy.organization_id,
-          operation: 'loan.commit',
-          intentId: args.intentId,
-        },
-        libraryIntentDigest('loan.commit', {
-          copy_id: copyId,
-          borrower_id: borrowerId,
-          borrower_type: borrowerType,
-          due_date: args.dueDate.toISOString(),
-          expected_version: args.expectedVersion,
-          // Present only when a reservation is named, so a loan without one keeps
-          // the digest of an intent recorded before the field existed.
-          ...(args.reservationId ? { reservation_id: args.reservationId } : {}),
-        }),
+        intentScope,
+        digest,
         async () => {
           if (copy.status !== 'available') {
-            throw new ConflictException('Copy is not available for loan');
+            throw new LibraryCustodyConflictException(
+              'copy_unavailable',
+              'Copy is not available for loan',
+            );
           }
           if (copy.custody_version !== args.expectedVersion) {
-            throw new ConflictException(
+            throw new LibraryCustodyConflictException(
+              'custody_version_changed',
               'Copy custody changed; reload and retry',
             );
           }
@@ -130,7 +144,8 @@ export async function commitLibraryCopyLoan(
             data: { custody_version: nextVersion, updated_at: new Date() },
           });
           if (claimed.count !== 1) {
-            throw new ConflictException(
+            throw new LibraryCustodyConflictException(
+              'custody_version_changed',
               'Copy custody changed; reload and retry',
             );
           }
@@ -166,17 +181,19 @@ export async function commitLibraryCopyLoan(
           }),
       );
     })
-    .catch((err: unknown) => {
+    .catch(async (err: unknown) => {
       // The partial unique index on open loans decides a race that passed the
-      // version read; the loser is a conflict, not a 500.
-      if (
+      // version read; the loser is a conflict, not a 500, and is stored as a
+      // CONFLICTED intent (FR-013).
+      const failure =
         err instanceof Prisma.PrismaClientKnownRequestError &&
         err.code === 'P2002'
-      ) {
-        throw new ConflictException(
-          'Copy is already on loan; reload and retry',
-        );
-      }
-      throw err;
+          ? new LibraryCustodyConflictException(
+              'copy_on_loan',
+              'Copy is already on loan; reload and retry',
+            )
+          : err;
+      await recordLibraryIntentConflict(prisma, conflict, failure);
+      throw failure;
     });
 }

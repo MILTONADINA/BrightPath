@@ -1,14 +1,11 @@
-import {
-  ConflictException,
-  GoneException,
-  NotFoundException,
-} from '@nestjs/common';
+import { GoneException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   requiredOrganizationRecordScopeWhere,
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
 import { lockLicence } from './library-licence-lock.helper';
+import { LibraryCustodyConflictException } from './library-intent-conflict.helper';
 
 /**
  * US-23.4 / BP-LIBRARY-RESERVE-001 (FR-019). Scope lookups and capacity rules
@@ -99,13 +96,21 @@ export async function assertCopyReservable(
     select: { status: true, retired_at: true },
   });
   if (!copy || copy.status !== 'available' || copy.retired_at) {
-    throw new ConflictException('Copy is not available to reserve');
+    throw new LibraryCustodyConflictException(
+      'copy_unavailable',
+      'Copy is not available to reserve',
+    );
   }
   const open = await tx.library_borrowings.findFirst({
     where: { tenant_id: tenantId, copy_id: copyId, returned_date: null },
     select: { id: true },
   });
-  if (open) throw new ConflictException('Copy is already on loan');
+  if (open) {
+    throw new LibraryCustodyConflictException(
+      'copy_on_loan',
+      'Copy is already on loan',
+    );
+  }
 }
 
 /** Seats held plus active reservations may not exceed the concurrency limit. */
@@ -126,7 +131,10 @@ export async function assertLicenceCapacity(
     where: { tenant_id: tenantId, licence_id: licenceId, status: 'active' },
   });
   if (seated + held >= target.concurrencyLimit) {
-    throw new ConflictException('Licence capacity is taken');
+    throw new LibraryCustodyConflictException(
+      'licence_capacity',
+      'Licence capacity is taken',
+    );
   }
 }
 

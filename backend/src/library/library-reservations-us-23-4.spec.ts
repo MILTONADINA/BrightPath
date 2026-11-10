@@ -172,6 +172,8 @@ function buildDb(withPolicy = true) {
       );
     }
   });
+  const conflicts: Row[] = [];
+  const conflictTable = table(conflicts);
   const copyTable = table(copies);
   const borrowingTable = table(borrowings);
   const borrowerTable = (rows: Row[]) => table(rows);
@@ -192,6 +194,7 @@ function buildDb(withPolicy = true) {
     library_reservation_policy_versions: policyTable,
     library_copy_custody: table(custody),
     library_intents: table([]),
+    library_intent_conflicts: conflictTable,
     students: borrowerTable(students),
     staff: borrowerTable([]),
     audit_logs: table(audits),
@@ -208,6 +211,7 @@ function buildDb(withPolicy = true) {
     reservations,
     policies,
     audits,
+    conflicts,
   };
 }
 
@@ -542,5 +546,78 @@ describe('US-23.4 reserve a copy or licence allocation without a handover (BP-LI
     expect(validateSync(policy).map((e) => e.property)).toEqual(
       expect.arrayContaining(['organization_id', 'hold_hours']),
     );
+  });
+
+  it('FR-013 the loser of the last-copy race is stored as CONFLICTED with its reason and creates nothing else', async () => {
+    await service.reserve(reserveDto(), TENANT, ACTOR);
+    const loser = reserveDto({
+      borrower_id: STUDENT_B,
+      intent_id: RESERVE_B_INTENT,
+    });
+
+    await expect(service.reserve(loser, TENANT, ACTOR)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+
+    expect(fake.conflicts).toEqual([
+      expect.objectContaining({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        operation: 'allocation.reserve',
+        intent_id: RESERVE_B_INTENT,
+        resource_id: COPY,
+        reason: 'copy_reserved',
+      }),
+    ]);
+    expect(fake.reservations.rows).toHaveLength(1);
+    expect(fake.borrowings).toHaveLength(0);
+  });
+
+  it('FR-013 a retry of the conflicted reserve intent is not re-run after the winner cancels', async () => {
+    const held = await service.reserve(reserveDto(), TENANT, ACTOR);
+    const loser = reserveDto({
+      borrower_id: STUDENT_B,
+      intent_id: RESERVE_B_INTENT,
+    });
+    await expect(service.reserve(loser, TENANT, ACTOR)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    await service.cancel(
+      held.id,
+      { intent_id: CANCEL_A_INTENT } as CancelAllocationDto,
+      TENANT,
+      ACTOR,
+    );
+
+    await expect(service.reserve(loser, TENANT, ACTOR)).rejects.toMatchObject({
+      message: 'Intent was already resolved as a conflict',
+    });
+    expect(
+      fake.reservations.rows.filter((r) => r.status === 'active'),
+    ).toHaveLength(0);
+    expect(fake.conflicts).toHaveLength(1);
+  });
+
+  it('FR-013 a licence whose capacity is taken stores the losing intent as licence_capacity', async () => {
+    const licenceDto = reserveDto({
+      resource_kind: 'licence',
+      resource_id: LICENCE,
+    });
+    await service.reserve(licenceDto, TENANT, ACTOR);
+
+    await expect(
+      service.reserve(
+        { ...licenceDto, borrower_id: STUDENT_B, intent_id: RESERVE_B_INTENT },
+        TENANT,
+        ACTOR,
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+
+    expect(fake.conflicts).toEqual([
+      expect.objectContaining({
+        resource_id: LICENCE,
+        reason: 'licence_capacity',
+      }),
+    ]);
   });
 });

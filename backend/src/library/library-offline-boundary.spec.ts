@@ -64,14 +64,23 @@ describe('FR-010 BP-GLOBAL-AC-005 library is online-only for the first-school pr
     const offlineLibrary = models.filter(
       (name) => /library/i.test(name) && /offline|queue|intent/i.test(name),
     );
-    // library_intents is the server-side FR-003 idempotency record (intent id,
-    // payload digest, resulting resource id), not a client offline queue.
-    expect(offlineLibrary).toEqual(['library_intents']);
-    const body =
-      schema.match(/^model library_intents \{([\s\S]*?)^\}/m)?.[1] ?? '';
-    const columns = [...body.matchAll(/^\s{2}(\w+)\s/gm)].map((m) => m[1]);
-    expect(
-      columns.filter((c) => /payload|body|queue|retry|attempt/i.test(c)),
-    ).toEqual([]);
+    // library_intents (FR-003 idempotency record) and library_intent_conflicts
+    // (FR-013 stored losing intents) are server-side records written by the
+    // online API; neither is a client offline queue.
+    expect([...offlineLibrary].sort()).toEqual([
+      'library_intent_conflicts',
+      'library_intents',
+    ]);
+    for (const model of offlineLibrary) {
+      const body =
+        schema.match(
+          new RegExp(`^model ${model} \\{([\\s\\S]*?)^\\}`, 'm'),
+        )?.[1] ?? '';
+      const columns = [...body.matchAll(/^\s{2}(\w+)\s/gm)].map((m) => m[1]);
+      expect(columns.length).toBeGreaterThan(0);
+      expect(
+        columns.filter((c) => /payload|body|queue|retry|attempt/i.test(c)),
+      ).toEqual([]);
+    }
   });
 });

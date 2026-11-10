@@ -47930,6 +47930,64 @@
         ]
       }
     },
+    "/api/v1/disciplinary/conduct/cases/{id}/investigations": {
+      "post": {
+        "operationId": "ConductInvestigationController_assign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignInvestigatorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Investigator assigned or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Case or person not found"
+          },
+          "409": {
+            "description": "intent_id reused for another assignment"
+          },
+          "422": {
+            "description": "No clear investigator conflict check (CONFLICT_UNDECLARED or CONFLICT_DECLARED)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign a conflict-checked investigator to a case",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
     "/api/v1/tvet/competency-units": {
       "post": {
         "operationId": "TvetController_createCompetencyUnit",
@@ -109366,6 +109424,25 @@
           "role",
           "conflict_declared",
           "intent_id"
+        ]
+      },
+      "AssignInvestigatorDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent identity; a replay returns the first assignment",
+            "format": "uuid"
+          },
+          "investigator_user_id": {
+            "type": "string",
+            "description": "Investigator (a current user of the case school)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id",
+          "investigator_user_id"
         ]
       },
       "CreateCompetencyUnitDto": {

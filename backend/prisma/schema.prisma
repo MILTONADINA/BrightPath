@@ -2180,6 +2180,22 @@ model conduct_conflict_checks {
   @@schema("public")
 }
 
+model conduct_investigations {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  behavior_incident_id String   @db.Uuid
+  investigator_user_id String   @db.Uuid
+  intent_id            String   @db.Uuid
+  request_digest       String
+  assigned_by          String   @db.Uuid
+  assigned_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "conduct_investigations_intent_key")
+  @@index([tenant_id, behavior_incident_id, assigned_at(sort: Desc)], map: "idx_conduct_investigations_case")
+  @@schema("public")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.

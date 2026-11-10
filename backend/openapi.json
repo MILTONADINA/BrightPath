@@ -46297,6 +46297,48 @@
         ]
       }
     },
+    "/api/v1/boarding/dormitories/{id}/dashboard": {
+      "get": {
+        "operationId": "BoardingDashboardController_dashboard",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dormitory dashboard counts"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Dormitory not in actor scope"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Dormitory dashboard: counts and statuses only, no welfare, health or conduct fields",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
     "/api/v1/disciplinary/incidents": {
       "post": {
         "operationId": "DisciplinaryController_createIncident",

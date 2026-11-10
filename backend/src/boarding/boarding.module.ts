@@ -6,6 +6,7 @@ import { BoardingExeatReviewController } from './boarding-exeat-review.controlle
 import { BoardingExeatCustodyController } from './boarding-exeat-custody.controller';
 import { BoardingReturnReconciliationController } from './boarding-return-reconciliation.controller';
 import { BoardingPlacementPolicyController } from './boarding-placement-policy.controller';
+import { BoardingDashboardController } from './boarding-dashboard.controller';
 import { BoardingMessController } from './boarding-mess.controller';
 import { BoardingAllocationsController } from './boarding-allocations.controller';
 import { BoardingHostelsController } from './boarding-hostels.controller';
@@ -37,6 +38,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     BoardingHostelsController,
     BoardingCateringController,
     BoardingWardenController,
+    BoardingDashboardController,
   ],
   providers: [
     BoardingService,

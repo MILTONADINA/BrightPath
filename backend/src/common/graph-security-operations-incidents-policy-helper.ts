@@ -364,7 +364,9 @@ export const DEVICE_STATUS_FIELD_PATTERNS: readonly RegExp[] = [
   /jailbr(o|ea)k/,
   /emulator/,
   /simulator/,
-  /^(is)?debug/,
+  // Exact debug-flag names only: Sentry's debug_meta and similar diagnostic
+  // keys are truthful crash data, not device status, and must survive.
+  /^(is)?debug(mode|enabled|build)?$/,
   /debuggable/,
   /debugmode/,
   /developermode/,

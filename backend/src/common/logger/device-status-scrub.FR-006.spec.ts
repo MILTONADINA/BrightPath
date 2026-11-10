@@ -1,5 +1,4 @@
-import { createLogger, format, transports } from 'winston';
-import { Writable } from 'node:stream';
+import { format } from 'winston';
 import {
   deviceStatusScrubFormat,
   scrubCrashEventDeviceStatus,
@@ -11,27 +10,21 @@ const CANARY = 'DEVICE-STATUS-CANARY-81';
 
 describe('FR-006 device-status fields never reach logs or crash payloads', () => {
   it('FR-006 a log line seeded with root, debug and device-status canaries emits none of them', () => {
-    const lines: string[] = [];
-    const sink = new Writable({
-      write(chunk, _enc, done) {
-        lines.push(String(chunk));
-        done();
-      },
-    });
-    const logger = createLogger({
-      format: format.combine(deviceStatusScrubFormat(), format.json()),
-      transports: [new transports.Stream({ stream: sink })],
-    });
-    logger.info('request completed', {
+    // Drive the exact production format chain synchronously; a stream
+    // transport would make the assertion depend on pipe scheduling.
+    const chain = format.combine(deviceStatusScrubFormat(), format.json());
+    const info = chain.transform({
+      level: 'info',
+      message: 'request completed',
       status: 200,
       rooted: CANARY,
       isJailbroken: CANARY,
       device: { model: 'Pixel', emulator: CANARY, debugMode: CANARY },
       device_status: CANARY,
-    });
-    expect(lines).toHaveLength(1);
-    expect(lines[0]).not.toContain(CANARY);
-    const parsed = JSON.parse(lines[0]);
+    }) as Record<string | symbol, unknown>;
+    const line = String(info[Symbol.for('message')]);
+    expect(line).not.toContain(CANARY);
+    const parsed = JSON.parse(line);
     expect(parsed).toMatchObject({ message: 'request completed', status: 200, level: 'info', device: { model: 'Pixel' } });
     expect(findDeviceStatusFields(parsed)).toEqual([]);
   });
@@ -61,5 +54,13 @@ describe('FR-006 device-status fields never reach logs or crash payloads', () =>
     expect(findDeviceStatusFields(out)).toEqual([]);
     expect(out.exception.values[0].value).toBe('restore failed');
     expect(out.contexts.os).toEqual({ name: 'Android', version: '14' });
+  });
+
+  it('FR-006 diagnostic keys that merely mention debug, such as debug_meta, survive the scrub', () => {
+    const event = { debug_meta: { images: [{ code_file: 'app.so' }] }, extra: { debugId: 'abc' }, contexts: { os: { rooted: true } } };
+    const out = scrubCrashEventDeviceStatus(event) as Record<string, unknown>;
+    expect(out.debug_meta).toEqual({ images: [{ code_file: 'app.so' }] });
+    expect(out.extra).toEqual({ debugId: 'abc' });
+    expect(findDeviceStatusFields(out)).toEqual([]);
   });
 });

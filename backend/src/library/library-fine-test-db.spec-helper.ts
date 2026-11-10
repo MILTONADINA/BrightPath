@@ -17,7 +17,7 @@ function spy<A extends unknown[], R>(impl: (...args: A) => R) {
 
 export const TENANT = 'tenant-us238';
 export const SCHOOL = 'org-us238-s1';
-export const OTHER_SCHOOL = 'org-us238-s2';
+const OTHER_SCHOOL = 'org-us238-s2';
 export const LIBRARIAN = 'librarian-us238';
 export const ASSESSOR = 'librarian-us238-assessor';
 export const REVIEWER = 'librarian-us238-reviewer';
@@ -51,7 +51,7 @@ function matchWhere(row: Row, where: Record<string, unknown> = {}): boolean {
   });
 }
 
-export function makeTable(
+function makeTable(
   rows: Row[],
   uniqueKeys: string[][] = [],
   onCreate: (row: Row) => void = () => undefined,

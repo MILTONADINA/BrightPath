@@ -264,3 +264,178 @@ export function applyRegistrationTransition(
     },
   };
 }
+
+// ---------------------------------------------------------------------------
+// FR-002 / US-88.2: effective-dated academic period versions. The model is
+// selected explicitly (no default, no inference from labels or institution type).
+// ---------------------------------------------------------------------------
+
+export const ACADEMIC_PERIOD_MODELS = [
+  'semester',
+  'trimester',
+  'block',
+  'other',
+] as const;
+export type AcademicPeriodModel = (typeof ACADEMIC_PERIOD_MODELS)[number];
+
+export interface AcademicPeriodVersionInput {
+  periodId: string;
+  model: AcademicPeriodModel | undefined;
+  /** IANA timezone of the school; intervals are interpreted in it. */
+  timezone: string | undefined;
+  /** Calendar dates, YYYY-MM-DD. Labels such as "Semester 1" are never parsed for dates. */
+  startDate: string | undefined;
+  endDate: string | undefined;
+  registrationStart: string | undefined;
+  registrationEnd: string | undefined;
+  addDropEnd: string | undefined;
+  midBreakStart?: string;
+  midBreakEnd?: string;
+  examStart: string | undefined;
+  examEnd: string | undefined;
+  resultPublicationDate: string | undefined;
+  /** First day this version applies (effective date). */
+  effectiveFrom: string | undefined;
+}
+
+export type AcademicPeriodRefusal =
+  | 'model_not_selected'
+  | 'timezone_invalid'
+  | 'date_missing'
+  | 'date_invalid'
+  | 'interval_order_invalid'
+  | 'break_outside_term';
+
+export interface AcademicPeriodVersion extends AcademicPeriodVersionInput {
+  model: AcademicPeriodModel;
+  timezone: string;
+  version: number;
+}
+
+export type AcademicPeriodResult =
+  | { ok: true; version: AcademicPeriodVersion }
+  | { ok: false; reason: AcademicPeriodRefusal };
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isIsoDate(value: string | undefined): value is string {
+  if (!value || !ISO_DATE.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return (
+    !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value)
+  );
+}
+
+function isValidTimezone(value: string | undefined): value is string {
+  if (!value) return false;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Validates one period version. Returns the refusal reason instead of inferring anything. */
+export function validateAcademicPeriodVersion(
+  input: AcademicPeriodVersionInput,
+  version: number,
+): AcademicPeriodResult {
+  if (!input.model || !ACADEMIC_PERIOD_MODELS.includes(input.model)) {
+    return { ok: false, reason: 'model_not_selected' };
+  }
+  if (!isValidTimezone(input.timezone)) {
+    return { ok: false, reason: 'timezone_invalid' };
+  }
+  const required = [
+    input.startDate,
+    input.endDate,
+    input.registrationStart,
+    input.registrationEnd,
+    input.addDropEnd,
+    input.examStart,
+    input.examEnd,
+    input.resultPublicationDate,
+    input.effectiveFrom,
+  ];
+  if (required.some((d) => d === undefined || d === '')) {
+    return { ok: false, reason: 'date_missing' };
+  }
+  const dates = required as string[];
+  if (!dates.every((d) => isIsoDate(d))) {
+    return { ok: false, reason: 'date_invalid' };
+  }
+  const ordered: Array<string | undefined> = [
+    input.registrationStart,
+    input.registrationEnd,
+    input.startDate,
+    input.addDropEnd,
+    input.endDate,
+    input.examStart,
+    input.examEnd,
+    input.resultPublicationDate,
+  ];
+  for (let i = 1; i < ordered.length; i++) {
+    if ((ordered[i - 1] as string) > (ordered[i] as string)) {
+      return { ok: false, reason: 'interval_order_invalid' };
+    }
+  }
+  const hasBreak =
+    input.midBreakStart !== undefined || input.midBreakEnd !== undefined;
+  if (hasBreak) {
+    if (!isIsoDate(input.midBreakStart) || !isIsoDate(input.midBreakEnd)) {
+      return { ok: false, reason: 'date_invalid' };
+    }
+    if (
+      input.midBreakStart > input.midBreakEnd ||
+      input.midBreakStart < (input.startDate as string) ||
+      input.midBreakEnd > (input.endDate as string)
+    ) {
+      return { ok: false, reason: 'break_outside_term' };
+    }
+  }
+  return {
+    ok: true,
+    version: {
+      ...input,
+      model: input.model,
+      timezone: input.timezone,
+      version,
+    },
+  };
+}
+
+/**
+ * Appends a new version. Prior versions are never overwritten or removed; a
+ * version must be the next number and take effect strictly after the last one.
+ */
+export function appendAcademicPeriodVersion(
+  history: AcademicPeriodVersion[],
+  input: AcademicPeriodVersionInput,
+): AcademicPeriodResult & { history: AcademicPeriodVersion[] } {
+  const last = history[history.length - 1];
+  const result = validateAcademicPeriodVersion(input, (last?.version ?? 0) + 1);
+  if (!result.ok) {
+    return { ...result, history };
+  }
+  if (last && (input.effectiveFrom as string) <= last.effectiveFrom) {
+    return { ok: false, reason: 'interval_order_invalid', history };
+  }
+  return { ...result, history: [...history, result.version] };
+}
+
+/** The version that governs a given calendar date. Past dates keep the model they had. */
+export function periodVersionEffectiveOn(
+  history: AcademicPeriodVersion[],
+  date: string,
+): AcademicPeriodVersion | undefined {
+  return [...history].reverse().find((v) => v.effectiveFrom <= date);
+}
+
+/** Publishing a calendar date never publishes results; result approval is a separate operation. */
+export function publishCalendarDate(): {
+  calendarPublished: true;
+  resultsPublished: false;
+} {
+  return { calendarPublished: true, resultsPublished: false };
+}

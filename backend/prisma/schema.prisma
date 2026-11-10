@@ -8849,3 +8849,89 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+/// BPA-TYPED-OFFLINE (feature 39): closed operation catalogue. Control-plane class: no tenant_id, server-derived scope, operator-only, append-only.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model release_operation_catalogue {
+  catalogue_operation_id String   @id @db.VarChar(160)
+  operation_class        String   @db.VarChar(40)
+  artifact_member        String   @db.VarChar(200)
+  binding                String   @unique(map: "release_operation_catalogue_binding_key") @db.VarChar(300)
+  requirement_id         String   @db.VarChar(80)
+  acceptance_ids         String[] @default([])
+  scope_kind             String   @db.VarChar(40)
+  data_class             String   @db.VarChar(60)
+  effect_class           String   @db.VarChar(20)
+  authn_class            String   @db.VarChar(40)
+  dependencies           String[] @default([])
+  gates                  String[] @default([])
+  audit_policy           String   @db.VarChar(120)
+  recovery_path          String   @db.VarChar(200)
+  digest                 String   @db.VarChar(80)
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// BPA-TYPED-OFFLINE (feature 39): admitted release/profile manifests (minimised, append-only; no manifest body). Control-plane class.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model release_profile_manifests {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  manifest_id          String   @unique(map: "release_profile_manifests_manifest_id_key") @db.VarChar(120)
+  generation           Int
+  artifact_manifest_id String   @db.VarChar(200)
+  catalogue_digest     String   @db.VarChar(200)
+  signer_set           String[] @default([])
+  tenant_ids           String[] @default([])
+  operation_ids        String[] @default([])
+  effective_from       DateTime @db.Timestamptz(6)
+  effective_to         DateTime @db.Timestamptz(6)
+  supersedes           String?  @db.VarChar(120)
+  manifest_digest      String   @db.VarChar(64)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([generation], map: "release_profile_manifests_generation_idx")
+  @@schema("public")
+}
+
+/// BPA-TYPED-OFFLINE (feature 39): release-control receipts; the atomic audit of every admission/activation/rollback/disable (AC-007 minimised). Control-plane class.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model release_admission_receipts {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  intent_id      String   @unique(map: "release_admission_receipts_intent_key") @db.Uuid
+  action         String   @db.VarChar(32)
+  result         String   @db.VarChar(32)
+  reasons        String[] @default([])
+  manifest_id    String?  @db.VarChar(120)
+  generation     Int?
+  request_digest String   @db.VarChar(64)
+  actor_user_id  String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([created_at(sort: Desc), id(sort: Desc)], map: "release_admission_receipts_created_idx")
+  @@schema("public")
+}
+
+/// BPA-TYPED-OFFLINE (feature 39): content-addressed TCB components admitted by the boot policy. Control-plane class.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model release_tcb_components {
+  name        String   @id @db.VarChar(40)
+  digest      String   @db.VarChar(80)
+  admitted_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// BPA-TYPED-OFFLINE (feature 39): singleton monotonic release state (active generation, emergency disable). Control-plane class.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model release_control_state {
+  id                 Int      @id
+  active_generation  Int      @default(0)
+  active_manifest_id String?  @db.VarChar(120)
+  emergency_disabled Boolean  @default(false)
+  disabled_reason    String?  @db.VarChar(500)
+  version            Int      @default(0)
+  updated_at         DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@schema("public")
+}

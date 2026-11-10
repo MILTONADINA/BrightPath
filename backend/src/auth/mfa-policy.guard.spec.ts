@@ -437,3 +437,73 @@ describe('MfaPolicyGuard', () => {
     );
   });
 });
+
+/**
+ * Feature 82 D4 anchor (BP-BLUEPRINT-0419-AC-001, US-82.3, FR-006): a client
+ * reporting a successful local biometric unlock is still a password-only
+ * bearer to the server; the MFA policy denies and the local result is never
+ * accepted as MFA or elevation.
+ */
+describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
+  it('BP-BLUEPRINT-0419-AC-001 Local biometric unlock with an expired server elevation still denies the elevated operation', async () => {
+    const reflector = { getAllAndOverride: jest.fn().mockReturnValue(false) };
+    const prisma = {
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      },
+      tenant_security_settings: {
+        findUnique: jest.fn().mockResolvedValue({ require_mfa: true }),
+      },
+      user_mfa: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'factor-1',
+          verified_at: new Date('2026-01-01T00:00:00.000Z'),
+        }),
+      },
+      // No server-side MFA proof for this session (elevation absent/expired).
+      user_sessions: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
+    const guard = new MfaPolicyGuard(
+      reflector as unknown as Reflector,
+      prisma as unknown as PrismaService,
+    );
+    const oldSecret = process.env.SUPABASE_JWT_SECRET;
+    const oldUrl = process.env.SUPABASE_URL;
+    process.env.SUPABASE_JWT_SECRET = 'feature-82-mfa-secret';
+    process.env.SUPABASE_URL = 'https://brightpath-test.supabase.co';
+    const token = jwt.sign(
+      {
+        sub: 'user-1',
+        role: 'authenticated',
+        aud: 'authenticated',
+        iss: 'https://brightpath-test.supabase.co/auth/v1',
+        session_id: 'session-A',
+      },
+      process.env.SUPABASE_JWT_SECRET,
+      { algorithm: 'HS256', expiresIn: '1h' },
+    );
+    try {
+      await expect(
+        guard.canActivate({
+          switchToHttp: () => ({
+            getRequest: () => ({
+              headers: {
+                authorization: `Bearer ${token}`,
+                'x-local-biometric': 'success',
+                'x-mfa-verified': 'true',
+              },
+              body: { biometricVerified: true, mfaSatisfied: true },
+            }),
+          }),
+          getHandler: () => undefined,
+          getClass: () => undefined,
+        } as unknown as ExecutionContext),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    } finally {
+      if (oldSecret === undefined) delete process.env.SUPABASE_JWT_SECRET;
+      else process.env.SUPABASE_JWT_SECRET = oldSecret;
+      if (oldUrl === undefined) delete process.env.SUPABASE_URL;
+      else process.env.SUPABASE_URL = oldUrl;
+    }
+  });
+});

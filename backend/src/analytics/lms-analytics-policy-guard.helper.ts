@@ -112,9 +112,7 @@ export interface WithdrawalPurgeStep {
  * audience history are RECONCILED: removed from the audience view while the
  * award and prior audience history stay for the lawful record.
  */
-export const WITHDRAWAL_PROJECTION_ACTIONS: Readonly<
-  Record<string, PurgeAction>
-> = {
+const WITHDRAWAL_PROJECTION_ACTIONS: Readonly<Record<string, PurgeAction>> = {
   participation_indicator_values: 'DELETE',
   participation_contests: 'DELETE',
   support_cues: 'DELETE',

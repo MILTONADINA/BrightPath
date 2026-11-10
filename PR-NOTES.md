@@ -32,6 +32,20 @@ Shared specs (not row-named): graph-lms-analytics-recognition-policy-helper.spec
 (in src/common, kept there pending a graph trace check), feature-63-export-wiring.spec.ts,
 recognition-awards.service.spec.ts: all PASS in the same run.
 
+Re-audit round (acceptance text checked against tests, smallest rows first):
+- FR-012: DONE. Acceptance (online-only projections, no device cache, PostHog off)
+  is covered by lms-analytics-offline-fr-012.test.ts: 3 passed (3).
+- FR-004: DONE. WITHDRAWAL_PROJECTION_ACTIONS is no longer exported (no spec
+  imports it); the five-step DELETE/RECONCILE plan is reached through
+  AnalyticsCollectionPolicyService.withdraw and asserted in
+  fr-004-collection-withdrawal.spec.ts ("plans DELETE for copies..."). Jest:
+  2 suites, 11 tests passed (with fr-004-field-allowlist.spec.ts).
+- FR-002: PARTIAL. Forbidden-field guard and legacy riskScore/riskLevel refusal
+  are tested (fr-002-response-shape.spec.ts). Open: portal StudentRankingCard
+  ranks students from grade aggregates (advanced-analytics-overview.helper.ts:180).
+  FR-002 targets quality/rank derived from message or activity volume, so grade
+  ranking may be out of scope; needs an owner/spec ruling before changing it.
+
 Open items:
 - The row specs are not evidence that the full canonical verification passes; that
   is the CTO milestone run.

@@ -1,5 +1,4 @@
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
+import { PAYROLL_REGISTER_CELLS } from './payroll-register-cells.generated';
 
 /**
  * Global acceptance applicability (FR-031, BP-GLOBAL-AC-001..013). Each
@@ -31,7 +30,9 @@ const NOT_APPLICABLE = /^N\/A:.+$/;
  * Returns the cells that block activation of one register row. An empty result
  * is the only state in which the row may be activated. A missing cell blocks.
  */
-export function activationBlockers(row: Record<string, string>): string[] {
+export function activationBlockers(
+  row: Readonly<Record<string, string>>,
+): string[] {
   const blockers: string[] = [];
   for (const cell of PAYROLL_AC_CELLS) {
     const value = row[cell];
@@ -45,42 +46,34 @@ export function activationBlockers(row: Record<string, string>): string[] {
   return blockers;
 }
 
-const REGISTER_PATH = resolve(
-  __dirname,
-  '../../../../docs/product/PRODUCT_REQUIREMENT_REGISTER.csv',
-);
+export interface PayrollRegisterInputRow {
+  requirement_id: string;
+  cells: Readonly<Record<string, string>>;
+}
 
 let cachedRuntimeBlockers: string[] | undefined;
 
 /**
- * Activation blockers across every BP-PAYROLL-* register row, read at runtime
- * (FR-031). An unreadable register or a register without payroll rows blocks
- * too, so the production check fails closed.
+ * Activation blockers across every BP-PAYROLL-* register row (FR-031). Rows come
+ * from the generated module, which `scripts/generate-payroll-register-cells.mjs
+ * --check` keeps equal to the register; no repo doc is read at runtime. A
+ * register without payroll rows blocks too, so the production check fails closed.
  */
 export function payrollRegisterBlockers(
-  read: () => string = () => readFileSync(REGISTER_PATH, 'utf8'),
+  rows: ReadonlyArray<PayrollRegisterInputRow> = PAYROLL_REGISTER_CELLS,
 ): string[] {
-  let text: string;
-  try {
-    text = read();
-  } catch {
-    return ['REGISTER_UNREADABLE'];
-  }
-  const [header, ...lines] = text.split('\n').filter((line) => line.length > 0);
-  const columns = header.split(',');
-  const rows = lines
-    .map((line) => {
-      const fields = line.split(',');
-      return Object.fromEntries(columns.map((c, i) => [c, fields[i]]));
-    })
-    .filter((row) => row.requirement_id?.startsWith('BP-PAYROLL-'));
-  if (rows.length === 0) return ['NO_PAYROLL_ROWS'];
-  return rows.flatMap((row) =>
-    activationBlockers(row).map((cell) => `${row.requirement_id}:${cell}`),
+  const payrollRows = rows.filter((row) =>
+    row.requirement_id.startsWith('BP-PAYROLL-'),
+  );
+  if (payrollRows.length === 0) return ['NO_PAYROLL_ROWS'];
+  return payrollRows.flatMap((row) =>
+    activationBlockers(row.cells).map(
+      (cell) => `${row.requirement_id}:${cell}`,
+    ),
   );
 }
 
-/** Cached for the process: the register is a checked-in file, not per-request state. */
+/** Cached for the process: the generated register cells are a checked-in module. */
 export function payrollRuntimeBlockers(): string[] {
   cachedRuntimeBlockers ??= payrollRegisterBlockers();
   return cachedRuntimeBlockers;

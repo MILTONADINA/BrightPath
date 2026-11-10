@@ -122,16 +122,12 @@ describe('payroll activation fails closed in production while a register cell is
     expect(new PayrollProfileService().current().payrollEnabled).toBe(true);
   });
 
-  it('FR-031: an unreadable register blocks production activation (fail closed, no default)', () => {
+  it('FR-031: a register without payroll rows blocks production activation (fail closed, no default)', () => {
+    expect(payrollRegisterBlockers([])).toEqual(['NO_PAYROLL_ROWS']);
     expect(
-      payrollRegisterBlockers(() => {
-        throw new Error('ENOENT');
-      }),
-    ).toEqual(['REGISTER_UNREADABLE']);
-    expect(
-      payrollRegisterBlockers(
-        () => 'requirement_id,BP_GLOBAL_AC_001\nBP-GOV-1,APPLIES',
-      ),
+      payrollRegisterBlockers([
+        { requirement_id: 'BP-GOV-1', cells: { BP_GLOBAL_AC_001: 'APPLIES' } },
+      ]),
     ).toEqual(['NO_PAYROLL_ROWS']);
   });
 });

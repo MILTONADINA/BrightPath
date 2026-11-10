@@ -76,7 +76,7 @@ export function issueReferralDigest(
  * The only fields that leave the platform. The health record, diagnosis and
  * treatment are never part of a referral (BP-HEALTH-REFERRAL-001).
  */
-export function projectReferral(row: ReferralRow): ReferralProjection {
+function projectReferral(row: ReferralRow): ReferralProjection {
   return {
     referral_id: row.id,
     learner_ref: row.learner_id,

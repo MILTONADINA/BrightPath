@@ -7794,6 +7794,23 @@ model university_exam_registration_decisions {
   @@schema("public")
 }
 
+model university_exam_venue_evidence {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String   @db.Uuid
+  exam_venue_id String   @db.Uuid
+  evidence_kind String
+  evidence_ref  String
+  valid_from    DateTime @db.Timestamptz(6)
+  valid_until   DateTime @db.Timestamptz(6)
+  withdrawn_at  DateTime? @db.Timestamptz(6)
+  recorded_by   String
+  intent_id     String   @db.Uuid
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
 model university_exam_timetable {
   id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String    @db.Uuid

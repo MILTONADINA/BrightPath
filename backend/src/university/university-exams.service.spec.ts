@@ -15,6 +15,7 @@ describe('UniversityExamsService', () => {
     profiles: { findUnique: jest.fn() },
     semesters: { findFirst: jest.fn() },
     tenants: { findFirst: jest.fn() },
+    university_exam_venue_evidence: { findMany: jest.fn() },
     students: { findFirst: jest.fn() },
     university_exam_periods: {
       create: jest.fn(),
@@ -464,7 +465,19 @@ describe('UniversityExamsService', () => {
     it('validates the venue belongs to the tenant when exam_venue_id is set', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
-      prisma.university_exam_venues.findFirst.mockResolvedValue({ id: 'v1' });
+      prisma.university_exam_venues.findFirst.mockResolvedValue({
+        id: 'v1',
+        capacity: 50,
+        is_active: true,
+      });
+      prisma.tenants.findFirst.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      prisma.university_exam_venue_evidence.findMany.mockResolvedValue(
+        ['accessibility', 'safety_inspection', 'power', 'equipment'].map(
+          (evidence_kind) => ({ evidence_kind }),
+        ),
+      );
       prisma.university_exam_timetable.create.mockResolvedValue({ id: 'tt2' });
 
       const result = await service.createTimetableEntry(context, {
@@ -476,10 +489,33 @@ describe('UniversityExamsService', () => {
       expect(result).toEqual({ id: 'tt2' });
       expect(prisma.university_exam_venues.findFirst).toHaveBeenCalledWith({
         where: { id: 'v1', tenant_id: TENANT },
-        select: { id: true },
+        select: { id: true, capacity: true, is_active: true },
       });
       const call = prisma.university_exam_timetable.create.mock.calls[0][0];
       expect(call.data.exam_venue_id).toBe('v1');
+    });
+
+    it('FR-009: refuses a timetable slot in a venue with no current safety evidence', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_venues.findFirst.mockResolvedValue({
+        id: 'v1',
+        capacity: 50,
+        is_active: true,
+      });
+      prisma.tenants.findFirst.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      prisma.university_exam_venue_evidence.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.createTimetableEntry(context, {
+          ...dto,
+          exam_venue_id: 'v1',
+          start_time: '09:00:00',
+        }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
     });
 
     it('throws NotFound when the supplied venue is in another tenant', async () => {

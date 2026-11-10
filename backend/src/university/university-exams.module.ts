@@ -3,10 +3,12 @@ import { UniversityExamsController } from './university-exams.controller';
 import { UniversityExamVenuesController } from './university-exam-venues.controller';
 import { UniversityExamPeriodLifecycleController } from './university-exam-period-lifecycle.controller';
 import { UniversityExamDecisionsController } from './university-exam-decisions.controller';
+import { UniversityExamVenueEvidenceController } from './university-exam-venue-evidence.controller';
 import { UniversityExamsService } from './university-exams.service';
 import { UniversityExamVenuesService } from './university-exam-venues.service';
 import { UniversityExamPeriodLifecycleService } from './university-exam-period-lifecycle.service';
 import { UniversityExamDecisionsService } from './university-exam-decisions.service';
+import { UniversityExamVenueEvidenceService } from './university-exam-venue-evidence.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 /**
@@ -21,12 +23,14 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityExamVenuesController,
     UniversityExamPeriodLifecycleController,
     UniversityExamDecisionsController,
+    UniversityExamVenueEvidenceController,
   ],
   providers: [
     UniversityExamsService,
     UniversityExamVenuesService,
     UniversityExamPeriodLifecycleService,
     UniversityExamDecisionsService,
+    UniversityExamVenueEvidenceService,
   ],
 })
 export class UniversityExamsModule {}

@@ -12,11 +12,11 @@ import {
   ListExamRegistrationsQueryDto,
 } from './dto/university-exams.dto';
 import {
-  assertExamVenueInTenant,
   assertPeriodDates,
   assertPeriodStatusOnCreate,
   examSlot,
 } from './university-exams.helpers';
+import { assertExamVenueSchedulable } from './university-exam-venue-safety.helper';
 import {
   assertRegistrationWindowOpen,
   assertWindowOrdered,
@@ -189,10 +189,11 @@ export class UniversityExamsService {
     if (!period) {
       throw new NotFoundException('Exam period not found for this tenant');
     }
-    await assertExamVenueInTenant(this.prisma, tenantId, dto.exam_venue_id);
-
     // R86 business-logic: reject a negative-duration slot (end at/before start).
     const [startTime, endTime] = await examSlot(this.prisma, tenantId, dto);
+    // FR-009: the venue must be active, have capacity and hold current evidence
+    // over this session's school-local interval (also covers tenant scope).
+    await assertExamVenueSchedulable(this.prisma, tenantId, dto);
 
     return createExamTimetable(this.prisma, tenantId, dto, startTime, endTime);
   }

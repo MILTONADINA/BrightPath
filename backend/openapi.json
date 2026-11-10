@@ -84595,6 +84595,98 @@
         ]
       }
     },
+    "/api/v1/university/exams/venues/{id}/evidence": {
+      "post": {
+        "operationId": "UniversityExamVenueEvidenceController_recordEvidence",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordVenueEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Evidence recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Venue not found for tenant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record accessibility, safety, power or equipment evidence for a venue",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/exams/venues/evidence/{evidenceId}/withdraw": {
+      "post": {
+        "operationId": "UniversityExamVenueEvidenceController_withdrawEvidence",
+        "parameters": [
+          {
+            "name": "evidenceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Evidence withdrawn"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Not found or already withdrawn"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Withdraw venue evidence (recorded, never deleted)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/exams/timetable/slots": {
       "get": {
         "operationId": "ExamTimetableSlotsController_listSlots",
@@ -123117,6 +123209,46 @@
         "required": [
           "to_status",
           "reason",
+          "intent_id"
+        ]
+      },
+      "RecordVenueEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "evidence_kind": {
+            "type": "string",
+            "description": "Evidence kind",
+            "enum": [
+              "accessibility",
+              "safety_inspection",
+              "power",
+              "equipment"
+            ]
+          },
+          "evidence_ref": {
+            "type": "string",
+            "description": "Inspection or certificate reference",
+            "maxLength": 200
+          },
+          "valid_from": {
+            "type": "string",
+            "description": "Evidence valid from (ISO 8601 instant)"
+          },
+          "valid_until": {
+            "type": "string",
+            "description": "Evidence valid until (ISO 8601 instant, exclusive)"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "evidence_kind",
+          "evidence_ref",
+          "valid_from",
+          "valid_until",
           "intent_id"
         ]
       },

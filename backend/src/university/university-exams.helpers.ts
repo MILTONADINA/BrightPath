@@ -50,25 +50,6 @@ export function parseSlotTimes(start: string, end: string): [Date, Date] {
 }
 
 /**
- * Cross-tenant FK guard: the optional `exam_venue_id` is client-supplied and
- * Prisma bypasses RLS, so confirm the venue belongs to the caller's tenant
- * (404 on miss) before stamping a timetable row. No-op when no venue is given.
- */
-export async function assertExamVenueInTenant(
-  prisma: PrismaService,
-  tenantId: string,
-  venueId?: string,
-): Promise<void> {
-  if (!venueId) return;
-  const venue = await prisma.university_exam_venues.findFirst({
-    where: { id: venueId, tenant_id: tenantId },
-    select: { id: true },
-  });
-  if (!venue)
-    throw new NotFoundException('Exam venue not found for this tenant');
-}
-
-/**
  * Parse the slot first (preserving the established invalid-time response), then
  * validate the client-supplied offering before any timetable lookup or write.
  * Service-role Prisma bypasses RLS and the FK targets a bare offering id.

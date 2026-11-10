@@ -38,11 +38,11 @@ describe('FR-013 incident access is least-privilege, time-bounded and audited; r
     for (const cap of SECURITY_OPERATIONS_INCIDENTS_CAPABILITIES) expect(source.has(AUTHORITY, cap)).toBe(false);
   });
 
-  it('FR-013 a grant without expiry in the future, a self-grant or a content grant without exact scope is refused', async () => {
+  it('FR-013 a grant without expiry in the future, a self-grant or a caller-selected content scope is refused', async () => {
     const w = await privacyIncidentWorld();
     expect((await refusalOf(w.helper.issueGrant(AUTHORITY, w.id, grantBody({ expires_at: new Date(NOW.getTime() - 1).toISOString() }), 'g-a', NOW))).details?.reason).toBe('expired');
     expect((await refusalOf(w.helper.issueGrant(AUTHORITY, w.id, grantBody({ grantee_id: AUTHORITY }), 'g-b', NOW))).details?.reason).toBe('self_grant');
-    expect((await refusalOf(w.helper.issueGrant(AUTHORITY, w.id, grantBody({ purposes: ['READ_SCHOOL_CONTENT'] }), 'g-c', NOW))).details?.reason).toBe('content_scope_missing');
+    expect((await refusalOf(w.helper.issueGrant(AUTHORITY, w.id, grantBody({ purposes: ['READ_SCHOOL_CONTENT'], content_tenant_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', content_organization_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' }), 'g-c', NOW))).details?.reason).toBe('content_scope_not_derivable');
     expect((await refusalOf(w.helper.issueGrant(HANDLER, w.id, grantBody(), 'g-d', NOW))).code).toBe('OPERATION.NOT_PERMITTED');
   });
 

@@ -563,10 +563,16 @@ export class SecurityOperationsIncidentsHelper {
       });
       if (prior) return { grantId: prior.id, expiresAt: prior.expires_at };
     }
-    const contentScope =
-      dto.content_tenant_id && dto.content_organization_id
-        ? { tenantId: dto.content_tenant_id, organizationId: dto.content_organization_id }
-        : null;
+    // FR-013: the school-content scope of a grant must be derived from the
+    // incident's recorded scope, never selected by the caller. The register has
+    // no scope write path yet, so a content grant is refused and any body ids
+    // are ignored (open question: content-scope derivation).
+    if (dto.purposes.includes('READ_SCHOOL_CONTENT')) {
+      throw new DomainException(ErrorCode.PRIVACY_INCIDENT_GRANT_INVALID, 'Grant refused.', {
+        reason: 'content_scope_not_derivable',
+      });
+    }
+    const contentScope: { tenantId: string; organizationId: string } | null = null;
     const check = validateIncidentGrant(
       {
         granteeId: dto.grantee_id,
@@ -590,8 +596,8 @@ export class SecurityOperationsIncidentsHelper {
           grantee_id: dto.grantee_id,
           granted_by: actorId,
           purposes: dto.purposes,
-          content_tenant_id: contentScope?.tenantId ?? null,
-          content_organization_id: contentScope?.organizationId ?? null,
+          content_tenant_id: null,
+          content_organization_id: null,
           reason: dto.reason,
           expires_at: new Date(dto.expires_at),
         },

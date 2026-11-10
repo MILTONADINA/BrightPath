@@ -11,19 +11,19 @@ import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import type { CreateCourseDraftVersionDto } from './dto/tertiary-course-draft.dto';
 import {
+  TertiaryCapabilityGrants,
+  requireTertiaryCapability,
+} from './university-capability-grants';
+import {
   COURSE_DRAFT_REFUSALS,
+  assertLoadKindsPublished,
   courseDraftContext,
+  courseDraftResult,
   latestByKey,
   loadUnitsComplete,
+  type CourseDraftWriteResult,
   type CourseVersionRow,
 } from './university-course-draft.helper';
-
-export interface CourseDraftWriteResult {
-  status: 'applied' | 'replayed';
-  course_key: string;
-  organization_id: string;
-  version: number;
-}
 
 /**
  * UniversityCourseDraftService — FR-020 / BP-TERTIARY-COURSE-VERSION-001.
@@ -35,7 +35,10 @@ export interface CourseDraftWriteResult {
  */
 @Injectable()
 export class UniversityCourseDraftService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly grants: TertiaryCapabilityGrants,
+  ) {}
 
   async createVersion(
     context: UniversityAuthorizationContext,
@@ -79,7 +82,7 @@ export class UniversityCourseDraftService {
           message: 'intent_id was already used for a different course draft',
         });
       }
-      return this.resultOf(prior, 'replayed');
+      return courseDraftResult(prior, 'replayed');
     }
     if (
       !scopeCoversOrganization(context.organizationScope, dto.organization_id)
@@ -89,6 +92,13 @@ export class UniversityCourseDraftService {
         message: 'Your role is not scoped to this school',
       });
     }
+    await requireTertiaryCapability(
+      this.grants,
+      context,
+      'CURRICULUM_EDIT',
+      dto.organization_id,
+      'COURSE_DRAFT_AUTHORITY_REFUSED',
+    );
     const school = await tx.organizations.findFirst({
       where: { id: dto.organization_id, tenant_id: tenantId },
       select: { id: true },
@@ -106,6 +116,12 @@ export class UniversityCourseDraftService {
           'Load units must name at least one kind with a non-negative integer value; none are inferred',
       });
     }
+
+    await assertLoadKindsPublished(
+      tx,
+      { tenant_id: tenantId, organization_id: dto.organization_id },
+      dto.load_units,
+    );
 
     const leaf: CourseVersionRow[] = await tx.tertiary_course_versions.findMany(
       {
@@ -178,18 +194,6 @@ export class UniversityCourseDraftService {
         status: 'success',
       },
     });
-    return this.resultOf(row, 'applied');
-  }
-
-  private resultOf(
-    row: CourseVersionRow,
-    status: 'applied' | 'replayed',
-  ): CourseDraftWriteResult {
-    return {
-      status,
-      course_key: row.course_key,
-      organization_id: row.organization_id,
-      version: row.version,
-    };
+    return courseDraftResult(row, 'applied');
   }
 }

@@ -2,6 +2,7 @@ import {
   ConflictException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type {
   CourseDraftContext,
   DraftRefusal,
@@ -99,4 +100,59 @@ export function courseDraftContext(
     baseVersion: dto.base_version,
     latestVersion: latest.get(dto.course_key)?.version ?? 0,
   };
+}
+
+export interface CourseDraftWriteResult {
+  status: 'applied' | 'replayed';
+  course_key: string;
+  organization_id: string;
+  version: number;
+}
+
+export function courseDraftResult(
+  row: { course_key: string; organization_id: string; version: number },
+  status: 'applied' | 'replayed',
+): CourseDraftWriteResult {
+  return {
+    status,
+    course_key: row.course_key,
+    organization_id: row.organization_id,
+    version: row.version,
+  };
+}
+
+/**
+ * Load-unit kinds are accepted only when named by the school's published
+ * registration policy version (versioned config, LB-07): no published version
+ * refuses, and a kind the policy does not declare refuses.
+ */
+export async function assertLoadKindsPublished(
+  tx: Prisma.TransactionClient,
+  leaf: { tenant_id: string; organization_id: string },
+  loadUnits: Record<string, number>,
+): Promise<void> {
+  const policy = await tx.tertiary_registration_policies.findFirst({
+    where: { ...leaf, effective_from: { lte: new Date() } },
+    orderBy: { version: 'desc' },
+  });
+  if (!policy) {
+    throw new UnprocessableEntityException({
+      code: 'COURSE_LOAD_POLICY_UNCONFIGURED',
+      message: 'No published load policy version exists for this school',
+    });
+  }
+  const declared =
+    typeof policy.load_limits === 'object' &&
+    policy.load_limits !== null &&
+    !Array.isArray(policy.load_limits)
+      ? Object.keys(policy.load_limits)
+      : [];
+  const unknown = Object.keys(loadUnits).filter((k) => !declared.includes(k));
+  if (unknown.length > 0) {
+    throw new UnprocessableEntityException({
+      code: 'COURSE_LOAD_KIND_NOT_IN_POLICY',
+      message: 'A load kind is not declared by the published load policy',
+      kinds: unknown,
+    });
+  }
 }

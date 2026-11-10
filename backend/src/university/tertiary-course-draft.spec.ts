@@ -12,6 +12,10 @@ import { RolesGuard } from '../auth/roles.guard';
 import { CreateCourseDraftVersionDto } from './dto/tertiary-course-draft.dto';
 import { TertiaryCourseDraftController } from './tertiary-course-draft.controller';
 import { UniversityCourseDraftService } from './university-course-draft.service';
+import {
+  DenyAllTertiaryCapabilityGrants,
+  TertiaryCapabilityGrants,
+} from './university-capability-grants';
 import { universityTestRequest } from './university-test-context.spec-helper';
 
 /*
@@ -25,6 +29,7 @@ type Row = Record<string, unknown>;
 
 interface State {
   versions: Row[];
+  policies: Row[];
   schools: Row[];
   audit: Row[];
   seq: number;
@@ -56,6 +61,14 @@ function buildPrisma(state: State) {
     organizations: {
       findFirst: ({ where }: { where: Row }) =>
         state.schools.find((s) => matches(s, where)) ?? null,
+    },
+    tertiary_registration_policies: {
+      findFirst: ({ where }: { where: Row }) =>
+        state.policies.find(
+          (p) =>
+            p.tenant_id === where.tenant_id &&
+            p.organization_id === where.organization_id,
+        ) ?? null,
     },
     tertiary_course_versions: {
       findFirst: ({ where }: { where: Row }) =>
@@ -89,9 +102,20 @@ function buildPrisma(state: State) {
   };
 }
 
-async function setup() {
+const grantCurriculumEdit = {
+  has: (_c: unknown, capability: string) =>
+    Promise.resolve(capability === 'CURRICULUM_EDIT'),
+};
+
+async function setup(grants: unknown = grantCurriculumEdit) {
   const state: State = {
     versions: [],
+    policies: [SCHOOL, OTHER_SCHOOL].map((organization_id) => ({
+      tenant_id: TENANT,
+      organization_id,
+      version: 1,
+      load_limits: { credits: 30, contact_hours: 600 },
+    })),
     schools: [
       { id: SCHOOL, tenant_id: TENANT },
       { id: OTHER_SCHOOL, tenant_id: TENANT },
@@ -104,6 +128,7 @@ async function setup() {
     providers: [
       UniversityCourseDraftService,
       { provide: PrismaService, useValue: buildPrisma(state) },
+      { provide: TertiaryCapabilityGrants, useValue: grants },
     ],
   })
     .overrideGuard(SupabaseGuard)
@@ -343,5 +368,41 @@ describe('FR-020 same-leaf immutable course draft versions', () => {
     expect(fields).toEqual(
       expect.arrayContaining(['organization_id', 'course_key']),
     );
+  });
+  it('FR-020 an actor without the CURRICULUM_EDIT capability is refused and nothing is written', async () => {
+    const { state, controller, asRegistrar, draft } = await setup(
+      new DenyAllTertiaryCapabilityGrants(),
+    );
+    const error = await controller
+      .createVersion(draft({}), asRegistrar(SCHOOL))
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect(codeOf(error)).toBe('COURSE_DRAFT_AUTHORITY_REFUSED');
+    expect(state.versions).toHaveLength(0);
+    expect(state.audit).toHaveLength(0);
+  });
+
+  it('FR-020 refuses a load kind the published load policy does not declare', async () => {
+    const { state, controller, asRegistrar, draft } = await setup();
+    const error = await controller
+      .createVersion(
+        draft({ load_units: { credits: 3, placement_weeks: 2 } }),
+        asRegistrar(SCHOOL),
+      )
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UnprocessableEntityException);
+    expect(codeOf(error)).toBe('COURSE_LOAD_KIND_NOT_IN_POLICY');
+    expect(state.versions).toHaveLength(0);
+  });
+
+  it('FR-020 refuses every draft while no load policy version is published', async () => {
+    const { state, controller, asRegistrar, draft } = await setup();
+    state.policies.length = 0;
+    const error = await controller
+      .createVersion(draft({}), asRegistrar(SCHOOL))
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UnprocessableEntityException);
+    expect(codeOf(error)).toBe('COURSE_LOAD_POLICY_UNCONFIGURED');
+    expect(state.versions).toHaveLength(0);
   });
 });

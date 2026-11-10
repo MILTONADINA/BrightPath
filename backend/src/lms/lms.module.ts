@@ -18,6 +18,10 @@ import { LmsForumsService } from './lms-forums.service';
 import { LmsForumLifecycleController } from './lms-forum-lifecycle.controller';
 import { LmsForumLifecycleService } from './lms-forum-lifecycle.service';
 import { LmsForumModerationController } from './lms-forum-moderation.controller';
+import { LmsForumTopicController } from './lms-forum-topic.controller';
+import { LmsForumTopicModerationController } from './lms-forum-topic-moderation.controller';
+import { LmsForumReplyController } from './lms-forum-reply.controller';
+import { LmsForumTopicService } from './lms-forum-topic.service';
 import {
   LMS_FORUM_CAPABILITY_GRANTS,
   LMS_FORUM_GRANTS,
@@ -39,6 +43,9 @@ import { FilesStorageService } from '../files/files-storage.service';
     LmsForumsController,
     LmsForumLifecycleController,
     LmsForumModerationController,
+    LmsForumTopicController,
+    LmsForumTopicModerationController,
+    LmsForumReplyController,
   ],
   providers: [
     MaterialProgressService,
@@ -49,6 +56,7 @@ import { FilesStorageService } from '../files/files-storage.service';
     LmsSubmissionsService,
     LmsForumsService,
     LmsForumLifecycleService,
+    LmsForumTopicService,
     { provide: LMS_FORUM_GRANTS, useValue: LMS_FORUM_CAPABILITY_GRANTS },
     FilesStorageService,
   ],

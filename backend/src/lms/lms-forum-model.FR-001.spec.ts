@@ -26,6 +26,7 @@ const actor: LmsForumActor = {
 };
 
 const ALL_GRANTS: LmsForumCapabilityGrants = {
+  ...LMS_FORUM_CAPABILITY_GRANTS,
   [LMS_FORUM_CAPABILITY.REVIEW]: ['teacher'],
   [LMS_FORUM_CAPABILITY.PUBLISH]: ['teacher'],
   [LMS_FORUM_CAPABILITY.MANAGE]: ['teacher'],

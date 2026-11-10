@@ -57,6 +57,11 @@ export function addAdminNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRo
       icon: MenuBookIcon,
     });
     addItem({
+      label: "Grading Policy",
+      href: "/academic/assessment-policies",
+      icon: MenuBookIcon,
+    });
+    addItem({
       label: "Subjects",
       href: "/admin/subjects",
       icon: ClassIcon,

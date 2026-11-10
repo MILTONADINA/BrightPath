@@ -1,4 +1,4 @@
-import { createHash } from 'crypto';
+import { createHash, createHmac } from 'crypto';
 
 /**
  * Produce a stable digest for effect-defining idempotency inputs.
@@ -12,6 +12,23 @@ export function idempotencyFingerprint(
   value: unknown,
 ): string {
   return createHash('sha256')
+    .update(namespace)
+    .update('\u0000')
+    .update(stableSerialize(value, new Set<object>()))
+    .digest('hex');
+}
+
+/**
+ * Same canonical encoding, keyed by a server-held secret. Used for bodies that
+ * carry passwords, invitation tokens or TOTP codes: an unkeyed digest of such a
+ * body is brute-forceable by anyone who can read the stored row.
+ */
+export function keyedIdempotencyFingerprint(
+  namespace: string,
+  value: unknown,
+  secret: string,
+): string {
+  return createHmac('sha256', secret)
     .update(namespace)
     .update('\u0000')
     .update(stableSerialize(value, new Set<object>()))

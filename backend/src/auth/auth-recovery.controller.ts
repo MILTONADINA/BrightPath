@@ -14,6 +14,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
+import { SecretIdempotencyBody } from '../common/secret-idempotency-body.decorator';
 import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { BffRoute } from './bff-route-mode.decorator';
 import { BffSessionApiErrors } from './bff-web-session.swagger';
@@ -64,6 +65,7 @@ export class AuthRecoveryController {
   @Post('complete')
   @Public()
   @BffRoute('login')
+  @SecretIdempotencyBody()
   @HttpCode(204)
   @Throttle({ long: { ttl: 60000, limit: 10 } })
   @ApiOperation({

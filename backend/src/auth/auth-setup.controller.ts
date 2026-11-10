@@ -10,6 +10,7 @@ import {
 import { ApiNoContentResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
+import { SecretIdempotencyBody } from '../common/secret-idempotency-body.decorator';
 import { BffRoute } from './bff-route-mode.decorator';
 import { BffSessionApiErrors } from './bff-web-session.swagger';
 import {
@@ -44,6 +45,7 @@ export class AuthSetupController {
 
   @Post('complete')
   @Public()
+  @SecretIdempotencyBody()
   @BffRoute('login')
   @HttpCode(204)
   @UseGuards(CeremonyIdempotencyKeyGuard)

@@ -13,8 +13,12 @@ import type { Request } from 'express';
 import { Observable, from, of, throwError } from 'rxjs';
 import { catchError, concatMap, map, switchMap } from 'rxjs/operators';
 import { PrismaService } from '../../prisma/prisma.service';
-import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
+import {
+  idempotencyFingerprint,
+  keyedIdempotencyFingerprint,
+} from '../idempotency-fingerprint.helper';
 import { SKIP_IDEMPOTENCY_KEY } from '../skip-idempotency.decorator';
+import { SECRET_IDEMPOTENCY_BODY_KEY } from '../secret-idempotency-body.decorator';
 
 type IdempotencyEnvelope = {
   __idempotencyVersion: 2;
@@ -140,17 +144,44 @@ export class IdempotencyInterceptor implements NestInterceptor {
     const principalFingerprint =
       IdempotencyInterceptor.principalFingerprint(request);
     // INV-CONC-008: one client key denotes one actor/scope/request effect.
-    const requestFingerprint = idempotencyFingerprint(
-      'brightpath-idempotency-request-v2',
-      {
-        // Headers, cookies, IP, user-agent and tracing data are deliberately
-        // excluded: they are transport metadata, not mutation inputs. The
-        // authenticated principal/scope is bound separately in the envelope.
-        body: request.body as unknown,
-        query: request.query,
-        params: request.params,
-      },
-    );
+    const requestInput = {
+      // Headers, cookies, IP, user-agent and tracing data are deliberately
+      // excluded: they are transport metadata, not mutation inputs. The
+      // authenticated principal/scope is bound separately in the envelope.
+      body: request.body as unknown,
+      query: request.query,
+      params: request.params,
+    };
+    const secretBody =
+      this.reflector.getAllAndOverride<boolean | undefined>(
+        SECRET_IDEMPOTENCY_BODY_KEY,
+        [context.getHandler(), context.getClass()],
+      ) === true;
+    const secret = process.env.ENCRYPTION_KEY;
+    // A body carrying a password, invitation token or TOTP code is keyed by the
+    // server secret: a bare SHA-256 of it would be brute-forceable from the
+    // stored row. Fails closed (no row is written) when the secret is absent.
+    if (secretBody && !secret) {
+      return throwError(
+        () =>
+          new ServiceUnavailableException({
+            code: 'IDEMPOTENCY_STORAGE_UNAVAILABLE',
+            message:
+              'The request could not be safely reserved. Please try again shortly.',
+          }),
+      );
+    }
+    const requestFingerprint =
+      secretBody && secret
+        ? keyedIdempotencyFingerprint(
+            'brightpath-idempotency-request-v2',
+            requestInput,
+            secret,
+          )
+        : idempotencyFingerprint(
+            'brightpath-idempotency-request-v2',
+            requestInput,
+          );
     const storageKey = IdempotencyInterceptor.storageKey(
       tenantId,
       method,

@@ -18,6 +18,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
+import { SecretIdempotencyBody } from '../common/secret-idempotency-body.decorator';
 import { AllowWithoutMfa } from './allow-without-mfa.decorator';
 import { BffRoute } from './bff-route-mode.decorator';
 import {
@@ -58,6 +59,7 @@ export class AuthElevationController {
   @Post('elevate')
   @BffRoute('principal')
   @AllowWithoutMfa()
+  @SecretIdempotencyBody()
   @HttpCode(204)
   @UseGuards(CeremonyIdempotencyKeyGuard)
   @ApiIdempotencyKey()

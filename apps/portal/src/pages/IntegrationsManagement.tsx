@@ -6,6 +6,7 @@ import VpnKeyIcon from "@mui/icons-material/VpnKey";
 import WebhookIcon from "@mui/icons-material/Webhook";
 import { APIKeysTab } from "@/components/integrations/APIKeysTab";
 import { WebhooksTab } from "@/components/integrations/WebhooksTab";
+import { WEBHOOKS_ADMITTED } from "@/lib/webhook-admission";
 import { PaymentGatewaysTab } from "@/components/integrations/PaymentGatewaysTab";
 import { AutomationWorkflowsTab } from "@/components/integrations/AutomationWorkflowsTab";
 import { IntegrationLogsTab } from "@/components/integrations/IntegrationLogsTab";
@@ -24,20 +25,23 @@ export default function IntegrationsManagement() {
             Integrations &amp; Automation
           </Box>
           <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
-            Manage API keys, webhooks, payment gateways, and automation workflows
+            Manage API keys, payment gateways, and automation workflows
           </Box>
         </Box>
 
         <Tabs defaultValue="api-keys" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } }}>
-          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: { sm: 'repeat(5, 1fr)' }, gap: { sm: 0 }, height: { sm: 40 } }}>
+          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: { sm: `repeat(${WEBHOOKS_ADMITTED ? 5 : 4}, 1fr)` }, gap: { sm: 0 }, height: { sm: 40 } }}>
             <TabsTrigger value="api-keys" sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' }, flexDirection: { sm: 'row' }, gap: { sm: 0 } }}>
               <VpnKeyIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
               <span>API Keys</span>
             </TabsTrigger>
-            <TabsTrigger value="webhooks" sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' }, flexDirection: { sm: 'row' }, gap: { sm: 0 } }}>
-              <WebhookIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
-              <span>Webhooks</span>
-            </TabsTrigger>
+            {/* Feature 76 FR-001: webhooks are not admitted, so they are not advertised. */}
+            {WEBHOOKS_ADMITTED && (
+              <TabsTrigger value="webhooks" sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' }, flexDirection: { sm: 'row' }, gap: { sm: 0 } }}>
+                <WebhookIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
+                <span>Webhooks</span>
+              </TabsTrigger>
+            )}
             <TabsTrigger value="payments" sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' }, flexDirection: { sm: 'row' }, gap: { sm: 0 } }}>
               <CreditCardIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
               <span>Payments</span>
@@ -58,11 +62,13 @@ export default function IntegrationsManagement() {
             </FeatureGate>
           </TabsContent>
 
-          <TabsContent value="webhooks">
-            <FeatureGate featureKey="api_access">
-              <WebhooksTab />
-            </FeatureGate>
-          </TabsContent>
+          {WEBHOOKS_ADMITTED && (
+            <TabsContent value="webhooks">
+              <FeatureGate featureKey="api_access">
+                <WebhooksTab />
+              </FeatureGate>
+            </TabsContent>
+          )}
 
           <TabsContent value="payments">
             <PaymentGatewaysTab />

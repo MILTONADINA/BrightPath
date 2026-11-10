@@ -8,7 +8,6 @@ import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import { AlumniCollectionPagesController } from './alumni-collection-pages.controller';
 import { AlumniContributionsController } from './alumni-contributions.controller';
 import { AlumniEmploymentController } from './alumni-employment.controller';
-import { AlumniEventsController } from './alumni-events.controller';
 import { AlumniController } from './alumni.controller';
 
 /**
@@ -21,7 +20,6 @@ const CONTROLLERS: Type<object>[] = [
   AlumniCollectionPagesController,
   AlumniContributionsController,
   AlumniEmploymentController,
-  AlumniEventsController,
   AlumniController,
 ];
 

@@ -3,16 +3,42 @@ import {
   IsOptional,
   IsBoolean,
   IsEmail,
+  IsInt,
+  Length,
+  Min,
   MaxLength,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class UpdateSchoolDto {
-  @ApiPropertyOptional({ description: 'School name' })
+  @ApiPropertyOptional({
+    description:
+      'School name (appends a display-name version; needs base_version and intent_id)',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(255)
   name?: string;
+
+  @ApiPropertyOptional({
+    description: 'Latest school name version the caller saw (compare-and-set)',
+    minimum: 0,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  base_version?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Idempotency id for a rename; a replay returns the same version',
+    minLength: 16,
+    maxLength: 200,
+  })
+  @IsOptional()
+  @IsString()
+  @Length(16, 200)
+  intent_id?: string;
 
   // schools.address is an unbounded text column; cap free-text to avoid
   // multi-MB writes (consistent with CreateSchoolDto and other DTO bounds).

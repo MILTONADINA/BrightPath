@@ -116524,7 +116524,18 @@
         "properties": {
           "name": {
             "type": "string",
-            "description": "School name"
+            "description": "School name (appends a display-name version; needs base_version and intent_id)"
+          },
+          "base_version": {
+            "type": "number",
+            "description": "Latest school name version the caller saw (compare-and-set)",
+            "minimum": 0
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency id for a rename; a replay returns the same version",
+            "minLength": 16,
+            "maxLength": 200
           },
           "address": {
             "type": "string",

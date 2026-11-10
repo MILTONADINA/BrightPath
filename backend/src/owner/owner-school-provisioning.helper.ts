@@ -10,6 +10,8 @@ import { assertOrganizationInTenant } from '../common/organization-tenant-guard'
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
 import { APP_ROLES } from '../auth/app-roles';
 import { StaffService } from '../staff/staff.service';
+import { DomainException, ErrorCode } from '../common/errors';
+import { renameSchoolVersionedTx } from '../organization/organization-school-name.helper';
 
 export interface OwnerSchoolInput {
   name: string;
@@ -24,6 +26,8 @@ export interface OwnerSchoolInput {
 
 export interface OwnerSchoolUpdateInput {
   name?: string;
+  base_version?: number;
+  intent_id?: string;
   address?: string;
   phone?: string;
   email?: string;
@@ -276,12 +280,35 @@ export function updateOwnerSchool(
   tenantId: string,
   data: OwnerSchoolUpdateInput,
 ) {
+  const { name, base_version, intent_id, ...columns } = data;
   return prisma.$transaction(async (tx) => {
     const school = await loadSchoolLeaf(tx, schoolId, tenantId);
+    if (name !== undefined) {
+      // FR-016: a name is never overwritten in place. It appends a versioned
+      // display-name row in this same transaction (compare-and-set on base).
+      if (
+        typeof base_version !== 'number' ||
+        !Number.isInteger(base_version) ||
+        typeof intent_id !== 'string'
+      ) {
+        throw new DomainException(
+          ErrorCode.SCHOOL_NAME_BASE_VERSION_REQUIRED,
+          'Renaming a school requires base_version and intent_id',
+        );
+      }
+      const renamed = await renameSchoolVersionedTx(tx, {
+        tenantId,
+        organizationId: school.organization_id,
+        baseVersion: base_version,
+        displayName: name,
+        intentId: intent_id,
+        actorId: null,
+      });
+      if (!renamed) throw new NotFoundException('School not found');
+    }
     const organizationData: Prisma.organizationsUpdateManyMutationInput = {};
-    if (data.name !== undefined) organizationData.name = data.name;
-    if (data.is_active !== undefined)
-      organizationData.is_active = data.is_active;
+    if (columns.is_active !== undefined)
+      organizationData.is_active = columns.is_active;
     if (Object.keys(organizationData).length > 0) {
       const scopeUpdate = await tx.organizations.updateMany({
         where: { id: school.organization_id, tenant_id: tenantId },
@@ -296,8 +323,8 @@ export function updateOwnerSchool(
     return tx.schools.update({
       where: { id: school.id, tenant_id: tenantId },
       data: {
-        ...data,
-        ...(data.is_active === true ? { archived_at: null } : {}),
+        ...columns,
+        ...(columns.is_active === true ? { archived_at: null } : {}),
       },
     });
   });

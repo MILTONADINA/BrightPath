@@ -13,6 +13,12 @@ export const INACTIVE_TENANT_STATUSES = [
 /**
  * Refuse authentication for a user whose tenant is no longer live.
  *
+ * feature-36 FR-023: a RESTRICTED tenant still authenticates. Restriction stops
+ * only the dependent operations at the request boundary (TenantRestrictionGuard),
+ * so the retained security, rights and recovery paths stay reachable. An
+ * impersonated effective tenant is the exception: it is refused by
+ * assertTenantNotRestricted below.
+ *
  * DELETE /platform/tenants/:id used to call prisma.tenants.delete(). That was
  * catastrophic — 325 tables cascade from tenants(id) — so it became a
  * reversible flip of `status`/`is_active`. But the comment justifying that
@@ -48,15 +54,28 @@ export async function assertTenantActive(
       String(tenant.status ?? '').toLowerCase(),
     );
 
-  // feature-36 FR-022: an operator restriction in force at this boundary refuses
-  // authentication exactly like an inactive tenant. Restriction state is read
-  // on every call; nothing is deleted by it, and a lift re-admits the tenant.
-  const restricted =
-    !inactive && (await isTenantRestrictedAt(prisma, tenantId, new Date()));
-
-  if (inactive || restricted) {
+  if (inactive) {
     throw new UnauthorizedException(
       'This organisation is no longer active. Please contact support.',
+    );
+  }
+}
+
+/**
+ * feature-36 FR-023 (BP-TENANT-RESTRICT-001): refuse an effective tenant whose
+ * operator restriction is in force at `now`. Used for impersonated sessions,
+ * where the actor's own tenant is null and the boundary guard cannot see the
+ * restricted tenant. Restriction is read on every call; nothing is deleted.
+ */
+export async function assertTenantNotRestricted(
+  prisma: Pick<PrismaService, 'tenant_restriction_transitions'>,
+  tenantId: string | null | undefined,
+  now: Date = new Date(),
+): Promise<void> {
+  if (!tenantId) return;
+  if (await isTenantRestrictedAt(prisma, tenantId, now)) {
+    throw new UnauthorizedException(
+      'This organisation is restricted. Please contact support.',
     );
   }
 }

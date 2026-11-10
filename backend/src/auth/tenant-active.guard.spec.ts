@@ -2,6 +2,7 @@ import { UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertTenantActive,
+  assertTenantNotRestricted,
   INACTIVE_TENANT_STATUSES,
 } from './tenant-active.guard';
 
@@ -101,21 +102,29 @@ describe('assertTenantActive', () => {
     return { prisma, findFirst };
   };
 
-  it('FR-022: refuses authentication while a restrict transition is in force', async () => {
+  it('FR-023: a restricted tenant still authenticates; the boundary guard stops dependent operations', async () => {
     const { prisma } = restrictedState({ operation: 'tenant.restrict' });
-    await expect(assertTenantActive(prisma, TENANT)).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(assertTenantActive(prisma, TENANT)).resolves.toBeUndefined();
+  });
+
+  it('FR-023: an impersonated effective tenant is refused while restricted', async () => {
+    const { prisma } = restrictedState({ operation: 'tenant.restrict' });
+    await expect(
+      assertTenantNotRestricted(prisma, TENANT, new Date()),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it('FR-022: admits authentication again once the restriction is lifted', async () => {
     const { prisma } = restrictedState({ operation: 'tenant.restrict.lift' });
     await expect(assertTenantActive(prisma, TENANT)).resolves.toBeUndefined();
+    await expect(
+      assertTenantNotRestricted(prisma, TENANT, new Date()),
+    ).resolves.toBeUndefined();
   });
 
   it('FR-022: reads only transitions whose explicit effective time has passed', async () => {
     const { prisma, findFirst } = restrictedState(null);
-    await assertTenantActive(prisma, TENANT);
+    await assertTenantNotRestricted(prisma, TENANT, new Date());
     expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {

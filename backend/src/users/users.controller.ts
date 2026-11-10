@@ -28,6 +28,7 @@ import { MarkPasswordChangedDto } from './dto/mark-password-changed.dto';
 import { PasswordPolicy } from '../auth/password-policy';
 import { SelfIdentityRead } from './self-identity-read.decorator';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
+import { AllowDuringTenantRestriction } from '../auth/allow-during-tenant-restriction.decorator';
 import { terminateOtherSessionsPreservingCaller } from '../security/session-termination.helper';
 import { rotateForcedPassword } from './users-password-change.helper';
 
@@ -110,6 +111,7 @@ export class UsersController {
   @Post('me/password-changed')
   @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
   @AllowPasswordChange() // CRITICAL: this clears must_change_password — must stay reachable or the user is locked out
+  @AllowDuringTenantRestriction() // FR-023: the acknowledgement stays reachable while the tenant is restricted
   @AllowWithoutMfa() // ...and MFA-exempt: password rotation comes FIRST, so a
   // user under both blocks can clear this one and then reach MFA enrolment
   @ApiOperation({ summary: 'Acknowledge password change' })

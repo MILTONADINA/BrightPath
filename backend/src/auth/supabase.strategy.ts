@@ -3,7 +3,10 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt } from 'passport-jwt';
 import { HeaderOnlyBearerStrategy } from './header-only-bearer.strategy';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertTenantActive } from './tenant-active.guard';
+import {
+  assertTenantActive,
+  assertTenantNotRestricted,
+} from './tenant-active.guard';
 import {
   isSessionRevoked,
   recordUserSession,
@@ -238,6 +241,9 @@ export class SupabaseStrategy extends PassportStrategy(
           request,
         );
         await assertTenantActive(this.prisma, context.tenantId);
+        // FR-023: an impersonated effective tenant is never restricted-admitted;
+        // the boundary guard sees only the actor's own (null) tenant.
+        await assertTenantNotRestricted(this.prisma, context.tenantId);
         effectiveUserId = context.effectiveUserId;
         effectiveEmail = context.email ?? effectiveEmail;
         tenant_id = context.tenantId;

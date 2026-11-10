@@ -22,6 +22,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Verify2faDto } from './dto/security-extras.dto';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
+import { AllowDuringTenantRestriction } from '../auth/allow-during-tenant-restriction.decorator';
 import * as Mfa from '../auth/mfa-proof.decorator';
 import { requireActorId } from '../common/require-actor-id';
 
@@ -48,6 +49,7 @@ export class Security2faController {
   ) {}
 
   @AllowWithoutMfa()
+  @AllowDuringTenantRestriction()
   @Get('2fa/status')
   @SkipRoles()
   @ApiOperation({ summary: 'Two-factor status for the current user' })
@@ -65,6 +67,7 @@ export class Security2faController {
   }
 
   @AllowWithoutMfa()
+  @AllowDuringTenantRestriction()
   @Post('2fa/verify')
   @HttpCode(200)
   @SkipRoles()

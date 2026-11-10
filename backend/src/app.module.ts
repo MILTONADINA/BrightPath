@@ -90,6 +90,7 @@ import { SubscriptionModule } from './subscriptions/subscription.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { MustChangePasswordGuard } from './auth/must-change-password.guard';
+import { TenantRestrictionGuard } from './auth/tenant-restriction-boundary.guard';
 import { MfaPolicyGuard } from './auth/mfa-policy.guard';
 import { BffIntakeGate } from './auth/bff-intake.gate';
 import { bffWebSessionRegistered } from './auth/bff-config.helper';
@@ -278,6 +279,10 @@ import { ImportModule } from './import/import.module';
     // @AllowPasswordChange() so the temp-credential holder cannot reach the API
     // from Flutter / any direct Bearer caller before rotating the password.
     { provide: APP_GUARD, useClass: MustChangePasswordGuard },
+    // feature-36 FR-023 (BP-TENANT-RESTRICT-001): a restricted tenant stops new
+    // dependent operations here; sign-out, password acknowledgement and MFA/2FA
+    // verification stay open via @AllowDuringTenantRestriction().
+    { provide: APP_GUARD, useClass: TenantRestrictionGuard },
     // Global MFA policy enforcement. tenant_security_settings.require_mfa was
     // persisted and echoed back by the settings API but read by NOTHING, so a
     // tenant could switch mandatory 2FA on and every account kept full access

@@ -33,6 +33,7 @@ import {
   TerminateOtherSessionsDto,
 } from './dto/security.dto';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
+import { AllowDuringTenantRestriction } from '../auth/allow-during-tenant-restriction.decorator';
 import { SecuritySettingsService } from './security-settings.service';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
@@ -124,6 +125,7 @@ export class SecurityController {
   @SkipRoles()
   @AllowPasswordChange() // logout must stay reachable under forced password change
   @AllowWithoutMfa() // ...and under an MFA block — a user must always be able to sign out
+  @AllowDuringTenantRestriction() // FR-023: sign-out stays open while the tenant is restricted
   @ApiOperation({
     summary: 'Terminate all sessions for the current user (self-service)',
   })

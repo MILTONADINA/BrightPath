@@ -32,6 +32,7 @@ import {
   RegenerateBackupCodesResponseDto,
 } from './dto/security.dto';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
+import { AllowDuringTenantRestriction } from '../auth/allow-during-tenant-restriction.decorator';
 import * as Mfa from '../auth/mfa-proof.decorator';
 import { generateTotpEnrolment } from './security-mfa-enroll.helper';
 import { SkipRoles } from '../auth/skip-roles.decorator';
@@ -97,6 +98,7 @@ export class SecurityMfaController {
   }
 
   @AllowWithoutMfa()
+  @AllowDuringTenantRestriction()
   @Post('mfa/:userId/verify')
   @ApiOperation({ summary: 'Verify an MFA code (TOTP or recovery code)' })
   @ApiOkResponse({ type: VerifyMfaResponseDto })

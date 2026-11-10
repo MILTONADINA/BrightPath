@@ -119,7 +119,7 @@ export function planWithdrawalPurge(
 }
 
 /** Engagement signal use categories (FR-006). */
-export const ENGAGEMENT_HIGH_IMPACT_USES = [
+const ENGAGEMENT_HIGH_IMPACT_USES = [
   'AT_RISK_STATE',
   'SUSPENSION',
   'GRADE_CHANGE',

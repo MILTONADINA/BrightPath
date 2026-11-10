@@ -1,7 +1,6 @@
 import {
   ANALYTICS_FIELD_DENIED,
   INDICATOR_VALUE_ALLOWLIST,
-  INITIAL_SUPPORT_CUE_STATE,
   RecognitionDefinitionFacts,
   SupportCuePolicyError,
   applyFieldAllowlist,
@@ -75,7 +74,14 @@ describe('graph lms-analytics-recognition policy', () => {
       limits: 'Forum activity is missing for this period.',
     });
     expect(draft.state).toBe('SUGGESTED');
-    expect(INITIAL_SUPPORT_CUE_STATE).toBe('SUGGESTED');
+    expect(
+      buildSupportCueDraft({
+        reasonCodes: ['LEGACY_SIGNAL'],
+        sources: [],
+        missingSources: [],
+        limits: 'Start-state check.',
+      }).state,
+    ).toBe('SUGGESTED');
     expect(findForbiddenFields(draft)).toEqual([]);
 
     // FR-005: only an authorised human outcome moves the cue.

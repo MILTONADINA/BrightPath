@@ -11,7 +11,7 @@ import { UnprocessableEntityException } from '@nestjs/common';
  */
 
 /** Raw count sources the school may name in a definition (O-63-1). */
-export const PARTICIPATION_SOURCES = [
+const PARTICIPATION_SOURCES = [
   'submissions_on_time',
   'materials_opened',
   'forum_posts',
@@ -19,7 +19,7 @@ export const PARTICIPATION_SOURCES = [
 export type ParticipationSource = (typeof PARTICIPATION_SOURCES)[number];
 
 /** The only formula the platform offers: a labelled sum of raw counts. */
-export const RAW_COUNT_FORMULA_REF = 'raw_count_sum';
+const RAW_COUNT_FORMULA_REF = 'raw_count_sum';
 
 export interface IndicatorDefinitionFacts {
   id: string;

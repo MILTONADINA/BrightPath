@@ -30982,6 +30982,9 @@
           "201": {
             "description": "Unapproved definition created"
           },
+          "400": {
+            "description": "Activation flags (for example is_public) are refused"
+          },
           "401": {
             "description": "Unauthorized"
           },

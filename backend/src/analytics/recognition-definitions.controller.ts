@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   ForbiddenException,
@@ -20,6 +21,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
 import { CreateRecognitionDefinitionDto } from './dto/recognition.dto';
+import { findActivationFlags } from './recognition-definition.helper';
 import { RecognitionDefinitionsService } from './recognition-definitions.service';
 
 /** Definition authoring capability. Approval is a separate actor (FR-008). */
@@ -67,10 +69,25 @@ export class RecognitionDefinitionsController {
     description: 'Caller has no single school leaf for the definition',
   })
   @ApiResponse({ status: 409, description: 'Definition code already in use' })
+  @ApiResponse({
+    status: 400,
+    description: 'Activation flags (for example is_public) are refused',
+  })
   async createDefinition(
     @Body() dto: CreateRecognitionDefinitionDto,
     @Req() req: RoleScopedRequest,
   ) {
+    // FR-008: a publication flag in the raw body never activates a definition.
+    const raw: unknown = req.body;
+    const body: Record<string, unknown> =
+      typeof raw === 'object' && raw !== null
+        ? (raw as Record<string, unknown>)
+        : {};
+    if (findActivationFlags(body).length > 0) {
+      throw new BadRequestException({
+        code: 'RECOGNITION.DEFINITION.ACTIVATION_FLAG_FORBIDDEN',
+      });
+    }
     const context = analyticsAccessContext(req);
     const organizationId = leafOrganizationId(context.organizationScope);
     return this.definitions.createDefinition(

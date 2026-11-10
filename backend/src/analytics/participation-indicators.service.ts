@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Inject,
   Injectable,
+  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
 import {
@@ -13,7 +14,12 @@ import {
   assertUsableDefinition,
   buildIndicatorValue,
 } from './participation-indicator.helper';
-import { assertAnalyticsResponseShape } from './lms-analytics-policy-guard.helper';
+import {
+  AnalyticsFieldDenialCounter,
+  assertAnalyticsResponseShape,
+  collectAllowlistedFields,
+} from './lms-analytics-policy-guard.helper';
+import { INDICATOR_VALUE_ALLOWLIST } from './lms-analytics-recognition.helper';
 
 /** Tenant and school-leaf predicate; the class is checked on every read (FR-011). */
 export interface IndicatorScope {
@@ -88,6 +94,9 @@ export const PARTICIPATION_INDICATOR_STORE = Symbol(
 
 @Injectable()
 export class ParticipationIndicatorsService {
+  /** FR-004: counts non-allowlisted fields refused from indicator rows. */
+  private readonly denials = new AnalyticsFieldDenialCounter();
+
   constructor(
     @Inject(PARTICIPATION_INDICATOR_STORE)
     private readonly store: ParticipationIndicatorStore,
@@ -153,7 +162,22 @@ export class ParticipationIndicatorsService {
         value: value.value,
         completeness: value.completeness,
       });
-      rows.push({ ...value, valueId, studentId });
+      // FR-004: every field must pass the allowlist, or the row is refused.
+      const row = { ...value, valueId, studentId };
+      const kept = collectAllowlistedFields(
+        'participation.indicators',
+        row,
+        INDICATOR_VALUE_ALLOWLIST,
+        { withdrawn: false },
+        this.denials,
+      );
+      if (Object.keys(kept).length !== Object.keys(row).length) {
+        throw new InternalServerErrorException({
+          code: 'ANALYTICS.FIELD.DENIED',
+          surface: 'participation.indicators',
+        });
+      }
+      rows.push(row);
     }
     const page: IndicatorPage = {
       rows,

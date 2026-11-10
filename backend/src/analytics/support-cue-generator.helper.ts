@@ -12,11 +12,11 @@ import {
  * sets an at-risk, decision or notification field.
  */
 
-export const INCOMPLETE_ACTIVITY_LIMITS =
+const INCOMPLETE_ACTIVITY_LIMITS =
   'Activity for this window is incomplete: the listed sources were missing or stale. This is a prompt for human review, not a finding about the learner.';
 
 /** Reason code naming one missing or stale source, e.g. MISSING_FORUM_POSTS_SOURCE. */
-export function incompleteSourceReasonCode(
+function incompleteSourceReasonCode(
   source: string,
   kind: 'MISSING' | 'STALE',
 ): string {

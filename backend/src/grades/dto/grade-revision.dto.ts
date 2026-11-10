@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsDateString,
   IsIn,
   IsInt,
   IsNumber,
@@ -34,6 +35,14 @@ export class CreateGradeRevisionDto {
   })
   @IsUUID('4')
   client_key!: string;
+
+  @ApiProperty({
+    format: 'date-time',
+    description:
+      'The grade updated_at the requester last read. Required (CTO answer 1, FR-006). A changed grade is refused with 409 GRADE.STALE_BASE_VERSION and no revision is recorded.',
+  })
+  @IsDateString()
+  base_version!: string;
 
   @ApiProperty({
     description: 'Mandatory reason for the correction or withdrawal',

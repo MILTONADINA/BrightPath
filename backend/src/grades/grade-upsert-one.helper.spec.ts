@@ -144,6 +144,7 @@ const settle = <T>(p: Promise<T>): Promise<Outcome<T>> =>
     (err: unknown) => ({ err }),
   );
 
+const BASE_VERSION = '2026-11-09T10:00:00.000Z';
 const dto = (over: Row = {}): CreateGradeDto =>
   ({
     tenant_id: T1,
@@ -158,6 +159,7 @@ const dto = (over: Row = {}): CreateGradeDto =>
   }) as CreateGradeDto;
 
 const grade = (over: Row = {}): Row => ({
+  updated_at: new Date(BASE_VERSION),
   id: 'g1',
   tenant_id: T1,
   student_id: 's1',
@@ -205,7 +207,12 @@ describe('grade-upsert-one.helper.ts:50 update branch keeps derived letter and p
       points: 1,
     });
     const db = makeDb({ grades: [row] });
-    await upsertOneGrade(db.tx, dto({ marks_obtained: 95 }), 'u1', 100);
+    await upsertOneGrade(
+      db.tx,
+      dto({ marks_obtained: 95, base_version: BASE_VERSION }),
+      'u1',
+      100,
+    );
     expect(row.marks_obtained).toBe(95);
     expect(row.letter_grade).not.toBe('D');
     expect(row.points).not.toBe(1);
@@ -248,7 +255,12 @@ describe('grade-upsert-one.helper.ts controls for INV-TENANCY-023 and INV-DATA-0
     const db = makeDb({ grades: [row] });
     await upsertOneGrade(
       db.tx,
-      dto({ subject_id: 'subj-a', term_id: 'term1', marks_obtained: 70 }),
+      dto({
+        subject_id: 'subj-a',
+        term_id: 'term1',
+        marks_obtained: 70,
+        base_version: BASE_VERSION,
+      }),
       'u1',
       100,
     );
@@ -279,7 +291,12 @@ describe('grade-upsert-one.helper.ts controls for INV-TENANCY-023 and INV-DATA-0
     const db = makeDb({ grades: [row] });
     await upsertOneGrade(
       db.tx,
-      dto({ marks_obtained: 95, letter_grade: 'A+', points: 4 }),
+      dto({
+        marks_obtained: 95,
+        letter_grade: 'A+',
+        points: 4,
+        base_version: BASE_VERSION,
+      }),
       'u1',
       100,
     );

@@ -77,7 +77,12 @@ function createDb(initial: Partial<Row>) {
   };
   const prisma = {
     assessments,
-    grades: { count: jest.fn(async () => 0) },
+    // The named approval path refuses the preparer of the assessment's grades
+    // (BP-GRADE-APPROVE-001): this fixture has entered no grade.
+    grades: {
+      count: jest.fn(async () => 0),
+      findFirst: jest.fn(async () => null),
+    },
     $queryRaw: jest.fn(async () =>
       row.deleted_at === null
         ? [

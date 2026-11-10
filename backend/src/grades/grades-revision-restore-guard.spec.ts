@@ -30,7 +30,20 @@ function txWith(existing: Record<string, unknown> | null) {
       .fn()
       .mockResolvedValue([{ id: 'a1', status: 'draft', max_marks: 100 }]),
     grades: {
-      findFirst: jest.fn().mockResolvedValue(existing),
+      // Honours the live/tombstone predicate the way the database does: a live
+      // lookup (deleted_at: null) never returns a tombstone, and a tombstone
+      // lookup (deleted_at: not null) never returns a live row.
+      findFirst: jest.fn(
+        async ({ where }: { where: Record<string, unknown> }) => {
+          if (!existing) return null;
+          const live = !existing.deleted_at;
+          if (where.deleted_at === null) return live ? existing : null;
+          if (where.deleted_at && typeof where.deleted_at === 'object') {
+            return live ? null : existing;
+          }
+          return existing;
+        },
+      ),
       update: jest.fn().mockResolvedValue({ id: 'g1' }),
       create: jest.fn().mockResolvedValue({ id: 'new' }),
     },
@@ -99,7 +112,11 @@ describe('grade restore guard (withdrawn grades cannot be restored by upsert)', 
     } as Prisma.gradesUncheckedCreateInput;
 
     it('refuses to restore a withdrawn tombstone (GRADE_LOCKED)', async () => {
-      const tx = txWith({ id: 'g1', withdrawn_at: new Date() });
+      const tx = txWith({
+        id: 'g1',
+        withdrawn_at: new Date(),
+        deleted_at: new Date(),
+      });
       await expect(
         serviceWith(tx).createOrRestore(createData),
       ).rejects.toMatchObject({ code: ErrorCode.GRADE_LOCKED });
@@ -107,7 +124,11 @@ describe('grade restore guard (withdrawn grades cannot be restored by upsert)', 
     });
 
     it('restores a non-withdrawn tombstone (behaviour preserved)', async () => {
-      const tx = txWith({ id: 'g1', withdrawn_at: null });
+      const tx = txWith({
+        id: 'g1',
+        withdrawn_at: null,
+        deleted_at: new Date(),
+      });
       await serviceWith(tx).createOrRestore(createData);
       expect(tx.grades.update).toHaveBeenCalledTimes(1);
       expect(tx.grades.update.mock.calls[0][0].data.verified_at).toBeNull();

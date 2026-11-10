@@ -89,7 +89,10 @@ export class ExportGradesController {
       // teacher revise-and-reinsert flow leaks BOTH the stale tombstoned row
       // and its live replacement into the CSV/Excel/PDF (mirrors
       // export-students.controller.ts).
-      .is('deleted_at', null);
+      .is('deleted_at', null)
+      // FR-009: an unpublished grade (draft, submitted, returned) never leaves the
+      // export. Publication and release both stamp verified_at.
+      .not('verified_at', 'is', null);
 
     if (studentId) {
       query = query.eq('student_id', studentId);

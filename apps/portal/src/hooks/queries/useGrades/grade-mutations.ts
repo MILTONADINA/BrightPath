@@ -2,7 +2,7 @@
  * Grades - grade mutations
  */
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import {
@@ -15,9 +15,26 @@ import {
     deleteGrade,
     type EnterGradeInput,
 } from '@/lib/api/grades';
+import {
+    isStaleGradeBaseVersion,
+    STALE_GRADE_WRITE_MESSAGE,
+} from '@/lib/api/grades/grade-base-version';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 import { gradeKeys } from './keys';
+
+/**
+ * A stale base version means the rows on screen are no longer the server's: refetch
+ * them and tell the user. Nothing was written, so nothing is overwritten.
+ */
+function reportGradeWriteError(queryClient: QueryClient, error: Error, failure: string): void {
+    if (isStaleGradeBaseVersion(error)) {
+        void queryClient.invalidateQueries({ queryKey: gradeKeys.all });
+        toast.error(STALE_GRADE_WRITE_MESSAGE);
+        return;
+    }
+    toast.error(`${failure}: ${error.message}`);
+}
 
 export function useEnterGrade() {
     const queryClient = useQueryClient();
@@ -57,7 +74,7 @@ export function useEnterGrade() {
             toast.success("Grade entered successfully");
         },
         onError: (error: Error) => {
-            toast.error(`Failed to enter grade: ${error.message}`);
+            reportGradeWriteError(queryClient, error, "Failed to enter grade");
         },
     });
 }
@@ -89,7 +106,7 @@ export function useBulkEnterGrades() {
             toast.success("Grades entered successfully");
         },
         onError: (error: Error) => {
-            toast.error(`Failed to enter grades: ${error.message}`);
+            reportGradeWriteError(queryClient, error, "Failed to enter grades");
         },
     });
 }
@@ -122,7 +139,7 @@ export function useUpdateGrade() {
             toast.success("Grade updated successfully");
         },
         onError: (error: Error) => {
-            toast.error(`Failed to update grade: ${error.message}`);
+            reportGradeWriteError(queryClient, error, "Failed to update grade");
         },
     });
 }
@@ -160,7 +177,7 @@ export function useUpsertGrade() {
             toast.success("Grade saved successfully");
         },
         onError: (error: Error) => {
-            toast.error(`Failed to save grade: ${error.message}`);
+            reportGradeWriteError(queryClient, error, "Failed to save grade");
         },
     });
 }
@@ -195,7 +212,7 @@ export function useBulkUpsertGrades() {
             toast.success("Grades saved successfully");
         },
         onError: (error: Error) => {
-            toast.error(`Failed to save grades: ${error.message}`);
+            reportGradeWriteError(queryClient, error, "Failed to save grades");
         },
     });
 }

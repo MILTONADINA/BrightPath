@@ -20,7 +20,11 @@ describe('generic status release stamps grade release evidence', () => {
       findFirst: jest.fn().mockResolvedValue(row),
       updateMany: jest.fn().mockResolvedValue({ count: claimCount }),
     };
-    const grades = { updateMany: jest.fn().mockResolvedValue({ count: 2 }) };
+    // No grade was entered by the releasing admin (BP-GRADE-APPROVE-001 check).
+    const grades = {
+      updateMany: jest.fn().mockResolvedValue({ count: 2 }),
+      findFirst: jest.fn().mockResolvedValue(null),
+    };
     const prisma = {
       assessments,
       grades,

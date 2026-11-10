@@ -34,6 +34,7 @@ describe('ExportController', () => {
       eq: jest.fn().mockReturnThis(),
       in: jest.fn().mockReturnThis(),
       is: jest.fn().mockReturnThis(),
+      not: jest.fn().mockReturnThis(),
       order: jest.fn().mockReturnThis(),
       // First page returns the rows; the next is empty so the loop terminates.
       range: jest
@@ -47,6 +48,7 @@ describe('ExportController', () => {
     chain.eq.mockReturnValue(chain);
     chain.in.mockReturnValue(chain);
     chain.is.mockReturnValue(chain);
+    chain.not.mockReturnValue(chain);
     chain.order.mockReturnValue(chain);
     return chain;
   };
@@ -452,6 +454,7 @@ describe('ExportController', () => {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
         is: jest.fn().mockReturnThis(),
+        not: jest.fn().mockReturnThis(),
       };
       gradesChain.then = (resolve: any) =>
         resolve({ data: gradesRaw, error: null });
@@ -492,6 +495,7 @@ describe('ExportController', () => {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
         is: jest.fn().mockReturnThis(),
+        not: jest.fn().mockReturnThis(),
       };
       gradesChain.then = (resolve: any) =>
         resolve({ data: null, error: { message: 'Grade query failed' } });
@@ -781,6 +785,7 @@ describe('ExportController', () => {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
         is: jest.fn().mockReturnThis(),
+        not: jest.fn().mockReturnThis(),
       };
       chain.then = (resolve: any) => resolve({ data: [], error: null });
       mockFromFn.mockReturnValue(chain);
@@ -813,6 +818,7 @@ describe('ExportController', () => {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
         is: jest.fn().mockReturnThis(),
+        not: jest.fn().mockReturnThis(),
       };
       chain.then = (resolve: any) => resolve({ data: [], error: null });
       mockFromFn.mockReturnValue(chain);
@@ -846,6 +852,7 @@ describe('ExportController', () => {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
         is: jest.fn().mockReturnThis(),
+        not: jest.fn().mockReturnThis(),
       };
       chain.then = (resolve: any) =>
         resolve({ data: null, error: { message: 'fail' } });
@@ -998,6 +1005,7 @@ describe('ExportController', () => {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
         is: jest.fn().mockReturnThis(),
+        not: jest.fn().mockReturnThis(),
       };
       // Last eq call resolves
       let callCount = 0;
@@ -1027,6 +1035,7 @@ describe('ExportController', () => {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
         is: jest.fn().mockReturnThis(),
+        not: jest.fn().mockReturnThis(),
       };
       let callCount = 0;
       chain.eq.mockImplementation(() => {

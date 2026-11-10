@@ -36017,6 +36017,64 @@
         ]
       }
     },
+    "/api/v1/grades/assessments/{id}/submit": {
+      "post": {
+        "operationId": "GradesSubmissionController_submit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Must equal intent_id. The global idempotency layer collapses a replay with the same key and body to the first committed response.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitAssessmentGradesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Submit an assessment's grade draft to its configured next review state (submitted). Never approves.",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",
@@ -101037,6 +101095,11 @@
             "description": "Teacher remarks",
             "example": "Excellent performance",
             "maxLength": 2000
+          },
+          "base_version": {
+            "type": "string",
+            "description": "The grade updated_at the editor last read (base version) when saving an existing grade. A save against a changed or missing grade is refused with 409 GRADE.STALE_BASE_VERSION and nothing is written. Refused on create.",
+            "format": "date-time"
           }
         },
         "required": [
@@ -101118,8 +101181,16 @@
             "description": "Teacher remarks",
             "example": "Excellent performance",
             "maxLength": 2000
+          },
+          "base_version": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The grade updated_at the editor last read (base version). Required. A save against a changed or missing grade is refused with 409 GRADE.STALE_BASE_VERSION and nothing is written."
           }
-        }
+        },
+        "required": [
+          "base_version"
+        ]
       },
       "PublishBulkGradesDto": {
         "type": "object",
@@ -102082,6 +102153,11 @@
             "format": "uuid",
             "description": "Client idempotency key. A retry with the same key returns the same revision."
           },
+          "base_version": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The grade updated_at the requester last read. Required (CTO answer 1, FR-006). A changed grade is refused with 409 GRADE.STALE_BASE_VERSION and no revision is recorded."
+          },
           "reason": {
             "type": "string",
             "description": "Mandatory reason for the correction or withdrawal",
@@ -102103,6 +102179,7 @@
         "required": [
           "action",
           "client_key",
+          "base_version",
           "reason"
         ]
       },
@@ -102226,6 +102303,31 @@
         },
         "required": [
           "decision"
+        ]
+      },
+      "SubmitAssessmentGradesDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent id for this submit. Must equal the Idempotency-Key header. A replay with the same id returns the first committed response; the same id with a different body is refused by the idempotency layer."
+          },
+          "base_version": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The assessment updated_at the teacher reviewed (assessment version). Required. A changed assessment is refused with 409 GRADE.STALE_BASE_VERSION."
+          },
+          "grades_base_version": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The latest updated_at across the assessment grades the teacher reviewed (grade version). Required. A changed grade is refused with 409 GRADE.STALE_BASE_VERSION."
+          }
+        },
+        "required": [
+          "intent_id",
+          "base_version",
+          "grades_base_version"
         ]
       },
       "CreateLeaveRequestDto": {

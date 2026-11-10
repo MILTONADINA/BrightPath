@@ -138,7 +138,8 @@ describe('CreateGradeDto numeric bounds', () => {
     expect(schema.properties?.remarks).toEqual(
       expect.objectContaining({ maxLength: 2000 }),
     );
-    expect(schema.required).toBeUndefined();
+    // CTO answer 1: base_version is required on the draft-save (PATCH) contract.
+    expect(schema.required).toEqual(['base_version']);
   });
 
   it('accepts a valid grade row', async () => {

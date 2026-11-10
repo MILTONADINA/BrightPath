@@ -1,5 +1,6 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { assertHodDepartmentAuthority } from '../grades/hod-department-guard';
+import { assertNotPreparerOfAssessment } from '../grades/grades-approval-preparer.helper';
 import {
   isPrivilegedAssessmentRole,
   type AssessmentCaller,
@@ -46,6 +47,9 @@ export async function resolveAssessmentStatusPatch(
       assessmentId: id,
       roles: effectiveRoles,
     });
+    // BP-GRADE-APPROVE-001: the preparer of this assessment's grades cannot
+    // approve or release it through the generic status path either.
+    await assertNotPreparerOfAssessment(prisma, id, tenantId, caller.userId);
   }
   return {
     status,

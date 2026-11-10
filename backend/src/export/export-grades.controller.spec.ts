@@ -43,6 +43,7 @@ describe('ExportGradesController', () => {
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
       is: jest.fn().mockReturnThis(),
+      not: jest.fn().mockReturnThis(),
     } as any;
     Object.assign(chain, {
       then: undefined, // PostgREST chains await directly

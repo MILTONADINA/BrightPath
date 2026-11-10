@@ -2,25 +2,12 @@ import { DomainException, ErrorCode } from '../common/errors';
 
 /**
  * feature-36 FR-024 / O-36-3: platform-reserved slugs can never be bound to a
- * tenant. Country and system words are maintained as PLATFORM_CATALOGUE data
- * and are not yet listed here (open question in the feature spec).
+ * tenant. The set is PLATFORM_CATALOGUE data (table platform_reserved_slugs);
+ * the caller loads it and passes it in, so no list is hard-coded here.
  */
-export const RESERVED_TENANT_SLUGS: ReadonlySet<string> = new Set([
-  'platform',
-  'auth',
-  'api',
-  'admin',
-  'www',
-  'mail',
-  'app',
-  'support',
-  'status',
-  'billing',
-]);
-
 const MAX_DERIVED_ATTEMPTS = 50;
 
-export function slugifyTenantValue(value: string): string {
+function slugifyTenantValue(value: string): string {
   return value
     .toLowerCase()
     .trim()
@@ -70,18 +57,19 @@ async function tryClaim<T>(
  */
 export async function claimTenantSlug<T>(
   input: { slug?: string; name: string },
+  reserved: ReadonlySet<string>,
   create: (slug: string) => Promise<T>,
 ): Promise<T> {
   const requested = slugifyTenantValue(input.slug ?? '');
   if (requested) {
-    if (RESERVED_TENANT_SLUGS.has(requested)) throw slugConflict();
+    if (reserved.has(requested)) throw slugConflict();
     const bound = await tryClaim(requested, create);
     if (bound === TAKEN) throw slugConflict();
     return bound;
   }
 
   const base = slugifyTenantValue(input.name) || 'tenant';
-  if (RESERVED_TENANT_SLUGS.has(base)) throw slugConflict();
+  if (reserved.has(base)) throw slugConflict();
   for (let n = 0; n < MAX_DERIVED_ATTEMPTS; n++) {
     const candidate = n === 0 ? base : `${base}-${n}`;
     const bound = await tryClaim(candidate, create);

@@ -16,8 +16,8 @@ export interface DomainProofReader {
   resolveTxt(name: string): Promise<string[]>;
 }
 
-export const DOMAIN_CHALLENGE_LABEL = '_brightpath-challenge';
-export const DOMAIN_CLAIM_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const DOMAIN_CHALLENGE_LABEL = '_brightpath-challenge';
+const DOMAIN_CLAIM_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const DOMAIN_PATTERN =
   /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
@@ -33,11 +33,11 @@ export interface DomainClaimView {
   replayed: boolean;
 }
 
-export function challengeRecordName(domain: string): string {
+function challengeRecordName(domain: string): string {
   return `${DOMAIN_CHALLENGE_LABEL}.${domain}`;
 }
 
-export function expectedChallengeValue(claimId: string, token: string): string {
+function expectedChallengeValue(claimId: string, token: string): string {
   return `brightpath-domain-verify=${claimId}.${token}`;
 }
 

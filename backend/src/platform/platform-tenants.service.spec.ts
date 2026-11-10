@@ -16,6 +16,7 @@ describe('PlatformTenantsService create/delete', () => {
       delete: jest.Mock;
       update: jest.Mock;
     };
+    platform_reserved_slugs: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -36,6 +37,25 @@ describe('PlatformTenantsService create/delete', () => {
       $transaction: jest.fn(async (ops: unknown[]) => ops),
       user_roles: { findFirst: jest.fn() },
       profiles: { findFirst: jest.fn() },
+      // The PLATFORM_CATALOGUE reserved-slug table (O-36-3); seeded words only.
+      platform_reserved_slugs: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue(
+            [
+              'platform',
+              'auth',
+              'api',
+              'admin',
+              'www',
+              'mail',
+              'app',
+              'support',
+              'status',
+              'billing',
+            ].map((slug) => ({ slug })),
+          ),
+      },
     };
     subscriptionCache = {
       invalidateTenantCache: jest.fn().mockResolvedValue(undefined),
@@ -93,6 +113,18 @@ describe('PlatformTenantsService create/delete', () => {
     await expect(
       service.createTenant({ name: 'Dup', country_code: 'KE' }),
     ).rejects.toMatchObject({ code: 'TENANT.SLUG.CONFLICT' });
+  });
+
+  it('FR-024/O-36-3: a slug held in the reserved catalogue is refused before any tenant write', async () => {
+    await expect(
+      service.createTenant({
+        name: 'Billing School',
+        slug: 'billing',
+        country_code: 'KE',
+      }),
+    ).rejects.toMatchObject({ code: 'TENANT.SLUG.CONFLICT' });
+    expect(prisma.platform_reserved_slugs.findMany).toHaveBeenCalled();
+    expect(prisma.tenants.create).not.toHaveBeenCalled();
   });
 
   it('REGRESSION: reactivating a tenant clears is_active, not just status', async () => {

@@ -4229,6 +4229,16 @@ model tenant_domain_claims {
   @@schema("public")
 }
 
+/// feature-36 O-36-3 / FR-024: reserved tenant slugs. Closed class
+/// PLATFORM_CATALOGUE (global, no tenant_id); see the migration header.
+model platform_reserved_slugs {
+  slug            String   @id @db.Text
+  catalogue_class String   @db.Text
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
 model staff_school_transfers {
   id                   String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id            String        @db.Uuid

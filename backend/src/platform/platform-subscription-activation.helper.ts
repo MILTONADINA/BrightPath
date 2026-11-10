@@ -93,7 +93,7 @@ async function resolveZeroCostAgreement(
  * replay: the (tenant_id, agreement_id) unique key makes a repeated activation
  * reuse the existing row.
  */
-export function buildSubscriptionTermsUpsert(
+function buildSubscriptionTermsUpsert(
   prisma: PrismaService,
   tenantId: string,
   basis: SubscriptionActivationBasis,

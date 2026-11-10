@@ -1,6 +1,10 @@
 import { DomainException, ErrorCode } from '../common/errors';
 import { claimTenantSlug } from './platform-tenant-slug.helper';
 
+/** The catalogue as loaded from platform_reserved_slugs; the claim is given it. */
+const RESERVED: ReadonlySet<string> = new Set(['platform', 'admin']);
+const NO_RESERVED: ReadonlySet<string> = new Set();
+
 /**
  * feature-36 FR-024 (BP-TENANT-SLUG-CLAIM-001): a slug is bound by the unique
  * namespace constraint, so concurrent identical claims yield one owner.
@@ -27,8 +31,16 @@ describe('FR-024 claimTenantSlug', () => {
   it('FR-024: two concurrent identical explicit claims bind exactly one owner', async () => {
     const { bound, create } = uniqueNamespace();
     const results = await Promise.allSettled([
-      claimTenantSlug({ slug: 'bright-academy', name: 'Bright' }, create),
-      claimTenantSlug({ slug: 'bright-academy', name: 'Bright' }, create),
+      claimTenantSlug(
+        { slug: 'bright-academy', name: 'Bright' },
+        NO_RESERVED,
+        create,
+      ),
+      claimTenantSlug(
+        { slug: 'bright-academy', name: 'Bright' },
+        NO_RESERVED,
+        create,
+      ),
     ]);
 
     const fulfilled = results.filter((r) => r.status === 'fulfilled');
@@ -44,10 +56,10 @@ describe('FR-024 claimTenantSlug', () => {
 
   it('FR-024: a conflicting explicit slug is refused and never suffixed', async () => {
     const { create } = uniqueNamespace();
-    await claimTenantSlug({ slug: 'acme', name: 'Acme' }, create);
+    await claimTenantSlug({ slug: 'acme', name: 'Acme' }, NO_RESERVED, create);
 
     await expect(
-      claimTenantSlug({ slug: 'acme', name: 'Acme' }, create),
+      claimTenantSlug({ slug: 'acme', name: 'Acme' }, NO_RESERVED, create),
     ).rejects.toMatchObject({ code: ErrorCode.TENANT_SLUG_CONFLICT });
     // One attempt for the explicit slug: no acme-1 is invented.
     expect(create).toHaveBeenCalledTimes(2);
@@ -56,8 +68,8 @@ describe('FR-024 claimTenantSlug', () => {
 
   it('FR-024: a name-derived slug takes the first free numeric suffix after the database refuses the base', async () => {
     const { bound, create } = uniqueNamespace();
-    await claimTenantSlug({ name: 'Acme' }, create);
-    const second = await claimTenantSlug({ name: 'Acme' }, create);
+    await claimTenantSlug({ name: 'Acme' }, NO_RESERVED, create);
+    const second = await claimTenantSlug({ name: 'Acme' }, NO_RESERVED, create);
 
     expect(second.slug).toBe('acme-1');
     expect(bound.has('acme-1')).toBe(true);
@@ -71,6 +83,7 @@ describe('FR-024 claimTenantSlug', () => {
     });
     const err = await claimTenantSlug(
       { slug: 'taken-school', name: 'x' },
+      NO_RESERVED,
       create,
     ).catch((e: unknown) => e);
 
@@ -82,10 +95,10 @@ describe('FR-024 claimTenantSlug', () => {
     const create = jest.fn(async (slug: string) => ({ slug }));
 
     await expect(
-      claimTenantSlug({ slug: 'platform', name: 'x' }, create),
+      claimTenantSlug({ slug: 'platform', name: 'x' }, RESERVED, create),
     ).rejects.toMatchObject({ code: ErrorCode.TENANT_SLUG_CONFLICT });
     await expect(
-      claimTenantSlug({ name: 'Admin' }, create),
+      claimTenantSlug({ name: 'Admin' }, RESERVED, create),
     ).rejects.toMatchObject({ code: ErrorCode.TENANT_SLUG_CONFLICT });
     expect(create).not.toHaveBeenCalled();
   });
@@ -95,7 +108,7 @@ describe('FR-024 claimTenantSlug', () => {
       throw new Error('connection lost');
     });
     await expect(
-      claimTenantSlug({ slug: 'acme', name: 'Acme' }, create),
+      claimTenantSlug({ slug: 'acme', name: 'Acme' }, NO_RESERVED, create),
     ).rejects.toThrow('connection lost');
   });
 });

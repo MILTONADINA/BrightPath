@@ -34,21 +34,33 @@ export class PlatformTenantsService {
   async createTenant(input: CreateTenantInput) {
     // feature-36 FR-024: the slug is bound by the unique constraint on
     // tenants.slug, never by a find-then-suffix pre-check that two requests race.
-    return claimTenantSlug({ slug: input.slug, name: input.name }, (slug) =>
-      this.prisma.tenants.create({
-        data: {
-          name: input.name,
-          type: input.type || input.institution_level || 'k12',
-          slug,
-          country_code: input.country_code.toUpperCase(),
-          currency: input.currency || 'KES',
-          subscription_tier: input.tier || 'trial',
-          domain: input.custom_domain || null,
-          status: 'active',
-          is_active: input.active ?? true,
-        },
-      }),
+    // The reserved set is the PLATFORM_CATALOGUE table (O-36-3), read per claim.
+    const reserved = await this.reservedSlugs();
+    return claimTenantSlug(
+      { slug: input.slug, name: input.name },
+      reserved,
+      (slug) =>
+        this.prisma.tenants.create({
+          data: {
+            name: input.name,
+            type: input.type || input.institution_level || 'k12',
+            slug,
+            country_code: input.country_code.toUpperCase(),
+            currency: input.currency || 'KES',
+            subscription_tier: input.tier || 'trial',
+            domain: input.custom_domain || null,
+            status: 'active',
+            is_active: input.active ?? true,
+          },
+        }),
     );
+  }
+
+  private async reservedSlugs(): Promise<ReadonlySet<string>> {
+    const rows = await this.prisma.platform_reserved_slugs.findMany({
+      select: { slug: true },
+    });
+    return new Set(rows.map((row) => row.slug));
   }
 
   /** See platform-tenant-decommission.helper.ts for why this is not a delete. */

@@ -188,6 +188,19 @@ Top-level tenant isolation.
 
 ---
 
+#### platform_reserved_slugs
+Reserved tenant slugs (feature-36 O-36-3, FR-024). Closed catalogue class
+`PLATFORM_CATALOGUE`: global reference data, no `tenant_id`, RLS enabled with no
+tenant grant. Read by the backend as `service_role`.
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| slug | TEXT | PK, format check | Reserved word that no tenant may claim |
+| catalogue_class | TEXT | = 'PLATFORM_CATALOGUE' | Closed class label |
+| created_at | TIMESTAMPTZ | DEFAULT now() | Insert time |
+
+---
+
 #### organizations
 Schools within tenants.
 

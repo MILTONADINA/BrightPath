@@ -1,14 +1,14 @@
 import { DomainException, ErrorCode } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  challengeRecordName,
-  expectedChallengeValue,
   issueDomainClaim,
   removeDomainClaim,
   verifyDomainClaim,
-  DOMAIN_CLAIM_TTL_MS,
   type DomainProofReader,
 } from './platform-tenant-domain-claim.helper';
+
+/** The 7-day claim window the spec pins (feature-36 FR-021 expiry). */
+const CLAIM_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * feature-36 FR-021 (BP-TENANT-DOMAIN-VERIFY-001). In-memory stand-in for the
@@ -55,7 +55,7 @@ function makeFake(seed: Partial<Claim>[] = [{}]) {
     domain: DOMAIN,
     state: 'PENDING',
     challenge_token: TOKEN,
-    expires_at: new Date(NOW.getTime() + DOMAIN_CLAIM_TTL_MS),
+    expires_at: new Date(NOW.getTime() + CLAIM_TTL_MS),
     intent_id: `seed-intent-${i + 1}-abcdef`,
     actor_id: null,
     created_at: NOW,
@@ -140,7 +140,9 @@ async function codeOf(promise: Promise<unknown>): Promise<string | undefined> {
 }
 
 const EXACT_PROOF = proofOf({
-  [challengeRecordName(DOMAIN)]: [expectedChallengeValue('claim-1', TOKEN)],
+  [`_brightpath-challenge.${DOMAIN}`]: [
+    `brightpath-domain-verify=claim-1.${TOKEN}`,
+  ],
 });
 
 describe('FR-021 BP-TENANT-DOMAIN-VERIFY-001 custom-domain claim', () => {
@@ -160,7 +162,9 @@ describe('FR-021 BP-TENANT-DOMAIN-VERIFY-001 custom-domain claim', () => {
       replayed: false,
       challengeRecordName: `_brightpath-challenge.${DOMAIN}`,
     });
-    expect(first.challengeValue).toBe(expectedChallengeValue(first.id, TOKEN));
+    expect(first.challengeValue).toBe(
+      `brightpath-domain-verify=${first.id}.${TOKEN}`,
+    );
     const replay = await issueDomainClaim(fake.prisma, {
       tenantId: T1,
       domain: DOMAIN,
@@ -219,8 +223,8 @@ describe('FR-021 BP-TENANT-DOMAIN-VERIFY-001 custom-domain claim', () => {
   it('FR-021 refuses a swapped proof that names another claim or tenant', async () => {
     const fake = makeFake();
     const swapped = proofOf({
-      [challengeRecordName(DOMAIN)]: [
-        expectedChallengeValue('claim-other', TOKEN),
+      [`_brightpath-challenge.${DOMAIN}`]: [
+        `brightpath-domain-verify=claim-other.${TOKEN}`,
       ],
     });
     const code = await codeOf(
@@ -236,7 +240,7 @@ describe('FR-021 BP-TENANT-DOMAIN-VERIFY-001 custom-domain claim', () => {
 
   it('FR-021 refuses a stale proof after the claim expired', async () => {
     const fake = makeFake();
-    const later = new Date(NOW.getTime() + DOMAIN_CLAIM_TTL_MS + 1000);
+    const later = new Date(NOW.getTime() + CLAIM_TTL_MS + 1000);
     const code = await codeOf(
       verifyDomainClaim(fake.prisma, EXACT_PROOF, {
         tenantId: T1,
@@ -281,9 +285,9 @@ describe('FR-021 BP-TENANT-DOMAIN-VERIFY-001 custom-domain claim', () => {
       { id: 'claim-2', tenant_id: T2, intent_id: 'intent-race-t2-abcdef' },
     ]);
     const proof = proofOf({
-      [challengeRecordName(DOMAIN)]: [
-        expectedChallengeValue('claim-1', TOKEN),
-        expectedChallengeValue('claim-2', TOKEN),
+      [`_brightpath-challenge.${DOMAIN}`]: [
+        `brightpath-domain-verify=claim-1.${TOKEN}`,
+        `brightpath-domain-verify=claim-2.${TOKEN}`,
       ],
     });
     const settled = await Promise.allSettled([

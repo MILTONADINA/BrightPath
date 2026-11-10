@@ -66104,6 +66104,51 @@
         ]
       }
     },
+    "/api/v1/tertiary/course-drafts/versions": {
+      "post": {
+        "operationId": "TertiaryCourseDraftController_createVersion",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCourseDraftVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Version applied or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Stale base, duplicate identity or reused intent"
+          },
+          "422": {
+            "description": "Unknown or cross-school reference, prerequisite cycle, or missing load units"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create or supersede one immutable same-leaf course draft version (FR-020)",
+        "tags": [
+          "Tertiary Catalogue"
+        ]
+      }
+    },
     "/api/v1/timetables/options/classes": {
       "get": {
         "operationId": "TimetableOptionsController_classes",
@@ -114788,6 +114833,66 @@
           "academic_year_id",
           "semester",
           "offering_ids"
+        ]
+      },
+      "CreateCourseDraftVersionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this draft intent"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Leaf school owning the course"
+          },
+          "course_key": {
+            "type": "string",
+            "maxLength": 64,
+            "example": "MTH101"
+          },
+          "base_version": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Latest version the author read for this course key in this school (0 when none exists)"
+          },
+          "prerequisites": {
+            "description": "Prerequisite course keys in the same school",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "corequisites": {
+            "description": "Co-requisite course keys in the same school",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "equivalencies": {
+            "description": "Equivalency course keys in the same school",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "load_units": {
+            "type": "object",
+            "description": "Exact load units keyed by load kind (for example credits, contact_hours); values are integers and carry no default",
+            "example": {
+              "credits": 3,
+              "contact_hours": 45
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "course_key",
+          "base_version",
+          "load_units"
         ]
       },
       "ReplaceTimetableEntryDto": {

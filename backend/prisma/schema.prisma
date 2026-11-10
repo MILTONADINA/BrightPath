@@ -3576,6 +3576,7 @@ model org_users {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model organizations {
   tertiary_academic_period_versions tertiary_academic_period_versions[]
+  tertiary_course_versions tertiary_course_versions[]
   tertiary_registration_transitions tertiary_registration_transitions[]
   course_offerings course_offerings[]
   tertiary_registration_aggregates tertiary_registration_aggregates[]
@@ -5127,6 +5128,7 @@ model tenant_subscription {
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model tenants {
   tertiary_academic_period_versions tertiary_academic_period_versions[]
+  tertiary_course_versions tertiary_course_versions[]
   tertiary_registration_transitions tertiary_registration_transitions[]
   tertiary_registration_aggregates tertiary_registration_aggregates[]
   tertiary_course_reservations tertiary_course_reservations[]
@@ -8475,5 +8477,26 @@ model tertiary_academic_period_versions {
   @@unique([tenant_id, organization_id, period_key, version], map: "tertiary_academic_period_versions_version_key")
   @@unique([tenant_id, organization_id, period_key, effective_from], map: "tertiary_academic_period_versions_effective_key")
   @@unique([tenant_id, intent_id], map: "tertiary_academic_period_versions_intent_key")
+  @@schema("public")
+}
+
+model tertiary_course_versions {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String        @db.Uuid
+  organization_id String        @db.Uuid
+  course_key      String        @db.VarChar(64)
+  version         Int
+  prerequisites   String[]      @default([])
+  corequisites    String[]      @default([])
+  equivalencies   String[]      @default([])
+  load_units      Json          @default("{}")
+  intent_id       String        @db.VarChar(128)
+  actor_id        String        @db.Uuid
+  created_at      DateTime      @default(now()) @db.Timestamptz(6)
+  tenants         tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations   organizations @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, organization_id, course_key, version], map: "tertiary_course_versions_version_key")
+  @@unique([tenant_id, intent_id], map: "tertiary_course_versions_intent_key")
   @@schema("public")
 }

@@ -5518,6 +5518,32 @@ model transcript_requests {
   @@schema("public")
 }
 
+/// FR-017 (BP-BLUEPRINT-0587-001): append-only delivery records for a transcript
+/// request. Delivery never implies acceptance; outcome_status stays not_evidenced
+/// unless an authenticated outcome source writes it. Migration:
+/// 20261110101205_transcript_delivery_records.sql. Backend-only; RLS deny-all.
+model transcript_delivery_records {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  request_id          String    @db.Uuid
+  intent_id           String    @db.Uuid
+  purpose_code        String
+  recipient_id        String
+  delivered_at        DateTime  @db.Timestamptz(6)
+  claim               String    @default("delivery_only")
+  outcome_status      String    @default("not_evidenced")
+  outcome_evidence_id String?
+  outcome_observed_at DateTime? @db.Timestamptz(6)
+  recorded_by         String    @db.Uuid
+  recorded_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "transcript_delivery_intent_unique")
+  @@index([tenant_id, request_id], map: "transcript_delivery_records_request_idx")
+  @@index([request_id], map: "transcript_delivery_records_request_id_fk_idx")
+  @@index([recorded_by], map: "transcript_delivery_records_recorded_by_fk_idx")
+  @@schema("public")
+}
+
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model transport_assignments {

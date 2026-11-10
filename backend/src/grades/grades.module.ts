@@ -46,6 +46,8 @@ import { RubricsScoringService } from './rubrics-scoring.service';
 import { GradesRevisionController } from './grades-revision.controller';
 import { GradesRevisionService } from './grades-revision.service';
 import { GradesRevisionDecisionService } from './grades-revision-decision.service';
+import { TranscriptDeliveryController } from './transcript-delivery.controller';
+import { TranscriptDeliveryService } from './transcript-delivery.service';
 
 @Module({
   imports: [PrismaModule],
@@ -69,6 +71,7 @@ import { GradesRevisionDecisionService } from './grades-revision-decision.servic
     GradesEnrollmentsController,
     GradesAcademicStandingController,
     GradesRevisionController,
+    TranscriptDeliveryController,
   ],
   providers: [
     GradesService,
@@ -98,6 +101,7 @@ import { GradesRevisionDecisionService } from './grades-revision-decision.servic
     GradesAcademicStandingService,
     GradesRevisionService,
     GradesRevisionDecisionService,
+    TranscriptDeliveryService,
   ],
   exports: [GradesService],
 })

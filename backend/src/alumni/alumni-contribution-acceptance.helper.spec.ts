@@ -18,6 +18,7 @@ const FAMILY = '33333333-3333-4333-8333-333333333333';
 const ALUMNUS = '11111111-1111-4111-8111-111111111111';
 const POLICY = '44444444-4444-4444-8444-444444444444';
 const ACTOR = '55555555-5555-4555-8555-555555555555';
+const VERSION = '66666666-6666-4666-8666-666666666666';
 
 const ctx: AcceptContext = {
   tenantId: TENANT,
@@ -27,6 +28,7 @@ const ctx: AcceptContext = {
 
 const body: AcceptContributionDto = {
   intent_id: 'accept-1',
+  relationship_version_id: VERSION,
 } as AcceptContributionDto;
 
 const readyPorts: AcceptancePorts = {
@@ -36,6 +38,7 @@ const readyPorts: AcceptancePorts = {
     timezone: 'Africa/Nairobi',
     timezone_calendar_version: 'tz-2026a',
   }),
+  relationshipFacts: async () => ({ alumnus_id: ALUMNUS, status: 'current' }),
 };
 
 function makeDeps(

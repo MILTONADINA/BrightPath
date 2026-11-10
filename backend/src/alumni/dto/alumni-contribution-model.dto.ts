@@ -157,6 +157,14 @@ export class LinkFinanceContributionDto {
  * (the number of the last acceptance, 0 before the first one).
  */
 export class AcceptContributionDto {
+  /** Current principal-to-alumnus relationship version (FR-003, bound per transition). */
+  @ApiProperty({
+    description: 'Current principal-to-alumnus relationship version',
+    format: 'uuid',
+  })
+  @IsUUID()
+  relationship_version_id!: string;
+
   @ApiProperty({
     description: 'Client intent identifier for idempotent replay',
     maxLength: 128,

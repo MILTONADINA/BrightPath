@@ -107332,6 +107332,11 @@
       "AcceptContributionDto": {
         "type": "object",
         "properties": {
+          "relationship_version_id": {
+            "type": "string",
+            "description": "Current principal-to-alumnus relationship version",
+            "format": "uuid"
+          },
           "intent_id": {
             "type": "string",
             "description": "Client intent identifier for idempotent replay",
@@ -107345,6 +107350,7 @@
           }
         },
         "required": [
+          "relationship_version_id",
           "intent_id"
         ]
       },

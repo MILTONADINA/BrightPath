@@ -6,7 +6,10 @@ import {
 import type { AuditService } from '../audit/audit.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { refusalAudit } from '../common/graph-alumni-contribution-model-policy-helper';
+import {
+  refusalAudit,
+  verifyRelationship,
+} from '../common/graph-alumni-contribution-model-policy-helper';
 import {
   canTransition,
   verifyAcceptancePolicy,
@@ -32,7 +35,7 @@ import {
 
 export interface AcceptancePorts extends Pick<
   ContributionModelPorts,
-  'schoolCalendar'
+  'schoolCalendar' | 'relationshipFacts'
 > {
   /** Approved valuation policy version for the school, or null (no default; LB-08). */
   approvedValuationPolicy(
@@ -50,11 +53,12 @@ export interface AcceptancePorts extends Pick<
   ): Promise<boolean | null>;
 }
 
-/** No approved policy, conflict link or calendar exists in this build. */
+/** No approved policy, conflict link, relationship or calendar exists in this build. */
 export const UNCONFIGURED_ACCEPTANCE_PORTS: AcceptancePorts = {
   approvedValuationPolicy: async () => null,
   actorIsOfferingAlumnus: async () => null,
   schoolCalendar: async () => null,
+  relationshipFacts: async () => null,
 };
 
 export interface AcceptDeps {
@@ -136,6 +140,18 @@ export async function acceptInKindOffer(
   if (!canTransition('in_kind', family.state, 'ACCEPTED')) {
     await refuse(deps, ctx, 'contribution_state_conflict');
     throw new ConflictException({ code: 'contribution_state_conflict' });
+  }
+
+  // FR-003: the transition binds the current principal-to-alumnus relationship
+  // version. A stale, withdrawn or other-alumnus version refuses and the offer
+  // remains OFFERED (no write).
+  const relationship = await deps.ports.relationshipFacts(
+    ctx.tenantId,
+    body.relationship_version_id,
+  );
+  if (!verifyRelationship(relationship, family.alumni_id).ok) {
+    await refuse(deps, ctx, 'relationship_stale');
+    throw new ConflictException({ code: 'relationship_stale' });
   }
 
   const policy = await deps.ports.approvedValuationPolicy(

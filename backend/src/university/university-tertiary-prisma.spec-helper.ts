@@ -24,6 +24,7 @@ function cmp(a: unknown, b: unknown): number {
 export function matches(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([key, cond]) => {
     const value = row[key];
+    if (cond === null) return value == null;
     if (cond instanceof Date) return value instanceof Date && +value === +cond;
     if (cond && typeof cond === 'object') {
       const c = cond as Cond;
@@ -99,8 +100,15 @@ export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
       return cache.get(name);
     },
   });
-  return {
-    $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => {
+  const isolationLevels: Array<string | undefined> = [];
+  const client = {
+    /** Isolation level requested by every transaction, in call order. */
+    isolationLevels,
+    $transaction: async (
+      fn: (t: typeof tx) => Promise<unknown>,
+      options?: { isolationLevel?: string },
+    ) => {
+      isolationLevels.push(options?.isolationLevel);
       const snapshot = structuredClone(tables);
       try {
         return await fn(tx);
@@ -111,4 +119,11 @@ export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
       }
     },
   };
+  // Model delegates are also reachable on the client itself, like a real PrismaClient.
+  return new Proxy(client, {
+    get: (target, name: string) =>
+      name in target
+        ? target[name as keyof typeof target]
+        : (tx as Record<string, unknown>)[name],
+  }) as typeof client & typeof tx;
 }

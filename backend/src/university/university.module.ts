@@ -31,6 +31,10 @@ import { TertiaryCataloguePublicationController } from './tertiary-catalogue-pub
 import { UniversityCataloguePublicationService } from './university-catalogue-publication.service';
 import { TertiaryOfferingPublicationController } from './tertiary-offering-publication.controller';
 import { UniversityOfferingPublicationService } from './university-offering-publication.service';
+import { TertiaryLecturerWorkloadController } from './tertiary-lecturer-workload.controller';
+import { UniversityLecturerAssignmentService } from './university-lecturer-assignment.service';
+import { UniversityLecturerAssignmentEndService } from './university-lecturer-assignment-end.service';
+import { UniversityLecturerWorkloadReadService } from './university-lecturer-workload-read.service';
 import {
   DenyAllTertiaryCapabilityGrants,
   TertiaryCapabilityGrants,
@@ -76,6 +80,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TertiaryProgrammeDraftController,
     TertiaryCataloguePublicationController,
     TertiaryOfferingPublicationController,
+    TertiaryLecturerWorkloadController,
   ],
   providers: [
     UniversityService,
@@ -100,6 +105,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityProgrammeDraftService,
     UniversityCataloguePublicationService,
     UniversityOfferingPublicationService,
+    UniversityLecturerAssignmentService,
+    UniversityLecturerAssignmentEndService,
+    UniversityLecturerWorkloadReadService,
     {
       provide: TertiaryCapabilityGrants,
       useClass: DenyAllTertiaryCapabilityGrants,

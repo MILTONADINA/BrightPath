@@ -6,6 +6,7 @@ import '../../features/payments/presentation/screens/payment_pending_screen.dart
 import '../../features/payments/presentation/screens/payment_result_screen.dart';
 import '../../features/payments/domain/mpesa_payment_confirmation.dart';
 import '../../features/payments/domain/payment_model.dart';
+import '../offline/native_offline_boundary.dart';
 
 /// Payment-flow GoRoutes, extracted verbatim from app_router.dart to honour the
 /// Flutter file-size limit. Spread into the shell's `routes` list. Route paths,
@@ -27,7 +28,11 @@ final List<RouteBase> paymentRoutes = <RouteBase>[
           body: Center(child: Text('No invoice selected')),
         );
       }
-      return PaymentInitiateScreen(invoice: invoice);
+      // Feature 27 FR-004: absent unless admitted; needs a connection offline.
+      return NativeOperationGate(
+        operationId: paymentSettlementOperationId,
+        child: PaymentInitiateScreen(invoice: invoice),
+      );
     },
   ),
   GoRoute(

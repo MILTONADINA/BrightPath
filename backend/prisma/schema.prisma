@@ -2170,6 +2170,32 @@ model conduct_appeals {
   @@schema("public")
 }
 
+// Feature 60, FR-007 / US-60.5: separate support and money obligations linked
+// to an approved outcome (disciplinary_sanctions row). Append-only. No money
+// columns: the spec's conduct_obligation_links are references only; a fine is a
+// separate finance operation referencing the outcome id (financial kind disabled).
+// Scalar-only (no relation fields) so no existing model needs a back-relation;
+// the SQL migration carries the foreign keys.
+model conduct_outcome_obligations {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  behavior_incident_id String   @db.Uuid
+  sanction_id          String   @db.Uuid
+  obligation_kind      String
+  linked_record_id     String   @db.Uuid
+  reason               String
+  intent_id            String   @db.Uuid
+  request_digest       String
+  approved_by          String   @db.Uuid
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "conduct_outcome_obligations_intent_key")
+  @@unique([tenant_id, sanction_id, obligation_kind, linked_record_id], map: "conduct_outcome_obligations_one_link")
+  @@index([tenant_id, organization_id, sanction_id], map: "idx_conduct_outcome_obligations_outcome")
+  @@schema("public")
+}
+
 model conduct_hearing_allegation_decisions {
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String   @db.Uuid

@@ -36,6 +36,16 @@ import { ConductRetentionController } from './conduct/conduct-retention.controll
 import { ConductLegalHoldService } from './conduct/conduct-legal-hold.service';
 import { ConductRetentionRunService } from './conduct/conduct-retention-run.service';
 import { ConductAggregateService } from './conduct/conduct-aggregate.service';
+import { ConductCaseListController } from './conduct/conduct-case-list.controller';
+import { ConductCaseListService } from './conduct/conduct-case-list.service';
+import { ConductFairProcessReadController } from './conduct/conduct-fair-process-read.controller';
+import { ConductFairProcessReadService } from './conduct/conduct-fair-process-read.service';
+import { ConductWitnessStatementController } from './conduct/conduct-witness-statement.controller';
+import { ConductWitnessStatementService } from './conduct/conduct-witness-statement.service';
+import { ConductOfflineDraftController } from './conduct/conduct-offline-draft.controller';
+import { ConductOfflineDraftService } from './conduct/conduct-offline-draft.service';
+import { ConductOutcomeObligationController } from './conduct/conduct-outcome-obligation.controller';
+import { ConductOutcomeObligationService } from './conduct/conduct-outcome-obligation.service';
 import { DisciplinaryService } from './disciplinary.service';
 import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
 import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
@@ -64,6 +74,11 @@ import { PrismaModule } from '../prisma/prisma.module';
     ConductInvestigationController,
     ConductEvidenceCustodyController,
     ConductRetentionController,
+    ConductCaseListController,
+    ConductFairProcessReadController,
+    ConductWitnessStatementController,
+    ConductOfflineDraftController,
+    ConductOutcomeObligationController,
   ],
   providers: [
     DisciplinaryService,
@@ -90,6 +105,11 @@ import { PrismaModule } from '../prisma/prisma.module';
     ConductLegalHoldService,
     ConductRetentionRunService,
     ConductAggregateService,
+    ConductCaseListService,
+    ConductFairProcessReadService,
+    ConductWitnessStatementService,
+    ConductOfflineDraftService,
+    ConductOutcomeObligationService,
   ],
   exports: [DisciplinaryService],
 })

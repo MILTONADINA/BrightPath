@@ -24,15 +24,7 @@ import { backendApi } from '@/lib/api/backendApi';
 import { supabase } from '@/lib/auth/supabase-client';
 
 const mockBackendApi = vi.mocked(backendApi);
-const mockSupabase = vi.mocked(supabase);
-
-function makeApiResponse(data: unknown) {
-  return Promise.resolve({ data });
-}
-
-function makeApiError(message: string) {
-  return Promise.reject(new Error(message));
-}
+const mockSupabase = vi.mocked(supabase, true);
 
 describe('ProductionValidator', () => {
   let validator: ProductionValidator;

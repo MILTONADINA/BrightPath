@@ -190,7 +190,6 @@ describe('getCombinedPermissions', () => {
   });
 
   it('deduplicates permissions shared between roles', () => {
-    const teacherPerms = getRolePermissions('teacher');
     const combined = getCombinedPermissions(['teacher', 'teacher']);
     // Should not have duplicates
     const unique = [...new Set(combined)];

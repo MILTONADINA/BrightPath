@@ -127,7 +127,7 @@ describe('bulkImportStudents', () => {
   });
 
   it('handles quota rejection', async () => {
-    vi.mocked(checkQuotaAvailable).mockResolvedValueOnce({ allowed: false, reason: 'Quota exceeded' });
+    vi.mocked(checkQuotaAvailable).mockResolvedValueOnce({ allowed: false, unlimited: false, reason: 'Quota exceeded' });
 
     const data = [{ full_name: 'Test Student', admission_number: 'ADM001', _rowNumber: 2 }];
 
@@ -136,8 +136,8 @@ describe('bulkImportStudents', () => {
 
   it('handles student quota rejection', async () => {
     vi.mocked(checkQuotaAvailable)
-      .mockResolvedValueOnce({ allowed: true }) // bulk_imports passes
-      .mockResolvedValueOnce({ allowed: false, reason: 'Student limit reached' }); // max_students fails
+      .mockResolvedValueOnce({ allowed: true, unlimited: false }) // bulk_imports passes
+      .mockResolvedValueOnce({ allowed: false, unlimited: false, reason: 'Student limit reached' }); // max_students fails
 
     const data = [{ full_name: 'Test Student', admission_number: 'ADM001', _rowNumber: 2 }];
 

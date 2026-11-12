@@ -254,7 +254,7 @@ describe('csvParser', () => {
 
     it('should throw on quota exceeded', async () => {
       const { checkQuotaAvailable } = await import('@/lib/entitlements/quotaService');
-      vi.mocked(checkQuotaAvailable).mockResolvedValueOnce({ allowed: false, reason: 'Bulk import limit' });
+      vi.mocked(checkQuotaAvailable).mockResolvedValueOnce({ allowed: false, unlimited: false, reason: 'Bulk import limit' });
 
       const data = [{ full_name: 'Alice', admission_number: 'ADM001', _rowNumber: 2 }];
 

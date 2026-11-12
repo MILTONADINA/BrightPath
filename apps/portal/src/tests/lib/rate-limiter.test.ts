@@ -35,7 +35,7 @@ describe('rateLimiter', () => {
     vi.mocked(secureStorage.removeItem).mockImplementation(async (key: string) => {
       delete storage[key];
     });
-    vi.mocked(secureStorage.clear).mockImplementation(async (prefix: string) => {
+    vi.mocked(secureStorage.clear).mockImplementation(async (prefix = "") => {
       Object.keys(storage).forEach(key => {
         if (key.startsWith(prefix)) {
           delete storage[key];
@@ -63,13 +63,13 @@ describe('rateLimiter', () => {
 
       // Wait for each operation to complete
       const result1 = await rateLimiter.isAllowed('count-test', maxRequests, windowMs);
-      await new Promise(resolve => queueMicrotask(resolve));
+      await new Promise<void>(resolve => queueMicrotask(() => resolve()));
       const result2 = await rateLimiter.isAllowed('count-test', maxRequests, windowMs);
-      await new Promise(resolve => queueMicrotask(resolve));
+      await new Promise<void>(resolve => queueMicrotask(() => resolve()));
       const result3 = await rateLimiter.isAllowed('count-test', maxRequests, windowMs);
-      await new Promise(resolve => queueMicrotask(resolve));
+      await new Promise<void>(resolve => queueMicrotask(() => resolve()));
       const result4 = await rateLimiter.isAllowed('count-test', maxRequests, windowMs);
-      await new Promise(resolve => queueMicrotask(resolve));
+      await new Promise<void>(resolve => queueMicrotask(() => resolve()));
 
       expect(result1).toBe(true);
       expect(result2).toBe(true);
@@ -82,13 +82,13 @@ describe('rateLimiter', () => {
       const windowMs = 60000; // 1 minute
 
       await rateLimiter.isAllowed('window-test', maxRequests, windowMs);
-      await new Promise(resolve => queueMicrotask(resolve));
+      await new Promise<void>(resolve => queueMicrotask(() => resolve()));
       await rateLimiter.isAllowed('window-test', maxRequests, windowMs);
-      await new Promise(resolve => queueMicrotask(resolve));
+      await new Promise<void>(resolve => queueMicrotask(() => resolve()));
 
       // Third should be blocked
       const blocked = await rateLimiter.isAllowed('window-test', maxRequests, windowMs);
-      await new Promise(resolve => queueMicrotask(resolve));
+      await new Promise<void>(resolve => queueMicrotask(() => resolve()));
       expect(blocked).toBe(false);
 
       // Advance time past window (using fake timers)
@@ -96,7 +96,7 @@ describe('rateLimiter', () => {
 
       // Should be allowed again (window expired, so new record is created)
       const allowed = await rateLimiter.isAllowed('window-test', maxRequests, windowMs);
-      await new Promise(resolve => queueMicrotask(resolve));
+      await new Promise<void>(resolve => queueMicrotask(() => resolve()));
       expect(allowed).toBe(true);
     });
   });
@@ -111,26 +111,26 @@ describe('rateLimiter', () => {
     it('should decrease remaining count after requests', async () => {
       const maxRequests = 5;
       await rateLimiter.isAllowed('remaining-test', maxRequests, 60000);
-      await new Promise(resolve => queueMicrotask(resolve));
+      await new Promise<void>(resolve => queueMicrotask(() => resolve()));
       await rateLimiter.isAllowed('remaining-test', maxRequests, 60000);
-      await new Promise(resolve => queueMicrotask(resolve));
+      await new Promise<void>(resolve => queueMicrotask(() => resolve()));
 
       const remaining = await rateLimiter.getRemaining('remaining-test', maxRequests);
-      await new Promise(resolve => queueMicrotask(resolve));
+      await new Promise<void>(resolve => queueMicrotask(() => resolve()));
       expect(remaining).toBe(3);
     });
 
     it('should return 0 when limit exceeded', async () => {
       const maxRequests = 2;
       await rateLimiter.isAllowed('exceeded-test', maxRequests, 60000);
-      await new Promise(resolve => queueMicrotask(resolve));
+      await new Promise<void>(resolve => queueMicrotask(() => resolve()));
       await rateLimiter.isAllowed('exceeded-test', maxRequests, 60000);
-      await new Promise(resolve => queueMicrotask(resolve));
+      await new Promise<void>(resolve => queueMicrotask(() => resolve()));
       await rateLimiter.isAllowed('exceeded-test', maxRequests, 60000);
-      await new Promise(resolve => queueMicrotask(resolve));
+      await new Promise<void>(resolve => queueMicrotask(() => resolve()));
 
       const remaining = await rateLimiter.getRemaining('exceeded-test', maxRequests);
-      await new Promise(resolve => queueMicrotask(resolve));
+      await new Promise<void>(resolve => queueMicrotask(() => resolve()));
       expect(remaining).toBe(0);
     });
   });

@@ -2,7 +2,7 @@
  * Tests for lib/security/cspPolicy.ts
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
 // We need import.meta.env.DEV to be controllable
 // Default: DEV = false (production mode for most tests)

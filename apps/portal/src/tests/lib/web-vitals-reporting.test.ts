@@ -1,7 +1,7 @@
 /**
  * Tests for web-vitals-reporting utilities
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock web-vitals module
 vi.mock('web-vitals', () => ({

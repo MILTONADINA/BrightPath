@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { generatePrintableHTML, printTimetable } from '@/lib/timetable-export';
+import type { TimetableSlot } from '@/lib/timetable-export';
 
-const sampleTimetable = [
+const sampleTimetable: TimetableSlot[] = [
   {
     day_of_week: 1,
     start_time: '08:00',
@@ -14,7 +15,7 @@ const sampleTimetable = [
     day_of_week: 2,
     start_time: '08:00',
     end_time: '09:00',
-    courses: { name: 'English', code: null },
+    courses: { name: 'English' },
     staff: [],
     room: null,
   },
@@ -116,10 +117,7 @@ describe('generatePrintableHTML', () => {
 });
 
 describe('printTimetable', () => {
-  let mockWindow: ReturnType<typeof vi.fn>;
-
   beforeEach(() => {
-    mockWindow = vi.fn();
     vi.stubGlobal('window', {
       ...window,
       open: vi.fn(() => ({

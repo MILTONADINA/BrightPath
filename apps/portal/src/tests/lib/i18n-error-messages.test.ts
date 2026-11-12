@@ -10,7 +10,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // ---------- mocks ----------
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string, opts?: Record<string, unknown>) => key }),
+  useTranslation: () => ({ t: (key: string) => key }),
 }));
 
 import { formatTranslatedError } from '@/lib/i18n-error-messages';

@@ -44,7 +44,9 @@ describe('UniversityService', () => {
     departments: { count: jest.fn(), findMany: jest.fn() },
     programs: { count: jest.fn() },
     courses: { count: jest.fn(), findMany: jest.fn() },
-    organizations: { findFirst: jest.fn() },
+    // Feature 62 FR-015: university reads/writes resolve the caller's
+    // operational leaves (organizations.findMany) before any tertiary row.
+    organizations: { findFirst: jest.fn(), findMany: jest.fn() },
     announcements: { findMany: jest.fn() },
     course_sections: { findMany: jest.fn(), count: jest.fn() },
     academic_years: { findFirst: jest.fn() },
@@ -104,6 +106,8 @@ describe('UniversityService', () => {
     mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'dean-1' });
     // Default: the FOR UPDATE lock finds the row and the callback runs against
     // the same client, so the delegate-level assertions below are unchanged.
+    // Default: the tenant-wide admin context resolves one operational leaf.
+    mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
     mockPrismaService.$queryRaw.mockResolvedValue([{ id: ID }]);
     mockPrismaService.$transaction.mockImplementation(
       async (fn: (tx: unknown) => Promise<unknown>) => fn(mockPrismaService),
@@ -184,9 +188,7 @@ describe('UniversityService', () => {
     };
 
     it('should create a faculty successfully', async () => {
-      mockPrismaService.organizations.findFirst.mockResolvedValue({
-        id: 'org-1',
-      });
+      mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
       mockPrismaService.faculties.findFirst.mockResolvedValue(null); // no dup
       const created = {
         id: 'new-1',
@@ -217,7 +219,7 @@ describe('UniversityService', () => {
     });
 
     it('should throw NotFoundException when no organization found', async () => {
-      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+      mockPrismaService.organizations.findMany.mockResolvedValue([]);
 
       await expect(service.createFaculty(CONTEXT, dto)).rejects.toThrow(
         NotFoundException,
@@ -225,9 +227,7 @@ describe('UniversityService', () => {
     });
 
     it('should throw ConflictException for duplicate code', async () => {
-      mockPrismaService.organizations.findFirst.mockResolvedValue({
-        id: 'org-1',
-      });
+      mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
       mockPrismaService.faculties.findFirst.mockResolvedValue({ id: 'dup' });
 
       await expect(service.createFaculty(CONTEXT, dto)).rejects.toThrow(
@@ -241,9 +241,7 @@ describe('UniversityService', () => {
         faculty_code: 'LAW',
         organization_id: 'org-1',
       };
-      mockPrismaService.organizations.findFirst.mockResolvedValue({
-        id: 'org-1',
-      });
+      mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
       mockPrismaService.faculties.findFirst.mockResolvedValue(null);
       mockPrismaService.faculties.create.mockResolvedValue({
         id: 'new-2',
@@ -267,9 +265,7 @@ describe('UniversityService', () => {
     // so a re-pointed dean can never leak a foreign tenant's staff/user PII via
     // the eager staff.users read-join.
     it('rejects a cross-tenant dean_id (404, no write)', async () => {
-      mockPrismaService.organizations.findFirst.mockResolvedValue({
-        id: 'org-1',
-      });
+      mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
       // dean_id resolves to no in-tenant staff row -> foreign / unknown id
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
@@ -295,9 +291,7 @@ describe('UniversityService', () => {
         faculty_code: 'LAW',
         organization_id: 'org-1',
       };
-      mockPrismaService.organizations.findFirst.mockResolvedValue({
-        id: 'org-1',
-      });
+      mockPrismaService.organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
       mockPrismaService.faculties.findFirst.mockResolvedValue(null);
       mockPrismaService.faculties.create.mockResolvedValue({
         id: 'new-3',

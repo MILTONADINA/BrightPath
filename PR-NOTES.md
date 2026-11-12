@@ -42,8 +42,23 @@ are listed so the CTO can answer between rounds.
 
 ## Waiting on other work (not reported again)
 
-- FR-013 replay authorization tuple: waits for `academic_assignment_versions`
-  (PR #550).
+- FR-013 replay authorization tuple: built for school, role set and release
+  profile version (`backend/src/sync/sync-operation-authority.helper.ts`,
+  typed `CHANGED_AUTHORITY`, `409 SYNC.AUTHORITY.CHANGED`, recorded on the
+  intent and answered by authenticated status). The roster/assignment version
+  waits for `academic_assignment_versions` (PR #550): until then any captured
+  `roster_version` is refused as CHANGED_AUTHORITY (deny by default).
+  Open questions: (a) when `academic_assignment_versions` lands, is the
+  comparison exact version equality or "no change touching this class
+  section/subject since capture"? (b) is a WIDENED role set a change (built:
+  yes, exact set equality, conservative) or only a narrowing? (c) should a
+  send WITHOUT a captured tuple from a native client be refused once the native
+  profile is enabled (built: optional, existing checks apply)? (d) the captured
+  school versus the target record's leaf school check belongs in
+  `sync-operation-commit.helper.ts` (staged in wiring.md, not built here).
+  The FR-013 clause "interface online but authenticated backend unreachable ->
+  intent stays pending, UI says unavailable" is a client (Flutter) behaviour,
+  not built in this backend group.
 - FR-003 and the signed-lease part of FR-016, and the signed-profile verifier
   seam of FR-029: wait for ADR-007 / the Ed25519 release manifest (PR #530).
 

@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayUnique,
   IsArray,
   IsIn,
   IsInt,
@@ -20,6 +21,55 @@ import {
   SYNC_OPERATION_IDS,
   SyncOperationId,
 } from '../sync-operation-catalogue';
+
+/**
+ * FR-013 replay authorization tuple: the authority the client held when the
+ * intent was captured. It is compared with the actor's CURRENT role rows before
+ * any effect and never grants anything; a difference yields
+ * SYNC.AUTHORITY.CHANGED (typed CHANGED_AUTHORITY outcome).
+ */
+export class SyncOperationAuthorityTupleDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Leaf school (organization) the intent was captured in',
+  })
+  @IsUUID('all')
+  school_id!: string;
+
+  @ApiProperty({
+    type: [String],
+    maxItems: 32,
+    description:
+      'Role names effective in that school at capture (comparison only)',
+  })
+  @IsArray()
+  @ArrayMaxSize(32)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @Matches(/^[a-z][a-z0-9_]{0,63}$/, { each: true })
+  roles!: string[];
+
+  @ApiProperty({
+    minimum: 1,
+    maximum: 2147483647,
+    description: 'Offline release profile version the intent was authored under',
+  })
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  profile_version!: number;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    maxLength: 128,
+    description:
+      'Roster/assignment version at capture. Not verifiable yet: any value yields CHANGED_AUTHORITY (deny by default).',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z0-9._:-]{1,128}$/)
+  roster_version?: string | null;
+}
 
 /**
  * One generated, allowlisted offline operation record (FR-008). The table is
@@ -94,4 +144,16 @@ export class SyncOperationRecordDto {
   @ValidateNested()
   @Type(() => SyncPushRecordDto)
   payload?: SyncPushRecordDto;
+
+  @ApiPropertyOptional({
+    type: SyncOperationAuthorityTupleDto,
+    nullable: true,
+    description:
+      'FR-013 captured authority tuple; compared with current authority before any effect, never trusted for granting',
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => SyncOperationAuthorityTupleDto)
+  captured_authority?: SyncOperationAuthorityTupleDto | null;
 }

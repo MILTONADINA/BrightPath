@@ -82,6 +82,8 @@ export enum ErrorCode {
   SYNC_LEASE_EXPIRED = 'SYNC.LEASE.EXPIRED',
   SYNC_LEASE_REVOKED = 'SYNC.LEASE.REVOKED',
   SYNC_LEASE_UNAVAILABLE = 'SYNC.LEASE.UNAVAILABLE',
+  /** FR-013: the intent's captured authority tuple no longer matches the actor's current authority. */
+  SYNC_AUTHORITY_CHANGED = 'SYNC.AUTHORITY.CHANGED',
 
   // Validation
   VALIDATION_FIELD_REQUIRED = 'VALIDATION.FIELD_REQUIRED',
@@ -170,6 +172,7 @@ export const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   [ErrorCode.SYNC_LEASE_EXPIRED]: 410,
   [ErrorCode.SYNC_LEASE_REVOKED]: 403,
   [ErrorCode.SYNC_LEASE_UNAVAILABLE]: 503,
+  [ErrorCode.SYNC_AUTHORITY_CHANGED]: 409,
   [ErrorCode.VALIDATION_FIELD_REQUIRED]: 400,
   [ErrorCode.VALIDATION_FIELD_INVALID]: 400,
   [ErrorCode.TENANT_NOT_FOUND]: 404,

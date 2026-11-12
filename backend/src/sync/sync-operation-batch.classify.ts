@@ -14,6 +14,8 @@ export const SYNC_BATCH_ITEM_STATUSES = [
   'INDETERMINATE',
   'UNAUTHORIZED',
   'UNSUPPORTED_VERSION',
+  /** FR-013: captured role/school/profile/roster authority no longer holds; no effect. */
+  'CHANGED_AUTHORITY',
 ] as const;
 
 export type SyncBatchItemStatus = (typeof SYNC_BATCH_ITEM_STATUSES)[number];
@@ -44,6 +46,8 @@ export function classifySyncBatchError(err: unknown): SyncBatchItemOutcome {
 
 function classifyByDomainCode(code: ErrorCode): SyncBatchItemStatus | null {
   switch (code) {
+    case ErrorCode.SYNC_AUTHORITY_CHANGED:
+      return 'CHANGED_AUTHORITY';
     case ErrorCode.SYNC_CONFLICT:
     case ErrorCode.SYNC_BASE_VERSION_STALE:
     case ErrorCode.SYNC_INTENT_CONFLICT:

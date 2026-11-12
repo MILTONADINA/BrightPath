@@ -31,6 +31,7 @@ import {
   commitOperation,
 } from './sync-operation-commit.helper';
 import { replayStoredConflict } from './sync-operation-conflict-replay.helper';
+import { assertCapturedAuthorityCurrent } from './sync-operation-authority.helper';
 
 export type { SyncOperationResult } from './sync-operation-commit.helper';
 
@@ -75,6 +76,15 @@ export class SyncOperationService {
     > = SYNC_OPERATION_JOURNEYS,
   ): Promise<SyncOperationResult> {
     const validated = validateOperation(dto, profile, journeys);
+    // FR-013: a captured authority tuple that no longer holds is a typed
+    // CHANGED_AUTHORITY refusal before scope resolution and before any effect.
+    await assertCapturedAuthorityCurrent(
+      this.prisma,
+      tenantId,
+      userId,
+      dto,
+      profile,
+    );
     const scope = await resolveOperationScope(
       this.prisma,
       tenantId,

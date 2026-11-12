@@ -63,6 +63,16 @@ export async function commitOperation(
       run.scope,
     );
     run.organizationId = target.organizationId;
+    // FR-013: the captured school must be the target record's leaf school.
+    // Thrown inside the transaction, so nothing is claimed or written.
+    const captured = dto.captured_authority;
+    if (captured && target.organizationId !== captured.school_id) {
+      throw new DomainException(
+        ErrorCode.SYNC_AUTHORITY_CHANGED,
+        'Authority changed since the intent was captured',
+        { reason: 'SCHOOL' },
+      );
+    }
     await assertDependenciesCommitted(tx, tenantId, dto.dependencies);
     // FR-007 / CTO 09:18: an update of an existing record must carry a
     // current base_version (missing -> REQUIRED, stale -> STALE).

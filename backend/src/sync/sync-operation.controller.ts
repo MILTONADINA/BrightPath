@@ -63,6 +63,11 @@ export class SyncOperationController {
   @ApiResponse({ status: 201, description: 'Operation applied' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 409,
+    description:
+      'SYNC.AUTHORITY.CHANGED: captured authority no longer holds (FR-013)',
+  })
   @ApiSyncPushBody()
   async submit(
     @Request() req: AuthenticatedRequest,
@@ -103,7 +108,10 @@ export class SyncOperationController {
     summary:
       'Authenticated status of one intent (FR-012, INDETERMINATE recovery)',
   })
-  @ApiResponse({ status: 200, description: 'COMMITTED, PENDING or CONFLICTED' })
+  @ApiResponse({
+    status: 200,
+    description: 'COMMITTED, PENDING, CONFLICTED or CHANGED_AUTHORITY',
+  })
   @ApiResponse({
     status: 404,
     description:

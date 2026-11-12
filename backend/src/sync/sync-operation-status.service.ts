@@ -4,8 +4,21 @@ import {
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { CHANGED_AUTHORITY_INTENT_STATUS } from './sync-operation-authority.helper';
 
-export type SyncIntentStatus = 'COMMITTED' | 'PENDING' | 'CONFLICTED';
+export type SyncIntentStatus =
+  | 'COMMITTED'
+  | 'PENDING'
+  | 'CONFLICTED'
+  | 'CHANGED_AUTHORITY';
+
+/** Stored intent status → authenticated answer; anything unknown stays PENDING. */
+function intentStatusOf(stored: string): SyncIntentStatus {
+  if (stored === 'COMMITTED') return 'COMMITTED';
+  // FR-013: a terminal refusal with no effect, distinct from committed/pending.
+  if (stored === CHANGED_AUTHORITY_INTENT_STATUS) return 'CHANGED_AUTHORITY';
+  return 'PENDING';
+}
 
 export interface SyncIntentStatusResult {
   intent_id: string;
@@ -64,7 +77,7 @@ export class SyncOperationStatusService {
     if (intent) {
       return {
         intent_id: intentId,
-        status: intent.status === 'COMMITTED' ? 'COMMITTED' : 'PENDING',
+        status: intentStatusOf(intent.status),
         operation_id: intent.operation_id,
         record_id: intent.record_id,
       };

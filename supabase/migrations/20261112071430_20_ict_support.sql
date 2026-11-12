@@ -269,4 +269,242 @@ CREATE TRIGGER tenant_settings_ict_legacy_ticket_no_insert
   WHEN (LEFT(NEW.setting_category, 10) = 'it_ticket_')
   EXECUTE FUNCTION public.bp_ict_legacy_ticket_read_only();
 
+
+-- ======================================================================
+-- Section: g2 devices and custody (FR-011, US-20.2)
+-- ======================================================================
+-- Feature 20, BP-ICT-DEVICE-INVENTORY-001 (FR-011, US-20.2).
+-- Device inventory with append-only custody history, replacing the
+-- tenant_settings `it_device_*` JSON rows (expand phase: the legacy rows are
+-- copied, never modified or deleted, and stay authoritative until the read
+-- switch is proven; Rollout step 2).
+--
+-- Scope: every row carries tenant_id and the ADR-006 leaf organization_id with
+-- composite same-scope foreign keys. A NULL organization is never a wildcard.
+-- No credential, serial, network address, OS image, note or other private
+-- device content column exists on these tables.
+--
+-- The baseline table public.it_devices (20260117000000_baseline.sql) is unused
+-- by the backend (no Prisma model) and is left untouched by this migration.
+--
+-- Rollback (expand phase only, nothing reads these tables before the switch):
+--   DROP TABLE public.ict_device_backfill_quarantine;
+--   DROP TABLE public.ict_device_custody_events;
+--   DROP TABLE public.ict_devices;
+--   DROP FUNCTION public.bp_ict_custody_append_only_guard();
+-- The tenant_settings rows are unchanged, so no data is lost by rolling back.
+
+CREATE TABLE IF NOT EXISTS public.ict_devices (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id             uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id       uuid NOT NULL,
+  asset_tag             varchar(64) NOT NULL CHECK (asset_tag ~ '^[A-Za-z0-9._-]{1,64}$'),
+  type                  varchar(64) NOT NULL CHECK (type ~ '^[A-Za-z0-9 ._-]{1,64}$'),
+  status                varchar(16) NOT NULL DEFAULT 'active'
+                          CHECK (status IN ('active', 'in_repair', 'retired', 'lost')),
+  current_custodian_id  uuid,
+  location              varchar(120) CHECK (location IS NULL OR char_length(location) <= 120),
+  version               integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+  intent_id             uuid NOT NULL,
+  intent_digest         text NOT NULL CHECK (char_length(intent_digest) BETWEEN 1 AND 128),
+  created_by            uuid,
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  updated_at            timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT ict_devices_leaf_fk FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE RESTRICT,
+  CONSTRAINT ict_devices_asset_tag_key UNIQUE (tenant_id, asset_tag),
+  CONSTRAINT ict_devices_intent_key UNIQUE (tenant_id, intent_id),
+  CONSTRAINT ict_devices_scope_identity_key UNIQUE (tenant_id, organization_id, id)
+);
+
+CREATE INDEX IF NOT EXISTS ict_devices_scope_page_idx
+  ON public.ict_devices (tenant_id, organization_id, created_at DESC, id DESC);
+
+CREATE TABLE IF NOT EXISTS public.ict_device_custody_events (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id          uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  organization_id    uuid NOT NULL,
+  device_id          uuid NOT NULL,
+  sequence_no        integer NOT NULL CHECK (sequence_no >= 1),
+  from_custodian_id  uuid,
+  to_custodian_id    uuid,
+  effective_at       timestamptz NOT NULL DEFAULT now(),
+  reason             varchar(200) NOT NULL CHECK (btrim(reason) <> '' AND char_length(reason) <= 200),
+  -- NULL only for rows copied from the legacy JSON, which carry no actor.
+  actor_id           uuid,
+  intent_id          uuid NOT NULL,
+  intent_digest      text NOT NULL CHECK (char_length(intent_digest) BETWEEN 1 AND 128),
+  created_at         timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT ict_device_custody_events_device_fk FOREIGN KEY (tenant_id, organization_id, device_id)
+    REFERENCES public.ict_devices (tenant_id, organization_id, id) ON DELETE RESTRICT,
+  CONSTRAINT ict_device_custody_events_intent_key UNIQUE (tenant_id, intent_id),
+  -- One transition per device version: a concurrent correction loses here.
+  CONSTRAINT ict_device_custody_events_sequence_key UNIQUE (device_id, sequence_no),
+  CONSTRAINT ict_device_custody_events_actor_check CHECK (actor_id IS NOT NULL OR reason = 'backfill')
+);
+
+CREATE INDEX IF NOT EXISTS ict_device_custody_events_scope_idx
+  ON public.ict_device_custody_events (tenant_id, organization_id, device_id, sequence_no);
+
+-- Legacy rows that cannot be mapped to a leaf or a valid record are listed for
+-- review, never defaulted to tenant-wide (Rollout step 2).
+CREATE TABLE IF NOT EXISTS public.ict_device_backfill_quarantine (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id          uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+  source_setting_id  uuid NOT NULL,
+  reason             varchar(32) NOT NULL CHECK (reason IN (
+                       'leaf_unresolved', 'asset_tag_invalid', 'asset_tag_duplicate',
+                       'type_invalid', 'status_invalid', 'custodian_unresolved')),
+  created_at         timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT ict_device_backfill_quarantine_key UNIQUE (source_setting_id, reason)
+);
+
+-- Append-only custody history: no UPDATE, DELETE or TRUNCATE for any role.
+CREATE OR REPLACE FUNCTION public.bp_ict_custody_append_only_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'ict.device_custody_append_only'
+    USING ERRCODE = 'check_violation';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS ict_device_custody_events_append_only ON public.ict_device_custody_events;
+CREATE TRIGGER ict_device_custody_events_append_only
+  BEFORE UPDATE OR DELETE ON public.ict_device_custody_events
+  FOR EACH ROW EXECUTE FUNCTION public.bp_ict_custody_append_only_guard();
+
+DROP TRIGGER IF EXISTS ict_device_custody_events_no_truncate ON public.ict_device_custody_events;
+CREATE TRIGGER ict_device_custody_events_no_truncate
+  BEFORE TRUNCATE ON public.ict_device_custody_events
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_ict_custody_append_only_guard();
+
+REVOKE UPDATE, DELETE, TRUNCATE ON public.ict_device_custody_events FROM PUBLIC;
+REVOKE UPDATE, DELETE, TRUNCATE ON public.ict_device_custody_events FROM anon;
+REVOKE UPDATE, DELETE, TRUNCATE ON public.ict_device_custody_events FROM authenticated;
+REVOKE UPDATE, DELETE, TRUNCATE ON public.ict_device_custody_events FROM service_role;
+
+-- RLS: static, per table. Clients never read or write these tables directly;
+-- the NestJS backend is the only path (CLAUDE.md rule 3).
+ALTER TABLE public.ict_devices ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ict_device_custody_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ict_device_backfill_quarantine ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS ict_devices_deny_direct ON public.ict_devices;
+CREATE POLICY ict_devices_deny_direct ON public.ict_devices
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+DROP POLICY IF EXISTS ict_device_custody_events_deny_direct ON public.ict_device_custody_events;
+CREATE POLICY ict_device_custody_events_deny_direct ON public.ict_device_custody_events
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+DROP POLICY IF EXISTS ict_device_backfill_quarantine_deny_direct ON public.ict_device_backfill_quarantine;
+CREATE POLICY ict_device_backfill_quarantine_deny_direct ON public.ict_device_backfill_quarantine
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+-- ---------------------------------------------------------------------------
+-- Backfill from tenant_settings `it_device_*` rows. Deterministic and
+-- re-runnable: the legacy row id is the backfilled device's intent_id, and
+-- every insert is ON CONFLICT DO NOTHING. Only the minimum inventory columns
+-- are copied; serial_number, manufacturer, model and name stay in the legacy
+-- row and are not carried forward (minimization, SC-005).
+-- ---------------------------------------------------------------------------
+CREATE TEMP TABLE ict_device_backfill_candidates ON COMMIT DROP AS
+SELECT
+  ts.id                                            AS source_id,
+  ts.tenant_id                                     AS tenant_id,
+  COALESCE(ts.created_at, now())                   AS created_at,
+  NULLIF(btrim(ts.settings->>'organization_id'), '') AS org_text,
+  NULLIF(btrim(ts.settings->>'asset_tag'), '')     AS asset_tag,
+  NULLIF(btrim(ts.settings->>'type'), '')          AS type,
+  COALESCE(NULLIF(btrim(ts.settings->>'status'), ''), 'active') AS status,
+  NULLIF(btrim(ts.settings->>'location'), '')      AS location,
+  NULLIF(btrim(ts.settings->>'assigned_to'), '')   AS custodian_text
+FROM public.tenant_settings ts
+WHERE LEFT(ts.setting_category, LENGTH('it_device_')) = 'it_device_';
+
+ALTER TABLE ict_device_backfill_candidates
+  ADD COLUMN organization_id uuid,
+  ADD COLUMN custodian_id uuid,
+  ADD COLUMN reject_reason text,
+  ADD COLUMN tag_rank bigint;
+
+UPDATE ict_device_backfill_candidates c
+SET organization_id = o.id
+FROM public.organizations o
+WHERE c.org_text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  AND o.id = c.org_text::uuid
+  AND o.tenant_id = c.tenant_id;
+
+UPDATE ict_device_backfill_candidates
+SET reject_reason = CASE
+  WHEN organization_id IS NULL THEN 'leaf_unresolved'
+  WHEN asset_tag IS NULL OR asset_tag !~ '^[A-Za-z0-9._-]{1,64}$' THEN 'asset_tag_invalid'
+  WHEN type IS NULL OR type !~ '^[A-Za-z0-9 ._-]{1,64}$' THEN 'type_invalid'
+  WHEN status NOT IN ('active', 'in_repair', 'retired', 'lost') THEN 'status_invalid'
+  ELSE NULL
+END;
+
+UPDATE ict_device_backfill_candidates c
+SET tag_rank = r.rank
+FROM (
+  SELECT source_id,
+         ROW_NUMBER() OVER (PARTITION BY tenant_id, asset_tag ORDER BY created_at, source_id) AS rank
+  FROM ict_device_backfill_candidates
+  WHERE reject_reason IS NULL
+) r
+WHERE r.source_id = c.source_id;
+
+UPDATE ict_device_backfill_candidates c
+SET reject_reason = 'asset_tag_duplicate'
+WHERE c.reject_reason IS NULL
+  AND (c.tag_rank > 1 OR EXISTS (
+    SELECT 1 FROM public.ict_devices d
+    WHERE d.tenant_id = c.tenant_id AND d.asset_tag = c.asset_tag AND d.intent_id <> c.source_id));
+
+-- A legacy custodian is carried forward only when it is the id of a staff
+-- principal of the same tenant holding a role in the device's leaf (or an
+-- explicit tenant-wide row); a free-text name is never guessed into an id.
+UPDATE ict_device_backfill_candidates c
+SET custodian_id = c.custodian_text::uuid
+WHERE c.reject_reason IS NULL
+  AND c.custodian_text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  AND EXISTS (
+    SELECT 1 FROM public.user_roles ur
+    WHERE ur.user_id = c.custodian_text::uuid
+      AND ur.tenant_id = c.tenant_id
+      AND (ur.organization_id = c.organization_id OR ur.organization_id IS NULL)
+      AND ur.role NOT IN ('student', 'parent'));
+
+INSERT INTO public.ict_device_backfill_quarantine (tenant_id, source_setting_id, reason)
+SELECT tenant_id, source_id, reject_reason
+FROM ict_device_backfill_candidates
+WHERE reject_reason IS NOT NULL
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.ict_device_backfill_quarantine (tenant_id, source_setting_id, reason)
+SELECT tenant_id, source_id, 'custodian_unresolved'
+FROM ict_device_backfill_candidates
+WHERE reject_reason IS NULL AND custodian_text IS NOT NULL AND custodian_id IS NULL
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.ict_devices (
+  tenant_id, organization_id, asset_tag, type, status, current_custodian_id,
+  location, version, intent_id, intent_digest, created_by, created_at, updated_at)
+SELECT tenant_id, organization_id, asset_tag, type, status, custodian_id,
+       LEFT(location, 120), 1, source_id, 'backfill', NULL, created_at, now()
+FROM ict_device_backfill_candidates
+WHERE reject_reason IS NULL
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.ict_device_custody_events (
+  tenant_id, organization_id, device_id, sequence_no, from_custodian_id,
+  to_custodian_id, effective_at, reason, actor_id, intent_id, intent_digest)
+SELECT d.tenant_id, d.organization_id, d.id, 1, NULL,
+       d.current_custodian_id, d.created_at, 'backfill', NULL, d.intent_id, 'backfill'
+FROM public.ict_devices d
+WHERE d.intent_digest = 'backfill' AND d.current_custodian_id IS NOT NULL
+ON CONFLICT DO NOTHING;
+
 COMMIT;

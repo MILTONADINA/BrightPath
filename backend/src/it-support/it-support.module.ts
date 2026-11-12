@@ -7,6 +7,7 @@ import {
   ICT_GRANT_SOURCE,
 } from '../common/capabilities/ict-support.capabilities';
 import { IctReleaseGuard } from './tickets/ict-release.guard';
+import { IctDevicesModule } from './devices/ict-devices.module';
 
 /**
  * Feature 20. The ICT grant source is deny-all until OWNER-GRANT-001 and
@@ -15,6 +16,7 @@ import { IctReleaseGuard } from './tickets/ict-release.guard';
  * integration changes) add their controllers/providers here at integration.
  */
 @Module({
+  imports: [IctDevicesModule],
   controllers: [ItSupportController],
   providers: [
     ItSupportService,

@@ -8,6 +8,11 @@
  * legacy values and are never counted as competent or not-yet-competent here
  * (FR-001, FR-002, FR-008). A missing legacy value is "Not recorded", never a
  * failure. Nothing on this page derives or sends an overall result.
+ *
+ * Feature 62 FR-007: the certification decision is bound to the selected
+ * regulator authority version and programme rule; no regulator is
+ * pre-selected, no composition is assumed and the page shows
+ * AUTHORITY_REQUIRED until an exact authority rule governs.
  */
 import { useState } from 'react';
 import AddIcon from '@mui/icons-material/Add';
@@ -36,6 +41,12 @@ import type { CompetencyAssessment } from '@/hooks/useTvet/types';
 import { formatDbDate } from '@/lib/db-calendar-date';
 import { CompetencyAssessmentDialog } from './CompetencyAssessmentDialog';
 import { describeCompetencyRefusal } from './competency-attempts/competency-copy';
+import { useAuth } from '@/contexts/AuthContext';
+import { usePrograms } from '@/hooks/useAcademicData';
+import {
+  CertificationAuthorityPanel, CertificationText, useCertificationBinding,
+  type CertificationSelection,
+} from './competency-certification-panel';
 
 /**
  * GET /tvet/assessments returns each row with the RAW competency_units relation,
@@ -60,6 +71,11 @@ export default function CompetencyAssessments() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const { data: assessments, isLoading, error, refetch } = useCompetencyAssessments();
+  const organizationId = useAuth().getCurrentOrganizationId();
+  const { data: programs } = usePrograms();
+  // No programme or regulator is pre-selected (FR-007).
+  const [selection, setSelection] = useState<CertificationSelection>({ programmeId: null, regulator: null });
+  const binding = useCertificationBinding(organizationId, selection);
 
   const query = searchQuery.toLowerCase();
   const filteredAssessments = (assessments ?? []).filter(
@@ -152,6 +168,19 @@ export default function CompetencyAssessments() {
 
       <Card variant="outlined">
         <CardContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Certification authority</Typography>
+          <CertificationAuthorityPanel
+            organizationId={organizationId}
+            programmes={programs?.map((p) => ({ id: p.id, name: p.name })) ?? []}
+            selection={selection}
+            onSelectionChange={setSelection}
+            binding={binding}
+          />
+        </CardContent>
+      </Card>
+
+      <Card variant="outlined">
+        <CardContent>
           <Typography variant="h6" component="h2" sx={{ mb: 2 }}>Legacy assessment records (read-only)</Typography>
           {filteredAssessments.length > 0 ? (
             <TableContainer>
@@ -163,6 +192,7 @@ export default function CompetencyAssessments() {
                     <TableCell>Theory (legacy)</TableCell>
                     <TableCell>Practical (legacy)</TableCell>
                     <TableCell>Stored result</TableCell>
+                    <TableCell>Certification</TableCell>
                     <TableCell>Date</TableCell>
                   </TableRow>
                 </TableHead>
@@ -182,6 +212,7 @@ export default function CompetencyAssessments() {
                           <LegacyValue value={null} />
                         )}
                       </TableCell>
+                      <TableCell><CertificationText binding={binding} /></TableCell>
                       <TableCell>
                         {assessment.assessment_date ? formatDbDate(assessment.assessment_date, 'MMM d, yyyy') : 'N/A'}
                       </TableCell>

@@ -10,6 +10,12 @@ import { SyncUpsertService } from './sync-upsert.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { atTimestampVersion } from '../common/timestamp-version';
+import { ApiReplayPolicyByParam } from '../common/api-replay/api-replay-policy.decorator';
+import { FakeReplayDb } from '../common/api-replay/api-replay.spec-helper';
+import * as dispatchSpec from '../common/api-replay/api-replay-dispatch.spec-helper';
+import type { ReplaySemantic } from '../common/graph-api-replay-policy-helper';
+import { SYNC_PUSH_REPLAY_OPERATIONS } from './sync-push-replay-policy.helper';
+import * as replay from './sync-replay.spec-helper';
 
 const U = {
   id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
@@ -1836,5 +1842,147 @@ describe('feature 25 native offline journeys anchors', () => {
     const plan = f25Policy.retryPlanAfterLostResponse(identity, true);
     expect(plan.new_request_key).toBe(false);
     expect(f25Policy.identityRetained(identity, plan.identity)).toBe(true);
+  });
+});
+
+// ── BPB-API-REPLAY (feature 56) — declared replay semantics ─────────────
+
+/**
+ * One POST route that dispatches four operations by a path parameter, one per
+ * replay semantic. The transport method is identical for all of them; only the
+ * declared operation decides what a replay does.
+ */
+class OneMethodFourSemanticsController {
+  @ApiReplayPolicyByParam({
+    param: 'operation',
+    operations: {
+      create: {
+        catalogueOperationId: 'TEST.SYNC.CREATE',
+        semantic: 'CREATE',
+        schoolScoped: true,
+        digestVersion: 1,
+      },
+      replace: {
+        catalogueOperationId: 'TEST.SYNC.AGGREGATE_REPLACE',
+        semantic: 'AGGREGATE_REPLACE',
+        schoolScoped: true,
+        digestVersion: 1,
+        baseVersionFields: ['_base_updated_at'],
+      },
+      append: {
+        catalogueOperationId: 'TEST.SYNC.APPEND',
+        semantic: 'APPEND',
+        schoolScoped: true,
+        digestVersion: 1,
+      },
+      provider: {
+        catalogueOperationId: 'TEST.SYNC.PROVIDER_EFFECT',
+        semantic: 'PROVIDER_EFFECT',
+        schoolScoped: true,
+        digestVersion: 1,
+      },
+    },
+  })
+  create(): void {}
+}
+
+async function replayAfterLostResponse(operation: string) {
+  const db = new FakeReplayDb();
+  const i = dispatchSpec.interceptor(db);
+  const send = () => {
+    const req = dispatchSpec.request({
+      method: 'POST',
+      params: { operation },
+    } as never);
+    const { context } = dispatchSpec.httpContext(
+      req,
+      OneMethodFourSemanticsController,
+    );
+    const { next } = dispatchSpec.effectHandler(req);
+    return dispatchSpec.run(i, context, next);
+  };
+  db.killAfterCommit = true;
+  await send().catch(() => undefined);
+  const outcome = await send().then(
+    () => 'RETURN_STORED',
+    (e: unknown) => (e as DomainException).code,
+  );
+  return { outcome, effects: db.businessIntents.size };
+}
+
+describe('BPB-API-REPLAY sync replay semantics', () => {
+  it('BPB-API-REPLAY primitive BP-BLUEPRINT-0392-AC-001 create, replace, append and provider effects each follow their declared replay policy over the same method', async () => {
+    const expected: Array<[string, ReplaySemantic, string]> = [
+      ['create', 'CREATE', 'RETURN_STORED'],
+      ['replace', 'AGGREGATE_REPLACE', 'RETURN_STORED'],
+      ['append', 'APPEND', 'RETURN_STORED'],
+      [
+        'provider',
+        'PROVIDER_EFFECT',
+        ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE,
+      ],
+    ];
+    for (const [operation, , outcome] of expected) {
+      const result = await replayAfterLostResponse(operation);
+      // Every class commits exactly one effect; the replay outcome is the
+      // declared semantic's, never the transport method's.
+      expect(result).toEqual({ outcome, effects: 1 });
+    }
+
+    // The real sync push operations declare their semantic per table, over the
+    // same POST /sync/:table method.
+    expect(SYNC_PUSH_REPLAY_OPERATIONS.clinic_visits.semantic).toBe('CREATE');
+    expect(SYNC_PUSH_REPLAY_OPERATIONS.security_rounds.semantic).toBe('CREATE');
+
+    // A CREATE sync push whose response was lost replays the stored result and
+    // runs SyncUpsertService once.
+    const db = new replay.SyncReplayFakeDb();
+    const instance = replay.syncInstance(db);
+    db.killAfterCommit = true;
+    await expect(
+      replay.pushThrough(instance, replay.syncPushRequest()),
+    ).rejects.toThrow('process killed after commit');
+    const again = await replay.pushThrough(instance, replay.syncPushRequest());
+    expect(again.replayHeader).toBe(true);
+    expect(again.body).toMatchObject({ id: replay.ROUND_ID, created: true });
+    expect(instance.handlerCalls.count).toBe(1);
+    expect(db.roundCreates).toBe(1);
+  });
+
+  it('BPB-API-REPLAY journey BP-BLUEPRINT-0391-FRESH002-AC-001 retry on a second instance after commit returns the sole existing result', async () => {
+    const db = new replay.SyncReplayFakeDb();
+    const first = replay.syncInstance(db);
+    const second = replay.syncInstance(db);
+
+    // Killed BEFORE commit (the effect is refused inside the transaction):
+    // no business, audit-relevant or idempotency state survives.
+    expect(
+      await replay.codeOf(
+        replay.pushThrough(first, replay.syncPushRequest({ roles: TEACHER })),
+      ),
+    ).not.toBe('RESOLVED');
+    expect(db.keys.size).toBe(0);
+    expect(db.rounds.size).toBe(0);
+
+    // Killed AFTER commit and before the response on the first instance.
+    db.killAfterCommit = true;
+    await expect(
+      replay.pushThrough(first, replay.syncPushRequest()),
+    ).rejects.toThrow('process killed after commit');
+    expect(db.roundCreates).toBe(1);
+
+    // The retry lands on a second instance and returns the sole result.
+    const retry = await replay.pushThrough(second, replay.syncPushRequest());
+    expect(retry.replayHeader).toBe(true);
+    expect(retry.body).toEqual({
+      success: true,
+      id: replay.ROUND_ID,
+      server_updated_at: (
+        db.rounds.get(replay.ROUND_ID)?.updated_at as Date
+      ).toISOString(),
+      created: true,
+    });
+    expect(second.handlerCalls.count).toBe(0);
+    expect(db.roundCreates).toBe(1);
   });
 });

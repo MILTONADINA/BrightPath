@@ -64,6 +64,7 @@ import 'package:brightpath_api/src/api/it_support_api.dart';
 import 'package:brightpath_api/src/api/immunizations_api.dart';
 import 'package:brightpath_api/src/api/imports_api.dart';
 import 'package:brightpath_api/src/api/institution_api.dart';
+import 'package:brightpath_api/src/api/institution_model_api.dart';
 import 'package:brightpath_api/src/api/integrations_api.dart';
 import 'package:brightpath_api/src/api/lms_api.dart';
 import 'package:brightpath_api/src/api/lms_offline_api.dart';
@@ -512,6 +513,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   InstitutionApi getInstitutionApi() {
     return InstitutionApi(dio, serializers);
+  }
+
+  /// Get InstitutionModelApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  InstitutionModelApi getInstitutionModelApi() {
+    return InstitutionModelApi(dio, serializers);
   }
 
   /// Get IntegrationsApi instance, base route and serializer can be overridden by a given but be careful,

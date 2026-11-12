@@ -221,6 +221,7 @@ export default function DepartmentChairDashboard() {
             staffMembers={staffMembers}
             courses={courses}
             isAssigning={assignInstructorMutation.isPending}
+            assignError={assignInstructorMutation.error}
             onAssign={(sectionId, instructorId) =>
               assignInstructorMutation.mutate({ sectionId, instructorId })
             }

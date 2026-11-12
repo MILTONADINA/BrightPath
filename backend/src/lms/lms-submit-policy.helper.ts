@@ -8,28 +8,51 @@ import { assertStudentEnrolledInAssignmentClass } from '../assignments/assignmen
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 /**
- * Submit-time policy for an LMS assignment, shared shape with the sibling
- * /assignments write path (backend/src/assignments/assignment-submit.helper.ts).
+ * Submit-time policy for an LMS assignment (legacy POST /lms/assignments/:id/submit).
  *
- * Why this file exists instead of calling submitStudentAssignment(): that
- * exported helper owns its OWN write (an upsert of submission_text /
- * submission_notes) and has no notion of `file_urls`, which is the whole point
- * of the LMS body (SubmitAssignmentDto.file_urls -> the assignment_submissions
- * JSON column). Routing POST /lms/assignments/:id/submit through it would
- * silently DROP every uploaded file URL, and its module-private
- * resolveStudentAndAssignment (the part that is actually reusable) is not
- * exported. assignment-submit.helper.ts is not ours to edit, so the policy is
- * re-expressed here — but the enrolment rule itself is imported from the one
- * shared source (assertStudentEnrolledInAssignmentClass) rather than copied.
+ * Feature 64 cutover (FR-006, FR-012, LB-07-VALUES): the LMS submit route no longer writes
+ * assignment_submissions itself; it delegates to the one LmsAssignmentAttemptService
+ * (backend/src/assignments/journey/legacy/lms-assignment-legacy-submit.helper.ts). What stays
+ * here is pure policy shared by both legacy submit routes:
  *
- * The four rules enforced, in the same order as the sibling path:
- *   1. assignment must exist IN TENANT              -> 404
- *   2. assignment must be published                 -> 400
- *   3. student must be enrolled in every rostered audience -> 403
- *   4. late work is refused unless explicitly allowed -> 400
- * and the resulting row status is 'late' (not 'submitted') past due_date, so
- * lms_assignments.late_penalty_percent can actually be applied downstream.
+ *   - assertLmsSubmitAllowed: the legacy audience read checks (tenant 404, published 400,
+ *     class/course/offering roster 403). Late work is NEVER refused any more: refusing it was
+ *     a penalty applied without an approved effective-dated assessment policy (FR-012).
+ *   - legacyLatenessProjection: maps the authoritative lateness fact recorded by the attempt
+ *     service onto the legacy status column and a typed review outcome. The late/missing
+ *     treatment is the explicit value 'none'; no code path reads late_penalty_percent to
+ *     change a mark.
  */
+
+/** LB-07-VALUES: late/missing treatment until a school signs an assessment policy. */
+export const LMS_LATE_TREATMENT = 'none' as const;
+
+export type LmsLegacyReview = 'NONE' | 'REVIEW_REQUIRED';
+
+export interface LmsLegacyLatenessProjection {
+  /** Value dual-written to assignment_submissions.status for read compatibility only. */
+  status: 'submitted' | 'late';
+  /** Late or indeterminate work routes to a typed human review; never to a penalty. */
+  review: LmsLegacyReview;
+  lateTreatment: typeof LMS_LATE_TREATMENT;
+}
+
+/**
+ * Pure projection of a lateness fact (`ON_TIME`, `LATE`, `WITHIN_EXTENSION`,
+ * `REVIEW_REQUIRED`, or null when no fact exists yet). No approved assessment policy exists
+ * (resolveEffectiveAssessmentPolicy answers null), so late and indeterminate work both answer
+ * REVIEW_REQUIRED and the treatment stays 'none'.
+ */
+export function legacyLatenessProjection(
+  classification: string | null,
+): LmsLegacyLatenessProjection {
+  const late = classification === 'LATE' || classification === 'REVIEW_REQUIRED';
+  return {
+    status: late ? 'late' : 'submitted',
+    review: late ? 'REVIEW_REQUIRED' : 'NONE',
+    lateTreatment: LMS_LATE_TREATMENT,
+  };
+}
 
 /** Columns the submit policy needs off lms_assignments. */
 export interface LmsSubmitAssignment {
@@ -42,11 +65,9 @@ export interface LmsSubmitAssignment {
   allow_late_submission: boolean | null;
 }
 
-export interface LmsSubmitPolicy {
+export interface LmsSubmitPolicy extends LmsLegacyLatenessProjection {
   assignment: LmsSubmitAssignment;
   isLate: boolean;
-  /** Value to write to assignment_submissions.status (VarChar(50), no CHECK). */
-  status: 'submitted' | 'late';
 }
 
 /**
@@ -136,12 +157,8 @@ export async function assertLmsSubmitAllowed(
   }
 
   // 4. due_date is `DateTime? @db.Timestamptz(6)` on lms_assignments, so it is a
-  // true instant — a direct Date comparison is correct (no date-only midnight
-  // ambiguity). allow_late_submission is nullable; null means "not allowed".
+  // true instant. Late work is recorded as a fact and routed to review; it is never
+  // refused, whatever allow_late_submission says (FR-012, LB-07-VALUES 'none').
   const isLate = assignment.due_date != null && now > assignment.due_date;
-  if (isLate && !assignment.allow_late_submission) {
-    throw new BadRequestException('This assignment is past its due date');
-  }
-
-  return { assignment, isLate, status: isLate ? 'late' : 'submitted' };
+  return { assignment, isLate, ...legacyLatenessProjection(isLate ? 'LATE' : 'ON_TIME') };
 }

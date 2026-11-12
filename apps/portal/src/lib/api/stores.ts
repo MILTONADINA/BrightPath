@@ -211,6 +211,9 @@ export async function fetchStoreTransactions(
 }
 
 export interface CreateTransactionInput {
+  // FR-010 (BP-BLUEPRINT-0754-001): stable operation id; the backend applies
+  // one movement per intent and replays return that movement.
+  intent_id: string;
   item_id: string;
   type: StoreTransaction['type'];
   quantity: number;
@@ -243,6 +246,7 @@ export async function adjustStock(
   // on-hand. We must NOT compute a new absolute from a stale client value and
   // PATCH it back — that would clobber any concurrent movement (lost update).
   await createStoreTransaction(tenantId, {
+    intent_id: crypto.randomUUID(),
     item_id: itemId,
     type: action === 'in' ? 'stock_in' : 'stock_out',
     quantity: adjustmentQuantity,

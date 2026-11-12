@@ -35,6 +35,7 @@ import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { FileCategory, FILE_SIZE_LIMITS } from './dto/upload-url.dto';
+import { LegacyFilePathGuard } from '../common/guards/legacy-file-path.guard';
 
 // ── Shared mock values ─────────────────────────────────────────────────────
 
@@ -174,6 +175,10 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
       .overrideGuard(SupabaseGuard)
       .useValue(authGuardStub)
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      // The legacy routes are closed (FR-003, feature 54); this suite keeps
+      // pinning their DTO/path validation contract behind the closure.
+      .overrideGuard(LegacyFilePathGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

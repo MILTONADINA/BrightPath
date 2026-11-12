@@ -3,11 +3,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../auth/native_session_authority.dart';
+import '../auth/sync_session_fence.dart';
 import '../monitoring/sentry_service.dart';
 import '../offline/sync_replay_scope.dart';
 import 'auth_retry_identity_signal.dart';
 import 'auth_session_clear.dart';
 import 'native_session_refresh.dart';
+import 'replay_policy_guard.dart';
 
 // ---------------------------------------------------------------------------
 // Auth interceptor — the authenticated NestJS transport. FR-022: it obtains
@@ -59,6 +61,14 @@ class AuthInterceptor extends Interceptor {
       if (replayScope.userId.isNotEmpty) {
         options.headers['X-Sync-User-ID'] = replayScope.userId;
       }
+      // FR-011: record the bound intent and owner before send, so a 401
+      // re-fetch is allowed only for this unchanged binding.
+      options.extra[syncReplayBindingExtraKey] = SyncReplayBinding(
+        operationId: replayScope.operationId,
+        idempotencyKey: options.headers['Idempotency-Key'] as String?,
+        principal: replayScope.userId,
+        tenant: replayScope.tenantId,
+      );
     }
     // The bearer goes only to the configured NestJS origin; an absolute URL to
     // any other host (e.g. a storage capability) never receives it.
@@ -88,6 +98,12 @@ class AuthInterceptor extends Interceptor {
         return;
       }
       if (newToken != null) {
+        // FR-011: the 401 may follow a committed effect. Re-fetch only a safe
+        // method or the bound sync intent; otherwise the caller reconciles.
+        if (!await _mayRefetch(err.requestOptions)) {
+          handler.next(err);
+          return;
+        }
         // Attach the new token and mark the request as a retry so that a
         // second 401 (e.g. server-side token revocation) does not loop.
         err.requestOptions.headers['Authorization'] = 'Bearer $newToken';
@@ -127,6 +143,31 @@ class AuthInterceptor extends Interceptor {
     }
 
     handler.next(err);
+  }
+
+  /// FR-011 decision after a successful refresh. A generated policy cannot
+  /// bind yet: native session generation awaits its ADR, so current is null
+  /// and such a request fails closed.
+  Future<bool> _mayRefetch(RequestOptions options) async {
+    final sync = options.extra[syncReplayBindingExtraKey];
+    final policy = options.extra[replayPolicyExtraKey];
+    final original = options.extra[replayBindingExtraKey];
+    return decideClientReplay(
+          trigger: ClientReplayTrigger.http401,
+          method: options.method,
+          policy: policy is ClientReplayPolicy ? policy : null,
+          original: original is ReplayBinding ? original : null,
+          syncOriginal: sync is SyncReplayBinding ? sync : null,
+          syncCurrent: sync is SyncReplayBinding
+              ? SyncReplayBinding(
+                  operationId: sync.operationId,
+                  idempotencyKey: options.headers['Idempotency-Key'] as String?,
+                  principal: await _storage.read(key: syncUserIdKey),
+                  tenant: await _storage.read(key: syncTenantIdKey),
+                )
+              : null,
+        ) ==
+        ReplayVerdict.replay;
   }
 
   /// Serialize refresh across concurrent 401s. The first caller installs the

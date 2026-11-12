@@ -5,6 +5,9 @@
  * with a version chip and a "New version" action. Edit-in-place and delete are
  * removed; superseded versions are read-only history. A unit can exist before
  * any programme references it, so an empty catalogue is a valid state.
+ *
+ * Feature 62 FR-006: the accreditor vocabulary versions are listed exactly;
+ * two accreditors keep two vocabularies and no universal pass label is shown.
  */
 
 import { useMemo, useState, type ReactNode } from "react";
@@ -29,6 +32,7 @@ import { NewUnitVersionDialog } from "./unit-versions/NewUnitVersionDialog";
 import { ProgrammeUnitReferenceDialog } from "./unit-versions/ProgrammeUnitReferenceDialog";
 import { UnitVersionHistory } from "./unit-versions/UnitVersionHistory";
 import { UnitVersionsTable } from "./unit-versions/UnitVersionsTable";
+import { AccreditorVocabulariesPanel } from "./competency-vocabulary-binding";
 import { deriveTvetRuleOptions, latestTvetUnitVersions } from "./unit-versions/unitVersionForm";
 
 const PAGE_SIZE = 50;
@@ -161,6 +165,13 @@ export default function CompetencyUnits() {
       />
       <Card>
         <CardContent>{body}</CardContent>
+      </Card>
+
+      <Card>
+        <CardContent>
+          <Typography variant="h6" component="h2" sx={{ mb: 2 }}>Accreditor vocabularies</Typography>
+          <AccreditorVocabulariesPanel organizationId={organizationId} />
+        </CardContent>
       </Card>
 
       <NewUnitVersionDialog

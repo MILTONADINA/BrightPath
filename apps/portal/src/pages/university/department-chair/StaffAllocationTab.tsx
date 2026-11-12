@@ -1,6 +1,10 @@
 /**
  * Staff Allocation Tab
- * Assigns lecturers to course sections for the department chair dashboard
+ * Assigns lecturers to course sections for the department chair dashboard.
+ * Feature 62 FR-018: each staff member's academic-office appointments are shown
+ * as facts that grant nothing; an ended or expired office is labelled as
+ * refusing office actions (the server rechecks the fact on every request), and
+ * a server refusal is shown by its error code.
  */
 
 import { useState } from "react";
@@ -18,6 +22,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import Box from "@mui/material/Box";
+import Alert from "@mui/material/Alert";
+import { useAuth } from "@/contexts/AuthContext";
+import { AppointmentFactLine, AppointmentFactsPanel, useAppointmentFacts } from "./AppointmentFactsPanel";
+import { officeRefusalMessage } from "./appointmentFactsApi";
 
 interface SectionOption {
   id: string;
@@ -29,6 +37,10 @@ interface StaffAllocationTabProps {
   courses: Course[] | undefined;
   isAssigning?: boolean;
   onAssign: (sectionId: string, instructorId: string) => void;
+  /** Last refusal of an office-dependent action, shown by its error code. */
+  assignError?: unknown;
+  /** Clock override for display labels (tests); the server decides authority. */
+  now?: Date;
 }
 
 function buildSectionOptions(courses: Course[] | undefined): SectionOption[] {
@@ -45,7 +57,13 @@ export function StaffAllocationTab({
   courses,
   isAssigning,
   onAssign,
+  assignError,
+  now,
 }: StaffAllocationTabProps) {
+  const organizationId = useAuth().getCurrentOrganizationId();
+  const appointments = useAppointmentFacts(organizationId);
+  const facts = appointments.data?.pages.flatMap((p) => p.data) ?? [];
+  const refusal = assignError ? officeRefusalMessage(assignError) : null;
   // Track the section selected for each staff member individually.
   const [selectedSection, setSelectedSection] = useState<Record<string, string>>({});
   const sectionOptions = buildSectionOptions(courses);
@@ -59,7 +77,8 @@ export function StaffAllocationTab({
         </CardTitle>
         <CardDescription>Assign lecturers to course sections</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent sx={{ display: 'grid', gap: 2 }}>
+        {refusal && <Alert severity="error">{refusal}</Alert>}
         {staffMembers && staffMembers.length > 0 ? (
           <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' }, display: 'grid', gap: 2 }}>
             {staffMembers.map((staff) => (
@@ -76,6 +95,14 @@ export function StaffAllocationTab({
                 <Box sx={{ mt: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}>
                   <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                   <Box component="span" sx={{ fontSize: '0.875rem' }}>Available for assignment</Box>
+                </Box>
+                <Box sx={{ mt: 1.5, display: 'grid', gap: 1 }} aria-label={`Office appointments of ${staff.users?.email ?? staff.id}`}>
+                  {facts.filter((f) => f.staff_id === staff.id).map((fact) => (
+                    <AppointmentFactLine key={fact.id} fact={fact} now={now} />
+                  ))}
+                  {!appointments.isLoading && !facts.some((f) => f.staff_id === staff.id) && (
+                    <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>No office appointment recorded</Box>
+                  )}
                 </Box>
                 <Box sx={{ mt: 1.5, display: 'flex', gap: 1 }}>
                   <Select
@@ -127,6 +154,7 @@ export function StaffAllocationTab({
             </Box>
           </Box>
         )}
+        <AppointmentFactsPanel organizationId={organizationId} now={now} />
       </CardContent>
     </Card>
   );

@@ -5,6 +5,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { defer, of, throwError, lastValueFrom } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { IdempotencyInterceptor } from './idempotency.interceptor';
 import { SkipIdempotency } from '../skip-idempotency.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -23,6 +24,43 @@ import {
   exactLiteralConfirmed,
   type UxEffectSubject,
 } from '../ux/ux-effect-confirmation.helper';
+import { DomainException } from '../errors/domain.exception';
+import { ErrorCode } from '../errors/error-codes';
+import {
+  API_REPLAY_RETENTION_ENV,
+  API_REPLAY_WINDOW_ENV,
+  loadApiReplayConfig,
+} from '../api-replay/api-replay-window.config';
+import { assertCleanupCutoff } from '../api-replay/api-replay-retention.helper';
+import { externalEffectBoundary } from '../graph-api-replay-policy-helper';
+import { reapExpiredThrottleRows } from '../../cache/postgres-throttler.queries';
+
+const HOUR = 60 * 60 * 1000;
+/** Admitted test configuration: O-56-1 floor window, retention beyond it. */
+const WINDOW_MS = 24 * HOUR;
+const RETENTION_MS = 48 * HOUR;
+const ADMITTED_ENV = {
+  [API_REPLAY_WINDOW_ENV]: String(WINDOW_MS),
+  [API_REPLAY_RETENTION_ENV]: String(RETENTION_MS),
+};
+
+/** Installs the named replay configuration for the interceptor under test. */
+function withReplayEnv(env: Record<string, string | undefined>): () => void {
+  const saved = {
+    [API_REPLAY_WINDOW_ENV]: process.env[API_REPLAY_WINDOW_ENV],
+    [API_REPLAY_RETENTION_ENV]: process.env[API_REPLAY_RETENTION_ENV],
+  };
+  for (const name of [API_REPLAY_WINDOW_ENV, API_REPLAY_RETENTION_ENV]) {
+    if (env[name] === undefined) delete process.env[name];
+    else process.env[name] = env[name];
+  }
+  return () => {
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  };
+}
 
 describe('IdempotencyInterceptor', () => {
   let interceptor: IdempotencyInterceptor;
@@ -223,8 +261,12 @@ describe('IdempotencyInterceptor', () => {
     return store;
   };
 
+  let restoreEnv: () => void = () => undefined;
+  afterEach(() => restoreEnv());
+
   beforeEach(() => {
     jest.clearAllMocks();
+    restoreEnv = withReplayEnv(ADMITTED_ENV);
     create.mockResolvedValue({}); // default: reservation wins
     update.mockResolvedValue({});
     updateMany.mockResolvedValue({ count: 1 });
@@ -641,84 +683,86 @@ describe('IdempotencyInterceptor', () => {
       expect(updateMany).not.toHaveBeenCalled();
     });
 
-    it('takes over a COMPLETED row past its 24h dedup horizon', async () => {
+    // FR-008 (O-56-1): this test used to assert the legacy TAKEOVER of a
+    // COMPLETED row past the fixed 24h horizon — a silent second effect. The
+    // row is still retained (retain_until > window), so the old key is refused.
+    it('refuses a COMPLETED row past its replay window instead of re-running', async () => {
+      create.mockRejectedValueOnce(P2002);
+      findFirst.mockResolvedValueOnce({
+        response: completed({ id: 'long-ago' }),
+        expires_at: past(),
+      });
+      const handleSpy = jest.fn().mockReturnValue(of({ ok: true }));
+      const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'old' });
+
+      const err = await lastValueFrom(
+        interceptor.intercept(ctx, { handle: handleSpy }),
+      ).catch((e: unknown) => e);
+
+      expect(err).toBeInstanceOf(DomainException);
+      expect((err as DomainException).code).toBe(
+        ErrorCode.IDEMPOTENCY_REQUEST_STALE,
+      );
+      expect((err as DomainException).getStatus()).toBe(409);
+      expect(handleSpy).not.toHaveBeenCalled();
+      // No compare-and-set takeover, no new completion, no deletion.
+      expect(updateMany).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+      expect(deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('refuses a lapsed legacy (unversioned) COMPLETED row as stale', async () => {
       create.mockRejectedValueOnce(P2002);
       findFirst.mockResolvedValueOnce({
         response: { id: 'long-ago' },
         expires_at: past(),
       });
-      const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'old' });
-
-      const result = await lastValueFrom(
-        interceptor.intercept(ctx, mockCallHandler({ ok: true })),
+      const handleSpy = jest.fn().mockReturnValue(of({ ok: true }));
+      const err = await lastValueFrom(
+        interceptor.intercept(
+          mockExecutionContext('POST', { 'x-idempotency-key': 'old' }),
+          { handle: handleSpy },
+        ),
+      ).catch((e: unknown) => e);
+      expect((err as DomainException).code).toBe(
+        ErrorCode.IDEMPOTENCY_REQUEST_STALE,
       );
-      await flush();
-
-      expect(result).toEqual({ ok: true });
-      // The expired response is replaced by one exact updateMany CAS; the
-      // ordinary update is only the winning request's completion write.
-      expect(updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            key: '__none__:POST:/api/v1/things:old',
-            expires_at: expect.any(Date),
-            response: { equals: { id: 'long-ago' } },
-          }),
-        }),
-      );
-      expect(update).toHaveBeenCalled();
+      expect(handleSpy).not.toHaveBeenCalled();
     });
 
-    it('lets exactly one concurrent reader take over an expired completed row', async () => {
-      const key = '__none__:POST:/api/v1/things:expired-race';
-      const expired = {
-        response: completed({ id: 'old' }),
+    it('reports different content under a lapsed key as a mismatch, not stale', async () => {
+      create.mockRejectedValueOnce(P2002);
+      findFirst.mockResolvedValueOnce({
+        response: completed({ id: 'x' }, { body: { amount: 1 } }),
         expires_at: past(),
-      };
-      const store = installStatefulStore([[key, expired]]);
-      let initialReads = 0;
-      let releaseReaders: (() => void) | undefined;
-      const bothRead = new Promise<void>((resolve) => {
-        releaseReaders = resolve;
       });
-      findFirst.mockImplementation(
-        async ({ where }: { where: { key: string } }) => {
-          const row = store.get(where.key) ?? null;
-          if (where.key === key && initialReads < 2 && row) {
-            const snapshot = { ...row };
-            initialReads += 1;
-            if (initialReads === 2) releaseReaders?.();
-            else await bothRead;
-            return snapshot;
-          }
-          return row;
-        },
-      );
-      let casWins = 0;
-      updateMany.mockImplementation(
-        ({
-          where,
-          data,
-        }: {
-          where: {
-            key: string;
-            expires_at?: Date;
-            response?: { equals: unknown };
-          };
-          data: StoredRow;
-        }) => {
-          const row = store.get(where.key);
-          const matches =
-            !!row &&
-            row.expires_at.getTime() === where.expires_at?.getTime() &&
-            JSON.stringify(row.response) ===
-              JSON.stringify(where.response?.equals);
-          if (!matches) return Promise.resolve({ count: 0 });
-          casWins += 1;
-          store.set(where.key, { ...row, ...data });
-          return Promise.resolve({ count: 1 });
-        },
-      );
+      const handleSpy = jest.fn().mockReturnValue(of({ ok: true }));
+      await expect(
+        lastValueFrom(
+          interceptor.intercept(
+            mockExecutionContext(
+              'POST',
+              { 'x-idempotency-key': 'old' },
+              '/api/v1/things',
+              undefined,
+              { body: { amount: 2 } },
+            ),
+            { handle: handleSpy },
+          ),
+        ),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+        }),
+      });
+      expect(handleSpy).not.toHaveBeenCalled();
+    });
+
+    it('two concurrent readers of a lapsed COMPLETED row are both refused and neither runs', async () => {
+      const key = '__none__:POST:/api/v1/things:expired-race';
+      installStatefulStore([
+        [key, { response: completed({ id: 'old' }), expires_at: past() }],
+      ]);
       const firstHandler = jest.fn().mockReturnValue(of({ winner: 'first' }));
       const secondHandler = jest.fn().mockReturnValue(of({ winner: 'second' }));
       const context = () =>
@@ -735,14 +779,14 @@ describe('IdempotencyInterceptor', () => {
         ),
       ]);
 
-      expect(casWins).toBe(1);
-      expect(
-        firstHandler.mock.calls.length + secondHandler.mock.calls.length,
-      ).toBe(1);
-      expect(findFirst.mock.calls.length).toBeGreaterThanOrEqual(3);
-      expect(
-        outcomes.filter((outcome) => outcome.status === 'fulfilled'),
-      ).toHaveLength(1);
+      expect(firstHandler).not.toHaveBeenCalled();
+      expect(secondHandler).not.toHaveBeenCalled();
+      for (const outcome of outcomes) {
+        expect(outcome.status).toBe('rejected');
+        expect(
+          ((outcome as PromiseRejectedResult).reason as DomainException).code,
+        ).toBe(ErrorCode.IDEMPOTENCY_REQUEST_STALE);
+      }
     });
 
     // INV-CONC-002: the completion write must be durable BEFORE the response
@@ -804,6 +848,101 @@ describe('IdempotencyInterceptor', () => {
       expect(pendingExpiry.getTime() - before).toBeGreaterThanOrEqual(
         23 * 60 * 60 * 1000,
       );
+      // FR-008: identity retention is strictly beyond the replay window.
+      const retainUntil = create.mock.calls[0][0].data.retain_until as Date;
+      expect(retainUntil.getTime()).toBeGreaterThan(pendingExpiry.getTime());
+    });
+
+    it('takes the replay window and retention from the named configuration', async () => {
+      restoreEnv();
+      restoreEnv = withReplayEnv({
+        [API_REPLAY_WINDOW_ENV]: String(72 * HOUR),
+        [API_REPLAY_RETENTION_ENV]: String(96 * HOUR),
+      });
+      const before = Date.now();
+      await lastValueFrom(
+        interceptor.intercept(
+          mockExecutionContext('POST', { 'x-idempotency-key': 'cfg' }),
+          mockCallHandler({ ok: true }),
+        ),
+      );
+      const after = Date.now();
+      const reserved = create.mock.calls[0][0].data;
+      expect(reserved.expires_at.getTime()).toBeGreaterThanOrEqual(
+        before + 72 * HOUR,
+      );
+      expect(reserved.expires_at.getTime()).toBeLessThanOrEqual(
+        after + 72 * HOUR,
+      );
+      expect(reserved.retain_until.getTime()).toBeGreaterThanOrEqual(
+        before + 96 * HOUR,
+      );
+      const completion = update.mock.calls[0][0].data;
+      expect(completion.retain_until.getTime()).toBeGreaterThan(
+        completion.expires_at.getTime(),
+      );
+    });
+
+    it.each([
+      [
+        'no retention configured',
+        { [API_REPLAY_WINDOW_ENV]: String(WINDOW_MS) },
+      ],
+      [
+        'retention not beyond the window',
+        {
+          [API_REPLAY_WINDOW_ENV]: String(WINDOW_MS),
+          [API_REPLAY_RETENTION_ENV]: String(WINDOW_MS),
+        },
+      ],
+      [
+        'window below the O-56-1 floor',
+        {
+          [API_REPLAY_WINDOW_ENV]: String(WINDOW_MS - 1),
+          [API_REPLAY_RETENTION_ENV]: String(RETENTION_MS),
+        },
+      ],
+      [
+        'malformed window',
+        {
+          [API_REPLAY_WINDOW_ENV]: '1d',
+          [API_REPLAY_RETENTION_ENV]: String(RETENTION_MS),
+        },
+      ],
+    ])(
+      'fails closed with IDEMPOTENCY.WINDOW.NOT_CONFIGURED when %s',
+      async (_label, env) => {
+        restoreEnv();
+        restoreEnv = withReplayEnv(env);
+        const handleSpy = jest.fn().mockReturnValue(of({ ok: true }));
+        const err = await lastValueFrom(
+          interceptor.intercept(
+            mockExecutionContext('POST', { 'x-idempotency-key': 'nocfg' }),
+            { handle: handleSpy },
+          ),
+        ).catch((e: unknown) => e);
+        expect(err).toBeInstanceOf(DomainException);
+        expect((err as DomainException).code).toBe(
+          ErrorCode.IDEMPOTENCY_WINDOW_NOT_CONFIGURED,
+        );
+        expect((err as DomainException).getStatus()).toBe(503);
+        // No invented constant: nothing is reserved and nothing runs.
+        expect(create).not.toHaveBeenCalled();
+        expect(findFirst).not.toHaveBeenCalled();
+        expect(handleSpy).not.toHaveBeenCalled();
+      },
+    );
+
+    it('still passes a keyless mutation through without reading the configuration', async () => {
+      restoreEnv();
+      restoreEnv = withReplayEnv({});
+      const result = await lastValueFrom(
+        interceptor.intercept(
+          mockExecutionContext('POST', {}),
+          mockCallHandler({ ok: true }),
+        ),
+      );
+      expect(result).toEqual({ ok: true });
     });
 
     it('marks an ambiguous handler error BEFORE returning it to the client', async () => {
@@ -999,10 +1138,10 @@ describe('IdempotencyInterceptor', () => {
       );
     });
 
-    it('persists tenant_id when taking over a lapsed COMPLETED row', async () => {
+    it('refuses a lapsed tenant-scoped COMPLETED row without rewriting it', async () => {
       create.mockRejectedValueOnce(P2002);
       findFirst.mockResolvedValueOnce({
-        response: { id: 'long-ago' },
+        response: completed({ id: 'long-ago' }, AUTH_USER),
         expires_at: past(),
       });
       const ctx = mockExecutionContext(
@@ -1010,19 +1149,23 @@ describe('IdempotencyInterceptor', () => {
         { 'x-idempotency-key': 'invoice-123' },
         '/api/v1/invoices',
         'tenant-a',
+        AUTH_USER,
       );
 
-      await lastValueFrom(
+      const err = await lastValueFrom(
         interceptor.intercept(ctx, mockCallHandler({ ok: 1 })),
-      );
-      await flush();
+      ).catch((e: unknown) => e);
 
-      const takeover = updateMany.mock.calls.find(
-        (c) =>
-          c[0].where.key === 'tenant-a:POST:/api/v1/invoices:invoice-123' &&
-          c[0].data.tenant_id,
+      expect((err as DomainException).code).toBe(
+        ErrorCode.IDEMPOTENCY_REQUEST_STALE,
       );
-      expect(takeover?.[0].data.tenant_id).toBe('tenant-a');
+      expect(findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { key: 'tenant-a:POST:/api/v1/invoices:invoice-123' },
+        }),
+      );
+      expect(updateMany).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
     });
   });
 
@@ -1244,19 +1387,15 @@ describe('IdempotencyInterceptor', () => {
       expect(handleSpy).not.toHaveBeenCalled();
     });
 
-    it('fails closed after repeated expired-row CAS losses', async () => {
-      create.mockRejectedValueOnce(P2002);
-      findFirst.mockResolvedValue({
-        response: { id: 'expired-legacy' },
-        expires_at: past(),
-      });
-      updateMany.mockResolvedValue({ count: 0 });
+    it('fails closed when the key keeps vanishing between insert and read', async () => {
+      create.mockRejectedValue(P2002);
+      findFirst.mockResolvedValue(null);
       const handleSpy = jest.fn().mockReturnValue(of({ ok: true }));
 
       await expect(
         lastValueFrom(
           interceptor.intercept(
-            mockExecutionContext('POST', { 'x-idempotency-key': 'cas-loss' }),
+            mockExecutionContext('POST', { 'x-idempotency-key': 'vanish' }),
             { handle: handleSpy },
           ),
         ),
@@ -1266,7 +1405,7 @@ describe('IdempotencyInterceptor', () => {
         }),
       });
       expect(handleSpy).not.toHaveBeenCalled();
-      expect(updateMany).toHaveBeenCalledTimes(3);
+      expect(findFirst).toHaveBeenCalledTimes(3);
     });
 
     it('continues to fail closed when marking a lapsed reservation fails', async () => {
@@ -1591,5 +1730,310 @@ describe('BPA-UX-ACCESSIBILITY D4', () => {
     }
     expect(handler).toHaveBeenCalledTimes(1);
     expect(applications).toBe(50);
+  });
+});
+
+/**
+ * BPB-API-REPLAY D3 primitive anchors for the shared interceptor (feature 56
+ * Test Coverage Map). A self-contained durable store double: committed rows
+ * with expires_at (replay lease) and retain_until (identity retention), exact
+ * compare-and-set updates and a controllable clock.
+ */
+describe('BPB-API-REPLAY primitive', () => {
+  type DurableRow = {
+    key: string;
+    tenant_id: string | null;
+    response: unknown;
+    status_code: number | null;
+    expires_at: Date;
+    retain_until: Date | null;
+  };
+  const P2002 = Object.assign(new Error('unique'), { code: 'P2002' });
+  const TENANT = '11111111-1111-4111-8111-111111111111';
+  const STORAGE_KEY = `${TENANT}:POST:/api/v1/notifications/email:intent-1`;
+
+  let clock = Date.UTC(2026, 10, 12, 8, 0, 0);
+  let rows: Map<string, DurableRow>;
+  let restoreEnv: () => void = () => undefined;
+  let nowSpy: jest.SpyInstance;
+
+  const store = () => ({
+    idempotency_keys: {
+      create: jest.fn(async ({ data }: { data: DurableRow }) => {
+        if (rows.has(data.key)) throw P2002;
+        rows.set(data.key, {
+          key: data.key,
+          tenant_id: data.tenant_id ?? null,
+          response: data.response,
+          status_code: data.status_code ?? null,
+          expires_at: data.expires_at,
+          retain_until: data.retain_until ?? null,
+        });
+        return {};
+      }),
+      findFirst: jest.fn(async ({ where }: { where: { key: string } }) => {
+        const row = rows.get(where.key);
+        return row
+          ? { response: row.response, expires_at: row.expires_at }
+          : null;
+      }),
+      update: jest.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: { key: string };
+          data: Partial<DurableRow>;
+        }) => {
+          const row = rows.get(where.key);
+          if (!row) throw new Error('missing row');
+          rows.set(where.key, { ...row, ...data });
+          return {};
+        },
+      ),
+      updateMany: jest.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: { key: string; response?: { equals: unknown } };
+          data: Partial<DurableRow>;
+        }) => {
+          const row = rows.get(where.key);
+          if (
+            !row ||
+            (where.response !== undefined &&
+              JSON.stringify(row.response) !==
+                JSON.stringify(where.response.equals))
+          ) {
+            return { count: 0 };
+          }
+          rows.set(where.key, { ...row, ...data });
+          return { count: 1 };
+        },
+      ),
+      deleteMany: jest.fn(async ({ where }: { where: { key: string } }) => {
+        const existed = rows.delete(where.key);
+        return { count: existed ? 1 : 0 };
+      }),
+    },
+  });
+
+  const context = (actorId = 'staff-1'): ExecutionContext =>
+    ({
+      switchToHttp: () => ({
+        getRequest: () => ({
+          method: 'POST',
+          headers: { 'idempotency-key': 'intent-1' },
+          path: '/api/v1/notifications/email',
+          user: { sub: actorId, tenant_id: TENANT },
+          body: { template: 'fee-reminder', to: 'guardian-1' },
+          query: {},
+          params: {},
+        }),
+      }),
+      getHandler: () => function sendEmail() {},
+      getClass: () => class EmailController {},
+    }) as unknown as ExecutionContext;
+
+  beforeEach(() => {
+    rows = new Map();
+    clock = Date.UTC(2026, 10, 12, 8, 0, 0);
+    nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => clock);
+    restoreEnv = withReplayEnv(ADMITTED_ENV);
+  });
+  afterEach(() => {
+    restoreEnv();
+    nowSpy.mockRestore();
+  });
+
+  it('BPB-API-REPLAY primitive BP-BLUEPRINT-0391-FRESH002-AC-002 denies a new effect when the actor is revoked before the external-effect boundary and keeps the reserved intent reconcilable', async () => {
+    const prisma = store();
+    const interceptor = new IdempotencyInterceptor(
+      prisma as unknown as PrismaService,
+    );
+    // Authority as re-read at the effect boundary (not request time).
+    let actorActive = true;
+    const providerCalls: string[] = [];
+    const handler = jest.fn(() =>
+      of(null).pipe(
+        map(() => {
+          const verdict = externalEffectBoundary({
+            mode: 'INITIATE',
+            headroomReserved: true,
+            auditFactDurable: true,
+            actorActive,
+            profileEnabled: true,
+            reconcileAuthorized: false,
+            intentReserved: true,
+          });
+          if (!verdict.allow) {
+            throw new DomainException(
+              ErrorCode.IDEMPOTENCY_EFFECT_DENIED,
+              'The actor is no longer authorized for this effect',
+            );
+          }
+          providerCalls.push('send');
+          return { sent: true };
+        }),
+      ),
+    );
+
+    // The actor was authorized when the request was admitted, then revoked
+    // after reservation and before the external-effect boundary.
+    actorActive = false;
+    const denied = await lastValueFrom(
+      interceptor.intercept(context(), { handle: handler }),
+    ).catch((e: unknown) => e);
+
+    expect((denied as DomainException).code).toBe(
+      ErrorCode.IDEMPOTENCY_EFFECT_DENIED,
+    );
+    expect(providerCalls).toEqual([]);
+    // The reservation is retained (not released) and promoted to the
+    // reconcilable INDETERMINATE marker, held for the admitted horizon.
+    const row = rows.get(STORAGE_KEY);
+    expect(row).toBeDefined();
+    expect(row?.response).toMatchObject({ __idempotencyIndeterminate: true });
+    expect(row?.status_code).toBe(409);
+    expect(row?.expires_at.getTime()).toBe(clock + WINDOW_MS);
+    expect(row?.retain_until?.getTime()).toBe(clock + RETENTION_MS);
+    expect(prisma.idempotency_keys.deleteMany).not.toHaveBeenCalled();
+
+    // A retry of the same intent — even after authority is restored — never
+    // starts a replacement initiation: it is sent to reconciliation.
+    actorActive = true;
+    const retry = await lastValueFrom(
+      interceptor.intercept(context(), { handle: handler }),
+    ).catch((e: unknown) => e);
+    expect(retry).toBeInstanceOf(ConflictException);
+    expect((retry as ConflictException).getResponse()).toMatchObject({
+      code: 'IDEMPOTENCY_OUTCOME_INDETERMINATE',
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(providerCalls).toEqual([]);
+
+    // Still reconcilable past the replay lease: the marker is never reopened.
+    clock += WINDOW_MS + 1;
+    const late = await lastValueFrom(
+      interceptor.intercept(context(), { handle: handler }),
+    ).catch((e: unknown) => e);
+    expect((late as ConflictException).getResponse()).toMatchObject({
+      code: 'IDEMPOTENCY_OUTCOME_INDETERMINATE',
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(rows.get(STORAGE_KEY)?.response).toMatchObject({
+      __idempotencyIndeterminate: true,
+    });
+  });
+
+  it('BPB-API-REPLAY primitive BP-BLUEPRINT-0391-FRESH002-AC-003 refuses cleanup at or before the configured replay window and keeps the semantic identity after permitted cleanup', async () => {
+    const prisma = store();
+    const interceptor = new IdempotencyInterceptor(
+      prisma as unknown as PrismaService,
+    );
+    const effects: string[] = [];
+    const handler = {
+      handle: jest.fn(() => {
+        effects.push('sent');
+        return of({ sent: true });
+      }),
+    };
+    const startedAt = clock;
+    await expect(
+      lastValueFrom(interceptor.intercept(context(), handler)),
+    ).resolves.toEqual({ sent: true });
+    const stored = rows.get(STORAGE_KEY) as DurableRow;
+    // Retention is measured against the admitted configuration: strictly
+    // beyond the window, from the completion (last use).
+    expect(stored.expires_at.getTime()).toBe(startedAt + WINDOW_MS);
+    expect(stored.retain_until?.getTime()).toBe(startedAt + RETENTION_MS);
+    expect(stored.retain_until!.getTime()).toBeGreaterThan(
+      stored.expires_at.getTime(),
+    );
+
+    // 1. Cleanup at or before the window boundary is refused.
+    const cfg = loadApiReplayConfig(ADMITTED_ENV);
+    expect(() => assertCleanupCutoff(cfg, WINDOW_MS)).toThrow(DomainException);
+    expect(() => assertCleanupCutoff(cfg, WINDOW_MS - 1)).toThrow(
+      DomainException,
+    );
+    expect(() => assertCleanupCutoff(cfg, WINDOW_MS + 1)).not.toThrow();
+
+    // 2. The shared reaper refuses idempotency cleanup entirely when the
+    // retention is not beyond the window (no invented duration).
+    const statements: string[] = [];
+    const reaper = {
+      $executeRaw: jest.fn(
+        async (sql: { strings: string[]; values: unknown[] }) => {
+          const text = sql.strings.join('?');
+          statements.push(text);
+          // Database clock = test clock. Apply the shared-interceptor row
+          // predicate: terminal rows past retain_until only.
+          if (
+            text.includes('DELETE FROM public.idempotency_keys') &&
+            text.includes('NOT LIKE') &&
+            text.includes('retain_until IS NOT NULL AND retain_until < now()')
+          ) {
+            let deleted = 0;
+            for (const [key, row] of rows) {
+              const terminal = row.status_code !== null;
+              const pastRetention =
+                row.retain_until !== null &&
+                row.retain_until.getTime() < clock &&
+                row.expires_at.getTime() < clock;
+              if (terminal && pastRetention) {
+                rows.delete(key);
+                deleted += 1;
+              }
+            }
+            return deleted;
+          }
+          return 0;
+        },
+      ),
+    };
+    const logger = { warn: jest.fn() };
+    clock = startedAt + WINDOW_MS + 1;
+    await reapExpiredThrottleRows(reaper as never, logger as never, {
+      [API_REPLAY_WINDOW_ENV]: String(WINDOW_MS),
+      [API_REPLAY_RETENTION_ENV]: String(WINDOW_MS),
+    });
+    expect(
+      statements.some((s) => s.includes('DELETE FROM public.idempotency_keys')),
+    ).toBe(false);
+    expect(logger.warn).toHaveBeenCalledWith(
+      'Idempotency cleanup refused: replay window not admitted',
+    );
+    expect(rows.has(STORAGE_KEY)).toBe(true);
+
+    // 3. Permitted cleanup just past the window keeps the identity, because
+    // retain_until is strictly later; the old request is refused, not re-run.
+    await reapExpiredThrottleRows(
+      reaper as never,
+      logger as never,
+      ADMITTED_ENV,
+    );
+    expect(
+      statements.some((s) => s.includes('DELETE FROM public.idempotency_keys')),
+    ).toBe(true);
+    expect(rows.has(STORAGE_KEY)).toBe(true);
+    const stale = await lastValueFrom(
+      interceptor.intercept(context(), handler),
+    ).catch((e: unknown) => e);
+    expect((stale as DomainException).code).toBe(
+      ErrorCode.IDEMPOTENCY_REQUEST_STALE,
+    );
+    expect(effects).toEqual(['sent']);
+
+    // 4. Only past retain_until does permitted cleanup remove the row.
+    clock = startedAt + RETENTION_MS + 1;
+    await reapExpiredThrottleRows(
+      reaper as never,
+      logger as never,
+      ADMITTED_ENV,
+    );
+    expect(rows.has(STORAGE_KEY)).toBe(false);
+    expect(effects).toEqual(['sent']);
   });
 });

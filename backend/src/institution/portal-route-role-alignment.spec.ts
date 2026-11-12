@@ -1,3 +1,6 @@
+import { INSTITUTION_SETUP_ROUTE_ROLES as F62_ROUTE_ROLES } from '../common/capabilities/institution-model-setup.capabilities';
+import { OrganizationInstitutionsController as F62InstitutionsController } from '../organization/organization-institutions.controller';
+import * as F62 from '../organization/organization-institutions-spec-fixture';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { ClassesController } from '../classes/classes.controller';
 import { ExamTimetableSlotsController } from '../exams/exam-timetable-slots.controller';
@@ -74,4 +77,83 @@ describe('institution-management portal route/backend role alignment', () => {
       ]),
     );
   });
+});
+
+// ── Feature 62 D4 anchor (features/feature-62-institution-model.md) ──────────
+// The portal routes above are gated by static role metadata, never by an
+// institution type. A type change goes only through the feature-62
+// taxonomy route, whose response and per-operation probe enable nothing.
+// Written, not run.
+it('BP-BLUEPRINT-0495-001 BP-BLUEPRINT-0495-AC-001: Changing institution type enables nothing', async () => {
+  const s = F62.buildServices(
+    F62.OWNER_TENANT_WIDE,
+    F62.activationSource([
+      ...F62.ALL_SETUP_OPERATIONS,
+      'institution_model.tier.university',
+    ]),
+  );
+  const controller = new F62InstitutionsController(s.institutions, s.taxonomy);
+  const req = { user: { sub: F62.USER, tenant_id: F62.TENANT } } as never;
+
+  const rolesBefore = PRINCIPAL_PAGE_HANDLERS.map(([c, m]) =>
+    Reflect.getMetadata(ROLES_KEY, c.prototype[m] as object),
+  );
+
+  const created = await controller.create(
+    req,
+    F62.createDto({ institution_type: 'PRIMARY' }),
+    'f62-0495-d4-create',
+  );
+  expect(created.enabled_operations).toEqual([]);
+  const leaf = created.organization_id;
+
+  const appended = await controller.appendTaxonomy(
+    req,
+    leaf,
+    {
+      intent_id: '87000000-0000-4000-8000-000000000001',
+      base_version_no: 1,
+      institution_type: 'UNIVERSITY',
+    } as never,
+    'f62-0495-d4-append',
+  );
+  expect(appended).toMatchObject({ version_no: 2, enabled_operations: [] });
+
+  for (const op of [
+    'university.records.read',
+    'university.transcript.export',
+    'tvet.competency.job.run',
+    'institution_model.discovery.list',
+  ]) {
+    await expect(controller.operationAccess(req, leaf, op)).resolves.toMatchObject({
+      operation: op,
+      allowed: false,
+    });
+  }
+
+  // A type change through the route needs an Idempotency-Key and writes nothing without it.
+  const versions = s.tables.institution_taxonomy_versions.length;
+  expect(() =>
+    controller.appendTaxonomy(
+      req,
+      leaf,
+      {
+        intent_id: '87000000-0000-4000-8000-000000000002',
+        base_version_no: 2,
+        institution_type: 'SECONDARY',
+      } as never,
+      undefined,
+      undefined,
+    ),
+  ).toThrow();
+  expect(s.tables.institution_taxonomy_versions).toHaveLength(versions);
+
+  // Role metadata is static: no route gains or loses a role from a type change.
+  const rolesAfter = PRINCIPAL_PAGE_HANDLERS.map(([c, m]) =>
+    Reflect.getMetadata(ROLES_KEY, c.prototype[m] as object),
+  );
+  expect(rolesAfter).toEqual(rolesBefore);
+  expect(Reflect.getMetadata(ROLES_KEY, F62InstitutionsController)).toEqual([
+    ...F62_ROUTE_ROLES,
+  ]);
 });

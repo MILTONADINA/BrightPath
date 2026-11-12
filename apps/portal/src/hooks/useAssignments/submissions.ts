@@ -66,12 +66,28 @@ export function useReturnSubmission() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ submissionId, feedback }: { submissionId: string; feedback?: string }) => {
+    mutationFn: async ({
+      submissionId,
+      score,
+      feedback,
+      baseResultVersion,
+    }: {
+      /** Journey attempt id. */
+      submissionId: string;
+      /** Feature 64 FR-009: a RETURN is a result version and carries the mark. */
+      score: string | number;
+      feedback?: string;
+      baseResultVersion?: number;
+    }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "update", "assignment_submissions", submissionId);
 
-      const result = await assignmentsApi.returnSubmissionWithFeedback(submissionId, feedback);
+      const result = await assignmentsApi.returnSubmissionWithFeedback(submissionId, {
+        score,
+        feedback,
+        baseResultVersion,
+      });
 
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,

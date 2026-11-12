@@ -73,6 +73,11 @@ import { AdmissionsLeadModule } from './admissions/admissions-lead.module';
 import { AdmissionsExpiryModule } from './admissions/admissions-expiry.module';
 import { TransportModule } from './transport/transport.module';
 import { UxJourneysModule } from './ux-journeys/ux-journeys.module';
+import { InstitutionModelModule } from './institution-model/institution-model.module';
+import { InstitutionRulesModule } from './institution-rules/institution-rules.module';
+import { OrganizationAuthorityModule } from './organization/organization-authority.module';
+import { OrganizationInstitutionsModule } from './organization/organization-institutions.module';
+import { UniversityStructureVersionsModule } from './university/university-structure-versions.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
 import { RecruitmentModule } from './recruitment/recruitment.module';
@@ -161,6 +166,7 @@ import { ReleaseActivationModule } from './release-activation/release-activation
 import { AnnouncementVersionsModule } from './communication/announcement-versions/announcement-versions.module';
 import { IdentityModule } from './identity/identity.module';
 import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
+import { ApiReplayModule } from './common/api-replay/api-replay.module';
 
 @Module({
   imports: [
@@ -263,6 +269,8 @@ import { LearnerMembershipModule } from './learner-membership/learner-membership
     AdmissionsExpiryModule,
     TransportModule,
     UxJourneysModule,
+    InstitutionModelModule,
+    InstitutionRulesModule,
     MaintenanceModule,
     // Feature 49 before AlumniModule: its static /alumni/journeys and
     // /alumni/chapters paths must not be shadowed by /alumni/:id.
@@ -277,6 +285,8 @@ import { LearnerMembershipModule } from './learner-membership/learner-membership
     AssetsModule,
     InstitutionModule,
     OrganizationModule,
+    OrganizationInstitutionsModule,
+    OrganizationAuthorityModule,
     PlatformModule,
     TeacherModule,
     AssessmentsModule,
@@ -285,6 +295,7 @@ import { LearnerMembershipModule } from './learner-membership/learner-membership
     ExamsModule,
     UniversityModule,
     LearnerMembershipModule,
+    UniversityStructureVersionsModule,
     TimetableModule,
     LabModule,
     SettingsModule,
@@ -357,6 +368,7 @@ import { LearnerMembershipModule } from './learner-membership/learner-membership
     ReleaseControlModule,
     // Feature 39 FR-007/008/012: typed catalogue, startup totality, request gate.
     ReleaseCatalogueModule,
+    ApiReplayModule,
   ],
   controllers: [AppController],
   providers: [

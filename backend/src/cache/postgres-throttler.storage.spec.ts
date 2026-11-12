@@ -9,6 +9,19 @@ import {
   mutateSql,
   SqlEnv,
 } from '../../test/support/sql-fake';
+import {
+  API_REPLAY_RETENTION_ENV,
+  API_REPLAY_WINDOW_ENV,
+} from '../common/api-replay/api-replay-window.config';
+import { reapExpiredThrottleRows } from './postgres-throttler.queries';
+
+const HOUR = 60 * 60 * 1000;
+/** The reap is fire-and-forget and now spans three statements; let it settle. */
+const flushReap = () => new Promise<void>((r) => setImmediate(r));
+const ADMITTED_REPLAY_ENV = {
+  [API_REPLAY_WINDOW_ENV]: String(24 * HOUR),
+  [API_REPLAY_RETENTION_ENV]: String(48 * HOUR),
+};
 
 /**
  * INV-VERIFY-023 — the block threshold is `WHERE hit.count > ${limit}` inside
@@ -161,7 +174,19 @@ describe('PostgresThrottlerStorage', () => {
   let queryRaw: jest.Mock;
   let executeRaw: jest.Mock;
 
+  const savedEnv = {
+    [API_REPLAY_WINDOW_ENV]: process.env[API_REPLAY_WINDOW_ENV],
+    [API_REPLAY_RETENTION_ENV]: process.env[API_REPLAY_RETENTION_ENV],
+  };
+  afterEach(() => {
+    for (const [name, value] of Object.entries(savedEnv)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+
   beforeEach(() => {
+    Object.assign(process.env, ADMITTED_REPLAY_ENV);
     queryRaw = jest.fn();
     executeRaw = jest.fn().mockResolvedValue(0);
     storage = new PostgresThrottlerStorage({
@@ -325,10 +350,10 @@ describe('PostgresThrottlerStorage', () => {
   it('reaps expired rate_limit and idempotency_keys rows on the first hit', async () => {
     queryRaw.mockResolvedValue([{ count: 1, blocked_until: null }]);
     await storage.increment('k', 1000, 5, 0, 'short');
-    await Promise.resolve();
-    await Promise.resolve();
+    await flushReap();
 
-    expect(executeRaw).toHaveBeenCalledTimes(2);
+    // rate_limit, shared-interceptor idempotency rows, api-replay identities.
+    expect(executeRaw).toHaveBeenCalledTimes(3);
     const sql1 = String(executeRaw.mock.calls[0][0].strings.join(''));
     expect(sql1).toContain('DELETE FROM public.rate_limit');
     expect(sql1).toContain('expires_at < now()');
@@ -339,6 +364,77 @@ describe('PostgresThrottlerStorage', () => {
     expect(idempotencySql).toContain('status_code IS NOT NULL');
     expect(idempotencySql).toContain('__idempotencyPending');
     expect(idempotencySql).toContain('__idempotencyIndeterminate');
+    // FR-008: never at or before retain_until; api-replay identities excluded.
+    expect(idempotencySql).toContain(
+      'retain_until IS NOT NULL AND retain_until < now()',
+    );
+    expect(idempotencySql).toContain('key NOT LIKE');
+    expect(executeRaw.mock.calls[1][0].values).toEqual(
+      expect.arrayContaining(['api-replay:v1:%', 24 * HOUR]),
+    );
+    const replaySql = String(executeRaw.mock.calls[2][0].strings.join(''));
+    expect(replaySql).toContain("state IN ('COMPLETED', 'RECONCILED')");
+    expect(replaySql).toContain('retain_until < now()');
+  });
+
+  it.each([
+    [
+      'retention is not configured',
+      { [API_REPLAY_WINDOW_ENV]: String(24 * HOUR) },
+    ],
+    [
+      'retention is not beyond the window',
+      {
+        [API_REPLAY_WINDOW_ENV]: String(24 * HOUR),
+        [API_REPLAY_RETENTION_ENV]: String(24 * HOUR),
+      },
+    ],
+    [
+      'the window is below the O-56-1 floor',
+      {
+        [API_REPLAY_WINDOW_ENV]: String(23 * HOUR),
+        [API_REPLAY_RETENTION_ENV]: String(48 * HOUR),
+      },
+    ],
+  ])(
+    'FR-008 refuses every idempotency_keys cleanup when %s',
+    async (_label, env) => {
+      const logger = { warn: jest.fn() };
+      await reapExpiredThrottleRows(
+        { $executeRaw: executeRaw } as unknown as PrismaService,
+        logger as never,
+        env,
+      );
+      const statements = executeRaw.mock.calls.map((c) =>
+        String(c[0].strings.join('')),
+      );
+      expect(statements).toHaveLength(1);
+      expect(statements[0]).toContain('DELETE FROM public.rate_limit');
+      expect(logger.warn).toHaveBeenCalledWith(
+        'Idempotency cleanup refused: replay window not admitted',
+      );
+    },
+  );
+
+  it('FR-008 bounds rows without retain_until by the admitted window (database clock)', async () => {
+    const logger = { warn: jest.fn() };
+    await reapExpiredThrottleRows(
+      { $executeRaw: executeRaw } as unknown as PrismaService,
+      logger as never,
+      {
+        [API_REPLAY_WINDOW_ENV]: String(72 * HOUR),
+        [API_REPLAY_RETENTION_ENV]: String(96 * HOUR),
+      },
+    );
+    const legacy = executeRaw.mock.calls[1][0];
+    const text = String(legacy.strings.join('?'));
+    expect(text).toContain('retain_until IS NULL');
+    expect(text).toContain('created_at < now()');
+    // last use + window: expires_at (last use + 24h floor) + (72h - 24h).
+    expect(legacy.values).toEqual(
+      expect.arrayContaining([48 * HOUR, 72 * HOUR]),
+    );
+    expect(logger.warn).not.toHaveBeenCalled();
   });
 
   it('drains a backlog larger than one reap interval creation volume', async () => {
@@ -372,12 +468,10 @@ describe('PostgresThrottlerStorage', () => {
     await storage.increment('k', 1000, 5, 0, 'short');
     await storage.increment('k', 1000, 5, 0, 'short');
     await storage.increment('k', 1000, 5, 0, 'short');
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    await flushReap();
 
-    // one sweep (two DELETEs) — not one per request
-    expect(executeRaw).toHaveBeenCalledTimes(2);
+    // one sweep (three DELETEs) — not one per request
+    expect(executeRaw).toHaveBeenCalledTimes(3);
   });
 
   it('swallows and logs a reap failure without affecting the request', async () => {
@@ -394,8 +488,7 @@ describe('PostgresThrottlerStorage', () => {
     queryRaw.mockResolvedValue([{ count: 2, blocked_until: null }]);
 
     const rec = await storage.increment('k', 60000, 120, 0, 'long');
-    await Promise.resolve();
-    await Promise.resolve();
+    await flushReap();
 
     expect(rec.totalHits).toBe(2);
     expect(rec.isBlocked).toBe(false);

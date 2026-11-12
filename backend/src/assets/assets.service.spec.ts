@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import {
   NotFoundException,
   BadRequestException,
@@ -9,6 +10,17 @@ import { AssetsService } from './assets.service';
 import { AssetCategoriesService } from './asset-categories.service';
 import { AssetsReadsService } from './assets-reads.service';
 import { PrismaService } from '../prisma/prisma.service';
+
+// FR-003: a category with a complete, in-window policy and an enabled class.
+const COMPLETE_CATEGORY = {
+  asset_class_code: 'ORDINARY_FURNITURE',
+  measure_unit: 'each',
+  valuation_currency: 'ZAR',
+  maintenance_rule: 'annual-inspection',
+  data_class: 'business-record',
+  effective_from: new Date('2026-01-01T00:00:00Z'),
+  effective_to: null,
+};
 
 describe('AssetsService', () => {
   let service: AssetsService;
@@ -62,6 +74,10 @@ describe('AssetsService', () => {
       update: jest.fn(),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       deleteMany: jest.fn(),
+    },
+    // FR-002: no published policy version, so the transitional column check runs.
+    asset_class_policy_versions: {
+      findFirst: jest.fn().mockResolvedValue(null),
     },
     organizations: {
       findFirst: jest.fn(),
@@ -189,6 +205,66 @@ describe('AssetsService', () => {
           description: 'Electronic devices',
         }),
       });
+    });
+  });
+
+  // FR-001 (BP-BLUEPRINT-0749-001): specialist classes are denied at category
+  // creation and at asset registration; ordinary furniture is allowed.
+  describe('FR-001 BP-BLUEPRINT-0749-001: category classes are enabled one at a time', () => {
+    it('refuses a specialist-class category at creation and writes nothing', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.create.mockClear();
+      await expect(
+        service.createCategory(
+          { category_name: 'Lab kit', asset_class_code: 'LABORATORY' },
+          userId,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.asset_categories.create).not.toHaveBeenCalled();
+    });
+
+    it('creates an ordinary-furniture category carrying its enabled class', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValueOnce(null);
+      mockPrismaService.asset_categories.create.mockResolvedValue({
+        id: 'cat-chairs',
+      });
+      await service.createCategory(
+        { category_name: 'Chairs', asset_class_code: 'ORDINARY_FURNITURE' },
+        userId,
+      );
+      expect(mockPrismaService.asset_categories.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          asset_class_code: 'ORDINARY_FURNITURE',
+          tenant_id: tenantId,
+        }),
+      });
+    });
+
+    it('refuses to register an asset under a specialist-class category', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        id: 'cat-med',
+        asset_class_code: 'MEDICAL',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.assets.create.mockClear();
+      const input: Record<string, unknown> = {
+        asset_name: 'Autoclave',
+        asset_category_id: 'cat-med',
+      };
+      await expect(
+        service.create(input as Prisma.assetsCreateInput, userId),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.assets.create).not.toHaveBeenCalled();
     });
   });
 
@@ -421,6 +497,7 @@ describe('AssetsService', () => {
         profileWithTenant,
       );
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.organizations.findFirst.mockResolvedValue({
@@ -460,11 +537,98 @@ describe('AssetsService', () => {
       });
     });
 
+    // FR-003 (BP-BLUEPRINT-0750-001): a category missing its unit/currency/rule/
+    // class/window denies the registration with a typed reason and writes nothing.
+    it('FR-003 BP-BLUEPRINT-0750-001: refuses an asset under a category with no approved policy and writes nothing', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
+        id: 'cat-1',
+        valuation_currency: null,
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.assets.create.mockClear();
+
+      await expect(
+        service.create(
+          { asset_name: 'Desk', asset_category_id: 'cat-1' } as any,
+          userId,
+        ),
+      ).rejects.toMatchObject({
+        response: {
+          code: 'ASSET.POLICY.INCOMPLETE',
+          missing: ['valuation_currency'],
+        },
+      });
+      expect(mockPrismaService.assets.create).not.toHaveBeenCalled();
+    });
+
+    // FR-001 (BP-BLUEPRINT-0749-001): a legacy category with no class fails closed.
+    it('FR-001 BP-BLUEPRINT-0749-001: refuses an asset under a category with no class and writes nothing', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
+        id: 'cat-1',
+        asset_class_code: null,
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.assets.create.mockClear();
+
+      await expect(
+        service.create(
+          { asset_name: 'Desk', asset_category_id: 'cat-1' } as any,
+          userId,
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'ASSET.CLASS.NOT_ENABLED' },
+      });
+      expect(mockPrismaService.assets.create).not.toHaveBeenCalled();
+    });
+
+    // FR-004 (BP-BLUEPRINT-0751-001): a second registration that reuses the
+    // barcode of an asset already in the same school is refused, names the first
+    // asset, and never reaches the write.
+    it('FR-004 BP-BLUEPRINT-0751-001: refuses a barcode already held in the school and writes nothing', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
+        id: 'cat-1',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.assets.findFirst.mockResolvedValueOnce({
+        id: 'asset-first',
+      });
+      mockPrismaService.assets.create.mockClear();
+
+      const input: Record<string, unknown> = {
+        asset_name: 'Projector',
+        barcode: 'BC-100',
+        asset_category_id: 'cat-1',
+      };
+      await expect(
+        service.create(input as Prisma.assetsCreateInput, userId),
+      ).rejects.toThrow(ConflictException);
+      expect(mockPrismaService.assets.create).not.toHaveBeenCalled();
+    });
+
     it('should generate asset_code when not provided', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.organizations.findFirst.mockResolvedValue({
@@ -492,6 +656,7 @@ describe('AssetsService', () => {
           profileWithTenant,
         );
         mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+          ...COMPLETE_CATEGORY,
           id: 'cat-1',
         });
         mockPrismaService.organizations.findFirst.mockResolvedValue({
@@ -523,6 +688,7 @@ describe('AssetsService', () => {
         profileWithTenant,
       );
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.organizations.findFirst.mockResolvedValue({
@@ -548,6 +714,7 @@ describe('AssetsService', () => {
         organization_id: 'caller-org',
       });
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.organizations.findFirst.mockResolvedValue({
@@ -578,6 +745,7 @@ describe('AssetsService', () => {
         organization_id: null,
       });
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
 
@@ -605,6 +773,7 @@ describe('AssetsService', () => {
         profileWithTenant,
       );
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.organizations.findFirst.mockResolvedValue(null);
@@ -624,6 +793,7 @@ describe('AssetsService', () => {
         profileWithTenant,
       );
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.organizations.findFirst.mockResolvedValue({
@@ -697,6 +867,7 @@ describe('AssetsService', () => {
         { role: 'admin', organization_id: 'school-a' },
       ]);
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.organizations.findFirst.mockResolvedValue({
@@ -752,6 +923,35 @@ describe('AssetsService', () => {
       });
     });
 
+    // FR-005 (BP-BLUEPRINT-0751-001): carrying value and photo evidence are not
+    // writable through the service even if a caller hands them in.
+    it('FR-005 BP-BLUEPRINT-0751-001: update never persists current_value or photo_url', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.assets.findFirst.mockResolvedValue({
+        id: 'asset-1',
+        tenant_id: tenantId,
+        organization_id: 'org-1',
+      });
+      mockPrismaService.assets.update.mockResolvedValue({ id: 'asset-1' });
+
+      await service.update(
+        'asset-1',
+        {
+          location: 'Science Lab',
+          current_value: '999999.00',
+          photo_url: 'https://public.example/x.jpg',
+        } as Prisma.assetsUpdateInput,
+        userId,
+      );
+
+      const call = mockPrismaService.assets.update.mock.calls[0][0];
+      expect(call.data.location).toBe('Science Lab');
+      expect(call.data).not.toHaveProperty('current_value');
+      expect(call.data).not.toHaveProperty('photo_url');
+    });
+
     it('does not let TEACHER@school-B widen ADMIN@school-A write scope', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
@@ -797,6 +997,7 @@ describe('AssetsService', () => {
         tenant_id: tenantId,
       });
       mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        ...COMPLETE_CATEGORY,
         id: 'cat-1',
       });
       mockPrismaService.assets.update.mockResolvedValue({
@@ -1310,6 +1511,17 @@ describe('AssetsService', () => {
   // ====================================================================
 
   describe('getStats', () => {
+    // FR-015 (BP-BLUEPRINT-0751-001): getStats also aggregates purchase value per
+    // currency with a second groupBy. Route the mock by its `by` field so the
+    // category rows answer only the category aggregation.
+    const routeGroupBy = (categoryRows: unknown[]) =>
+      mockPrismaService.assets.groupBy.mockImplementation(
+        (args: { by: string[] }) =>
+          Promise.resolve(
+            args.by[0] === 'purchase_currency' ? [] : categoryRows,
+          ),
+      );
+
     it('should return asset statistics with category breakdown', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
@@ -1323,7 +1535,7 @@ describe('AssetsService', () => {
         .mockResolvedValueOnce(3) // under_repair
         .mockResolvedValueOnce(1) // disposed
         .mockResolvedValueOnce(1); // missing
-      mockPrismaService.assets.groupBy.mockResolvedValue([
+      routeGroupBy([
         { asset_category_id: 'cat-1', _count: 60 },
         { asset_category_id: 'cat-2', _count: 40 },
       ]);
@@ -1347,6 +1559,7 @@ describe('AssetsService', () => {
           { categoryId: 'cat-1', categoryName: 'Furniture', count: 60 },
           { categoryId: 'cat-2', categoryName: 'Electronics', count: 40 },
         ]),
+        purchaseValueByCurrency: [],
       });
     });
 
@@ -1376,9 +1589,7 @@ describe('AssetsService', () => {
         profileWithTenant,
       );
       mockPrismaService.assets.count.mockResolvedValue(5);
-      mockPrismaService.assets.groupBy.mockResolvedValue([
-        { asset_category_id: 'cat-unknown', _count: 5 },
-      ]);
+      routeGroupBy([{ asset_category_id: 'cat-unknown', _count: 5 }]);
       mockPrismaService.asset_categories.findMany.mockResolvedValue([]);
 
       const result = await service.getStats(userId);
@@ -1395,7 +1606,7 @@ describe('AssetsService', () => {
         profileWithTenant,
       );
       mockPrismaService.assets.count.mockResolvedValue(201);
-      mockPrismaService.assets.groupBy.mockResolvedValue(
+      routeGroupBy(
         categories.map((category) => ({
           asset_category_id: category.id,
           _count: 1,

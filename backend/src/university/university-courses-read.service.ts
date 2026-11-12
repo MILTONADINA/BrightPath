@@ -1,10 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  emptyCourseOfferingPage,
   listCourseOfferingsPage,
   type CourseOfferingPageQuery,
 } from './university-course-offerings-page.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import {
+  tenantIsSingleCoveredLeaf,
+  tertiaryOrganizationWhere,
+} from './university-tertiary-scope.helper';
 
 const INSTITUTIONAL_COURSE_READERS = new Set([
   'admin',
@@ -32,6 +37,10 @@ export class UniversityCoursesReadService {
     context: UniversityAuthorizationContext,
     filters: CourseOfferingPageQuery,
   ) {
+    // FR-015: offerings carry no school column, so they are served only when
+    // the tenant predicate is provably the caller's single operational leaf.
+    if (!(await tenantIsSingleCoveredLeaf(this.prisma, context, 'course.read')))
+      return emptyCourseOfferingPage(filters);
     return listCourseOfferingsPage(this.prisma, context.tenantId, filters);
   }
 
@@ -39,13 +48,16 @@ export class UniversityCoursesReadService {
     context: UniversityAuthorizationContext,
     filters: { studentId?: string; enrollmentId?: string },
   ) {
-    const { tenantId, userId, roleRows, organizationScope } = context;
+    const { tenantId, userId, roleRows } = context;
     const institutionalReader = roleRows.some((row) =>
       INSTITUTIONAL_COURSE_READERS.has(row.role),
     );
-    const organizationWhere = organizationScope.tenantWide
-      ? {}
-      : { organization_id: { in: organizationScope.organizationIds } };
+    // FR-015: always a concrete operational-leaf list, never `{}`.
+    const organizationWhere = await tertiaryOrganizationWhere(
+      this.prisma,
+      context,
+      'course.read',
+    );
 
     return this.prisma.course_enrollments.findMany({
       where: {

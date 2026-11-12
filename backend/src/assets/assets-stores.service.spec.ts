@@ -5,7 +5,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AssetsStoresService } from './assets-stores.service';
+import { storeTransactionDigest } from './assets-stores-transaction.helper';
 import { PrismaService } from '../prisma/prisma.service';
+
+const STOCK_INTENT = 'a2222222-2222-4333-8444-555555555555';
 
 /**
  * R5-04 regression: the Storekeeper Dashboard called /assets/stores/* which had
@@ -86,6 +89,7 @@ describe('AssetsStoresService (R5-04)', () => {
     queryRaw.mockResolvedValueOnce([]); // tenant-scoped item lookup miss
     await expect(
       service.createTransaction('user-1', {
+        intent_id: STOCK_INTENT,
         item_id: 'item-other-tenant',
         type: 'stock_in',
         quantity: 5,
@@ -95,28 +99,39 @@ describe('AssetsStoresService (R5-04)', () => {
     expect(queryRaw).toHaveBeenCalledTimes(1);
   });
 
-  it('createTransaction is idempotent on a repeated reference — no double stock adjustment', async () => {
-    const existing = { id: 'txn-1', reference: 'GRN-123', quantity: 5 };
-    queryRaw
-      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 10 }]) // FOR UPDATE re-read
-      .mockResolvedValueOnce([existing]); // dedup SELECT finds the prior txn
-    const result = await service.createTransaction('user-1', {
+  // FR-010 (BP-BLUEPRINT-0754-001): a replay of the same intent returns the
+  // committed movement; on-hand is not adjusted a second time.
+  it('FR-010 BP-BLUEPRINT-0754-001: a replayed intent returns the committed movement without re-adjusting', async () => {
+    const payload = {
+      intent_id: STOCK_INTENT,
       item_id: 'item-1',
       type: 'stock_out',
       quantity: 5,
       reference: 'GRN-123',
-    });
+    };
+    const existing = {
+      id: 'txn-1',
+      intent_id: STOCK_INTENT,
+      intent_digest: storeTransactionDigest(payload),
+      quantity: 5,
+    };
+    queryRaw
+      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 10 }]) // FOR UPDATE re-read
+      .mockResolvedValueOnce([existing]); // committed movement for this intent
+    const result = await service.createTransaction('user-1', payload);
     expect(result).toEqual(existing);
     // The stock adjustment (UPDATE) and a second INSERT must NOT run.
     expect(executeRaw).not.toHaveBeenCalled();
-    expect(queryRaw).toHaveBeenCalledTimes(2); // re-read + dedup only, no insert
+    expect(queryRaw).toHaveBeenCalledTimes(2); // re-read + intent probe only
   });
 
   it('createTransaction binds the tenant id once the item is owned', async () => {
     queryRaw
       .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 10 }]) // FOR UPDATE re-read
+      .mockResolvedValueOnce([]) // no committed movement for this intent
       .mockResolvedValueOnce([{ id: 'tx-1' }]); // insert
     await service.createTransaction('user-1', {
+      intent_id: STOCK_INTENT,
       item_id: 'item-1',
       type: 'stock_out',
       quantity: 2,
@@ -129,8 +144,10 @@ describe('AssetsStoresService (R5-04)', () => {
   it('createTransaction stock_out decrements on-hand atomically', async () => {
     queryRaw
       .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 10 }]) // FOR UPDATE re-read
+      .mockResolvedValueOnce([]) // no committed movement for this intent
       .mockResolvedValueOnce([{ id: 'tx-1' }]); // insert
     await service.createTransaction('user-1', {
+      intent_id: STOCK_INTENT,
       item_id: 'item-1',
       type: 'stock_out',
       quantity: 3,
@@ -144,8 +161,10 @@ describe('AssetsStoresService (R5-04)', () => {
   it('createTransaction stock_in increments on-hand atomically', async () => {
     queryRaw
       .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 4 }]) // FOR UPDATE re-read
+      .mockResolvedValueOnce([]) // no committed movement for this intent
       .mockResolvedValueOnce([{ id: 'tx-2' }]); // insert
     await service.createTransaction('user-1', {
+      intent_id: STOCK_INTENT,
       item_id: 'item-1',
       type: 'stock_in',
       quantity: 6,
@@ -156,9 +175,12 @@ describe('AssetsStoresService (R5-04)', () => {
 
   // Over-issue: requested quantity exceeds on-hand → 400, no decrement, no insert.
   it('createTransaction stock_out 400s on insufficient stock and writes nothing', async () => {
-    queryRaw.mockResolvedValueOnce([{ id: 'item-1', current_quantity: 1 }]); // FOR UPDATE re-read
+    queryRaw
+      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 1 }]) // FOR UPDATE re-read
+      .mockResolvedValueOnce([]); // no committed movement for this intent
     await expect(
       service.createTransaction('user-1', {
+        intent_id: STOCK_INTENT,
         item_id: 'item-1',
         type: 'stock_out',
         quantity: 5,
@@ -166,7 +188,7 @@ describe('AssetsStoresService (R5-04)', () => {
     ).rejects.toThrow(BadRequestException);
     // No decrement UPDATE and no transaction INSERT after the failed check.
     expect(executeRaw).not.toHaveBeenCalled();
-    expect(queryRaw).toHaveBeenCalledTimes(1);
+    expect(queryRaw).toHaveBeenCalledTimes(2);
   });
 
   it('listItems escapes LIKE metacharacters in the search term (no wildcard injection)', async () => {

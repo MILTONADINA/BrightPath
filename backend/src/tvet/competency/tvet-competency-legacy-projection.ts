@@ -95,3 +95,13 @@ export function legacyTvetUnitStatus(
   if (overall === TVET_PENDING_STORED_RESULT) return TVET_PENDING_STORED_RESULT;
   return 'not_assessed';
 }
+
+/** Legacy placeholder projection (not_assessed / pending), else null. */
+export function legacyPlaceholderStatus(
+  overall: string | null | undefined,
+): string | null {
+  const legacy = legacyTvetUnitStatus(overall);
+  return legacy === 'not_assessed' || legacy === TVET_PENDING_STORED_RESULT
+    ? legacy
+    : null;
+}

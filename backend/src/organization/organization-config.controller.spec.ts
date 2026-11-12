@@ -1,5 +1,16 @@
+import { plainToInstance as f62PlainToInstance } from 'class-transformer';
+import { validate as f62Validate } from 'class-validator';
+import {
+  PagedSchoolQueryDto as F62PagedSchoolQueryDto,
+  RecordOutcomeApprovalDto as F62RecordOutcomeApprovalDto,
+  RecordSourceClaimDto as F62RecordSourceClaimDto,
+} from '../institution-model/dto/institution-model.dto';
+import * as F62IM from '../institution-model/institution-model.spec-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException as F62BadRequest,
+  NotFoundException,
+} from '@nestjs/common';
 import { OrganizationConfigController } from './organization-config.controller';
 import { OrganizationConfigService } from './organization-config.service';
 import { OrganizationConfigWriteService } from './organization-config-write.service';
@@ -172,4 +183,129 @@ describe('OrganizationConfigController', () => {
       expect(roles).not.toContain(UserRole.PARENT);
     });
   });
+});
+
+// ── Feature 62 D4 anchors (features/feature-62-institution-model.md) ─────────
+// Saving a tenant config through this controller is never an approval or a
+// promotion. The outcome-approval and source-claim routes of the
+// institution-model controller are the only paths, and their DTOs reject
+// anything outside the approved vocabularies. Written, not run.
+const f62Intent = (n: number) =>
+  `85000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+function f62ConfigController(saved: Record<string, unknown>) {
+  const write = {
+    saveTenantConfig: jest.fn().mockResolvedValue({ config: saved }),
+    getTierDetails: jest.fn(),
+  };
+  const controller = new OrganizationConfigController(
+    { getTenantConfig: jest.fn() } as unknown as OrganizationConfigService,
+    write as unknown as OrganizationConfigWriteService,
+  );
+  return { controller, write };
+}
+
+const f62User: AuthUser = { sub: F62IM.USER, tenant_id: F62IM.TENANT };
+
+it('BP-BLUEPRINT-0493-001 BP-BLUEPRINT-0493-AC-001: Approving registration does not approve research, transcript, exams or TVET', async () => {
+  const claimed = { approvals: { registration: 'approved', research: 'approved' } };
+  const { controller, write } = f62ConfigController(claimed);
+  await controller.saveTenantConfig(f62User, F62IM.TENANT, { config: claimed });
+  expect(write.saveTenantConfig).toHaveBeenCalledWith(
+    F62IM.USER,
+    F62IM.TENANT,
+    claimed,
+    F62IM.TENANT,
+  );
+
+  const model = F62IM.buildInstitutionModel();
+  const query = { organization_id: F62IM.SCHOOL };
+  await expect(
+    model.controller.outcomeAccess(F62IM.req as never, 'research', query),
+  ).resolves.toMatchObject({ outcome: 'research', allowed: false });
+
+  await model.controller.recordApproval(F62IM.req as never, {
+    organization_id: F62IM.SCHOOL,
+    intent_id: f62Intent(1),
+    outcome: 'registration',
+    scope: 'outcome',
+    status: 'approved',
+  });
+  await expect(
+    model.controller.outcomeAccess(F62IM.req as never, 'registration', query),
+  ).resolves.toMatchObject({ outcome: 'registration', allowed: true });
+  for (const outcome of ['research', 'transcript', 'exams', 'tvet_competency']) {
+    await expect(
+      model.controller.outcomeAccess(F62IM.req as never, outcome, query),
+    ).resolves.toMatchObject({ outcome, allowed: false });
+  }
+  expect(() =>
+    model.controller.outcomeAccess(F62IM.req as never, 'university', query),
+  ).toThrow(F62BadRequest);
+
+  const familyWide = await f62Validate(
+    f62PlainToInstance(F62RecordOutcomeApprovalDto, {
+      organization_id: F62IM.SCHOOL,
+      intent_id: f62Intent(2),
+      outcome: 'tertiary',
+      scope: 'outcome',
+      status: 'approved',
+    }),
+  );
+  expect(familyWide.map((e) => e.property)).toContain('outcome');
+});
+
+it('BP-BLUEPRINT-0494-001 BP-BLUEPRINT-0494-AC-001: Classification cannot be promoted without matrix evidence', async () => {
+  const claimed = { classification: { 'CLAIM-REG-001': 'implemented' } };
+  const { controller } = f62ConfigController(claimed);
+  await controller.saveTenantConfig(f62User, F62IM.TENANT, { config: claimed });
+
+  const model = F62IM.buildInstitutionModel();
+  const claim = (intent: string, over: Record<string, unknown> = {}) => ({
+    organization_id: F62IM.SCHOOL,
+    intent_id: intent,
+    claim_id: 'CLAIM-REG-001',
+    source_class: 'candidate' as const,
+    source_trace: ['BLUEPRINT.md#chapter-19'],
+    ...over,
+  }) as never;
+
+  await expect(
+    model.controller.recordClaim(
+      F62IM.req as never,
+      claim(f62Intent(3), { requested_status: 'approved' }),
+    ),
+  ).rejects.toMatchObject({
+    response: { refusal: 'matrix_evidence_required' },
+  });
+  expect(model.rowsOf('institution_source_claims')).toHaveLength(0);
+
+  const unknownClass = await f62Validate(
+    f62PlainToInstance(F62RecordSourceClaimDto, claim(f62Intent(4), { source_class: 'implemented' })),
+  );
+  expect(unknownClass.map((e) => e.property)).toContain('source_class');
+  const unknownStatus = await f62Validate(
+    f62PlainToInstance(F62RecordSourceClaimDto, claim(f62Intent(5), { requested_status: 'live' })),
+  );
+  expect(unknownStatus.map((e) => e.property)).toContain('requested_status');
+  const tooMany = await f62Validate(
+    f62PlainToInstance(F62PagedSchoolQueryDto, { organization_id: F62IM.SCHOOL, limit: 101 }),
+  );
+  expect(tooMany.map((e) => e.property)).toContain('limit');
+
+  await model.controller.recordClaim(
+    F62IM.req as never,
+    claim(f62Intent(6), {
+      source_class: 'normative',
+      requested_status: 'approved',
+      matrix_evidence_ref: 'MATRIX-ROW-7',
+    }),
+  );
+  await expect(
+    model.controller.replayClaims(F62IM.req as never, {
+      organization_id: F62IM.SCHOOL,
+      limit: 100,
+      page: 1,
+    }),
+  ).resolves.toMatchObject({ scanned: 1, refusals: [] });
 });

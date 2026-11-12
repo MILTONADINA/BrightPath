@@ -27,9 +27,6 @@ import {
   submitAssignment,
   gradeAssignmentSubmission,
   fetchAssignmentSubmissions,
-  createDiscussionForum,
-  fetchDiscussionForums,
-  fetchForumPosts,
   fetchLearningProgress,
 } from '@/lib/api/lms';
 
@@ -149,28 +146,6 @@ describe('api/lms', () => {
         score: 90,
         feedback: 'Good',
       });
-    });
-  });
-
-  describe('createDiscussionForum', () => {
-    it('calls POST /lms/forums', async () => {
-      const input = { title: 'Q&A', created_by: 'u1', is_locked: false };
-      await createDiscussionForum(input);
-      expect(mockPost).toHaveBeenCalledWith('/lms/forums', input);
-    });
-  });
-
-  describe('fetchDiscussionForums', () => {
-    it('calls GET /lms/forums with params', async () => {
-      await fetchDiscussionForums({ classId: 'cls1' });
-      expect(mockGet).toHaveBeenCalledWith('/lms/forums', { params: { classId: 'cls1' } });
-    });
-  });
-
-  describe('fetchForumPosts', () => {
-    it('calls GET /lms/forums/:id/posts', async () => {
-      await fetchForumPosts('forum1');
-      expect(mockGet).toHaveBeenCalledWith('/lms/forums/forum1/posts');
     });
   });
 

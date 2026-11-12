@@ -7,6 +7,36 @@ import {
 } from './stores.dto';
 
 const UUID = '11111111-2222-4333-8444-555555555555';
+const INTENT = 'a1111111-2222-4333-8444-555555555555';
+
+// FR-010 (BP-BLUEPRINT-0754-001): every movement carries a stable intent_id; a
+// movement without one (or with a non-UUID) must be refused before any write.
+describe('FR-010 BP-BLUEPRINT-0754-001: CreateStoreTransactionDto.intent_id', () => {
+  const base = { item_id: UUID, type: 'stock_in', quantity: 5 };
+
+  it('refuses a movement without intent_id', async () => {
+    const dto = plainToInstance(CreateStoreTransactionDto, base);
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'intent_id')).toBe(true);
+  });
+
+  it('refuses a non-UUID intent_id', async () => {
+    const dto = plainToInstance(CreateStoreTransactionDto, {
+      ...base,
+      intent_id: 'receipt-1',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'intent_id')).toBe(true);
+  });
+
+  it('accepts a UUID intent_id', async () => {
+    const dto = plainToInstance(CreateStoreTransactionDto, {
+      ...base,
+      intent_id: INTENT,
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+});
 
 describe('CreateStoreTransactionDto', () => {
   it.each(['stock_in', 'stock_out'])(
@@ -14,6 +44,7 @@ describe('CreateStoreTransactionDto', () => {
     async (type) => {
       const dto = plainToInstance(CreateStoreTransactionDto, {
         item_id: UUID,
+        intent_id: INTENT,
         type,
         quantity: 5,
       });
@@ -28,6 +59,7 @@ describe('CreateStoreTransactionDto', () => {
   it('rejects type=adjustment which the helper cannot apply', async () => {
     const dto = plainToInstance(CreateStoreTransactionDto, {
       item_id: UUID,
+      intent_id: INTENT,
       type: 'adjustment',
       quantity: 5,
     });
@@ -38,6 +70,7 @@ describe('CreateStoreTransactionDto', () => {
   it('rejects an unknown transaction type', async () => {
     const dto = plainToInstance(CreateStoreTransactionDto, {
       item_id: UUID,
+      intent_id: INTENT,
       type: 'transfer',
       quantity: 5,
     });

@@ -69,9 +69,16 @@ export interface LogbookEntry {
 export interface StudentCompetencyProgress {
   progress: {
     unit: CompetencyUnit;
+    /** not_assessed | uncertified | competent | not_yet_competent (feature 62 FR-007: from the bound rule decision only). */
     status: string;
     latestAssessment?: CompetencyAssessment;
     attemptCount: number;
+    /** Feature 62 FR-007: the bound certification rule decision; null when no rule decided the unit. */
+    certification?: {
+      certification_rule_version_id: string;
+      outcome: string;
+      result_term: string | null;
+    } | null;
   }[];
   summary: {
     totalUnits: number;
@@ -79,6 +86,8 @@ export interface StudentCompetencyProgress {
     progressPercentage: number;
     notYetCompetent: number;
     notAssessed: number;
+    /** Feature 62 FR-007: assessed units with no bound rule decision. */
+    uncertifiedUnits?: number;
   };
 }
 

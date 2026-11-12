@@ -12,6 +12,7 @@ part 'create_store_transaction_dto.g.dart';
 /// CreateStoreTransactionDto
 ///
 /// Properties:
+/// * [intentId] - Client operation id (one movement per intent)
 /// * [itemId] - Store item ID
 /// * [type] - Transaction type
 /// * [quantity] - Quantity moved
@@ -21,6 +22,10 @@ part 'create_store_transaction_dto.g.dart';
 abstract class CreateStoreTransactionDto
     implements
         Built<CreateStoreTransactionDto, CreateStoreTransactionDtoBuilder> {
+  /// Client operation id (one movement per intent)
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
+
   /// Store item ID
   @BuiltValueField(wireName: r'item_id')
   String get itemId;
@@ -72,6 +77,11 @@ class _$CreateStoreTransactionDtoSerializer
     CreateStoreTransactionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
     yield r'item_id';
     yield serializers.serialize(
       object.itemId,
@@ -128,6 +138,13 @@ class _$CreateStoreTransactionDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
+          break;
         case r'item_id':
           final valueDes = serializers.deserialize(
             value,

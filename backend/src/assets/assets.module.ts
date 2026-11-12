@@ -25,6 +25,19 @@ import { AssetJourneyDisposalService } from './journeys/asj-disposal.service';
 import { AssetJourneyDisposalCorrectionsService } from './journeys/asj-disposal-corrections.service';
 import { AssetJourneyReportsService } from './journeys/asj-reports.service';
 import { AssetJourneyScanIntentsService } from './journeys/asj-scan-intents.service';
+import { AssetCustodyService } from './asset-custody.service';
+import { AssetCustodyController } from './asset-custody.controller';
+import { AssetOwnershipService } from './asset-ownership.service';
+import { AssetOwnershipController } from './asset-ownership.controller';
+import { AssetStockLedgerService } from './asset-stock-ledger.service';
+import { AssetStockLedgerController } from './asset-stock-ledger.controller';
+import { AssetStockCountsService } from './asset-stock-counts.service';
+import { AssetStockCountsController } from './asset-stock-counts.controller';
+import { AssetPolicyVersionsService } from './asset-policy-versions.service';
+import { AssetPolicyVersionsController } from './asset-policy-versions.controller';
+import { AssetStockModelService } from './asset-stock-model.service';
+import { AssetStockModelController } from './asset-stock-model.controller';
+import { AssetStockModelLedgerController } from './asset-stock-model-ledger.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -48,6 +61,19 @@ import { PrismaModule } from '../prisma/prisma.module';
     // GET/POST/PATCH /assets/stores/* match their handlers instead of being
     // shadowed by AssetsController's GET /assets/:id (ParseUUIDPipe → 400).
     AssetsStoresController,
+    // FR-009/FR-011: ledger, reservations, balance, counts, corrections.
+    AssetStockLedgerController,
+    AssetStockCountsController,
+    // FR-002/FR-013: policy versions and approval declarations.
+    AssetPolicyVersionsController,
+    // FR-007: POST /assets/custody-handovers, before AssetsController's /:id routes.
+    AssetCustodyController,
+    // FR-008: POST /assets/ownership-transfers and its approval route.
+    AssetOwnershipController,
+    // Feature 59 US-59.1/59.2/59.4: GET /assets/register, valuation, custody
+    // history, handover outcomes and stock ledger reads, before /assets/:id.
+    AssetStockModelController,
+    AssetStockModelLedgerController,
     AssetsController,
     AssetsAssignmentsController,
   ],
@@ -68,6 +94,12 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetJourneyDisposalCorrectionsService,
     AssetJourneyReportsService,
     AssetJourneyScanIntentsService,
+    AssetCustodyService,
+    AssetOwnershipService,
+    AssetStockLedgerService,
+    AssetStockCountsService,
+    AssetPolicyVersionsService,
+    AssetStockModelService,
   ],
   exports: [AssetsService],
 })

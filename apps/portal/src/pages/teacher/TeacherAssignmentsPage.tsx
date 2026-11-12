@@ -4,13 +4,13 @@
  */
 
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import AddIcon from "@mui/icons-material/Add";
 import DescriptionIcon from "@mui/icons-material/Description";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   useTeacherAssignments,
-  usePublishAssignment,
   useCloseAssignment,
   useDeleteAssignment,
 } from "@/hooks/useAssignments";
@@ -40,6 +40,10 @@ import type { AssignmentStatus } from "@/types/database";
 import Box from "@mui/material/Box";
 import { ErrorState } from '@/components/shared/ErrorState';
 import { AssignmentCard } from "./AssignmentCard";
+import {
+  PublishConfirmDialog,
+  type PublishTarget,
+} from "@/components/lms/assignment-journey/PublishConfirmDialog";
 
 export default function TeacherAssignments() {
   const navigate = useNavigate();
@@ -53,7 +57,9 @@ export default function TeacherAssignments() {
     courseId: courseFilter === "all" ? undefined : courseFilter,
   });
 
-  const publishAssignment = usePublishAssignment();
+  const queryClient = useQueryClient();
+  // Feature 64 US-64.1: publishing goes through the versioned confirm dialog (audience + school-local due).
+  const [publishTarget, setPublishTarget] = useState<PublishTarget | null>(null);
   const closeAssignment = useCloseAssignment();
   const deleteAssignment = useDeleteAssignment();
 
@@ -70,9 +76,17 @@ export default function TeacherAssignments() {
     closed: assignments?.filter((a) => a.status === "closed").length || 0,
   };
 
-  // The assignment mutations' onError handlers already show the failure toast.
+  // A never-published (draft) row has seen version 0; a stale value is refused by the server (409).
   const handlePublish = (id: string) => {
-    publishAssignment.mutate(id);
+    const row = assignments?.find((a) => a.id === id);
+    if (!row) return;
+    setPublishTarget({
+      id: row.id,
+      title: row.title,
+      className: row.class?.name ?? null,
+      dueAt: row.due_date ?? null,
+      knownVersion: 0,
+    });
   };
 
   const handleClose = (id: string) => {
@@ -195,6 +209,15 @@ export default function TeacherAssignments() {
           </CardContent>
         </Card>
       )}
+
+      <PublishConfirmDialog
+        open={publishTarget !== null}
+        target={publishTarget}
+        onClose={() => setPublishTarget(null)}
+        onPublished={() => {
+          void queryClient.invalidateQueries({ queryKey: ["teacher-assignments"] });
+        }}
+      />
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>

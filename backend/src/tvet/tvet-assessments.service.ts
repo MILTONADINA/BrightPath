@@ -7,11 +7,12 @@ import { findDuplicateCompetencyAssessment, COMPETENCY_ASSESSMENT_INCLUDE, query
 import { CompetencyAssessmentCaller } from './tvet-assessment-ownership';
 import { assertCompetencyAssessmentTarget } from './tvet-instructor-scope.helper';
 import { loadCompleteCompetencyProgressUnits } from './tvet-competency-progress.helper';
+import { unitCertificationClaim } from './tvet-certification-claim.helper';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 // prettier-ignore
-import { legacyTvetUnitStatus, TVET_PENDING_STORED_RESULT, TVET_UNASSESSED_STORED_RESULT } from './competency/tvet-competency-legacy-projection';
+import { legacyPlaceholderStatus, TVET_PENDING_STORED_RESULT, TVET_UNASSESSED_STORED_RESULT } from './competency/tvet-competency-legacy-projection';
 // prettier-ignore
 import { CompetencyAssessmentFilters, assertCompetencyProgressTarget, findCompetencyAssessmentsForCaller } from './tvet-assessment-read-helper';
 import { MISSING_TVET_ACTOR } from './tvet-organization-scope.helper';
@@ -156,29 +157,35 @@ export class TvetAssessmentsService {
         ...unitView
       } = unit;
       const latestAssessment = unitAssessments[0];
+      // FR-007: status comes only from the bound certification decision.
+      const claim = unitCertificationClaim(latestAssessment);
       return {
         unit: unitView,
-        status: legacyTvetUnitStatus(latestAssessment?.overall_result),
+        // Bound certification decides; with none, a legacy placeholder row
+        // keeps its not_assessed / pending projection, anything else is
+        // uncertified (never a claim from the legacy label).
+        status: claim.certification
+          ? claim.status
+          : legacyPlaceholderStatus(latestAssessment?.overall_result) ??
+            claim.status,
+        certification: claim.certification,
         latestAssessment,
         attemptCount: _count.competency_assessments,
       };
     });
-    const { totalUnits, competentUnits, notYetCompetent, notAssessed } =
-      await queryCompetencyProgressCounts(
-        this.prisma,
-        tenantId,
-        studentId,
-        programId,
-      );
+    const counts = await queryCompetencyProgressCounts(
+      this.prisma,
+      tenantId,
+      studentId,
+      programId,
+    );
+    const { totalUnits, competentUnits } = counts;
     return {
       progress: unitProgress,
       summary: {
-        totalUnits,
-        competentUnits,
+        ...counts,
         progressPercentage:
           totalUnits > 0 ? Math.round((competentUnits / totalUnits) * 100) : 0,
-        notYetCompetent,
-        notAssessed,
       },
     };
   }

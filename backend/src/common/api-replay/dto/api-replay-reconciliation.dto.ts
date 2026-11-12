@@ -1,0 +1,80 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+
+/** Keyset page over indeterminate effects, at most 100 per page. */
+export class ApiReplayIndeterminateListQueryDto {
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @ApiPropertyOptional({ description: 'Opaque cursor from the previous page' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  @Matches(/^[A-Za-z0-9_-]+$/)
+  cursor?: string;
+}
+
+export class ApiReplayIntentStatusDto {
+  @ApiProperty({ format: 'uuid' })
+  intent_id!: string;
+
+  @ApiProperty({
+    enum: [
+      'PENDING',
+      'COMPLETED',
+      'INDETERMINATE',
+      'RECONCILED',
+      'RESERVED',
+      'CONFIRMED',
+      'FAILED',
+    ],
+  })
+  state!: string;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  effect_id?: string | null;
+
+  @ApiProperty()
+  catalogue_operation_id!: string;
+}
+
+export class ApiReplayIndeterminateItemDto {
+  @ApiProperty({ format: 'uuid' })
+  effect_id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  intent_id!: string;
+
+  @ApiProperty()
+  catalogue_operation_id!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  created_at!: string;
+}
+
+export class ApiReplayIndeterminatePageDto {
+  @ApiProperty({ type: [ApiReplayIndeterminateItemDto] })
+  items!: ApiReplayIndeterminateItemDto[];
+
+  @ApiPropertyOptional({ nullable: true })
+  next_cursor!: string | null;
+}
+
+export class ApiReplayReconcileResultDto {
+  @ApiProperty({ enum: ['INDETERMINATE', 'CONFIRMED', 'FAILED', 'RESERVED'] })
+  state!: string;
+}

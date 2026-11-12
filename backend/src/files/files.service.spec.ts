@@ -598,11 +598,24 @@ describe('FilesService', () => {
         2048,
       );
 
+      // A freshly confirmed row is QUARANTINED: no read capability at all.
+      const quarantined = await service.getFile(confirmed.id, 'tenant-1');
+      expect(quarantined.signedUrl).toBeUndefined();
+      expect(signFn).not.toHaveBeenCalled();
+
+      // Once USABLE with a promoted immutable version, only the promoted
+      // address is signed — never the staging path (FR-007).
+      Object.assign(rows.get(confirmed.id)! as object, {
+        lifecycle_state: 'USABLE',
+        verified_digest: 'd1',
+        promoted_digest: 'd1',
+        promoted_object_ref: 'tenant-1/file/d1',
+      });
       const result = await service.getFile(confirmed.id, 'tenant-1');
       expect(result.signedUrl).toBe('https://signed/dl?t=abc');
-      // 1h TTL, signed against the stored path. Document is an attachment
-      // category → forced download disposition (SEC: defense-in-depth vs XSS).
-      expect(signFn).toHaveBeenCalledWith('tenant-1/doc/2026/uuid.pdf', 3600, {
+      // 1h TTL. Document is an attachment category → forced download
+      // disposition (SEC: defense-in-depth vs XSS).
+      expect(signFn).toHaveBeenCalledWith('tenant-1/file/d1', 3600, {
         download: 'issued-file.pdf',
       });
       // The permanent public link is never persisted.

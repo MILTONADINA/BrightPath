@@ -11,6 +11,8 @@ describe('MaintenanceRequestsService', () => {
       findUnique: jest.fn(),
       findFirst: jest.fn().mockResolvedValue({ id: 'assignee' }), // in-tenant
     },
+    user_roles: { findMany: jest.fn() },
+    organizations: { findFirst: jest.fn(), findMany: jest.fn() },
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     maintenance_requests: {
       count: jest.fn(),
@@ -34,8 +36,16 @@ describe('MaintenanceRequestsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const withTenant = () =>
+  // A tenant-wide admin in a one-school tenant.
+  const withTenant = () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
+    prisma.organizations.findMany.mockResolvedValue([
+      { id: 'school-1', parent_organization_id: null },
+    ]);
+  };
   const noTenant = () => prisma.profiles.findUnique.mockResolvedValue(null);
 
   it('is defined', () => expect(service).toBeDefined());
@@ -159,6 +169,7 @@ describe('MaintenanceRequestsService', () => {
       expect(prisma.maintenance_requests.create).toHaveBeenCalledWith({
         data: {
           tenant_id: 'tenant-1',
+          organization_id: 'school-1',
           title: 'Broken door',
           description: 'd',
           category: 'carpentry',
@@ -215,13 +226,17 @@ describe('MaintenanceRequestsService', () => {
       expect(data.completed_at).toBeUndefined();
     });
 
-    it('sets completed_at when moving to completed', async () => {
+    // FR-006 (BP-BLUEPRINT-0752-001): a PATCH can no longer complete a work order;
+    // completed_at is stamped only by the inspected completion path.
+    it('refuses a PATCH to completed (completion needs an inspected acceptance)', async () => {
       withTenant();
       prisma.maintenance_requests.findFirst.mockResolvedValue({ id: 'r1' });
-      prisma.maintenance_requests.update.mockResolvedValue({ id: 'r1' });
-      await service.update('u1', 'r1', { status: 'completed' });
-      const data = prisma.maintenance_requests.updateMany.mock.calls[0][0].data;
-      expect(data.completed_at).toBeInstanceOf(Date);
+      await expect(
+        service.update('u1', 'r1', { status: 'completed' }),
+      ).rejects.toMatchObject({
+        response: { code: 'MAINTENANCE.ACCEPTANCE.MISSING' },
+      });
+      expect(prisma.maintenance_requests.updateMany).not.toHaveBeenCalled();
     });
 
     it('does not reset started_at when in_progress is retried', async () => {
@@ -239,19 +254,21 @@ describe('MaintenanceRequestsService', () => {
       expect(data.started_at).toBeUndefined();
     });
 
-    it('does not reset completed_at when completed is retried', async () => {
+    // FR-006: a retried PATCH to completed is refused the same way; the first
+    // completion's completed_at is never rewritten by this path.
+    it('refuses a retried PATCH to an already completed work order (FR-006)', async () => {
       withTenant();
       prisma.maintenance_requests.findFirst.mockResolvedValue({
         id: 'r1',
         status: 'completed',
         completed_at: new Date('2026-05-31T16:00:00Z'),
       });
-      prisma.maintenance_requests.update.mockResolvedValue({ id: 'r1' });
-
-      await service.update('u1', 'r1', { status: 'completed' });
-
-      const data = prisma.maintenance_requests.updateMany.mock.calls[0][0].data;
-      expect(data.completed_at).toBeUndefined();
+      await expect(
+        service.update('u1', 'r1', { status: 'completed' }),
+      ).rejects.toMatchObject({
+        response: { code: 'MAINTENANCE.ACCEPTANCE.MISSING' },
+      });
+      expect(prisma.maintenance_requests.updateMany).not.toHaveBeenCalled();
     });
 
     // Terminal state-machine guard: a completed/cancelled request cannot be

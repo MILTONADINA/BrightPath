@@ -1,72 +1,53 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { GradeSubmissionDto } from './dto/grade-submission.dto';
-import { ReturnSubmissionDto } from './dto/return-submission.dto';
-import { CreateSubmissionDto } from './dto/create-submission.dto';
 import { SaveDraftDto } from './dto/save-draft.dto';
 import { assertCanGradeAssignment } from './assignment-grade-authz';
 import {
   submitStudentAssignment,
   saveStudentAssignmentDraft,
 } from './assignment-submit.helper';
-import { updateGradingState } from './assignment-grading-write.helper';
 import { listCompleteAssignmentSubmissions } from './assignment-submission-list.helper';
+import { LmsAssignmentAttemptService } from './journey/lms-assignment-attempt.service';
+import { LmsAssignmentResultService } from './journey/lms-assignment-result.service';
+import {
+  LmsAssignmentJourneyLegacyGradeDto,
+  LmsAssignmentJourneyLegacyReturnDto,
+  LmsAssignmentJourneyLegacySubmitDto,
+} from './journey/legacy/lms-assignment-legacy.dto';
+import {
+  recordLegacyGrade,
+  recordLegacyReturn,
+} from './journey/legacy/lms-assignment-legacy-result.helper';
 
-/** AssignmentSubmissionsService — grading + a student's own-submission read; ownership enforced in-code because the Prisma role bypasses RLS (assignment-grade-authz / profile_id). */
+/**
+ * AssignmentSubmissionsService — legacy submission routes after the Feature 64 cutover.
+ * Submit delegates to the one LmsAssignmentAttemptService (FR-006); grade and return create a
+ * superseding result version through LmsAssignmentResultService (FR-009) and dual-write the
+ * legacy columns. Reads stay on assignment_submissions until read cutover; ownership is
+ * enforced in-code because the Prisma role bypasses RLS.
+ */
 @Injectable()
 export class AssignmentSubmissionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly attempts: LmsAssignmentAttemptService,
+    private readonly results: LmsAssignmentResultService,
+  ) {}
 
-  /** Load the submission (tenant-scoped via its assignment) + assert grade authz. */
-  private async loadAndAuthorize(
-    submissionId: string,
-    tenantId: string,
-    userId?: string,
-    roles?: string[],
-  ) {
-    const submission = await this.prisma.assignment_submissions.findFirst({
-      where: { id: submissionId, tenant_id: tenantId },
-      include: {
-        lms_assignments: {
-          select: {
-            created_by: true,
-            class_id: true,
-            subject_id: true,
-            max_score: true,
-          },
-        },
-      },
-    });
-    if (!submission?.lms_assignments) {
-      throw new NotFoundException('Submission not found');
-    }
-    const assignment = submission.lms_assignments;
-    await assertCanGradeAssignment(this.prisma, {
-      tenantId,
-      assignment,
-      userId,
-      roles,
-    });
-    return { submission, assignment };
-  }
-
-  /** Student submits their own work — delegates to submitStudentAssignment. */
+  /** Student submits their own work: one version-bound attempt via the journey service. */
   async create(
     assignmentId: string,
     tenantId: string,
-    dto: CreateSubmissionDto,
+    dto: LmsAssignmentJourneyLegacySubmitDto,
     userId?: string,
+    idempotencyHeader?: string,
   ) {
-    return submitStudentAssignment(this.prisma, {
+    return submitStudentAssignment(this.prisma, this.attempts, {
       assignmentId,
       tenantId,
       dto,
       userId,
+      idempotencyHeader,
     });
   }
 
@@ -118,54 +99,33 @@ export class AssignmentSubmissionsService {
     );
   }
 
+  /** FR-009: a new superseding result version (never an in-place overwrite). */
   async grade(
     submissionId: string,
     tenantId: string,
-    dto: GradeSubmissionDto,
-    userId?: string,
-    roles?: string[],
+    dto: LmsAssignmentJourneyLegacyGradeDto,
+    userId: string,
   ) {
-    const { submission, assignment } = await this.loadAndAuthorize(
-      submissionId,
+    return recordLegacyGrade(this.prisma, this.results, {
       tenantId,
-      userId,
-      roles,
-    );
-    const maxScore =
-      assignment.max_score != null ? Number(assignment.max_score) : null;
-    if (maxScore != null && dto.score > maxScore) {
-      throw new BadRequestException(
-        `Score cannot exceed the assignment total of ${maxScore}`,
-      );
-    }
-    return updateGradingState(this.prisma, submission, {
-      score: new Prisma.Decimal(dto.score),
-      feedback: dto.feedback ?? null,
-      status: dto.return_to_student ? 'returned' : 'graded',
-      graded_by: userId ?? null,
-      graded_at: new Date(),
-      ...(dto.grade !== undefined ? { letter_grade: dto.grade } : {}),
+      actorId: userId,
+      submissionId,
+      dto,
     });
   }
 
+  /** FR-009: RETURN is a new version carrying the base score; the review rule gates it. */
   async returnToStudent(
     submissionId: string,
     tenantId: string,
-    dto: ReturnSubmissionDto,
-    userId?: string,
-    roles?: string[],
+    dto: LmsAssignmentJourneyLegacyReturnDto,
+    userId: string,
   ) {
-    const { submission } = await this.loadAndAuthorize(
-      submissionId,
+    return recordLegacyReturn(this.prisma, this.results, {
       tenantId,
-      userId,
-      roles,
-    );
-    return updateGradingState(this.prisma, submission, {
-      status: 'returned',
-      graded_by: userId ?? null,
-      graded_at: new Date(),
-      ...(dto.feedback !== undefined ? { feedback: dto.feedback } : {}),
+      actorId: userId,
+      submissionId,
+      dto,
     });
   }
 

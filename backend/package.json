@@ -189,7 +189,10 @@
         "branches": 81
       }
     },
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "setupFiles": [
+      "<rootDir>/../test/support/api-replay-env.setup.ts"
+    ]
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

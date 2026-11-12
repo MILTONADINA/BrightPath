@@ -11,6 +11,16 @@ import {
 } from 'class-validator';
 
 export class CreateStoreTransactionDto {
+  // FR-010 (BP-BLUEPRINT-0754-001): the movement's stable operation identity.
+  // Replays of one intent return the committed movement; it is never inferred
+  // from the free-text reference.
+  @ApiProperty({
+    description: 'Client operation id (one movement per intent)',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+
   @ApiProperty({ description: 'Store item ID', format: 'uuid' })
   @IsUUID()
   item_id!: string;

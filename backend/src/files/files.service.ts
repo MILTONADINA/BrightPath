@@ -9,6 +9,7 @@ import { FilesUploadService } from './files-upload.service';
 import { LEARNER_ROLES } from '../auth/role-sets';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import { resolveIntentConfirmPath } from './files-intent-confirm.helper';
+import { resolvePromotedReadTarget } from './file-promoted-read.service';
 
 /** Caller identity used to scope file reads for non-staff (PARENT/STUDENT). */
 export interface FileReadCaller {
@@ -125,11 +126,17 @@ export class FilesService {
     // URL so the (private) bucket bytes are gated by the same guard as the
     // metadata. The stored record.url is intentionally empty; the permanent
     // public link was removed so the bytes are never world-readable (SEC).
-    const signedUrl = await this.storageService.getSignedDownloadUrl(
-      record.path,
-      record.file_name,
-      record.category,
-    );
+    // FR-007: only the promoted immutable version of a USABLE object is ever
+    // signed; the mutable staging path never is.
+    const target = resolvePromotedReadTarget(record);
+    const signedUrl = target
+      ? await this.storageService.getSignedDownloadUrl(
+          target.path,
+          record.file_name,
+          record.category,
+          target.bucket,
+        )
+      : undefined;
 
     return this.storageService.toResponse(record, signedUrl);
   }

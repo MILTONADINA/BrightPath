@@ -67,6 +67,9 @@ const ProfileClaimsPanel = lazyWithRetry(() => import("@/pages/platform/cohort-p
 const SignalDashboard = lazyWithRetry(() => import("@/pages/platform/cohort-profiles/SignalDashboard"), "SignalDashboard");
 const ReleaseControlPage = lazyWithRetry(() => import("@/pages/platform/cohort-profiles/ReleaseControlPage"), "ReleaseControlPage");
 const PlatformSecurityPosture = lazyWithRetry(() => import("@/pages/platform/security-posture/PlatformSecurityPosture"), "PlatformSecurityPosture");
+// Feature 93 (US-93.1, US-93.7): operator SaaS lifecycle console and read-only release operations viewer.
+const SaasSubscriptionConsole = lazyWithRetry(() => import("@/pages/platform/saas-lifecycle/SaasSubscriptionConsole"), "SaasSubscriptionConsole");
+const ReleaseOperationsViewer = lazyWithRetry(() => import("@/pages/platform/saas-lifecycle/ReleaseOperationsViewer"), "ReleaseOperationsViewer");
 
 export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),
@@ -141,4 +144,6 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform/networks/:id", NetworkDetail),
   // Feature 80: operator security posture (key versions, rotation, release evidence).
   rbacRoute("/platform/security-posture", PlatformSecurityPosture),
+  rbacRoute("/platform/saas-lifecycle/subscriptions", SaasSubscriptionConsole),
+  rbacRoute("/platform/saas-lifecycle/release-operations", ReleaseOperationsViewer),
 ];

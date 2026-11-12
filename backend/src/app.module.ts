@@ -118,6 +118,7 @@ import { BackupModule } from './backup/backup.module';
 import { AuditModule } from './audit/audit.module';
 import { WinstonLoggerModule } from './common/logger/winston.config';
 import { SubscriptionModule } from './subscriptions/subscription.module';
+import { SaasLifecycleModule } from './subscriptions/lifecycle/saas-lifecycle.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { LoginBudgetGuard } from './common/session-custody/login-budget.guard';
@@ -298,6 +299,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     BackupModule,
     AuditModule,
     SubscriptionModule,
+    SaasLifecycleModule,
     // Real-time SSE event streaming (SG-18)
     EventsModule,
     // Feature flags system (SG-10)

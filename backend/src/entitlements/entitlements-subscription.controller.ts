@@ -9,7 +9,12 @@ import {
   ParseUUIDPipe,
   ForbiddenException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiExcludeEndpoint,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { EntitlementsService } from './entitlements.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -18,6 +23,8 @@ import { SkipSubscription } from '../common/decorators/skip-subscription.decorat
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SubscribeToPlanDto } from './dto/subscribe-to-plan.dto';
+import { CatalogueOperation } from '../subscriptions/release/release-operation.decorator';
+import { ReleaseOperationGuard } from '../subscriptions/release/release-operation.guard';
 
 @ApiTags('Entitlements')
 @ApiBearerAuth('supabase-jwt')
@@ -70,6 +77,11 @@ export class EntitlementsSubscriptionController {
    * Subscribe the current tenant to a plan (or update subscription)
    */
   @Post('subscription')
+  // Feature 93 (US-93.2/FR-003): prototype control. Unavailable until a profile
+  // admits BP-SAAS-ACTIVATE-001; hidden from OpenAPI and generated clients.
+  @ApiExcludeEndpoint()
+  @CatalogueOperation('saas.subscription.create')
+  @UseGuards(ReleaseOperationGuard)
   @ApiOperation({ summary: 'Subscribe tenant to a plan' })
   async subscribeToPlan(
     @Req() req: Request,
@@ -91,6 +103,10 @@ export class EntitlementsSubscriptionController {
    * Cancel the current tenant's subscription at period end
    */
   @Post('subscription/cancel')
+  // Feature 93: replaced by POST /subscription/cancellations (US-93.6).
+  @ApiExcludeEndpoint()
+  @CatalogueOperation('saas.subscription.cancel_legacy')
+  @UseGuards(ReleaseOperationGuard)
   @ApiOperation({ summary: 'Cancel tenant subscription at period end' })
   async cancelSubscription(@Req() req: Request): Promise<{ success: boolean }> {
     const tenantId = req.user?.tenant_id;

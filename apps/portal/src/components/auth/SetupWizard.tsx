@@ -86,6 +86,13 @@ export function SetupWizard() {
   // Feature 36 FR-009 / FR-012: setup has no plan or trial step. The client
   // never requests a free plan, trial or tier activation; commercial terms
   // come only from an approved offer the backend presents after setup.
+  // Feature 93 (US-93.2, FR-003): the wizard no longer offers a plan step or
+  // calls the prototype POST /entitlements/subscription
+  // (saas.subscription.create). That operation has no accepted requirement,
+  // acceptance or ADR, so it is absent from navigation and denied by the
+  // server. The controlled-release subscription is activated by a BrightPath
+  // operator (BP-SAAS-ACTIVATE-001); until then billing shows
+  // "No subscription - contact BrightPath".
   const handleCountrySelect = (countryId: string) => {
     setSelectedCountry(countryId);
     setStep(1);

@@ -6608,20 +6608,27 @@ model tenant_settings {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model tenant_subscription {
-  id                   String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id            String        @unique @db.Uuid
-  plan_id              String?       @db.Uuid
-  status               String
-  current_period_start DateTime?     @db.Timestamptz(6)
-  current_period_end   DateTime?     @db.Timestamptz(6)
-  cancel_at_period_end Boolean?      @default(false)
-  created_at           DateTime?     @default(now()) @db.Timestamptz(6)
-  updated_at           DateTime?     @default(now()) @db.Timestamptz(6)
-  trial_ends_at        DateTime?     @db.Timestamptz(6)
-  cancelled_at         DateTime?     @db.Timestamptz(6)
-  plan_catalog         plan_catalog? @relation(fields: [plan_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  tenants              tenants       @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  id                         String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String                       @unique @db.Uuid
+  plan_id                    String?                      @db.Uuid
+  status                     String
+  current_period_start       DateTime?                    @db.Timestamptz(6)
+  current_period_end         DateTime?                    @db.Timestamptz(6)
+  cancel_at_period_end       Boolean?                     @default(false)
+  created_at                 DateTime?                    @default(now()) @db.Timestamptz(6)
+  updated_at                 DateTime?                    @default(now()) @db.Timestamptz(6)
+  trial_ends_at              DateTime?                    @db.Timestamptz(6)
+  cancelled_at               DateTime?                    @db.Timestamptz(6)
+  version                    Int                          @default(1)
+  plan_catalog               plan_catalog?                @relation(fields: [plan_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants                    tenants                      @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  subscription_terms         subscription_terms[]
+  subscription_cancellations subscription_cancellations[]
+  subscription_reactivations subscription_reactivations[]
+  subscription_transitions   subscription_transitions[]
+  collection_intents         collection_intents[]
 
+  @@unique([tenant_id, id], map: "uq_tenant_subscription_tenant_id")
   @@index([plan_id], map: "idx_tenant_subscription_plan_id_fk")
   @@schema("public")
 }
@@ -6861,6 +6868,7 @@ model tenants {
   consent_scope_grants                              consent_scope_grants[]
   rights_access_exports                             rights_access_exports[]
   rights_export_capabilities                        rights_export_capabilities[]
+  subscription_policies                  subscription_policies[]
 
   @@index([country_preset_id], map: "idx_tenants_country_preset_id")
   @@index([created_at(sort: Desc)], map: "idx_tenants_created_at")
@@ -19591,5 +19599,144 @@ model tertiary_alumni_invitations {
 
   @@unique([tenant_id, organization_id, id], map: "tertiary_alumni_invitations_scope_key")
   @@unique([tenant_id, intent_id], map: "tertiary_alumni_invitations_intent_key")
+  @@schema("public")
+}
+
+/// Feature 93: one explicit subscription term (FR-007). Dates, plan/price version and amount are immutable.
+model subscription_terms {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String               @db.Uuid
+  subscription_id    String               @db.Uuid
+  term_no            Int
+  starts_at          DateTime             @db.Timestamptz(6)
+  ends_at            DateTime             @db.Timestamptz(6)
+  plan_version_id    String               @db.VarChar(128)
+  price_version_id   String               @db.VarChar(128)
+  currency           String               @db.Char(3)
+  amount             Decimal              @db.Decimal(20, 6)
+  status             String               @db.VarChar(32)
+  source             String               @db.VarChar(16)
+  intent_id          String               @db.Uuid
+  request_digest     String               @db.VarChar(64)
+  created_by         String?              @db.Uuid
+  created_at         DateTime             @default(now()) @db.Timestamptz(6)
+  subscription       tenant_subscription  @relation(fields: [tenant_id, subscription_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
+  collection_intents collection_intents[]
+
+  @@unique([subscription_id, term_no], map: "uq_subscription_terms_term_no")
+  @@unique([tenant_id, intent_id], map: "uq_subscription_terms_intent")
+  @@unique([tenant_id, id], map: "uq_subscription_terms_tenant_id")
+  @@schema("public")
+}
+
+/// Feature 93: one reconcilable collection intent per term (FR-007, FR-012).
+model collection_intents {
+  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String              @db.Uuid
+  subscription_id String              @db.Uuid
+  term_id         String              @unique(map: "uq_collection_intents_term") @db.Uuid
+  amount          Decimal             @db.Decimal(20, 6)
+  currency        String              @db.Char(3)
+  method          String              @db.VarChar(16)
+  status          String              @db.VarChar(16)
+  effect_id       String              @unique(map: "uq_collection_intents_effect") @db.Uuid
+  evidence_ref    String?             @db.VarChar(255)
+  provider_ref    String?             @db.VarChar(255)
+  disputed        Boolean             @default(false)
+  settled_amount  Decimal?            @db.Decimal(20, 6)
+  reconciled_at   DateTime?           @db.Timestamptz(6)
+  reconciled_by   String?             @db.Uuid
+  version         Int                 @default(1)
+  created_at      DateTime            @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime            @default(now()) @db.Timestamptz(6)
+  term            subscription_terms  @relation(fields: [tenant_id, term_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
+  subscription    tenant_subscription @relation(fields: [tenant_id, subscription_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([tenant_id, subscription_id], map: "idx_collection_intents_subscription")
+  @@schema("public")
+}
+
+/// Feature 93: append-only owner-approved policy versions (FR-009). tenant_id NULL is the platform default (control-plane closed class).
+model subscription_policies {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String?  @db.Uuid
+  policy_version          Int
+  grace_period_hours      Int?
+  notice_hours            Int?
+  appeal_window_hours     Int?
+  skew_tolerance_seconds  Int
+  outage_rule             String?  @db.VarChar(16)
+  allows_immediate_cancel Boolean  @default(false)
+  minimum_rights          Json     @default("[]")
+  effective_at            DateTime @db.Timestamptz(6)
+  reason                  String   @db.VarChar(500)
+  supersedes              String?  @db.Uuid
+  approved_by             String   @db.Uuid
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+  tenants                 tenants? @relation(fields: [tenant_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, policy_version], map: "uq_subscription_policies_version")
+  @@schema("public")
+}
+
+/// Feature 93: immutable cancellation fact (FR-011).
+model subscription_cancellations {
+  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String              @db.Uuid
+  subscription_id String              @db.Uuid
+  intent_id       String              @db.Uuid
+  request_digest  String              @db.VarChar(64)
+  effective_at    DateTime            @db.Timestamptz(6)
+  requested_at    DateTime            @db.Timestamptz(6)
+  reason          String              @db.VarChar(500)
+  base_version    Int
+  actor_user_id   String?             @db.Uuid
+  actor_kind      String              @db.VarChar(16)
+  consequences    Json
+  created_at      DateTime            @default(now()) @db.Timestamptz(6)
+  subscription    tenant_subscription @relation(fields: [tenant_id, subscription_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "uq_subscription_cancellations_intent")
+  @@index([tenant_id, subscription_id], map: "idx_subscription_cancellations_subscription")
+  @@schema("public")
+}
+
+/// Feature 93: immutable reactivation fact (FR-014).
+model subscription_reactivations {
+  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String              @db.Uuid
+  subscription_id String              @db.Uuid
+  intent_id       String              @db.Uuid
+  request_digest  String              @db.VarChar(64)
+  new_terms_ref   String              @db.VarChar(128)
+  new_term_id     String              @db.Uuid
+  actor_user_id   String?             @db.Uuid
+  created_at      DateTime            @default(now()) @db.Timestamptz(6)
+  subscription    tenant_subscription @relation(fields: [tenant_id, subscription_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "uq_subscription_reactivations_intent")
+  @@schema("public")
+}
+
+/// Feature 93: append-only lifecycle transition history (FR-009, FR-014, BP-AUDIT-ATOMICITY-001).
+model subscription_transitions {
+  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String              @db.Uuid
+  subscription_id String              @db.Uuid
+  transition      String              @db.VarChar(48)
+  from_status     String              @db.VarChar(32)
+  to_status       String              @db.VarChar(32)
+  from_version    Int
+  to_version      Int
+  policy_id       String?             @db.Uuid
+  evidence_ref    String?             @db.VarChar(255)
+  intent_id       String?             @db.Uuid
+  actor_user_id   String?             @db.Uuid
+  actor_kind      String              @db.VarChar(16)
+  recorded_at     DateTime            @default(now()) @db.Timestamptz(6)
+  subscription    tenant_subscription @relation(fields: [tenant_id, subscription_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([subscription_id, to_version], map: "uq_subscription_transitions_version")
+  @@index([tenant_id, subscription_id, intent_id], map: "idx_subscription_transitions_intent")
   @@schema("public")
 }

@@ -2,11 +2,14 @@
  * Build the UPDATE `data` for a platform reactivation of an EXISTING
  * subscription.
  *
- * Reactivating a tenant to a live paid ('active') status must carry a FUTURE
- * current_period_end; otherwise the subscription-lifecycle cron's expiredActive
- * sweep (status=active AND current_period_end < now) flips it straight back to
- * past_due on the next hourly run. Only reset the period when the current one is
- * actually expired (or absent) so a mid-cycle plan change on a still-valid
+ * Moving a tenant to a live paid ('active') status must carry a FUTURE
+ * current_period_end so the period reflects the new term. (The legacy cron's
+ * clock-only expiredActive sweep is retired under feature 93 FR-009; it no
+ * longer flips active rows to past_due.) Since FR-013/FR-014 a row in a
+ * cancelled/suspended/past_due/expired state cannot reach this builder with an
+ * active target: platform-subscription-transition.guard-helper.ts refuses it
+ * and points to the recorded reactivation route. Only reset the period when
+ * the current one is actually expired (or absent) so a mid-cycle plan change on a still-valid
  * period is never shortened. Trials are driven by trial_ends_at, not the
  * period, so they receive no period reset here.
  */

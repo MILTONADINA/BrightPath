@@ -31,6 +31,7 @@ export function outcomeToViewState<T>(outcome: IdentityOutcome): IdentityViewSta
       return { kind: "unavailable" };
     case "conflict":
       return { kind: "conflict" };
+    case "indeterminate":
     default:
       return { kind: "error", requestId: outcome.requestId };
   }

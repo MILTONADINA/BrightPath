@@ -122,10 +122,14 @@ export function mapIdentityError(
 
   const code = envelopeCode(response.data);
   if (code && UNAVAILABLE_CODES.has(code)) return outcome("unavailable");
+  const serverFault = typeof response.status === "number" && response.status >= 500;
   if (surface === "accept") {
     // Every definitive answer on the accept surface is the one generic refusal
     // (expired, revoked, replayed, wrong account, malformed or unknown link).
+    // A server fault is not definitive: the outcome is unknown, keep the intent.
     if (code && QUOTA_CODES.has(code)) return outcome("quota", retryAfter(response.headers));
+    if (code === "UNAUTHORIZED") return outcome("reauth");
+    if (serverFault && !(code && REFUSAL_CODES.has(code))) return outcome("indeterminate");
     return outcome("refused");
   }
   if (code && REFUSAL_CODES.has(code)) return outcome("refused");
@@ -135,7 +139,8 @@ export function mapIdentityError(
   if (code && CONFLICT_CODES.has(code)) return outcome("conflict");
   if (code === "UNAUTHORIZED") return outcome("reauth");
   if (code && INVALID_CODES.has(code)) return outcome("invalid");
-  return outcome("error");
+  // An unrecognised server fault on a mutation may still have taken effect.
+  return outcome(serverFault ? "indeterminate" : "error");
 }
 
 /** The approved invitation refusal copy (spec UX content, line 527). */

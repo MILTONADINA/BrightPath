@@ -215,7 +215,7 @@ export function PendingInvitationsTab() {
                           <IconButton
                             onClick={() => resendMutation.mutate(invite.id)}
                             disabled={resendMutation.isPending}
-                            aria-label={`Resend invitation to ${invite.display_name}`}
+                            aria-label="Resend invitation"
                             sx={{ width: 48, height: 48 }}
                           >
                             <RefreshIcon sx={{ height: 20, width: 20 }} />
@@ -223,7 +223,7 @@ export function PendingInvitationsTab() {
                           <IconButton
                             onClick={() => setCancelConfirmation({ open: true, id: invite.id })}
                             disabled={cancelMutation.isPending}
-                            aria-label={`Cancel invitation to ${invite.display_name}`}
+                            aria-label="Cancel invitation"
                             sx={{ width: 48, height: 48 }}
                           >
                             <CancelIcon sx={{ height: 20, width: 20 }} />

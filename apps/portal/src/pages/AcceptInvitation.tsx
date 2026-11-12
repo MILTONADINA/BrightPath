@@ -209,6 +209,7 @@ export default function AcceptInvitation() {
       placeholder={placeholder}
       required
       fullWidth
+      variant="filled"
       autoComplete="new-password"
       error={!!validationErrors[id]}
       helperText={validationErrors[id] || undefined}

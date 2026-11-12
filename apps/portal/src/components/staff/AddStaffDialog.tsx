@@ -100,7 +100,6 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
             toast({
               title: "Staff Created",
               description: staffInvitationSuccessDescription(data.full_name),
-              duration: 10000,
             });
             form.reset();
             onOpenChange(false);

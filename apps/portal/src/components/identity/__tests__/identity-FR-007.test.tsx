@@ -116,7 +116,7 @@ describe("FR-007 every state is accessible", () => {
   });
 
   it("AcceptInvitationView", async () => {
-    const states: AcceptInvitationState[] = ["ready", "submitting", "pending", "accepted", "refused", "quota", "unavailable"];
+    const states: AcceptInvitationState[] = ["ready", "submitting", "pending", "accepted", "refused", "quota", "signin", "unavailable"];
     for (const state of states) {
       await expectAccessible(<AcceptInvitationView state={state} online onAccept={vi.fn()} onContinue={vi.fn()} />);
     }
@@ -167,8 +167,8 @@ describe("FR-007 names, live regions and copy", () => {
   it("renders a single-part non-Latin long name whole, never split", () => {
     wrap(<LearnerRelationshipsPanel {...panelProps} state={{ kind: "ready", data: [relationship()] }} />);
     expect(screen.getByTestId("identity-person-name").textContent).toBe(LONG_SINGLE_PART_NAME);
-    expect(screen.getByRole("button", { name: new RegExp(LONG_SINGLE_PART_NAME) })).toBeInTheDocument();
-    expect(screen.queryByText(/pickup.*guardian|guardian.*pickup/i)).toBeNull();
+    expect(screen.getByRole("button", { name: `${IDENTITY_COPY.relationships.revoke}: pickup permission, ${LONG_SINGLE_PART_NAME}` })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: `${IDENTITY_COPY.relationships.purpose}: pickup permission` })).toBeInTheDocument();
   });
 
   it("announces one identical refusal for expired, revoked, replayed and wrong-account links", async () => {

@@ -101,12 +101,12 @@ const wrap = (ui: React.ReactElement) =>
 describe('AddStaffDialog', () => {
   it('renders nothing when open=false', () => {
     const { container } = wrap(<AddStaffDialog open={false} onOpenChange={vi.fn()} />);
-    expect(container.querySelector('[data-testid="dialog"]')).toBeNull();
+    expect(container.ownerDocument.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it('renders dialog when open=true', () => {
     wrap(<AddStaffDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByTestId('dialog')).toBeTruthy();
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
   it('shows the Add Staff Member title', () => {

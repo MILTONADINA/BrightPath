@@ -40,7 +40,7 @@ export function RelationshipRow({ relationship, online, busy, onAction }: Relati
   return (
     <Paper component="li" variant="outlined" aria-labelledby={titleId} sx={{ p: 2, listStyle: "none" }}>
       <Stack spacing={1}>
-        <Typography id={titleId} variant="subtitle1" component="h3">
+        <Typography id={titleId} variant="subtitle1" component="h2">
           {C.purpose}: {purpose}
         </Typography>
         <Box component="dl" sx={{ m: 0, display: "grid", gridTemplateColumns: "max-content 1fr", gap: 0.5, columnGap: 2 }}>

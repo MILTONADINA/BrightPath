@@ -43,6 +43,10 @@ export default function IdentityAcceptInvitationPage() {
         setState("pending");
         return;
       }
+      if (outcome.kind === "reauth") {
+        setState("signin");
+        return;
+      }
       intent.rotate();
       if (outcome.kind === "unavailable") setState("unavailable");
       else if (outcome.kind === "quota") setState("quota");

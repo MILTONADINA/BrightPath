@@ -21,6 +21,7 @@ export type AcceptInvitationState =
   | "accepted"
   | "refused"
   | "quota"
+  | "signin"
   | "unavailable";
 
 interface AcceptInvitationViewProps {
@@ -43,6 +44,8 @@ function liveMessage(state: AcceptInvitationState): string {
       return C.pending;
     case "accepted":
       return C.accepted;
+    case "signin":
+      return IDENTITY_COPY.reauth;
     default:
       return "";
   }
@@ -50,13 +53,14 @@ function liveMessage(state: AcceptInvitationState): string {
 
 function liveTone(state: AcceptInvitationState): "error" | "warning" | "success" | undefined {
   if (state === "refused") return "error";
-  if (state === "quota" || state === "pending") return "warning";
+  if (state === "quota" || state === "pending" || state === "signin") return "warning";
   if (state === "accepted") return "success";
   return undefined;
 }
 
 export function AcceptInvitationView({ state, online, onAccept, onContinue }: AcceptInvitationViewProps) {
-  const canAct = online && (state === "ready" || state === "pending");
+  const actionable = state === "ready" || state === "submitting" || state === "pending" || state === "signin";
+  const canAct = online && (state === "ready" || state === "pending" || state === "signin");
   return (
     <Box sx={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", p: 2 }}>
       <Paper
@@ -81,7 +85,7 @@ export function AcceptInvitationView({ state, online, onAccept, onContinue }: Ac
               </Button>
             </Box>
           ) : null}
-          {state === "ready" || state === "submitting" || state === "pending" ? (
+          {actionable ? (
             <Box>
               <Button
                 variant="contained"
@@ -90,7 +94,7 @@ export function AcceptInvitationView({ state, online, onAccept, onContinue }: Ac
                 aria-busy={state === "submitting"}
                 sx={IDENTITY_TARGET_SX}
               >
-                {state === "pending" ? IDENTITY_COPY.retry : C.submit}
+                {state === "pending" || state === "signin" ? IDENTITY_COPY.retry : C.submit}
               </Button>
             </Box>
           ) : null}

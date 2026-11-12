@@ -21,6 +21,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { ProvisioningCleanupService } from './provisioning-cleanup.service';
 import { ProvisioningAttemptReconciliationService } from './provisioning-attempt-reconciliation.service';
 import { ImportModule } from '../import/import.module';
+import { SecurityContentModule } from '../common/security-content/security-content.module';
 
 /**
  * Queue Module — durable Postgres-backed job queue (no Redis/BullMQ).
@@ -39,6 +40,7 @@ import { ImportModule } from '../import/import.module';
     SmsModule,
     forwardRef(() => ReportCardsModule),
     ImportModule,
+    SecurityContentModule,
   ],
   controllers: [JobQueueController, QueueStatusController, JobResultController],
   providers: [

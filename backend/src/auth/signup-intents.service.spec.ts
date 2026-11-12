@@ -35,6 +35,8 @@ describe('SignupIntentsService', () => {
       prisma as never,
       config as never,
       email as never,
+      // Feature 79 FR-008: the allowlist admits the resume target here.
+      { assertRedirectAllowed: jest.fn(async (t: string) => t) } as never,
     );
   });
 

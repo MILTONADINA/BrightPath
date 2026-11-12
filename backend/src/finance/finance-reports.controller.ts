@@ -29,6 +29,7 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FinanceTermReportQueryDto } from './dto/finance-student-pagination-query.dto';
 import { TermFinancialReportResponseDto } from './dto/finance-paged-response.dto';
 import { requireActorId } from '../common/require-actor-id';
+import { setDownloadHeaders } from '../common/security-content/download-headers.helper';
 
 const REPORT_ROLES = [
   UserRole.ADMIN,
@@ -109,14 +110,11 @@ export class FinanceReportsController {
 
     const workbook = buildFinanceReportWorkbook(invoices, payments);
 
-    res.setHeader(
-      'Content-Type',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    );
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename=finance_report_${Date.now()}.xlsx`,
-    );
+    setDownloadHeaders(res, {
+      contentType:
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      filename: `finance_report_${Date.now()}.xlsx`,
+    });
     await workbook.xlsx.write(res);
     res.end();
   }

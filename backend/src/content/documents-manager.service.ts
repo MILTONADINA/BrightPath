@@ -10,7 +10,7 @@ import {
   type DocumentDto,
   type DocumentRow,
 } from './documents.mapper';
-import { signedDocumentUrl } from './document-download.helper';
+import { serveDocumentDownload } from './document-download.helper';
 import {
   listDocumentAccess,
   recordDocumentAccess,
@@ -105,17 +105,15 @@ export class DocumentsManagerService {
     id: string,
     roles?: readonly AppRole[],
   ): Promise<{ url: string }> {
-    const row = await this.ownedDoc(userId, id, roles);
-    if (!row) throw new NotFoundException('Document not found');
-    const signed = await signedDocumentUrl(this.supabase, row.file_url);
-    await recordDocumentAccess(
-      this.prisma,
-      row.tenant_id,
-      row.id,
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) throw new NotFoundException('Document not found');
+    // Feature 79: attachment name, FILE_NOT_USABLE for quarantined/rejected.
+    return serveDocumentDownload(this.prisma, this.supabase, {
+      tenantId,
       userId,
-      'downloaded',
-    );
-    return { url: signed };
+      id,
+      roles,
+    });
   }
 
   /**

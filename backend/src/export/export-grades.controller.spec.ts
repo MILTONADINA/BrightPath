@@ -121,7 +121,7 @@ describe('ExportGradesController', () => {
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/csv');
     expect(res.setHeader).toHaveBeenCalledWith(
       'Content-Disposition',
-      expect.stringMatching(/attachment; filename=grades-\d+\.csv/),
+      expect.stringMatching(/^attachment; filename="grades-\d+\.csv"; filename\*=UTF-8''grades-\d+\.csv$/),
     );
     expect(res.send).toHaveBeenCalledWith(Buffer.from('csv-bytes'));
   });

@@ -222,7 +222,7 @@ describe('ReportCardsController', () => {
       const ctrl = mod.get(ReportCardsController);
 
       const res: any = {
-        set: jest.fn(),
+        setHeader: jest.fn(),
         end: jest.fn(),
       };
       await ctrl.generateReportCard(
@@ -239,15 +239,15 @@ describe('ReportCardsController', () => {
         'term-1',
         'tenant-1',
       );
-      expect(res.set).toHaveBeenCalledWith(
-        expect.objectContaining({
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': expect.stringContaining(
-            'report-card-student-1.pdf',
-          ),
-          'Content-Length': buffer.length,
-        }),
+      // Feature 79 FR-007: headers come from setDownloadHeaders().
+      expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'application/pdf');
+      expect(res.setHeader).toHaveBeenCalledWith(
+        'Content-Disposition',
+        'attachment; filename="report-card-student-1.pdf"; ' +
+          "filename*=UTF-8''report-card-student-1.pdf",
       );
+      expect(res.setHeader).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
+      expect(res.setHeader).toHaveBeenCalledWith('Content-Length', buffer.length);
       expect(res.end).toHaveBeenCalledWith(buffer);
     });
 

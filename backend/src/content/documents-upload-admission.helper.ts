@@ -9,6 +9,7 @@ import {
   type FileLifecycleState,
 } from '../common/security-content/detected-file-type.helper';
 import { SECURITY_CONTENT_SIGNALS } from '../common/security-content/security-content.signals';
+import { attachmentDisposition } from '../common/security-content/context-encoders.helper';
 
 /**
  * Feature 79 FR-004 / US-79.1 - upload admission for the real upload paths.
@@ -86,9 +87,12 @@ export function deriveSafeName(name: string | undefined): string {
   return /[a-zA-Z0-9]/.test(cleaned) ? cleaned : 'file';
 }
 
-/** Attachment disposition for a safe (ASCII-only, quote-free) name. */
+/**
+ * Attachment disposition for a safe name. Feature 79 FR-007: built only by the
+ * reviewed header-context encoder, never a hand-built template.
+ */
 export function safeDisposition(safeName: string): string {
-  return `attachment; filename="${safeName}"`;
+  return attachmentDisposition(safeName);
 }
 
 function emit(event: string, reason: string): void {

@@ -5,6 +5,7 @@ import { OnboardingOtpService } from './onboarding-otp.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { RateLimitService } from '../cache/rate-limit.service';
+import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
 
 /**
  * INV-SEC-005 regression: the create-invitation response never carries the raw
@@ -56,6 +57,11 @@ describe('OnboardingService.createInvitation response body (INV-SEC-005)', () =>
           useValue: { check: jest.fn().mockResolvedValue({ allowed: true }) },
         },
         { provide: ConfigService, useValue: mockConfigService },
+        // Feature 79 FR-008: the allowlist admits the invitation target here.
+        {
+          provide: RedirectAllowlistService,
+          useValue: { assertRedirectAllowed: jest.fn(async (t: string) => t) },
+        },
       ],
     }).compile();
     service = module.get(OnboardingService);

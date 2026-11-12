@@ -11,9 +11,10 @@ import { InvitationsManagementService } from './invitations-management.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { CommunicationModule } from '../communication/communication.module';
 import { ConfigModule } from '@nestjs/config';
+import { SecurityContentModule } from '../common/security-content/security-content.module';
 
 @Module({
-  imports: [PrismaModule, CommunicationModule, ConfigModule],
+  imports: [PrismaModule, CommunicationModule, ConfigModule, SecurityContentModule],
   controllers: [
     OnboardingController,
     OnboardingInvitationsController,

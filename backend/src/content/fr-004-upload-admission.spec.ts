@@ -57,7 +57,7 @@ describe('FR-004 upload admission by detected type', () => {
       storedMime: 'image/png',
       declaredMime: 'image/png',
       safeName: 'photo.png',
-      disposition: 'attachment; filename="photo.png"',
+      disposition: `attachment; filename="photo.png"; filename*=UTF-8''photo.png`,
     });
     expect(a.contentDigest).toMatch(/^[0-9a-f]{64}$/);
     expect(warn).not.toHaveBeenCalled();
@@ -123,7 +123,7 @@ describe('FR-004 upload admission by detected type', () => {
   });
 
   it('builds a quoted attachment disposition, never inline', () => {
-    expect(safeDisposition('x.pdf')).toBe('attachment; filename="x.pdf"');
+    expect(safeDisposition('x.pdf')).toBe(`attachment; filename="x.pdf"; filename*=UTF-8''x.pdf`);
   });
 });
 

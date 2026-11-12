@@ -103,12 +103,20 @@ export async function resolveAttemptAuthIdentity(
   throw new Error('Auth directory reconciliation exceeded its safe bound');
 }
 
+/**
+ * Feature 79 FR-008: a server-built return target is admitted only through the
+ * exact redirect allowlist (RedirectAllowlistService.assertRedirectAllowed).
+ * Required, never defaulted: a missing admitter cannot fall back to "allow".
+ */
+export type RedirectAdmitter = (target: string) => Promise<string>;
+
 /** Re-dispatch the durable setup outbox with the account-stable relay key. */
 export async function deliverPendingAccountSetup(
   client: SupabaseClient,
   metadata: AttemptMetadata,
   tenantId: string,
   serviceKey: string,
+  admitRedirect: RedirectAdmitter,
 ): Promise<void> {
   if (!metadata.auth_user_id || !serviceKey) {
     throw new Error('Provisioning setup delivery is not configured');
@@ -117,7 +125,11 @@ export async function deliverPendingAccountSetup(
   if (frontend.protocol !== 'https:' && frontend.protocol !== 'http:') {
     throw new Error('Provisioning setup redirect is invalid');
   }
-  const redirectTo = `${frontend.href.replace(/\/+$/, '')}/reset-password`;
+  // Fails closed with SECURITY.REDIRECT.NOT_ALLOWED (and the payload-free
+  // `redirect.refused` signal) before any provider link is minted.
+  const redirectTo = await admitRedirect(
+    `${frontend.href.replace(/\/+$/, '')}/reset-password`,
+  );
   const link = await client.auth.admin.generateLink({
     type: 'recovery',
     email: metadata.normalized_email,

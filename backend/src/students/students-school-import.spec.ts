@@ -5,6 +5,13 @@ import type { ImportStudentRecordDto } from './dto/import-student-record.dto';
 import { StudentsEnrollOpsService } from './students-enroll-ops.service';
 import { StudentsMutationsService } from './students-mutations.service';
 
+/** Feature 36 FR-002: the creation sink reserves and commits a student seat in its transaction. */
+function seatReservation() {
+  const commit = jest.fn().mockResolvedValue(undefined);
+  return { hold: jest.fn().mockResolvedValue({ reservationId: 'seat-1', commit }), commit };
+}
+
+
 /**
  * Regression, module students: school and role scope on student writes
  * (INV-TENANCY-002 / INV-TENANCY-024). Prisma fakes filter the real `where`
@@ -234,6 +241,7 @@ describe('students repro: school and role scope on student writes (INV-TENANCY-0
         audit as never,
         helpers as never,
         consent as never,
+        seatReservation() as never,
       );
       const dto: CreateStudentDto = {
         first_name: 'Asha',
@@ -287,6 +295,7 @@ describe('students repro: school and role scope on student writes (INV-TENANCY-0
         audit as never,
         helpers as never,
         consent as never,
+        seatReservation() as never,
       );
       const dto: CreateStudentDto = {
         first_name: 'Asha',

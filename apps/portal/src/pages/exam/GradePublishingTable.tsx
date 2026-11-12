@@ -34,7 +34,6 @@ interface AssessmentItem {
   date?: string | null;
   subjects?: { name?: string } | null;
   classes?: { name?: string } | null;
-  [key: string]: unknown;
 }
 
 function getStatusBadge(status: string | null, releasedAt: string | null) {

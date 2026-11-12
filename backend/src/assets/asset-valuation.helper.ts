@@ -6,7 +6,11 @@ import { type AssetLeafContext } from './asset-stock-model.helper';
 import { recordAssetModelSignal } from './asset-model-signals.helper';
 
 export type ValuationMissingReason =
-  'UNVERSIONED' | 'NO_VERSION_IN_FORCE' | 'ACCOUNTING_POLICY_UNAVAILABLE';
+  | 'UNVERSIONED'
+  | 'NO_VERSION_IN_FORCE'
+  | 'ACCOUNTING_POLICY_UNAVAILABLE'
+  | 'ACCOUNTING_VERSION_NOT_IN_FORCE'
+  | 'ACCOUNTING_METHOD_UNDECIDED';
 
 export interface ValuationPolicyMissing {
   status: 'POLICY_MISSING';
@@ -24,12 +28,18 @@ export interface ValuationPolicyMissing {
  * (FR-002, FR-005), and never falls back to a default method, rate, currency or
  * unit (FR-003).
  *
+ * Resolution, each step predicated on tenant and the asset's school leaf:
+ *   1. the class policy version in force on `asOf` (else UNVERSIONED or
+ *      NO_VERSION_IN_FORCE);
+ *   2. its linked accounting-policy version (else ACCOUNTING_POLICY_UNAVAILABLE);
+ *   3. that accounting version must itself be in force on `asOf` (else
+ *      ACCOUNTING_VERSION_NOT_IN_FORCE).
  * The derived shape `{ amount, currency, policyVersion, sources[] }` is
- * declared, but no approved accounting-policy version (method, rate, useful
- * life, rounding) exists in this repository: `accounting_policy_versions` has no
- * table and the spec names no method vocabulary (LB-07-FINANCE is undecided).
- * So every request answers POLICY_MISSING with its typed reason, and records the
- * denial in the same transaction as the reads.
+ * declared, but the spec names no method vocabulary (LB-07-FINANCE is
+ * undecided), so even with both versions present nothing is computed: the
+ * answer is POLICY_MISSING with ACCOUNTING_METHOD_UNDECIDED. There is never a
+ * fallback to a default method, rate or currency. The denial is audited in the
+ * same transaction as the reads.
  */
 export async function valueAsset(
   prisma: PrismaService,
@@ -76,7 +86,13 @@ export async function valueAsset(
     );
     const reason: ValuationMissingReason =
       policy.state === 'IN_FORCE'
-        ? 'ACCOUNTING_POLICY_UNAVAILABLE'
+        ? await accountingReason(
+            tx,
+            ctx.tenantId,
+            asset.organization_id,
+            policy.accountingPolicyVersionId,
+            asOfDate,
+          )
         : policy.state;
 
     await tx.audit_logs.create({
@@ -105,6 +121,34 @@ export async function valueAsset(
       as_of: asOf,
     };
   });
+}
+
+/**
+ * FR-002: why a class policy in force still yields no valuation. The linked
+ * accounting version is read only inside the asset's tenant and school leaf
+ * and only when its window covers `asOf`.
+ */
+async function accountingReason(
+  tx: Pick<PrismaService, 'accounting_policy_versions'>,
+  tenantId: string,
+  organizationId: string,
+  accountingPolicyVersionId: string | null,
+  asOf: Date,
+): Promise<ValuationMissingReason> {
+  if (!accountingPolicyVersionId) return 'ACCOUNTING_POLICY_UNAVAILABLE';
+  const version = await tx.accounting_policy_versions.findFirst({
+    where: {
+      id: accountingPolicyVersionId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      effective_from: { lte: asOf },
+      OR: [{ effective_to: null }, { effective_to: { gt: asOf } }],
+    },
+    select: { id: true },
+  });
+  return version
+    ? 'ACCOUNTING_METHOD_UNDECIDED'
+    : 'ACCOUNTING_VERSION_NOT_IN_FORCE';
 }
 
 function isoOf(date: Date): string {

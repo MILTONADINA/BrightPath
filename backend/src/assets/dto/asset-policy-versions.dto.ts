@@ -64,6 +64,16 @@ export class AssetPolicyVersionDto {
   @MaxLength(120)
   accountingPolicyRef!: string;
 
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description:
+      'FR-002: the accounting-policy version (same school, same accountingPolicyRef) this class policy uses',
+  })
+  @IsOptional()
+  @IsUUID()
+  accountingPolicyVersionId?: string;
+
   @ApiProperty({ example: '2026-01-01' })
   @IsDateString({ strict: true })
   effectiveFrom!: string;

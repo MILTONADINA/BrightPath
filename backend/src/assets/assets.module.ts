@@ -28,6 +28,8 @@ import { AssetStockReconciliationController } from './asset-stock-reconciliation
 import { AssetStockReconciliationService } from './asset-stock-reconciliation.service';
 import { AssetMaintenanceController } from './asset-maintenance.controller';
 import { AssetMaintenanceService } from './asset-maintenance.service';
+import { AssetAccountingPolicyController } from './asset-accounting-policy.controller';
+import { AssetAccountingPolicyService } from './asset-accounting-policy.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -50,6 +52,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetStockReconciliationController,
     // FR-002/FR-013: policy versions and approval declarations.
     AssetPolicyVersionsController,
+    // FR-002: POST /assets/accounting-policy-versions.
+    AssetAccountingPolicyController,
     // FR-007: POST /assets/custody-handovers, before AssetsController's /:id routes.
     AssetCustodyController,
     // FR-008: POST /assets/ownership-transfers and its approval route.
@@ -81,6 +85,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetAcquisitionService,
     AssetStockReconciliationService,
     AssetMaintenanceService,
+    AssetAccountingPolicyService,
   ],
   exports: [AssetsService],
 })

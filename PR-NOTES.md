@@ -154,3 +154,14 @@ surfaces. The custody, ownership and completion routes are staff-facing.
 7. FR-006 school-local instant: organizations has no timezone column, so the
    tenant timezone is used for every school of a tenant. Should schools carry
    their own timezone?
+8. FR-002 accounting-policy versions: `public.accounting_policy_versions` and
+   `POST /assets/accounting-policy-versions` are built (immutable, leaf-scoped,
+   idempotent, audited), and a class policy can link one version
+   (`accountingPolicyVersionId`, same school and same `accountingPolicyRef`).
+   The method/rounding vocabulary is undecided (LB-07-FINANCE), so the publish
+   capability `asset.accounting.policy.publish` is ungranted and valuation
+   still answers POLICY_MISSING (new typed reasons
+   ACCOUNTING_VERSION_NOT_IN_FORCE and ACCOUNTING_METHOD_UNDECIDED); no
+   depreciation is computed. Versions are keyed by a `policy_ref` (the name
+   class policies already carry) so windows do not overlap per policy per
+   school: confirm that key, and the method and rounding vocabularies.

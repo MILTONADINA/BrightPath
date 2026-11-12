@@ -11,6 +11,34 @@ import { type AssetCapabilityContext } from './asset-capability.helper';
 import { assertAssetClassEnabled } from './asset-class-enablement.helper';
 import { intentReusedWithDifferentRequest } from './asset-intent-conflict.helper';
 import { AssetPolicyVersionDto } from './dto/asset-policy-versions.dto';
+import { DomainException, ErrorCode } from '../common/errors';
+
+/**
+ * FR-002: a linked accounting version must be in the same tenant and school
+ * and be a version of the policy the class policy names (accountingPolicyRef).
+ */
+async function assertAccountingVersionLink(
+  tx: Pick<PrismaService, 'accounting_policy_versions'>,
+  tenantId: string,
+  dto: AssetPolicyVersionDto,
+): Promise<void> {
+  if (!dto.accountingPolicyVersionId) return;
+  const linked = await tx.accounting_policy_versions.findFirst({
+    where: {
+      id: dto.accountingPolicyVersionId,
+      tenant_id: tenantId,
+      organization_id: dto.organizationId,
+      policy_ref: dto.accountingPolicyRef,
+    },
+    select: { id: true },
+  });
+  if (!linked) {
+    throw new DomainException(
+      ErrorCode.ASSET_ACCOUNTING_POLICY_NOT_FOUND,
+      'That accounting-policy version is not a version of the named policy at this school.',
+    );
+  }
+}
 
 export function policyVersionDigest(
   categoryId: string,
@@ -24,6 +52,9 @@ export function policyVersionDigest(
     maintenanceRule: dto.maintenanceRule,
     dataClass: dto.dataClass,
     accountingPolicyRef: dto.accountingPolicyRef,
+    ...(dto.accountingPolicyVersionId
+      ? { accountingPolicyVersionId: dto.accountingPolicyVersionId }
+      : {}),
     effectiveFrom: dto.effectiveFrom,
     effectiveTo: dto.effectiveTo ?? null,
   });
@@ -98,6 +129,7 @@ export async function publishPolicyVersion(
         return { version: prior, replayed: true };
       }
       assertAssetClassEnabled(category.asset_class_code);
+      await assertAccountingVersionLink(tx, ctx.tenantId, dto);
       const clash = await tx.asset_class_policy_versions.findFirst({
         where: {
           tenant_id: ctx.tenantId,
@@ -129,6 +161,7 @@ export async function publishPolicyVersion(
           maintenance_rule: dto.maintenanceRule,
           data_class: dto.dataClass,
           accounting_policy_ref: dto.accountingPolicyRef,
+          accounting_policy_version_id: dto.accountingPolicyVersionId ?? null,
           effective_from: from,
           effective_to: to,
           intent_id: dto.intent_id,

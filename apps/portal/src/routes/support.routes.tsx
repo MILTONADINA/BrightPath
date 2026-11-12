@@ -57,6 +57,12 @@ const CateringDashboard = lazyWithRetry(() => import("@/pages/support/catering/D
 const ITSupportDashboard = lazyWithRetry(() => import("@/pages/support/it/Dashboard"), "ITSupportDashboard");
 const StoresDashboard = lazyWithRetry(() => import("@/pages/support/stores/Dashboard"), "StoresDashboard");
 
+// Alumni outcomes and international claims (feature 49; staff only)
+const EmploymentOutcomesReport = lazyWithRetry(() => import("@/pages/alumni/outcomes/EmploymentOutcomesReport"), "EmploymentOutcomesReport");
+const AlumniGeographyView = lazyWithRetry(() => import("@/pages/alumni/outcomes/GeographyView"), "AlumniGeographyView");
+const AlumniJourneyEvidence = lazyWithRetry(() => import("@/pages/alumni/international/JourneyEvidence"), "AlumniJourneyEvidence");
+const AlumniInternationalTransfers = lazyWithRetry(() => import("@/pages/alumni/international/InternationalTransfers"), "AlumniInternationalTransfers");
+
 
 export { nurseRoutes, counselorRoutes };
 
@@ -98,6 +104,10 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/librarian/dashboard", LibrarianDashboard),
   rbacRoute("/bursar/dashboard", BursarDashboard),
   rbacRoute("/alumni/dashboard", AlumniDashboard),
+  rbacRoute("/alumni/outcomes/employment", EmploymentOutcomesReport),
+  rbacRoute("/alumni/outcomes/geography", AlumniGeographyView),
+  rbacRoute("/alumni/journeys", AlumniJourneyEvidence),
+  rbacRoute("/alumni/international", AlumniInternationalTransfers),
   rbacRoute("/sports/dashboard", SportsCoachDashboard),
   rbacRoute("/lab/dashboard", LabTechnicianDashboard),
   rbacRoute("/transport/dashboard", TransportOfficerDashboard),

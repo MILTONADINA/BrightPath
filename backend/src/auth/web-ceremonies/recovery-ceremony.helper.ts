@@ -1,0 +1,144 @@
+import { Prisma } from '@prisma/client';
+import type { PrismaService } from '../../prisma/prisma.service';
+import type { BffSessionStore } from '../bff-session.store';
+import { PasswordPolicy } from '../password-policy';
+import { linkPurpose, type LinkCeremony } from './ceremony-catalogue';
+import { isCeremonyToken } from './ceremony-digest.helper';
+import {
+  ceremonyLinkInvalid,
+  ceremonyUnavailable,
+  passwordPolicyRejected,
+} from './ceremony-errors.helper';
+import type { CeremonyLinkStore } from './ceremony-link.store';
+import type { WebCeremonyProviderPort } from './ceremony-provider.port';
+import { CEREMONY_SIGNALS, type CeremonySignalSink } from './ceremony-signals.helper';
+
+/**
+ * Portal-relative landing paths for emailed links. The token travels in the
+ * URL fragment so it never reaches a server log or Referer header. The portal
+ * route names are an open question (no portal route table entry yet).
+ */
+export const LINK_PATHS = Object.freeze({
+  RECOVERY: '/auth/recovery',
+  SETUP: '/auth/setup',
+});
+
+export interface RecoveryCeremonyDeps {
+  readonly db: Pick<PrismaService, '$queryRaw'>;
+  readonly links: CeremonyLinkStore;
+  readonly provider: WebCeremonyProviderPort;
+  readonly sessions: Pick<BffSessionStore, 'revokeAll'>;
+  readonly signals: CeremonySignalSink;
+  /** Exact allowed portal origin (BFF_PORTAL_ORIGIN). */
+  readonly origin: string;
+  readonly now?: () => number;
+}
+
+/**
+ * Feature 42 FR-001 / FR-014: identity-opaque recovery and setup.
+ * start() resolves to nothing for every input: it never reveals whether an
+ * account exists, whether the issue budget is spent or whether delivery
+ * failed. complete() answers one generic invalid-link error for every link
+ * failure. Neither ever issues a session or a cookie (a fresh sign-in is
+ * required), and a completed reset revokes every BFF session of the account.
+ */
+export class RecoveryCeremony {
+  private readonly now: () => number;
+
+  constructor(private readonly deps: RecoveryCeremonyDeps) {
+    this.now = deps.now ?? Date.now;
+  }
+
+  private async identity(email: string): Promise<string | null> {
+    try {
+      const rows = await this.deps.db.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+        SELECT id FROM auth.users WHERE lower(email) = lower(${email}::text)
+          AND deleted_at IS NULL AND is_anonymous = false AND is_sso_user = false
+          AND (banned_until IS NULL OR banned_until <= now())
+        LIMIT 2`);
+      return rows.length === 1 ? rows[0].id : null;
+    } catch {
+      // Reached for every input alike, so a 503 here reveals nothing.
+      throw ceremonyUnavailable();
+    }
+  }
+
+  async startRecovery(email: string): Promise<void> {
+    const userId = await this.identity(email);
+    if (userId === null) return;
+    // Work after this point happens only for existing accounts; its outcome
+    // and latency must not reach the response, so it is detached.
+    void this.issueAndDeliver(userId, 'PASSWORD_RECOVERY');
+  }
+
+  /** Invitation helper for the user-management feature (no route here). */
+  async issueSetupLink(userId: string): Promise<void> {
+    await this.issueAndDeliver(userId, 'ACCOUNT_SETUP');
+  }
+
+  private async issueAndDeliver(userId: string, ceremony: LinkCeremony): Promise<void> {
+    try {
+      const issued = await this.deps.links.issue(userId, ceremony, this.deps.origin, this.now());
+      if (!issued) {
+        this.deps.signals.emit({ signal: CEREMONY_SIGNALS.ISSUE_REJECTED, ceremony, reason: 'ISSUE_LIMIT' });
+        return;
+      }
+      const purpose = linkPurpose(ceremony);
+      const url = `${this.deps.origin}${LINK_PATHS[purpose]}#token=${issued.token}`;
+      await this.deps.provider.deliverLink(userId, purpose, url).catch(() => {
+        this.deps.signals.emit({
+          signal: CEREMONY_SIGNALS.DELIVERY_FAILED,
+          ceremony,
+          reason: 'DELIVERY_FAILED',
+          ref: issued.linkId,
+        });
+      });
+    } catch {
+      this.deps.signals.emit({ signal: CEREMONY_SIGNALS.ISSUE_REJECTED, ceremony, reason: 'STORAGE_UNAVAILABLE' });
+    }
+  }
+
+  /**
+   * Claim the link, set the password, consume the link, revoke every BFF
+   * session of the account. Returns normally for success or for an exact
+   * replay of the completed intent.
+   */
+  async complete(
+    ceremony: LinkCeremony,
+    token: string,
+    newPassword: string,
+    intentId: string,
+    requestOrigin: string,
+  ): Promise<void> {
+    if (!isCeremonyToken(token)) throw ceremonyLinkInvalid();
+    if (!PasswordPolicy.validate(newPassword).valid) throw passwordPolicyRejected();
+    const now = this.now();
+    const claim = await this.deps.links.claim(ceremony, token, requestOrigin, intentId, now);
+    if (claim.outcome === 'REPLAYED') return;
+    if (claim.outcome === 'INVALID') {
+      this.deps.signals.emit({
+        signal: CEREMONY_SIGNALS.CLAIM_REJECTED,
+        ceremony,
+        reason: claim.reason,
+        ref: claim.linkId,
+      });
+      throw ceremonyLinkInvalid();
+    }
+    try {
+      await this.deps.provider.setPassword(claim.userId, newPassword);
+    } catch {
+      await this.deps.links.failClaim(claim.linkId, this.now());
+      throw ceremonyUnavailable();
+    }
+    if (!(await this.deps.links.complete(claim.linkId, intentId, this.now()))) {
+      // A concurrent completion won; the password set by this call is the
+      // same account's and the link is spent. Report the generic failure.
+      throw ceremonyLinkInvalid();
+    }
+    // FR-016: a password reset revokes the account's BFF sessions. A failed
+    // revocation is a storage outage, never a silent success.
+    await this.deps.sessions.revokeAll(claim.userId).catch(() => {
+      throw ceremonyUnavailable();
+    });
+  }
+}

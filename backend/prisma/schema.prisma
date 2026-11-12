@@ -6489,6 +6489,86 @@ model bff_session_events {
   @@schema("public")
 }
 
+// Feature 42 web ceremonies. Append to backend/prisma/schema.prisma (public
+// schema block, next to the bff_* models). Matches
+// supabase/migrations/20261112071511_42_web_ceremonies.sql. Foreign keys to
+// auth.users / tenants are enforced in SQL only (no back-relations added to
+// existing models, so no existing model block changes). Partial unique
+// indexes (bff_ceremony_links_one_live, bff_ceremony_attempts_one_in_flight)
+// live in SQL only; Prisma cannot express them.
+
+model bff_ceremony_links {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id             String    @db.Uuid
+  purpose             String
+  token_digest        String    @unique
+  origin              String
+  created_at          DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  expires_at          DateTime  @db.Timestamptz(6)
+  claim_attempts      Int       @default(0)
+  claim_intent_id     String?   @db.Uuid
+  claim_lease_until   DateTime? @db.Timestamptz(6)
+  consumed_at         DateTime? @db.Timestamptz(6)
+  completed_intent_id String?   @db.Uuid
+  invalidated_at      DateTime? @db.Timestamptz(6)
+
+  @@index([user_id, purpose, created_at], map: "bff_ceremony_links_issue_window")
+  @@schema("public")
+}
+
+model bff_ceremony_attempts {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ceremony        String
+  state_digest    String    @unique
+  verifier_digest String
+  redirect_digest String
+  origin          String
+  flight_digest   String
+  status          String    @default("PENDING")
+  created_at      DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  expires_at      DateTime  @db.Timestamptz(6)
+  terminal_at     DateTime? @db.Timestamptz(6)
+  terminal_reason String?
+
+  @@index([expires_at], map: "bff_ceremony_attempts_expiry")
+  @@schema("public")
+}
+
+model bff_ceremony_failures {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id     String   @db.Uuid
+  purpose     String
+  status      String
+  occurred_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@index([user_id, purpose, occurred_at], map: "bff_ceremony_failures_window")
+  @@schema("public")
+}
+
+model mfa_factor_bindings {
+  id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id                 String    @db.Uuid
+  provider_factor_id      String
+  status                  String
+  factor_version          Int       @default(0)
+  enrolment_session_id    String    @db.Uuid
+  enrolment_generation    Int
+  enrolment_handle_digest String
+  enrolment_tenant_id     String?   @db.Uuid
+  replaces_binding_id     String?   @db.Uuid
+  enrol_intent_id         String?   @db.Uuid
+  last_verified_step      BigInt?
+  pending_expires_at      DateTime  @db.Timestamptz(6)
+  created_at              DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  activated_at            DateTime? @db.Timestamptz(6)
+  ended_at                DateTime? @db.Timestamptz(6)
+
+  @@unique([user_id, provider_factor_id])
+  @@unique([user_id, enrol_intent_id])
+  @@index([user_id, status], map: "idx_mfa_factor_bindings_user_status")
+  @@schema("public")
+}
+
 model user_sessions {
   id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id        String     @db.Uuid

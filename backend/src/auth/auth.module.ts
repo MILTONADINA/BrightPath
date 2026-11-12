@@ -31,6 +31,16 @@ import {
   createBffWebSessionRuntime,
 } from './bff-web-session.runtime';
 import { bffWebSessionRegistered, loadBffConfig } from './bff-config.helper';
+import type { BffWebSessionRuntime } from './bff-web-session.runtime';
+import { webCeremoniesRegistered } from './web-ceremonies/ceremony-config.helper';
+import {
+  WEB_CEREMONIES_RUNTIME,
+  createWebCeremoniesRuntime,
+} from './web-ceremonies/web-ceremonies.runtime';
+import { RecoveryCeremonyController } from './web-ceremonies/recovery-ceremony.controller';
+import { MfaCeremonyController } from './web-ceremonies/mfa-ceremony.controller';
+import { ElevationCeremonyController } from './web-ceremonies/elevation-ceremony.controller';
+import { ProviderCeremonyController } from './web-ceremonies/provider-ceremony.controller';
 
 // INV-SEC-035: the BFF route exists only while BFF_WEB_SESSION_ENABLED=true.
 // Decided here, at module construction, so a disabled switch leaves no route.
@@ -41,6 +51,20 @@ import { bffWebSessionRegistered, loadBffConfig } from './bff-config.helper';
 const bffWebSessionRoutes =
   bffWebSessionRegistered(process.env) || process.env.SWAGGER_EXPORT === 'true'
     ? [BffWebSessionController]
+    : [];
+
+// Feature 42: ceremony routes exist only while BFF_WEB_SESSION_ENABLED=true AND
+// BFF_CEREMONIES_ENABLED=true (unset = no route = 404, no cookie). The offline
+// OpenAPI export registers them for documentation only (runtime stays null,
+// every route answers 404 there).
+const webCeremonyRoutes =
+  webCeremoniesRegistered(process.env) || process.env.SWAGGER_EXPORT === 'true'
+    ? [
+        RecoveryCeremonyController,
+        MfaCeremonyController,
+        ElevationCeremonyController,
+        ProviderCeremonyController,
+      ]
     : [];
 
 @Global()
@@ -62,6 +86,7 @@ const bffWebSessionRoutes =
     AuthVerificationController,
     PasskeyController,
     ...bffWebSessionRoutes,
+    ...webCeremonyRoutes,
   ],
   providers: [
     SupabaseStrategy,
@@ -88,6 +113,13 @@ const bffWebSessionRoutes =
         ),
     },
     {
+      // Feature 42 ceremonies. Null unless both switches are true.
+      provide: WEB_CEREMONIES_RUNTIME,
+      inject: [BFF_WEB_SESSION_RUNTIME, PrismaService],
+      useFactory: (bff: BffWebSessionRuntime | null, prisma: PrismaService) =>
+        createWebCeremoniesRuntime(process.env, bff, prisma),
+    },
+    {
       provide: 'SUPABASE_CLIENT',
       useFactory: () => {
         return createClient(
@@ -103,6 +135,7 @@ const bffWebSessionRoutes =
     RecentReauthGuard,
     'SUPABASE_CLIENT',
     BFF_WEB_SESSION_RUNTIME,
+    WEB_CEREMONIES_RUNTIME,
   ],
 })
 export class AuthModule {}

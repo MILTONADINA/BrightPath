@@ -23,6 +23,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as ts from 'typescript';
+import { BRIGHTPATH_VALIDATION_PIPE_OPTIONS } from '../validation/brightpath-validation.pipe';
 import {
   compareWithBaseline,
   inventoryControllers,
@@ -208,6 +209,12 @@ function bindingFindings(
   return findings;
 }
 
+function brightPathPipeStrict(): boolean {
+  const opts = BRIGHTPATH_VALIDATION_PIPE_OPTIONS as Record<string, unknown>;
+  const loose = Object.entries(LOOSE_PIPE_OPTIONS).some(([k, v]) => String(opts[k]) === v);
+  return !loose && REQUIRED_PIPE_OPTIONS.every((k) => opts[k] === true);
+}
+
 /** Strict pipe coverage over every source file that constructs a ValidationPipe. */
 function pipeFindings(sources: readonly { file: string; text: string }[], globalSetupFile: string): Finding[] {
   const findings: Finding[] = [];
@@ -236,6 +243,16 @@ function pipeFindings(sources: readonly { file: string; text: string }[], global
         ) {
           globalStrict = true;
         }
+      }
+      // Feature 53 FR-002: the one global pipe is BrightPathValidationPipe,
+      // whose options are the exported BRIGHTPATH_VALIDATION_PIPE_OPTIONS; it
+      // counts only when those live options are strict and not loose.
+      if (
+        ts.isNewExpression(n) && n.expression.getText() === 'BrightPathValidationPipe' &&
+        file === globalSetupFile && brightPathPipeStrict() &&
+        ts.isCallExpression(n.parent) && n.parent.expression.getText().endsWith('useGlobalPipes')
+      ) {
+        globalStrict = true;
       }
       n.forEachChild(walk);
     };
@@ -409,6 +426,11 @@ describe('FR-005 conformance scanner (mutation proof on fixtures)', () => {
 
   it('strict global pipe passes; each loosening is named', () => {
     expect(pipeFindings([{ file: 'app-setup.ts', text: STRICT_SETUP }], 'app-setup.ts')).toEqual([]);
+    const brightPathSetup = 'app.useGlobalPipes(new BrightPathValidationPipe());';
+    expect(pipeFindings([{ file: 'app-setup.ts', text: brightPathSetup }], 'app-setup.ts')).toEqual([]);
+    expect(pipeFindings([{ file: 'other.ts', text: brightPathSetup }], 'app-setup.ts').map((f) => f.rule)).toEqual([
+      'missing_global_pipe',
+    ]);
     for (const [from, to] of [
       ['whitelist: true', 'whitelist: false'],
       ['forbidNonWhitelisted: true', 'forbidNonWhitelisted: false'],

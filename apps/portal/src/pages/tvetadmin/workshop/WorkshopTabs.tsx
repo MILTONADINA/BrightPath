@@ -13,8 +13,14 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import type { Equipment } from "@/hooks/useTvet";
 import Box from "@mui/material/Box";
 
+/** Equipment row as surfaced by the maintenance-due view (adds its schedule dates). */
+type MaintenanceDueEquipment = Equipment & {
+  next_maintenance_date?: string | null;
+  last_maintenance_date?: string | null;
+};
+
 interface MaintenanceTabProps {
-  maintenanceDue: Equipment[] | undefined;
+  maintenanceDue: MaintenanceDueEquipment[] | undefined;
   onLogMaintenance: (item: Equipment) => void;
 }
 
@@ -31,7 +37,7 @@ export function MaintenanceTab({ maintenanceDue, onLogMaintenance }: Maintenance
       <CardContent>
         {maintenanceDue && maintenanceDue.length > 0 ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            {maintenanceDue.map((item: Equipment) => (
+            {maintenanceDue.map((item) => (
               <Box
                 key={item.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                 <div>
@@ -141,14 +147,15 @@ export function MaintenanceDialog({ open, onOpenChange, equipmentName, notes, on
         </DialogHeader>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div>
-            <label htmlFor="maintenance-notes" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Maintenance Notes</label>
-            <Textarea
-              id="maintenance-notes"
-              value={notes}
-              onChange={(e) => onNotesChange(e.target.value)}
-              placeholder="Describe the maintenance performed..."
-              sx={{ mt: 0.5 }}
-            />
+            <Box component="label" htmlFor="maintenance-notes" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Maintenance Notes</Box>
+            <Box sx={{ mt: 0.5 }}>
+              <Textarea
+                id="maintenance-notes"
+                value={notes}
+                onChange={(e) => onNotesChange(e.target.value)}
+                placeholder="Describe the maintenance performed..."
+              />
+            </Box>
           </div>
         </Box>
         <DialogFooter>

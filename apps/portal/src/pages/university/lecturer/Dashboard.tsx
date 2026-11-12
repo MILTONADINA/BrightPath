@@ -134,7 +134,7 @@ export default function LecturerDashboard() {
                         </span>
                       </Box>
                       <Progress
-                        value={(section.current_enrollment / section.max_enrollment) * 100}
+                        value={section.max_enrollment ? ((section.current_enrollment ?? 0) / section.max_enrollment) * 100 : 0}
                         sx={{ height: 8 }}
                       />
                     </div>

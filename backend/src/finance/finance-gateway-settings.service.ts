@@ -14,6 +14,7 @@ import {
   resolveGatewayProvider,
 } from './canonical-gateway-settings.helper';
 import { resolveFinanceTenant } from './finance-tenant-context.helper';
+import { gatewayOperationAdmissionStatus as admissionStatus } from './gateway-operation-admission-status.helper';
 
 type Result = { success: boolean; message?: string };
 
@@ -29,7 +30,7 @@ export class FinanceGatewaySettingsService {
     return decryptGatewaySettings(settings, (c) => this.enc.decrypt(c));
   }
 
-  /** Client-safe view; secrets remain write-only. */
+  /** Client-safe view plus per-operation admission status; secrets remain write-only. */
   async get(
     userId: string,
     gateway: string,
@@ -49,11 +50,14 @@ export class FinanceGatewaySettingsService {
       this.decryptSettings(row.settings),
       row.test_mode,
     );
-    return safeGatewayView(gateway, config, {
-      ...row,
-      is_active:
-        (row.is_active ?? false) && isGatewayDispatchReady(gateway, config),
-    });
+    return {
+      ...safeGatewayView(gateway, config, {
+        ...row,
+        is_active:
+          (row.is_active ?? false) && isGatewayDispatchReady(gateway, config),
+      }),
+      operation_admission: await admissionStatus(this.prisma, t, gateway),
+    };
   }
 
   /** Server-only decrypted config for charge initiation. */

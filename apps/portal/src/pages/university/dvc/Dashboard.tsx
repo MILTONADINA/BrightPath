@@ -44,7 +44,7 @@ export default function DVCDashboard() {
   const { data: researchProjects } = researchQuery;
   const { data: thesisSubmissions } = thesisQuery;
 
-  const getStatusColor = (status: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
+  const getStatusColor = (status: string | undefined): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
     switch (status) {
       case "approved":
       case "completed":

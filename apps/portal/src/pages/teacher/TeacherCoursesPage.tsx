@@ -23,7 +23,7 @@ interface Subject { id: string; name: string; code: string; category?: string; }
 interface ClassItem { id: string; name: string; code: string; grade_levels?: { name: string } | null; }
 
 export default function TeacherCoursesPage() {
-  const { user, error: authError } = useAuth();
+  const { user } = useAuth();
   const { data: subjects, isLoading: subjectsLoading, error: subjectsError } = useAvailableSubjects();
   const { data: classes, isLoading: classesLoading, error: classesError } = useAvailableClasses();
   const { data: mySubjects, isLoading: myLoading, error: myError } = useTeacherCourses(user?.id);
@@ -35,10 +35,10 @@ export default function TeacherCoursesPage() {
   }
 
   // Error state
-  if (authError || subjectsError || classesError || myError) {
+  if (subjectsError || classesError || myError) {
     return (
       <ErrorState
-        error={authError || subjectsError || classesError || myError}
+        error={subjectsError || classesError || myError}
         title="Failed to load courses"
         message="Please try again or contact support."
       />

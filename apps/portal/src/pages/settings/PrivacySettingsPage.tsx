@@ -175,11 +175,7 @@ export default function PrivacySettingsPage() {
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => deleteMyAccount.mutate()}
-                  sx={{
-                    bgcolor: "error.main",
-                    color: "error.contrastText",
-                    "&:hover": { bgcolor: "error.dark" },
-                  }}
+                  color="error"
                 >
                   Erase data permanently
                 </AlertDialogAction>

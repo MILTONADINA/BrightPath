@@ -65,7 +65,7 @@ export function ModerationDecisionForm({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!canSubmit || decision === '') return;
+    if (!canSubmit) return;
     const input = { decision, reason: trimmed, expected_version: expectedVersion };
     const intentId = intentFor(JSON.stringify({ postingId, ...input }));
     setBusy(true);

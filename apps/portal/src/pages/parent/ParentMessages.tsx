@@ -5,7 +5,7 @@
  */
 
 import { useState, useEffect } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
@@ -30,7 +30,6 @@ type RecipientType = "principal" | "class_teacher" | "subject_teacher";
 
 export default function ParentMessages() {
   const { profile } = useAuth();
-  const _queryClient = useQueryClient();
   const { data: children, isLoading: childrenLoading, error: childrenError, refetch: refetchChildren } = useChildrenForParent(profile?.id || "");
   const [selectedChildId, setSelectedChildId] = useState<string | undefined>(undefined);
   const [recipientType, setRecipientType] = useState<RecipientType>("principal");

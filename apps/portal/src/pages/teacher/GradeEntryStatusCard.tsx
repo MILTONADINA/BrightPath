@@ -15,12 +15,12 @@ interface Assessment {
   name: string;
   type: string;
   max_marks: number;
-  due_date?: string;
+  due_date?: string | null;
 }
 
 interface GradeEntryStatusCardProps {
   assessments: Assessment[];
-  gradeStatus: Map<string, number> | null;
+  gradeStatus?: Map<string, number> | null;
   studentCount: number;
   classId: string;
   subjectId: string;

@@ -21,6 +21,7 @@ import { useTeacherTimetable } from "@/hooks/useTimetable";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
 import { TimetableSlotCard, type TimetableSlot } from "./TimetableSlotCard";
+import { toTimetableSlot } from "./timetableSlotAdapter";
 import { useTenantTimetableClock } from "@/hooks/useTenantTimetableClock";
 
 const DAYS_OF_WEEK = [
@@ -39,7 +40,8 @@ const TeacherTimetable = () => {
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
   // Get teacher's timetable
-  const { data: timetableSlots, isLoading, error, refetch } = useTeacherTimetable(user?.id || "");
+  const { data: timetableEntries, isLoading, error, refetch } = useTeacherTimetable(user?.id || "");
+  const timetableSlots = useMemo(() => timetableEntries?.map(toTimetableSlot), [timetableEntries]);
 
   // Get today's info
   const currentDayOfWeek = tenantClock.weekday;

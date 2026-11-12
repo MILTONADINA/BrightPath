@@ -11,7 +11,7 @@
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import ErrorIcon from "@mui/icons-material/Error";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
-import type { Course } from "@/hooks/useUniversity";
+import type { Course, CourseSection } from "@/hooks/useUniversity";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,14 +21,8 @@ import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProgrammeCurriculumRulePanel } from "./ProgrammeCurriculumRulePanel";
 
-interface Section {
-  id: string;
-  section_number: string;
-  status: string;
-  current_enrollment: number;
-  max_enrollment: number;
-  instructor_id?: string;
-}
+/** A course section as listed for the chair; the instructor link is optional. */
+type Section = CourseSection & { instructor_id?: string };
 
 interface CourseOverviewTabProps {
   courses: Course[] | undefined;
@@ -106,7 +100,7 @@ export function CourseOverviewTab({ courses, coursesLoading, onCreateSection, pr
                           Enrollment: {section.current_enrollment}/{section.max_enrollment}
                         </Box>
                         <Progress
-                          value={(section.current_enrollment / section.max_enrollment) * 100}
+                          value={section.max_enrollment ? ((section.current_enrollment ?? 0) / section.max_enrollment) * 100 : 0}
                           sx={{ height: 6 }}
                         />
                         {!section.instructor_id && (

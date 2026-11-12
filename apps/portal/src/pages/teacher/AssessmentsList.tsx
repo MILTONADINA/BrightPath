@@ -36,7 +36,7 @@ export interface Assessment {
   total_marks?: number;
   max_marks?: number;
   date?: string;
-  due_date?: string;
+  due_date?: string | null;
   status?: string;
   is_published?: boolean;
   workflow_status?: string;
@@ -44,12 +44,12 @@ export interface Assessment {
   course_id?: string;
   subject_id?: string;
   class_id?: string;
-  term_id?: string;
-  created_at: string;
+  term_id?: string | null;
+  created_at?: string;
   subjects?: { id: string; name: string; code: string } | null;
   courses?: { id: string; name: string; code: string } | null;
   classes?: { id: string; name: string } | null;
-  terms?: { id: string; name: string } | null;
+  terms?: { id?: string; name: string } | null;
   _count?: { grades: number };
 }
 
@@ -150,7 +150,9 @@ export function AssessmentsList({
                         <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
                         {assessment.due_date || assessment.date
                           ? formatDbDate(assessment.due_date || assessment.date, "MMM d, yyyy")
-                          : format(new Date(assessment.created_at), "MMM d, yyyy")}
+                          : assessment.created_at
+                            ? format(new Date(assessment.created_at), "MMM d, yyyy")
+                            : "—"}
                       </Box>
                       <Box component="span">Max: {assessment.max_marks || assessment.total_marks} marks</Box>
                     </Box>

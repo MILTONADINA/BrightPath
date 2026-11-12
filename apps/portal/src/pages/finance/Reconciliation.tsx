@@ -58,7 +58,7 @@ const Reconciliation = () => {
     refetch: refetchPayments,
   } = useQuery({
     queryKey: ["unmatched-payments", profile?.tenant_id],
-    queryFn: () => fetchUnmatchedPayments(profile?.tenant_id),
+    queryFn: () => fetchUnmatchedPayments(profile?.tenant_id ?? undefined),
     enabled: !!profile?.tenant_id,
   });
 
@@ -70,7 +70,7 @@ const Reconciliation = () => {
     refetch: refetchInvoices,
   } = useQuery({
     queryKey: ["unpaid-invoices", profile?.tenant_id],
-    queryFn: () => fetchUnpaidInvoices(profile?.tenant_id),
+    queryFn: () => fetchUnpaidInvoices(profile?.tenant_id ?? undefined),
     enabled: !!profile?.tenant_id,
   });
 
@@ -100,7 +100,7 @@ const Reconciliation = () => {
 
   // Auto-match mutation
   const autoMatchMutation = useMutation({
-    mutationFn: () => autoMatchPayments(profile?.tenant_id),
+    mutationFn: () => autoMatchPayments(profile?.tenant_id ?? undefined),
     onSuccess: (data) => {
       toast.success(`Auto-matched ${data.matched} payment(s)`);
       void Promise.all(["unmatched-payments", "unpaid-invoices"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
@@ -152,14 +152,14 @@ const Reconciliation = () => {
           <TabsTrigger value="unmatched" sx={{ gap: 1 }}>
             <WarningIcon sx={{ height: 16, width: 16 }} />
             Unmatched Payments
-            {unmatchedCount > 0 && (
+            {unmatchedCount !== null && unmatchedCount > 0 && (
               <Badge variant="secondary" sx={{ ml: 0.5 }}>{unmatchedCount}</Badge>
             )}
           </TabsTrigger>
           <TabsTrigger value="unpaid" sx={{ gap: 1 }}>
             <ReceiptIcon sx={{ height: 16, width: 16 }} />
             Unpaid Invoices
-            {unpaidCount > 0 && (
+            {unpaidCount !== null && unpaidCount > 0 && (
               <Badge variant="secondary" sx={{ ml: 0.5 }}>{unpaidCount}</Badge>
             )}
           </TabsTrigger>

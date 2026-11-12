@@ -10,7 +10,6 @@ import { lazy, Suspense, useState } from 'react';
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import Button from '@mui/material/Button';
 import { AlumniConsentRecordList } from './consent/AlumniConsentRecordList';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDbDate } from '@/lib/db-calendar-date';
 import Box from "@mui/material/Box";
@@ -35,15 +34,15 @@ export interface AlumnusRecord {
   current_location?: string | null;
   is_contactable?: boolean;
   linkedin_url?: string | null;
-  students?: { first_name?: string | null; last_name?: string | null };
+  students?: { first_name?: string | null; last_name?: string | null } | null;
 }
 
 export interface EventRecord {
   id: string;
   title?: string;
-  description?: string;
+  description?: string | null;
   event_date?: string;
-  location?: string;
+  location?: string | null;
 }
 
 /** Name from the alumni row, falling back to the joined student identity. */

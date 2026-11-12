@@ -146,7 +146,7 @@ export default function LiaisonDashboard() {
                         <span>{partner.current_attachments}/{partner.max_attachment_slots}</span>
                       </Box>
                       <Progress
-                        value={(partner.current_attachments / partner.max_attachment_slots) * 100}
+                        value={partner.max_attachment_slots ? ((partner.current_attachments ?? 0) / partner.max_attachment_slots) * 100 : 0}
                         sx={{ height: 8 }}
                       />
                     </div>
@@ -157,7 +157,7 @@ export default function LiaisonDashboard() {
                         {[1, 2, 3, 4, 5].map((starId, i) => (
                           <StarIcon
                             key={starId}
-                            sx={{ fontSize: 16, color: i < partner.rating ? 'warning.main' : 'action.disabled' }}
+                            sx={{ fontSize: 16, color: i < (partner.rating ?? 0) ? 'warning.main' : 'action.disabled' }}
                           />
                         ))}
                         <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary', ml: 0.5 }}>
@@ -210,30 +210,30 @@ export default function LiaisonDashboard() {
             <CardContent>
               {placements && placements.length > 0 ? (
                 <Box sx={{ overflowX: 'auto' }}>
-                  <table sx={{ width: '100%' }}>
+                  <Box component="table" sx={{ width: '100%' }}>
                     <thead>
-                      <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Trainee</th>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Company</th>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Period</th>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Status</th>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Actions</th>
-                      </tr>
+                      <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                        <Box component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Trainee</Box>
+                        <Box component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Company</Box>
+                        <Box component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Period</Box>
+                        <Box component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Status</Box>
+                        <Box component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Actions</Box>
+                      </Box>
                     </thead>
                     <tbody>
                       {placements.map((placement: Placement) => (
-                        <tr key={placement.id} sx={{ borderBottom: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
-                          <td sx={{ py: 1, px: 2 }}>
+                        <Box component="tr" key={placement.id} sx={{ borderBottom: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
+                          <Box component="td" sx={{ py: 1, px: 2 }}>
                             {placement.students?.first_name} {placement.students?.last_name}
-                          </td>
-                          <td sx={{ py: 1, px: 2 }}>
+                          </Box>
+                          <Box component="td" sx={{ py: 1, px: 2 }}>
                             {placement.industry_partners?.company_name || "N/A"}
-                          </td>
-                          <td sx={{ py: 1, px: 2, fontSize: '0.875rem' }}>
+                          </Box>
+                          <Box component="td" sx={{ py: 1, px: 2, fontSize: '0.875rem' }}>
                             {placement.start_date && formatDbDate(placement.start_date, "PP")} -
                             {placement.end_date && formatDbDate(placement.end_date, "PP")}
-                          </td>
-                          <td sx={{ py: 1, px: 2 }}>
+                          </Box>
+                          <Box component="td" sx={{ py: 1, px: 2 }}>
                             <Badge
                               variant={
                                 placement.status === "active"
@@ -245,14 +245,14 @@ export default function LiaisonDashboard() {
                             >
                               {placement.status}
                             </Badge>
-                          </td>
-                          <td sx={{ py: 1, px: 2 }}>
+                          </Box>
+                          <Box component="td" sx={{ py: 1, px: 2 }}>
                             <Button variant="ghost" size="sm" disabled title="Placement details coming soon" aria-label="View placement (coming soon)">View</Button>
-                          </td>
-                        </tr>
+                          </Box>
+                        </Box>
                       ))}
                     </tbody>
-                  </table>
+                  </Box>
                 </Box>
               ) : (
                 <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>

@@ -38,7 +38,7 @@ export default function SubscriptionSettings() {
   // Resolve a per-feature limit from the tenant's real entitlements.
   // Returns null when the feature carries no numeric limit (i.e. unlimited).
   const limitFor = (featureKey: string): number | null => {
-    const ent = (entitlements as Array<{ feature_key?: string; limit_value?: number | null }>).find(
+    const ent = entitlements.find(
       (e) => e.feature_key === featureKey,
     );
     const raw = ent?.limit_value;
@@ -141,12 +141,12 @@ export default function SubscriptionSettings() {
                     </Box>
                   </Box>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    {format(new Date(subscription.current_period_start), "PP")} -
-                    {format(new Date(subscription.current_period_end), "PP")}
+                    {subscription.current_period_start ? format(new Date(subscription.current_period_start), "PP") : "—"} -
+                    {subscription.current_period_end ? format(new Date(subscription.current_period_end), "PP") : "—"}
                   </Box>
                 </Box>
 
-                {subscription.cancel_at_period_end && (
+                {subscription.cancel_at_period_end && subscription.current_period_end && (
                   <Alert variant="destructive">
                     <ErrorIcon sx={{ height: 16, width: 16 }} />
                     <AlertTitle>Cancellation Scheduled</AlertTitle>
@@ -194,7 +194,7 @@ export default function SubscriptionSettings() {
           <CardContent>
             {entitlements.length > 0 ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                {entitlements.map((entitlement: unknown) => (
+                {entitlements.map((entitlement) => (
                   <Box key={entitlement.feature_key} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Box component="span" sx={{ fontSize: '0.875rem' }}>{entitlement.feature_key.replace(/_/g, " ")}</Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

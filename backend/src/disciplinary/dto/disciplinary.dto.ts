@@ -87,12 +87,6 @@ export class DisciplinaryCreateIncidentDto {
   @IsDateString()
   incident_date!: string;
 
-  @ApiPropertyOptional({ description: 'Incident status', example: 'reported' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  status?: string;
-
   @ApiPropertyOptional({ description: 'Location of incident' })
   @IsOptional()
   @IsString()
@@ -422,6 +416,24 @@ export class CreateSanctionDto {
   @IsNotEmpty()
   @MaxLength(50)
   sanction_type!: string;
+
+  @ApiProperty({
+    description:
+      'FR-016: approval reference of the named human applying this sanction',
+    maxLength: 100,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  approval_reference!: string;
+
+  @ApiProperty({
+    description:
+      'US-60.5: the named human who approves this sanction; must differ from the executor',
+    format: 'uuid',
+  })
+  @IsUUID()
+  approver_user_id!: string;
 
   @ApiProperty({ description: 'Start date of sanction' })
   @IsDateString()

@@ -183,7 +183,6 @@ const CLASSIFIER_WRITERS: ReadonlyArray<
 > = [
   ['create incident type', DisciplinaryCreateIncidentDto, 'incident_type'],
   ['create incident severity', DisciplinaryCreateIncidentDto, 'severity'],
-  ['create incident status', DisciplinaryCreateIncidentDto, 'status'],
   ['update incident type', UpdateIncidentDto, 'incident_type'],
   ['update incident severity', UpdateIncidentDto, 'severity'],
   ['update incident status', UpdateIncidentDto, 'status'],

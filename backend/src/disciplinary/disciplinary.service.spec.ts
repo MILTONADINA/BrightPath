@@ -1,11 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { DisciplinaryService } from './disciplinary.service';
 import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
 import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
 import { DisciplinaryCounselingService } from './disciplinary-counseling.service';
 import { DisciplinaryStatsService } from './disciplinary-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
+
+const HEARING_DATE = new Date('2026-11-20T00:00:00Z');
 
 describe('DisciplinaryService', () => {
   let service: DisciplinaryService;
@@ -28,11 +35,39 @@ describe('DisciplinaryService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    profiles: {
+      findFirst: jest.fn(),
+    },
+    conduct_appeals: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    conduct_appeal_decisions: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    // FR-007 / FR-015: the school's policy permits the suspension sanction type.
+    conduct_policy_versions: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ allowed_outcome_types: ['suspension'] }),
+    },
+    conduct_conflict_checks: {
+      findFirst: jest.fn(),
+    },
     discipline_actions: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+    },
+    conduct_hearing_receipts: {
+      findMany: jest.fn(),
+    },
+    conduct_allegations: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    conduct_hearing_allegation_decisions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
     },
     disciplinary_hearings: {
       findMany: jest.fn(),
@@ -56,6 +91,11 @@ describe('DisciplinaryService', () => {
       update: jest.fn(),
       count: jest.fn(),
     },
+    // Runs the write callback against this same mock, so gates and the CAS
+    // inside completeSanction's transaction are observed in one client.
+    $transaction: jest.fn((cb: (tx: unknown) => unknown): unknown =>
+      cb(mockPrismaService),
+    ),
   };
 
   beforeEach(async () => {
@@ -497,15 +537,17 @@ describe('DisciplinaryService', () => {
   });
 
   describe('createSanction', () => {
-    it('should create a disciplinary sanction', async () => {
+    it('should create a disciplinary sanction bound to a final finding and an active approver', async () => {
       const sanctionData = {
         tenant_id: 'tenant-1',
         student_id: 'student-1',
         incident_id: 'incident-1',
+        hearing_id: 'hearing-1',
         sanction_type: 'suspension',
         status: 'active',
         start_date: new Date(),
         imposed_by: 'principal-1',
+        approved_by: 'approver-1',
       };
       const mockCreated = { id: 'sanction-1', ...sanctionData };
       // R8-10 tenant guard: createSanction FK-validates the incident + student
@@ -515,11 +557,24 @@ describe('DisciplinaryService', () => {
       });
       mockPrismaService.students.findFirst.mockResolvedValue({
         id: 'student-1',
+        organization_id: 'org-1',
+      });
+      // US-60.5 / FR-012: a final, substantiated finding with no appeal.
+      mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValue({
+        id: 'hearing-1',
+        is_final: true,
+        decision: 'substantiated',
+      });
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
+        id: 'approver-1',
+      });
+      // FR-009 / FR-012: the executor (principal-1) holds a cleared executor check.
+      mockPrismaService.conduct_conflict_checks.findFirst.mockResolvedValue({
+        conflict_declared: false,
       });
       mockPrismaService.disciplinary_sanctions.create.mockResolvedValue(
         mockCreated,
       );
-
       const result = await service.createSanction(sanctionData as any);
 
       expect(result.id).toBe('sanction-1');
@@ -528,6 +583,28 @@ describe('DisciplinaryService', () => {
       ).toHaveBeenCalledWith({
         data: sanctionData,
       });
+    });
+
+    it('US-60.5 / FR-007 refuses a sanction with no hearing before any write', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
+        id: 'incident-1',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'student-1',
+        organization_id: 'org-1',
+      });
+
+      await expect(
+        service.createSanction({
+          tenant_id: 'tenant-1',
+          student_id: 'student-1',
+          incident_id: 'incident-1',
+          approved_by: 'approver-1',
+        } as any),
+      ).rejects.toThrow(UnprocessableEntityException);
+      expect(
+        mockPrismaService.disciplinary_sanctions.create,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -721,9 +798,46 @@ describe('DisciplinaryService', () => {
   });
 
   describe('completeSanction', () => {
+    const executorId = 'executor-1';
+    // A sanction bound to a hearing and an incident, as the create gate requires.
+    const completable = {
+      id: 's-1',
+      tenant_id: 'tenant-1',
+      incident_id: 'incident-1',
+      hearing_id: 'hearing-1',
+    };
+
+    beforeEach(() => {
+      // FR-012: the executor holds a clear conflict check and did not decide the
+      // finding (the default fixture for every completion test below).
+      mockPrismaService.conduct_conflict_checks.findFirst.mockResolvedValue({
+        conflict_declared: false,
+      });
+      mockPrismaService.conduct_hearing_allegation_decisions.findFirst.mockResolvedValue(
+        null,
+      );
+      // FR-012: the finding is final and substantiated, with no appeal filed.
+      mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValue({
+        is_final: true,
+        decision: 'substantiated',
+      });
+      mockPrismaService.conduct_appeals.findMany.mockResolvedValue([]);
+      mockPrismaService.conduct_appeal_decisions.findMany.mockResolvedValue([]);
+    });
+
+    // Captures a rejected service call so the refusal class and code can be asserted.
+    async function captureRefusal(promise: Promise<unknown>): Promise<unknown> {
+      try {
+        await promise;
+      } catch (error) {
+        return error;
+      }
+      throw new Error('expected the completion to be refused');
+    }
+
     it('should mark sanction as completed with end_date via a status-scoped CAS', async () => {
       mockPrismaService.disciplinary_sanctions.findFirst
-        .mockResolvedValueOnce({ id: 's-1', tenant_id: 'tenant-1' })
+        .mockResolvedValueOnce(completable)
         .mockResolvedValueOnce({ id: 's-1', status: 'completed' });
       mockPrismaService.disciplinary_sanctions.updateMany.mockResolvedValue({
         count: 1,
@@ -732,6 +846,7 @@ describe('DisciplinaryService', () => {
       const result = await service.completeSanction(
         's-1',
         'tenant-1',
+        executorId,
         'Student reformed',
       );
 
@@ -760,7 +875,7 @@ describe('DisciplinaryService', () => {
       );
 
       await expect(
-        service.completeSanction('bad-id', 'tenant-1'),
+        service.completeSanction('bad-id', 'tenant-1', executorId),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -768,28 +883,27 @@ describe('DisciplinaryService', () => {
     // terminal `completed` status, so the CAS updateMany matches 0 rows and the
     // second completer must get a 409 instead of clobbering the terminal record.
     it('should throw ConflictException when the sanction is already completed', async () => {
-      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValue({
-        id: 's-1',
-        tenant_id: 'tenant-1',
-      });
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValue(
+        completable,
+      );
       mockPrismaService.disciplinary_sanctions.updateMany.mockResolvedValue({
         count: 0,
       });
 
-      await expect(service.completeSanction('s-1', 'tenant-1')).rejects.toThrow(
-        ConflictException,
-      );
+      await expect(
+        service.completeSanction('s-1', 'tenant-1', executorId),
+      ).rejects.toThrow(ConflictException);
     });
 
     it('should work without notes', async () => {
       mockPrismaService.disciplinary_sanctions.findFirst
-        .mockResolvedValueOnce({ id: 's-1', tenant_id: 'tenant-1' })
+        .mockResolvedValueOnce(completable)
         .mockResolvedValueOnce({ id: 's-1', status: 'completed' });
       mockPrismaService.disciplinary_sanctions.updateMany.mockResolvedValue({
         count: 1,
       });
 
-      await service.completeSanction('s-1', 'tenant-1');
+      await service.completeSanction('s-1', 'tenant-1', executorId);
 
       expect(
         mockPrismaService.disciplinary_sanctions.updateMany,
@@ -798,6 +912,185 @@ describe('DisciplinaryService', () => {
           data: expect.objectContaining({ notes: undefined }),
         }),
       );
+    });
+
+    it('FR-012 / US-60.5: completion is execution and checks the executor on the case, tenant and role', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst
+        .mockResolvedValueOnce(completable)
+        .mockResolvedValueOnce({ id: 's-1', status: 'completed' });
+      mockPrismaService.disciplinary_sanctions.updateMany.mockResolvedValue({
+        count: 1,
+      });
+
+      await service.completeSanction('s-1', 'tenant-1', executorId);
+
+      expect(
+        mockPrismaService.conduct_conflict_checks.findFirst,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id: 'tenant-1',
+            behavior_incident_id: 'incident-1',
+            person_user_id: executorId,
+            role: 'executor',
+          },
+        }),
+      );
+      expect(
+        mockPrismaService.disciplinary_sanctions.updateMany,
+      ).toHaveBeenCalledTimes(1);
+    });
+
+    it('FR-012 / US-60.5: refuses completion with 422 CONFLICT_UNDECLARED and no effect when no conflict check exists', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValueOnce(
+        completable,
+      );
+      mockPrismaService.conduct_conflict_checks.findFirst.mockResolvedValueOnce(
+        null,
+      );
+
+      const error = await captureRefusal(
+        service.completeSanction('s-1', 'tenant-1', executorId),
+      );
+
+      expect(error).toBeInstanceOf(UnprocessableEntityException);
+      expect(
+        (error as UnprocessableEntityException).getResponse(),
+      ).toMatchObject({ code: 'CONFLICT_UNDECLARED' });
+      expect(
+        mockPrismaService.disciplinary_sanctions.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('FR-012 / US-60.5: refuses completion with 403 CONFLICTED and no effect when the executor declared a conflict', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValueOnce(
+        completable,
+      );
+      mockPrismaService.conduct_conflict_checks.findFirst.mockResolvedValueOnce(
+        {
+          conflict_declared: true,
+        },
+      );
+
+      const error = await captureRefusal(
+        service.completeSanction('s-1', 'tenant-1', executorId),
+      );
+
+      expect(error).toBeInstanceOf(ForbiddenException);
+      expect((error as ForbiddenException).getResponse()).toMatchObject({
+        code: 'CONFLICTED',
+      });
+      expect(
+        mockPrismaService.disciplinary_sanctions.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('FR-012 / US-60.5: the decision maker of a finding cannot complete its sanction', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValueOnce(
+        completable,
+      );
+      mockPrismaService.conduct_hearing_allegation_decisions.findFirst.mockResolvedValueOnce(
+        { id: 'decision-1' },
+      );
+
+      const error = await captureRefusal(
+        service.completeSanction('s-1', 'tenant-1', executorId),
+      );
+
+      expect(error).toBeInstanceOf(UnprocessableEntityException);
+      expect(
+        (error as UnprocessableEntityException).getResponse(),
+      ).toMatchObject({ code: 'SEPARATION_VIOLATION' });
+      expect(
+        mockPrismaService.disciplinary_sanctions.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('FR-012: refuses completion with 422 FINDING_OVERTURNED and no effect when an appeal overturned the finding after the sanction was created', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValueOnce(
+        completable,
+      );
+      mockPrismaService.conduct_appeals.findMany.mockResolvedValue([
+        { id: 'appeal-1' },
+      ]);
+      mockPrismaService.conduct_appeal_decisions.findMany.mockResolvedValue([
+        { outcome: 'overturned' },
+      ]);
+
+      const error = await captureRefusal(
+        service.completeSanction('s-1', 'tenant-1', executorId),
+      );
+
+      expect(error).toBeInstanceOf(UnprocessableEntityException);
+      expect(
+        (error as UnprocessableEntityException).getResponse(),
+      ).toMatchObject({ code: 'FINDING_OVERTURNED' });
+      expect(
+        mockPrismaService.disciplinary_sanctions.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('FR-012: refuses completion with 422 STAY_ACTIVE and no effect while a filed appeal is undecided', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValueOnce(
+        completable,
+      );
+      mockPrismaService.conduct_appeals.findMany.mockResolvedValue([
+        { id: 'appeal-1' },
+      ]);
+      mockPrismaService.conduct_appeal_decisions.findMany.mockResolvedValue([]);
+
+      const error = await captureRefusal(
+        service.completeSanction('s-1', 'tenant-1', executorId),
+      );
+
+      expect(error).toBeInstanceOf(UnprocessableEntityException);
+      expect(
+        (error as UnprocessableEntityException).getResponse(),
+      ).toMatchObject({ code: 'STAY_ACTIVE' });
+      expect(
+        mockPrismaService.disciplinary_sanctions.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('FR-012: refuses completion with 422 FINDING_NOT_VALID and no effect when the hearing is no longer a final substantiated finding', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValueOnce(
+        completable,
+      );
+      mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValue({
+        is_final: true,
+        decision: 'dismissed',
+      });
+
+      const error = await captureRefusal(
+        service.completeSanction('s-1', 'tenant-1', executorId),
+      );
+
+      expect(error).toBeInstanceOf(UnprocessableEntityException);
+      expect(
+        (error as UnprocessableEntityException).getResponse(),
+      ).toMatchObject({ code: 'FINDING_NOT_VALID' });
+      expect(
+        mockPrismaService.disciplinary_sanctions.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('FR-012 / US-60.5: a sanction without a hearing is refused before any check or write', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValueOnce({
+        ...completable,
+        hearing_id: null,
+      });
+
+      const error = await captureRefusal(
+        service.completeSanction('s-1', 'tenant-1', executorId),
+      );
+
+      expect(error).toBeInstanceOf(UnprocessableEntityException);
+      expect(
+        (error as UnprocessableEntityException).getResponse(),
+      ).toMatchObject({ code: 'FINDING_NOT_VALID' });
+      expect(
+        mockPrismaService.disciplinary_sanctions.updateMany,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -1060,9 +1353,33 @@ describe('DisciplinaryService', () => {
   // recordHearingOutcome
   // =========================================================================
   describe('recordHearingOutcome', () => {
+    // FR-006: finalization requires receipts binding notice and participation.
+    beforeEach(() => {
+      mockPrismaService.conduct_hearing_receipts.findMany.mockResolvedValue([
+        {
+          receipt_kind: 'notice_delivered',
+          party_role: null,
+          accessible: true,
+          delivered_on: new Date('2026-11-12T00:00:00Z'),
+        },
+        {
+          receipt_kind: 'participant_present',
+          party_role: 'learner',
+          accessible: false,
+          delivered_on: null,
+        },
+        {
+          receipt_kind: 'participant_present',
+          party_role: 'advocate',
+          accessible: false,
+          delivered_on: null,
+        },
+      ]);
+    });
+
     it('should record outcome via an is_final compare-and-set (R71)', async () => {
       mockPrismaService.disciplinary_hearings.findFirst
-        .mockResolvedValueOnce({ id: 'h-1' }) // pre-read existence
+        .mockResolvedValueOnce({ id: 'h-1', hearing_date: HEARING_DATE }) // pre-read existence
         .mockResolvedValueOnce({
           id: 'h-1',
           decision: 'guilty',
@@ -1098,6 +1415,7 @@ describe('DisciplinaryService', () => {
     it('R71: 409s when the outcome has already been finalized (CAS miss)', async () => {
       mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValueOnce({
         id: 'h-1',
+        hearing_date: HEARING_DATE,
       });
       mockPrismaService.disciplinary_hearings.updateMany.mockResolvedValue({
         count: 0,
@@ -1112,8 +1430,8 @@ describe('DisciplinaryService', () => {
 
     it('R71: folds sanctionRecommended into the rationale (no structured column)', async () => {
       mockPrismaService.disciplinary_hearings.findFirst
-        .mockResolvedValueOnce({ id: 'h-1' })
-        .mockResolvedValueOnce({ id: 'h-1' });
+        .mockResolvedValueOnce({ id: 'h-1', hearing_date: HEARING_DATE })
+        .mockResolvedValueOnce({ id: 'h-1', hearing_date: HEARING_DATE });
       mockPrismaService.disciplinary_hearings.updateMany.mockResolvedValue({
         count: 1,
       });

@@ -14,6 +14,8 @@ part 'create_sanction_dto.g.dart';
 /// * [incidentId] - Related incident ID
 /// * [studentId] - Student ID
 /// * [sanctionType] - Type of sanction
+/// * [approvalReference] - FR-016: approval reference of the named human applying this sanction
+/// * [approverUserId] - US-60.5: the named human who approves this sanction; must differ from the executor
 /// * [startDate] - Start date of sanction
 /// * [status] - Sanction status
 /// * [endDate] - End date of sanction
@@ -35,6 +37,14 @@ abstract class CreateSanctionDto
   /// Type of sanction
   @BuiltValueField(wireName: r'sanction_type')
   String get sanctionType;
+
+  /// FR-016: approval reference of the named human applying this sanction
+  @BuiltValueField(wireName: r'approval_reference')
+  String get approvalReference;
+
+  /// US-60.5: the named human who approves this sanction; must differ from the executor
+  @BuiltValueField(wireName: r'approver_user_id')
+  String get approverUserId;
 
   /// Start date of sanction
   @BuiltValueField(wireName: r'start_date')
@@ -103,6 +113,16 @@ class _$CreateSanctionDtoSerializer
     yield r'sanction_type';
     yield serializers.serialize(
       object.sanctionType,
+      specifiedType: const FullType(String),
+    );
+    yield r'approval_reference';
+    yield serializers.serialize(
+      object.approvalReference,
+      specifiedType: const FullType(String),
+    );
+    yield r'approver_user_id';
+    yield serializers.serialize(
+      object.approverUserId,
       specifiedType: const FullType(String),
     );
     yield r'start_date';
@@ -199,6 +219,20 @@ class _$CreateSanctionDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.sanctionType = valueDes;
+          break;
+        case r'approval_reference':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.approvalReference = valueDes;
+          break;
+        case r'approver_user_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.approverUserId = valueDes;
           break;
         case r'start_date':
           final valueDes = serializers.deserialize(

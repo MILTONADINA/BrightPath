@@ -62,6 +62,8 @@ export class DisciplinaryController {
       ...data,
       tenant_id: tenantId,
       reported_by: reportedBy,
+      // FR-001: a legacy intake is an allegation; the client cannot set status.
+      status: 'allegation',
     });
   }
 

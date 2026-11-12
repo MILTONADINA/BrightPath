@@ -4,6 +4,38 @@ import { DisciplinaryHearingsController } from './disciplinary-hearings.controll
 import { DisciplinarySanctionsController } from './disciplinary-sanctions.controller';
 import { DisciplinaryActionsController } from './disciplinary-actions.controller';
 import { DisciplinaryCounselingController } from './disciplinary-counseling.controller';
+import { ConductIntakeController } from './conduct/conduct-intake.controller';
+import { ConductIntakeService } from './conduct/conduct-intake.service';
+import { ConductHearingReceiptController } from './conduct/conduct-hearing-receipt.controller';
+import { ConductHearingReceiptService } from './conduct/conduct-hearing-receipt.service';
+import { ConductCaseFactController } from './conduct/conduct-case-fact.controller';
+import { ConductCaseFactService } from './conduct/conduct-case-fact.service';
+import { ConductDecisionSupportController } from './conduct/conduct-decision-support.controller';
+import { ConductDecisionSupportService } from './conduct/conduct-decision-support.service';
+import { ConductAllegationReadController } from './conduct/conduct-allegation-read.controller';
+import { ConductAllegationReadService } from './conduct/conduct-allegation-read.service';
+import { ConductProtectiveMeasureController } from './conduct/conduct-protective-measure.controller';
+import { ConductProtectiveMeasureService } from './conduct/conduct-protective-measure.service';
+import { ConductAppealController } from './conduct/conduct-appeal.controller';
+import { ConductAppealService } from './conduct/conduct-appeal.service';
+import { ConductAppealDecisionService } from './conduct/conduct-appeal-decision.service';
+import { ConductRestorationController } from './conduct/conduct-restoration.controller';
+import { ConductRestorationService } from './conduct/conduct-restoration.service';
+import { ConductPolicyVersionService } from './conduct/conduct-policy-version.service';
+import { ConductAllegationDecisionController } from './conduct/conduct-allegation-decision.controller';
+import { ConductAllegationDecisionService } from './conduct/conduct-allegation-decision.service';
+import { ConductConflictCheckController } from './conduct/conduct-conflict-check.controller';
+import { ConductConflictCheckService } from './conduct/conduct-conflict-check.service';
+import { ConductInvestigationController } from './conduct/conduct-investigation.controller';
+import { ConductInvestigationService } from './conduct/conduct-investigation.service';
+import { ConductEvidenceCustodyController } from './conduct/conduct-evidence-custody.controller';
+import { ConductEvidenceCustodyService } from './conduct/conduct-evidence-custody.service';
+import { ConductEvidenceChainService } from './conduct/conduct-evidence-chain.service';
+import { ConductEvidenceDisclosureService } from './conduct/conduct-evidence-disclosure.service';
+import { ConductRetentionController } from './conduct/conduct-retention.controller';
+import { ConductLegalHoldService } from './conduct/conduct-legal-hold.service';
+import { ConductRetentionRunService } from './conduct/conduct-retention-run.service';
+import { ConductAggregateService } from './conduct/conduct-aggregate.service';
 import { DisciplinaryService } from './disciplinary.service';
 import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
 import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
@@ -19,6 +51,19 @@ import { PrismaModule } from '../prisma/prisma.module';
     DisciplinaryHearingsController,
     DisciplinarySanctionsController,
     DisciplinaryCounselingController,
+    ConductIntakeController,
+    ConductHearingReceiptController,
+    ConductCaseFactController,
+    ConductDecisionSupportController,
+    ConductAllegationReadController,
+    ConductProtectiveMeasureController,
+    ConductAppealController,
+    ConductRestorationController,
+    ConductAllegationDecisionController,
+    ConductConflictCheckController,
+    ConductInvestigationController,
+    ConductEvidenceCustodyController,
+    ConductRetentionController,
   ],
   providers: [
     DisciplinaryService,
@@ -26,6 +71,25 @@ import { PrismaModule } from '../prisma/prisma.module';
     DisciplinaryHearingsService,
     DisciplinaryCounselingService,
     DisciplinaryStatsService,
+    ConductIntakeService,
+    ConductHearingReceiptService,
+    ConductCaseFactService,
+    ConductDecisionSupportService,
+    ConductAllegationReadService,
+    ConductProtectiveMeasureService,
+    ConductAppealService,
+    ConductAppealDecisionService,
+    ConductRestorationService,
+    ConductPolicyVersionService,
+    ConductAllegationDecisionService,
+    ConductConflictCheckService,
+    ConductInvestigationService,
+    ConductEvidenceCustodyService,
+    ConductEvidenceChainService,
+    ConductEvidenceDisclosureService,
+    ConductLegalHoldService,
+    ConductRetentionRunService,
+    ConductAggregateService,
   ],
   exports: [DisciplinaryService],
 })

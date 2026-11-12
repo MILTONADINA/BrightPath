@@ -1118,6 +1118,7 @@ model bed_allocations {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model behavior_incidents {
+  conduct_allegations    conduct_allegations[]
   id                     String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id              String                   @db.Uuid
   student_id             String                   @db.Uuid
@@ -1150,6 +1151,7 @@ model behavior_incidents {
   @@index([severity], map: "idx_behavior_incidents_severity")
   @@index([tenant_id, status], map: "idx_behavior_incidents_status")
   @@index([student_id], map: "idx_behavior_incidents_student")
+  @@unique([id, tenant_id], map: "behavior_incidents_id_tenant_key")
   @@schema("public")
 }
 
@@ -2689,6 +2691,7 @@ model disciplinary_hearings {
   decision_rationale     String?
   appeal_deadline        DateTime?                @db.Date
   is_final               Boolean?                 @default(false)
+  finalized_at           DateTime?                @db.Timestamptz(6)
   minutes_document_url   String?
   presided_by            String?                  @db.Uuid
   created_at             DateTime                 @default(now()) @db.Timestamptz(6)
@@ -2697,7 +2700,9 @@ model disciplinary_hearings {
   users                  public_users?            @relation(fields: [presided_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants                tenants                  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   disciplinary_sanctions disciplinary_sanctions[]
+  conduct_hearing_receipts conduct_hearing_receipts[]
 
+  @@unique([id, tenant_id], map: "disciplinary_hearings_id_tenant_key")
   @@index([hearing_date(sort: Desc)], map: "idx_disciplinary_hearings_date")
   @@index([tenant_id, decision], map: "idx_disciplinary_hearings_decision")
   @@index([incident_id], map: "idx_disciplinary_hearings_incident")
@@ -2728,6 +2733,8 @@ model disciplinary_sanctions {
   appeal_outcome          String?                @db.VarChar(50)
   appeal_notes            String?
   imposed_by              String?                @db.Uuid
+  approval_reference      String?                @db.VarChar(100)
+  approved_by             String?                @db.Uuid
   parent_notified         Boolean?               @default(false)
   parent_notified_at      DateTime?              @db.Timestamptz(6)
   notes                   String?
@@ -4481,6 +4488,7 @@ model organizations {
   assessment_definition_versions assessment_definition_versions[]
   academic_effect_intents        academic_effect_intents[]
   alumni_contribution_families   alumni_contribution_families[]
+  conduct_allegations                 conduct_allegations[]
 
   @@unique([tenant_id, id], map: "idx_organizations_tenant_org_identity")
   @@unique([id, tenant_id], map: "organizations_id_tenant_key")
@@ -5783,6 +5791,7 @@ model students {
   transport_assignments        transport_assignments[]
   university_applications      university_applications[]
   paymentPlans                 payment_plans[]
+  conduct_allegations          conduct_allegations[]
 
   @@unique([tenant_id, admission_number])
   @@unique([tenant_id, organization_id, id], map: "idx_students_tenant_org_identity")
@@ -6175,6 +6184,9 @@ model tenants {
   academic_effect_intents        academic_effect_intents[]
   boarding_leave_decisions             boarding_leave_decisions[]
   cohort_members                 cohort_members[]
+  conduct_allegations                 conduct_allegations[]
+  conduct_hearing_receipts            conduct_hearing_receipts[]
+  conduct_case_facts                  conduct_case_facts[]
 
   @@index([country_preset_id], map: "idx_tenants_country_preset_id")
   @@index([created_at(sort: Desc)], map: "idx_tenants_created_at")
@@ -7320,6 +7332,9 @@ model public_users {
   trade_departments                                                            trade_departments[]
   user_invitations_v2                                                          user_invitations_v2[]
   tenants                                                                      tenants?                             @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  conduct_allegations                                                          conduct_allegations[]
+  password_hash                                                                String?                              @db.VarChar(255)
+  two_factor_secret                                                            String?                              @db.VarChar(255)
 
   @@index([created_at(sort: Desc)], map: "idx_users_created_at")
   @@index([email], map: "idx_users_email")
@@ -14326,5 +14341,332 @@ model asset_scan_results {
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id, organization_id, scan_intent_id])
+  @@schema("public")
+}
+
+/// FR-001 / FR-004 / FR-009: append-only ALLEGATION intake fact (migration 20261110100137).
+model conduct_hearing_receipts {
+  id                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String                @db.Uuid
+  hearing_id            String                @db.Uuid
+  intent_id             String                @db.Uuid
+  request_digest        String
+  receipt_kind          String
+  party_role            String?
+  accessible            Boolean               @default(false)
+  delivered_on          DateTime?             @db.Date
+  recorded_by           String                @db.Uuid
+  created_at            DateTime              @default(now()) @db.Timestamptz(6)
+  disciplinary_hearings disciplinary_hearings @relation(fields: [hearing_id, tenant_id], references: [id, tenant_id], onDelete: Cascade, onUpdate: NoAction)
+  tenants               tenants               @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "conduct_hearing_receipts_intent_key")
+  @@index([tenant_id, hearing_id, created_at], map: "idx_conduct_hearing_receipts_hearing")
+  @@schema("public")
+}
+
+model conduct_case_facts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  incident_id     String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String
+  fact_kind       String
+  fact_version    Int
+  reason_code     String
+  authority_actor String   @db.Uuid
+  recorded_by     String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  tenants         tenants  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "conduct_case_facts_intent_key")
+  @@unique([tenant_id, incident_id, fact_kind, fact_version], map: "conduct_case_facts_version_key")
+  @@index([tenant_id, incident_id, fact_kind, fact_version], map: "idx_conduct_case_facts_incident")
+  @@schema("public")
+}
+
+model conduct_allegations {
+  id                         String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String             @db.Uuid
+  organization_id            String             @db.Uuid
+  student_id                 String             @db.Uuid
+  behavior_incident_id       String             @db.Uuid
+  intent_id                  String             @db.Uuid
+  request_digest             String
+  learner_status             String             @default("allegation")
+  narrative                  String
+  reporter_user_id           String             @db.Uuid
+  reporter_contact_permitted Boolean
+  occurred_at_instant        DateTime           @db.Timestamptz(6)
+  reported_at_instant        DateTime           @db.Timestamptz(6)
+  school_time_zone           String
+  vocabulary_version         String
+  policy_version             String
+  triage_status              String
+  created_by                 String             @db.Uuid
+  created_at                 DateTime           @default(now()) @db.Timestamptz(6)
+  behavior_incidents         behavior_incidents @relation(fields: [behavior_incident_id, tenant_id], references: [id, tenant_id], onDelete: Cascade, onUpdate: NoAction)
+  organizations              organizations      @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  students                   students           @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  public_users               public_users       @relation(fields: [reporter_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants                    tenants            @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "conduct_allegations_intent_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "idx_conduct_allegations_tenant_school")
+  @@index([tenant_id, student_id], map: "idx_conduct_allegations_student")
+  @@schema("public")
+}
+
+/// FR-021 / FR-008: append-only purpose grants. The database enforces tenant
+/// foreign keys, the closed partition vocabulary and append-only rows.
+model conduct_purpose_grants {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  principal_id    String    @db.Uuid
+  partition       String
+  reason_code     String
+  granted_by      String    @db.Uuid
+  expires_at      DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, principal_id, organization_id], map: "idx_conduct_purpose_grants_principal")
+  @@schema("public")
+}
+
+/// FR-002 / US-60.2: append-only emergency protective measures. A measure is
+/// never a finding or a sanction; the database enforces its window and authority.
+model conduct_protective_measures {
+  id                   String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String             @db.Uuid
+  organization_id      String             @db.Uuid
+  student_id           String             @db.Uuid
+  behavior_incident_id String             @db.Uuid
+  intent_id            String             @db.Uuid
+  request_digest       String
+  action               String
+  safety_authority_id  String             @db.Uuid
+  reason_code          String
+  created_at           DateTime           @default(now()) @db.Timestamptz(6)
+  review_by            DateTime           @db.Timestamptz(6)
+  expires_at           DateTime           @db.Timestamptz(6)
+  created_by           String             @db.Uuid
+
+  @@unique([tenant_id, intent_id], map: "conduct_protective_measures_intent_key")
+  @@index([tenant_id, organization_id, review_by], map: "idx_conduct_protective_measures_tenant_school")
+  @@index([tenant_id, behavior_incident_id], map: "idx_conduct_protective_measures_incident")
+  @@schema("public")
+}
+
+model conduct_evidence_items {
+  id                   String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String                @db.Uuid
+  organization_id      String                @db.Uuid
+  student_id           String                @db.Uuid
+  behavior_incident_id String                @db.Uuid
+  intent_id            String                @db.Uuid
+  request_digest       String
+  reference_type       String
+  object_digest        String
+  created_by           String                @db.Uuid
+  created_at           DateTime              @default(now()) @db.Timestamptz(6)
+  custody_events       conduct_custody_events[]
+
+  @@unique([tenant_id, intent_id], map: "conduct_evidence_items_intent_key")
+  @@index([tenant_id, behavior_incident_id], map: "idx_conduct_evidence_items_incident")
+  @@schema("public")
+}
+
+model conduct_custody_events {
+  id               String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String                 @db.Uuid
+  evidence_item_id String                 @db.Uuid
+  intent_id        String                 @db.Uuid
+  request_digest   String
+  seq              Int
+  kind             String
+  object_digest    String
+  custodian_id     String                 @db.Uuid
+  chain_digest     String
+  created_at       DateTime               @default(now()) @db.Timestamptz(6)
+  evidence         conduct_evidence_items @relation(fields: [evidence_item_id], references: [id], onDelete: Cascade)
+
+  @@unique([evidence_item_id, seq], map: "conduct_custody_events_seq_key")
+  @@unique([tenant_id, intent_id], map: "conduct_custody_events_intent_key")
+  @@schema("public")
+}
+
+model conduct_safety_assignments {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String        @db.Uuid
+  organization_id String        @db.Uuid
+  user_id         String        @db.Uuid
+  capability      String
+  granted_by      String?       @db.Uuid
+  granted_at      DateTime      @default(now()) @db.Timestamptz(6)
+  revoked_at      DateTime?     @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, user_id, capability], map: "conduct_safety_assignments_grant_key")
+  @@index([tenant_id, user_id], map: "idx_conduct_safety_assignments_user")
+  @@schema("public")
+}
+
+model conduct_policy_versions {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  jurisdiction       String
+  effective_from     DateTime  @db.Timestamptz(6)
+  effective_until    DateTime? @db.Timestamptz(6)
+  appeal_window_days Int?
+  proof_standard     String?
+  aggregate_min_cell_size Int?
+  allowed_outcome_types String[]
+  created_by         String?   @db.Uuid
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, effective_from], map: "idx_conduct_policy_versions_school")
+  @@schema("public")
+}
+
+model conduct_appeals {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  student_id            String    @db.Uuid
+  behavior_incident_id  String    @db.Uuid
+  hearing_id            String    @db.Uuid
+  policy_version_id     String    @db.Uuid
+  intent_id             String    @db.Uuid
+  request_digest        String
+  appellant_user_id     String    @db.Uuid
+  filed_at              DateTime  @db.Timestamptz(6)
+  finding_decided_at    DateTime  @db.Timestamptz(6)
+  window_days_applied   Int
+  deadline_exception_id String?
+  channel_available     Boolean
+  channel_exception_id  String?
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "conduct_appeals_intent_key")
+  @@index([tenant_id, hearing_id], map: "idx_conduct_appeals_hearing")
+  @@schema("public")
+}
+
+model conduct_hearing_allegation_decisions {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  hearing_id         String   @db.Uuid
+  allegation_id      String   @db.Uuid
+  intent_id          String   @db.Uuid
+  request_digest     String
+  policy_version_id  String   @db.Uuid
+  decision           String
+  reasons            String
+  proof_standard_met Boolean
+  dissent            String?
+  decided_by         String   @db.Uuid
+  decided_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "conduct_hearing_allegation_decisions_intent_key")
+  @@unique([tenant_id, hearing_id, allegation_id], map: "conduct_hearing_allegation_decisions_one_per_allegation")
+  @@schema("public")
+}
+
+model conduct_appeal_decisions {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  appeal_id        String   @db.Uuid
+  outcome          String
+  reasons          String
+  reviewer_user_id String   @db.Uuid
+  decided_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, appeal_id], map: "conduct_appeal_decisions_one_per_appeal")
+  @@schema("public")
+}
+
+model conduct_legal_holds {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  item_id         String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String
+  reason          String
+  placed_by       String   @db.Uuid
+  placed_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "conduct_legal_holds_intent_key")
+  @@index([tenant_id, organization_id, item_id], map: "idx_conduct_legal_holds_item")
+  @@schema("public")
+}
+
+model conduct_retention_runs {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String
+  legal_basis_ref String
+  reviewed_by     String   @db.Uuid
+  executed_by     String   @db.Uuid
+  outcomes        Json
+  partial         Boolean
+  executed_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "conduct_retention_runs_intent_key")
+  @@index([tenant_id, organization_id, executed_at(sort: Desc)], map: "idx_conduct_retention_runs_school")
+  @@schema("public")
+}
+
+model conduct_restorations {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  behavior_incident_id String   @db.Uuid
+  appeal_id            String   @db.Uuid
+  appeal_decision_id   String   @db.Uuid
+  intent_id            String   @db.Uuid
+  request_digest       String
+  reasons              String
+  recorded_by          String   @db.Uuid
+  recorded_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "conduct_restorations_intent_key")
+  @@unique([tenant_id, appeal_decision_id], map: "conduct_restorations_one_per_decision")
+  @@schema("public")
+}
+
+model conduct_conflict_checks {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  behavior_incident_id String   @db.Uuid
+  person_user_id       String   @db.Uuid
+  role                 String   @db.VarChar(30)
+  conflict_declared    Boolean
+  intent_id            String   @db.Uuid
+  checked_by           String   @db.Uuid
+  checked_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "conduct_conflict_checks_intent_key")
+  @@index([tenant_id, behavior_incident_id, person_user_id, role, checked_at(sort: Desc)], map: "idx_conduct_conflict_checks_lookup")
+  @@schema("public")
+}
+
+model conduct_investigations {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  behavior_incident_id String   @db.Uuid
+  investigator_user_id String   @db.Uuid
+  intent_id            String   @db.Uuid
+  request_digest       String
+  assigned_by          String   @db.Uuid
+  assigned_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "conduct_investigations_intent_key")
+  @@index([tenant_id, behavior_incident_id, assigned_at(sort: Desc)], map: "idx_conduct_investigations_case")
   @@schema("public")
 }

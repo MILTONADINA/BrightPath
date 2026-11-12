@@ -16,7 +16,6 @@ part 'disciplinary_create_incident_dto.g.dart';
 /// * [description] - Incident description
 /// * [severity] - Severity level
 /// * [incidentDate] - Date of the incident
-/// * [status] - Incident status
 /// * [location] - Location of incident
 /// * [witnesses] - Witnesses
 @BuiltValue()
@@ -45,10 +44,6 @@ abstract class DisciplinaryCreateIncidentDto
   /// Date of the incident
   @BuiltValueField(wireName: r'incident_date')
   String get incidentDate;
-
-  /// Incident status
-  @BuiltValueField(wireName: r'status')
-  String? get status;
 
   /// Location of incident
   @BuiltValueField(wireName: r'location')
@@ -113,13 +108,6 @@ class _$DisciplinaryCreateIncidentDtoSerializer
       object.incidentDate,
       specifiedType: const FullType(String),
     );
-    if (object.status != null) {
-      yield r'status';
-      yield serializers.serialize(
-        object.status,
-        specifiedType: const FullType(String),
-      );
-    }
     if (object.location != null) {
       yield r'location';
       yield serializers.serialize(
@@ -195,13 +183,6 @@ class _$DisciplinaryCreateIncidentDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.incidentDate = valueDes;
-          break;
-        case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.status = valueDes;
           break;
         case r'location':
           final valueDes = serializers.deserialize(

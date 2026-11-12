@@ -55308,7 +55308,10 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Executor declared a conflict, or executed own finding"
+          },
+          "422": {
+            "description": "Executor has no conflict check"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -55319,7 +55322,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Complete a sanction",
+        "summary": "Complete a sanction (its execution)",
         "tags": [
           "Disciplinary"
         ]
@@ -55561,6 +55564,1276 @@
           }
         ],
         "summary": "Get disciplinary statistics",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/allegations": {
+      "post": {
+        "operationId": "ConductIntakeController_recordAllegation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConductAllegationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Allegation recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "intent_id reused for another request"
+          },
+          "422": {
+            "description": "A conduct gate refused the intake"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a conduct allegation (intake, never a finding)",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/hearings/{id}/receipts": {
+      "post": {
+        "operationId": "ConductHearingReceiptController_recordReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHearingReceiptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Receipt recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Hearing not found"
+          },
+          "409": {
+            "description": "Hearing finalized or intent reused"
+          },
+          "422": {
+            "description": "A conduct gate refused the receipt"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a hearing receipt (notice, accommodation, participation)",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/incidents/{id}/facts": {
+      "post": {
+        "operationId": "ConductCaseFactController_recordFact",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCaseFactDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Fact recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Incident not found"
+          },
+          "409": {
+            "description": "intent reused or version race"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a versioned case fact for an incident",
+        "tags": [
+          "Disciplinary"
+        ]
+      },
+      "get": {
+        "operationId": "ConductCaseFactController_listFacts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "fact_kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "protective_measure",
+                "investigation",
+                "allegation",
+                "evidence_disclosure",
+                "finding",
+                "sanction",
+                "appeal",
+                "correction",
+                "restoration"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Max 100",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Facts of the requested kind"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Incident not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List one kind of case fact, newest version first",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/incidents/{id}/decision-support": {
+      "post": {
+        "operationId": "ConductDecisionSupportController_propose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDecisionSupportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Proposal built; nothing persisted"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Incident not found"
+          },
+          "422": {
+            "description": "Proposal refused (unexplained, unnamed or label source)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Build an explainable decision-support proposal (decides nothing)",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/allegations/{id}": {
+      "get": {
+        "operationId": "ConductAllegationReadController_readAllegation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Granted partitions only"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Allegation not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read a conduct allegation under purpose-grant minimum disclosure",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/incidents/{id}/protective-measures": {
+      "post": {
+        "operationId": "ConductProtectiveMeasureController_record",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProtectiveMeasureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Measure recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Actor holds no safety capability for the learner school"
+          },
+          "404": {
+            "description": "Incident not found, or learner is outside the actor school"
+          },
+          "409": {
+            "description": "intent reused for another request"
+          },
+          "422": {
+            "description": "Measure outside protective policy"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an emergency protective measure",
+        "tags": [
+          "Disciplinary"
+        ]
+      },
+      "get": {
+        "operationId": "ConductProtectiveMeasureController_listForIncident",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Max 100",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Measures with escalation status"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Incident not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List protective measures for one incident",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/protective-measures/escalations": {
+      "get": {
+        "operationId": "ConductProtectiveMeasureController_escalations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Measures needing independent review"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List measures whose review is overdue or that have expired",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/conduct-policy-versions": {
+      "post": {
+        "operationId": "ConductAppealController_createPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConductPolicyVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Policy version recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "School not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a versioned conduct policy for a school",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/hearings/{id}/appeals": {
+      "post": {
+        "operationId": "ConductAppealController_fileAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Appeal filed or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Hearing not found"
+          },
+          "409": {
+            "description": "intent reused for another request"
+          },
+          "422": {
+            "description": "Out of window, policy missing, channel unavailable or finding not valid"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "File an appeal of a substantiated hearing finding",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/appeals/{id}/decision": {
+      "post": {
+        "operationId": "ConductAppealController_decideAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Decision recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Appeal not found"
+          },
+          "409": {
+            "description": "Appeal already decided"
+          },
+          "422": {
+            "description": "Reviewer conflicted, stale, or reasons missing"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Decide a filed appeal with reasons",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/appeals/{id}": {
+      "get": {
+        "operationId": "ConductAppealController_appealProjection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Projection with history retained"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Appeal not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the learner projection after an appeal",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/appeals/{id}/restorations": {
+      "post": {
+        "operationId": "ConductRestorationController_recordRestoration",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordRestorationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Restoration recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Appeal not found"
+          },
+          "409": {
+            "description": "intent reused for another request, or already restored"
+          },
+          "422": {
+            "description": "Appeal decision is not an overturn"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the restoration of an overturned appeal decision",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/appeals/{id}/restoration": {
+      "get": {
+        "operationId": "ConductRestorationController_restorationStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Decision and restoration state"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Appeal not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the decision and restoration state",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/hearings/{id}/allegation-decisions": {
+      "post": {
+        "operationId": "ConductAllegationDecisionController_recordAllegationDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordAllegationDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Decision recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Hearing or allegation not found"
+          },
+          "409": {
+            "description": "Hearing final, or intent reused"
+          },
+          "422": {
+            "description": "Policy missing, reasons missing or proof standard not met"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a reasoned decision for one allegation",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/conduct/conflict-checks": {
+      "post": {
+        "operationId": "ConductConflictCheckController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordConflictCheckDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Conflict check recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Case or person not found"
+          },
+          "409": {
+            "description": "intent_id reused for another check"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a conduct conflict-register check",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/conduct/cases/{id}/investigations": {
+      "post": {
+        "operationId": "ConductInvestigationController_assign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignInvestigatorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Investigator assigned or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Case or person not found"
+          },
+          "409": {
+            "description": "intent_id reused for another assignment"
+          },
+          "422": {
+            "description": "No clear investigator conflict check (CONFLICT_UNDECLARED or CONFLICT_DECLARED)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign a conflict-checked investigator to a case",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/incidents/{id}/evidence": {
+      "post": {
+        "operationId": "ConductEvidenceCustodyController_register",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterEvidenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Evidence registered or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Incident not found"
+          },
+          "409": {
+            "description": "intent reused for another request"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Register an evidence reference with its ingested custody event",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/evidence/{id}/custody": {
+      "post": {
+        "operationId": "ConductEvidenceCustodyController_appendCustody",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppendCustodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Custody event appended or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Evidence not found"
+          },
+          "409": {
+            "description": "intent reused for another request or concurrent append"
+          },
+          "422": {
+            "description": "Custody chain is broken"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append a custody change (quarantine, release or correction)",
+        "tags": [
+          "Disciplinary"
+        ]
+      },
+      "get": {
+        "operationId": "ConductEvidenceCustodyController_custody",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chain with chain_ok and broken_at"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Evidence not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the custody chain and its verification",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/evidence/{id}/disclosure": {
+      "get": {
+        "operationId": "ConductEvidenceCustodyController_disclose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "digest",
+            "required": true,
+            "in": "query",
+            "description": "SHA-256 hex digest the requester holds for the object",
+            "schema": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Disclosed at the presented digest"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PURPOSE_NOT_GRANTED: no current protected_evidence grant"
+          },
+          "422": {
+            "description": "DISCLOSURE_DENIED, CUSTODY_BROKEN: quarantined, broken or mismatched"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Disclose protected evidence to a holder of the purpose grant",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/evidence/{id}/legal-holds": {
+      "post": {
+        "operationId": "ConductRetentionController_placeHold",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceLegalHoldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Hold placed or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Evidence not found"
+          },
+          "409": {
+            "description": "intent reused for another request"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Place an append-only legal hold on an evidence item",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/conduct/retention-runs": {
+      "post": {
+        "operationId": "ConductRetentionController_executeRun",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecuteRetentionPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Run recorded or replayed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Retention operator capability required"
+          },
+          "404": {
+            "description": "School or evidence not found"
+          },
+          "409": {
+            "description": "intent reused for another request"
+          },
+          "422": {
+            "description": "POLICY_MISSING, SEPARATION_VIOLATION or RETENTION_HELD"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Execute one reviewed retention plan with a state per copy",
+        "tags": [
+          "Disciplinary"
+        ]
+      }
+    },
+    "/api/v1/disciplinary/conduct/aggregates/learner-status": {
+      "get": {
+        "operationId": "ConductRetentionController_learnerStatus",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "School (organization) id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Suppressed cells"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "School not found"
+          },
+          "422": {
+            "description": "POLICY_MISSING: no aggregate threshold configured"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Learner-status aggregate with small-cell suppression",
         "tags": [
           "Disciplinary"
         ]
@@ -121879,11 +123152,6 @@
             "type": "string",
             "description": "Date of the incident"
           },
-          "status": {
-            "type": "string",
-            "description": "Incident status",
-            "example": "reported"
-          },
           "location": {
             "type": "string",
             "description": "Location of incident"
@@ -122137,6 +123405,16 @@
             "description": "Type of sanction",
             "example": "suspension"
           },
+          "approval_reference": {
+            "type": "string",
+            "description": "FR-016: approval reference of the named human applying this sanction",
+            "maxLength": 100
+          },
+          "approver_user_id": {
+            "type": "string",
+            "description": "US-60.5: the named human who approves this sanction; must differ from the executor",
+            "format": "uuid"
+          },
           "start_date": {
             "type": "string",
             "description": "Start date of sanction"
@@ -122172,6 +123450,8 @@
           "incident_id",
           "student_id",
           "sanction_type",
+          "approval_reference",
+          "approver_user_id",
           "start_date"
         ]
       },
@@ -122278,6 +123558,617 @@
             "description": "Status"
           }
         }
+      },
+      "CreateConductAllegationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay with it yields one intake",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "description": "Learner named in the report",
+            "format": "uuid"
+          },
+          "incident_type": {
+            "type": "string",
+            "description": "Type of alleged incident",
+            "example": "fighting"
+          },
+          "severity": {
+            "type": "string",
+            "description": "Reported severity band",
+            "example": "major"
+          },
+          "narrative": {
+            "type": "string",
+            "description": "Reporter narrative, stored as reported"
+          },
+          "occurred_at": {
+            "type": "string",
+            "description": "Instant the event occurred (ISO 8601)"
+          },
+          "reported_at": {
+            "type": "string",
+            "description": "Instant the event was reported (ISO 8601)"
+          },
+          "school_time_zone": {
+            "type": "string",
+            "description": "IANA school time zone",
+            "example": "Africa/Nairobi"
+          },
+          "vocabulary_version": {
+            "type": "string",
+            "description": "Vocabulary version in force at intake"
+          },
+          "policy_version": {
+            "type": "string",
+            "description": "Conduct policy version in force at intake"
+          },
+          "reporter_contact_permitted": {
+            "type": "boolean",
+            "description": "Whether the reporter permits contact"
+          },
+          "immediate_danger": {
+            "type": "boolean",
+            "description": "Reporter flags immediate danger to a person"
+          },
+          "label": {
+            "type": "string",
+            "description": "Reporter label; criminal or external labels are refused at intake"
+          }
+        },
+        "required": [
+          "intent_id",
+          "student_id",
+          "incident_type",
+          "severity",
+          "narrative",
+          "occurred_at",
+          "reported_at",
+          "school_time_zone",
+          "vocabulary_version",
+          "policy_version",
+          "reporter_contact_permitted",
+          "immediate_danger"
+        ]
+      },
+      "CreateHearingReceiptDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay with it yields one receipt",
+            "format": "uuid"
+          },
+          "receipt_kind": {
+            "type": "string",
+            "description": "What the receipt evidences",
+            "enum": [
+              "notice_delivered",
+              "accommodation_required",
+              "accommodation_provided",
+              "participant_present",
+              "absence_recorded"
+            ]
+          },
+          "party_role": {
+            "type": "string",
+            "description": "Party named by presence or absence receipts",
+            "enum": [
+              "learner",
+              "advocate",
+              "guardian"
+            ]
+          },
+          "accessible": {
+            "type": "boolean",
+            "description": "Whether the notice was delivered in an accessible format",
+            "default": false
+          },
+          "delivered_on": {
+            "type": "string",
+            "description": "School-local day the notice was delivered (YYYY-MM-DD)",
+            "example": "2026-11-10"
+          }
+        },
+        "required": [
+          "intent_id",
+          "receipt_kind"
+        ]
+      },
+      "CreateCaseFactDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay with it yields one fact",
+            "format": "uuid"
+          },
+          "fact_kind": {
+            "type": "string",
+            "description": "The independent case fact being recorded",
+            "enum": [
+              "protective_measure",
+              "investigation",
+              "allegation",
+              "evidence_disclosure",
+              "finding",
+              "sanction",
+              "appeal",
+              "correction",
+              "restoration"
+            ]
+          },
+          "reason_code": {
+            "type": "string",
+            "description": "Closed reason code for this fact (lowercase, underscores)",
+            "example": "safety_interim",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "intent_id",
+          "fact_kind",
+          "reason_code"
+        ]
+      },
+      "CreateDecisionSupportDto": {
+        "type": "object",
+        "properties": {
+          "explanation": {
+            "type": "string",
+            "description": "Human-readable explanation of why the proposal is offered",
+            "maxLength": 2000
+          },
+          "source_fields": {
+            "type": "array",
+            "description": "Closed list of the incident fields the proposal draws on",
+            "items": {
+              "type": "string",
+              "enum": [
+                "severity_category",
+                "prior_allegation_count",
+                "incident_type",
+                "incident_date"
+              ]
+            }
+          }
+        },
+        "required": [
+          "explanation",
+          "source_fields"
+        ]
+      },
+      "CreateProtectiveMeasureDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay with it yields one measure",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "description": "Least-restrictive approved protective action",
+            "enum": [
+              "monitoring",
+              "supervised_contact",
+              "temporary_seat_change",
+              "temporary_separation"
+            ]
+          },
+          "reason_code": {
+            "type": "string",
+            "description": "Closed reason code (lowercase, underscores)",
+            "maxLength": 120
+          },
+          "review_by": {
+            "type": "string",
+            "description": "Independent review-by instant; after creation, no later than expiry",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "Expiry instant of the measure",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "intent_id",
+          "action",
+          "reason_code",
+          "review_by",
+          "expires_at"
+        ]
+      },
+      "CreateConductPolicyVersionDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the policy governs",
+            "format": "uuid"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "description": "Competent jurisdiction",
+            "maxLength": 60
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Instant this version takes effect",
+            "format": "date-time"
+          },
+          "effective_until": {
+            "type": "string",
+            "description": "Instant this version expires",
+            "format": "date-time"
+          },
+          "proof_standard": {
+            "type": "string",
+            "description": "Approved proof standard for allegation decisions",
+            "maxLength": 200
+          },
+          "appeal_window_days": {
+            "type": "number",
+            "description": "Appeal window in days",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "aggregate_min_cell_size": {
+            "type": "number",
+            "description": "Minimum aggregate cell size; no default, aggregates refuse until configured",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "allowed_outcome_types": {
+            "description": "Sanction types the school policy permits; no default, sanctions refuse until configured",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "organization_id",
+          "jurisdiction",
+          "effective_from"
+        ]
+      },
+      "FileAppealDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay yields one appeal",
+            "format": "uuid"
+          },
+          "channel_available": {
+            "type": "boolean",
+            "description": "Whether the appeal channel is available to the learner"
+          },
+          "deadline_exception_id": {
+            "type": "string",
+            "description": "Approved late-filing exception id",
+            "maxLength": 120
+          },
+          "channel_exception_id": {
+            "type": "string",
+            "description": "Approved accessibility or outage exception id",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "intent_id",
+          "channel_available"
+        ]
+      },
+      "DecideAppealDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "upheld",
+              "overturned"
+            ]
+          },
+          "reasons": {
+            "type": "string",
+            "description": "Reasons for the decision",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "intent_id",
+          "outcome",
+          "reasons"
+        ]
+      },
+      "RecordRestorationDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id",
+            "format": "uuid"
+          },
+          "reasons": {
+            "type": "string",
+            "description": "What was restored and why",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "intent_id",
+          "reasons"
+        ]
+      },
+      "RecordAllegationDecisionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay yields one decision",
+            "format": "uuid"
+          },
+          "allegation_id": {
+            "type": "string",
+            "description": "The allegation of this hearing's incident",
+            "format": "uuid"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "substantiated",
+              "not_substantiated",
+              "dismissed"
+            ]
+          },
+          "reasons": {
+            "type": "string",
+            "description": "Reasons for this allegation decision",
+            "maxLength": 2000
+          },
+          "proof_standard_met": {
+            "type": "boolean",
+            "description": "Whether the approved proof standard is met for this allegation"
+          },
+          "dissent": {
+            "type": "string",
+            "description": "A recorded dissenting view, if any",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "intent_id",
+          "allegation_id",
+          "decision",
+          "reasons",
+          "proof_standard_met"
+        ]
+      },
+      "RecordConflictCheckDto": {
+        "type": "object",
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "description": "Behavior incident (case) id",
+            "format": "uuid"
+          },
+          "person_user_id": {
+            "type": "string",
+            "description": "Person being checked (a current user of the same school)",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "description": "Role the check covers",
+            "enum": [
+              "investigator",
+              "decision_maker",
+              "appeal_reviewer",
+              "executor"
+            ]
+          },
+          "conflict_declared": {
+            "type": "boolean",
+            "description": "True when the person declares a conflict for this case"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent identity; a replay returns the first check",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "incident_id",
+          "person_user_id",
+          "role",
+          "conflict_declared",
+          "intent_id"
+        ]
+      },
+      "AssignInvestigatorDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent identity; a replay returns the first assignment",
+            "format": "uuid"
+          },
+          "investigator_user_id": {
+            "type": "string",
+            "description": "Investigator (a current user of the case school)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id",
+          "investigator_user_id"
+        ]
+      },
+      "RegisterEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay with it yields one item",
+            "format": "uuid"
+          },
+          "reference_type": {
+            "type": "string",
+            "description": "Typed reference class of the evidence",
+            "enum": [
+              "document",
+              "image",
+              "statement_reference",
+              "other"
+            ]
+          },
+          "object_digest": {
+            "type": "string",
+            "description": "SHA-256 hex digest of the evidence object",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "intent_id",
+          "reference_type",
+          "object_digest"
+        ]
+      },
+      "AppendCustodyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id; a replay with it appends once",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Custody change kind",
+            "enum": [
+              "quarantined",
+              "released",
+              "correction_appended"
+            ]
+          },
+          "object_digest": {
+            "type": "string",
+            "description": "SHA-256 hex digest of the object as it stands after this change; a correction carries the corrected digest",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "intent_id",
+          "kind",
+          "object_digest"
+        ]
+      },
+      "PlaceLegalHoldDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the hold is placed",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "intent_id",
+          "reason"
+        ]
+      },
+      "RetentionStepDto": {
+        "type": "object",
+        "properties": {
+          "copy": {
+            "type": "string",
+            "enum": [
+              "evidence",
+              "projection",
+              "export",
+              "backup"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "purge",
+              "retain",
+              "seal"
+            ]
+          },
+          "item_id": {
+            "type": "string",
+            "description": "Evidence item the copy belongs to",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "copy",
+          "action",
+          "item_id"
+        ]
+      },
+      "ExecuteRetentionPlanDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client-generated intent id",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the plan runs for",
+            "format": "uuid"
+          },
+          "reviewed_by": {
+            "type": "string",
+            "description": "User who reviewed the plan",
+            "format": "uuid"
+          },
+          "legal_basis_ref": {
+            "type": "string",
+            "description": "Cited legal basis of the plan",
+            "maxLength": 200
+          },
+          "refuse_if_held": {
+            "type": "boolean",
+            "description": "Refuse the whole run when a purge hits a legal hold (default: report the held copy as an exception)"
+          },
+          "steps": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RetentionStepDto"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "reviewed_by",
+          "legal_basis_ref",
+          "steps"
+        ]
       },
       "CreateCompetencyUnitDto": {
         "type": "object",

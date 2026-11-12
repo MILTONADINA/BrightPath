@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/time/tenant_clock_provider.dart';
 import '../../dashboard/domain/dashboard_clock.dart';
 import '../../dashboard/screens/dashboard_scaffold.dart';
+import 'conduct_report_screen.dart';
 import 'security_recent_activity.dart';
 
 /// Security Home Dashboard — field entry for the security team. The two primary
@@ -64,6 +65,20 @@ class SecurityHomeScreen extends ConsumerWidget {
             ),
           ],
         ),
+        const SizedBox(height: 12),
+        _SecurityAction(
+          key: const Key('security-conduct-report'),
+          icon: Icons.edit_note,
+          label: 'Conduct Report',
+          color: theme.colorScheme.secondary,
+          // Feature 60 draft screen: pushed imperatively so no router table
+          // edit is needed; drafts stay encrypted on this device only.
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const ConductReportScreen(),
+            ),
+          ),
+        ),
         const SizedBox(height: 24),
         DashboardSection(
           title: 'Recent Activity',
@@ -84,6 +99,7 @@ class _SecurityAction extends StatelessWidget {
   final Color color;
   final VoidCallback onTap;
   const _SecurityAction({
+    super.key,
     required this.icon,
     required this.label,
     required this.color,

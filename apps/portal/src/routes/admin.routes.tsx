@@ -93,6 +93,12 @@ const SecurityDashboard = lazyWithRetry(() => import("@/pages/support/security/D
 const CalendarEventsPage = lazyWithRetry(() => import("@/pages/admin/CalendarEventsPage"), "CalendarEventsPage");
 const SystemHealthDashboard = lazyWithRetry(() => import("@/pages/platform/SystemHealthDashboard"), "SystemHealthDashboard");
 
+// Conduct and due process workspace (feature 60, staff only; access is granted
+// per route in useCapabilities and enforced by backend purpose grants).
+const ConductCaseList = lazyWithRetry(() => import("@/pages/conduct/ConductCaseList"), "ConductCaseList");
+const ConductCaseDetail = lazyWithRetry(() => import("@/pages/conduct/ConductCaseDetail"), "ConductCaseDetail");
+const HearingScheduler = lazyWithRetry(() => import("@/pages/conduct/HearingScheduler"), "HearingScheduler");
+
 // HR
 const StaffDirectory = lazyWithRetry(() => import("@/pages/hr/StaffDirectory"), "StaffDirectory");
 const StaffAssignmentsPage = lazyWithRetry(() => import("@/pages/hr/StaffAssignmentsPage"), "StaffAssignmentsPage");
@@ -133,6 +139,9 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/impersonation-audit", ImpersonationAudit),
   rbacRoute("/admin/transport", TransportManagement),
   rbacRoute("/admin/disciplinary", DisciplinaryManagement),
+  rbacRoute("/admin/conduct/cases", ConductCaseList),
+  rbacRoute("/admin/conduct/cases/:incidentId", ConductCaseDetail),
+  rbacRoute("/admin/conduct/hearings/:hearingId", HearingScheduler),
   rbacRoute("/admin/activities", ActivitiesManagement),
   rbacRoute("/admin/boarding", BoardingManagement),
   rbacRoute("/admin/exams", ExamManagement),

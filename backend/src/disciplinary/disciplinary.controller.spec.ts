@@ -195,10 +195,12 @@ describe('DisciplinaryController', () => {
       } as any;
       mockDisciplinaryService.createIncident.mockResolvedValue({ id: 'i1' });
       controller.createIncident(data, mockReq());
+      // FR-001 (feature 60): the server sets the learner status to "allegation".
       expect(mockDisciplinaryService.createIncident).toHaveBeenCalledWith({
         ...data,
         tenant_id: 'tenant-1',
         reported_by: 'user-1',
+        status: 'allegation',
       });
     });
 
@@ -438,10 +440,18 @@ describe('DisciplinaryController', () => {
   // ========== SANCTIONS ==========
   describe('createSanction', () => {
     it('should call service with tenant_id and imposed_by merged', () => {
-      const data = { student_id: 's1', sanction_type: 'suspension' } as any;
+      const data = {
+        student_id: 's1',
+        sanction_type: 'suspension',
+        approval_reference: 'approval-1',
+        approver_user_id: 'user-2',
+      } as any;
       controller.createSanction(data, mockReq());
       expect(mockDisciplinaryService.createSanction).toHaveBeenCalledWith({
-        ...data,
+        student_id: 's1',
+        sanction_type: 'suspension',
+        approval_reference: 'approval-1',
+        approved_by: 'user-2',
         tenant_id: 'tenant-1',
         imposed_by: 'user-1',
       });
@@ -510,6 +520,7 @@ describe('DisciplinaryController', () => {
       expect(mockDisciplinaryService.completeSanction).toHaveBeenCalledWith(
         's1',
         'tenant-1',
+        'user-1',
         'Sanction completed',
       );
     });
@@ -974,7 +985,10 @@ describe('DisciplinaryController', () => {
 
     // ── createSanction: sub present ──
     it('createSanction uses sub when present', () => {
-      controller.createSanction({} as any, mockReq());
+      controller.createSanction(
+        { approval_reference: 'approval-1', approver_user_id: 'user-2' } as any,
+        mockReq(),
+      );
       expect(mockDisciplinaryService.createSanction).toHaveBeenCalledWith(
         expect.objectContaining({
           imposed_by: 'user-1',
@@ -1364,6 +1378,7 @@ describe('DisciplinaryController', () => {
       expect(mockDisciplinaryService.completeSanction).toHaveBeenCalledWith(
         's1',
         'tenant-1',
+        'user-1',
         'served',
       );
     });

@@ -22,7 +22,7 @@ export class PlatformInsightsController {
   @Get('dashboard/metrics')
   @ApiOperation({ summary: 'Get platform dashboard metrics' })
   @PlatformDocs.ApiPlatformDashboardMetricsResponse()
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   getDashboardMetrics() {
     return this.insights.getDashboardMetrics();
   }

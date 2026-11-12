@@ -43,7 +43,7 @@ export class PlatformRevenueController {
   @Get('revenue/monthly')
   @ApiOperation({ summary: 'Monthly completed-payment revenue series' })
   @PlatformDocs.ApiPlatformMonthlyRevenueResponse()
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   getMonthlyRevenue() {
     return this.revenue.getMonthlyRevenue();
   }
@@ -59,7 +59,7 @@ export class PlatformRevenueController {
   @Get('revenue/by-country')
   @ApiOperation({ summary: 'Revenue + tenants grouped by country' })
   @PlatformDocs.ApiPlatformRevenueByCountryResponse()
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   getRevenueByCountry() {
     return this.revenue.getRevenueByCountry();
   }
@@ -67,7 +67,7 @@ export class PlatformRevenueController {
   @Get('revenue/top-tenants')
   @ApiOperation({ summary: 'Top-paying tenants by completed payments' })
   @PlatformDocs.ApiPlatformTopTenantsResponse()
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   getTopTenants() {
     return this.revenue.getTopTenants();
   }
@@ -83,7 +83,7 @@ export class PlatformRevenueController {
   @Get('audit-logs/actions')
   @ApiOperation({ summary: 'Distinct audit-log actions (filter dropdown)' })
   @ApiResponse({ status: 200, description: 'Distinct action strings' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   getAuditActions() {
     return this.revenue.getAuditActions();
   }
@@ -93,7 +93,7 @@ export class PlatformRevenueController {
     summary: 'Distinct audit-log entity types (filter dropdown)',
   })
   @ApiResponse({ status: 200, description: 'Distinct entity-type strings' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   getAuditEntityTypes() {
     return this.revenue.getAuditEntityTypes();
   }

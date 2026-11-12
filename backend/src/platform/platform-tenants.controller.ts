@@ -62,7 +62,7 @@ export class PlatformTenantsController {
 
   @Get('tenants/analytics-comparison')
   @ApiOperation({ summary: 'Cross-tenant analytics comparison' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   async getTenantAnalyticsComparison() {
     return this.tenantAnalyticsService.getTenantAnalyticsComparison();
   }
@@ -107,13 +107,13 @@ export class PlatformTenantsController {
   }
   @Get('tenants/:id/analytics')
   @ApiOperation({ summary: 'Get analytics for a specific tenant' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   async getTenantAnalytics(@Param('id', ParseUUIDPipe) id: string) {
     return this.platformService.getTenantAnalytics(id);
   }
   @Get('tenants/:id/principal-user')
   @ApiOperation({ summary: "Resolve a tenant's principal user" })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   async getTenantPrincipalUser(@Param('id', ParseUUIDPipe) id: string) {
     return this.tenantPrincipalService.getTenantPrincipalUser(id);
   }

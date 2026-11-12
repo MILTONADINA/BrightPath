@@ -48,7 +48,6 @@ export class ChildConsentPolicyController {
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
     UserRole.ORG_ADMIN,
-    UserRole.PLATFORM_ADMIN,
   )
   @ApiOperation({ summary: "Get the tenant's child-consent policy" })
   @ApiResponse({ status: 200, description: 'Policy returned' })
@@ -59,7 +58,7 @@ export class ChildConsentPolicyController {
   }
 
   @Put()
-  @Roles(UserRole.ADMIN, UserRole.ORG_ADMIN, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.ORG_ADMIN)
   @ApiOperation({ summary: "Update the tenant's child-consent policy" })
   @ApiResponse({ status: 200, description: 'Updated policy returned' })
   async updatePolicy(

@@ -58,7 +58,7 @@ export class AdminController {
   @ApiResponse({ status: 400, description: 'Invalid page or limit' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   async getImportHistory(
     @CurrentUser() user: { userId?: string; tenant_id?: string },
     @Query() query: ImportHistoryQueryDto = new ImportHistoryQueryDto(),
@@ -93,7 +93,7 @@ export class AdminController {
   @ApiResponse({ status: 200, description: 'Test data cleaned up' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
-  @Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN)
   async cleanupTestData(
     @CurrentUser() user: { userId?: string; tenant_id?: string },
   ) {

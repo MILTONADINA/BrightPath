@@ -22,7 +22,10 @@ describe('financial currency canonicalization (INV-MONEY-006)', () => {
     await expect(
       resolveTenantCurrency(prisma, 'tenant-1'),
     ).rejects.toMatchObject({
-      status: 409,
+      // Feature 19 FR-009 (BP-GLOBAL-AC-006): an unsupported stored code is
+      // UNRESOLVED (422); no default unit is substituted.
+      status: 422,
+      code: 'FINANCE.CURRENCY.UNRESOLVED',
     });
   });
 

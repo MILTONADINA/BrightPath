@@ -1,10 +1,12 @@
 import {
   Body,
   Controller,
+  Get,
   Headers,
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -17,6 +19,7 @@ import {
   ApiForbiddenResponse,
   ApiHeader,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -41,6 +44,13 @@ import {
 } from './tvet-organization-scope.helper';
 import { requireResultIdempotencyKey } from './tvet-placement-result-common.helper';
 import { TvetPlacementResultService } from './tvet-placement-result.service';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  TvetPlacementReadsPageQueryDto,
+  TvetPlacementResultAppealListResponseDto,
+} from './dto/tvet-placement-reads.dto';
+import { PlacementGrantSource } from './tvet-placement-capability.guard';
+import { listPlacementResultAppeals } from './tvet-placement-result-appeal-read.helper';
 
 const callerOf = (req: Request) => ({
   tenantId: requireTenantId(req.user?.tenant_id),
@@ -66,7 +76,22 @@ const callerOf = (req: Request) => ({
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetPlacementResultAppealController {
-  constructor(private readonly results: TvetPlacementResultService) {}
+  constructor(
+    private readonly results: TvetPlacementResultService,
+    private readonly prisma: PrismaService,
+    private readonly grants: PlacementGrantSource,
+  ) {}
+
+  // Route door only: authority is the placement.result.appeal.read grant (deny by default).
+  @Get('attachments/:id/results/appeals')
+  @Roles(...ATTACHMENT_READ_ROLES)
+  @ApiOperation({ summary: 'Keyset page (max 100) of appeals, newest first, each with its pending state (capability placement.result.appeal.read)' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: TvetPlacementResultAppealListResponseDto })
+  list(@Param('id', ParseUUIDPipe) id: string, @Query() query: TvetPlacementReadsPageQueryDto, @Req() req: Request) {
+    const { tenantId, actorId, organizationScope } = callerOf(req);
+    return listPlacementResultAppeals(this.prisma, this.grants, id, query, { tenantId, actorId, organizationScope });
+  }
 
   // Route door only: authority is the placement.result.appeal.open grant plus the appeal policy.
   @Post('attachments/:id/results/appeals')

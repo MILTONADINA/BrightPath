@@ -18,6 +18,9 @@ export const TVET_PLACEMENT_CAPABILITIES = [
   'placement.case.route',
   'placement.case.read',
   'placement.log.offline_accept',
+  'placement.evidence.read',
+  'placement.outcome.read',
+  'placement.result.appeal.read',
 ] as const;
 
 export type TvetPlacementCapability =

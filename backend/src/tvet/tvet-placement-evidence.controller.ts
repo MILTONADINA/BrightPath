@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Param,
   ParseUUIDPipe,
   Post,
@@ -10,6 +11,8 @@ import {
 import {
   ApiBearerAuth,
   ApiBody,
+  ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -25,6 +28,7 @@ import { requireActorId } from '../common/require-actor-id';
 import {
   ATTACHMENT_APPROVAL_ROLES,
   ATTACHMENT_MANAGE_ROLES,
+  ATTACHMENT_READ_ROLES,
 } from './tvet-attachment-access';
 import {
   PublishPlacementRequirementDto,
@@ -36,6 +40,10 @@ import {
   tvetOrganizationCaller,
   TvetOrganizationRequest,
 } from './tvet-organization-scope.helper';
+import { PrismaService } from '../prisma/prisma.service';
+import { TvetPlacementEvidenceGapsResponseDto } from './dto/tvet-placement-reads.dto';
+import { PlacementGrantSource } from './tvet-placement-capability.guard';
+import { readPlacementEvidenceGaps } from './tvet-placement-evidence-read.helper';
 
 /** feature-92 FR-001/FR-002: placement requirement and evidence records. */
 @ApiTags('TVET')
@@ -45,7 +53,31 @@ import {
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetPlacementEvidenceController {
-  constructor(private readonly evidence: TvetPlacementEvidenceService) {}
+  constructor(
+    private readonly evidence: TvetPlacementEvidenceService,
+    private readonly prisma: PrismaService,
+    private readonly grants: PlacementGrantSource,
+  ) {}
+
+  // Route door only: authority is the placement.evidence.read grant (deny by default).
+  @Get('attachments/:id/evidence-gaps')
+  @Roles(...ATTACHMENT_READ_ROLES)
+  @ApiOperation({
+    summary:
+      'Current site and plan evidence set with status and owner, evaluated as approval and start do (capability placement.evidence.read)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: TvetPlacementEvidenceGapsResponseDto })
+  @ApiNotFoundResponse({ description: 'Unknown or out-of-scope placement' })
+  evidenceGaps(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return readPlacementEvidenceGaps(this.prisma, this.grants, id, {
+      tenantId: requireTenantId(req.user?.tenant_id),
+      actorId: requireActorId(req.user?.sub),
+      organizationScope: tvetOrganizationCaller(
+        req as Request & TvetOrganizationRequest,
+      ).organizationScope,
+    });
+  }
 
   @Post('attachments/:id/plan-obligations')
   @Roles(...ATTACHMENT_MANAGE_ROLES)

@@ -110,7 +110,7 @@ export default function PlacementDetail({ placementId }: PlacementDetailProps) {
         evidenceBlocked={!!gaps && gaps.length > 0}
       />
 
-      <EvidenceChecklist gaps={gaps} passedAtApproval={passedAtApproval} onCheckAgain={() => setGaps(null)} />
+      <EvidenceChecklist placementId={p.id} gaps={gaps} passedAtApproval={passedAtApproval} onCheckAgain={() => setGaps(null)} />
 
       <PlacementTransitions placement={p} gaps={gaps} onGaps={setGaps} onReload={reload} />
 

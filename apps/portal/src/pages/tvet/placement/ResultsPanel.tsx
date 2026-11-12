@@ -2,8 +2,11 @@
  * US-92.6: result versions with supersession history, the award/grade
  * projection state, publication of the latest outcome and the appeal path.
  * Only a published result with no pending appeal reaches the projection.
+ * The outcome to publish is the latest recorded one, read from
+ * GET /tvet/attachments/:id/outcomes (FR-012; capability-gated, deny by default).
  */
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -14,8 +17,9 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import type { PlacementOutcomeRecord, PlacementResultVersion } from '@/lib/api/tvet/placement-detail';
+import { fetchOutcomes, type PlacementOutcomeRecord, type PlacementResultVersion } from '@/lib/api/tvet/placement-detail';
 import {
+  placementDetailKeys,
   useOperationIntent,
   usePlacementResultHistory,
   usePlacementResultProjection,
@@ -28,17 +32,25 @@ import { AppealSection } from './AppealSection';
 
 export interface ResultsPanelProps {
   placementId: string;
-  /** The outcome recorded in this session; the backend has no outcome read (OQ-92-PD-5). */
-  sessionOutcome: PlacementOutcomeRecord | null;
+  /** An outcome just recorded on this screen; used only until the outcome read returns. */
+  sessionOutcome?: PlacementOutcomeRecord | null;
 }
 
+export const latestOutcomeKey = (id: string) => [...placementDetailKeys.all(id), 'outcomes', 'latest'] as const;
+
 /** Visible reason publication is unavailable, or null. */
-export function publishBlockReason(state: string | undefined, outcome: PlacementOutcomeRecord | null): string | null {
+export function publishBlockReason(
+  state: string | undefined,
+  outcome: PlacementOutcomeRecord | null,
+  outcomeReadDenied = false,
+): string | null {
   if (state === 'none' || state === undefined) return 'Record an outcome before publishing a result.';
   if (state === 'appeal_pending') return 'An appeal is pending. It must be resolved before anything else is published.';
   if (state === 'published') return 'The latest outcome is already published. A change goes through an appeal.';
   if (!outcome) {
-    return 'The unpublished outcome was recorded elsewhere and cannot be read here yet. Publish it from the session that recorded it.';
+    return outcomeReadDenied
+      ? 'You are not permitted to read the recorded outcome, so it cannot be published from here.'
+      : 'The recorded outcome could not be read. Reload and try again.';
   }
   return null;
 }
@@ -50,9 +62,16 @@ function supersessionText(v: PlacementResultVersion, all: PlacementResultVersion
   return v.basis === 'appeal_resolution' ? `Supersedes ${ref} after an appeal (${v.appeal_decision ?? 'decided'})` : `Supersedes ${ref}`;
 }
 
-export function ResultsPanel({ placementId, sessionOutcome }: ResultsPanelProps) {
+export function ResultsPanel({ placementId, sessionOutcome = null }: ResultsPanelProps) {
   const history = usePlacementResultHistory(placementId);
   const projection = usePlacementResultProjection(placementId);
+  // Only the latest outcome is published, so one row is read (bounded).
+  const outcomes = useQuery({
+    queryKey: latestOutcomeKey(placementId),
+    queryFn: () => fetchOutcomes(placementId, { limit: 1 }),
+    enabled: !!placementId,
+    retry: false,
+  });
   const publish = usePublishPlacementResult(placementId);
   const intent = useOperationIntent();
   const [statement, setStatement] = useState('');
@@ -61,15 +80,18 @@ export function ResultsPanel({ placementId, sessionOutcome }: ResultsPanelProps)
   const versions = history.data?.pages.flatMap((p) => p.items) ?? [];
   const latest = versions[0] ?? null;
   const state = projection.data?.state;
-  const blocked = publishBlockReason(state, sessionOutcome) ?? (statement.trim() === '' ? 'Write the publication statement.' : null);
+  const outcome = outcomes.data?.data[0] ?? sessionOutcome;
+  const outcomeDenied = !!outcomes.error && classifyPlacementError(outcomes.error).kind === 'denied';
+  const outcomeBlock = outcomes.isLoading && !outcome ? 'Loading the recorded outcome.' : publishBlockReason(state, outcome, outcomeDenied);
+  const blocked = outcomeBlock ?? (statement.trim() === '' ? 'Write the publication statement.' : null);
 
   const submit = async () => {
-    if (blocked || !sessionOutcome) return;
+    if (blocked || !outcome) return;
     setError(null);
     try {
       await publish.mutateAsync({
         intent_id: intent.intent,
-        outcome_id: sessionOutcome.id,
+        outcome_id: outcome.id,
         base_result_version: latest?.version_no ?? 0,
         reason: statement.trim(),
       });
@@ -82,7 +104,7 @@ export function ResultsPanel({ placementId, sessionOutcome }: ResultsPanelProps)
     }
   };
 
-  const reload = () => { setError(null); void history.refetch(); void projection.refetch(); };
+  const reload = () => { setError(null); void history.refetch(); void projection.refetch(); void outcomes.refetch(); };
 
   if (history.isLoading || projection.isLoading) return <PanelSkeleton label="Loading results" />;
   const loadError = history.error ?? projection.error;
@@ -132,6 +154,11 @@ export function ResultsPanel({ placementId, sessionOutcome }: ResultsPanelProps)
 
       <Box sx={{ mt: 3 }}>
         <Typography variant="subtitle1" component="h3">Publish the latest outcome</Typography>
+        {outcome && (
+          <Typography variant="body2" color="text.secondary" data-testid="latest-outcome">
+            Latest recorded outcome: {OUTCOME_LABEL[outcome.outcome_kind]} on {outcome.created_at.slice(0, 10)}. {outcome.reason}
+          </Typography>
+        )}
         <TextField
           label="Publication statement"
           value={statement}
@@ -140,7 +167,7 @@ export function ResultsPanel({ placementId, sessionOutcome }: ResultsPanelProps)
           multiline
           minRows={2}
           inputProps={{ maxLength: 2000 }}
-          disabled={publishBlockReason(state, sessionOutcome) !== null}
+          disabled={outcomeBlock !== null}
           sx={{ my: 1 }}
         />
         <Button

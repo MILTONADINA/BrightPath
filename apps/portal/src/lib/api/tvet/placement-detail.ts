@@ -1,13 +1,10 @@
 /**
- * Tvet API — placement detail (feature 92: US-92.1, US-92.2, US-92.3, US-92.5,
- * US-92.6). Typed callers for the backend routes in backend/src/tvet; request
- * bodies mirror the class-validator DTOs exactly because the backend
- * ValidationPipe runs with forbidNonWhitelisted (an extra field is a 400).
- *
- * Every mutation sends an `Idempotency-Key` header equal to its body
- * `intent_id` (or, where the DTO has no intent field, a caller-held key), so a
- * retry of the same operation replays the stored decision instead of creating
- * a second one. `base_version` is sent wherever the DTO defines it.
+ * Tvet API — placement detail (feature 92: US-92.1/2/3/5/6). Typed callers for
+ * backend/src/tvet; request bodies mirror the class-validator DTOs exactly
+ * (the ValidationPipe runs with forbidNonWhitelisted: an extra field is a 400).
+ * Every mutation sends an `Idempotency-Key` equal to its body `intent_id` (or
+ * a caller-held key), so a retry replays the stored decision; `base_version`
+ * is sent wherever the DTO defines it.
  */
 import { backendApi } from '@/lib/backend-api';
 
@@ -43,12 +40,18 @@ export interface PlacementEvidenceGap {
   owner_role: string | null;
 }
 
-export interface PlacementLogEntryRef {
-  id: string;
-  entry_date: string;
-  week_number?: number | null;
-  activities_description: string;
+/** GET /tvet/attachments/:id/evidence-gaps item (FR-002). No Expiring: no requirement defines a window. */
+export interface PlacementEvidenceItem {
+  subject_kind: PlacementSubjectKind; evidence_class: PlacementEvidenceClass; status: 'current' | 'expired' | 'missing';
+  gap_reason: PlacementEvidenceGap['reason'] | null; version: number | null; owner_user_id: string | null;
+  owner_role: string | null; valid_from: string | null; valid_until: string | null;
 }
+
+export interface PlacementEvidenceGapsRead {
+  placement_id: string; required: boolean; evaluated_at: string; blocking_count: number; versions: Record<string, number>; items: PlacementEvidenceItem[];
+}
+
+export interface PlacementLogEntryRef { id: string; entry_date: string; week_number?: number | null; activities_description: string }
 
 /** GET /tvet/attachments/:id (industry_attachments row + includes). */
 export interface PlacementRecord {
@@ -78,9 +81,7 @@ export interface PlacementStartRecord {
 }
 
 export interface RecordPlacementEvidenceInput {
-  subject_kind: PlacementSubjectKind;
-  subject_id: string;
-  evidence_class: PlacementEvidenceClass;
+  subject_kind: PlacementSubjectKind; subject_id: string; evidence_class: PlacementEvidenceClass;
   /** Next version for this subject and class (current + 1). */
   version: number;
   owner_user_id?: string;
@@ -104,17 +105,10 @@ export interface AssessmentRequirementComponent {
   required_roles: string[];
 }
 
-export interface AssessmentRequirements {
-  schema_version: number;
-  accreditor_ref: string;
-  components: AssessmentRequirementComponent[];
-}
+export interface AssessmentRequirements { schema_version: number; accreditor_ref: string; components: AssessmentRequirementComponent[] }
 
 export interface AssessmentSubmissionInput {
-  intent_id: string;
-  schema_version: number;
-  role: string;
-  outcomes: { component_key: string; outcome: string }[];
+  intent_id: string; schema_version: number; role: string; outcomes: { component_key: string; outcome: string }[];
 }
 
 export interface AssessmentComponentOutcome {
@@ -126,11 +120,7 @@ export interface AssessmentSubmissionResult { schema_version: number; outcomes: 
 export interface OutcomeEvidenceRef { kind: 'log_entry' | 'assessment_component'; id: string }
 
 export interface RecordOutcomeInput {
-  intent_id: string;
-  base_version: number;
-  outcome_kind: PlacementOutcomeKind;
-  reason: string;
-  evidence_refs: OutcomeEvidenceRef[];
+  intent_id: string; base_version: number; outcome_kind: PlacementOutcomeKind; reason: string; evidence_refs: OutcomeEvidenceRef[];
 }
 
 export interface PlacementOutcomeRecord {
@@ -139,19 +129,9 @@ export interface PlacementOutcomeRecord {
 }
 
 export interface PlacementResultVersion {
-  id: string;
-  placement_id: string;
-  version_no: number;
-  outcome_id: string;
-  outcome_kind: PlacementOutcomeKind;
-  basis: 'publication' | 'appeal_resolution';
-  appeal_id: string | null;
-  appeal_decision: PlacementAppealDecision | null;
-  reason: string;
-  published_by: string;
-  intent_id: string;
-  supersedes: string | null;
-  created_at: string;
+  id: string; placement_id: string; version_no: number; outcome_id: string; outcome_kind: PlacementOutcomeKind;
+  basis: 'publication' | 'appeal_resolution'; appeal_id: string | null; appeal_decision: PlacementAppealDecision | null;
+  reason: string; published_by: string; intent_id: string; supersedes: string | null; created_at: string;
 }
 
 export interface PlacementResultHistoryPage { items: PlacementResultVersion[]; next_before_version: number | null }
@@ -160,17 +140,18 @@ export interface PublishResultInput { intent_id: string; outcome_id: string; bas
 export interface OpenAppealInput { intent_id: string; result_version_id: string; grounds: string }
 
 export interface ResolveAppealInput {
-  intent_id: string;
-  base_result_version: number;
-  decision: PlacementAppealDecision;
-  outcome_kind?: PlacementOutcomeKind | null;
-  reason: string;
+  intent_id: string; base_result_version: number; decision: PlacementAppealDecision;
+  outcome_kind?: PlacementOutcomeKind | null; reason: string;
 }
 
 export interface PlacementAppealRecord {
   id: string; placement_id: string; result_version_id: string; grounds: string;
   opened_by: string; intent_id: string; created_at: string;
 }
+
+/** GET /tvet/attachments/:id/results/appeals item: pending while no result version names it. */
+export interface PlacementAppealListItem extends PlacementAppealRecord { pending: boolean; resolved_by_version_id: string | null }
+export interface PlacementKeysetPage<T> { data: T[]; next_cursor: string | null }
 
 // --- Transport helpers ------------------------------------------------------
 
@@ -214,11 +195,30 @@ export async function fetchResultProjection(id: string): Promise<PlacementResult
   return unwrap<PlacementResultProjection>(data);
 }
 
-/**
- * OPEN QUESTION (OQ-92-PD-1): the backend exposes no read of the current
- * evidence set or its gaps. Gaps are known only from `details.gaps` of a
- * PLACEMENT.EVIDENCE.MISSING refusal on approve/start; this extracts them.
- */
+const pageParams = (page: { limit?: number; cursor?: string }) => ({
+  limit: Math.min(Math.max(page.limit ?? 25, 1), 100),
+  ...(page.cursor ? { cursor: page.cursor } : {}),
+});
+
+/** FR-002: the current evidence set, evaluated as approve/start evaluate it. */
+export async function fetchEvidenceGaps(id: string): Promise<PlacementEvidenceGapsRead> {
+  const { data } = await backendApi.get(`${base(id)}/evidence-gaps`);
+  return unwrap<PlacementEvidenceGapsRead>(data);
+}
+
+/** FR-012: immutable outcome history, latest first, keyset-paged (<= 100). */
+export async function fetchOutcomes(id: string, page: { limit?: number; cursor?: string } = {}) {
+  const { data } = await backendApi.get(`${base(id)}/outcomes`, { params: pageParams(page) });
+  return unwrap<PlacementKeysetPage<PlacementOutcomeRecord>>(data);
+}
+
+/** FR-013: appeals newest first, keyset-paged (<= 100), each with its pending state. */
+export async function fetchAppeals(id: string, page: { limit?: number; cursor?: string } = {}) {
+  const { data } = await backendApi.get(`${base(id)}/results/appeals`, { params: pageParams(page) });
+  return unwrap<PlacementKeysetPage<PlacementAppealListItem>>(data);
+}
+
+/** Extracts `details.gaps` of a PLACEMENT.EVIDENCE.MISSING refusal on approve/start. */
 export function evidenceGapsFromDetails(details: unknown): PlacementEvidenceGap[] | null {
   if (!details || typeof details !== 'object') return null;
   const gaps = (details as { gaps?: unknown }).gaps;

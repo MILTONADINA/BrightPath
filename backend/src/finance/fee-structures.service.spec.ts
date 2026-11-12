@@ -52,6 +52,10 @@ describe('FeeStructuresService', () => {
       findFirst: jest.fn(),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    // FR-014: an update first proves the fee is on no issued invoice line
+    // and in no published fee-policy version.
+    invoice_items: { findFirst: jest.fn().mockResolvedValue(null) },
+    fee_policy_versions: { findFirst: jest.fn().mockResolvedValue(null) },
   };
 
   beforeEach(async () => {
@@ -640,6 +644,28 @@ describe('FeeStructuresService', () => {
 
       expect(result.amount).toBe(6000);
     });
+
+    it.each([
+      ['an issued invoice line', 'invoice_items'],
+      ['a published fee-policy version', 'fee_policy_versions'],
+    ] as const)(
+      'FR-014: refuses to change a fee referenced by %s',
+      async (_label, model) => {
+        mockPrismaService.profiles = {
+          findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
+        };
+        mockPrismaService[model].findFirst.mockResolvedValueOnce({ id: 'ref-1' });
+        mockPrismaService.fee_structures.update.mockClear();
+
+        await expect(
+          service.update('user-1', 'fs-1', { amount: 6000 } as any),
+        ).rejects.toMatchObject({
+          code: 'FINANCE.FEE_ITEM.IN_USE',
+          status: 409,
+        });
+        expect(mockPrismaService.fee_structures.update).not.toHaveBeenCalled();
+      },
+    );
 
     it('should throw ForbiddenException when user has no tenant', async () => {
       mockPrismaService.profiles = {

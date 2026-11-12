@@ -119,13 +119,13 @@ describe('FinanceEmailService', () => {
     );
   });
 
-  it('falls back to the SCHOOL default (KES), never the platform USD default', async () => {
+  it('FR-009: refuses a null-currency receipt rather than emailing a default (KES or USD) unit', async () => {
     process.env.SMTP_HOST = 'smtp.example.com';
     prisma.payments.findFirst.mockResolvedValue({ ...pay, currency: null });
-    await service.sendReceiptEmail(U, 'pay-1', 'a@x.com');
-    expect(sendMail).toHaveBeenCalledWith(
-      expect.objectContaining({ text: expect.stringContaining('KES 3000.00') }),
-    );
+    await expect(
+      service.sendReceiptEmail(U, 'pay-1', 'a@x.com'),
+    ).rejects.toMatchObject({ code: 'FINANCE.CURRENCY.UNRESOLVED', status: 422 });
+    expect(sendMail).not.toHaveBeenCalled();
   });
 
   it('rejects malformed stored receipt money instead of emailing zero', async () => {

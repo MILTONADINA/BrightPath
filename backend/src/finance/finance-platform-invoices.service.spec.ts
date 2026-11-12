@@ -152,7 +152,6 @@ describe('FinancePlatformInvoicesService', () => {
     ]);
     // cancelled invoices are written off — never counted as receivable
     expect(res.totals.overdue).toEqual([{ currency: 'USD', amount: '300.00' }]);
-    // a null currency falls back to the platform default (USD), not KES
     expect(res.totals.pending).toEqual([{ currency: 'USD', amount: '75.00' }]);
     const sql = prisma.$queryRaw.mock.calls[0][0].strings.join(' ');
     expect(sql).toContain('subscription_payments');
@@ -160,7 +159,9 @@ describe('FinancePlatformInvoicesService', () => {
     expect(sql).toMatch(/status[\s\S]*completed/);
     expect(sql).toMatch(/pc\.tenant_id = i\.tenant_id/);
     expect(sql).toMatch(/pc\.invoice_id = i\.id/);
-    expect(sql).toMatch(/pc\.currency = COALESCE\(i\.currency/);
+    // FR-009: coverage joins on the exact recorded unit; no COALESCE default.
+    expect(sql).toMatch(/pc\.currency = UPPER\(BTRIM\(i\.currency\)\)/);
+    expect(sql).not.toMatch(/COALESCE\(i\.currency/);
     expect(sql).toContain('i.total_amount - COALESCE(pc.paid_amount, 0)');
   });
 
@@ -230,7 +231,8 @@ describe('FinancePlatformInvoicesService', () => {
 
     expect(res.data[0]).toMatchObject({
       amount: '42.00',
-      currency: 'USD',
+      // FR-009: an unrecorded unit stays explicitly unknown, never USD.
+      currency: null,
       status: 'paid',
       tenant_name: '',
       invoice_number: 'INV-A-0001',

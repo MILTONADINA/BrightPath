@@ -94,7 +94,8 @@ describe('FinanceSubscriptionCatalogService', () => {
       addon_type: 'per_msg',
       price: '5.00',
       billing_cycle: 'monthly',
-      currency: 'USD',
+      // FR-009: subscription_addons stores no currency; none is invented.
+      currency: null,
     });
   });
 
@@ -116,7 +117,8 @@ describe('FinanceSubscriptionCatalogService', () => {
       addon_type: 'per_msg',
       price: '5.00',
       billing_cycle: 'monthly',
-      currency: 'USD',
+      // FR-009: subscription_addons stores no currency; none is invented.
+      currency: null,
     });
   });
 

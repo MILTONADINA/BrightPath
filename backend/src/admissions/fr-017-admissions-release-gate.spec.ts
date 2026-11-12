@@ -3,6 +3,8 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AdmissionsModule } from './admissions.module';
 import { AdmissionsDecisionModule } from './admissions-decision.module';
+import { AdmissionsLeadModule } from './admissions-lead.module';
+import { RateLimitService } from '../cache/rate-limit.service';
 import { AdmissionsReleaseGuard } from './admissions-release.guard';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -33,8 +35,9 @@ const FR017_DOUBLES = {
   providers: [
     { provide: PrismaService, useValue: {} },
     { provide: AuditService, useValue: { logAwait: jest.fn() } },
+    { provide: RateLimitService, useValue: { check: jest.fn() } },
   ],
-  exports: [PrismaService, AuditService],
+  exports: [PrismaService, AuditService, RateLimitService],
 };
 
 describe('FR-017 admissions release gate (BP-RELEASE-AC-001)', () => {
@@ -46,7 +49,12 @@ describe('FR-017 admissions release gate (BP-RELEASE-AC-001)', () => {
     // only in production (ReleaseAdmissionGuard denies only deployed runtimes).
     process.env.NODE_ENV = 'test';
     const moduleRef = await Test.createTestingModule({
-      imports: [AdmissionsModule, AdmissionsDecisionModule, FR017_DOUBLES],
+      imports: [
+        AdmissionsModule,
+        AdmissionsDecisionModule,
+        AdmissionsLeadModule,
+        FR017_DOUBLES,
+      ],
     }).compile();
     app = moduleRef.createNestApplication();
     await app.init();
@@ -121,6 +129,25 @@ describe('FR-017 admissions release gate (BP-RELEASE-AC-001)', () => {
         .expect(404);
 
       expect(res.body).toMatchObject({
+        code: ErrorCode.RELEASE_OPERATION_DISABLED,
+        details: { operation: 'BP-LEAD-FOLLOWUP-001' },
+      });
+    });
+
+    it('refuses lead conversion and the lead inbox with RELEASE.OPERATION.DISABLED', async () => {
+      const conversion = await request(app.getHttpServer())
+        .post('/leads/lead-fr017-0001/conversion')
+        .send({ intent_id: DECIDE_INTENT })
+        .expect(404);
+      const inbox = await request(app.getHttpServer())
+        .get('/leads?organization_id=none')
+        .expect(404);
+
+      expect(conversion.body).toMatchObject({
+        code: ErrorCode.RELEASE_OPERATION_DISABLED,
+        details: { operation: 'BP-LEAD-CONVERSION-IDENTITY-001' },
+      });
+      expect(inbox.body).toMatchObject({
         code: ErrorCode.RELEASE_OPERATION_DISABLED,
         details: { operation: 'BP-LEAD-FOLLOWUP-001' },
       });

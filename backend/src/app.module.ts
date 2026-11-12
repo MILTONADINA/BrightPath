@@ -48,6 +48,7 @@ import { AdmissionsOfferModule } from './admissions/admissions-offer.module';
 import { AdmissionsCapacityModule } from './admissions/admissions-capacity.module';
 import { AdmissionsCorrectionModule } from './admissions/admissions-correction.module';
 import { AdmissionsAppealModule } from './admissions/admissions-appeal.module';
+import { AdmissionsLeadModule } from './admissions/admissions-lead.module';
 import { AdmissionsExpiryModule } from './admissions/admissions-expiry.module';
 import { TransportModule } from './transport/transport.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
@@ -195,6 +196,7 @@ import { ImportModule } from './import/import.module';
     AdmissionsCapacityModule,
     AdmissionsCorrectionModule,
     AdmissionsAppealModule,
+    AdmissionsLeadModule,
     AdmissionsExpiryModule,
     TransportModule,
     MaintenanceModule,

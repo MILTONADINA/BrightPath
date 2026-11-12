@@ -31,8 +31,8 @@ export interface AdmissionsCapabilityGrantSource {
  * ADMISSIONS_CAPABILITY_GRANTS.
  */
 export class NoAdmissionsCapabilityGrants implements AdmissionsCapabilityGrantSource {
-  async grantedScope(): Promise<ActorOrganizationScope | null> {
-    return null;
+  grantedScope(): Promise<ActorOrganizationScope | null> {
+    return Promise.resolve(null);
   }
 }
 
@@ -67,5 +67,19 @@ export class AdmissionsSchoolScope {
     if (!scope || !scopeCoversOrganization(scope, organizationId)) {
       throw admissionsNotFound(notFoundMessage);
     }
+  }
+
+  /**
+   * True when `actorId` holds exactly this capability in the school. Used to check a
+   * named assignee; it never grants anything and never throws.
+   */
+  async holds(
+    tenantId: string,
+    actorId: string,
+    organizationId: string,
+    capability: AdmissionsCapability,
+  ): Promise<boolean> {
+    const scope = await this.grants.grantedScope(tenantId, actorId, capability);
+    return !!scope && scopeCoversOrganization(scope, organizationId);
   }
 }

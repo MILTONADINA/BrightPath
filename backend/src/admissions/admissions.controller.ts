@@ -13,7 +13,6 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { Public } from '../auth/public.decorator';
 import { AdmissionsDisabledOperationDto } from './dto/admissions-disabled-operation.dto';
 import {
   AdmissionsOperation,
@@ -26,7 +25,8 @@ import { admissionsOperationDisabledError } from './admissions-release-profile';
  * (features/feature-04-admissions.md, FR-017). AdmissionsReleaseGuard refuses
  * each one with RELEASE.OPERATION.DISABLED before any pipe or domain read; the
  * handler bodies refuse too, so no path reaches a success response. Rows with no
- * route in the spec (for example BP-APPLICATION-REVIEW-001) are absent.
+ * route in the spec (for example BP-APPLICATION-REVIEW-001) are absent. The lead
+ * routes live in AdmissionsLeadController and AdmissionsLeadPublicController.
  */
 @ApiTags('Admissions')
 @Controller()
@@ -50,44 +50,6 @@ export class AdmissionsController {
   ): Promise<never> {
     return Promise.reject(
       admissionsOperationDisabledError('BP-OFFER-RESPOND-001'),
-    );
-  }
-
-  @Public()
-  @Post('public/leads')
-  @HttpCode(202)
-  @AdmissionsOperation('BP-LEAD-CAPTURE-001')
-  @ApiOperation({
-    summary: 'Public lead capture (disabled in this release profile)',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'RELEASE.OPERATION.DISABLED: operation not admitted',
-  })
-  captureLead(@Body() _dto: AdmissionsDisabledOperationDto): Promise<never> {
-    return Promise.reject(
-      admissionsOperationDisabledError('BP-LEAD-CAPTURE-001'),
-    );
-  }
-
-  @Post('leads/:id/follow-ups')
-  @HttpCode(201)
-  @ApiBearerAuth()
-  @AdmissionsOperation('BP-LEAD-FOLLOWUP-001')
-  @ApiOperation({
-    summary: 'Record a lead follow-up (disabled in this release profile)',
-  })
-  @ApiParam({ name: 'id', description: 'Lead id' })
-  @ApiResponse({
-    status: 404,
-    description: 'RELEASE.OPERATION.DISABLED: operation not admitted',
-  })
-  recordLeadFollowUp(
-    @Param('id') _id: string,
-    @Body() _dto: AdmissionsDisabledOperationDto,
-  ): Promise<never> {
-    return Promise.reject(
-      admissionsOperationDisabledError('BP-LEAD-FOLLOWUP-001'),
     );
   }
 }

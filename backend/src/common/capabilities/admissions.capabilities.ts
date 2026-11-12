@@ -16,6 +16,9 @@ export const ADMISSIONS_CAPABILITIES = [
   'admissions.correct',
   'admissions.appeal_file',
   'admissions.appeal_resolve',
+  'admissions.lead_review',
+  'admissions.lead_follow_up',
+  'admissions.lead_convert',
 ] as const;
 
 export type AdmissionsCapability = (typeof ADMISSIONS_CAPABILITIES)[number];

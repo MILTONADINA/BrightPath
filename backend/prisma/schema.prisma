@@ -8837,3 +8837,81 @@ model admission_outbox {
   @@schema("public")
 }
 
+// BP-LEAD-CAPTURE-001 / BP-LEAD-FOLLOWUP-001 / BP-LEAD-CONVERSION-IDENTITY-001
+// (FR-012 to FR-015): migration *_admission_leads. Lead policies are append-only and
+// have no default row, so lead intake refuses until one is published (LB-08). A lead's
+// retained state is separate from its follow-up outcomes; one lead converts once.
+model admission_lead_policies {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  purpose           String   @db.VarChar(80)
+  version           Int
+  allowed_channels  String[]
+  notice_version    String   @db.VarChar(60)
+  lawful_basis_ref  String   @db.VarChar(120)
+  retention_days    Int
+  max_pending_leads Int
+  published_by      String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, purpose, version])
+  @@unique([tenant_id, organization_id, id])
+  @@schema("public")
+}
+
+model admission_leads {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  policy_id            String   @db.Uuid
+  policy_version       Int
+  purpose              String   @db.VarChar(80)
+  channel              String   @db.VarChar(20)
+  contact_name         String   @db.VarChar(120)
+  contact_value        String   @db.VarChar(254)
+  intake_digest        String   @db.Char(64)
+  lead_state           String   @default("PENDING_FOLLOW_UP") @db.VarChar(20)
+  received_at          DateTime @default(now()) @db.Timestamptz(6)
+  retention_expires_at DateTime @db.Timestamptz(6)
+  updated_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intake_digest])
+  @@unique([tenant_id, organization_id, id])
+  @@index([tenant_id, organization_id, lead_state, received_at, id])
+  @@schema("public")
+}
+
+model admission_lead_followups {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  lead_id           String   @db.Uuid
+  assigned_owner_id String   @db.Uuid
+  recorded_by       String   @db.Uuid
+  purpose           String   @db.VarChar(80)
+  channel           String   @db.VarChar(20)
+  disposition       String   @db.VarChar(40)
+  intent_id         String   @db.VarChar(120)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, organization_id, lead_id, created_at, id])
+  @@schema("public")
+}
+
+model admission_lead_conversions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  lead_id         String   @db.Uuid
+  application_id  String   @db.Uuid
+  converted_by    String   @db.Uuid
+  intent_id       String   @db.VarChar(120)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, lead_id])
+  @@unique([tenant_id, application_id])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}

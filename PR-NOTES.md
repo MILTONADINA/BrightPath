@@ -18,15 +18,31 @@
 
 - FR-007 offer acceptance, decline, withdrawal: P3, applicant-facing (LB-08). Not built.
 - FR-009 application withdrawal: P3, applicant-facing (LB-08). Not built.
-- FR-012, FR-013, FR-014, FR-015 public lead capture, pending lead intake, lead conversion, lead follow-up: P3 (LB-08). Not built.
-- FR-016 product analytics gate: P3 (BP-PRODUCT-ANALYTICS-001 is never enabled). Not built.
-- FR-020 pre-authentication lead and applicant ceremony: the lead part is P3 (LB-08); the applicant ceremony belongs to feature 05. Not built.
+- FR-020 applicant application ceremony: applicant-facing (P3, LB-08) and owned by feature 05. Only its pre-authentication lead half is built (below).
+- Applicant, guardian and payer facing surfaces are P3 (LB-08).
+
+## Lead rows (FR-012 to FR-016, FR-020) built in this round
+
+- FR-012/FR-013 lead capture: migration *_admission_leads (admission_lead_policies, admission_leads). POST /public/leads answers one generic acknowledgement (202) for a new lead, a duplicate and a spent per-contact budget, and one generic refusal (422 ADMISSIONS.LEAD.NOT_ACCEPTED) for every other cause. The school is derived by the server (ADMISSIONS_LEAD_INTAKE_TARGET, deny-all default), never from the body. The lead policy is append-only with no default row: until counsel publishes one (LB-08) nothing is accepted. Budgets: route 3/hour (spec), 5/day per contact digest and 200/hour per school (spec provisional values, LB-34), held in the shared rate_limit table, fail closed when it is unavailable.
+- FR-014 conversion: POST /leads/:id/conversion creates one DRAFT application and one lineage row (unique per lead), atomically with audit and outbox. Nothing about the visitor is copied (the application has no applicant fields) and no account, guardian, payer or consent is linked.
+- FR-015 follow-up: POST /leads/:id/follow-ups and GET /leads (keyset, limit <= 100). Purpose and channel must be the ones the visitor chose; the assigned owner must hold admissions.lead_follow_up in the school; OPT_OUT and WRONG_RECIPIENT close the lead and refuse later contact (422); a lead past retention answers the same 404 as an unknown lead.
+- FR-016 analytics gate: backend/src/analytics/product-analytics-gate.ts. Denied by default (no approval source bound); wired into lead intake, which emits nothing unless an approved inventory lists admissions.lead_received.
+- FR-020: the pre-auth ceremony is opaque, and audit and outbox facts carry no name or contact (tested).
+- FR-017: POST /contact now answers 503 CONTACT_FORM_PAUSED (was 410); app.controller.spec assertions updated to the spec status.
+- New capabilities (backend/src/common/capabilities/admissions.capabilities.ts): admissions.lead_review, admissions.lead_follow_up, admissions.lead_convert. Still deny-by-default (OWNER-GRANT-001).
 
 ## Not done this round (open rows)
 
 - FR-001 school application, offer and settlement aggregate: application, decision, offer, capacity reservation and outbox exist as separate tables with their own ids, and fr-001-admission-aggregates.spec.ts plus admission_aggregates.test.mjs prove they point at no enrolment, student, guardian, invoice, payment or account. Not closed: the settlement aggregate belongs to finance collection (feature 19) and application submission to feature 05, so neither is built here.
 
 ## Spec gaps recorded (do not invent values)
+
+- Lead approval step (FR-014): the spec says "approved lead" without naming who approves. Built fail-closed: the lead's latest follow-up disposition must be APPROVED_FOR_APPLICATION (a later OPT_OUT or other disposition withdraws it). Which role approves is an open question.
+- Lead intake school mapping (FR-018/FR-020): which school a public purpose maps to needs an independently reviewed binding to ADMISSIONS_LEAD_INTAKE_TARGET; none exists, so public capture refuses.
+- Lead purposes, channels, retention days, notice version, lawful basis and pending ceiling are all in the append-only admission_lead_policies record with no default and no writer route (LB-08). The three abuse budgets are the spec's provisional numbers.
+- Lead deletion on request and the retention purge job are not built; the database allows deleting a lead only after retention_expires_at, and reads hide expired leads.
+- Honeypot/bot challenge: not built; the spec names budgets only.
+- DRAFT application state: added by the lead migration so a converted lead is not reviewable until applicant submission (feature 05).
 
 - Capacity programme and period (FR-005): admission_applications has no programme_id or period_id, and no capacity source exists. admission_capacity_versions is an append-only record with no default and no writer route (a school-policy value, LB-07); the reserve DTO names programme_id and period_id as selectors, with no foreign key to a programme table. Which table owns programmes and periods for school admissions is an open question.
 - Capacity release route (FR-005): the spec lists only the reserve route. Release happens through offer supersession and offer expiry; no separate release route was built.

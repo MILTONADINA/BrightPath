@@ -18,7 +18,7 @@ import {
   requestAs,
   SCHOOL,
   TENANT,
-} from './testing/admissions-capacity-harness';
+} from './testing/admissions-capacity.spec-helper';
 
 // BP-ADMISSION-CAPACITY-RESERVE-001 (FR-005, features/feature-04-admissions.md).
 // Drives the real controller and service against an in-memory Prisma double that

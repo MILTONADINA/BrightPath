@@ -9,7 +9,7 @@ import {
   requestAs,
   SCHOOL,
   TENANT,
-} from './testing/admissions-capacity-harness';
+} from './testing/admissions-capacity.spec-helper';
 
 // BP-CAND-0200 / FR-021 (features/feature-04-admissions.md). Every authoritative
 // admissions transition commits its state, its audit row and one outbox fact in

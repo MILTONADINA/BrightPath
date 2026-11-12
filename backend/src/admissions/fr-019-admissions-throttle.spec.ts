@@ -6,6 +6,7 @@ import { AdmissionsCapacityController } from './admissions-capacity.controller';
 import { AdmissionsCorrectionController } from './admissions-correction.controller';
 import { AdmissionsDecisionController } from './admissions-decision.controller';
 import { AdmissionsEvidenceController } from './admissions-evidence.controller';
+import { AdmissionsLeadController } from './admissions-lead.controller';
 import { AdmissionsOfferController } from './admissions-offer.controller';
 import { AdmissionsReviewController } from './admissions-review.controller';
 
@@ -78,6 +79,8 @@ describe('BP-ADMISSION-THROTTLE (FR-019 API throttle clause)', () => {
     ],
     ['offer', AdmissionsOfferController.prototype.issueOffer],
     ['review', AdmissionsReviewController.prototype.recordReview],
+    ['lead follow-up', AdmissionsLeadController.prototype.recordFollowUp],
+    ['lead conversion', AdmissionsLeadController.prototype.convert],
   ])(
     'gives the %s mutation the 30 per minute long budget',
     (_name, handler) => {

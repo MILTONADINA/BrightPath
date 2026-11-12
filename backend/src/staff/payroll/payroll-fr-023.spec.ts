@@ -75,15 +75,19 @@ describe('FR-023: a payslip is a content-addressed minimum-data projection of th
       () => f.payslips.payslip(f.req(RECOVERY), runId, 'emp-1'),
       () => f.payslips.payslip(f.req(EMP1_USER), runId, 'no-such-employee'),
       () => f.payslips.payslip(f.req(EMP1_USER, 'tenant-b'), runId, 'emp-1'),
-    ].map((call) => {
+    ];
+    // payslip() is async: each refusal is a rejected promise, so await every
+    // call (a sync try/catch never sees it and the rejection escapes).
+    const outcomes: unknown[] = [];
+    for (const call of refusals) {
       try {
-        call();
+        await call();
+        outcomes.push('ISSUED');
       } catch (err) {
-        return err instanceof NotFoundException ? err.getResponse() : err;
+        outcomes.push(err instanceof NotFoundException ? err.getResponse() : err);
       }
-      return 'ISSUED';
-    });
-    expect(refusals).toEqual(refusals.map(() => ({ code: 'NOT_FOUND' })));
+    }
+    expect(outcomes).toEqual(refusals.map(() => ({ code: 'NOT_FOUND' })));
   });
 
   it('FR-023: a new approved version yields a new payslip bound to that version', async () => {

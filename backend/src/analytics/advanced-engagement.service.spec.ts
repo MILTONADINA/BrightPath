@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AdvancedEngagementService } from './advanced-engagement.service';
 import { AT_RISK_SCAN_PAGE_SIZE } from './advanced-engagement-risk.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { findForbiddenFields } from './lms-analytics-recognition.helper';
 
 describe('AdvancedEngagementService', () => {
   let service: AdvancedEngagementService;
@@ -276,4 +277,84 @@ describe('AdvancedEngagementService', () => {
       expect(result).toEqual(zeroResult);
     });
   });
+});
+
+/**
+ * Feature 63 D3 anchor (FR-002, US-63.1): the engagement output is a set of
+ * raw, labelled measures. A class where learner A posted 120 messages and
+ * learner B posted 3 must not turn into a quality score, rank, percentile or
+ * sentiment value: the service never reads message volume or content, and no
+ * such field exists in its output (absent, not zero).
+ */
+it('BP-BLUEPRINT-0669-001 BP-BLUEPRINT-0669-AC-001: Participation indicators never become a quality judgment', async () => {
+  const messageCounts = new Map([
+    ['learner-a', 120],
+    ['learner-b', 3],
+  ]);
+  const prisma = {
+    profiles: { findUnique: jest.fn() },
+    students: {
+      findMany: jest.fn().mockResolvedValue([{ id: 'learner-a' }]),
+    },
+    attendance_entries: {
+      count: jest.fn().mockResolvedValueOnce(8).mockResolvedValueOnce(10),
+    },
+    grades: {
+      aggregate: jest.fn().mockResolvedValue({
+        _avg: { percentage: '64.5' },
+        _count: { _all: 6 },
+      }),
+    },
+    // Message volume is available in the domain but must never feed the output.
+    messages: {
+      count: jest.fn(async () => messageCounts.get('learner-a')),
+      findMany: jest.fn(),
+      groupBy: jest.fn(),
+      aggregate: jest.fn(),
+    },
+  };
+  const service = new AdvancedEngagementService(prisma as never);
+
+  const result = await service.getStudentEngagement('teacher-1', {
+    tenantId: 'tenant-1',
+    organizationScope: { tenantWide: false, organizationIds: ['school-a'] },
+  } as never);
+
+  // No quality, rank, percentile, sentiment or risk-level key, at any depth.
+  expect(findForbiddenFields(result)).toEqual([]);
+  const keys = JSON.stringify(result).toLowerCase();
+  for (const word of ['quality', 'rank', 'percentile', 'sentiment']) {
+    expect(keys).not.toContain(word);
+  }
+  // Only the three labelled measures, each with a description; no headline judgment.
+  expect(Object.keys(result).sort()).toEqual([
+    'attendance',
+    'participation',
+    'submissions',
+  ]);
+  for (const measure of Object.values(result)) {
+    expect(Object.keys(measure).sort()).toEqual([
+      'change',
+      'description',
+      'score',
+      'trend',
+    ]);
+  }
+  // Participation has no defensible denominator: absent (null), not a score from volume.
+  expect(result.participation.score).toBeNull();
+  expect(result.participation.description).toBe(
+    'Participation data is unavailable',
+  );
+  // Message quantity and content were never read.
+  expect(prisma.messages.count).not.toHaveBeenCalled();
+  expect(prisma.messages.findMany).not.toHaveBeenCalled();
+  expect(prisma.messages.groupBy).not.toHaveBeenCalled();
+  expect(prisma.messages.aggregate).not.toHaveBeenCalled();
+  // The read stayed tenant- and school-scoped.
+  expect(prisma.students.findMany.mock.calls[0][0].where).toMatchObject({
+    tenant_id: 'tenant-1',
+    organization_id: { in: ['school-a'] },
+  });
+  expect(result.attendance.score).toBe(80);
+  expect(result.submissions.score).toBe(65);
 });

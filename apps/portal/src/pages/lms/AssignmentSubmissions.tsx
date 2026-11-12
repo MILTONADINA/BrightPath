@@ -1,169 +1,191 @@
 /**
- * Assignment Submissions
- * View and grade assignment submissions
+ * Assignment Submissions (grader) — Feature 64 US-64.3.
+ * Paginated submission list with lateness and file-state chips, exact-decimal mark entry
+ * through the journey result route (each save is a new result version), Return/Publish
+ * gated by the school review rule, and a history drawer of superseding versions.
+ * The legacy POST /assignments/submissions/:id/grade path is no longer used here.
+ * Online-only (LB-18): offline shows an explicit state and saves nothing.
  */
+import { useState } from 'react';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import CardHeader from '@mui/material/CardHeader';
+import Stack from '@mui/material/Stack';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableHead from '@mui/material/TableHead';
+import TablePagination from '@mui/material/TablePagination';
+import TableRow from '@mui/material/TableRow';
+import TextField from '@mui/material/TextField';
+import Tooltip from '@mui/material/Tooltip';
+import GradeIcon from '@mui/icons-material/Grade';
+import HistoryIcon from '@mui/icons-material/History';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { useAssignmentSubmissions } from '@/hooks/queries/useLMS';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { FileStateChip, LatenessChip } from '@/components/lms/assignment-journey/JourneyChips';
+import { ResultEntryDialog } from '@/components/lms/assignment-journey/ResultEntryDialog';
+import { ResultHistoryDrawer } from '@/components/lms/assignment-journey/ResultHistoryDrawer';
+import {
+  JourneyEmptyState,
+  JourneyErrorNotice,
+  JourneyLoadingSkeleton,
+  JourneyOfflineNotice,
+} from '@/components/lms/assignment-journey/JourneyStateNotice';
 
-import { useState } from "react";
+// TODO(feature-64): replace with the generated grader attempt-list type. Today
+// GET /assignments/:id/submissions returns legacy submission rows; `attempt_id`,
+// `lateness` and `files` are read only when the backend projects them. Without an
+// attempt id the journey result routes cannot be addressed, so marking stays disabled.
+interface SubmissionRow {
+  id: string;
+  student_name: string;
+  submitted_at?: string | null;
+  status?: string;
+  max_score?: number | string | null;
+  attempt_id?: string | null;
+  lateness?: string | null;
+  files?: { fileId: string; state: string; name?: string }[];
+}
 
-import AssignmentIcon from "@mui/icons-material/Assignment";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import GradeIcon from "@mui/icons-material/Grade";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import CircularProgress from "@mui/material/CircularProgress";
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { ErrorState } from "@/components/shared/ErrorState";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
-import { useAssignmentSubmissions, useGradeSubmission } from "@/hooks/queries/useLMS";
-import { format } from "date-fns";
-
-import Box from "@mui/material/Box";
-
-interface Submission { id: string; student_name: string; submitted_at: string; status: string; score?: number; max_score?: number; feedback?: string; file_urls?: string[]; submission_text?: string; }
+const ROWS_PER_PAGE = 25;
+const NO_ATTEMPT_TOOLTIP =
+  'Marking needs a journey attempt for this submission. This submission has none yet.';
 
 export default function AssignmentSubmissions() {
+  const online = useOnlineStatus();
+  const [assignmentId, setAssignmentId] = useState('');
+  const [page, setPage] = useState(0);
+  const [entryFor, setEntryFor] = useState<SubmissionRow | null>(null);
+  const [historyFor, setHistoryFor] = useState<SubmissionRow | null>(null);
+  const trimmedId = assignmentId.trim();
+  const { data, isLoading, error, refetch } = useAssignmentSubmissions(online ? trimmedId : '');
 
-  const [assignmentId, setAssignmentId] = useState("");
-  const [gradeDialog, setGradeDialog] = useState<{ show: boolean; submission?: Submission }>({ show: false });
-  const [gradeInput, setGradeInput] = useState({ score: 0, feedback: "" });
-
-  const { data: submissions, isLoading, error: submissionsError, refetch: refetchSubmissions } = useAssignmentSubmissions(assignmentId);
-  const gradeSubmission = useGradeSubmission();
-
-  const typedSubmissions = (submissions || []) as unknown as Submission[];
-  const graded = typedSubmissions.filter(s => s.score !== null && s.score !== undefined);
-  const pending = typedSubmissions.filter(s => s.score === null || s.score === undefined);
-
-  // The LMS submission-grading endpoint (POST /lms/submissions/:id/grade) is not
-  // yet built on the backend (needs an owner-gated DB migration). Keep the
-  // listing visible but block grading so a click can never fire the 404.
-  const gradingUnavailable = true;
-
-  const handleGrade = () => {
-    if (!gradingUnavailable && gradeDialog.submission) {
-      gradeSubmission.mutate(
-        { submissionId: gradeDialog.submission.id, input: gradeInput },
-        { onSuccess: () => { setGradeDialog({ show: false }); setGradeInput({ score: 0, feedback: "" }); } }
-      );
-    }
-  };
-
-  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { submitted: "secondary", graded: "success", late: "warning", missing: "destructive" };
-
-  // INV-TRUTH-001: a failed submissions read is not zero total/graded/pending,
-  // a 0% average, or proof that no student submitted work.
-  if (assignmentId && submissionsError) {
-    return <ErrorState error={submissionsError} title="Failed to load submissions"
-      retry={() => void refetchSubmissions()} />;
-  }
+  const rows = (data ?? []) as unknown as SubmissionRow[];
+  const pageRows = rows.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader title="Assignment Submissions" description="View and grade student submissions" />
+      <PageHeader title="Assignment Submissions" description="Review submissions and record results" />
 
-      <Alert severity="info">
-        <AlertTitle>Coming soon</AlertTitle>
-        Grading LMS submissions is not yet available. You can review submissions
-        below; saving grades will be enabled in an upcoming release.
-      </Alert>
+      {!online && <JourneyOfflineNotice />}
 
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: '28rem' }}>
-        <Label>Assignment ID</Label>
-        <Input value={assignmentId} onChange={(e) => setAssignmentId(e.target.value)} placeholder="Enter assignment ID to view submissions..." />
-      </Box>
+      <TextField
+        label="Assignment ID"
+        value={assignmentId}
+        onChange={(e) => { setAssignmentId(e.target.value); setPage(0); }}
+        placeholder="Enter an assignment ID to view submissions"
+        sx={{ maxWidth: '28rem' }}
+      />
 
-      {assignmentId && isLoading && (
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>
+      {!trimmedId && (
+        <JourneyEmptyState message="Enter an assignment ID" detail="Submissions for that assignment appear here." />
       )}
 
-      {assignmentId && !isLoading && (
-        <>
-          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
-            <Card>
-              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Submissions</CardTitle>
-                <AssignmentIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
-              </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedSubmissions.length}</Box></CardContent>
-            </Card>
-            <Card>
-              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Graded</CardTitle>
-                <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-              </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{graded.length}</Box></CardContent>
-            </Card>
-            <Card>
-              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending</CardTitle>
-                <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
-              </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{pending.length}</Box></CardContent>
-            </Card>
-            <Card>
-              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Average Score</CardTitle>
-                <GradeIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
-              </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{graded.length > 0 ? (graded.reduce((sum, s) => sum + (Number(s.score) || 0), 0) / graded.length).toFixed(1) : 0}%</Box></CardContent>
-            </Card>
-          </Box>
-
-          <Card>
-            <CardHeader><CardTitle>Submissions</CardTitle><CardDescription>{typedSubmissions.length} submissions</CardDescription></CardHeader>
-            <CardContent>
-              {typedSubmissions.length > 0 ? (
-                <Table>
-                  <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Submitted</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'center' }}>Score</TableHead><TableHead sx={{ textAlign: 'right' }}>Actions</TableHead></TableRow></TableHeader>
+      {trimmedId && online && (
+        <Card variant="outlined">
+          <CardHeader title="Submissions" subheader={isLoading ? 'Loading…' : `${rows.length} submission${rows.length === 1 ? '' : 's'}`} />
+          <CardContent>
+            {isLoading && <JourneyLoadingSkeleton label="Loading submissions" />}
+            {!isLoading && error && (
+              <JourneyErrorNotice
+                error={error}
+                onRetry={() => void refetch()}
+                fallbackTitle="Could not load submissions"
+                copy={{ denied: 'You are not assigned to this class.' }}
+              />
+            )}
+            {!isLoading && !error && rows.length === 0 && <JourneyEmptyState message="No submissions yet" />}
+            {!isLoading && !error && rows.length > 0 && (
+              <>
+                <Table aria-label="Submissions">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Learner</TableCell>
+                      <TableCell>Received</TableCell>
+                      <TableCell>Lateness</TableCell>
+                      <TableCell>Files</TableCell>
+                      <TableCell align="right">Actions</TableCell>
+                    </TableRow>
+                  </TableHead>
                   <TableBody>
-                    {typedSubmissions.map((sub) => (
-                      <TableRow key={sub.id}>
-                        <TableCell sx={{ fontWeight: 500 }}>{sub.student_name}</TableCell>
-                        <TableCell>{format(new Date(sub.submitted_at), "MMM d, yyyy HH:mm")}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[sub.status] || "outline"}>{sub.status}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{sub.score !== null && sub.score !== undefined ? `${sub.score}/${sub.max_score || 100}` : "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'right' }}><Button size="sm" variant="ghost" disabled={gradingUnavailable} onClick={() => { setGradeDialog({ show: true, submission: sub }); setGradeInput({ score: sub.score || 0, feedback: sub.feedback || "" }); }}><GradeIcon sx={{ height: 16, width: 16, mr: 0.5 }} />Grade</Button></TableCell>
+                    {pageRows.map((row) => (
+                      <TableRow key={row.id}>
+                        <TableCell sx={{ fontWeight: 500 }}>{row.student_name}</TableCell>
+                        <TableCell>{row.submitted_at ? new Date(row.submitted_at).toLocaleString() : 'Not submitted'}</TableCell>
+                        <TableCell><LatenessChip lateness={row.lateness} /></TableCell>
+                        <TableCell>
+                          <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
+                            {row.files && row.files.length > 0
+                              ? row.files.map((f) => <FileStateChip key={f.fileId} state={f.state} name={f.name} />)
+                              : '—'}
+                          </Stack>
+                        </TableCell>
+                        <TableCell align="right">
+                          <Tooltip title={row.attempt_id ? '' : NO_ATTEMPT_TOOLTIP}>
+                            <span>
+                              <Button
+                                size="small"
+                                startIcon={<GradeIcon aria-hidden />}
+                                disabled={!row.attempt_id}
+                                onClick={() => setEntryFor(row)}
+                                aria-label={row.attempt_id ? `Mark ${row.student_name}` : `Mark ${row.student_name}. ${NO_ATTEMPT_TOOLTIP}`}
+                              >
+                                Mark
+                              </Button>
+                            </span>
+                          </Tooltip>
+                          <Tooltip title={row.attempt_id ? '' : NO_ATTEMPT_TOOLTIP}>
+                            <span>
+                              <Button
+                                size="small"
+                                startIcon={<HistoryIcon aria-hidden />}
+                                disabled={!row.attempt_id}
+                                onClick={() => setHistoryFor(row)}
+                                aria-label={`Result history for ${row.student_name}`}
+                              >
+                                History
+                              </Button>
+                            </span>
+                          </Tooltip>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><AssignmentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No submissions</p></Box>)}
-            </CardContent>
-          </Card>
-        </>
-      )}
-
-      {!assignmentId && (
-        <Card>
-          <CardContent sx={{ py: 6, textAlign: 'center' }}>
-            <AssignmentIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, color: 'text.secondary', opacity: 0.3 }} />
-            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>Enter Assignment ID</Box>
-            <Box component="p" sx={{ color: 'text.secondary' }}>Enter an assignment ID above to view submissions.</Box>
+                <TablePagination
+                  component="div"
+                  count={rows.length}
+                  page={page}
+                  onPageChange={(_, next) => setPage(next)}
+                  rowsPerPage={ROWS_PER_PAGE}
+                  rowsPerPageOptions={[ROWS_PER_PAGE]}
+                />
+              </>
+            )}
           </CardContent>
         </Card>
       )}
 
-      <Dialog open={gradeDialog.show} onOpenChange={(open) => setGradeDialog({ show: open })}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Grade Submission - {gradeDialog.submission?.student_name}</DialogTitle></DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Score</Label><Input type="number" min={0} max={100} value={gradeInput.score} onChange={(e) => setGradeInput({ ...gradeInput, score: parseInt(e.target.value) || 0 })} /></Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Feedback</Label><Textarea value={gradeInput.feedback} onChange={(e) => setGradeInput({ ...gradeInput, feedback: e.target.value })} placeholder="Enter feedback..." rows={4} /></Box>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setGradeDialog({ show: false })}>Cancel</Button>
-            <Button onClick={handleGrade} disabled={gradingUnavailable || gradeSubmission.isPending}>{gradeSubmission.isPending ? "Saving..." : "Save Grade"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {entryFor?.attempt_id && (
+        <ResultEntryDialog
+          open
+          attemptId={entryFor.attempt_id}
+          learnerName={entryFor.student_name}
+          maxScore={entryFor.max_score}
+          onClose={() => setEntryFor(null)}
+        />
+      )}
+      <ResultHistoryDrawer
+        open={Boolean(historyFor?.attempt_id)}
+        attemptId={historyFor?.attempt_id ?? null}
+        learnerName={historyFor?.student_name}
+        maxScore={historyFor?.max_score}
+        onClose={() => setHistoryFor(null)}
+      />
     </Box>
   );
 }

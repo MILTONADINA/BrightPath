@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { FinanceInvoiceActionsService } from './finance-invoice-actions.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { withApprovedReminderPolicy } from './fee-reminder-policy.spec-helper';
 import { AuditService } from '../audit/audit.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { ApiReplayEffectBoundaryService } from '../common/api-replay/api-replay-effect-boundary.service';
@@ -45,6 +46,9 @@ const T = 'tenant-1';
 
 describe('FinanceInvoiceActionsService', () => {
   let service: FinanceInvoiceActionsService;
+  // FR-013: reminder delivery mechanics are pinned under an approved policy;
+  // the closed gate is asserted in the describe below.
+  const reminderPolicy = withApprovedReminderPolicy();
   let audit: { log: jest.Mock };
   let relayInvoke: jest.Mock;
   let prisma: {
@@ -669,7 +673,9 @@ describe('FinanceInvoiceActionsService', () => {
     });
     expect(res.success).toBe(false);
     expect(res.status).toBe('failed');
-    expect(res.message).toContain('not configured');
+    // FR-006 (feature 56): email initiates only through the effect boundary;
+    // with no admitted school-bound effect there is no provider send at all.
+    expect(res.message).toBe('Email delivery is not available');
     // Critically: the flip is to 'failed', never 'sent' — so
     // FinanceFeeRemindersService.stats (which counts 'sent') is not inflated.
     expect(prisma.fee_reminder_logs.update.mock.calls[0][0].data.status).toBe(
@@ -1193,5 +1199,16 @@ describe('FinanceInvoiceActionsService', () => {
     await expect(
       service.verifyReceipt(U, 'pay-1', { status: 'verified' }),
     ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('FR-013: without an approved reminder policy sendReminder refuses before any read or delivery', async () => {
+    reminderPolicy.withdraw();
+    await expect(
+      service.sendReminder(U, 'inv-1', { channel: 'sms' }),
+    ).rejects.toMatchObject({ code: 'RELEASE.OPERATION.DISABLED', status: 404 });
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(prisma.invoices.findFirst).not.toHaveBeenCalled();
+    expect(prisma.fee_reminder_logs.create).not.toHaveBeenCalled();
+    expect(relayInvoke).not.toHaveBeenCalled();
   });
 });

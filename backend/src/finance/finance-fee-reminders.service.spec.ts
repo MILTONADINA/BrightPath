@@ -125,7 +125,8 @@ describe('FinanceFeeRemindersService', () => {
     expect(prisma.fee_reminder_rules.count).toHaveBeenNthCalledWith(2, {
       where: {
         tenant_id: T,
-        OR: [{ is_active: true }, { is_active: null }],
+        // FR-013: only an explicit true is enabled; a legacy NULL is not.
+        is_active: true,
       },
     });
   });
@@ -195,7 +196,7 @@ describe('FinanceFeeRemindersService', () => {
     expect(prisma.fee_reminder_rules.findMany).not.toHaveBeenCalled();
   });
 
-  it('ruleDto reads a legacy all-null row as an enabled on_due rule', async () => {
+  it('ruleDto reads a legacy all-null row as a DISABLED on_due rule (FR-013)', async () => {
     prisma.fee_reminder_rules.findMany.mockResolvedValueOnce([
       rule({
         days_before_due: null,
@@ -209,9 +210,9 @@ describe('FinanceFeeRemindersService', () => {
     expect(res.data[0]).toMatchObject({
       trigger_type: 'on_due',
       days_offset: 0,
-      // A NULL is_active column is the pre-default state, not "disabled" — the
-      // portal toggle must not read it as off.
-      is_enabled: true,
+      // FR-013: reminders are disabled by default; a legacy NULL is_active is
+      // never read as enabled.
+      is_enabled: false,
     });
     expect(res.data[0].message_template_id).toBeUndefined();
   });
@@ -260,7 +261,8 @@ describe('FinanceFeeRemindersService', () => {
       days_before_due: 7,
       days_after_due: null,
       reminder_type: 'email',
-      is_active: true,
+      // FR-013: a rule is created disabled unless explicitly enabled.
+      is_active: false,
     });
   });
 

@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
 import { authorizeLmsRefs } from './lms-refs-guard';
+import { assertLmsVideoContract } from './lms-video-contract.guard';
 // Shared with the delete path — the object removed there MUST be this object.
 import {
   LMS_MATERIAL_STORAGE_BUCKET as STORAGE_BUCKET,
@@ -97,6 +98,7 @@ export class LmsMaterialsCreateService {
   ): Promise<CourseMaterialView | null> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
+    assertLmsVideoContract(dto, 'course_material'); // FR-005, before any write
     const visibility = dto.visibility ?? 'students_only';
     // INV-STORAGE-003: file_url may name an external link only. A Storage key
     // (bare key or uploads-bucket URL) is server-minted; accepting a client one

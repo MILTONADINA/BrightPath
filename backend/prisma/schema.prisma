@@ -8849,3 +8849,200 @@ model academic_effect_intents {
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "academic_effect_intents_key_key")
   @@schema("public")
 }
+
+// Feature 72 (BPB-LMS-VIDEO-PROVIDER) integration partition.
+// Matches supabase/migrations/20261112070728_72_lms_video_provider.sql.
+// Relation-free: composite same-scope FKs are enforced in SQL.
+
+model lms_video_provider_profiles {
+  id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String   @db.Uuid
+  organization_id            String   @db.Uuid
+  operation                  String
+  provider_ref               String?
+  account_ref                String?
+  country_code               String?
+  age_policy_ref             String?
+  privacy_evidence_ref       String?
+  accessibility_evidence_ref String?
+  custody_ref                String?
+  webhook_reconciliation_ref String?
+  outage_ref                 String?
+  residency_retention_ref    String?
+  cost_owner_ref             String?
+  kill_switch_ref            String?
+  kill_switch_tripped        Boolean  @default(false)
+  profile_version            Int      @default(1)
+  updated_by                 String?  @db.Uuid
+  created_at                 DateTime @default(now()) @db.Timestamptz(6)
+  updated_at                 DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, operation], map: "lms_video_provider_profiles_operation_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_video_provider_profiles_scope_key")
+  @@schema("public")
+}
+
+model lms_lessons {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  class_id              String   @db.Uuid
+  subject_id            String   @db.Uuid
+  lesson_version        Int      @default(1)
+  lesson_version_key    String
+  starts_at             DateTime @db.Timestamptz(6)
+  ends_at               DateTime @db.Timestamptz(6)
+  school_timezone       String
+  calendar_version      String
+  audience_rule_version String
+  scheduling_teacher_id String   @db.Uuid
+  assignment_version    String
+  supersedes_lesson_id  String?  @db.Uuid
+  status                String   @default("scheduled")
+  intent_id             String   @db.Uuid
+  request_digest        String
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "lms_lessons_scope_key")
+  @@unique([tenant_id, intent_id], map: "lms_lessons_intent_key")
+  @@unique([tenant_id, organization_id, lesson_version_key], map: "lms_lessons_version_key")
+  @@index([tenant_id, organization_id, starts_at, id], map: "idx_lms_lessons_scope_starts")
+  @@schema("public")
+}
+
+model lms_provider_sessions {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String    @db.Uuid
+  lesson_id            String    @db.Uuid
+  lesson_version       Int
+  idempotency_key      String
+  provider_account_ref String
+  provider_session_ref String?
+  reconciliation_state String    @default("pending")
+  provider_state       String?
+  last_reconciled_at   DateTime? @db.Timestamptz(6)
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, lesson_id, lesson_version], map: "lms_provider_sessions_lesson_version_key")
+  @@unique([tenant_id, idempotency_key], map: "lms_provider_sessions_idempotency_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_provider_sessions_scope_key")
+  @@index([tenant_id, organization_id, provider_account_ref, provider_session_ref], map: "idx_lms_provider_sessions_callback")
+  @@schema("public")
+}
+
+model lms_join_grants {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  session_id          String    @db.Uuid
+  participant_user_id String    @db.Uuid
+  capability_hash     String    @unique(map: "lms_join_grants_capability_key")
+  intent_id           String    @db.Uuid
+  issued_at           DateTime  @default(now()) @db.Timestamptz(6)
+  expires_at          DateTime  @db.Timestamptz(6)
+  consumed_at         DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_join_grants_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_join_grants_scope_key")
+  @@schema("public")
+}
+
+model lms_participation_evidence {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  session_id          String   @db.Uuid
+  participant_user_id String   @db.Uuid
+  provider_event_id   String   @unique(map: "lms_participation_evidence_event_key")
+  event_kind          String
+  occurred_at         DateTime @db.Timestamptz(6)
+  correlation_state   String
+  received_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "lms_participation_evidence_scope_key")
+  @@index([tenant_id, organization_id, session_id, occurred_at, id], map: "idx_lms_participation_evidence_session_occurred")
+  @@schema("public")
+}
+
+model lms_recording_authorizations {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  lesson_id             String    @db.Uuid
+  lawful_basis_ref      String?
+  notice_ref            String?
+  minor_protection_ref  String?
+  retention_ref         String?
+  caption_ref           String?
+  provider_controls_ref String?
+  emergency_stop_ref    String?
+  granted_by            String    @db.Uuid
+  granted_at            DateTime  @default(now()) @db.Timestamptz(6)
+  intent_id             String    @db.Uuid
+  withdrawn_at          DateTime? @db.Timestamptz(6)
+  withdrawn_by          String?   @db.Uuid
+  withdrawal_reason     String?
+  withdrawal_intent_id  String?   @db.Uuid
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "lms_recording_authorizations_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_recording_authorizations_scope_key")
+  @@index([tenant_id, organization_id, lesson_id, granted_at(sort: Desc)], map: "idx_lms_recording_authorizations_lesson")
+  @@schema("public")
+}
+
+// Partial unique index uq_lms_recordings_one_active (state = 'recording') is SQL-only.
+model lms_recordings {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  lesson_id             String    @db.Uuid
+  authorization_id      String    @db.Uuid
+  state                 String    @default("recording")
+  started_by            String    @db.Uuid
+  started_at            DateTime  @default(now()) @db.Timestamptz(6)
+  start_intent_id       String    @db.Uuid
+  last_intent_id        String?   @db.Uuid
+  stopped_by            String?   @db.Uuid
+  stopped_at            DateTime? @db.Timestamptz(6)
+  emergency_stopped_by  String?   @db.Uuid
+  emergency_stopped_at  DateTime? @db.Timestamptz(6)
+  emergency_stop_reason String?
+  emergency_stop_cause  String?
+  storage_object_ref    String?
+  quarantined_at        DateTime? @db.Timestamptz(6)
+  publication_ref       String?
+  released_at           DateTime? @db.Timestamptz(6)
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, start_intent_id], map: "lms_recordings_start_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_recordings_scope_key")
+  @@index([tenant_id, organization_id, lesson_id, started_at(sort: Desc)], map: "idx_lms_recordings_lesson")
+  @@schema("public")
+}
+
+model lms_video_callback_holds {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String    @db.Uuid
+  provider_account_ref String
+  provider_event_id    String
+  provider_session_ref String
+  claimed_lesson_id    String    @db.Uuid
+  participant_ref      String
+  event_kind           String
+  occurred_at          DateTime  @db.Timestamptz(6)
+  state                String    @default("held")
+  received_at          DateTime  @default(now()) @db.Timestamptz(6)
+  settled_at           DateTime? @db.Timestamptz(6)
+
+  @@unique([tenant_id, provider_account_ref, provider_event_id], map: "lms_video_callback_holds_event_key")
+  @@unique([tenant_id, organization_id, id], map: "lms_video_callback_holds_scope_key")
+  @@index([tenant_id, organization_id, provider_account_ref, provider_session_ref, state, occurred_at, id], map: "idx_lms_video_callback_holds_release")
+  @@schema("public")
+}

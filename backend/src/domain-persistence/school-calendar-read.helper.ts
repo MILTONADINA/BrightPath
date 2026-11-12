@@ -4,6 +4,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import {
+  discloseOrCount,
+  principalForVerifiedSchool,
+} from '../common/domain-persistence-review/disclosure-wiring.helper';
+import {
   persistenceNotFound,
   type DomainPersistenceActor,
 } from './domain-persistence-identity.helper';
@@ -28,6 +32,9 @@ import { tenantConfigDefinition } from './tenant-config-registry.helper';
  * explicit tenant_id AND organization_id predicates. A request without tenant
  * or school scope selects nothing and never falls back to a platform/global
  * row; a foreign or out-of-scope school answers the same opaque not-found.
+ * FR-003: each loaded version row is then passed through discloseOrCount
+ * before any field is used, so a row outside the verified tenant and school
+ * (or carrying a forged closed class) is dropped and counted, never projected.
  */
 export const SCHOOL_CALENDAR_CONFIG_KEY = 'school.calendar';
 
@@ -100,10 +107,17 @@ export class SchoolCalendarReader {
         effective_from: true,
       },
     });
+    const principal = principalForVerifiedSchool(actor.tenantId, actor.scope, school.id);
+    const disclosed = rows.flatMap((row) => {
+      const scoped = { ...row, tenantId: row.tenant_id, organizationId: row.organization_id };
+      const op = 'settings.tenant-config.school-calendar.effective' as const;
+      const kept = discloseOrCount(op, principal, scoped, true, () => row);
+      return kept ? [kept] : [];
+    });
     const effective = resolveSchoolCalendarVersion(
       { tenantId: actor.tenantId, organizationId: query.organization_id },
       query.on,
-      rows,
+      disclosed,
     );
     return {
       organization_id: query.organization_id,

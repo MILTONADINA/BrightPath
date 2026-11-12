@@ -46,7 +46,8 @@ export class TenantConfigController {
 
   /**
    * FR-012: school calendar version effective on a civil day. Denied
-   * (TENANT.CONFIG.KEY_UNKNOWN) until a calendar key is registered.
+   * (TENANT.CONFIG.KEY_UNKNOWN) until a calendar key is registered. FR-003:
+   * every version row is disclosed only inside the verified tenant + school.
    */
   @Get('school-calendar/effective')
   @Roles(...rolesForDomainPersistenceCapability('settings.config.read'))
@@ -67,7 +68,9 @@ export class TenantConfigController {
   @ApiOperation({ summary: 'Write a new version of a tenant configuration override' })
   @ApiOkResponse({ type: DomainPersistenceTenantConfigVersionView })
   @ApiNotFoundResponse({ description: 'School not found in scope' })
-  @ApiConflictResponse({ description: 'base_version is stale' })
+  @ApiConflictResponse({
+    description: 'base_version is stale, or the tenant is archived (TENANT.ARCHIVED.EFFECT_DENIED)',
+  })
   @ApiUnprocessableEntityResponse({ description: 'Unknown key or invalid value' })
   put(
     @Req() req: RoleScopedRequest,

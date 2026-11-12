@@ -37,6 +37,9 @@ export class AttendancePolicyConfigurationDto {
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(50)
+  // A configured_session_id appears once per version (FR-011); the publish
+  // function enforces the same rule for any stored draft.
+  @ArrayUnique((s: PolicySessionDto) => s?.id)
   @ValidateNested({ each: true })
   @Type(() => PolicySessionDto)
   sessions!: PolicySessionDto[];

@@ -33,6 +33,7 @@ import {
   TRANSCRIPT_RETENTION_ENV,
 } from './transcript-ttl-config.helper';
 import { transcriptRequestSchoolWhere } from './transcript-request-scope.helper';
+import { assertTranscriptActivationEvidenced } from './transcript-activation-gate.helper';
 
 const REFUSED_REQUEST_STATUSES = ['rejected', 'cancelled'];
 
@@ -41,7 +42,7 @@ const REFUSED_REQUEST_STATUSES = ['rejected', 'cancelled'];
  * exists: request scope, issuer separate from preparer, an active issuer key, a frozen GPA
  * source, an approved schema (through the minimization path), a signature by the active
  * key that verifies over the exact bytes. A failure at any step writes nothing. A reissue
- * supersedes the prior issuance.
+ * supersedes the prior issuance. FR-026: issuance first consults the activation gate.
  */
 @Injectable()
 export class TranscriptIssuanceService {
@@ -63,6 +64,8 @@ export class TranscriptIssuanceService {
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
     if (replay) return assertSameIssuance(replay, requestId, dto.issuer_id);
+    // FR-026 / US-90.14: refused (409, nothing written) until every evidence case passed.
+    await assertTranscriptActivationEvidenced();
     // FR-018: the retention window is institution configuration with no default.
     const retentionTtlMs = requiredTranscriptTtlMs(TRANSCRIPT_RETENTION_ENV);
 

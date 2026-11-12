@@ -25,6 +25,12 @@ import {
 } from './transcript-issuer-key-fake.spec-helper';
 import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
 
+// FR-026: open the activation gate so these cases exercise issuance past it;
+// fr-026-activation-gate.spec.ts proves the unmocked gate refuses.
+jest.mock('./transcript-activation-gate.helper', () => ({
+  ...jest.requireActual('./transcript-activation-gate.helper'),
+  assertTranscriptActivationEvidenced: jest.fn().mockResolvedValue(undefined),
+}));
 jest.mock('./grades-read-authorization.helper', () => ({
   gradeStaffSchoolWhere: jest.fn(),
 }));

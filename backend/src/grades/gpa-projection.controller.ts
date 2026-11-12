@@ -8,7 +8,12 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -32,6 +37,10 @@ export class GpaProjectionController {
   @ApiOperation({
     summary:
       'Publish the GPA projection of a student as the next content-addressed version (refused 422 with the retained projection when the rule, scale or a letter is incomplete)',
+  })
+  @ApiConflictResponse({
+    description:
+      'GPA.PROJECTION.SOURCE_MISMATCH (FR-027): the rule, scale or published results changed between the frozen generation and the append; nothing is written and the retained projection stays current',
   })
   publish(
     @Param('studentId', ParseUUIDPipe) studentId: string,

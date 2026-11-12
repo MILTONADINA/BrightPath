@@ -17,6 +17,10 @@ import {
   verifyEd25519Signature,
 } from './transcript-signature.helper';
 import { deriveKeyState } from './transcript-issuer-key-state.helper';
+import {
+  catalogueCases,
+  type CataloguedEvidenceCase,
+} from './transcript-activation-case-catalogue.helper';
 
 /**
  * FR-026 / US-90.14 (BP-BLUEPRINT-0594-001): the pre-activation evidence set. Each case
@@ -322,10 +326,14 @@ export async function runIndependently(
   return out;
 }
 
-/** Runs every FR-026 case in-process. Activation is ready only when every case passed. */
+/**
+ * Runs every FR-026 case in-process. Activation is ready only when every case passed.
+ * FR-027: each case carries its catalogue definition (expected result or denial, signal,
+ * containment, recovery); a case without one is failed, so it keeps activation blocked.
+ */
 export async function runActivationEvidence(): Promise<{
   status: 'ready' | 'blocked';
-  cases: EvidenceCase[];
+  cases: CataloguedEvidenceCase[];
 }> {
   let signing: EvidenceCase[] | null = null;
   const signingAt = (index: number) => () => {
@@ -351,7 +359,10 @@ export async function runActivationEvidence(): Promise<{
       run: signingAt(2),
     },
   ];
-  const cases = [...(await runIndependently(runs)), ...NOT_EVIDENCED];
+  const cases = catalogueCases([
+    ...(await runIndependently(runs)),
+    ...NOT_EVIDENCED,
+  ]);
   const ready = cases.every((c) => c.status === 'passed');
   return { status: ready ? 'ready' : 'blocked', cases };
 }

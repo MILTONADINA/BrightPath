@@ -77,10 +77,9 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
             incremental: false,
           },
           include: [resolve(backendRoot, 'src/**/*.ts')],
-          exclude: [
-            resolve(backendRoot, 'src/**/*.spec.ts'),
-            resolve(backendRoot, 'src/**/*.spec-helper.ts'),
-          ],
+          // No `exclude` here: an own `exclude` REPLACES the inherited one, which
+          // pulled test fixtures (jest globals) into the production export build.
+          // tsconfig.build.json's list is inherited and resolved from its own dir.
         },
         null,
         2,

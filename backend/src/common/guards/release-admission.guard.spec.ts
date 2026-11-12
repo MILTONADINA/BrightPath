@@ -11,6 +11,8 @@ import {
   isReleaseRestrictedRuntime,
 } from './release-admission.guard';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../decorators/release-authority-probe.decorator';
+import { buildApiAuthorityInventoryReport } from '../api-inventory/api-authority-inventory.report';
+import type { ApiAuthorityOpenApiDocument } from '../api-inventory/api-authority-inventory.types';
 
 describe('ReleaseAdmissionGuard (INV-AUTHZ-028)', () => {
   const originalEnvironment = { ...process.env };
@@ -144,6 +146,99 @@ describe('ReleaseAdmissionGuard (INV-AUTHZ-028)', () => {
     );
 
     expect(() => guard.canActivate(context)).toThrow(
+      ServiceUnavailableException,
+    );
+  });
+});
+
+// Feature 51 D4 anchor: the inventory and the release-admission boundary agree.
+describe('BPB-API-AUTHORITY journey', () => {
+  const originalEnvironment = { ...process.env };
+  afterEach(() => {
+    process.env = { ...originalEnvironment };
+  });
+
+  it('BP-BLUEPRINT-0380-AC-001 a route present in the inventory but not admitted stays denied and is never reported as available', () => {
+    const digest = 'sha256:artifact-under-test';
+    const document: ApiAuthorityOpenApiDocument = {
+      paths: {
+        '/v1/fixture/present': {
+          get: {
+            operationId: 'FixturePresent_get',
+            responses: { '200': { description: 'ok' } },
+          },
+        },
+        '/v1/fixture/admitted': {
+          get: {
+            operationId: 'FixtureAdmitted_get',
+            responses: { '200': { description: 'ok' } },
+          },
+        },
+      },
+    };
+    const evidence = {
+      artifact_digest: digest,
+      behavior: [
+        { operation_key: 'GET /v1/fixture/present', passed: true, artifact_digest: digest },
+      ],
+      release: [
+        { operation_key: 'GET /v1/fixture/present', chain_complete: true, artifact_digest: digest },
+      ],
+      handler_contract_violations: [],
+    };
+    const decision = {
+      payload: {
+        decision_id: 'fixture-decision',
+        artifact_digest: digest,
+        admitted_operation_keys: ['GET /v1/fixture/admitted'],
+        denied_operation_keys: [],
+      },
+      signature: 'fixture-signature',
+    };
+
+    // ADR-007 is not accepted: with the default verifier nothing is admitted,
+    // even a route that is schema-present with current evidence.
+    const unsigned = buildApiAuthorityInventoryReport({
+      document,
+      evidence,
+      controllerRouteKeys: null,
+      decision,
+    });
+    const present = unsigned.entries.find(
+      (e) => e.operation_key === 'GET /v1/fixture/present',
+    );
+    expect(present?.schema_present.current).toBe(true);
+    expect(present?.admission).toBe('DENIED_NO_SIGNED_DECISION');
+    expect(
+      unsigned.entries.every((e) => e.admission !== 'ADMITTED_BY_SIGNED_RELEASE_DECISION'),
+    ).toBe(true);
+
+    // Even under an injected verifier, a route absent from the decision is denied.
+    const signed = buildApiAuthorityInventoryReport({
+      document,
+      evidence,
+      controllerRouteKeys: null,
+      decision,
+      verifier: () => true,
+    });
+    const admissions = Object.fromEntries(
+      signed.entries.map((e) => [e.operation_key, e.admission]),
+    );
+    expect(admissions['GET /v1/fixture/present']).toBe('DENIED_NOT_IN_RELEASE_DECISION');
+    expect(admissions['GET /v1/fixture/admitted']).toBe('ADMITTED_BY_SIGNED_RELEASE_DECISION');
+    // No field of the report reads as "available", "works" or "released".
+    expect(JSON.stringify(signed)).not.toMatch(/"(available|works|released|approved)"\s*:/i);
+
+    // At runtime the release-admission boundary denies the unmarked route too.
+    process.env.NODE_ENV = 'production';
+    const reflector = {
+      getAllAndOverride: jest.fn().mockReturnValue(undefined),
+    } as unknown as Reflector;
+    const context = {
+      getHandler: () => function presentRoute() {},
+      getClass: () => class FixtureController {},
+    } as unknown as ExecutionContext;
+    expect(() => new ReleaseAdmissionGuard(reflector).canActivate(context)).toThrow(
       ServiceUnavailableException,
     );
   });

@@ -4,6 +4,10 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInitializeTenant, useInitializeGroupTenant } from "@/hooks/useSetup";
 import { supabase } from "@/lib/auth/supabase-client";
+import {
+  assertBrowserAuthCeremonyAllowed,
+  isBffCeremonyUnavailable,
+} from "@/lib/bff/bff-ceremony-guard";
 import { getCurrencyForCountry } from "@/lib/constants/countryMappings";
 import { recordConsents } from "@/lib/api/userConsents";
 import { CONSENT_DEFINITIONS } from "@/lib/constants/consents";
@@ -55,6 +59,7 @@ export function useSchoolAdminSignup() {
     provider: "google" | "azure" | "facebook" | "twitter"
   ) => {
     try {
+      assertBrowserAuthCeremonyAllowed("social-oauth"); // FR-004
       const { error } = await supabase.auth.signInWithOAuth({
         provider: provider,
         options: { redirectTo: `${window.location.origin}/auth/callback` },
@@ -65,7 +70,9 @@ export function useSchoolAdminSignup() {
       prodConsole.error(`${provider} signup error:`, error);
       toast({
         title: "Social Signup Failed",
-        description: `Failed to sign up with ${provider}. Please try again.`,
+        description: isBffCeremonyUnavailable(error)
+          ? error.message
+          : `Failed to sign up with ${provider}. Please try again.`,
         variant: "destructive",
       });
     }
@@ -90,6 +97,7 @@ export function useSchoolAdminSignup() {
       const normalizedEmail = formData.email.trim().toLowerCase();
       const currency = getCurrencyForCountry(formData.country);
 
+      assertBrowserAuthCeremonyAllowed("sign-up"); // FR-004: no BFF sign-up yet
       const { data: authData, error: signUpError } = await supabase.auth.signUp({
         email: normalizedEmail,
         password: formData.password,
@@ -200,6 +208,12 @@ export function useSchoolAdminSignup() {
     } catch (error: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Signup error:", error);
+      if (isBffCeremonyUnavailable(error)) {
+        setTimeout(() => {
+          toast({ title: "Unavailable", description: error.message, variant: "destructive" });
+        }, 0);
+        return;
+      }
 
       const errorObj = error as { message?: string; status?: number };
       const errorMessage = errorObj.message?.toLowerCase() || "";

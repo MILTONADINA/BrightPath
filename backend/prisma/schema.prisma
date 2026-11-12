@@ -8697,6 +8697,7 @@ model admission_decisions {
 // BP-ADMISSION-OFFER-ISSUE-001 (FR-006): migration 20261110151952. Terms, expiry,
 // local deadline and response identity are fixed; only offer_state and
 // superseded_at may change (trigger-enforced). No acceptance or enrolment column.
+// Terminal offer_state values: SUPERSEDED, EXPIRED, ACCEPTED, DECLINED, WITHDRAWN.
 model admission_offers {
   id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String    @db.Uuid
@@ -8814,6 +8815,49 @@ model admission_capacity_reservations {
 
   @@unique([tenant_id, intent_id])
   @@index([tenant_id, organization_id, offer_id])
+  @@schema("public")
+}
+
+// BP-OFFER-RESPOND-001 (FR-007): migration 20261112071015. Append-only (trigger-
+// enforced); one response per offer and per intent. No membership, enrolment,
+// invoice, payment or guardian column by design.
+model admission_offer_responses {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String   @db.Uuid
+  organization_id         String   @db.Uuid
+  offer_id                String   @db.Uuid
+  application_id          String   @db.Uuid
+  response                String   @db.VarChar(20)
+  respondent_principal_id String   @db.Uuid
+  authority_basis         String   @db.VarChar(40)
+  offer_version           Int
+  capacity_outcome        String   @db.VarChar(30)
+  intent_id               String   @db.VarChar(120)
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, organization_id, offer_id])
+  @@index([tenant_id, organization_id, application_id], map: "idx_admission_offer_responses_application")
+  @@schema("public")
+}
+
+// BP-APPLICATION-WITHDRAW-001 (FR-009): migration 20261112071015. Append-only
+// (trigger-enforced); one withdrawal per application and per intent. offer_id is
+// the offer withdrawn with the application, null when none was current.
+model admission_withdrawals {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  application_id   String   @db.Uuid
+  withdrawn_by     String   @db.Uuid
+  authority_basis  String   @db.VarChar(40)
+  offer_id         String?  @db.Uuid
+  capacity_outcome String   @db.VarChar(30)
+  intent_id        String   @db.VarChar(120)
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, organization_id, application_id])
   @@schema("public")
 }
 

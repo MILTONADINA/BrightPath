@@ -13,6 +13,11 @@ export const ADMISSIONS_CAPABILITIES = [
   'admissions.capacity_reserve',
   'admissions.decide',
   'admissions.offer_issue',
+  // FR-007 / FR-009: applicant-side transitions. Held only with current applicant
+  // or representative authority (AdmissionsRespondentAuthorityPort); a staff role
+  // never answers for the applicant. Deny-by-default under OWNER-GRANT-001.
+  'admissions.offer_respond',
+  'admissions.application_withdraw',
   'admissions.correct',
   'admissions.appeal_file',
   'admissions.appeal_resolve',

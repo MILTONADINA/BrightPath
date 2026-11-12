@@ -8,7 +8,9 @@ import { AdmissionsDecisionController } from './admissions-decision.controller';
 import { AdmissionsEvidenceController } from './admissions-evidence.controller';
 import { AdmissionsLeadController } from './admissions-lead.controller';
 import { AdmissionsOfferController } from './admissions-offer.controller';
+import { AdmissionsOfferResponseController } from './admissions-offer-response.controller';
 import { AdmissionsReviewController } from './admissions-review.controller';
+import { AdmissionsWithdrawalController } from './admissions-withdrawal.controller';
 
 // FR-019 throttle clause (features/feature-04-admissions.md, API Requirements): the
 // authenticated admissions mutations carry a 30-per-minute named budget per
@@ -81,6 +83,8 @@ describe('BP-ADMISSION-THROTTLE (FR-019 API throttle clause)', () => {
     ['review', AdmissionsReviewController.prototype.recordReview],
     ['lead follow-up', AdmissionsLeadController.prototype.recordFollowUp],
     ['lead conversion', AdmissionsLeadController.prototype.convert],
+    ['offer response', AdmissionsOfferResponseController.prototype.respond],
+    ['application withdrawal', AdmissionsWithdrawalController.prototype.withdraw],
   ])(
     'gives the %s mutation the 30 per minute long budget',
     (_name, handler) => {

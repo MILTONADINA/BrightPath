@@ -14,6 +14,8 @@ import {
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiCreatedResponse,
 } from '@nestjs/swagger';
 import { IntegrationsService } from './integrations.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -24,6 +26,10 @@ import { assertTenantWideOrganizationScope } from '../common/organization-scope.
 import { SaveCredentialsDto } from './dto/save-credentials.dto';
 import { TestConnectionDto } from './dto/test-connection.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import {
+  IntegrationsConnectionTestResultDto,
+  IntegrationsSaveCredentialsResultDto,
+} from './dto/integrations-provider-custody-report.dto';
 
 @ApiTags('Integrations')
 @ApiBearerAuth('supabase-jwt')
@@ -44,6 +50,7 @@ export class IntegrationsController {
 
   @Post('credentials')
   @ApiOperation({ summary: 'Save integration credentials' })
+  @ApiCreatedResponse({ type: IntegrationsSaveCredentialsResultDto })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
   async saveCredentials(
     @Req() req: RoleScopedRequest,
@@ -62,6 +69,8 @@ export class IntegrationsController {
   // SG-29/BDB-13: read-style POST (connection probe, no resource created).
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Test an integration connection' })
+  @ApiOkResponse({ type: IntegrationsConnectionTestResultDto })
+  @ApiForbiddenResponse({ description: 'PROVIDER.OPERATION.NOT_ADMITTED' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
   async testConnection(
     @Req() req: RoleScopedRequest,

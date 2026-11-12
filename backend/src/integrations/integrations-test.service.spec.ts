@@ -4,6 +4,116 @@ import { of, throwError } from 'rxjs';
 import { IntegrationsTestService } from './integrations-test.service';
 import { IntegrationsCredentialsService } from './integrations-credentials.service';
 import { IntegrationsMessagingTestService } from './integrations-messaging-test.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { ProviderDecisionsService } from './provider-decisions.service';
+import { bestStatus } from './provider-decisions.helper';
+import { productionSafeStatus } from './integrations-provider-gate.helper';
+import {
+  decideProviderOperation,
+  type ProviderEvidenceKind,
+  type ProviderOperationDecision,
+} from '../common/graph-provider-custody-policy-helper';
+import { ErrorCode } from '../common/errors/error-codes';
+
+const NOW = new Date('2026-11-10T12:00:00Z');
+
+function evidence(
+  env: 'sandbox' | 'live',
+  kinds: ProviderEvidenceKind[],
+  over: Partial<Record<ProviderEvidenceKind, object>> = {},
+) {
+  return kinds.map((kind) => ({
+    kind,
+    digest: `sha256:${kind}`,
+    environment: env,
+    valid_to: null,
+    revoked: false,
+    ...(over[kind] ?? {}),
+  }));
+}
+
+const COLLECTION_EVIDENCE: ProviderEvidenceKind[] = [
+  'account_contract',
+  'callback_contract',
+  'reconciliation_runbook',
+];
+const SMS_EVIDENCE: ProviderEvidenceKind[] = [
+  'account_contract',
+  'pricing',
+  'purpose_approval',
+];
+
+function mpesaDecision(
+  over: Partial<ProviderOperationDecision> = {},
+): ProviderOperationDecision {
+  return {
+    id: 'd-mpesa-collect',
+    catalogue_operation_id: 'finance.collection.mobile_money',
+    provider: 'mpesa',
+    product_version: 'daraja-v1',
+    country: 'KE',
+    currency: 'KES',
+    account_ref: '174379',
+    signing_key_ref: null,
+    environment: 'sandbox',
+    status: 'SANDBOX_VERIFIED',
+    valid_from: new Date('2026-01-01T00:00:00Z'),
+    valid_to: null,
+    evidence: evidence('sandbox', COLLECTION_EVIDENCE),
+    required_evidence: COLLECTION_EVIDENCE,
+    ...over,
+  };
+}
+
+function smsDecision(
+  over: Partial<ProviderOperationDecision> = {},
+): ProviderOperationDecision {
+  return {
+    id: 'd-sms-dispatch',
+    catalogue_operation_id: 'communication.sms.dispatch',
+    provider: 'africastalking',
+    product_version: 'messaging-version1',
+    country: 'KE',
+    currency: null,
+    account_ref: 'sandbox',
+    signing_key_ref: null,
+    environment: 'sandbox',
+    status: 'SANDBOX_VERIFIED',
+    valid_from: new Date('2026-01-01T00:00:00Z'),
+    valid_to: null,
+    evidence: evidence('sandbox', SMS_EVIDENCE),
+    required_evidence: SMS_EVIDENCE,
+    admitted_purposes: ['connection_test.admin'],
+    ...over,
+  };
+}
+
+/** In-memory ProviderDecisionsService over the real D2 policy helper. */
+function fakeDecisions(rows: ProviderOperationDecision[]) {
+  const of = (provider: string) => rows.filter((d) => d.provider === provider);
+  return {
+    evaluate: jest.fn(async (_tenant: string, req: any) =>
+      decideProviderOperation(req, of(req.provider), NOW),
+    ),
+    status: jest.fn(async (_tenant: string, provider: string) =>
+      bestStatus(of(provider), NOW),
+    ),
+  };
+}
+
+const MPESA_SANDBOX = {
+  consumerKey: 'ck-tag',
+  consumerSecret: 'cs-tag',
+  business_shortcode: '174379',
+  isSandbox: true,
+  currency: 'KES',
+};
+
+const prismaDouble = () => ({
+  tenants: {
+    findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }),
+  },
+});
 
 describe('IntegrationsTestService — Airtel Money', () => {
   let service: IntegrationsTestService;
@@ -21,6 +131,7 @@ describe('IntegrationsTestService — Airtel Money', () => {
     environment: 'sandbox',
     api_key: 'client-id',
     api_secret: 'client-secret',
+    currency: 'KES',
   };
 
   beforeEach(async () => {
@@ -33,6 +144,11 @@ describe('IntegrationsTestService — Airtel Money', () => {
           provide: IntegrationsMessagingTestService,
           useValue: mockMessagingTest,
         },
+        { provide: PrismaService, useValue: prismaDouble() },
+        {
+          provide: ProviderDecisionsService,
+          useValue: fakeDecisions([mpesaDecision()]),
+        },
       ],
     }).compile();
 
@@ -41,17 +157,28 @@ describe('IntegrationsTestService — Airtel Money', () => {
 
   afterEach(() => jest.clearAllMocks());
 
+  // FR-018 open question: Airtel has no defined merchant/account binding, so
+  // the probe is unreachable through testConnection (deny by default).
+  it('denies the Airtel probe before any HTTP call while its account binding is undefined', async () => {
+    await expect(
+      service.testConnection('t1', 'airtel', 'airtel_money', airtelCreds),
+    ).rejects.toMatchObject({
+      code: ErrorCode.PROVIDER_OPERATION_NOT_ADMITTED,
+      details: { reason: 'account_binding_undefined' },
+    });
+    expect(mockHttpService.post).not.toHaveBeenCalled();
+  });
+
+  // The probe itself (reached only once a binding and decision admit it).
+  const probe = (creds: Record<string, unknown>) =>
+    (service as any).testAirtel(creds) as Promise<any>;
+
   it('hits the Airtel sandbox OAuth endpoint and returns success on a token', async () => {
     mockHttpService.post.mockReturnValue(
       of({ data: { access_token: 'tok-abc' } }),
     );
 
-    const result = await service.testConnection(
-      't1',
-      'airtel',
-      'airtel_money',
-      airtelCreds,
-    );
+    const result = await probe(airtelCreds);
 
     expect(result.success).toBe(true);
     const [url, body] = mockHttpService.post.mock.calls[0];
@@ -68,10 +195,7 @@ describe('IntegrationsTestService — Airtel Money', () => {
   it('uses the production base URL when environment is production', async () => {
     mockHttpService.post.mockReturnValue(of({ data: { access_token: 'tok' } }));
 
-    await service.testConnection('t1', 'airtel', 'airtel_money', {
-      ...airtelCreds,
-      environment: 'production',
-    });
+    await probe({ ...airtelCreds, environment: 'production' });
 
     expect(mockHttpService.post.mock.calls[0][0]).toBe(
       'https://openapi.airtel.africa/auth/oauth2/token',
@@ -85,12 +209,7 @@ describe('IntegrationsTestService — Airtel Money', () => {
       })),
     );
 
-    const result = await service.testConnection(
-      't1',
-      'airtel',
-      'airtel_money',
-      airtelCreds,
-    );
+    const result = await probe(airtelCreds);
 
     expect(result.success).toBe(false);
     expect(result.error).toBe('Connection test failed');
@@ -100,27 +219,14 @@ describe('IntegrationsTestService — Airtel Money', () => {
   it('fails closed when the API returns no access token', async () => {
     mockHttpService.post.mockReturnValue(of({ data: {} }));
 
-    const result = await service.testConnection(
-      't1',
-      'airtel',
-      'airtel_money',
-      airtelCreds,
-    );
+    const result = await probe(airtelCreds);
 
     expect(result.success).toBe(false);
     expect(result.error).toContain('No access token');
   });
 
   it('rejects missing credentials without an HTTP call', async () => {
-    const result = await service.testConnection(
-      't1',
-      'airtel',
-      'airtel_money',
-      {
-        merchant_id: 'M123',
-        environment: 'sandbox',
-      },
-    );
+    const result = await probe({ merchant_id: 'M123', environment: 'sandbox' });
 
     expect(result.success).toBe(false);
     expect(result.error).toContain('Missing Airtel Money API credentials');
@@ -134,11 +240,12 @@ describe('IntegrationsTestService — Airtel Money', () => {
       })),
     );
 
-    const result = await service.testConnection('t1', 'mpesa', 'safaricom', {
-      consumerKey: 'key',
-      consumerSecret: 'secret',
-      isSandbox: true,
-    });
+    const result = await service.testConnection(
+      't1',
+      'mpesa',
+      'safaricom',
+      MPESA_SANDBOX,
+    );
 
     expect(result).toEqual({ success: false, error: 'Connection test failed' });
     expect(JSON.stringify(result)).not.toContain('secret provider diagnostic');
@@ -151,11 +258,152 @@ describe('IntegrationsTestService — Airtel Money', () => {
       })),
     );
 
-    const result = await service.testConnection('t1', 'stripe', 'stripe', {
+    const result = await (service as any).testStripe({
       secret_key: 'sk_test_value',
     });
 
     expect(result).toEqual({ success: false, error: 'Connection test failed' });
     expect(JSON.stringify(result)).not.toContain('sk_live');
+  });
+});
+
+// ===========================================================================
+// Feature 73 D3 anchors (FR-016, FR-021)
+// ===========================================================================
+
+describe('IntegrationsTestService', () => {
+  function build(rows: ProviderOperationDecision[]) {
+    const http = {
+      get: jest.fn((url: string) =>
+        url.includes('africastalking')
+          ? of({ data: { UserData: { balance: 'KES 10' } } })
+          : of({ data: { access_token: 'tok' } }),
+      ),
+      post: jest.fn(),
+    };
+    const prisma = prismaDouble();
+    const decisions = fakeDecisions(rows);
+    const messaging = new IntegrationsMessagingTestService(
+      http as any,
+      prisma as any,
+      decisions as any,
+    );
+    const service = new IntegrationsTestService(
+      http as any,
+      { getCredentials: jest.fn() } as any,
+      messaging,
+      prisma as any,
+      decisions as any,
+    );
+    const safaricomCalls = () =>
+      http.get.mock.calls.filter(([url]) => String(url).includes('safaricom'));
+    return { service, http, safaricomCalls };
+  }
+
+  const AT_SANDBOX = { apiKey: 'at-key-tag', username: 'sandbox' };
+
+  it('denies a sandbox merchant or expired callback contract and leaves a separately valid provider available', async () => {
+    const notAdmitted = (reason: string) => ({
+      code: ErrorCode.PROVIDER_OPERATION_NOT_ADMITTED,
+      details: { reason },
+    });
+
+    // 1. A sandbox merchant against a live-approved decision.
+    const liveOnly = build([
+      mpesaDecision({
+        environment: 'live',
+        status: 'LIVE_APPROVED',
+        evidence: evidence('live', COLLECTION_EVIDENCE),
+      }),
+      smsDecision(),
+    ]);
+    await expect(
+      liveOnly.service.testConnection(
+        't1',
+        'mpesa',
+        'safaricom',
+        MPESA_SANDBOX,
+      ),
+    ).rejects.toMatchObject(notAdmitted('environment_mismatch'));
+    expect(liveOnly.safaricomCalls()).toHaveLength(0);
+
+    // 2. An expired callback contract on the exact sandbox decision.
+    const expired = build([
+      mpesaDecision({
+        evidence: evidence('sandbox', COLLECTION_EVIDENCE, {
+          callback_contract: { valid_to: new Date('2026-10-01T00:00:00Z') },
+        }),
+      }),
+      smsDecision(),
+    ]);
+    await expect(
+      expired.service.testConnection('t1', 'mpesa', 'safaricom', MPESA_SANDBOX),
+    ).rejects.toMatchObject(notAdmitted('evidence_expired'));
+    expect(expired.safaricomCalls()).toHaveLength(0);
+
+    // The separately valid SMS provider stays available in both worlds.
+    for (const world of [liveOnly, expired]) {
+      const sms = await world.service.testConnection(
+        't1',
+        'sms',
+        'africastalking',
+        AT_SANDBOX,
+      );
+      expect(sms).toMatchObject({ success: true, provider_status: 'SANDBOX' });
+    }
+  });
+
+  it('never promotes a sandbox pass or secret placeholder to production ENABLED', async () => {
+    // A sandbox PASS reports SANDBOX, never ENABLED.
+    const sandbox = build([mpesaDecision()]);
+    const pass = await sandbox.service.testConnection(
+      't1',
+      'mpesa',
+      'safaricom',
+      MPESA_SANDBOX,
+    );
+    expect(pass).toMatchObject({ success: true, provider_status: 'SANDBOX' });
+    expect(JSON.stringify(pass)).not.toContain('ENABLED');
+    expect(sandbox.safaricomCalls()[0][0]).toContain(
+      'https://sandbox.safaricom.co.ke',
+    );
+
+    // A secret placeholder is refused before any provider call.
+    for (const placeholder of ['********', '<consumer-secret>', 'changeme']) {
+      const world = build([mpesaDecision()]);
+      await expect(
+        world.service.testConnection('t1', 'mpesa', 'safaricom', {
+          ...MPESA_SANDBOX,
+          consumerSecret: placeholder,
+        }),
+      ).rejects.toMatchObject({
+        code: ErrorCode.PROVIDER_OPERATION_NOT_ADMITTED,
+        details: { reason: 'secret_placeholder' },
+      });
+      expect(world.http.get).not.toHaveBeenCalled();
+    }
+
+    // Even a LIVE_APPROVED decision with complete live evidence cannot yield
+    // a production effect while ADR-007's enforcer is absent.
+    const live = build([
+      mpesaDecision({
+        environment: 'live',
+        status: 'LIVE_APPROVED',
+        evidence: evidence('live', COLLECTION_EVIDENCE),
+      }),
+    ]);
+    await expect(
+      live.service.testConnection('t1', 'mpesa', 'safaricom', {
+        ...MPESA_SANDBOX,
+        isSandbox: false,
+      }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.PROVIDER_OPERATION_NOT_ADMITTED,
+      details: { reason: 'release_authority_absent' },
+    });
+    expect(live.safaricomCalls()).toHaveLength(0);
+
+    // The projected status is clamped below ENABLED in this runtime.
+    expect(productionSafeStatus('ENABLED')).toBe('LIVE_PENDING_RELEASE');
   });
 });

@@ -4,7 +4,7 @@
  * communication, messaging, scheduling, grades, attendance, academic, etc.
  */
 
-import { Suspense } from "react";
+import { Suspense, lazy } from "react";
 import { RouteObject } from "react-router-dom";
 import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
@@ -46,6 +46,8 @@ import {
   MarkAttendance,
   CareersApplicationIntake,
 } from "./shared.routes.imports";
+// Feature 73: integrations settings, also the fixed delegated-OAuth return route (OAUTH_RETURN_ROUTE).
+const IntegrationsSettings = lazy(() => import("@/pages/settings/IntegrationsSettings"));
 
 // Universal route: RoleBasedLayout + Suspense, deliberately NO RBACRoute.
 const universalRoute = (path: string, Page: typeof MFASettingsPage): RouteObject => ({
@@ -243,6 +245,7 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/settings/country", CountryPresetPage),
   rbacRoute("/settings/validation", ValidationRulesPage),
   rbacRoute("/settings/privacy", PrivacySettingsPage),
+  rbacRoute("/settings/integrations", IntegrationsSettings),
 
   // Security
   rbacRoute("/security/sessions", SessionManagementDashboard),

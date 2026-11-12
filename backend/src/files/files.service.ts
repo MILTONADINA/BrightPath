@@ -9,6 +9,10 @@ import { FilesUploadService } from './files-upload.service';
 import { LEARNER_ROLES } from '../auth/role-sets';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import { resolveIntentConfirmPath } from './files-intent-confirm.helper';
+import {
+  quarantinedConfirmation,
+  readablePath,
+} from './files-download.helper';
 
 /** Caller identity used to scope file reads for non-staff (PARENT/STUDENT). */
 export interface FileReadCaller {
@@ -46,7 +50,10 @@ export class FilesService {
 
   // ── Delegated to FilesStorageService ──
 
-  /** FR-012: the path comes from the reservation named by `intentId`. */
+  /**
+   * FR-012: the path comes from the reservation named by `intentId`.
+   * FR-008/FR-009: confirmation quarantines; it never reports USABLE.
+   */
   async confirmUpload(
     dto: ConfirmUploadDto,
     tenantId: string,
@@ -63,13 +70,15 @@ export class FilesService {
       clientPath: dto.path,
       entityType: dto.entityType,
     });
-    return this.storageService.confirmUpload(
-      { ...dto, path: resolved.path, organizationId: resolved.organizationId },
-      tenantId,
-      userId,
-      filename,
-      mimeType,
-      fileSize,
+    return quarantinedConfirmation(
+      await this.storageService.confirmUpload(
+        { ...dto, path: resolved.path, organizationId: resolved.organizationId },
+        tenantId,
+        userId,
+        filename,
+        mimeType,
+        fileSize,
+      ),
     );
   }
 
@@ -121,12 +130,21 @@ export class FilesService {
       }
     }
 
-    // Only now — after tenant + ownership both pass — mint a short-lived signed
-    // URL so the (private) bucket bytes are gated by the same guard as the
-    // metadata. The stored record.url is intentionally empty; the permanent
-    // public link was removed so the bytes are never world-readable (SEC).
+    // Feature 73 FR-008/FR-010: only USABLE bytes are served. NULL marks a
+    // legacy row confirmed before the lifecycle existed (backfill pending).
+    if (record.lifecycle_state && record.lifecycle_state !== 'USABLE') {
+      throw new DomainException(
+        ErrorCode.FILE_NOT_USABLE,
+        'This file is awaiting its safety check',
+      );
+    }
+
+    // FR-010: authority (tenant, ownership, lifecycle) was re-checked above on
+    // THIS request; only now is a private-bucket read capability minted. It is
+    // served from the immutable promoted copy for USABLE (FR-009) and carries
+    // its explicit residual lifetime because an issued URL cannot be recalled.
     const signedUrl = await this.storageService.getSignedDownloadUrl(
-      record.path,
+      readablePath(record),
       record.file_name,
       record.category,
     );

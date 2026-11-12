@@ -17,6 +17,10 @@ import { fetchStripePendingIntent } from './stripe-pending-intent.helper';
 import { StripeIntentResult } from './stripe-intent-result';
 import { initiateReservedStripeIntent } from './stripe-intent-initiation.helper';
 import { resolveFinanceTenant } from './finance-tenant-context.helper';
+import {
+  admitCollect,
+  FinanceProviderGate,
+} from './finance-provider-decision-gate.helper';
 /**
  * Stripe student-fee PaymentIntent creation. Split out of
  * FinanceGatewayPaymentsService (Q-10 god-file limit). The charge amount is
@@ -31,6 +35,7 @@ export class FinanceGatewayStripeService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateways: FinanceGatewaySettingsService,
+    private readonly providerGate?: FinanceProviderGate,
   ) {}
   async createStripeIntent(
     userId: string,
@@ -110,6 +115,9 @@ export class FinanceGatewayStripeService {
         };
       }
     }
+    // Feature 73: re-reading an existing intent (above) is reconciliation;
+    // creating or re-raising one is a new effect needing an exact decision.
+    await admitCollect(this.providerGate, t, 'stripe', ctx.currency, cfg);
     const nowMs = Date.now();
     const reservation =
       (await resumeIndeterminateStripePaymentAttempt(this.prisma, {

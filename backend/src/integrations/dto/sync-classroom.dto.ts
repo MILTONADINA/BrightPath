@@ -1,18 +1,8 @@
-import { IsArray, IsOptional } from 'class-validator';
-import { ApiPropertyOptional } from '@nestjs/swagger';
-
 /**
- * Body for POST /integrations/google-classroom/sync. The portal forwards the
- * list of courses it pulled from the Google Classroom API; the backend records
- * the sync (last_synced_at + active state) and reports how many were synced.
+ * Body for POST /integrations/google-classroom/sync (feature 73 US-73.2).
+ *
+ * Deliberately empty: the portal no longer forwards courses it fetched from
+ * the provider, and the backend never trusts a browser-supplied provider
+ * payload. A server-side sync reads the provider with the stored credential.
  */
-export class SyncClassroomDto {
-  @ApiPropertyOptional({
-    description: 'Courses fetched from the Google Classroom API',
-    type: 'array',
-    items: { type: 'object' },
-  })
-  @IsOptional()
-  @IsArray()
-  courses?: Array<Record<string, unknown>>;
-}
+export class SyncClassroomDto {}

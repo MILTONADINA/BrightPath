@@ -3626,16 +3626,24 @@ model industry_partners {
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model integration_settings {
-  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id        String    @db.Uuid
-  integration_type String
-  provider         String
-  is_active        Boolean?  @default(false)
-  config_encrypted String?
-  last_synced_at   DateTime? @db.Timestamptz(6)
-  created_at       DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime? @default(now()) @db.Timestamptz(6)
-  tenants          tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  integration_type      String
+  provider              String
+  is_active             Boolean?  @default(false)
+  config_encrypted      String?
+  last_synced_at        DateTime? @db.Timestamptz(6)
+  created_at            DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime? @default(now()) @db.Timestamptz(6)
+  /// Feature 73 (FR-003): delegated-OAuth custody. Token ciphertext is never
+  /// projected; decision_id names the provider decision that admitted it.
+  decision_id           String?   @db.Uuid
+  token_version         Int       @default(0)
+  oauth_token_encrypted String?
+  oauth_status          String?
+  oauth_account_ref     String?
+  oauth_scopes          String[]  @default([])
+  tenants               tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenant_id, integration_type])
   @@schema("public")
@@ -3691,6 +3699,13 @@ model file_records {
   organization_id String? @db.Uuid
   /// Feature 26 FR-014 custody state; NULL = legacy/unknown (never servable by the proxy).
   custody_state   String?
+  lifecycle_state      String?
+  confirmed_hash       String?
+  confirmed_version    String?
+  promoted_path        String?
+  promoted_version     String?
+  lifecycle_changed_at DateTime? @db.Timestamptz(6)
+  lifecycle_changed_by String?   @db.Uuid
 
   @@unique([tenant_id, path], map: "file_records_tenant_path_uniq")
   @@index([tenant_id, organization_id], map: "idx_file_records_tenant_org")
@@ -19373,5 +19388,66 @@ model lms_video_callback_holds {
   @@unique([tenant_id, provider_account_ref, provider_event_id], map: "lms_video_callback_holds_event_key")
   @@unique([tenant_id, organization_id, id], map: "lms_video_callback_holds_scope_key")
   @@index([tenant_id, organization_id, provider_account_ref, provider_session_ref, state, occurred_at, id], map: "idx_lms_video_callback_holds_release")
+  @@schema("public")
+}
+
+/// Feature 73 (FR-001/FR-002): single-use, time-bounded delegated-OAuth start
+/// record. Only hashes of state/redirect/browser binding are stored; the PKCE
+/// verifier and nonce are encrypted. Consume is one conditional update.
+model integration_oauth_starts {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String?   @db.Uuid
+  principal_id         String    @db.Uuid
+  provider             String
+  purpose              String
+  account_ref          String
+  decision_id          String?   @db.Uuid
+  redirect_hash        String
+  state_hash           String
+  pkce_ref             String
+  nonce_ref            String?
+  browser_binding_hash String
+  expires_at           DateTime  @db.Timestamptz(6)
+  consumed_at          DateTime? @db.Timestamptz(6)
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([state_hash], map: "integration_oauth_starts_state_hash_uniq")
+  @@index([tenant_id, principal_id], map: "idx_integration_oauth_starts_tenant_principal")
+  @@index([expires_at], map: "idx_integration_oauth_starts_expiry")
+  @@schema("public")
+}
+
+/// Feature 73 (FR-013..FR-021): versioned provider-operation decision for one
+/// exact country/currency/provider/product version/account/operation.
+/// tenant_id NULL = control-plane catalogue class (server-derived, never
+/// tenant-editable). Revalidation supersedes; invalidation never edits a binding.
+model integration_provider_decisions {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String?   @db.Uuid
+  catalogue_operation_id String
+  provider               String
+  product_version        String
+  country                String
+  currency               String?
+  account_ref            String
+  signing_key_ref        String?
+  environment            String    @default("sandbox")
+  status                 String    @default("CANDIDATE")
+  evidence_digest        String
+  evidence               Json      @default("[]")
+  required_evidence      String[]  @default([])
+  admitted_purposes      String[]  @default([])
+  valid_from             DateTime  @db.Timestamptz(6)
+  valid_to               DateTime? @db.Timestamptz(6)
+  superseded_by          String?   @db.Uuid
+  invalidated_at         DateTime? @db.Timestamptz(6)
+  invalidated_reason     String?
+  created_by             String?   @db.Uuid
+  reviewed_by            String?   @db.Uuid
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, provider, catalogue_operation_id], map: "idx_integration_provider_decisions_lookup")
   @@schema("public")
 }

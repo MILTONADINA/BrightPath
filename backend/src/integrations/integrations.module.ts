@@ -8,6 +8,15 @@ import { IntegrationsCountryConfigService } from './integrations-country-config.
 import { IntegrationsController } from './integrations.controller';
 import { IntegrationsManagementController } from './integrations-management.controller';
 import { IntegrationsCountryConfigController } from './integrations-country-config.controller';
+import { ProviderCustodyController } from './provider-custody.controller';
+import { ProviderDecisionsController } from './provider-decisions.controller';
+import { ProviderCustodyOAuthService } from './provider-custody-oauth.service';
+import { ProviderDecisionsService } from './provider-decisions.service';
+import { ProviderCustodyAdmissionGuard } from './provider-custody-admission.guard';
+import {
+  EMPTY_PROVIDER_OAUTH_ADAPTERS,
+  PROVIDER_OAUTH_ADAPTERS,
+} from './provider-custody.helper';
 import { PrismaModule } from '../prisma/prisma.module';
 import { ProviderCallbackService } from './provider-callback.service';
 import { ProviderCallbackReconciliationService } from './provider-callback-reconciliation.service';
@@ -24,6 +33,8 @@ import { ConfigModule } from '@nestjs/config';
     IntegrationsCountryConfigController,
     ProviderCallbackReceiptsController,
     ProviderCallbackController,
+    ProviderCustodyController,
+    ProviderDecisionsController,
   ],
   providers: [
     IntegrationsService,
@@ -34,7 +45,15 @@ import { ConfigModule } from '@nestjs/config';
     IntegrationsCountryConfigService,
     ProviderCallbackService,
     ProviderCallbackReconciliationService,
+    ProviderDecisionsService,
+    ProviderCustodyOAuthService,
+    ProviderCustodyAdmissionGuard,
+    // Feature 73: no provider adapter ships (no live keys, no SDK calls).
+    {
+      provide: PROVIDER_OAUTH_ADAPTERS,
+      useValue: EMPTY_PROVIDER_OAUTH_ADAPTERS,
+    },
   ],
-  exports: [IntegrationsService],
+  exports: [IntegrationsService, ProviderDecisionsService],
 })
 export class IntegrationsModule {}

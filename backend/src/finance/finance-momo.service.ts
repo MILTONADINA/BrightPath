@@ -18,6 +18,10 @@ import * as momo from './momo-request-to-pay.helper';
 import { createMomoPendingPayment } from './momo-pending-payment.helper';
 import { raiseMomoAndRecordOutcome } from './momo-initiation-outcome.helper';
 import { resolveFinanceTenant } from './finance-tenant-context.helper';
+import {
+  admitCollect,
+  FinanceProviderGate,
+} from './finance-provider-decision-gate.helper';
 
 type MoMoResult = {
   success: boolean;
@@ -35,6 +39,7 @@ export class FinanceMomoService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateways: FinanceGatewaySettingsService,
+    private readonly providerGate?: FinanceProviderGate,
   ) {}
 
   async initiate(
@@ -122,6 +127,7 @@ export class FinanceMomoService {
         paymentId: dup.id,
       };
     }
+    await admitCollect(this.providerGate, t, gateway, currency, cfg);
     const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoiceId,

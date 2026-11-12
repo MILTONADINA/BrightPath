@@ -14,6 +14,10 @@ import {
 } from './stripe-refund-reservation.helper';
 import { buildStripeRefundRequest } from './stripe-refund.util';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  admitPaymentEffect,
+  type FinanceProviderGate,
+} from './finance-provider-decision-gate.helper';
 
 export async function executeStripeRefund(args: {
   prisma: PrismaService;
@@ -26,6 +30,10 @@ export async function executeStripeRefund(args: {
   secretKey: string;
   actorScope?: ActorOrganizationScope;
   reportError: (message: string) => void;
+  /** Feature 73 FR-018: a refund is its own provider operation. */
+  providerGate?: FinanceProviderGate;
+  /** Decrypted gateway config the refund would use (binding facts only). */
+  gatewayConfig?: Record<string, unknown>;
 }): Promise<RefundResult> {
   const request = buildStripeRefundRequest(
     args.paymentId,
@@ -39,6 +47,20 @@ export async function executeStripeRefund(args: {
       `Refund amount cannot be represented exactly in ${args.currency ?? 'the payment currency'}`,
     );
   }
+  // A refund needs its own exact decision (never implied by a collection
+  // decision). Gated before the durable reservation so a denied refund leaves
+  // no pending operation; the signed charge.refunded webhook and payment
+  // reads stay ungated reconciliation (US-73.6).
+  // OPEN QUESTION (US-73.6): an idempotent replay of an operation reserved
+  // before this gate is also refused here instead of returning its stored
+  // result, because the replay check lives inside the reservation write.
+  await admitPaymentEffect(args.providerGate, {
+    tenantId: args.tenantId,
+    rail: 'stripe',
+    operation: 'refund',
+    currency: args.currency,
+    config: args.gatewayConfig,
+  });
   const requestedAmount =
     args.amount == null
       ? undefined

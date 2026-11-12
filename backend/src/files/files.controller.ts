@@ -115,7 +115,7 @@ export class FilesController {
   })
   @ApiResponse({
     status: 201,
-    description: 'File upload confirmed and metadata stored',
+    description: 'Upload confirmed into QUARANTINED state (never USABLE)',
     type: FileResponseDto,
   })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -134,8 +134,8 @@ export class FilesController {
   ): Promise<FileResponseDto> {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const userId = requireActorId(req.user?.sub);
-    // MIME/size are reconciled against the stored object; the file name is
-    // taken from the reservation, never derived from a client path.
+    // MIME/size are reconciled against the stored object; the file name comes
+    // from the reservation. FilesService quarantines the result (FR-008).
     return this.filesService.confirmUpload(
       dto,
       tenantId,

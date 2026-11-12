@@ -14,6 +14,7 @@ import type {
   SmsProviderAdapter,
 } from './sms-provider-adapter';
 import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
+import { admitSms, SmsProviderGate } from './sms-provider-decision-gate.helper';
 export interface SendSmsResult {
   success: boolean;
   messageId?: string;
@@ -28,6 +29,7 @@ export class SmsSenderService {
   constructor(
     private prisma: PrismaService,
     private readonly entitlements: EntitlementsService,
+    private readonly gate?: SmsProviderGate,
   ) {
     if (
       process.env.AFRICASTALKING_API_KEY &&
@@ -58,6 +60,7 @@ export class SmsSenderService {
     dispatchContext?: SmsDispatchContext,
   ): Promise<SendSmsResult[]> {
     // FR-022: an installed provider SDK must not open an ungoverned send path.
+    await admitSms(this.gate, this.africastalking, tenantId, dispatchContext);
     const authorization = await authorizeSmsDispatch(
       this.prisma,
       tenantId,

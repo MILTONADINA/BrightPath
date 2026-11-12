@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { findIntegrationSetting } from './integration-settings-key.helper';
@@ -12,6 +12,11 @@ import {
   decryptLegacyIntegrationCredential,
   normalizeIntegrationCredentials,
 } from './integrations-legacy-credentials.helper';
+import { ProviderDecisionsService } from './provider-decisions.service';
+import {
+  custodyOnSave,
+  decisionProviderFor,
+} from './integrations-provider-gate.helper';
 
 /** A client-supplied credential field must be a real string, not a coerced object. */
 function requiredString(value: unknown): string {
@@ -26,13 +31,42 @@ export class IntegrationsCredentialsService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly encryption: EncryptionService,
+    @Optional() private readonly decisions?: ProviderDecisionsService,
   ) {}
 
+  /** F73 FR-018/020/021: invalidate + re-evaluate first (integrations-provider-gate.helper). */
   async saveCredentials(
     tenantId: string,
     type: string,
     provider: string,
     credentials: Record<string, unknown>,
+  ) {
+    const custody = decisionProviderFor(type, provider)
+      ? await custodyOnSave(
+          { prisma: this.prisma, decisions: this.decisions },
+          tenantId,
+          type,
+          provider,
+          await this.getCredentials(tenantId, type, provider),
+          credentials,
+        )
+      : null;
+    const saved = await this.persist(
+      tenantId,
+      type,
+      provider,
+      credentials,
+      custody ? custody.enable_admitted : true,
+    );
+    return custody ? { ...saved, provider_custody: custody.report } : saved;
+  }
+
+  private async persist(
+    tenantId: string,
+    type: string,
+    provider: string,
+    credentials: Record<string, unknown>,
+    enableAdmitted: boolean,
   ) {
     if (type === 'mpesa' || provider === 'mpesa') {
       return upsertCanonicalMpesaIntegration(
@@ -56,22 +90,18 @@ export class IntegrationsCredentialsService {
           environment:
             optionalString(credentials.environment) ??
             (credentials.isSandbox === false ? 'production' : 'sandbox'),
-          is_enabled: booleanValue(
-            credentials.is_enabled ?? credentials.isEnabled,
-            true,
-          ),
+          is_enabled:
+            enableAdmitted &&
+            booleanValue(credentials.is_enabled ?? credentials.isEnabled, true),
         },
       );
     }
 
     const normalized = normalizeIntegrationCredentials(type, credentials);
     const encrypted = this.encryption.encrypt(JSON.stringify(normalized));
-    // The natural key, the two-key reality, and why this is find-then-write
-    // rather than upsert() are all explained in
-    // integration-settings-key.helper.ts. Short version: a tenant has ONE
-    // integration per type and `provider` is a mutable attribute of it, but the
-    // live unique index is still three columns, so the lookup has to satisfy
-    // both shapes.
+    // Natural key + why find-then-write (not upsert): see
+    // integration-settings-key.helper.ts (ONE integration per type; the live
+    // unique index is still three columns, so the lookup satisfies both).
     const existing = await findIntegrationSetting<{ id: string }>(
       this.prisma,
       tenantId,
@@ -85,7 +115,7 @@ export class IntegrationsCredentialsService {
           data: {
             provider,
             config_encrypted: encrypted,
-            is_active: true,
+            is_active: enableAdmitted,
             updated_at: new Date(),
           },
         })
@@ -95,7 +125,7 @@ export class IntegrationsCredentialsService {
             integration_type: type,
             provider,
             config_encrypted: encrypted,
-            is_active: true,
+            is_active: enableAdmitted,
           },
         });
   }

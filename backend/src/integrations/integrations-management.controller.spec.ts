@@ -1,8 +1,16 @@
 import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, ForbiddenException } from '@nestjs/common';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { Reflector } from '@nestjs/core';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { IntegrationsManagementController } from './integrations-management.controller';
 import { IntegrationsManagementService } from './integrations-management.service';
+import { ProviderDecisionsService } from './provider-decisions.service';
+import { ProviderCustodyAdmissionGuard } from './provider-custody-admission.guard';
+import { OAUTH_RETURN_ROUTE } from './provider-custody.helper';
+import { SyncClassroomDto } from './dto/sync-classroom.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -27,17 +35,67 @@ import {
 } from '../lms/video-recording/video-recording-authority.helper';
 import { VideoRecordingService } from '../lms/video-recording/video-recording.service';
 
+const FUTURE = '2027-11-12T00:00:00.000Z';
+
+const evidence = (kinds: string[]) =>
+  kinds.map((kind) => ({
+    kind,
+    digest: `sha256:${kind}`,
+    environment: 'sandbox',
+    valid_to: FUTURE,
+    revoked: false,
+  }));
+
+const decisionRow = (o: Record<string, unknown>) => ({
+  id: 'd-x',
+  tenant_id: 't1',
+  catalogue_operation_id: 'payments.collection',
+  provider: 'mpesa',
+  product_version: 'v1',
+  country: 'KE',
+  currency: 'KES',
+  account_ref: 'acct-1',
+  signing_key_ref: null,
+  environment: 'sandbox',
+  status: 'SANDBOX_VERIFIED',
+  evidence_digest: 'sha256:decision',
+  evidence: evidence(['account_contract', 'callback_contract']),
+  required_evidence: ['account_contract', 'callback_contract'],
+  admitted_purposes: [],
+  valid_from: new Date('2026-01-01T00:00:00Z'),
+  valid_to: null,
+  created_at: new Date('2026-01-01T00:00:00Z'),
+  ...o,
+});
+
+const CANDIDATE = {
+  custody_status: 'CANDIDATE',
+  candidate: true,
+  advertised_operations: [],
+  capabilities: [],
+};
+
+/** Apply a Prisma `select` to a stored row, as the database would. */
+const pick = (row: Record<string, unknown>, select?: Record<string, true>) =>
+  select
+    ? Object.fromEntries(Object.keys(select).map((k) => [k, row[k]]))
+    : row;
+
 describe('IntegrationsManagementController', () => {
   let controller: IntegrationsManagementController;
+  let service: IntegrationsManagementService;
   let prisma: any;
+  let decisionRows: Array<Record<string, unknown>>;
 
   const req: any = { user: { tenant_id: 't1', sub: 'u1' } };
 
   beforeEach(async () => {
+    decisionRows = [];
     const module: TestingModule = await Test.createTestingModule({
       controllers: [IntegrationsManagementController],
       providers: [
         IntegrationsManagementService,
+        ProviderDecisionsService,
         {
           provide: PrismaService,
           useValue: {
@@ -46,6 +104,19 @@ describe('IntegrationsManagementController', () => {
               findFirst: jest.fn(),
               update: jest.fn(),
               create: jest.fn(),
+            },
+            integration_provider_decisions: {
+              findMany: jest.fn(async ({ where }: any) => {
+                const providers: string[] = where.AND
+                  ? where.AND[1].provider.in
+                  : [where.provider];
+                return decisionRows.filter((r) =>
+                  providers.includes(r.provider as string),
+                );
+              }),
+              updateMany: jest.fn(async ({ where }: any) => ({
+                count: where.id.in.length,
+              })),
             },
           },
         },
@@ -58,6 +129,7 @@ describe('IntegrationsManagementController', () => {
       .compile();
 
     controller = module.get(IntegrationsManagementController);
+    service = module.get(IntegrationsManagementService);
     prisma = module.get(PrismaService);
   });
 
@@ -69,12 +141,14 @@ describe('IntegrationsManagementController', () => {
 
   describe('list', () => {
     it('lists tenant integrations scoped by tenant', async () => {
-      prisma.integration_settings.findMany.mockResolvedValue([{ id: 'i1' }]);
+      prisma.integration_settings.findMany.mockResolvedValue([
+        { id: 'i1', provider: 'zoom' },
+      ]);
       const result = await controller.list(req);
       expect(prisma.integration_settings.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 't1' } }),
+        expect.objectContaining({ where: { tenant_id: 't1' }, take: 100 }),
       );
-      expect(result).toEqual([{ id: 'i1' }]);
+      expect(result).toEqual([{ id: 'i1', provider: 'zoom', ...CANDIDATE }]);
     });
 
     it('refuses with 403 when the tenant is absent', async () => {
@@ -83,6 +157,52 @@ describe('IntegrationsManagementController', () => {
         controller.list(authenticatedRequestFixture({})),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.integration_settings.findMany).not.toHaveBeenCalled();
+    });
+
+    // FR-019 / US-73.5 (BP-BLUEPRINT-0441-AC-001), D4 anchor.
+    it('list marks an unevidenced provider as candidate', async () => {
+      decisionRows = [
+        decisionRow({
+          id: 'd-sms',
+          catalogue_operation_id: 'messaging.sms.send',
+          provider: 'africas_talking',
+          currency: null,
+          evidence: evidence(['account_contract', 'pricing']),
+          required_evidence: ['account_contract', 'pricing'],
+          admitted_purposes: ['attendance_alert'],
+        }),
+      ];
+      prisma.integration_settings.findMany.mockResolvedValue([
+        // Switched on in settings, but no decision or contract exists.
+        { id: 'i-zoom', provider: 'zoom', is_active: true },
+        { id: 'i-sms', provider: 'africas_talking', is_active: false },
+      ]);
+
+      const [zoom, sms] = await controller.list(req);
+
+      expect(zoom).toEqual({
+        id: 'i-zoom',
+        provider: 'zoom',
+        is_active: true,
+        ...CANDIDATE,
+      });
+      expect(sms).toMatchObject({
+        provider: 'africas_talking',
+        candidate: false,
+        custody_status: 'SANDBOX',
+        // Nothing is advertised until a capability is ENABLED (ADR-007).
+        advertised_operations: [],
+      });
+      expect(prisma.integration_provider_decisions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            AND: [
+              { OR: [{ tenant_id: 't1' }, { tenant_id: null }] },
+              { provider: { in: ['zoom', 'africas_talking'] } },
+            ],
+          },
+        }),
+      );
     });
   });
 
@@ -98,7 +218,12 @@ describe('IntegrationsManagementController', () => {
           where: { tenant_id: 't1', provider: 'microsoft_teams' },
         }),
       );
-      expect(result).toEqual({ id: 'i1', provider: 'microsoft_teams' });
+      // FR-019/FR-021: a row with no current decision projects CANDIDATE.
+      expect(result).toEqual({
+        id: 'i1',
+        provider: 'microsoft_teams',
+        ...CANDIDATE,
+      });
     });
 
     it('returns null when not connected', async () => {
@@ -108,24 +233,76 @@ describe('IntegrationsManagementController', () => {
     });
   });
 
+  describe('OAuth callback', () => {
+    // US-73.1 (BP-BLUEPRINT-0444-AC-001), D4 anchor.
+    it('OAuth callback returns no reusable provider token to browser JavaScript', async () => {
+      // The row as stored after a completed backend-owned OAuth callback.
+      const stored = {
+        id: 'i1',
+        tenant_id: 't1',
+        integration_type: 'lms',
+        provider: 'google_classroom',
+        is_active: false,
+        config_encrypted: 'iv:CONFIG-CIPHERTEXT',
+        oauth_token_encrypted: 'iv:TOKEN-CIPHERTEXT',
+        oauth_status: 'CONNECTED',
+        oauth_account_ref: 'acct-g',
+        token_version: 3,
+        last_synced_at: null,
+        created_at: null,
+        updated_at: null,
+      };
+      prisma.integration_settings.findMany.mockImplementation(
+        async ({ select }: any) => [pick(stored, select)],
+      );
+      prisma.integration_settings.findFirst.mockImplementation(
+        async ({ select }: any) => pick(stored, select),
+      );
+
+      const listed = await controller.list(req);
+      const one = await controller.getByProvider('google_classroom', req);
+
+      for (const call of [
+        prisma.integration_settings.findMany.mock.calls[0][0],
+        prisma.integration_settings.findFirst.mock.calls[0][0],
+      ]) {
+        expect(call.select).toBeDefined();
+        expect(call.select).not.toHaveProperty('oauth_token_encrypted');
+        expect(call.select).not.toHaveProperty('config_encrypted');
+      }
+      const body = JSON.stringify([listed, one]);
+      expect(body).not.toContain('TOKEN-CIPHERTEXT');
+      expect(body).not.toContain('CONFIG-CIPHERTEXT');
+      expect(body).not.toMatch(/access_token|refresh_token|id_token/);
+      // The callback redirects to a fixed route; nothing rides in the URL.
+      expect(OAUTH_RETURN_ROUTE).toBe('/settings/integrations');
+    });
+  });
+
   describe('update', () => {
     it('updates a tenant-owned integration', async () => {
       prisma.integration_settings.findFirst.mockResolvedValue({
         id: 'i1',
-        tenant_id: 't1',
+        provider: 'zoom',
       });
       prisma.integration_settings.update.mockResolvedValue({
         id: 'i1',
+        provider: 'zoom',
         is_active: false,
       });
       const result = await controller.update('i1', { is_active: false }, req);
       expect(prisma.integration_settings.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'i1' },
+          where: { id: 'i1', tenant_id: 't1' },
           data: expect.objectContaining({ is_active: false }),
         }),
       );
-      expect(result).toEqual({ id: 'i1', is_active: false });
+      expect(result).toEqual({
+        id: 'i1',
+        provider: 'zoom',
+        is_active: false,
+        ...CANDIDATE,
+      });
     });
 
     it('throws 404 when integration not in caller tenant', async () => {
@@ -139,50 +316,188 @@ describe('IntegrationsManagementController', () => {
     it('omits is_active from update data when undefined', async () => {
       prisma.integration_settings.findFirst.mockResolvedValue({
         id: 'i1',
-        tenant_id: 't1',
+        provider: 'zoom',
       });
-      prisma.integration_settings.update.mockResolvedValue({ id: 'i1' });
+      prisma.integration_settings.update.mockResolvedValue({
+        id: 'i1',
+        provider: 'zoom',
+      });
       await controller.update('i1', {}, req);
       const callArg = prisma.integration_settings.update.mock.calls[0][0];
       expect(callArg.data).not.toHaveProperty('is_active');
     });
+
+    // FR-017 (BP-BLUEPRINT-0289-R02-AC-001), D4 anchor.
+    it('update refuses to enable SMS with an unsupported purpose', async () => {
+      decisionRows = [
+        decisionRow({
+          id: 'd-sms',
+          catalogue_operation_id: 'messaging.sms.send',
+          provider: 'africas_talking',
+          currency: null,
+          evidence: evidence(['account_contract', 'pricing']),
+          required_evidence: ['account_contract', 'pricing'],
+          admitted_purposes: ['attendance_alert'],
+        }),
+      ];
+      prisma.integration_settings.findFirst.mockResolvedValue({
+        id: 'i-sms',
+        integration_type: 'sms',
+        provider: 'africas_talking',
+      });
+      prisma.integration_settings.update.mockResolvedValue({
+        id: 'i-sms',
+        integration_type: 'sms',
+        provider: 'africas_talking',
+        is_active: true,
+      });
+
+      await expect(
+        controller.update(
+          'i-sms',
+          { is_active: true, purpose: 'marketing' },
+          req,
+        ),
+      ).rejects.toMatchObject({
+        code: 'PROVIDER.OPERATION.NOT_ADMITTED',
+        details: { reason: 'purpose_not_admitted' },
+      });
+      // No purpose at all is refused the same way (fail-closed).
+      await expect(
+        controller.update('i-sms', { is_active: true }, req),
+      ).rejects.toMatchObject({
+        details: { reason: 'purpose_not_admitted' },
+      });
+      expect(prisma.integration_settings.update).not.toHaveBeenCalled();
+
+      // Positive control: the admitted purpose may enable the channel.
+      await expect(
+        controller.update(
+          'i-sms',
+          { is_active: true, purpose: 'attendance_alert' },
+          req,
+        ),
+      ).resolves.toMatchObject({ is_active: true, custody_status: 'SANDBOX' });
+    });
+
+    // FR-020 (BP-BLUEPRINT-0442-AC-001), D4 anchor.
+    it('update returns a revalidation-required state after a provider change', async () => {
+      decisionRows = [decisionRow({ id: 'd-mpesa', account_ref: 'acct-1' })];
+      prisma.integration_settings.findFirst.mockResolvedValue({
+        id: 'i-mpesa',
+        integration_type: 'payment',
+        provider: 'mpesa',
+        is_active: true,
+      });
+
+      // Enabling while declaring the change is refused before any write.
+      await expect(
+        controller.update(
+          'i-mpesa',
+          { is_active: true, binding_change: { account_ref: 'acct-2' } },
+          req,
+        ),
+      ).rejects.toMatchObject({ code: 'PROVIDER.EVIDENCE.STALE' });
+      expect(
+        prisma.integration_provider_decisions.updateMany,
+      ).not.toHaveBeenCalled();
+
+      const result = await controller.update(
+        'i-mpesa',
+        { binding_change: { account_ref: 'acct-2' } },
+        req,
+      );
+
+      expect(prisma.integration_provider_decisions.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 't1',
+            id: { in: ['d-mpesa'] },
+          }),
+          data: expect.objectContaining({ status: 'INVALIDATED' }),
+        }),
+      );
+      expect(result).toMatchObject({
+        id: 'i-mpesa',
+        custody_status: 'NEEDS_REVALIDATION',
+        revalidation_required: true,
+        invalidated_decisions: 1,
+      });
+      expect(prisma.integration_settings.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('syncGoogleClassroom', () => {
-    it('updates an existing classroom integration row', async () => {
-      prisma.integration_settings.findFirst.mockResolvedValue({ id: 'i1' });
-      prisma.integration_settings.update.mockResolvedValue({});
-      const result = await controller.syncGoogleClassroom(
-        { courses: [{}, {}] },
-        req,
-      );
-      expect(prisma.integration_settings.update).toHaveBeenCalled();
+    // US-73.2 (BP-BLUEPRINT-0445-AC-001), D3 anchor.
+    it('syncs with the server-held token and ignores browser-forwarded provider payloads', async () => {
+      const spy = jest.spyOn(service, 'syncGoogleClassroom');
+      const forwarded = {
+        courses: [{ id: 'c1', name: 'Forged course' }],
+        access_token: 'ya29.browser-token',
+      };
+
+      await expect(
+        controller.syncGoogleClassroom(forwarded as any, req),
+      ).rejects.toMatchObject({ code: 'PROVIDER.OPERATION.NOT_ADMITTED' });
+
+      // Only the JWT tenant reaches the service; the body never does.
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy.mock.calls[0]).toEqual(['t1']);
+      expect(prisma.integration_settings.update).not.toHaveBeenCalled();
       expect(prisma.integration_settings.create).not.toHaveBeenCalled();
-      expect(result.synced).toBe(2);
-    });
 
-    it('creates the classroom integration row on first sync', async () => {
-      prisma.integration_settings.findFirst.mockResolvedValue(null);
-      prisma.integration_settings.create.mockResolvedValue({});
-      const result = await controller.syncGoogleClassroom({ courses: [] }, req);
-      expect(prisma.integration_settings.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            tenant_id: 't1',
-            provider: 'google_classroom',
-            integration_type: 'lms',
-            is_active: true,
-          }),
-        }),
+      // The DTO declares no field, so the forwarded payload is not accepted.
+      const errors = await validate(
+        plainToInstance(SyncClassroomDto, forwarded),
+        { whitelist: true, forbidNonWhitelisted: true },
       );
-      expect(result.synced).toBe(0);
+      expect(errors.map((e) => e.property).sort()).toEqual([
+        'access_token',
+        'courses',
+      ]);
+    });
+  });
+
+  describe('direct invocation', () => {
+    // FR-015 (BP-BLUEPRINT-0019-R01-AC-001), D4 anchor.
+    it('denies direct invocation of an unapproved operation', () => {
+      const handler = IntegrationsManagementController.prototype
+        .syncGoogleClassroom as unknown as object;
+      const guards: unknown[] =
+        Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
+      expect(guards).toContain(ProviderCustodyAdmissionGuard);
+
+      const guard = new ProviderCustodyAdmissionGuard(new Reflector());
+      const context: any = {
+        getHandler: () => handler,
+        getClass: () => IntegrationsManagementController,
+      };
+      expect(() => guard.canActivate(context)).toThrow(
+        expect.objectContaining({ code: 'RELEASE.OPERATION.DISABLED' }),
+      );
     });
 
-    it('defaults the synced count to 0 when courses is absent (?. ?? branch)', async () => {
-      prisma.integration_settings.findFirst.mockResolvedValue({ id: 'i1' });
-      prisma.integration_settings.update.mockResolvedValue({});
-      const result = await controller.syncGoogleClassroom({} as any, req);
-      expect(result.synced).toBe(0);
+    it('refuses to enable a candidate integration; disabling stays allowed', async () => {
+      prisma.integration_settings.findFirst.mockResolvedValue({
+        id: 'i1',
+        provider: 'mpesa',
+      });
+      await expect(
+        controller.update('i1', { is_active: true }, req),
+      ).rejects.toMatchObject({
+        code: 'PROVIDER.OPERATION.NOT_ADMITTED',
+        details: { reason: 'candidate_only' },
+      });
+      expect(prisma.integration_settings.update).not.toHaveBeenCalled();
+
+      prisma.integration_settings.update.mockResolvedValue({
+        id: 'i1',
+        provider: 'mpesa',
+        is_active: false,
+      });
+      await expect(
+        controller.update('i1', { is_active: false }, req),
+      ).resolves.toMatchObject({ is_active: false });
     });
   });
 
@@ -214,13 +529,8 @@ describe('IntegrationsManagementController', () => {
     });
 
     it('syncGoogleClassroom refuses with 403 when the tenant is absent', async () => {
-      prisma.integration_settings.findFirst.mockResolvedValue(null);
-      prisma.integration_settings.create.mockResolvedValue({});
       await expect(async () =>
-        controller.syncGoogleClassroom(
-          { courses: [{}] },
-          authenticatedRequestFixture({}),
-        ),
+        controller.syncGoogleClassroom({}, authenticatedRequestFixture({})),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.integration_settings.findFirst).not.toHaveBeenCalled();
     });

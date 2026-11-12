@@ -6,16 +6,33 @@ import { FinanceDisputeController } from './finance-dispute.controller';
 import { FinanceDisputeService } from './finance-dispute.service';
 import { FinanceWaiverController } from './finance-waiver.controller';
 import { FinanceWaiverService } from './finance-waiver.service';
+import { FinanceFeeItemController } from './fee-policy/finance-fee-item.controller';
+import { FinanceFeeItemService } from './fee-policy/finance-fee-item.service';
+import { FinanceObligationBatchController } from './obligations/finance-obligation-batch.controller';
+import { FinanceObligationBatchService } from './obligations/finance-obligation-batch.service';
+import { FinanceObligationPayerSource } from './obligations/finance-obligation-payer.helper';
+import { FinanceDuePolicyController } from './due-policy/finance-due-policy.controller';
+import { FinanceDuePolicyService } from './due-policy/finance-due-policy.service';
 
-/** feature-19 finance-collection adjustments (waivers, disputes). */
+/** feature-19 finance collection: adjustments, fee items, obligation batches, due policies. */
 @Module({
   imports: [PrismaModule],
-  controllers: [FinanceWaiverController, FinanceDisputeController],
+  controllers: [
+    FinanceWaiverController,
+    FinanceDisputeController,
+    FinanceFeeItemController,
+    FinanceObligationBatchController,
+    FinanceDuePolicyController,
+  ],
   providers: [
     FinanceCollectionCapabilityService,
     FinanceCollectionCapabilityGuard,
     FinanceWaiverService,
     FinanceDisputeService,
+    FinanceFeeItemService,
+    FinanceObligationBatchService,
+    FinanceObligationPayerSource,
+    FinanceDuePolicyService,
   ],
 })
 export class FinanceCollectionModule {}

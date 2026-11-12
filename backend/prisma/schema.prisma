@@ -8928,3 +8928,124 @@ model finance_payment_dispute_events {
   @@unique([tenant_id, dispute_id, version], map: "uq_finance_payment_dispute_events_version")
   @@schema("public")
 }
+
+/// feature-19 FR-014: one fee-item version. Changes append a superseding row.
+model finance_fee_items {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  item_key              String    @db.Uuid
+  version               Int
+  status                String    @default("current") @db.VarChar(20)
+  supersedes_id         String?   @db.Uuid
+  academic_year_id      String    @db.Uuid
+  term_id               String?   @db.Uuid
+  cohort_grade_level_id String    @db.Uuid
+  name                  String    @db.VarChar(255)
+  category              String    @db.VarChar(50)
+  amount                Decimal   @db.Decimal(15, 2)
+  currency              String    @db.VarChar(3)
+  due_rule              String    @db.VarChar(30)
+  due_offset            Int
+  intent_id             String    @db.Uuid
+  semantic_digest       String    @db.VarChar(64)
+  created_by            String    @db.Uuid
+  superseded_by         String?   @db.Uuid
+  superseded_at         DateTime? @db.Timestamptz(6)
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id], map: "finance_fee_items_id_tenant_key")
+  @@unique([tenant_id, organization_id, id], map: "finance_fee_items_scope_identity")
+  @@unique([tenant_id, intent_id], map: "uq_finance_fee_items_intent")
+  @@unique([tenant_id, item_key, version], map: "uq_finance_fee_items_version")
+  @@index([tenant_id, organization_id, academic_year_id, status, id], map: "idx_finance_fee_items_scope")
+  @@schema("public")
+}
+
+/// feature-19 FR-019: one cohort issuance bound to one published fee-policy version.
+model finance_obligation_batches {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String    @db.Uuid
+  intent_id             String    @db.Uuid
+  semantic_digest       String    @db.VarChar(64)
+  fee_policy_version_id String    @db.Uuid
+  academic_year_id      String    @db.Uuid
+  term_id               String?   @db.Uuid
+  currency              String?   @db.VarChar(3)
+  issue_date            DateTime  @db.Date
+  due_date              DateTime  @db.Date
+  cohort_digest         String    @db.VarChar(64)
+  item_count            Int
+  status                String    @default("running") @db.VarChar(20)
+  created_by            String    @db.Uuid
+  completed_at          DateTime? @db.Timestamptz(6)
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id], map: "finance_obligation_batches_id_tenant_key")
+  @@unique([tenant_id, organization_id, id], map: "finance_obligation_batches_scope_identity")
+  @@unique([tenant_id, intent_id], map: "uq_finance_obligation_batches_intent")
+  @@index([tenant_id, organization_id, status, id], map: "idx_finance_obligation_batches_scope")
+  @@schema("public")
+}
+
+/// feature-19 FR-019: one learner of a frozen cohort; ZERO_OR_ONE invoice per item intent.
+model finance_obligation_batch_items {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  batch_id            String    @db.Uuid
+  sequence            Int
+  item_intent_id      String    @db.Uuid
+  student_id          String    @db.Uuid
+  enrollment_id       String?   @db.Uuid
+  payer_ref           String?   @db.VarChar(120)
+  source_fee_item_ids String[]  @default([]) @db.Uuid
+  outcome             String    @default("pending") @db.VarChar(20)
+  refusal_reason      String?   @db.VarChar(40)
+  invoice_id          String?   @unique(map: "uq_finance_obligation_batch_items_invoice") @db.Uuid
+  amount              Decimal?  @db.Decimal(15, 2)
+  currency            String?   @db.VarChar(3)
+  decided_at          DateTime? @db.Timestamptz(6)
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, item_intent_id], map: "uq_finance_obligation_batch_items_intent")
+  @@unique([tenant_id, batch_id, student_id], map: "uq_finance_obligation_batch_items_student")
+  @@unique([tenant_id, batch_id, sequence], map: "uq_finance_obligation_batch_items_sequence")
+  @@index([tenant_id, organization_id, batch_id, outcome, sequence], map: "idx_finance_obligation_batch_items_batch")
+  @@schema("public")
+}
+
+/// feature-19 FR-017: versioned due policy; absent or incomplete means no overdue consequence.
+model finance_due_policies {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String    @db.Uuid
+  organization_id        String    @db.Uuid
+  policy_key             String    @db.Uuid
+  version                Int
+  status                 String    @default("current") @db.VarChar(20)
+  supersedes_id          String?   @db.Uuid
+  grace_days             Int?
+  notice_days            Int?
+  fairness_rule_ref      String?   @db.VarChar(120)
+  partial_value_rule_ref String?   @db.VarChar(120)
+  dispute_rule_ref       String?   @db.VarChar(120)
+  appeal_rule_ref        String?   @db.VarChar(120)
+  allowed_consequences   String[]  @default([])
+  approval_reference     String    @db.VarChar(120)
+  intent_id              String    @db.Uuid
+  semantic_digest        String    @db.VarChar(64)
+  created_by             String    @db.Uuid
+  superseded_by          String?   @db.Uuid
+  superseded_at          DateTime? @db.Timestamptz(6)
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "finance_due_policies_scope_identity")
+  @@unique([tenant_id, intent_id], map: "uq_finance_due_policies_intent")
+  @@unique([tenant_id, policy_key, version], map: "uq_finance_due_policies_version")
+  @@schema("public")
+}

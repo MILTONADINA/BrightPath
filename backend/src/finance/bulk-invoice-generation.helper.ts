@@ -24,9 +24,9 @@ import {
   BULK_INVOICE_ROLES,
   resolveBulkInvoicePreflight,
 } from './bulk-invoice-preflight.helper';
-import { DEFAULT_CURRENCY } from './currency-default';
 import { assertBulkInvoiceApplicabilityLocked } from './bulk-invoice-applicability.helper';
 import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
+import type { CreateInvoiceWithItemsDto } from './dto/create-invoice.dto';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
@@ -173,6 +173,7 @@ async function amendUncollectedInvoice(
   total: string,
   currency: string,
   applicability: Parameters<typeof assertBulkInvoiceApplicabilityLocked>[1],
+  feePolicyVersionId: string,
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await lockAndAssertInvoiceRelations(tx, {
@@ -202,37 +203,22 @@ async function amendUncollectedInvoice(
         'Bulk invoice changed concurrently; retry before applying an adjustment',
       );
     }
-    if ((live.currency ?? DEFAULT_CURRENCY).toUpperCase() !== currency) {
+    // FR-009: an invoice without an explicit currency is never assumed to be
+    // in any default currency.
+    if (!live.currency || live.currency.toUpperCase() !== currency) {
       throw new BadRequestException(
-        'An existing invoice in another currency requires an explicit adjustment',
+        'An existing invoice in another or no currency requires an explicit adjustment',
       );
     }
-    const priceChanged = !alreadyAtPrice(live, lines, total);
+    // FR-014 / US-19.2: an issued invoice is never re-priced in place; a
+    // changed fee is corrected by a credit or issued from a new version.
+    if (!alreadyAtPrice(live, lines, total)) {
+      throw new BadRequestException(
+        'An existing invoice is never re-priced in place; correct it with a credit or a new fee-policy version',
+      );
+    }
     const issueDraft = live.status === 'draft';
-    if (!priceChanged && !issueDraft) return;
-    if (money(live.amount_paid).greaterThan(0) || live.status === 'paid') {
-      throw new BadRequestException(
-        'A collected bulk invoice requires an explicit debit or credit adjustment',
-      );
-    }
-    const selected = new Set(lines.map(({ fee_profile_id }) => fee_profile_id));
-    const retained = live.invoiceItems
-      .filter(
-        ({ fee_structure_id }) =>
-          !fee_structure_id || !selected.has(fee_structure_id),
-      )
-      .reduce(
-        (sum, item) => sum.plus(money(item.amount)),
-        new Prisma.Decimal(0),
-      );
-    const revisedSubtotal = money(total).plus(retained);
-    const discount = money(live.discount_amount);
-    if (discount.greaterThan(revisedSubtotal)) {
-      throw new BadRequestException(
-        'The retained invoice discount exceeds the revised subtotal; use an explicit adjustment',
-      );
-    }
-    const revisedTotal = revisedSubtotal.minus(discount).toFixed(2);
+    if (!issueDraft) return;
     const claimed = await tx.invoices.updateMany({
       where: {
         id: live.id,
@@ -241,17 +227,11 @@ async function amendUncollectedInvoice(
         amount_paid: 0,
         discount_amount: live.discount_amount as never,
         total_amount: live.total_amount as never,
-        status: live.status,
+        status: 'draft',
       },
       data: {
-        ...(priceChanged
-          ? {
-              subtotal: revisedSubtotal.toFixed(2),
-              total_amount: revisedTotal,
-              balance: revisedTotal,
-            }
-          : {}),
-        ...(issueDraft ? { status: 'pending' } : {}),
+        status: 'pending',
+        fee_policy_version_id: feePolicyVersionId,
         updated_at: new Date(),
       },
     });
@@ -259,26 +239,6 @@ async function amendUncollectedInvoice(
       throw new BadRequestException(
         'Bulk invoice changed concurrently; retry before applying an adjustment',
       );
-    }
-    if (priceChanged) {
-      await tx.invoice_items.deleteMany({
-        where: {
-          invoice_id: invoice.id,
-          tenant_id: tenantId,
-          fee_structure_id: { in: [...selected] },
-        },
-      });
-      await tx.invoice_items.createMany({
-        data: lines.map((line) => ({
-          invoice_id: invoice.id,
-          tenant_id: tenantId,
-          description: line.description,
-          amount: line.amount,
-          fee_structure_id: line.fee_profile_id,
-          quantity: 1,
-          unit_price: line.amount,
-        })),
-      });
     }
     await lockAndAssertInvoiceRelations(tx, {
       tenantId,
@@ -323,18 +283,29 @@ export async function bulkGenerateInvoices(args: {
   // Validate the COMPLETE fee/student/reference set and every school authority
   // before the first per-student mutation. A partial preflight must not produce
   // a partially billed cohort.
-  const { structures, currency, scope } = await resolveBulkInvoicePreflight({
+  const { structures, currency, scope, version } =
+    await resolveBulkInvoicePreflight({
     prisma,
     tenantId,
     userId,
     dto,
     authorizedRoleRows: args.authorizedRoleRows,
   });
-  const lines = structures.map((fee) => ({
-    description: fee.name,
-    amount: money(fee.amount).toFixed(2),
-    fee_profile_id: fee.id,
-  }));
+  // US-19.2: billed name and amount come from the frozen published version,
+  // never from the live, editable fee structure.
+  const lines = structures.map((fee) => {
+    const frozen = version.lines.get(fee.id);
+    if (!frozen) {
+      throw new BadRequestException(
+        'The published fee-policy version has no frozen line for a selected fee',
+      );
+    }
+    return {
+      description: frozen.name,
+      amount: money(frozen.amount).toFixed(2),
+      fee_profile_id: fee.id,
+    };
+  });
   const total = lines
     .reduce((sum, line) => sum.plus(line.amount), new Prisma.Decimal(0))
     .toFixed(2);
@@ -371,6 +342,7 @@ export async function bulkGenerateInvoices(args: {
             structures,
             scope,
           },
+          version.id,
         );
         created += 1;
         continue;
@@ -383,20 +355,26 @@ export async function bulkGenerateInvoices(args: {
         dueDate,
         feeStructures: structures,
       });
+      // The frozen version id rides on the invoice row; the database trigger
+      // invoices_fee_policy_version_published refuses a draft version.
+      const invoiceData: CreateInvoiceWithItemsDto & {
+        fee_policy_version_id: string;
+      } = {
+        invoice_number: `BULK-${stamp}-${run}-${i}`,
+        student_id: studentId,
+        academic_year_id: dto.academicYearId,
+        term_id: dto.termId,
+        issue_date: issueDate,
+        due_date: dueDate,
+        total_amount: total,
+        status: 'pending',
+        client_request_id: requestId,
+        items: lines,
+        fee_policy_version_id: version.id,
+      };
       const invoice = await invoices.create(
         userId,
-        {
-          invoice_number: `BULK-${stamp}-${run}-${i}`,
-          student_id: studentId,
-          academic_year_id: dto.academicYearId,
-          term_id: dto.termId,
-          issue_date: issueDate,
-          due_date: dueDate,
-          total_amount: total,
-          status: 'pending',
-          client_request_id: requestId,
-          items: lines,
-        },
+        invoiceData,
         {
           authorizedRoleRows: args.authorizedRoleRows,
           capabilityRoles: BULK_INVOICE_ROLES,

@@ -20,6 +20,7 @@ export const FINANCE_COLLECTION_CAPABILITIES = [
   'finance.reversal.record',
   'finance.dispute.manage',
   'finance.dispute.resolve',
+  'finance.due_policy.manage',
   'finance.adjustment.read',
 ] as const;
 

@@ -17,6 +17,10 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import {
+  AssetJourneyAdmissionGuard,
+  AssetJourneyOperation,
+} from './journeys/asj-admission.guard';
 import { Prisma } from '@prisma/client';
 import { AssetsService } from './assets.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -105,6 +109,9 @@ export class AssetsController {
     return this.assetsService.update(id, data, req.user.sub);
   }
 
+  // FR-016 / O-58-5 (O-48-6): legacy writer disabled until the journey is admitted.
+  @UseGuards(AssetJourneyAdmissionGuard)
+  @AssetJourneyOperation('legacy.asset.delete')
   @Delete(':id')
   @Roles(...ASSET_ADMIN_ROLES)
   @ApiOperation({ summary: 'Delete an asset' })

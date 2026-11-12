@@ -839,6 +839,9 @@ model assets {
   barcode           String?          @db.VarChar(255)
   photo_url         String?
   notes             String?
+  custody_version   Int              @default(1)
+  condition_version Int              @default(1)
+  purchase_currency String?          @db.Char(3)
   created_at        DateTime         @default(now()) @db.Timestamptz(6)
   updated_at        DateTime         @default(now()) @db.Timestamptz(6)
   asset_categories  asset_categories @relation(fields: [asset_category_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -13952,5 +13955,376 @@ model operation_evidence_links {
   recorded_at             DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([operation_id, link_kind], map: "idx_operation_evidence_links_operation")
+  @@schema("public")
+}
+
+// ---- Feature 58: asset and stock journeys (scalar FKs; constraints in SQL) ----
+
+model purchase_commitments {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  requisition_id  String   @db.Uuid
+  line_ref        String   @db.VarChar(100)
+  order_ref       String   @db.VarChar(100)
+  quantity        Decimal  @db.Decimal(18, 6)
+  unit            String   @db.VarChar(20)
+  amount          Decimal  @db.Decimal(18, 4)
+  currency        String   @db.Char(3)
+  approved_by     String   @db.Uuid
+  recorded_by     String   @db.Uuid
+  version         Int      @default(1)
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.Char(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, organization_id, requisition_id, line_ref])
+  @@index([tenant_id, organization_id])
+  @@schema("public")
+}
+
+model asset_receipts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  commitment_id   String   @db.Uuid
+  delivery_ref    String   @db.VarChar(100)
+  order_ref       String   @db.VarChar(100)
+  inspected_by    String   @db.Uuid
+  recorded_by     String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.Char(64)
+  received_at     DateTime @db.Timestamptz(6)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, commitment_id, delivery_ref])
+  @@index([tenant_id, organization_id])
+  @@schema("public")
+}
+
+model asset_receipt_lines {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  receipt_id      String   @db.Uuid
+  line_kind       String   @db.VarChar(20)
+  quantity        Decimal  @db.Decimal(18, 6)
+  unit            String   @db.VarChar(20)
+  reason          String?  @db.VarChar(500)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, receipt_id])
+  @@schema("public")
+}
+
+model asset_reservations {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  asset_id             String   @db.Uuid
+  base_custody_version Int
+  recipient_id         String   @db.Uuid
+  state                String   @db.VarChar(20)
+  state_version        Int      @default(1)
+  reserved_by          String   @db.Uuid
+  approved_by          String?  @db.Uuid
+  intent_id            String   @db.Uuid
+  request_digest       String   @db.Char(64)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, organization_id, asset_id])
+  @@schema("public")
+}
+
+model asset_handovers {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  handover_id     String   @db.Uuid
+  reservation_id  String   @db.Uuid
+  asset_id        String   @db.Uuid
+  recipient_id    String   @db.Uuid
+  state           String   @db.VarChar(30)
+  expires_at      DateTime @db.Timestamptz(6)
+  created_by      String   @db.Uuid
+  request_digest  String   @db.Char(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, handover_id])
+  @@unique([tenant_id, reservation_id])
+  @@index([tenant_id, organization_id, asset_id])
+  @@schema("public")
+}
+
+model asset_handover_acks {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  handover_id     String   @db.Uuid
+  acknowledged_by String   @db.Uuid
+  custody_version Int
+  intent_id       String   @db.Uuid
+  acknowledged_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, handover_id])
+  @@schema("public")
+}
+
+model asset_assignment_transitions {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  asset_id             String   @db.Uuid
+  kind                 String   @db.VarChar(20)
+  outcome              String   @db.VarChar(20)
+  base_custody_version Int
+  from_holder_id       String?  @db.Uuid
+  to_holder_id         String?  @db.Uuid
+  reason               String   @db.VarChar(500)
+  actor_id             String   @db.Uuid
+  intent_id            String   @db.Uuid
+  request_digest       String   @db.Char(64)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, organization_id, asset_id])
+  @@schema("public")
+}
+
+model maintenance_faults {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  asset_id        String   @db.Uuid
+  risk            String   @db.VarChar(20)
+  description     String   @db.VarChar(2000)
+  reported_by     String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.Char(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, organization_id, asset_id])
+  @@schema("public")
+}
+
+model maintenance_out_of_service {
+  id                       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String    @db.Uuid
+  organization_id          String    @db.Uuid
+  asset_id                 String    @db.Uuid
+  fault_id                 String    @db.Uuid
+  state                    String    @db.VarChar(20)
+  released_by_acceptance_id String?  @db.Uuid
+  released_at              DateTime? @db.Timestamptz(6)
+  created_at               DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, asset_id])
+  @@schema("public")
+}
+
+model maintenance_work_orders {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  asset_id        String   @db.Uuid
+  fault_id        String   @db.Uuid
+  issued_by       String   @db.Uuid
+  performer_id    String   @db.Uuid
+  parts           Json     @default("[]")
+  cost_amount     Decimal  @db.Decimal(18, 4)
+  cost_currency   String   @db.Char(3)
+  evidence_ref    String   @db.VarChar(200)
+  resolution      String?  @db.VarChar(2000)
+  state           String   @db.VarChar(20)
+  version         Int      @default(1)
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.Char(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, organization_id, asset_id])
+  @@schema("public")
+}
+
+model maintenance_acceptances {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  work_order_id          String   @db.Uuid
+  asset_id               String   @db.Uuid
+  inspector_id           String   @db.Uuid
+  safety_inspection_ref  String   @db.VarChar(200)
+  condition              String   @db.VarChar(50)
+  condition_version      Int
+  custody_version        Int
+  intent_id              String   @db.Uuid
+  request_digest         String   @db.Char(64)
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, work_order_id])
+  @@schema("public")
+}
+
+model asset_disposals {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  asset_id             String   @db.Uuid
+  method               String   @db.VarChar(20)
+  state                String   @db.VarChar(20)
+  requested_by         String   @db.Uuid
+  reason               String   @db.VarChar(1000)
+  valuation_reviewed   Boolean  @default(false)
+  data_reviewed        Boolean  @default(false)
+  safety_reviewed      Boolean  @default(false)
+  reviewed_by          String?  @db.Uuid
+  base_custody_version Int
+  version              Int      @default(1)
+  intent_id            String   @db.Uuid
+  request_digest       String   @db.Char(64)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, organization_id, asset_id])
+  @@schema("public")
+}
+
+model asset_disposal_approvals {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  disposal_id     String   @db.Uuid
+  approver_id     String   @db.Uuid
+  requested_by    String   @db.Uuid
+  decision        String   @db.VarChar(20)
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, organization_id, disposal_id])
+  @@schema("public")
+}
+
+model asset_disposal_evidence {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  disposal_id       String   @db.Uuid
+  evidence_kind     String   @db.VarChar(20)
+  evidence_ref      String   @db.VarChar(200)
+  proceeds_amount   Decimal? @db.Decimal(18, 4)
+  proceeds_currency String?  @db.Char(3)
+  accounting_ref    String   @db.VarChar(200)
+  recorded_by       String   @db.Uuid
+  intent_id         String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, disposal_id])
+  @@schema("public")
+}
+
+model asset_disposal_corrections {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  disposal_id         String   @db.Uuid
+  kind                String   @db.VarChar(20)
+  classification      String?  @db.VarChar(20)
+  value_amount        Decimal? @db.Decimal(18, 4)
+  value_currency      String?  @db.Char(3)
+  accounting_ref      String   @db.VarChar(200)
+  reason              String   @db.VarChar(1000)
+  actor_id            String   @db.Uuid
+  intent_id           String   @db.Uuid
+  request_digest      String   @db.Char(64)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@index([tenant_id, organization_id, disposal_id])
+  @@schema("public")
+}
+
+model stock_advisories {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  item_id         String   @db.Uuid
+  threshold       Decimal  @db.Decimal(18, 6)
+  observed        Decimal  @db.Decimal(18, 6)
+  unit            String   @db.VarChar(50)
+  source_version  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, item_id, source_version])
+  @@index([tenant_id, organization_id, created_at])
+  @@schema("public")
+}
+
+model asset_class_activation_inputs {
+  id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String   @db.Uuid
+  organization_id            String   @db.Uuid
+  asset_category_id          String   @db.Uuid
+  version                    Int
+  device_network             String   @db.VarChar(200)
+  part_lead_time_days        Int
+  maintenance_lead_time_days Int
+  power_environment          String   @db.VarChar(200)
+  scanner_available          Boolean
+  local_unit                 String   @db.VarChar(20)
+  local_currency             String   @db.Char(3)
+  procurement_accounting_ref String   @db.VarChar(200)
+  specialist_safety_ref      String   @db.VarChar(200)
+  recorded_by                String   @db.Uuid
+  intent_id                  String   @db.Uuid
+  request_digest             String   @db.Char(64)
+  created_at                 DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, organization_id, asset_category_id, version])
+  @@schema("public")
+}
+
+model asset_scan_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  device_id       String   @db.VarChar(100)
+  device_sequence BigInt
+  principal_id    String   @db.Uuid
+  asset_id        String?  @db.Uuid
+  identity_hint   String   @db.VarChar(255)
+  base_version    Int
+  quantity        Decimal  @db.Decimal(18, 6)
+  unit            String   @db.VarChar(20)
+  captured_at     DateTime @db.Timestamptz(6)
+  request_digest  String   @db.Char(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, device_id, device_sequence])
+  @@index([tenant_id, organization_id])
+  @@schema("public")
+}
+
+model asset_scan_results {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  scan_intent_id  String   @db.Uuid
+  result          String   @db.VarChar(30)
+  reason          String?  @db.VarChar(100)
+  current_version Int?
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, scan_intent_id])
   @@schema("public")
 }

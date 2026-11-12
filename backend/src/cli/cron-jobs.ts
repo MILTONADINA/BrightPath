@@ -4,6 +4,7 @@ import { PaymentCleanupCronController } from '../finance/payment-cleanup-cron.co
 import { SubscriptionCronController } from '../subscriptions/subscription-cron.controller';
 import { FilesCronController } from '../files/files-cron.controller';
 import { EventsCronController } from '../events/events-cron.controller';
+import { TertiaryNoticeDispatchCronController } from '../attendance/tertiary-notice-dispatch-cron.controller';
 
 /**
  * Host-cron registry: every Vercel cron in backend/vercel.json maps to one
@@ -47,6 +48,7 @@ export const CRON_JOBS: readonly CronJobDefinition[] = [
     vercelPath: '/api/v1/internal/cron/event-feed-retention',
     run: (context) => context.get(EventsCronController).run(),
   },
+  { name: 'tertiary-notice-dispatch', vercelPath: '/api/v1/internal/cron/tertiary-notice-dispatch', run: (context) => context.get(TertiaryNoticeDispatchCronController).run() },
 ];
 
 /** Returns the registry entry for an exact job name, or undefined. */

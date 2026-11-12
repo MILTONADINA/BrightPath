@@ -172,7 +172,14 @@ export type NoticeDenial =
   | 'locale_not_in_policy'
   | 'guardian_relationship_absent'
   | 'preference_withdrawn'
-  | 'sensitive_on_unauthenticated_channel';
+  | 'sensitive_on_unauthenticated_channel'
+  // FR-003 dispatch-time denials (TertiaryNoticeDispatchService):
+  /** The notice is no longer ISSUED (withdrawn or corrected); nothing is sent. */
+  | 'notice_withdrawn'
+  /** No provider adapter is registered for the channel: dispatch denies. */
+  | 'channel_adapter_missing'
+  /** The registered adapter refused the message; it is not retried here. */
+  | 'provider_rejected';
 
 /**
  * FR-002/FR-003: a notice is admitted for one recipient on one channel only

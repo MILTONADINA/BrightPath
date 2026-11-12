@@ -37,7 +37,7 @@ type RuleReader = Pick<PrismaService, 'tertiary_attendance_policy_rules'>;
 /** The approved rule `ruleId` of `kind` in the actor's leaf, effective at `now`. */
 export async function loadApprovedRule(
   prisma: RuleReader,
-  actor: TertiaryActor,
+  actor: Pick<TertiaryActor, 'tenantId' | 'organizationId'>,
   kind: TertiaryRuleKind,
   ruleId: string,
   now: Date,

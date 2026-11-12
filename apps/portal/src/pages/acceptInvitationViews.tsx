@@ -1,16 +1,19 @@
 import CircularProgress from "@mui/material/CircularProgress";
 import ErrorIcon from "@mui/icons-material/Error";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Box } from "@mui/material";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import CardHeader from "@mui/material/CardHeader";
+import Typography from "@mui/material/Typography";
 
 export function AcceptInvitationLoading() {
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <Card sx={{ width: '100%', maxWidth: 'md' }}>
         <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
-          <CircularProgress size={32} sx={{ color: 'primary.main' }} />
+          <CircularProgress size={32} sx={{ color: 'primary.main' }} aria-label="Loading invitation" />
         </CardContent>
       </Card>
     </Box>
@@ -34,30 +37,34 @@ export function AcceptInvitationError({
 }: ErrorViewProps) {
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
-      <Card sx={{ width: '100%', maxWidth: 'md' }}>
-        <CardHeader>
-          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
-            <ErrorIcon sx={{ height: 20, width: 20 }} />
-            {title ?? (isExpired ? "Invitation Expired" : "Invalid Invitation")}
-          </CardTitle>
-        </CardHeader>
+      <Card component="main" sx={{ width: '100%', maxWidth: 'md' }}>
+        <CardHeader
+          disableTypography
+          title={
+            <Typography variant="h6" component="h1" sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
+              <ErrorIcon sx={{ height: 20, width: 20 }} aria-hidden="true" />
+              {title ?? (isExpired ? "Invitation Expired" : "Invalid Invitation")}
+            </Typography>
+          }
+        />
         <CardContent>
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
+          <Alert severity="error" role="alert">
+            {error}
           </Alert>
 
           {isExpired && (
             <Box sx={{ mt: 3, p: 2.5, bgcolor: 'action.hover', borderRadius: '8px' }}>
-              <Box component="h3" sx={{ fontWeight: 600, fontSize: '0.9375rem', mb: 1 }}>
+              <Typography component="h2" sx={{ fontWeight: 600, fontSize: '0.9375rem', mb: 1 }}>
                 Need a new invitation?
-              </Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2, lineHeight: 1.6 }}>
+              </Typography>
+              <Typography component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2, lineHeight: 1.6 }}>
                 Contact your school administrator to request a new invitation link.
                 They can resend it from the staff management section of the admin portal.
-              </Box>
+              </Typography>
               <Button
-                variant="outline"
-                sx={{ width: '100%', fontSize: '0.875rem', minHeight: '44px' }}
+                variant="outlined"
+                fullWidth
+                sx={{ fontSize: '0.875rem', minHeight: 48 }}
                 onClick={() => onNavigate("/contact")}
               >
                 Contact Support
@@ -67,7 +74,9 @@ export function AcceptInvitationError({
 
           {showSignIn && (
             <Button
-              sx={{ width: '100%', mt: 2, minHeight: '44px' }}
+              variant="contained"
+              fullWidth
+              sx={{ mt: 2, minHeight: 48 }}
               onClick={() => onNavigate("/auth")}
             >
               Go to sign in

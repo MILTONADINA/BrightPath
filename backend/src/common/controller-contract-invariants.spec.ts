@@ -1,6 +1,18 @@
 import { readdirSync, readFileSync } from 'fs';
 import { dirname, join, relative, resolve } from 'path';
 import ts = require('typescript');
+import {
+  decideAtBoundary,
+  evaluateJourneyPackage,
+  evaluateProfileMatrix,
+  evaluateTokenChange,
+} from './graph-ux-journeys-policy-helper';
+import {
+  UX41_CREDENTIAL_CANARY,
+  ux41CleanTokenChange,
+  ux41CompleteMatrix,
+  ux41CompletePackage,
+} from './ux-journeys/ux-journeys-anchors.spec-helper';
 
 const SRC_ROOT = resolve(__dirname, '..');
 const BACKEND_ROOT = dirname(SRC_ROOT);
@@ -550,5 +562,128 @@ describe('controller query and route-registration invariants', () => {
 
   it('registers matching literal routes before dynamic catch-all routes', () => {
     expect(scan.routeOrderCollisions).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 41 Test Coverage Map anchors (graph-ux-journeys D3/D4).
+// ---------------------------------------------------------------------------
+describe('graph-ux-journeys D3 contract', () => {
+  it('BP-PROFILE-AC-MATRIX-AC-001 Missing matrix cell or blanket N/A blocks acceptance', () => {
+    expect(evaluateProfileMatrix(ux41CompleteMatrix()).accepted).toBe(true);
+
+    const missing = ux41CompleteMatrix();
+    missing.cells = missing.cells.filter(
+      (c) => c.criterionId !== 'BP-GLOBAL-AC-007',
+    );
+    const missingVerdict = evaluateProfileMatrix(missing);
+    expect(missingVerdict.accepted).toBe(false);
+    expect(missingVerdict.failures).toEqual([
+      { kind: 'missing_cell', ref: 'BP-GLOBAL-AC-007' },
+    ]);
+
+    const blanket = ux41CompleteMatrix();
+    blanket.cells[2] = {
+      criterionId: blanket.cells[2].criterionId,
+      applicability: 'N/A',
+      reason: 'feature disabled',
+      evidenceRef: 'r',
+      approver: 'owner-1',
+      dependentClaims: ['claim-offline'],
+    };
+    const blanketVerdict = evaluateProfileMatrix(blanket);
+    expect(blanketVerdict.failures).toEqual([
+      { kind: 'blanket_na', ref: 'BP-GLOBAL-AC-003' },
+    ]);
+    // Only the dependent claim is invalidated.
+    expect(blanketVerdict.invalidatedClaims).toEqual(['claim-offline']);
+  });
+
+  it('BP-UX-JOURNEY-PACKAGE-AC-001 An incomplete journey package cannot authorize UI implementation', () => {
+    expect(evaluateJourneyPackage(ux41CompletePackage())).toEqual({
+      authorizesUi: true,
+      missing: [],
+      dependentUiTask: 'unblocked',
+    });
+    const prototypeOnly = ux41CompletePackage();
+    prototypeOnly.wireframes = (prototypeOnly.wireframes ?? []).map((w) => ({
+      ...w,
+      evidence: { id: w.evidence.id, kind: 'prototype' as const },
+    }));
+    const verdict = evaluateJourneyPackage(prototypeOnly);
+    expect(verdict.authorizesUi).toBe(false);
+    expect(verdict.dependentUiTask).toBe('blocked');
+    expect(verdict.missing).toContain('wireframes');
+
+    const selfApproved = ux41CompletePackage();
+    selfApproved.approvals = [
+      { role: 'product_owner', approverId: selfApproved.authorId },
+      { role: 'engineering', approverId: 'eng-1' },
+    ];
+    expect(evaluateJourneyPackage(selfApproved).missing).toEqual([
+      'approval.product_owner',
+    ]);
+  });
+
+  it('BP-UX-NATIVE-TOKENS-AC-001 A shared token change keeps native semantics and credentials separate', () => {
+    expect(
+      evaluateTokenChange(ux41CleanTokenChange(), UX41_CREDENTIAL_CANARY),
+    ).toEqual({ passes: true, failures: [] });
+
+    const coupled = ux41CleanTokenChange();
+    coupled.webStorageKeys.push('bp.session');
+    coupled.nativeStorageKeys.push('bp.session');
+    coupled.addedDependencies.push({
+      surface: 'native',
+      name: 'flutter_inappwebview',
+    });
+    coupled.artifacts.push(`{"seed":"${UX41_CREDENTIAL_CANARY}"}`);
+    const kinds = evaluateTokenChange(coupled, UX41_CREDENTIAL_CANARY)
+      .failures.map((f) => f.kind)
+      .sort();
+    expect(kinds).toEqual([
+      'credential_canary',
+      'shared_storage_key',
+      'webview_dependency',
+    ]);
+  });
+});
+
+describe('graph-ux-journeys D4 behaviour', () => {
+  it('BP-UX-SURFACE-AUTHORITY-AC-001 Inventory, generated types and prototypes grant no authority', () => {
+    // The policy entry point performs no I/O and imports no framework: it can
+    // never itself enable a route, SDK operation or job.
+    const policyDir = join(SRC_ROOT, 'common', 'ux-journeys');
+    for (const file of readdirSync(policyDir).filter((f) =>
+      f.endsWith('.policy.ts'),
+    )) {
+      const source = readFileSync(join(policyDir, file), 'utf8');
+      expect({
+        file,
+        imports: /from '(@nestjs|@prisma|\.\.\/prisma)/.test(source),
+      }).toEqual({ file, imports: false });
+    }
+    const input = {
+      releaseState: 'ADMITTED' as const,
+      published: [
+        {
+          operationId: 'LMS_COURSE',
+          surfaces: ['portal' as const],
+          module: 'lms',
+        },
+      ],
+      // Inventory rows, generated SDK operations and role labels.
+      grantedOperations: new Set(['LMS_COURSE', 'GET /students', 'owner']),
+      surface: 'portal' as const,
+    };
+    for (const boundary of ['navigation', 'api', 'job', 'deep_link'] as const) {
+      expect(decideAtBoundary('LMS_COURSE', input, boundary)).toMatchObject({
+        admitted: false,
+        reason: 'prototype_module',
+      });
+      expect(decideAtBoundary('GET /students', input, boundary).reason).toBe(
+        'not_published',
+      );
+    }
   });
 });

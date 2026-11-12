@@ -4,6 +4,11 @@ import {
   assertOrganizationInTenant,
   resolveActorCapabilityOrganizationId,
 } from './organization-tenant-guard';
+import {
+  decideHandoffCreate,
+  decideReconcile,
+  unreconciledAgeSeconds,
+} from './graph-ux-journeys-policy-helper';
 
 /**
  * INV-TENANCY-002 — the repo's canonical organization-FK guard compared
@@ -125,5 +130,91 @@ describe('organization tenant guard — actor scope', () => {
         'student',
       ]),
     ).resolves.toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 41 Test Coverage Map anchor (graph-ux-journeys D3).
+// ---------------------------------------------------------------------------
+describe('graph-ux-journeys D3 contract', () => {
+  it('BP-MANUAL-SUPPORT-HANDOFF-AC-001 Manual support cannot bypass tenant, money or custody', async () => {
+    const prisma = {
+      organizations: {
+        findFirst: jest.fn(
+          async ({ where }: { where: { id?: string; tenant_id?: string } }) =>
+            where.tenant_id === 't1' &&
+            ['school-a', 'school-b'].includes(where.id ?? '')
+              ? { id: where.id }
+              : null,
+        ),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'school-a' }, { id: 'school-b' }]),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: 'school-a' }]),
+      },
+    } as never;
+
+    // The support actor's leaf is server-derived, never caller-selected.
+    const actorLeaf = await resolveActorCapabilityOrganizationId(
+      prisma,
+      't1',
+      'support-a',
+      ['admin'],
+    );
+    expect(actorLeaf).toBe('school-a');
+    // A sibling school in the same tenant is refused ...
+    await expect(
+      assertOrganizationInTenant(prisma, 't1', 'school-b', 'support-a', [
+        'admin',
+      ]),
+    ).rejects.toThrow(ForbiddenException);
+    // ... and another tenant's school is non-disclosing not-found.
+    await expect(
+      assertOrganizationInTenant(prisma, 't1', 'school-x', 'support-a', [
+        'admin',
+      ]),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(
+      decideHandoffCreate({
+        actorGrantedOrganizationId: actorLeaf,
+        requestedOrganizationId: 'school-b',
+        requestedEffects: [],
+      }),
+    ).toEqual({ ok: false, refusal: 'cross_scope' });
+    expect(
+      decideHandoffCreate({
+        actorGrantedOrganizationId: null,
+        requestedOrganizationId: 'school-a',
+        requestedEffects: [],
+      }),
+    ).toEqual({ ok: false, refusal: 'actor_not_verified' });
+    for (const effect of ['post_money', 'create_approval', 'write_custody']) {
+      expect(
+        decideHandoffCreate({
+          actorGrantedOrganizationId: actorLeaf,
+          requestedOrganizationId: actorLeaf,
+          requestedEffects: [effect],
+        }),
+      ).toEqual({ ok: false, refusal: 'forbidden_effect' });
+    }
+    expect(
+      decideHandoffCreate({
+        actorGrantedOrganizationId: actorLeaf,
+        requestedOrganizationId: actorLeaf,
+        requestedEffects: [],
+      }),
+    ).toEqual({ ok: true });
+    expect(decideReconcile('IN_PROGRESS', 3, 2)).toEqual({
+      ok: false,
+      refusal: 'version_conflict',
+    });
+    expect(decideReconcile('IN_PROGRESS', 3, 3)).toEqual({ ok: true });
+    expect(unreconciledAgeSeconds('OPEN', 0, 120_000)).toBe(120);
+    expect(unreconciledAgeSeconds('RECONCILED', 0, 120_000)).toBe(0);
   });
 });

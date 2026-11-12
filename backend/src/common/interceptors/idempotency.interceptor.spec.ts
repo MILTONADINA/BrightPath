@@ -10,6 +10,14 @@ import { SkipIdempotency } from '../skip-idempotency.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
 import { ProvenNoEffectConflict } from '../errors/proven-no-effect-conflict.exception';
+import {
+  appendCorrection,
+  undoAllowed,
+} from '../ux-journeys/status-correction.policy';
+import {
+  decideHandoffCreate,
+  decideReconcile,
+} from '../ux-journeys/support-handoff.policy';
 
 describe('IdempotencyInterceptor', () => {
   let interceptor: IdempotencyInterceptor;
@@ -1276,6 +1284,186 @@ describe('IdempotencyInterceptor', () => {
           code: 'IDEMPOTENCY_OUTCOME_INDETERMINATE',
         }),
       });
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 41 Test Coverage Map anchors (graph-ux-journeys D3/D4).
+// A self-contained stateful key store stands in for idempotency_keys so a
+// second interceptor instance models a restarted process over durable rows.
+// ---------------------------------------------------------------------------
+function ux41DurableStore() {
+  type Row = { response: unknown; expires_at: Date };
+  const rows = new Map<string, Row>();
+  const unique = Object.assign(new Error('unique'), { code: 'P2002' });
+  const table = {
+    create: jest.fn(({ data }: { data: Row & { key: string } }) => {
+      if (rows.has(data.key)) return Promise.reject(unique);
+      rows.set(data.key, {
+        response: data.response,
+        expires_at: data.expires_at,
+      });
+      return Promise.resolve({});
+    }),
+    findFirst: jest.fn(({ where }: { where: { key: string } }) =>
+      Promise.resolve(rows.get(where.key) ?? null),
+    ),
+    update: jest.fn(
+      ({ where, data }: { where: { key: string }; data: Row }) => {
+        const row = rows.get(where.key);
+        if (!row) return Promise.reject(new Error('missing row'));
+        rows.set(where.key, { ...row, ...data });
+        return Promise.resolve({});
+      },
+    ),
+    updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+  };
+  const prisma = { idempotency_keys: table } as unknown as PrismaService;
+  const handler = function ux41Handler() {};
+  class Ux41Controller {}
+  const context = (
+    path: string,
+    key: string,
+    body: unknown,
+  ): ExecutionContext =>
+    ({
+      switchToHttp: () => ({
+        getRequest: () => ({
+          method: 'POST',
+          headers: { 'idempotency-key': key },
+          path,
+          user: { sub: 'staff-1', tenant_id: 'tenant-a' },
+          body,
+          query: {},
+          params: {},
+        }),
+      }),
+      getHandler: () => handler,
+      getClass: () => Ux41Controller,
+    }) as unknown as ExecutionContext;
+  return { rows, prisma, context };
+}
+
+describe('graph-ux-journeys D3 contract', () => {
+  it('BP-UX-STATUS-CORRECTION-AC-001 Durable intent survives process death and committed corrections are versioned', async () => {
+    const store = ux41DurableStore();
+    const path = '/api/v1/attendance/rec-1/corrections';
+    const body = {
+      intent_id: 'intent-1',
+      status: 'present',
+      reason: 'late scan',
+    };
+
+    const before = new IdempotencyInterceptor(store.prisma);
+    const first = await lastValueFrom(
+      before.intercept(store.context(path, 'intent-1', body), {
+        handle: () => of({ version: 2 }),
+      }),
+    );
+    expect(first).toEqual({ version: 2 });
+
+    // Process death: a new instance over the same durable rows replays the
+    // committed answer and never re-runs the effect.
+    const after = new IdempotencyInterceptor(store.prisma);
+    const rerun = jest.fn().mockReturnValue(of({ version: 3 }));
+    const replay = await lastValueFrom(
+      after.intercept(store.context(path, 'intent-1', body), { handle: rerun }),
+    );
+    expect(replay).toEqual({ version: 2 });
+    expect(rerun).not.toHaveBeenCalled();
+
+    const committed = {
+      versionId: 'v1',
+      aggregate: 'attendance' as const,
+      recordId: 'rec-1',
+      version: 1,
+      priorVersionId: null,
+      reason: null,
+      actorId: 'teacher-1',
+      authority: null,
+      snapshot: { status: 'absent' },
+    };
+    const verdict = appendCorrection([committed], {
+      newVersionId: 'v2',
+      actorId: 'teacher-1',
+      reason: 'late scan',
+      authority: 'cap:ATTENDANCE_CORRECT',
+      actorAuthorized: true,
+      snapshot: { status: 'present' },
+    });
+    expect(verdict.ok).toBe(true);
+    if (verdict.ok) {
+      expect(verdict.history[0]).toBe(committed);
+      expect(verdict.appended).toMatchObject({
+        version: 2,
+        priorVersionId: 'v1',
+      });
+    }
+    expect(undoAllowed('committed')).toBe(false);
+  });
+});
+
+describe('graph-ux-journeys D4 behaviour', () => {
+  it('BP-MANUAL-SUPPORT-HANDOFF-AC-001 Manual support cannot bypass tenant, money or custody', async () => {
+    const store = ux41DurableStore();
+    const path = '/api/v1/support/handoffs';
+    const interceptor = new IdempotencyInterceptor(store.prisma);
+
+    await lastValueFrom(
+      interceptor.intercept(
+        store.context(path, 'handoff-1', {
+          intent_id: 'handoff-1',
+          subject_ref: 's-1',
+        }),
+        { handle: () => of({ id: 'h-1' }) },
+      ),
+    );
+    // Reusing the handoff key to smuggle a different (money) payload is
+    // refused before the handler runs.
+    const smuggle = jest.fn().mockReturnValue(of({ id: 'h-2' }));
+    await expect(
+      lastValueFrom(
+        interceptor.intercept(
+          store.context(path, 'handoff-1', {
+            intent_id: 'handoff-1',
+            subject_ref: 's-1',
+            post_money: '500.00',
+          }),
+          { handle: smuggle },
+        ),
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+      }),
+    });
+    expect(smuggle).not.toHaveBeenCalled();
+
+    for (const effect of ['post_money', 'create_approval', 'write_custody']) {
+      expect(
+        decideHandoffCreate({
+          actorGrantedOrganizationId: 'school-a',
+          requestedOrganizationId: 'school-a',
+          requestedEffects: [effect],
+        }),
+      ).toEqual({ ok: false, refusal: 'forbidden_effect' });
+    }
+    expect(
+      decideHandoffCreate({
+        actorGrantedOrganizationId: 'school-a',
+        requestedOrganizationId: 'school-b',
+        requestedEffects: [],
+      }),
+    ).toEqual({ ok: false, refusal: 'cross_scope' });
+    expect(decideReconcile('OPEN', 2, 1)).toEqual({
+      ok: false,
+      refusal: 'version_conflict',
+    });
+    expect(decideReconcile('RECONCILED', 1, 1)).toEqual({
+      ok: false,
+      refusal: 'already_reconciled',
     });
   });
 });

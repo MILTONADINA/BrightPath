@@ -18,6 +18,10 @@ ROW STATUS
 - Students unique key: idx_students_tenant_org_identity (tenant_id, organization_id, id) already exists (20260902090000, 20261020000100) and is what the referral learner FK references; a new index would duplicate it, so none was added.
 - FR-006 done (9554cc29a): support plan versions (PUT); one recipient-specific share to a class teacher of the learner (POST), withdrawable once (DELETE); safety action (POST) that reads no share row; reassignment withdraws the outgoing assignee's live shares in the same transaction.
 
+- US row specs (written, NOT run; owner order 2026-11-10): backend/src/counseling/US-10.1.referral-status.spec.ts, US-10.3.support-plan-share.spec.ts, US-10.4.disclosure.spec.ts, US-10.5.safeguarding-hold.spec.ts (US-10.2.case-summary.spec.ts already existed). describe/it titles use the Gherkin scenario titles. No backend gap needed a code change.
+- US portal (written, NOT run): apps/portal/src/lib/api/counseling-cases.ts (+ counseling-case-types.ts, counseling-case-errors.ts), apps/portal/src/hooks/useCounselingCases.ts, apps/portal/src/pages/counseling/{CounselingStates,ReferralForm,MyReferrals,ReceivedDisclosures}.tsx, workspace/{CaseWorkspace,NotesTab,SupportPlanTab,SupportShareSection,SafetyActionForm,DisclosuresTab,DisclosureDialog,SafeguardingTab}.tsx, and the VITEST anchors in CounselingDashboard.test.tsx. backendApi only (packages/shared has no counseling operations); every mutation sends Idempotency-Key equal to the body intent_id; 404/403 renders the denied state; queries use gcTime 0 and nothing is cached in the service worker or IndexedDB.
+- Portal routes NOT registered: the snippet for apps/portal/src/routes/counselor.routes.tsx is at .git/p5-stage/s10-us-portal-and-row-specs/routes.snippet.tsx (path portal/counseling/*, no allowedRoles, per FR-007) for the CTO to apply on merge.
+
 NOT DONE
 - The legacy routes stay in the artifact (profile-disabled, FR-009); the spec says they must be absent from a release artifact unless re-specified. The capability ids and the assignment meaning used for them (session = its counselor; welfare = school scope; statistics = own sessions) are this round's fail-closed reading, not a spec mapping.
 - Legal hold lift: not built (CTO decision, 2026-11-10: no lift route; the spec names no authority).
@@ -42,6 +46,13 @@ OPEN QUESTIONS FOR THE OWNER
 7. Safety action codes: the spec names no closed code list. The safety route accepts an upper-snake code of the shape A-Z and underscores, and no relationship is required for the recipient. Both need an owner decision.
 8. shared_until: the column exists; nothing sets it. The spec gives no expiry rule.
 9. Consent change: a changed consent is recorded by withdrawing the share (DELETE). No consent-change job or queued share exists, so a queued share is never suppressed (there is no queue).
+
+10. Referral list scope (US-10.1): GET /counseling/referrals/mine predicates tenant and referrer only, no school. A referrer can be in several schools; adding organization_id would need a rule (capability schools?) the spec does not give. Left unchanged.
+11. Support action recipient read (US-10.3): the spec says teacher T "sees the action", but the API table has no recipient read route, so no surface shows a share to its recipient. Kept absent (deny by default).
+12. Teacher relationship end (US-10.3): the Gherkin's second run (T's class assignment to the learner ends) has no job or trigger; only consent withdrawal (DELETE) and case reassignment withdraw a share.
+13. Portal option lists: referral category codes (only 'wellbeing', the DTO example, is offered), the disclosure field checklist (case_status, support_plan_goals, safety_actions) and the lawful-basis select (no policy read route, so no option and the dialog cannot submit) all need owner-approved closed lists and a policy read operation.
+14. Portal recipient pickers: share, safety-action and disclosure recipients are entered as principal ids; no counseling recipient directory route exists.
+15. Case disclosure and plan reads: there is no GET support plan and no per-case disclosure list, so the plan editor starts empty and the disclosures tab shows only this session's requests and decisions.
 
 GATE STATUS (checked in this round)
 - check-migration-order.mjs: PASS (262 migrations at HEAD, 8 added vs merge base).

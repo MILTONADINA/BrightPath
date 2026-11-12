@@ -5,9 +5,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const { attendanceTodayMock, reportStatsMock, scheduleMock, tenantTodayMock } = vi.hoisted(() => ({
-  attendanceTodayMock: vi.fn(() => ({ data: { total: 7, present: 5 }, isLoading: false, error: null, refetch: vi.fn() })),
-  reportStatsMock: vi.fn(() => ({ data: { completed: 3 }, error: null, refetch: vi.fn() })),
-  scheduleMock: vi.fn(() => ({ data: [{ time: '08:00', activity: 'API schedule marker', status: 'upcoming' }], isLoading: false, error: null, refetch: vi.fn() })),
+  attendanceTodayMock: vi.fn((..._args: unknown[]) => ({ data: { total: 7, present: 5 }, isLoading: false, error: null, refetch: vi.fn() })),
+  reportStatsMock: vi.fn((..._args: unknown[]) => ({ data: { completed: 3 } as { completed: number } | undefined, error: null as Error | null, refetch: vi.fn() })),
+  scheduleMock: vi.fn((..._args: unknown[]) => ({ data: [{ time: '08:00', activity: 'API schedule marker', status: 'upcoming' }], isLoading: false, error: null, refetch: vi.fn() })),
   tenantTodayMock: vi.fn(() => '2026-08-21'),
 }));
 

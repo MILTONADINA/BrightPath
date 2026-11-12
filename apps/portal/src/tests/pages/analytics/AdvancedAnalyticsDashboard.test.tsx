@@ -21,7 +21,7 @@ const refetchEngagement = vi.fn();
 const refetchClasses = vi.fn();
 const mockUseReviewCues = vi.fn((): { data: ReviewCueRow[]; isLoading: boolean; error: Error | null; refetch: () => void } => ({ data: [], isLoading: false, error: null, refetch: refetchRisk }));
 const mockUseStudentEngagement = vi.fn(() => ({ data: [], isLoading: false, error: null, refetch: refetchEngagement }));
-const mockUseClassComparison = vi.fn(() => ({ data: [], isLoading: false, error: null, refetch: refetchClasses }));
+const mockUseClassComparison = vi.fn(() => ({ data: [], isLoading: false, error: null as Error | null, refetch: refetchClasses }));
 
 vi.mock('@/hooks/useAdvancedAnalytics', () => ({
   useReviewCues: () => mockUseReviewCues(),

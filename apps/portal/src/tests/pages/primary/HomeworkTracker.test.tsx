@@ -25,7 +25,7 @@ vi.mock('@/hooks/useSubjectCatalog', () => ({
   useSubjects: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
-const useHomeworkAssignmentsSpy = vi.fn(() => ({ data: homeworkState.rows, isLoading: false, error: homeworkState.error, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }));
+const useHomeworkAssignmentsSpy = vi.fn((..._args: unknown[]) => ({ data: homeworkState.rows, isLoading: false, error: homeworkState.error, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }));
 
 vi.mock('@/hooks/useTenantConfig', () => ({
   useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),

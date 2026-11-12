@@ -15,7 +15,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/lib/production-logger', () => ({ default: { log: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const mockUseRiskAlerts = vi.fn(() => ({ data: [], isLoading: false, error: null }));
+const mockUseRiskAlerts = vi.fn((..._args: unknown[]) => ({ data: [], isLoading: false, error: null }));
 const mockUseStudentRiskScores = vi.fn(() => ({ data: [], isLoading: false }));
 const mockBulkCalculate = vi.fn(() => ({ mutate: vi.fn(), isPending: false }));
 

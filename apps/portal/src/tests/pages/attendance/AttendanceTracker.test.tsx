@@ -13,7 +13,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const useAttendanceMock = vi.fn(() => ({
+const useAttendanceMock = vi.fn((..._args: unknown[]) => ({
   attendanceRecords: [{ id: 'r1', date: '2025-01-01', attendance_entries: [] }],
   pagination: { total: 26, page: 1, limit: 25, hasMore: true },
   isLoading: false,

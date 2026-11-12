@@ -29,31 +29,42 @@ vi.mock('@/components/ui/input', () => ({
 }));
 
 import { CatalogTab } from '@/pages/support/librarian/CatalogTab';
+import type { LibraryBook } from '@/hooks/queries/useLibrary';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const sampleBooks = [
-  {
+const bookRow = (overrides: Pick<LibraryBook, 'id' | 'title' | 'author' | 'isbn' | 'copies_available' | 'copies_total'>): LibraryBook => ({
+  tenant_id: 't1',
+  organization_id: 'org-1',
+  category: 'fiction',
+  language: 'en',
+  condition: 'good',
+  is_active: true,
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+  ...overrides,
+});
+
+const sampleBooks: LibraryBook[] = [
+  bookRow({
     id: 'b1',
     title: 'Things Fall Apart',
     author: 'Chinua Achebe',
     isbn: '978-0-385-47454-2',
-    category: 'Fiction',
     copies_available: 3,
     copies_total: 5,
-  },
-  {
+  }),
+  bookRow({
     id: 'b2',
     title: 'Weep Not, Child',
     author: 'Ngugi wa Thiong\'o',
     isbn: '978-0-14-118634-2',
-    category: 'Fiction',
     copies_available: 0,
     copies_total: 2,
-  },
+  }),
 ];
 
 describe('CatalogTab', () => {

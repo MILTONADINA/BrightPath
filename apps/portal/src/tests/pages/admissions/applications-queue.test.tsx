@@ -98,7 +98,7 @@ describe('ApplicationsQueue', () => {
     fireEvent.mouseDown(screen.getByLabelText('State'));
     fireEvent.click(await screen.findByRole('option', { name: 'withdrawn' }));
     await waitFor(() => {
-      const last = mockGet.mock.calls.at(-1) as [string, { params: Record<string, unknown> }];
+      const last = mockGet.mock.calls.slice(-1)[0] as [string, { params: Record<string, unknown> }];
       expect(last[1].params.state).toBe('WITHDRAWN');
     });
   });
@@ -110,7 +110,7 @@ describe('ApplicationsQueue', () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Next page' }));
     await waitFor(() => {
-      const last = mockGet.mock.calls.at(-1) as [string, { params: Record<string, unknown> }];
+      const last = mockGet.mock.calls.slice(-1)[0] as [string, { params: Record<string, unknown> }];
       expect(last[1].params.cursor).toBe(APP_ID);
     });
   });

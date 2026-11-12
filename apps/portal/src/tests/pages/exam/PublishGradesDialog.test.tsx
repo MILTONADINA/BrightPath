@@ -30,7 +30,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('PublishGradesDialog', () => {
   it('renders PublishGradesDialog without crashing', () => {
-    const { container } = wrap(<PublishGradesDialog openfalse onOpenChange={undefined as any} selectedCount={undefined as any} isPublishing={undefined as any} publishProgress={undefined as any} onPublish={undefined as any} />);
+    const { container } = wrap(<PublishGradesDialog open={false} onOpenChange={undefined as any} selectedCount={undefined as any} isPublishing={undefined as any} publishProgress={undefined as any} onPublish={undefined as any} />);
     expect(container).toBeTruthy();
   });
 });

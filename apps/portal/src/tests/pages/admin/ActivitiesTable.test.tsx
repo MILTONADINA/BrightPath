@@ -155,6 +155,11 @@ describe('ParticipantsPanel', () => {
     wrap(
       <ParticipantsPanel
         selectedActivityName="Basketball Club"
+        search=""
+        status=""
+        onSearchChange={vi.fn()}
+        onStatusChange={vi.fn()}
+        onPageChange={vi.fn()}
         participation={[]}
         isLoading={false}
         onClose={vi.fn()}
@@ -169,6 +174,11 @@ describe('ParticipantsPanel', () => {
     wrap(
       <ParticipantsPanel
         selectedActivityName="Test Activity"
+        search=""
+        status=""
+        onSearchChange={vi.fn()}
+        onStatusChange={vi.fn()}
+        onPageChange={vi.fn()}
         participation={undefined}
         isLoading={true}
         onClose={vi.fn()}
@@ -183,6 +193,11 @@ describe('ParticipantsPanel', () => {
     wrap(
       <ParticipantsPanel
         selectedActivityName="Test Activity"
+        search=""
+        status=""
+        onSearchChange={vi.fn()}
+        onStatusChange={vi.fn()}
+        onPageChange={vi.fn()}
         participation={[]}
         isLoading={false}
         onClose={vi.fn()}
@@ -197,6 +212,11 @@ describe('ParticipantsPanel', () => {
     wrap(
       <ParticipantsPanel
         selectedActivityName="Basketball Club"
+        search=""
+        status=""
+        onSearchChange={vi.fn()}
+        onStatusChange={vi.fn()}
+        onPageChange={vi.fn()}
         participation={[{
           id: 'p1',
           role: 'captain',

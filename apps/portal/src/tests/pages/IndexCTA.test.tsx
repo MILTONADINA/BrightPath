@@ -26,7 +26,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('IndexCTA', () => {
   it('renders IndexCTA without crashing', () => {
-    const { container } = wrap(<IndexCTA />);
+    const { container } = wrap(<IndexCTA pricingRef={React.createRef<HTMLDivElement>()} />);
     expect(container).toBeTruthy();
   });
 });

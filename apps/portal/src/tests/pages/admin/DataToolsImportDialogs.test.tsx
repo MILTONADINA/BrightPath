@@ -38,17 +38,17 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('StaffImportDialog', () => {
   it('renders StaffImportDialog without crashing', () => {
-    const { container } = wrap(<StaffImportDialog openfalse onOpenChange={undefined as any} onImport={undefined as any} onComplete={undefined as any} />);
+    const { container } = wrap(<StaffImportDialog open={false} onOpenChange={undefined as any} onImport={undefined as any} onComplete={undefined as any} />);
     expect(container).toBeTruthy();
   });
 
   it('renders StudentsImportDialog without crashing', () => {
-    const { container } = wrap(<StudentsImportDialog openfalse onOpenChange={undefined as any} onImport={undefined as any} onComplete={undefined as any} />);
+    const { container } = wrap(<StudentsImportDialog open={false} onOpenChange={undefined as any} onImport={undefined as any} onComplete={undefined as any} />);
     expect(container).toBeTruthy();
   });
 
   it('renders PlaceholderImportDialog without crashing', () => {
-    const { container } = wrap(<PlaceholderImportDialog openfalse onOpenChange={undefined as any} importType={undefined as any} />);
+    const { container } = wrap(<PlaceholderImportDialog open={false} onOpenChange={undefined as any} importType={undefined as any} />);
     expect(container).toBeTruthy();
   });
 });

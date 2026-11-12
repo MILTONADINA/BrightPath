@@ -124,8 +124,8 @@ describe('AnnouncementsManagement', () => {
     h.pagination = { total: 80, page: 1, limit: 25, hasMore: true };
 
     const { getByText, queryByText } = wrap(<AnnouncementsManagement />);
-    const activeCard = getByText('Active on this page (25 maximum)').closest('[data-testid="card"]');
-    const totalCard = getByText('Total announcements').closest('[data-testid="card"]');
+    const activeCard = getByText('Active on this page (25 maximum)').closest<HTMLElement>('[data-testid="card"]');
+    const totalCard = getByText('Total announcements').closest<HTMLElement>('[data-testid="card"]');
 
     expect(activeCard).not.toBeNull();
     expect(within(activeCard!).getByText('1')).toBeTruthy();

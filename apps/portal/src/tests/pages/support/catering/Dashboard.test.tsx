@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 // ShoppingBasket is referenced in the source but not imported — provide a global stub
-(globalThis as any).ShoppingBasket = ({ sx, className }: any) => null;
+(globalThis as any).ShoppingBasket = () => null;
 // mealsLoading is referenced but never declared in the source — stub it falsy
 (globalThis as any).mealsLoading = false;
 const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));

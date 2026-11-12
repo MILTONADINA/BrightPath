@@ -117,7 +117,7 @@ describe('GradeEntryStatusCard', () => {
         onNavigate={onNavigate}
       />
     );
-    getByText('Midterm').closest('[style]')?.click?.();
+    getByText('Midterm').closest<HTMLElement>('[style]')?.click?.();
     // Just verify it rendered with the right assessment
     expect(getByText('Midterm')).toBeTruthy();
   });

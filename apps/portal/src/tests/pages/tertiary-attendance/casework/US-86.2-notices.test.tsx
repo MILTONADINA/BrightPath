@@ -93,7 +93,7 @@ describe('US-86.2 notices panel', () => {
     openNotice();
     await screen.findByText('Delivery: Delivered');
     fireEvent.click(screen.getAllByRole('button', { name: 'Withdraw notice' })[0]);
-    const submit = () => screen.getAllByRole('button', { name: 'Withdraw notice' }).at(-1)!;
+    const submit = () => screen.getAllByRole('button', { name: 'Withdraw notice' }).slice(-1)[0]!;
     fill('Reason for withdrawal', 'Attendance was corrected');
     expect(submit()).toBeDisabled();
     fill('Type WITHDRAW to confirm', 'WITHDRAW');

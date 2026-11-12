@@ -25,7 +25,7 @@ vi.mock('@/hooks/useEntitlements', () => ({
   useEntitlements: () => ({ isLoading: mockEntitlementsLoading }),
 }));
 
-let mockGetHomeRoute = vi.fn(() => '/admin/dashboard');
+let mockGetHomeRoute = vi.fn((): string | null => '/admin/dashboard');
 vi.mock('@/hooks/useCapabilities', () => ({
   useCapabilities: () => ({ getHomeRoute: mockGetHomeRoute }),
 }));
@@ -47,7 +47,7 @@ describe('DashboardPage', () => {
     mockEntitlementsLoading = false;
     mockRoles = [{ role: 'admin' }];
     mockHasRole = vi.fn((_r: string) => false);
-    mockGetHomeRoute = vi.fn(() => '/admin/dashboard');
+    mockGetHomeRoute = vi.fn((): string | null => '/admin/dashboard');
   });
 
   it('shows loading spinner when auth is loading', () => {

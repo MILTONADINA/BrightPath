@@ -144,7 +144,9 @@ describe('ReportCardEmailService', () => {
           },
         },
       },
-      select: { guardians: { select: { email_opt_in: true } } },
+      select: {
+        guardians: { select: { id: true, user_id: true, email_opt_in: true } },
+      },
     });
     expect(prisma.report_card_email_log.create).toHaveBeenCalledTimes(0);
     expect(reportCards.generateReportCard).toHaveBeenCalledTimes(0);
@@ -153,7 +155,7 @@ describe('ReportCardEmailService', () => {
 
   it('honors a linked guardian email opt-out over the legacy fallback', async () => {
     prisma.student_guardians.findFirst.mockResolvedValue({
-      guardians: { email_opt_in: false },
+      guardians: { id: 'g-1', user_id: null, email_opt_in: false },
     });
 
     await expect(service.send(USER, dto, ['teacher'])).rejects.toThrow(
@@ -172,7 +174,7 @@ describe('ReportCardEmailService', () => {
       guardian_email: null,
     });
     prisma.student_guardians.findFirst.mockResolvedValue({
-      guardians: { email_opt_in: true },
+      guardians: { id: 'g-1', user_id: null, email_opt_in: true },
     });
 
     const out = await service.send(USER, dto, ['teacher']);

@@ -819,6 +819,8 @@ describe('NotificationService', () => {
           to: 'user@example.com',
           subject: 'Email Test',
         }),
+        // FR-001: enqueued on the same transaction client as the notification row.
+        mockPrismaService,
       );
     });
 
@@ -849,6 +851,8 @@ describe('NotificationService', () => {
           to: '+254700000000',
           message: 'SMS Test: Check your phone',
         }),
+        // FR-001: enqueued on the same transaction client as the notification row.
+        mockPrismaService,
       );
     });
 
@@ -990,7 +994,10 @@ describe('NotificationService', () => {
       });
     });
 
-    it('reconciles to failed + records error when every channel rejects', async () => {
+    // Feature 95 FR-001: the delivery job is enqueued on the notification's own
+    // transaction, so an enqueue failure rolls the notification back with it and
+    // is surfaced, never reconciled as a committed notification.
+    it('an enqueue failure aborts the notification transaction (feature 95 FR-001)', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         email: 'u@e.com',
       });
@@ -998,23 +1005,19 @@ describe('NotificationService', () => {
         new Error('SMTP provider outage'),
       );
 
-      await service.sendNotification({
-        tenantId: 'tenant-1',
-        userId: 'user-1',
-        title: 'T',
-        message: 'M',
-        type: 'info',
-        channels: ['email'],
-      });
-
-      expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n-rec' },
-        data: expect.objectContaining({
-          status: 'failed',
-          sent_at: null,
-          error: expect.stringContaining('SMTP provider outage'),
+      await expect(
+        service.sendNotification({
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          title: 'T',
+          message: 'M',
+          type: 'info',
+          channels: ['email'],
         }),
-      });
+      ).rejects.toThrow('SMTP provider outage');
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.notifications.update).not.toHaveBeenCalled();
     });
 
     it('treats a missing email (the only channel) as failed delivery', async () => {
@@ -1042,22 +1045,20 @@ describe('NotificationService', () => {
       });
       mockQueueService.sendEmail.mockRejectedValue('raw string failure');
 
-      await service.sendNotification({
-        tenantId: 'tenant-1',
-        userId: 'user-1',
-        title: 'T',
-        message: 'M',
-        type: 'info',
-        channels: ['email'],
-      });
-
-      expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n-rec' },
-        data: expect.objectContaining({
-          status: 'failed',
-          error: expect.stringContaining('raw string failure'),
+      // Feature 95 FR-001: a non-Error enqueue rejection also aborts the
+      // transaction unchanged; nothing is reconciled.
+      await expect(
+        service.sendNotification({
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          title: 'T',
+          message: 'M',
+          type: 'info',
+          channels: ['email'],
         }),
-      });
+      ).rejects.toBe('raw string failure');
+
+      expect(mockPrismaService.notifications.update).not.toHaveBeenCalled();
     });
 
     it('reconciles to sent (partial) when one channel succeeds and another fails', async () => {
@@ -1154,9 +1155,13 @@ describe('NotificationService', () => {
     });
 
     it('returns false when the selected delivery channel fails', async () => {
-      mockQueueService.sendEmail.mockRejectedValueOnce(
-        new Error('provider unavailable'),
-      );
+      // Feature 95 FR-001: an enqueue error aborts the transaction, so the
+      // per-channel failure that is reconciled is a missing contact.
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
+        id: 'u-1',
+        email: null,
+        phone: '+254700000000',
+      });
 
       const res = await service.createSingle({
         tenantId: 't-1',

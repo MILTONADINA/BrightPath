@@ -3,8 +3,10 @@
  * operations that the signed release profile does not list. The legacy
  * GET /offline/preload bundle is not listed (the profile lists only the named
  * dataset served by GET /sync/datasets/:datasetId/preload), so it is refused
- * with SYNC.DATASET.NOT_LISTED (403) before any Prisma read. The dataset
- * policy route (no tenant data) keeps working.
+ * before any Prisma read with the one registered disabled-operation response
+ * (O-53-4: 404 RELEASE.OPERATION.DISABLED, no details), identical to an
+ * unknown operation (feature 28 US-28.2). The dataset policy route (no tenant
+ * data) keeps working.
  */
 import { HttpException } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
@@ -71,7 +73,7 @@ describe('FR-029 unlisted offline preload bundle is refused before any read', ()
     expect(isOfflinePreloadBundleListed()).toBe(false);
   });
 
-  it('GET /offline/preload refuses with SYNC.DATASET.NOT_LISTED (403) and zero Prisma calls', async () => {
+  it('GET /offline/preload refuses with RELEASE.OPERATION.DISABLED (404) and zero Prisma calls', async () => {
     // The route's feature 27 FR-010 journey gate and feature 39 FR-001
     // envelope gate run first (each refuses on its own, proven in their
     // specs); with both admitted, the unlisted bundle is still refused here
@@ -90,8 +92,8 @@ describe('FR-029 unlisted offline preload bundle is refused before any read', ()
     );
 
     expect(err).toBeInstanceOf(DomainException);
-    expect(err.code).toBe(ErrorCode.SYNC_DATASET_NOT_LISTED);
-    expect((err as HttpException).getStatus()).toBe(403);
+    expect(err.code).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
+    expect((err as HttpException).getStatus()).toBe(404);
     expect(calls).toEqual([]);
   });
 
@@ -104,7 +106,7 @@ describe('FR-029 unlisted offline preload bundle is refused before any read', ()
     );
 
     expect(err).toBeInstanceOf(DomainException);
-    expect(err.code).toBe(ErrorCode.SYNC_DATASET_NOT_LISTED);
+    expect(err.code).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
     expect(calls).toEqual([]);
   });
 
@@ -115,6 +117,7 @@ describe('FR-029 unlisted offline preload bundle is refused before any read', ()
     const body = JSON.stringify(err.getResponse());
     expect(body).not.toContain(TENANT);
     expect(body).not.toContain(USER);
+    expect(body).not.toContain(LEGACY_OFFLINE_PRELOAD_BUNDLE_ID);
   });
 
   it('the gate is profile-driven: it opens only for a profile that lists the bundle', () => {

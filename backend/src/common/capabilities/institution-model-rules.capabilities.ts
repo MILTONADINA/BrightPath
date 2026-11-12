@@ -22,6 +22,7 @@ export const INSTITUTION_RULES_CAPABILITIES = [
   'tvet.certification_rule.version',
   'university.curriculum_rule.read',
   'university.curriculum_rule.version',
+  'tvet.certification_decision.record',
 ] as const;
 
 export type InstitutionRulesCapability =

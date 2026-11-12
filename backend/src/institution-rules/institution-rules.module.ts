@@ -7,6 +7,8 @@ import { InstitutionRulesCurriculumService } from './institution-rules-curriculu
 import { InstitutionRulesProgrammesController } from './institution-rules-programmes.controller';
 import { InstitutionRulesRegulatorService } from './institution-rules-regulator.service';
 import { InstitutionRulesVocabularyService } from './institution-rules-vocabulary.service';
+import { TvetCertificationDecisionController } from '../tvet/tvet-certification-decision.controller';
+import { TvetCertificationDecisionService } from '../tvet/tvet-certification-decision.service';
 
 /**
  * Feature 62 FR-006/007/008: versioned accreditor vocabularies, regulator
@@ -20,6 +22,7 @@ import { InstitutionRulesVocabularyService } from './institution-rules-vocabular
   controllers: [
     InstitutionRulesAccreditorsController,
     InstitutionRulesProgrammesController,
+    TvetCertificationDecisionController,
   ],
   providers: [
     InstitutionRulesCapabilityGuard,
@@ -27,6 +30,7 @@ import { InstitutionRulesVocabularyService } from './institution-rules-vocabular
     InstitutionRulesRegulatorService,
     InstitutionRulesCertificationService,
     InstitutionRulesCurriculumService,
+    TvetCertificationDecisionService,
   ],
 })
 export class InstitutionRulesModule {}

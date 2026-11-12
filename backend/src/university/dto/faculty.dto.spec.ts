@@ -1,3 +1,5 @@
+// Feature 62 anchor imports (FR-016 BP-TERTIARY-FACULTY-VERSION-001; D4).
+import { InstitutionModelFacultyVersionCreateDto as FacultyVersionCreate62 } from './university-structure-versions.dto';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { CreateFacultyDto } from './faculty.dto';
@@ -38,5 +40,60 @@ describe('CreateFacultyDto', () => {
       updated_at: new Date(),
     });
     expect(dto).toBeDefined();
+  });
+});
+
+// Spec: features/feature-62-institution-model.md FR-016
+// (BP-TERTIARY-FACULTY-VERSION-001), Test Coverage Map row D4.
+// Written, not run (owner order 2026-11-10).
+describe('BP-TERTIARY-FACULTY-VERSION-001', () => {
+  const INTENT = '62000000-0000-4000-8000-000000000001';
+  const BASE = '62000000-0000-4000-8000-000000009101';
+  const check = (body: Record<string, unknown>) =>
+    validate(plainToInstance(FacultyVersionCreate62, body), {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+
+  it('BP-TERTIARY-FACULTY-VERSION-AC-001: Faculty drafts are idempotent, versioned and grant nothing', async () => {
+    // A valid draft names its intent (idempotency) and optionally its exact base version.
+    expect(await check({ intent_id: INTENT, faculty_name: 'Faculty of Science', faculty_code: 'SCI' })).toEqual([]);
+    expect(
+      await check({ intent_id: INTENT, base_version_id: BASE, faculty_name: 'Faculty of Sciences', faculty_code: 'SCI' }),
+    ).toEqual([]);
+
+    // Idempotent and versioned: the intent and the base must be exact UUIDs.
+    const missingIntent = await check({ faculty_name: 'Faculty of Science', faculty_code: 'SCI' });
+    expect(missingIntent.map((e) => e.property)).toContain('intent_id');
+    const badBase = await check({ intent_id: INTENT, base_version_id: 'latest', faculty_name: 'F', faculty_code: 'F' });
+    expect(badBase.map((e) => e.property)).toContain('base_version_id');
+
+    // Grants nothing: dean, grant, role, tenant, leaf, version and publication
+    // fields cannot be supplied by a client.
+    const authority = await check({
+      intent_id: INTENT,
+      faculty_name: 'Faculty of Science',
+      faculty_code: 'SCI',
+      dean_id: '62000000-0000-4000-8000-000000000501',
+      grants: ['tertiary.structure.faculty_version.publish'],
+      role: 'dean',
+      tenant_id: '62000000-0000-4000-8000-000000000001',
+      organization_id: '62000000-0000-4000-8000-00000000000a',
+      version_no: 7,
+      publication_state: 'published',
+    });
+    expect(authority.map((e) => e.property).sort()).toEqual([
+      'dean_id',
+      'grants',
+      'organization_id',
+      'publication_state',
+      'role',
+      'tenant_id',
+      'version_no',
+    ]);
+
+    // Codes are bounded identifiers.
+    const badCode = await check({ intent_id: INTENT, faculty_name: 'F', faculty_code: 'SCI; DROP' });
+    expect(badCode.map((e) => e.property)).toContain('faculty_code');
   });
 });

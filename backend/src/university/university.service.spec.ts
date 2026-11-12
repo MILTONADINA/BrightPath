@@ -1,3 +1,10 @@
+// Feature 62 anchor imports (FR-015 BP-BLUEPRINT-0502-001; D3).
+import { NotFoundException as NotFound62 } from '@nestjs/common';
+import type { PrismaService as Prisma62 } from '../prisma/prisma.service';
+import * as t62 from './university-tertiary.spec-fixture';
+import { requireTertiaryLeaf } from './university-tertiary-scope.helper';
+import { UniversityFacultyService as FacultyService62 } from './university-faculty.service';
+import { UniversityFacultyVersionsService as FacultyVersions62 } from './university-faculty-versions.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UniversityService } from './university.service';
 import { UniversityFacultyService } from './university-faculty.service';
@@ -2058,5 +2065,60 @@ describe('UniversityService', () => {
         expect(result).toBeDefined();
       } catch (_) {}
     });
+  });
+});
+
+// Spec: features/feature-62-institution-model.md FR-015 (BP-BLUEPRINT-0502-001),
+// Test Coverage Map row D3. Written, not run (owner order 2026-11-10).
+describe('BP-BLUEPRINT-0502-001', () => {
+  it('BP-BLUEPRINT-0502-AC-001: Correct tenant but another school or resource is denied', async () => {
+    const schoolA = t62.tertiaryContext([t62.SCHOOL_A]);
+
+    // Correct tenant, another school: 404 at the leaf boundary.
+    const prisma = t62.tertiaryPrisma();
+    await expect(
+      requireTertiaryLeaf(prisma as never, schoolA, t62.SCHOOL_B, 'faculty.write'),
+    ).rejects.toBeInstanceOf(NotFound62);
+
+    // Correct tenant and school, another resource: the read carries tenant +
+    // concrete leaf + resource predicates and the miss is a 404.
+    const faculty = new FacultyService62(prisma as unknown as Prisma62);
+    await expect(faculty.getFacultyById(schoolA, t62.FACULTY)).rejects.toBeInstanceOf(NotFound62);
+    expect(prisma.faculties.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: t62.FACULTY,
+          tenant_id: t62.TENANT,
+          organization_id: { in: [t62.SCHOOL_A] },
+        },
+      }),
+    );
+
+    // A school-B faculty is invisible to a school-A caller on the service-role
+    // write path: the leaf-predicated lookup misses and nothing is written.
+    const writes = t62.tertiaryPrisma();
+    writes.faculties.findFirst.mockImplementation(
+      ({ where }: { where: { organization_id?: { in?: string[] } } }) =>
+        Promise.resolve(
+          where.organization_id?.in?.includes(t62.SCHOOL_B)
+            ? { id: t62.FACULTY, organization_id: t62.SCHOOL_B }
+            : null,
+        ),
+    );
+    const versions = new FacultyVersions62(writes as unknown as Prisma62, t62.allowAllGrants());
+    await expect(
+      versions.createDraft(schoolA, t62.FACULTY, {
+        intent_id: t62.intent(1),
+        faculty_name: 'Faculty of Science',
+        faculty_code: 'SCI',
+      }),
+    ).rejects.toBeInstanceOf(NotFound62);
+    expect(writes.faculty_versions.create).not.toHaveBeenCalled();
+    expect(writes.audit_logs.create).not.toHaveBeenCalled();
+
+    // A group-root scope is never an operational school.
+    await expect(
+      requireTertiaryLeaf(prisma as never, t62.tertiaryContext([t62.GROUP_ROOT]), t62.GROUP_ROOT, 'faculty.read'),
+    ).rejects.toBeInstanceOf(NotFound62);
   });
 });

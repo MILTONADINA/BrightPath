@@ -1,3 +1,14 @@
+// Feature 62 anchor imports (FR-006 BP-BLUEPRINT-0498-001; D3).
+import * as rules62 from '../institution-rules/institution-rules.spec-fixture';
+import {
+  assertCompetencyUsableForNewAssessment,
+  competencyInRecordedVersion,
+} from '../institution-rules/institution-rules-decision.helper';
+import {
+  storedCompetencies,
+  storedResultTerms,
+} from '../institution-rules/institution-rules-shapes.helper';
+import { unitCertificationClaim } from './tvet-certification-claim.helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException } from '@nestjs/common';
 import { TvetService } from './tvet.service';
@@ -1362,7 +1373,7 @@ describe('TvetService', () => {
       // per-unit latest-result buckets.
       mockPrismaService.competency_units.count.mockResolvedValue(3);
       mockPrismaService.$queryRaw.mockResolvedValue([
-        { competent: 1n, not_yet: 1n, assessed: 2n },
+        { awarded: 1n, not_awarded: 1n, assessed: 2n },
       ]);
 
       const result = await service.getStudentCompetencyProgress('s1', 't1');
@@ -1372,7 +1383,15 @@ describe('TvetService', () => {
       expect(result.summary.progressPercentage).toBe(33);
       expect(result.summary.notYetCompetent).toBe(1);
       expect(result.summary.notAssessed).toBe(1);
+      expect(result.summary.uncertifiedUnits).toBe(0);
       expect(result.progress).toHaveLength(3);
+      // FR-007: a legacy overall_result with no bound rule decision is not a
+      // certification claim.
+      expect(result.progress.map((p) => p.status)).toEqual([
+        'uncertified',
+        'uncertified',
+        'not_assessed',
+      ]);
     });
 
     it('reports the FULL unit total, not the capped progress page', async () => {
@@ -1392,7 +1411,7 @@ describe('TvetService', () => {
       // Full population is 350 units; 175 competent DB-side.
       mockPrismaService.competency_units.count.mockResolvedValue(350);
       mockPrismaService.$queryRaw.mockResolvedValue([
-        { competent: 175n, not_yet: 25n, assessed: 200n },
+        { awarded: 175n, not_awarded: 25n, assessed: 200n },
       ]);
 
       const result = await service.getStudentCompetencyProgress('s1', 't1');
@@ -1422,8 +1441,17 @@ describe('TvetService', () => {
                 {
                   id: 'unit-after-cap',
                   unit_title: 'Late Unit',
+                  // FR-007: 'competent' status comes only from a decision
+                  // bound to an exact certification rule version.
                   competency_assessments: [
-                    { id: 'late-assessment', overall_result: 'competent' },
+                    {
+                      id: 'late-assessment',
+                      overall_result: 'competent',
+                      certification_rule_version_id: 'rule-v1',
+                      certification_organization_id: 'school-a',
+                      certification_outcome: 'awarded',
+                      certification_result_term: 'certified',
+                    },
                   ],
                   _count: { competency_assessments: 1 },
                 },
@@ -1438,7 +1466,7 @@ describe('TvetService', () => {
       );
       mockPrismaService.competency_units.count.mockResolvedValue(201);
       mockPrismaService.$queryRaw.mockResolvedValue([
-        { competent: 1n, not_yet: 0n, assessed: 1n },
+        { awarded: 1n, not_awarded: 0n, assessed: 1n },
       ]);
 
       const result = await service.getStudentCompetencyProgress('s1', 't1');
@@ -1751,5 +1779,88 @@ describe('TvetService', () => {
         );
       } catch (_) {}
     });
+  });
+});
+
+// Spec: features/feature-62-institution-model.md FR-006 (BP-BLUEPRINT-0498-001),
+// Test Coverage Map row D3. Written, not run (owner order 2026-11-10).
+describe('BP-BLUEPRINT-0498-001', () => {
+  it('BP-BLUEPRINT-0498-AC-001: Two accreditors keep two competency vocabularies', async () => {
+    const rules = rules62.buildRules();
+    const a = await rules.vocabulary.appendVersion(rules62.ctx, rules62.ACCREDITOR_A, {
+      organization_id: rules62.SCHOOL,
+      intent_id: rules62.intent(),
+      base_version_no: 0,
+      source_document_ref: 'reviewed-source/accreditor-a/2026',
+      accreditor_name: 'Accreditor A',
+      competencies: [{ code: 'A-WELD-01', title: 'Arc welding', status: 'active' }],
+      result_terms: [
+        { term: 'achieved', label: 'Achieved' },
+        { term: 'not_achieved', label: 'Not achieved' },
+      ],
+    });
+    const b = await rules.vocabulary.appendVersion(rules62.ctx, rules62.ACCREDITOR_B, {
+      organization_id: rules62.SCHOOL,
+      intent_id: rules62.intent(),
+      base_version_no: 0,
+      source_document_ref: 'reviewed-source/accreditor-b/2026',
+      accreditor_name: 'Accreditor B',
+      competencies: [{ code: 'B-ELEC-7', title: 'Wiring', status: 'active' }],
+      result_terms: [
+        { term: 'proficient', label: 'Proficient' },
+        { term: 'developing', label: 'Developing' },
+      ],
+    });
+
+    // Two independent version chains, each with its own exact terms.
+    expect(a.id).not.toBe(b.id);
+    expect([a.version_no, b.version_no]).toEqual([1, 1]);
+    expect(a.result_terms.map((t) => t.term)).toEqual(['achieved', 'not_achieved']);
+    expect(b.result_terms.map((t) => t.term)).toEqual(['proficient', 'developing']);
+    expect(
+      rules.tables.accreditor_vocabulary_versions.map((row) => [
+        row.accreditor_id,
+        row.tenant_id,
+        row.organization_id,
+      ]),
+    ).toEqual([
+      [rules62.ACCREDITOR_A, rules62.TENANT, rules62.SCHOOL],
+      [rules62.ACCREDITOR_B, rules62.TENANT, rules62.SCHOOL],
+    ]);
+
+    // A competency resolves only inside its own accreditor's version.
+    const vocabA = {
+      id: a.id,
+      competencies: storedCompetencies(a.competencies),
+      result_terms: storedResultTerms(a.result_terms),
+    };
+    const vocabB = {
+      id: b.id,
+      competencies: storedCompetencies(b.competencies),
+      result_terms: storedResultTerms(b.result_terms),
+    };
+    expect(competencyInRecordedVersion(vocabA, 'A-WELD-01')?.code).toBe('A-WELD-01');
+    expect(competencyInRecordedVersion(vocabA, 'B-ELEC-7')).toBeNull();
+    expect(() => assertCompetencyUsableForNewAssessment(vocabB, 'A-WELD-01')).toThrow(
+      expect.objectContaining({
+        response: expect.objectContaining({ code: 'INSTITUTION.COMPETENCY.RETIRED' }),
+      }),
+    );
+
+    // Missing evidence is never translated into a universal pass label: a
+    // legacy 'competent' assessor label without a bound rule decision is
+    // uncertified, and an evidence_missing decision carries no term.
+    expect(
+      unitCertificationClaim({ certification_rule_version_id: null, certification_outcome: null }),
+    ).toEqual({ status: 'uncertified', certification: null });
+    expect(
+      unitCertificationClaim({
+        certification_rule_version_id: rules62.intent(),
+        certification_organization_id: rules62.SCHOOL,
+        certification_outcome: 'evidence_missing',
+        certification_result_term: 'achieved',
+      }),
+    ).toMatchObject({ status: 'uncertified', certification: { result_term: null } });
+    expect(unitCertificationClaim(null).status).toBe('not_assessed');
   });
 });

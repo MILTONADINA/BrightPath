@@ -1,3 +1,11 @@
+// Feature 62 anchor imports (FR-017 BP-TERTIARY-DEPARTMENT-VERSION-001; D3).
+import type { PrismaService as Prisma62 } from '../prisma/prisma.service';
+import * as t62 from './university-tertiary.spec-fixture';
+import { UniversityDepartmentVersionsService as DepartmentVersions62 } from './university-department-versions.service';
+import {
+  NoAcademicStructureRules as NoStructureRules62,
+  type AcademicStructureRule as StructureRule62,
+} from './university-tertiary-ports';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -266,5 +274,87 @@ describe('department delete / programme creation serialization', () => {
     expect(
       (db.prisma.academic_departments as { deleteMany: jest.Mock }).deleteMany,
     ).not.toHaveBeenCalled();
+  });
+});
+
+// Spec: features/feature-62-institution-model.md FR-017
+// (BP-TERTIARY-DEPARTMENT-VERSION-001), Test Coverage Map row D3.
+// Written, not run (owner order 2026-11-10).
+describe('BP-TERTIARY-DEPARTMENT-VERSION-001', () => {
+  const ctx = t62.tertiaryContext([t62.SCHOOL_A]);
+  const FACULTY_V = t62.intent(7001);
+  const flat: StructureRule62 = { model: 'flat', allowDepartmentNesting: false, ruleRef: 'rule-flat-v1' };
+  const parented: StructureRule62 = { model: 'parented', allowDepartmentNesting: true, ruleRef: 'rule-parented-v3' };
+
+  function setup(rule: StructureRule62 | null) {
+    const prisma = t62.tertiaryPrisma();
+    prisma.academic_departments.findFirst.mockResolvedValue({
+      id: t62.DEPARTMENT,
+      faculties: { organization_id: t62.SCHOOL_A },
+    });
+    prisma.department_versions.create.mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+      Promise.resolve({ id: t62.intent(7100), created_at: new Date(), publication_state: 'draft', published_at: null, ...data }),
+    );
+    const rules = rule === null ? new NoStructureRules62() : { currentRule: jest.fn().mockResolvedValue(rule) };
+    const service = new DepartmentVersions62(prisma as unknown as Prisma62, t62.allowAllGrants(), rules);
+    return { prisma, service };
+  }
+  const body = (overrides: Record<string, unknown> = {}) => ({
+    intent_id: t62.intent(1),
+    department_name: 'Computing',
+    department_code: 'CS',
+    ...overrides,
+  });
+
+  it('BP-TERTIARY-DEPARTMENT-VERSION-AC-001: Department versions follow the structure model and preserve references', async () => {
+    // No structure rule version: refused (deny by default).
+    const none = setup(null);
+    await t62.expectCode(none.service.createDraft(ctx, t62.DEPARTMENT, body()), 'TERTIARY.STRUCTURE.RULE_MISSING');
+    expect(none.prisma.department_versions.create).not.toHaveBeenCalled();
+
+    // A flat model may omit a faculty and records the rule it was made under.
+    const flatCase = setup(flat);
+    const view = await flatCase.service.createDraft(ctx, t62.DEPARTMENT, body());
+    expect(flatCase.prisma.department_versions.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: t62.TENANT,
+        structure_model: 'flat',
+        structure_rule_ref: 'rule-flat-v1',
+        faculty_version_id: null,
+      }),
+    });
+    expect(view.authority_effect).toBe('none');
+
+    // A parented model refuses a missing parent and a cross-school parent.
+    const parentedCase = setup(parented);
+    await t62.expectCode(parentedCase.service.createDraft(ctx, t62.DEPARTMENT, body()), 'TERTIARY.STRUCTURE.INVALID');
+    await expect(
+      parentedCase.service.createDraft(ctx, t62.DEPARTMENT, body({ faculty_version_id: FACULTY_V })),
+    ).rejects.toMatchObject({ response: expect.objectContaining({ details: { reason: 'cross_school_parent' } }) });
+    expect(parentedCase.prisma.department_versions.create).not.toHaveBeenCalled();
+
+    // Nesting where the rule disallows it is refused before commit.
+    const nested = setup(flat);
+    await expect(
+      nested.service.createDraft(ctx, t62.DEPARTMENT, body({ parent_department_version_id: t62.intent(7002) })),
+    ).rejects.toMatchObject({ response: expect.objectContaining({ details: { reason: 'nesting_not_allowed' } }) });
+
+    // A move/rename is a new linked version; historical references and the
+    // legacy department row (programmes, appointments) are never rewritten.
+    const move = setup(flat);
+    move.prisma.department_versions.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: t62.intent(7100), version_no: 1 });
+    await move.service.createDraft(
+      ctx,
+      t62.DEPARTMENT,
+      body({ intent_id: t62.intent(2), base_version_id: t62.intent(7100), department_name: 'Computer Science' }),
+    );
+    expect(move.prisma.department_versions.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ version_no: 2, supersedes_id: t62.intent(7100), stable_id: t62.DEPARTMENT }),
+    });
+    expect(move.prisma.academic_departments.update).not.toHaveBeenCalled();
+    expect(move.prisma.academic_office_appointments.update).not.toHaveBeenCalled();
+    expect(move.prisma.academic_office_appointments.updateMany).not.toHaveBeenCalled();
   });
 });

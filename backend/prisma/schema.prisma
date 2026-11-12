@@ -8421,3 +8421,56 @@ model institution_thank_you_messages {
   @@unique([tenant_id, intent_id], map: "institution_thank_you_messages_intent_key")
   @@schema("public")
 }
+
+// ===== Feature 62 institution model (migration 20261112072212_62_institution_model_records.sql) =====
+
+/// Feature 62 FR-003/FR-004: taxonomy versions on the ADR-006 school leaf.
+/// Migration: supabase/migrations/20261112072212_62_institution_model_records.sql
+/// No @relation fields on purpose: the composite same-scope FK lives in SQL, and
+/// adding a back-relation would require editing the shared organizations model.
+model institution_taxonomy_versions {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  version_no       Int
+  institution_type String
+  local_label      String?
+  operation_id     String
+  intent_id        String   @db.Uuid
+  intent_digest    String
+  idempotency_key  String
+  created_by       String   @db.Uuid
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([organization_id, version_no], map: "institution_taxonomy_versions_version_key")
+  @@unique([tenant_id, intent_id], map: "institution_taxonomy_versions_intent_key")
+  @@index([tenant_id, organization_id, version_no(sort: Desc)], map: "institution_taxonomy_versions_scope_idx")
+  @@schema("public")
+}
+
+/// Feature 62 FR-005: versioned age/guardian/calendar/grading/attendance policy.
+model institution_policy_versions {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  organization_id   String    @db.Uuid
+  version_no        Int
+  effective_from    DateTime  @db.Timestamptz(6)
+  effective_to      DateTime? @db.Timestamptz(6)
+  age_policy        Json
+  guardian_policy   Json
+  calendar_policy   Json
+  grading_policy    Json
+  attendance_policy Json
+  intent_id         String    @db.Uuid
+  intent_digest     String
+  idempotency_key   String
+  created_by        String    @db.Uuid
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([organization_id, version_no], map: "institution_policy_versions_version_key")
+  @@unique([organization_id, effective_from], map: "institution_policy_versions_from_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "institution_policy_versions_intent_key")
+  @@index([tenant_id, organization_id, version_no(sort: Desc)], map: "institution_policy_versions_scope_idx")
+  @@index([tenant_id, organization_id, effective_from(sort: Desc)], map: "institution_policy_versions_effective_idx")
+  @@schema("public")
+}

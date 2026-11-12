@@ -21,6 +21,9 @@ const OwnerSettings = lazyWithRetry(() => import("@/pages/owner/OrganizationSett
 const OrgAdminDashboard = lazyWithRetry(() => import("@/pages/org/OrgAdminDashboard"), "OrgAdminDashboard");
 const NetworkAnalyticsDashboard = lazyWithRetry(() => import("@/pages/org/NetworkAnalyticsDashboard"), "NetworkAnalyticsDashboard");
 
+// Feature 62 institution model (presentation only; the backend decides access)
+const InstitutionSetupPage = lazyWithRetry(() => import("@/pages/organization/institutions/InstitutionSetupPage"), "InstitutionSetupPage");
+
 export const ownerRoutes: RouteObject[] = [
   // Owner Routes
   rbacRoute("/owner/console", OwnerConsole),
@@ -36,4 +39,7 @@ export const ownerRoutes: RouteObject[] = [
   rbacRoute("/org", OrgAdminDashboard),
   rbacRoute("/org/dashboard", OrgAdminDashboard),
   rbacRoute("/org/network-analytics", NetworkAnalyticsDashboard),
+
+  // Feature 62 institution model routes (no sidebar entry until the profile admits them)
+  rbacRoute("/organization/institutions", InstitutionSetupPage),
 ];

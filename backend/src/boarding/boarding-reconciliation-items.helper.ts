@@ -200,8 +200,10 @@ function notRecorded(kind: string): BoardingReconciliationObservationDto {
 
 type Cursor = { id: string; skip: number } | null;
 
-function cursorArgs(cursor: Cursor) {
-  return cursor ? { cursor: { id: cursor.id }, skip: cursor.skip } : {};
+/** One non-union shape, so Prisma infers a single findMany argument type. */
+function cursorArgs(cursor: Cursor): { cursor?: { id: string }; skip?: number } {
+  if (!cursor) return {};
+  return { cursor: { id: cursor.id }, skip: cursor.skip };
 }
 
 const OBSERVATION_SELECT = {

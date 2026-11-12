@@ -27,6 +27,7 @@ import { format, formatDistanceToNow } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { Progress } from "@/components/ui/progress";
 import Box from "@mui/material/Box";
+import { LmsCapabilityGate } from "@/components/lms/LmsCapabilityGate";
 import {
   Tabs,
   TabsContent,
@@ -127,10 +128,13 @@ const LMSDashboard = () => {
           description="Overview of your learning management activities"
         />
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline" onClick={() => { void navigate("/teacher/materials"); }}>
-            <MenuBookIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            Materials
-          </Button>
+          {/* FR-001: the materials entry is absent unless the profile enables materials. */}
+          <LmsCapabilityGate capability="materials" variant="inline">
+            <Button variant="outline" onClick={() => { void navigate("/teacher/materials"); }}>
+              <MenuBookIcon sx={{ mr: 1, height: 16, width: 16 }} />
+              Materials
+            </Button>
+          </LmsCapabilityGate>
           <Button onClick={() => { void navigate("/teacher/assignments/create"); }}>
             <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             New Assignment

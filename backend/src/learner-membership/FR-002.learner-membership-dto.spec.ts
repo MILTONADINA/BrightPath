@@ -25,6 +25,8 @@ async function errorsOf<T extends object>(cls: new () => T, body: Record<string,
 const validDecision = () => ({
   kind: 'promote',
   learner_id: randomUUID(),
+  // Compare-and-set source (conflict on a membership changed meanwhile).
+  source_membership_id: randomUUID(),
   policy_version_id: randomUUID(),
   evidence: { snapshot_ref: 'snap/1', components: [{ key: 'final_results', state: 'approved', version_ref: 'r/1' }] },
   reason: 'Reviewed and decided',

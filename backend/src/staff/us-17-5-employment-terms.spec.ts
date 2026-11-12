@@ -46,6 +46,11 @@ function matches(row: Row, where: Row | undefined): boolean {
       if (!(expected as Row[]).every((w) => matches(row, w))) return false;
       continue;
     }
+    // staffTenantRelationWhere adds an OR over the optional profile relation.
+    if (key === 'OR') {
+      if (!(expected as Row[]).some((w) => matches(row, w))) return false;
+      continue;
+    }
     const cell = row[key];
     if (expected !== null && typeof expected === 'object' && !(expected instanceof Date)) {
       const op = expected as Row;
@@ -125,6 +130,7 @@ function seed(): Tables {
     tenant_id: tenant,
     organization_id: org,
     deleted_at: null,
+    profile_id: null,
     users: { tenant_id: tenant },
   });
   return {

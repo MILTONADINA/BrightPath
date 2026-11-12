@@ -7,6 +7,12 @@ import { EMPLOYMENT_TRANSITION_TYPES } from './employment-transition.rules';
 import { assertLegacyStaffPatchAllowed } from './staff-legacy-patch-guard.helper';
 import { buildStaffUpdateData } from './staff-update.helper';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  type ActiveReleaseProfile,
+  bindStaffV1ProfileSource,
+  STAFF_ACCOUNT_CORE_FIELDS,
+  STAFF_ACCOUNT_DATA_CLASS,
+} from './staff-v1-data-class.helper';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SOURCE = '22222222-2222-4222-8222-222222222222';
@@ -178,6 +184,22 @@ describe('FR-018 a transfer is recorded under current source and destination aut
 });
 
 describe('US-16.5 changing department or school identifiers cannot transfer terms or compensation', () => {
+  // Feature 17 FR-017: the V1 floor rejects a department PATCH outright
+  // (FR-017 specs). These cases prove the legacy department-label path under
+  // a signed profile whose staff_account row admits the department field.
+  beforeEach(() =>
+    bindStaffV1ProfileSource(() => ({
+      signed: true,
+      dataClasses: [
+        {
+          data_class: STAFF_ACCOUNT_DATA_CLASS,
+          admitted_fields: [...STAFF_ACCOUNT_CORE_FIELDS, 'department'],
+        },
+      ],
+    }) as ActiveReleaseProfile),
+  );
+  afterEach(() => bindStaffV1ProfileSource(null));
+
   it('the legacy PATCH refuses employment status and termination fields', () => {
     for (const body of [
       { employment_status: 'on_leave' },
@@ -200,7 +222,11 @@ describe('US-16.5 changing department or school identifiers cannot transfer term
     const { UpdateStaffDto } = await import('./dto/update-staff.dto');
     const body = plainToInstance(UpdateStaffDto, { organization_id: DESTINATION, department: 'Science' });
     const errors = await validate(body, { whitelist: true, forbidNonWhitelisted: true });
-    expect(errors.map((e) => e.property)).toEqual(['organization_id']);
+    // Refused twice: not a whitelisted property, and (FR-017) outside every
+    // staff_account data-class field; department alone stays admitted here.
+    expect(errors.map((e) => e.property)).toEqual(['organization_id', '__staffV1DataClass']);
+    expect(JSON.stringify(errors[1].constraints)).toContain('organization_id');
+    expect(JSON.stringify(errors[1].constraints)).not.toContain('department');
   });
 
   it('the transfer body carries a terms reference only, never salary or grade', async () => {

@@ -80,6 +80,20 @@ const UNIQUE_KEYS: Record<string, string[][]> = {
   transfer_stages: [['tenant_id', 'intent_id']],
 };
 
+/**
+ * Prisma reads an unset nullable column as `null`, never `undefined`. A row the
+ * fake stored without a nullable column (for example a batch item before its
+ * outcome) therefore answers `null` for every selected scalar it lacks.
+ */
+function selectedColumns(row: FakeRow, select: unknown): FakeRow {
+  if (!select || typeof select !== 'object') return row;
+  const filled: FakeRow = { ...row };
+  for (const [key, wanted] of Object.entries(select as Record<string, unknown>)) {
+    if (wanted === true && filled[key] === undefined) filled[key] = null;
+  }
+  return filled;
+}
+
 export class UniqueViolation extends Error {
   readonly code = 'P2002';
 }
@@ -156,11 +170,14 @@ export class FakeLearnerMembershipPrisma {
 
   private modelApi(table: string, rows: () => FakeRow[]) {
     return {
-      findFirst: (args: Args = {}) =>
-        Promise.resolve(sortRows(rows().filter((r) => matches(r, args.where)), args.orderBy)[0] ?? null),
+      findFirst: (args: Args = {}) => {
+        const found = sortRows(rows().filter((r) => matches(r, args.where)), args.orderBy)[0];
+        return Promise.resolve(found ? selectedColumns(found, args.select) : null);
+      },
       findMany: (args: Args = {}) => {
         const found = sortRows(rows().filter((r) => matches(r, args.where)), args.orderBy);
-        return Promise.resolve(args.take ? found.slice(0, args.take) : found);
+        const page = args.take ? found.slice(0, args.take) : found;
+        return Promise.resolve(page.map((row) => selectedColumns(row, args.select)));
       },
       count: (args: Args = {}) => Promise.resolve(rows().filter((r) => matches(r, args.where)).length),
       create: (args: Args) => Promise.resolve().then(() => this.insert(table, args.data as FakeRow)),
@@ -213,6 +230,9 @@ export class FakeLearnerMembershipPrisma {
 export class FakeLearnerMembershipGrants implements LearnerMembershipCapabilityGrantPort {
   private readonly grants = new Map<string, string>();
 
+  /** A grant exists in exactly one tenant, like a real capability grant row. */
+  constructor(private readonly tenantId: string) {}
+
   grant(actorId: string, capability: LearnerMembershipCapability, organizationId: string): this {
     this.grants.set(`${actorId}:${capability}`, organizationId);
     return this;
@@ -223,7 +243,8 @@ export class FakeLearnerMembershipGrants implements LearnerMembershipCapabilityG
     return this;
   }
 
-  grantedOrganizationId(_tenantId: string, actorId: string, capability: LearnerMembershipCapability) {
+  grantedOrganizationId(tenantId: string, actorId: string, capability: LearnerMembershipCapability) {
+    if (tenantId !== this.tenantId) return Promise.resolve(null);
     return Promise.resolve(this.grants.get(`${actorId}:${capability}`) ?? null);
   }
 }

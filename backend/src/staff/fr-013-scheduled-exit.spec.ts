@@ -50,6 +50,9 @@ function makePrisma(transition: Record<string, unknown>) {
     profiles: { updateMany: jest.fn() },
     subject_assignments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    // Feature 36 FR-003: a fence that removes grants bumps the principal's
+    // authority generation (INSERT .. ON CONFLICT .. RETURNING generation).
+    $queryRaw: jest.fn().mockResolvedValue([{ generation: BigInt(1) }]),
   };
   const prisma = {
     ...tx,
@@ -125,6 +128,7 @@ describe('FR-013 DELETE /staff/:id schedules a cancellable exit', () => {
     expect(revokeAllUserSessions).toHaveBeenCalledWith(
       tx, 'user-1', expect.objectContaining({ tenantId: TENANT }),
     );
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
     // History retained: no delete, no tombstone; status transitions only.
     expect(tx.staff.delete).not.toHaveBeenCalled();
     expect(tx.staff.deleteMany).not.toHaveBeenCalled();

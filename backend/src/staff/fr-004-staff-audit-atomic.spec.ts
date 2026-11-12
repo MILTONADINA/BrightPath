@@ -1,8 +1,13 @@
 import { createStaffDatabaseRows } from './staff-core-create.helper';
 import { fenceStaffExit } from './staff-offboarding.helper';
 
-jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
-  assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
+// Feature 36 FR-002: the staff seat is held/committed through the quota
+// reservation helper inside the staff transaction; this spec fakes the seat
+// ledger and asserts staff behaviour only.
+jest.mock('../tenancy-lifecycle/quota-reservation.helper', () => ({
+  ...jest.requireActual('../tenancy-lifecycle/quota-reservation.helper'),
+  holdSeatsInTransaction: jest.fn().mockResolvedValue({ id: 'seat-held-1' }),
+  commitHeldSeatsInTransaction: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock('../auth/tenant-owner-continuity.guard', () => ({
   assertOwnerRemainsAfterUserRemoval: jest.fn().mockResolvedValue(undefined),

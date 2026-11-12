@@ -65,8 +65,7 @@ describe('payroll settlement is per employee and per instruction (FR-021)', () =
   async function ingest(id: string, instructionId: string, amount: string) {
     const evidenceId = `pev-fr21-${id}`;
     const evidenceRef = `bank-settle-fr21-${id}`;
-    return (await f.evidence
-      .ingest(f.actor(APPROVER), runId, {
+    await f.evidence.ingest(f.actor(APPROVER), runId, {
         evidenceId,
         instructionId,
         kind: 'SETTLEMENT',
@@ -79,8 +78,8 @@ describe('payroll settlement is per employee and per instruction (FR-021)', () =
           evidenceRef,
           environment: 'SANDBOX',
         }),
-      }))
-      .then(() => evidenceId);
+      });
+    return evidenceId;
   }
 
   async function settle(

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { StaffController } from './staff.controller';
 import { StaffAssignmentsController } from './staff-assignments.controller';
 import { StaffService } from './staff.service';
+import { StaffCoreCrudService } from './staff-core-crud.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
@@ -22,6 +23,10 @@ describe('StaffController', () => {
     getAssignments: jest.fn(),
   };
 
+  const mockCrudService = {
+    remove: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [StaffController, StaffAssignmentsController],
@@ -30,6 +35,8 @@ describe('StaffController', () => {
           provide: StaffService,
           useValue: mockStaffService,
         },
+        // FR-013: DELETE /staff/:id schedules the exit through the crud service.
+        { provide: StaffCoreCrudService, useValue: mockCrudService },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -107,22 +114,48 @@ describe('StaffController', () => {
     });
   });
 
+  // FR-011 (feature 17): staff mutations carry the guard-validated
+  // Idempotency-Key as req.staffMutationIntent.
+  const STAFF_INTENT = '7f3c2f9e-1b1a-4c55-9a43-2f0a3c8d1e11';
   const mockReq = {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
     organizationScope,
+    staffMutationIntent: STAFF_INTENT,
   } as any;
 
   describe('create', () => {
-    it('should call staffService.create with data, userId, and tenantId', () => {
+    it('should call staffService.create with data, userId, tenantId and the intent', async () => {
       mockStaffService.create.mockResolvedValue({ id: 'staff-1' });
-      const result = controller.create({ first_name: 'Jane' } as any, mockReq);
+      const result = await controller.create(
+        { first_name: 'Jane', role: 'teacher' } as any,
+        mockReq,
+      );
       expect(mockStaffService.create).toHaveBeenCalledWith(
         expect.objectContaining({ first_name: 'Jane' }),
         'user-1',
         'tenant-1',
-        '',
+        STAFF_INTENT,
       );
-      return expect(result).resolves.toEqual({ id: 'staff-1' });
+      // US-17.2: the hire reports that no access was granted.
+      expect(result).toEqual({
+        id: 'staff-1',
+        access: {
+          granted: false,
+          grants_created: 0,
+          requested_role: 'teacher',
+          proposal_persisted: false,
+          grant_operation: 'POST /user-roles',
+        },
+      });
+    });
+
+    it('refuses a create that reached the handler without an intent', async () => {
+      await expect(
+        controller.create({ first_name: 'Jane' } as any, {
+          user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        } as any),
+      ).rejects.toMatchObject({ status: 428 });
+      expect(mockStaffService.create).not.toHaveBeenCalled();
     });
   });
 
@@ -177,6 +210,7 @@ describe('StaffController', () => {
         'tenant-1',
         expect.any(Object),
         organizationScope,
+        'user-1',
       );
       return expect(result).resolves.toEqual({ id: 'staff-1' });
     });
@@ -200,15 +234,26 @@ describe('StaffController', () => {
   });
 
   describe('remove', () => {
-    it('should call staffService.remove with id, tenant_id, and actor id', () => {
-      mockStaffService.remove.mockResolvedValue({ deleted: true });
-      const result = controller.remove('staff-1', mockReq);
-      expect(mockStaffService.remove).toHaveBeenCalledWith(
+    // FR-013: DELETE schedules an exit with the intent, effective instant
+    // and reason; it is delegated to the crud service's scheduled exit.
+    it('should schedule the exit with id, tenant_id, actor id, exit request and scope', () => {
+      const scheduled = { staff_id: 'staff-1', state: 'scheduled', fenced: false };
+      mockCrudService.remove.mockResolvedValue(scheduled);
+      const exit = { effective_at: '2026-12-01T00:00:00.000Z', reason: 'Resigned' };
+      const result = controller.remove('staff-1', exit as any, mockReq);
+      expect(mockCrudService.remove).toHaveBeenCalledWith(
         'staff-1',
         'tenant-1',
         'user-1',
+        {
+          intentId: STAFF_INTENT,
+          effectiveAt: '2026-12-01T00:00:00.000Z',
+          reason: 'Resigned',
+        },
+        organizationScope,
       );
-      return expect(result).resolves.toEqual({ deleted: true });
+      expect(mockStaffService.remove).not.toHaveBeenCalled();
+      return expect(result).resolves.toEqual(scheduled);
     });
   });
 

@@ -81,7 +81,10 @@ describe('FR-011 document download: receipt first, then sign', () => {
       'u1',
       'downloaded',
     ]);
-    expect(createSignedUrl).toHaveBeenCalledWith('t1/documents/abc-p.pdf', 3600);
+    // Feature 79 FR-004/FR-007: an attachment download under the stored safe name.
+    expect(createSignedUrl).toHaveBeenCalledWith('t1/documents/abc-p.pdf', 3600, {
+      download: 'p.pdf',
+    });
   });
 
   it('a receipt-write failure fails the retrieval and never mints a URL', async () => {

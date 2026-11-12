@@ -19,9 +19,11 @@ import { FakeLearnerMembershipGrants, FakeLearnerMembershipPrisma } from './lear
  */
 export function buildLearnerMembershipWorld(options: { capacity?: number; approvedFields?: string[] } = {}) {
   const prisma = new FakeLearnerMembershipPrisma();
-  const grants = new FakeLearnerMembershipGrants();
+  const tenant = randomUUID();
+  // Grants are held inside this world's tenant only (FR-001).
+  const grants = new FakeLearnerMembershipGrants(tenant);
   const ids = {
-    tenant: randomUUID(),
+    tenant,
     school: randomUUID(),
     sibling: randomUUID(),
     decider: randomUUID(),

@@ -1,7 +1,20 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { StaffCoreCrudService } from './staff-core-crud.service';
+import { EmploymentRelationshipsExitService } from './employment-relationships-exit.service';
+import {
+  type ActiveReleaseProfile,
+  bindStaffV1ProfileSource,
+  STAFF_ACCOUNT_CORE_FIELDS,
+  STAFF_ACCOUNT_DATA_CLASS,
+} from './staff-v1-data-class.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { STAFF_DIRECTORY_SCALAR_SELECT } from './staff-directory-select';
+import {
+  NO_STAFF_ORGANIZATION_SCOPE,
+  staffOrganizationScopeWhere,
+  staffTenantRelationWhere,
+} from './staff-organization-scope.helper';
 import { randomUUID } from 'crypto';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -15,6 +28,7 @@ describe('StaffCoreCrudService', () => {
   let service: StaffCoreCrudService;
   let prisma: any;
   let updateUserById: jest.Mock;
+  let exitService: EmploymentRelationshipsExitService;
   const tenantWideScope = { tenantWide: true, organizationIds: [] };
 
   beforeEach(async () => {
@@ -22,6 +36,7 @@ describe('StaffCoreCrudService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         StaffCoreCrudService,
+        EmploymentRelationshipsExitService,
         {
           provide: PrismaService,
           useValue: {
@@ -44,6 +59,14 @@ describe('StaffCoreCrudService', () => {
               updateMany: jest.fn().mockResolvedValue({ count: 2 }),
             },
             classes: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+            hr_exit_transitions: {
+              findFirst: jest.fn(),
+              updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            },
+            hr_employments: {
+              findFirst: jest.fn(),
+              updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            },
             user_roles: {
               findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
               groupBy: jest.fn().mockResolvedValue([{ role: 'admin' }]),
@@ -51,6 +74,8 @@ describe('StaffCoreCrudService', () => {
               count: jest.fn().mockResolvedValue(0),
             },
             profiles: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+            // FR-004: staff mutations write their audit fact in-transaction.
+            audit_logs: { create: jest.fn().mockResolvedValue({}) },
             user_sessions: {
               updateMany: jest
                 .fn()
@@ -63,7 +88,13 @@ describe('StaffCoreCrudService', () => {
             $queryRaw: jest
               .fn()
               .mockResolvedValue([
-                { target_is_owner: false, owner_would_remain: false },
+                // One row serves the owner-continuity read and the feature-36
+                // FR-003 authority-generation bump (RETURNING generation).
+                {
+                  target_is_owner: false,
+                  owner_would_remain: false,
+                  generation: BigInt(1),
+                },
               ]),
             // Offboarding uses an interactive transaction because owner
             // continuity must be checked under the same lock as revocation.
@@ -84,38 +115,83 @@ describe('StaffCoreCrudService', () => {
 
     service = module.get(StaffCoreCrudService);
     prisma = module.get(PrismaService);
+    exitService = module.get(EmploymentRelationshipsExitService);
   });
 
   afterEach(() => jest.clearAllMocks());
 
-  describe('remove (soft-delete)', () => {
+  // US-17.2 / FR-013 (feature 17): DELETE /staff/:id no longer tombstones the
+  // row. It schedules the cancellable exit; at its effective instant the fence
+  // revokes this tenant's grants/sessions atomically and RETAINS every history
+  // row. These tests schedule an exit whose instant is already due, so the
+  // fence runs in the same call, and assert the same safety intents the old
+  // immediate-delete tests protected.
+  describe('remove (scheduled exit, fenced at the effective instant)', () => {
+    const DUE = new Date('2026-01-01T00:00:00.000Z');
+    const EXIT = {
+      intentId: 'exit-intent-1',
+      effectiveAt: DUE.toISOString(),
+      reason: 'Resigned',
+    };
+    const transitionRow = {
+      id: 'exit-1',
+      tenant_id: 't-1',
+      organization_id: 'org-1',
+      employment_id: 'emp-1',
+      state: 'scheduled',
+      effective_at: DUE,
+      actor_id: 'admin-user',
+    };
+    let schedule: jest.SpyInstance;
+
+    beforeEach(() => {
+      schedule = jest.spyOn(exitService, 'schedule').mockResolvedValue({
+        id: 'exit-1',
+        employment_id: 'emp-1',
+        state: 'scheduled',
+        effective_at: DUE,
+      } as never);
+      // No prior intent replay; the fence then reads the scheduled transition.
+      prisma.hr_exit_transitions.findFirst.mockImplementation(
+        ({ where }: { where: { intent_id?: string } }) =>
+          Promise.resolve(where.intent_id ? null : transitionRow),
+      );
+      prisma.hr_employments.findFirst.mockResolvedValue({
+        id: 'emp-1',
+        staff_id: 'staff-1',
+      });
+    });
+
     it('blocks an admin from offboarding a higher-authority principal', async () => {
       prisma.staff.findFirst.mockResolvedValue({
         id: 'staff-principal',
         user_id: 'principal-user',
+        organization_id: 'org-1',
       });
       prisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
       prisma.user_roles.groupBy.mockResolvedValue([{ role: 'principal' }]);
 
       await expect(
-        service.remove('staff-principal', 't-1', 'admin-user'),
+        service.remove('staff-principal', 't-1', 'admin-user', EXIT),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.user_roles.groupBy).toHaveBeenCalledWith({
         by: ['role', 'organization_id'],
         where: { user_id: 'principal-user', tenant_id: 't-1' },
       });
-      expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
-        isolationLevel: 'Serializable',
-      });
+      // Ceiling at scheduling time: nothing is scheduled, fenced or banned.
+      expect(schedule).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
       expect(prisma.staff.updateMany).not.toHaveBeenCalled();
+      expect(prisma.user_roles.deleteMany).not.toHaveBeenCalled();
       expect(updateUserById).not.toHaveBeenCalled();
     });
 
     it('rechecks a concurrently elevated target role inside the transaction', async () => {
       let inTransaction = false;
       prisma.staff.findFirst.mockResolvedValue({
-        id: 'staff-race',
+        id: 'staff-1',
         user_id: 'target-user',
+        organization_id: 'org-1',
       });
       prisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
       prisma.user_roles.groupBy.mockImplementation(() =>
@@ -133,75 +209,110 @@ describe('StaffCoreCrudService', () => {
       );
 
       await expect(
-        service.remove('staff-race', 't-1', 'admin-user'),
+        service.remove('staff-1', 't-1', 'admin-user', EXIT),
       ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+        isolationLevel: 'Serializable',
+      });
       expect(prisma.staff.updateMany).not.toHaveBeenCalled();
       expect(prisma.user_roles.deleteMany).not.toHaveBeenCalled();
+      // The transition stays 'scheduled' (never reported as fenced).
+      expect(prisma.hr_exit_transitions.updateMany).not.toHaveBeenCalled();
     });
 
-    it('tombstones the row by setting deleted_at and never hard-deletes', async () => {
+    it('retains the row: terminates employment_status and never tombstones or hard-deletes', async () => {
       prisma.staff.findFirst.mockResolvedValue({
         id: 'staff-1',
         user_id: 'user-1',
+        organization_id: 'org-1',
       });
-      prisma.staff.updateMany.mockResolvedValue({ count: 1 });
 
-      await service.remove('staff-1', 't-1', 'admin-user');
+      await service.remove('staff-1', 't-1', 'admin-user', EXIT);
 
-      // Regression: a HARD delete would cascade-wipe dependent HR/payroll rows.
+      // Regression: a HARD delete would cascade-wipe dependent HR/payroll rows;
+      // FR-013 also retains the row itself (no deleted_at tombstone).
       expect(prisma.staff.deleteMany).not.toHaveBeenCalled();
       expect(prisma.staff.delete).not.toHaveBeenCalled();
 
       expect(prisma.staff.updateMany).toHaveBeenCalledTimes(1);
       const arg = prisma.staff.updateMany.mock.calls[0][0];
-      expect(arg.where).toEqual(
-        expect.objectContaining({
-          id: 'staff-1',
-          tenant_id: 't-1',
-          deleted_at: null,
-        }),
-      );
-      expect(arg.data.deleted_at).toBeInstanceOf(Date);
+      expect(arg.where).toEqual({
+        id: 'staff-1',
+        tenant_id: 't-1',
+        organization_id: 'org-1',
+      });
+      expect(arg.data).toEqual({
+        employment_status: 'terminated',
+        updated_at: expect.any(Date),
+      });
+      expect(arg.data.deleted_at).toBeUndefined();
     });
 
     it('resolves the target with a tenant-scoped, not-already-deleted findFirst', async () => {
       prisma.staff.findFirst.mockResolvedValue({
         id: 'staff-1',
         user_id: 'user-1',
+        organization_id: 'org-1',
       });
-      prisma.staff.updateMany.mockResolvedValue({ count: 1 });
 
-      await service.remove('staff-1', 't-1', 'admin-user');
+      await service.remove('staff-1', 't-1', 'admin-user', EXIT);
 
-      expect(prisma.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'staff-1', tenant_id: 't-1', deleted_at: null },
+      expect(prisma.staff.findFirst).toHaveBeenNthCalledWith(1, {
+        where: {
+          id: 'staff-1',
+          tenant_id: 't-1',
+          deleted_at: null,
+          ...staffTenantRelationWhere(
+            't-1',
+            staffOrganizationScopeWhere(NO_STAFF_ORGANIZATION_SCOPE),
+          ),
+        },
+        select: { id: true, user_id: true, organization_id: true },
       });
     });
 
-    it('returns the tombstone BatchPayload (first op of the transaction)', async () => {
+    it('returns the exit transition result (effected when the instant is due)', async () => {
       prisma.staff.findFirst.mockResolvedValue({
         id: 'staff-1',
         user_id: 'user-1',
+        organization_id: 'org-1',
       });
-      prisma.staff.updateMany.mockResolvedValue({ count: 1 });
 
-      const result = await service.remove('staff-1', 't-1', 'admin-user');
+      const result = await service.remove('staff-1', 't-1', 'admin-user', EXIT);
 
-      expect(result).toMatchObject({ count: 1 });
+      expect(result).toEqual({
+        transition_id: 'exit-1',
+        employment_id: 'emp-1',
+        staff_id: 'staff-1',
+        state: 'effected',
+        effective_at: DUE.toISOString(),
+        fenced: true,
+      });
+      expect(schedule).toHaveBeenCalledWith(
+        't-1',
+        NO_STAFF_ORGANIZATION_SCOPE,
+        'emp-1',
+        {
+          intent_id: 'exit-intent-1',
+          effective_at: DUE.toISOString(),
+          reason: 'Resigned',
+        },
+        'admin-user',
+        expect.any(Date),
+      );
     });
 
-    it('REVOKES IDENTITY: drops tenant roles, archives the profile, ends sessions and deactivates teaching — atomically with the tombstone', async () => {
+    it('REVOKES IDENTITY at the fence: drops tenant roles, archives the profile, ends sessions and deactivates teaching — atomically', async () => {
       prisma.staff.findFirst.mockResolvedValue({
         id: 'staff-1',
         user_id: 'user-1',
+        organization_id: 'org-1',
       });
-      prisma.staff.updateMany.mockResolvedValue({ count: 1 });
 
-      await service.remove('staff-1', 't-1', 'admin-user');
+      await service.remove('staff-1', 't-1', 'admin-user', EXIT);
 
-      // Regression (HIGH): remove() used to stamp deleted_at ONLY. user_roles
-      // FKs auth_users (not staff), so a fired teacher kept their TEACHER grant
-      // and went on reading class rosters / marking attendance from the app.
+      // Regression (HIGH): a fired teacher must not keep their TEACHER grant
+      // and go on reading class rosters / marking attendance from the app.
       expect(prisma.user_roles.deleteMany).toHaveBeenCalledWith({
         where: { user_id: 'user-1', tenant_id: 't-1' },
       });
@@ -250,33 +361,50 @@ describe('StaffCoreCrudService', () => {
         },
         data: { is_active: false, updated_at: expect.any(Date) },
       });
-      // All of it — including the tombstone — in ONE transaction: a partial
-      // revocation is exactly the bug being fixed.
+      // All of it in ONE transaction: a partial revocation is the bug.
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(prisma.$transaction.mock.calls[0][0]).toEqual(
         expect.any(Function),
       );
+      expect(prisma.hr_exit_transitions.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'exit-1',
+          tenant_id: 't-1',
+          organization_id: 'org-1',
+          state: 'scheduled',
+        },
+        data: { state: 'effected', fencing_event_ref: expect.any(String) },
+      });
     });
 
     it('clears classes.class_teacher_id and terminates employment_status', async () => {
       prisma.staff.findFirst.mockResolvedValue({
         id: 'staff-1',
         user_id: 'user-1',
+        organization_id: 'org-1',
       });
-      prisma.staff.updateMany.mockResolvedValue({ count: 1 });
 
-      await service.remove('staff-1', 't-1', 'admin-user');
+      await service.remove('staff-1', 't-1', 'admin-user', EXIT);
 
       expect(prisma.classes.updateMany).toHaveBeenCalledWith({
         where: { class_teacher_id: 'staff-1', tenant_id: 't-1' },
         data: { class_teacher_id: null, updated_at: expect.any(Date) },
       });
-      expect(prisma.staff.update).toHaveBeenCalledWith({
-        where: { id: 'staff-1' },
+      expect(prisma.staff.updateMany).toHaveBeenCalledWith({
+        where: { id: 'staff-1', tenant_id: 't-1', organization_id: 'org-1' },
         data: {
           employment_status: 'terminated',
           updated_at: expect.any(Date),
         },
+      });
+      expect(prisma.hr_employments.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'emp-1',
+          tenant_id: 't-1',
+          organization_id: 'org-1',
+          status: 'active',
+        },
+        data: { status: 'ended', updated_at: expect.any(Date) },
       });
     });
 
@@ -284,10 +412,10 @@ describe('StaffCoreCrudService', () => {
       prisma.staff.findFirst.mockResolvedValue({
         id: 'staff-1',
         user_id: 'user-1',
+        organization_id: 'org-1',
       });
-      prisma.staff.updateMany.mockResolvedValue({ count: 1 });
 
-      await service.remove('staff-1', 't-1', 'admin-user');
+      await service.remove('staff-1', 't-1', 'admin-user', EXIT);
 
       expect(updateUserById).toHaveBeenCalledWith('user-1', {
         ban_duration: '876000h',
@@ -301,17 +429,17 @@ describe('StaffCoreCrudService', () => {
       prisma.staff.findFirst.mockResolvedValue({
         id: 'staff-1',
         user_id: 'user-1',
+        organization_id: 'org-1',
       });
-      prisma.staff.updateMany.mockResolvedValue({ count: 1 });
       // supabase-js resolves with { error }; it does not throw.
       updateUserById.mockResolvedValue({
         data: null,
         error: { message: 'supabase down' },
       });
 
-      const result = await service.remove('staff-1', 't-1', 'admin-user');
+      const result = await service.remove('staff-1', 't-1', 'admin-user', EXIT);
 
-      expect(result).toMatchObject({ count: 1 });
+      expect(result).toMatchObject({ state: 'effected', fenced: true });
       expect(prisma.user_roles.deleteMany).toHaveBeenCalled();
     });
 
@@ -319,13 +447,13 @@ describe('StaffCoreCrudService', () => {
       prisma.staff.findFirst.mockResolvedValue({
         id: 'staff-1',
         user_id: 'user-1',
+        organization_id: 'org-1',
       });
-      prisma.staff.updateMany.mockResolvedValue({ count: 1 });
       updateUserById.mockRejectedValue(new Error('network'));
 
       await expect(
-        service.remove('staff-1', 't-1', 'admin-user'),
-      ).resolves.toMatchObject({ count: 1 });
+        service.remove('staff-1', 't-1', 'admin-user', EXIT),
+      ).resolves.toMatchObject({ state: 'effected', fenced: true });
       expect(prisma.user_roles.deleteMany).toHaveBeenCalled();
     });
 
@@ -333,10 +461,10 @@ describe('StaffCoreCrudService', () => {
       prisma.staff.findFirst.mockResolvedValue({
         id: 'staff-1',
         user_id: null,
+        organization_id: 'org-1',
       });
-      prisma.staff.updateMany.mockResolvedValue({ count: 1 });
 
-      await service.remove('staff-1', 't-1', 'admin-user');
+      await service.remove('staff-1', 't-1', 'admin-user', EXIT);
 
       expect(prisma.user_roles.deleteMany).not.toHaveBeenCalled();
       expect(prisma.profiles.updateMany).not.toHaveBeenCalled();
@@ -352,8 +480,9 @@ describe('StaffCoreCrudService', () => {
       prisma.staff.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.remove('staff-x', 't-1', 'admin-user'),
-      ).rejects.toBeInstanceOf(BadRequestException);
+        service.remove('staff-x', 't-1', 'admin-user', EXIT),
+      ).rejects.toThrow('Employment record not found');
+      expect(schedule).not.toHaveBeenCalled();
       expect(prisma.staff.updateMany).not.toHaveBeenCalled();
       expect(prisma.staff.deleteMany).not.toHaveBeenCalled();
     });
@@ -382,12 +511,14 @@ describe('StaffCoreCrudService', () => {
           ],
         },
       ]);
-      // The users relation must be a secret-stripped SELECT, never a raw include.
-      expect(arg.include.users.select).toBeDefined();
-      expect(arg.include.users.select.password_hash).toBeUndefined();
-      expect(arg.include.users.select.two_factor_secret).toBeUndefined();
-      expect(arg.include.users.select.settings).toBeUndefined();
-      expect(arg.include.users.select.email).toBe(true);
+      // The users relation must be a secret-stripped SELECT, never a raw
+      // include (FR-017: the whole record is the minimized directory SELECT).
+      expect(arg.include).toBeUndefined();
+      expect(arg.select.users.select).toBeDefined();
+      expect(arg.select.users.select.password_hash).toBeUndefined();
+      expect(arg.select.users.select.two_factor_secret).toBeUndefined();
+      expect(arg.select.users.select.settings).toBeUndefined();
+      expect(arg.select.users.select.email).toBe(true);
     });
 
     it('findAll excludes soft-deleted staff from the list and count', async () => {
@@ -406,7 +537,7 @@ describe('StaffCoreCrudService', () => {
       await service.findAll({ tenantId: 't-1', page: 1, limit: 50 });
 
       const userSel =
-        prisma.staff.findMany.mock.calls[0][0].include.users.select;
+        prisma.staff.findMany.mock.calls[0][0].select.users.select;
       // A bare `include: { users: true }` would serialise every staff member's
       // bcrypt hash + TOTP secret to GET /staff — the SELECT is the guarantee.
       expect(userSel).toBeDefined();
@@ -430,6 +561,33 @@ describe('StaffCoreCrudService', () => {
   });
 
   describe('update', () => {
+    // FR-017: the V1 floor rejects these HR fields outright (FR-017 specs);
+    // this block proves the update mapping under a signed profile whose
+    // staff_account row admits them.
+    beforeEach(() =>
+      bindStaffV1ProfileSource(() => ({
+        signed: true,
+        dataClasses: [
+          {
+            data_class: STAFF_ACCOUNT_DATA_CLASS,
+            admitted_fields: [
+              ...STAFF_ACCOUNT_CORE_FIELDS,
+              'designation',
+              'employment_type',
+              'department',
+              'compensation',
+              'national_id',
+              'bank_details',
+              'tax_and_statutory',
+              'employment_terms',
+              'employment_exit',
+            ],
+          },
+        ],
+      }) as ActiveReleaseProfile),
+    );
+    afterEach(() => bindStaffV1ProfileSource(null));
+
     it('rejects updating a soft-deleted or cross-tenant row', async () => {
       prisma.staff.updateManyAndReturn.mockResolvedValue([]);
 
@@ -450,6 +608,8 @@ describe('StaffCoreCrudService', () => {
           deleted_at: null,
         },
         data: expect.objectContaining({ designation: 'HOD' }),
+        // FR-017: the write returns only the minimized directory scalars.
+        select: STAFF_DIRECTORY_SCALAR_SELECT,
       });
     });
 
@@ -517,7 +677,9 @@ describe('StaffCoreCrudService', () => {
     it('rejects termination through generic PATCH so offboarding cannot be bypassed', async () => {
       prisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
 
-      await expect(
+      // The refusal is synchronous, before any read or write (same contract as
+      // the FR-017 data-class backstop in fr-017-staff-v1-data-class.spec).
+      expect(() =>
         service.update(
           'staff-1',
           't-1',
@@ -527,8 +689,9 @@ describe('StaffCoreCrudService', () => {
           },
           tenantWideScope,
         ),
-      ).rejects.toThrow(
-        'Terminate staff through DELETE /staff/:id so identity access is revoked',
+      ).toThrow(
+        // FR-013: an exit is scheduled through DELETE and fenced at its instant.
+        'Schedule a staff exit through DELETE /staff/:id; access is fenced at its effective instant',
       );
       expect(prisma.staff.findFirst).not.toHaveBeenCalled();
       expect(prisma.staff.update).not.toHaveBeenCalled();
@@ -583,15 +746,19 @@ describe('StaffCoreCrudService', () => {
       });
     });
 
-    it('builds a case-insensitive OR search across staff_number, designation and full_name (search arm)', async () => {
+    it('builds a case-insensitive OR search across staff_number, full_name and work email only (search arm)', async () => {
       await service.findAll({ tenantId: 't-1', search: 'ada' });
 
+      // FR-017: search matches only projected V1-floor fields, so a hit can
+      // never disclose a value (e.g. designation) the response omits.
       const where = prisma.staff.findMany.mock.calls[0][0].where;
       expect(where.OR).toEqual([
         { staff_number: { contains: 'ada', mode: 'insensitive' } },
-        { designation: { contains: 'ada', mode: 'insensitive' } },
         {
           profiles: { full_name: { contains: 'ada', mode: 'insensitive' } },
+        },
+        {
+          profiles: { email: { contains: 'ada', mode: 'insensitive' } },
         },
       ]);
     });
@@ -655,7 +822,14 @@ describe('StaffCoreCrudService', () => {
       const call = prisma.staff.findMany.mock.calls[0][0];
       expect(call.take).toBe(50);
       expect(call.skip).toBe(0);
-      expect(result.meta).toEqual({ total: 0, page: 1, limit: 50 });
+      // Declared completeness (API pagination contract): an empty page is complete.
+      expect(result.meta).toEqual({
+        total: 0,
+        page: 1,
+        limit: 50,
+        complete: true,
+        hasMore: false,
+      });
     });
   });
 

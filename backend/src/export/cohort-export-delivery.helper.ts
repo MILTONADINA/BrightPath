@@ -25,11 +25,15 @@ import type {
  * chunk cutoff; nothing here claims remote recall of delivered bytes.
  */
 
-/** The only keys a minimum notice may carry: no learner, file name, bytes or path. */
+/**
+ * The only keys a minimum notice may carry: no learner, file name, bytes or path.
+ * Kept in Array.prototype.sort() (UTF-16) order, because isMinimumNotice compares
+ * it against the notice's sorted keys ('expiry_…' sorts before 'export_…').
+ */
 export const MINIMUM_NOTICE_KEYS = [
   'capability_expires_at',
-  'export_id',
   'expiry_statement',
+  'export_id',
   'irreversibility_notice_key',
   'purpose',
 ] as const;

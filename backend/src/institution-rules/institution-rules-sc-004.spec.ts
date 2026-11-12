@@ -88,7 +88,8 @@ describe('SC-004 no example regulator, threshold, duration or grade scale is a f
   it('the migration seeds no authority and defaults no rule column', () => {
     const migrations = join(REPO, 'supabase', 'migrations');
     const name = readdirSync(migrations).find((n) =>
-      n.endsWith('_institution_authority_rule_versions.sql'),
+      // Feature 62 ships the rule-version tables in its institution model migration.
+      n.endsWith('_62_institution_model_records.sql'),
     );
     expect(name).toBeDefined();
     const sql = readFileSync(join(migrations, name as string), 'utf8')

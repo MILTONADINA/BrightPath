@@ -184,7 +184,10 @@ describe('FR-002 password ceremony', () => {
       const file = readdirSync(dir).find((f) => f.endsWith('_05_credential_column_quarantine.sql'));
       expect(file).toBeDefined();
       const sql = readFileSync(join(dir, file as string), 'utf8');
-      expect(sql).not.toMatch(/\bDO\s+\$|\bEXECUTE\b|DROP\s+COLUMN|DROP\s+TABLE/i);
+      // Statements only: the header comment documents "no DO/EXECUTE loops".
+      const statements = sql.replace(/--[^\n]*/g, '');
+      expect(statements).toMatch(/REVOKE ALL ON TABLE/);
+      expect(statements).not.toMatch(/\bDO\s+\$|\bEXECUTE\b|DROP\s+COLUMN|DROP\s+TABLE/i);
       for (const t of ['users', 'user_2fa', 'user_mfa', 'backup_codes', 'mfa_backup_codes']) {
         expect(sql).toContain(`REVOKE ALL ON TABLE public.${t} FROM anon;`);
         expect(sql).toContain(`REVOKE ALL ON TABLE public.${t} FROM authenticated;`);

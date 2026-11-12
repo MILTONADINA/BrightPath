@@ -4,6 +4,7 @@ import { validate } from 'class-validator';
 import { CohortExportRetrievalService } from './cohort-export-retrieval.service';
 import {
   decideRetrieval,
+  PROXY_CHUNK_BYTES,
   RETRIEVAL_DENIAL_INPUTS,
   RETRIEVAL_GRANT_TTL_SECONDS,
   type RetrievalJobView,
@@ -322,9 +323,11 @@ describe('FR-016 minimum notice and bounded capability', () => {
     // No learner, file name, storage path or bytes anywhere in the response.
     const body = JSON.stringify(out);
     expect(body).not.toContain('secret-path');
+    // chunk_bytes is the FR-016 proxy-chunk cutoff bound, not file content.
     expect(body).not.toMatch(
-      /object_ref|file_name|filename|learner|student|bytes"/,
+      /object_ref|file_name|filename|learner|student|(?<!chunk_)bytes"/,
     );
+    expect(out.chunk_bytes).toBe(PROXY_CHUNK_BYTES);
   });
 
   it('FR-016: the capability is purpose-bound with an explicit accepted expiry and proxy cutoff', async () => {

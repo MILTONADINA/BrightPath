@@ -2,8 +2,13 @@ import { createStaffDatabaseRows } from './staff-core-create.helper';
 import { StaffCoreService } from './staff-core.service';
 import { provisionImportedStaffProfile } from '../misc/misc-staff-profile-provisioning.helper';
 
-jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
-  assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
+// Feature 36 FR-002: the staff seat is held/committed through the quota
+// reservation helper inside the staff transaction; this spec fakes the seat
+// ledger and asserts staff behaviour only.
+jest.mock('../tenancy-lifecycle/quota-reservation.helper', () => ({
+  ...jest.requireActual('../tenancy-lifecycle/quota-reservation.helper'),
+  holdSeatsInTransaction: jest.fn().mockResolvedValue({ id: 'seat-held-1' }),
+  commitHeldSeatsInTransaction: jest.fn().mockResolvedValue(undefined),
 }));
 
 /**
@@ -129,9 +134,23 @@ function inviteSupabase() {
   };
 }
 
+/** Feature 36 FR-002 seat reservation, faked as an always-granted hold. */
+const passThroughSeats = {
+  holdOrCloseSaga: jest.fn().mockResolvedValue('seat-held-1'),
+  guardEffect: jest.fn(
+    (_tenantId: string, _reservationId: string, _sagaId: string, effect: () => Promise<unknown>) =>
+      effect(),
+  ),
+  settleQuietly: jest.fn().mockResolvedValue(undefined),
+};
+
 describe('FR-013 hiring creates no roles, grants or sessions', () => {
-  it('the staff employment transaction writes only profile, user and staff rows', async () => {
-    const { client, writes } = recordingClient(employmentHandlers());
+  it('the staff employment transaction writes only profile, user, staff and its audit rows', async () => {
+    const auditCreate = jest.fn(() => ({}));
+    const { client, writes } = recordingClient({
+      ...employmentHandlers(),
+      audit_logs: { create: auditCreate },
+    });
     const audit = { log: jest.fn() };
 
     await createStaffDatabaseRows({
@@ -146,21 +165,20 @@ describe('FR-013 hiring creates no roles, grants or sessions', () => {
     });
 
     expect(authorityWrites(writes)).toEqual([]);
+    // FR-004 (feature 17): the hire audit fact commits on the same transaction.
     expect(writes.sort()).toEqual([
+      'audit_logs.create',
       'profiles.upsert',
       'public_users.upsert',
       'staff.create',
     ]);
-    // The requested role survives only as a hiring-audit label.
-    expect(audit.log).toHaveBeenCalledWith(
-      expect.objectContaining({
-        changes: expect.objectContaining({
-          requestedRole: 'teacher',
-          accessGranted: false,
-        }),
-      }),
-    );
-    expect(audit.log.mock.calls[0][0].changes).not.toHaveProperty('role');
+    // The hire records that no grant was created; FR-004 keeps the requested
+    // role (and every other personal/authority label) out of the audit fact.
+    expect(audit.log).not.toHaveBeenCalled();
+    const changes = (auditCreate.mock.calls[0] as unknown as [{ data: { changes: object } }])[0]
+      .data.changes;
+    expect(changes).toEqual({ grants_created: 0 });
+    expect(JSON.stringify(changes)).not.toContain('teacher');
   });
 
   it('the full staff hire (invitation saga included) writes no authority row', async () => {
@@ -171,6 +189,7 @@ describe('FR-013 hiring creates no roles, grants or sessions', () => {
       supabase as never,
       { log: jest.fn() } as never,
       {} as never,
+      passThroughSeats as never,
     );
 
     await expect(

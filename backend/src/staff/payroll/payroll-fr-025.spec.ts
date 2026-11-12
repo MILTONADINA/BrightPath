@@ -78,7 +78,7 @@ describe('FR-025: payroll stays disabled until an approved employer profile enab
     process.env.PAYROLL_ENABLED = 'false';
 
     const req = f.req(APPROVER);
-    const refused = [
+    const attempts = [
       () => f.controller.createRun(f.req(PREPARER), createRunDto()),
       () => f.controller.calculate(f.req(PREPARER), runId),
       () => f.controller.approve(req, runId),
@@ -86,8 +86,10 @@ describe('FR-025: payroll stays disabled until an approved employer profile enab
       () => f.controller.paymentSummary(req, runId),
       () => f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1'),
       () => f.aggregates.aggregate(req, runId, { purpose: 'payroll' }),
-    ].map(refusalOf);
-    expect(refused).toEqual(refused.map(() => DISABLED));
+    ];
+    const refused: Array<{ status: number; code?: string }> = [];
+    for (const attempt of attempts) refused.push(await refusalOf(attempt));
+    expect(refused).toEqual(attempts.map(() => DISABLED));
 
     // FR-018: the recovery view is deliberately outside the profile switch.
     expect(

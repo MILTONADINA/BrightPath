@@ -52,7 +52,13 @@ describe('FR-004 atomic, opaque audit facts', () => {
       evidence_ref: 'decision/1',
       intent_id: '7d1f0e8e-3d7e-4a3c-9a55-0c1e7c1c1a02',
     });
-    expect(world.audits('transfer.stage.advanced')).toHaveLength(2);
+    // Every stage writes its event: the request advances; a refusal moves the
+    // saga to a failed state and is recorded as transfer.stage.failed
+    // (feature 22 audit events: transfer.stage.advanced|failed|compensated).
+    expect(world.audits('transfer.stage.advanced')).toHaveLength(1);
+    const failed = world.audits('transfer.stage.failed');
+    expect(failed).toHaveLength(1);
+    expect(failed[0]).toMatchObject({ resource_id: saga.id });
   });
 
   it('records progression.decision.corrected atomically with opaque ids only', async () => {

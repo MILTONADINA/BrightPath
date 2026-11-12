@@ -46,6 +46,8 @@ const STATE_OF_MODEL: Record<string, string> = {
   employment_decisions: 'decision',
   employment_appeals: 'appeal',
   employment_restorations: 'restoration',
+  // feature-16 FR-014: the pending remedy work items belong to the restoration.
+  employment_restoration_remedies: 'restoration',
 };
 const STATE_OF_EVENT: Record<string, string> = {
   routed: 'routing',
@@ -238,12 +240,14 @@ describe('FR-021 protected employment states are distinct, persisted separately,
   it('a restoration is its own state, linked to the upheld appeal, by someone other than the decider', async () => {
     const reads: Reads = { 'employment_appeals.findFirst': appealRow('upheld'), 'staff.findFirst': staffByUser };
     const ok = recordingPrisma(reads);
-    await new EmploymentAppealService(ok.prisma).restore(APPEAL, TENANT, SCOPE, { intent_id: INTENT } as never, RESTORER_USER);
+    // feature-16 FR-014: a restoration names at least one remedy.
+    const restoreDto = { intent_id: INTENT, remedies: ['employment', 'access'] } as never;
+    await new EmploymentAppealService(ok.prisma).restore(APPEAL, TENANT, SCOPE, restoreDto, RESTORER_USER);
     expect(statesAdvanced(ok.writes)).toEqual(['restoration']);
     expect(ok.writes[0].data).toMatchObject({ appeal_id: APPEAL, restored_by: RESTORER_USER });
     const refused = recordingPrisma(reads);
     await expect(
-      new EmploymentAppealService(refused.prisma).restore(APPEAL, TENANT, SCOPE, { intent_id: INTENT } as never, DECIDER_USER),
+      new EmploymentAppealService(refused.prisma).restore(APPEAL, TENANT, SCOPE, restoreDto, DECIDER_USER),
     ).rejects.toMatchObject({ response: { code: 'RESTORATION_DECIDING_ACTOR' } });
     expect(refused.writes).toHaveLength(0);
   });

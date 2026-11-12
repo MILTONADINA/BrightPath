@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { Mock } from 'vitest';
 
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { error: vi.fn(), warn: vi.fn(), log: vi.fn() },
@@ -28,9 +29,9 @@ function setupNotificationApi(permission: NotificationPermission = 'granted') {
 function setupServiceWorker(
   subscription: PushSubscription | null = null,
   overrides: Partial<{
-    getSubscription: () => Promise<PushSubscription | null>;
-    subscribe: () => Promise<PushSubscription>;
-    showNotification: () => Promise<void>;
+    getSubscription: Mock<() => Promise<PushSubscription | null>>;
+    subscribe: Mock<() => Promise<PushSubscription>>;
+    showNotification: Mock<() => Promise<void>>;
   }> = {}
 ) {
   const pushManager = {

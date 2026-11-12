@@ -389,7 +389,7 @@ describe('useProfileManager', () => {
         { initialProps: { user: defaultCallbacks.user } },
       );
 
-      let firstRequest!: Promise<void>;
+      let firstRequest!: ReturnType<typeof result.current.fetchUserData>;
       act(() => {
         firstRequest = result.current.fetchUserData('user1', 'a@example.test', 'token-a');
       });

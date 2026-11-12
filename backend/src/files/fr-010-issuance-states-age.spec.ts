@@ -51,9 +51,11 @@ describe('FR-010 generation, verification and issuance are distinct observable s
       data: { tenant_id: TENANT, organization_id: SCHOOL, purpose: 'report_card', state: 'REQUESTED', state_changed_at: ago(5) },
     });
     const p = prisma as unknown as PrismaService;
-    expect(await transitionDocument(p, scope(), row as never, 'SOURCE_FROZEN', 'document.source_frozen')).toBe(true);
+    // A caller's read snapshot, detached from the stored row the fake mutates.
+    const snapshot = { ...row };
+    expect(await transitionDocument(p, scope(), snapshot as never, 'SOURCE_FROZEN', 'document.source_frozen')).toBe(true);
     // The same stale snapshot cannot apply twice.
-    expect(await transitionDocument(p, scope(), row as never, 'SOURCE_FROZEN', 'document.source_frozen')).toBe(false);
+    expect(await transitionDocument(p, scope(), snapshot as never, 'SOURCE_FROZEN', 'document.source_frozen')).toBe(false);
     expect(prisma.audit_logs.rows).toEqual([
       expect.objectContaining({ tenant_id: TENANT, user_id: ACTOR, action: 'document.source_frozen' }),
     ]);

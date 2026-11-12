@@ -17,6 +17,19 @@ function controllerFiles(dir: string): string[] {
   });
 }
 
+/** Exact typed denials raised by a guard that runs before the legacy marker. */
+const EARLIER_TYPED_DENIAL: Record<string, { status: number; code: string }> = {
+  'StorageController.upload': { status: 403, code: 'OPERATION.NOT_PERMITTED' },
+  'AssignmentFileUploadsController.uploadAssignmentFile': {
+    status: 403,
+    code: 'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
+  },
+  'AssignmentFileUploadsController.uploadSubmissionFile': {
+    status: 403,
+    code: 'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
+  },
+};
+
 /** US-54.1 / SC-001: enumerate and call every legacy handler. */
 describe('US-54.1 every legacy publication handler is closed (SC-001)', () => {
   const handlers = enumerateLegacyHandlers();
@@ -93,8 +106,17 @@ describe('US-54.1 every legacy publication handler is closed (SC-001)', () => {
         const res = await request(app.getHttpServer())
           [h.method](h.path)
           .attach('file', Buffer.from('%PDF-1.4 x'), 'x.pdf');
-        expect(res.status).toBe(404);
-        expect(res.body.code).toBe('RELEASE.OPERATION.DISABLED');
+        // FR-001 independent test: a typed profile-disabled or
+        // lifecycle-required outcome. Handlers whose earlier, more specific
+        // denial (feature 40 upload admission, feature 64 retired LMS path)
+        // fires first keep that exact typed outcome; the rest are closed by
+        // the legacy-file-path guard.
+        expect({ status: res.status, code: res.body.code }).toEqual(
+          EARLIER_TYPED_DENIAL[`${h.controller}.${h.handler}`] ?? {
+            status: 404,
+            code: 'RELEASE.OPERATION.DISABLED',
+          },
+        );
         expect(JSON.stringify(res.body)).not.toMatch(
           /https?:\/\/|getPublicUrl/,
         );

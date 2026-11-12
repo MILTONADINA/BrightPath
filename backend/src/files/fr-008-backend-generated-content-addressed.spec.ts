@@ -56,7 +56,9 @@ describe('FR-008 documents are backend-generated, versioned, content-addressed p
     const { id } = await request();
     producer.failRender = true;
     await expect(generation.generate(scope(), id)).rejects.toMatchObject({ code: 'DOCUMENT.STATE.INVALID' });
-    expect(prisma.issued_documents.rows[0]).toMatchObject({ state: 'FAILED', artifact_ref: undefined });
+    expect(prisma.issued_documents.rows[0].state).toBe('FAILED');
+    // Nothing issued: the failed row carries no artifact (absent or null).
+    expect(prisma.issued_documents.rows[0].artifact_ref ?? null).toBeNull();
     producer.failRender = false;
     const digest = prisma.issued_documents.rows[0].source_digest;
     await expect(generation.generate(scope(), id)).resolves.toMatchObject({ state: 'VERIFIED' });

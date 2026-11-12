@@ -45,7 +45,9 @@ function setup(opts: {
     list: jest
       .fn()
       .mockResolvedValue({
-        data: [{ metadata: { eTag: opts.version ?? 'etag-1' } }],
+        // The listing is a substring search; the version is read only from
+        // the entry whose name equals the staged object exactly.
+        data: [{ name: 'f1.pdf', metadata: { eTag: opts.version ?? 'etag-1' } }],
         error: null,
       }),
     copy: jest

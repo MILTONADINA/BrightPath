@@ -4,7 +4,7 @@
  * 0480-R04-AC-001: only one authorized conclusive CLEAN under the current
  * approved policy makes an object USABLE; outages never do.
  */
-import { DECORATORS } from '@nestjs/swagger/dist/constants';
+import { DECORATORS } from '@nestjs/swagger';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { ServiceRoleBearerGuard } from '../../common/guards/service-role-bearer.guard';
 import { decideFileScan } from './file-scan-decision.helper';

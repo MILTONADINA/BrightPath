@@ -46,8 +46,10 @@ describe('FR-001 legacy /storage handlers are unusable when called directly', ()
       .field('bucket', 'shared-resources')
       .field('path', 'x/y.pdf')
       .attach('file', Buffer.from('%PDF-1.4 test'), 'y.pdf');
-    expect(res.status).toBe(404);
-    expect(res.body.code).toBe('RELEASE.OPERATION.DISABLED');
+    // Feature 40 FR-007 upload admission refuses first, with its typed
+    // profile-disabled outcome (FR-001 independent test allows either).
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('OPERATION.NOT_PERMITTED');
     expect(JSON.stringify(res.body)).not.toMatch(/https?:\/\//);
     expect(files.upload).not.toHaveBeenCalled();
   });

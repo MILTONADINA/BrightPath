@@ -24,7 +24,7 @@ export interface IssuedDocumentListQuery {
 
 /**
  * Issued-document reads. Lists and reads come ONLY from issued_documents
- * (never file_records), so no upload, quarantine or scan status can be
+ * (never the upload records table), so no upload, quarantine or scan status can be
  * listed, read or verified as an issued document (FR-011, SC-006).
  */
 @Injectable()

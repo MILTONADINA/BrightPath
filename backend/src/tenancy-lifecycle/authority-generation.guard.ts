@@ -2,18 +2,29 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
+  Optional,
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { IS_PUBLIC_KEY } from '../auth/public.decorator';
+import { RELEASE_AUTHORITY_PROBE_KEY } from '../common/decorators/release-authority-probe.decorator';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { CacheService } from '../cache/cache.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { AuthorityGenerationService } from './authority-generation.service';
-import type {
-  AuthorityScope,
-  AuthoritySnapshot,
-  GenerationStampedHint,
+import {
+  AuthorityInstanceFence,
+  type AuthorityScope,
+  type AuthoritySnapshot,
+  countAuthorityMetric,
+  type GenerationStampedHint,
 } from './authority-generation.helper';
+import {
+  type BoundaryPrincipalRequest,
+  resolveBoundaryPrincipal,
+} from './lifecycle-boundary.helper';
 
 export const CURRENT_AUTHORITY_KEY = 'tenancy_lifecycle_current_authority';
 
@@ -27,7 +38,7 @@ export interface CurrentAuthorityOptions {
   leafParam?: string;
 }
 
-/** Mark a handler or controller as a protected boundary that re-reads authority. */
+/** Mark a handler or controller as a protected boundary that also verifies its scope. */
 export const RequireCurrentAuthority = (options: CurrentAuthorityOptions = {}) =>
   SetMetadata(CURRENT_AUTHORITY_KEY, options);
 
@@ -40,43 +51,125 @@ export interface AuthorityAwareRequest extends AuthenticatedRequest {
 }
 
 /**
- * Feature 36 FR-003: at every marked boundary the committed generation is
- * re-read (one indexed read of at most two rows). A request carrying a hint
- * stamped with an older generation is denied, so a warm instance with a
- * positive cache cannot admit new work after a revocation committed elsewhere.
- * Downstream code validates its own caches against `authoritySnapshot`.
+ * Instance-local caches keyed by tenant that a generation advance must drop.
+ * The SubscriptionGuard status cache is the one that exists today
+ * (`sub:status:<tenant>`, 60 s TTL); with this fence it can no longer serve a
+ * status older than the committed tenant generation.
+ */
+export const TENANT_GENERATION_CACHE_KEYS = (tenantId: string): string[] => [
+  `sub:status:${tenantId}`,
+];
+
+/**
+ * Feature 36 FR-003, registered as a global APP_GUARD after the
+ * authentication-resolving guards (app.module.ts). On EVERY authenticated
+ * tenant request the committed generation is re-read (one indexed read of at
+ * most two rows; never cached, no staleness window):
+ *
+ * - a server-attached hint stamped with another generation is denied;
+ * - a committed generation that differs from the one this instance last
+ *   admitted against is denied once and the instance caches are refreshed,
+ *   so a warm instance with a positive cache never admits new work after a
+ *   revocation committed on another instance;
+ * - routes marked @RequireCurrentAuthority additionally prove their scope
+ *   (foreign leaf is 404) and refuse a tenantless principal.
+ *
+ * @Public(), release-authority probes and requests without a bearer pass
+ * through unchanged. Downstream code validates its caches against
+ * `request.authoritySnapshot`.
  */
 @Injectable()
 export class AuthorityGenerationGuard implements CanActivate {
+  private readonly fence: AuthorityInstanceFence;
+
   constructor(
     private readonly reflector: Reflector,
     private readonly generations: AuthorityGenerationService,
-  ) {}
+    @Optional() private readonly prisma?: PrismaService,
+    @Optional() cache?: CacheService,
+  ) {
+    this.fence = new AuthorityInstanceFence(async (tenantId) => {
+      if (!cache?.isAvailable()) return;
+      for (const key of TENANT_GENERATION_CACHE_KEYS(tenantId)) await cache.del(key);
+    });
+  }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    if (typeof context.getType === 'function' && context.getType() !== 'http') return true;
+    const targets = [context.getHandler(), context.getClass()];
+    if (this.reflector.getAllAndOverride<unknown>(IS_PUBLIC_KEY, targets) === true) return true;
+    if (this.reflector.getAllAndOverride<unknown>(RELEASE_AUTHORITY_PROBE_KEY, targets) === true) {
+      return true;
+    }
     const options = this.reflector.getAllAndOverride<CurrentAuthorityOptions | undefined>(
       CURRENT_AUTHORITY_KEY,
-      [context.getHandler(), context.getClass()],
+      targets,
     );
-    if (!options) return true;
 
     const request = context.switchToHttp().getRequest<AuthorityAwareRequest>();
-    const userId = request.user?.sub ?? request.user?.userId;
-    // Tenant only from the authenticated principal, never body/query/headers.
-    const tenantId = request.user?.tenant_id;
-    if (!userId || !tenantId) {
-      throw new DomainException(ErrorCode.AUTHORITY_GENERATION_STALE, 'Authority is not current');
+    const principal = await this.principalOf(request);
+    if (!principal) {
+      if (options) throw stale('Authority is not current');
+      return true;
+    }
+    const { userId, tenantId } = principal;
+    if (!tenantId) {
+      // Tenantless principals (platform operators) have no tenant generation;
+      // a marked tenant boundary refuses them, other routes are theirs.
+      if (options) throw stale('Authority is not current');
+      return true;
     }
 
-    const scope = scopeFor(options, tenantId, request.params);
-    const committed = await this.generations.assertCurrentAuthority(
-      { userId, tenantId },
-      scope,
-      request.authorityHint?.snapshot ?? null,
-    );
+    const hint = request.authorityHint?.snapshot ?? null;
+    const committed = options
+      ? await this.generations.assertCurrentAuthority(
+          { userId, tenantId },
+          scopeFor(options, tenantId, request.params),
+          hint,
+        )
+      : await this.readUnmarked(tenantId, userId, hint);
+
+    if ((await this.fence.observe(committed)) === 'advanced') {
+      countAuthorityMetric('revocation_denied_total', 'instance_generation_advanced');
+      throw stale('Authority changed since your last request. Please retry.');
+    }
     request.authoritySnapshot = committed;
     return true;
   }
+
+  private async readUnmarked(
+    tenantId: string,
+    userId: string,
+    hint: AuthoritySnapshot | null,
+  ): Promise<AuthoritySnapshot> {
+    const committed = await this.generations.readCommitted(tenantId, userId);
+    if (hint && encode(hint) !== encode(committed)) {
+      countAuthorityMetric('revocation_denied_total', 'stale_generation');
+      throw stale('Authority changed since this action was prepared');
+    }
+    return committed;
+  }
+
+  private async principalOf(
+    request: AuthorityAwareRequest,
+  ): Promise<{ userId: string; tenantId: string | null } | null> {
+    const attached = request.user?.sub ?? request.user?.userId;
+    if (attached) return { userId: attached, tenantId: request.user?.tenant_id ?? null };
+    if (!this.prisma) return null;
+    const resolved = await resolveBoundaryPrincipal(
+      this.prisma,
+      request as unknown as BoundaryPrincipalRequest,
+    );
+    return resolved ? { userId: resolved.userId, tenantId: resolved.tenantId } : null;
+  }
+}
+
+function encode(s: AuthoritySnapshot): string {
+  return `${s.tenantId}:${s.principalId}:${s.tenantGeneration.toString()}.${s.principalGeneration.toString()}`;
+}
+
+function stale(message: string): DomainException {
+  return new DomainException(ErrorCode.AUTHORITY_GENERATION_STALE, message);
 }
 
 function scopeFor(

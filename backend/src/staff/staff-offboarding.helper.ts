@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
 import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
+import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 import {
   ActorOrganizationScope,
   assertScopeCoversOrganization,
@@ -132,6 +133,8 @@ export async function offboardStaff(
     await tx.user_roles.deleteMany({
       where: { user_id: userId, tenant_id: tenantId, ...roleScope },
     });
+    // FR-003: offboarded assignments stop authorizing at the next request.
+    await bumpPrincipalAuthority(tx, { tenantId, principalId: userId, reason: 'ASSIGNMENT', actorUserId });
 
     // Deliberately cross-tenant: global identity state may be disabled only
     // after proving that the user has no legitimate role anywhere else.

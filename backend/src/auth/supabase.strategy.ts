@@ -3,7 +3,10 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt } from 'passport-jwt';
 import { HeaderOnlyBearerStrategy } from './header-only-bearer.strategy';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertTenantActive } from './tenant-active.guard';
+import {
+  assertTenantActive,
+  type TenantLifecycleState,
+} from './tenant-active.guard';
 import {
   isSessionRevoked,
   recordUserSession,
@@ -101,6 +104,9 @@ export class SupabaseStrategy extends PassportStrategy(
     // Look up tenant_id and account status from profiles table
     const userId = payload.sub as string;
     let tenant_id: string | null = null;
+    // Feature 36 FR-023: a restricted or suspended tenant still authenticates
+    // and carries its state; LifecycleBoundaryGuard confines it to retained paths.
+    let tenant_lifecycle: TenantLifecycleState | undefined;
     let mustChangePassword = false;
     try {
       const profile = await this.prisma.profiles.findUnique({
@@ -173,10 +179,12 @@ export class SupabaseStrategy extends PassportStrategy(
         );
       }
 
-      // A decommissioned tenant must not authenticate. Without this the
-      // platform's "remove this school" button set a flag nothing read — see
-      // tenant-active.guard.ts.
-      await assertTenantActive(this.prisma, profile?.tenant_id);
+      // A decommissioned or missing tenant must not authenticate. Without this
+      // the platform's "remove this school" button set a flag nothing read —
+      // see tenant-active.guard.ts. Restricted/suspended tenants authenticate
+      // with their lifecycle state (feature 36 FR-023).
+      tenant_lifecycle = (await assertTenantActive(this.prisma, profile?.tenant_id))
+        ?.lifecycle;
 
       // Device-session revocation. "Sign out everywhere", the lockout path and
       // staff offboarding all deactivate user_sessions rows; without this check
@@ -237,7 +245,8 @@ export class SupabaseStrategy extends PassportStrategy(
           impersonationToken,
           request,
         );
-        await assertTenantActive(this.prisma, context.tenantId);
+        tenant_lifecycle = (await assertTenantActive(this.prisma, context.tenantId))
+          ?.lifecycle;
         effectiveUserId = context.effectiveUserId;
         effectiveEmail = context.email ?? effectiveEmail;
         tenant_id = context.tenantId;
@@ -258,6 +267,7 @@ export class SupabaseStrategy extends PassportStrategy(
       email: effectiveEmail,
       role: payload.role as string,
       tenant_id,
+      tenant_lifecycle,
       mustChangePassword,
       // Supabase's required session_id claim — lets the login hook record this
       // device session and lets revocation target one device.

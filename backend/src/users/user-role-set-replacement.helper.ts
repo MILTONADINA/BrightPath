@@ -12,6 +12,7 @@ import { resolveUserRoleAdminRows } from './user-role-admin-authority.helper';
 import { profileOrganizationAuthorityWhere } from './users-profile-organization-scope.helper';
 import { withUserRoleMembershipTransaction } from './user-role-membership-transaction.helper';
 import { assertUnchangedProfileEmail } from './users-profile-email-identity.helper';
+import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 
 export interface UserAccountProfilePatch {
   full_name?: string;
@@ -131,6 +132,8 @@ async function replaceInsideTransaction(
         role: { in: rawRolesToRemove },
       },
     });
+    // FR-003: removed roles must stop authorizing at the next request.
+    await bumpPrincipalAuthority(tx, { tenantId, principalId: userId, reason: 'ROLE', actorUserId });
   }
   if (toAdd.length > 0) {
     await tx.user_roles.createMany({

@@ -6,6 +6,10 @@ import {
   assertOwnerRemainsAfterRoleRemoval,
   isCanonicalOwnerRole,
 } from './tenant-owner-continuity.guard';
+import {
+  bumpPrincipalAuthority,
+  principalOfRoleRow,
+} from '../tenancy-lifecycle/authority-generation-bump.helper';
 
 /**
  * Replace role-context metadata while enforcing both grant and revoke ceilings.
@@ -39,6 +43,7 @@ export async function updateRoleContextWithCeiling(
     ) {
       await assertOwnerRemainsAfterRoleRemoval(tx, tenantId, id);
     }
+    const principalId = await principalOfRoleRow(tx, tenantId, id);
     const result = await tx.user_roles.updateMany({
       where: {
         id,
@@ -53,6 +58,10 @@ export async function updateRoleContextWithCeiling(
     });
     if (result.count === 0) {
       throw new NotFoundException('Role context not found');
+    }
+    // FR-003: a role change may narrow authority; bump in the same tx.
+    if (principalId && data.role !== undefined) {
+      await bumpPrincipalAuthority(tx, { tenantId, principalId, reason: 'ROLE', actorUserId });
     }
     return tx.user_roles.findFirst({ where: { id, tenant_id: tenantId } });
   });

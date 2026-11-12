@@ -2,6 +2,7 @@ import { Prisma, tenant_restrictions } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { writeLifecycleAudit } from './tenancy-lifecycle-intent.helper';
+import { bumpTenantAuthority } from './authority-generation-bump.helper';
 
 export type TenantRestrictionRow = tenant_restrictions;
 
@@ -89,4 +90,12 @@ export async function recordRestrictionTransition(
     resourceId: t.restrictionId,
     changes: { effective_at: t.effectiveAt.toISOString() },
   });
+  if (t.transition === 'restrict') {
+    // FR-003: a restriction narrows every principal; bump in the same tx.
+    await bumpTenantAuthority(tx, {
+      tenantId: t.tenantId,
+      reason: 'TENANT_RESTRICTION',
+      actorUserId: t.actorUserId,
+    });
+  }
 }

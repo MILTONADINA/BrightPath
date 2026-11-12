@@ -80,6 +80,18 @@ export const GATE_CODE_TEXT: Record<string, string> = {
     'This hearing cannot be finalized: the school conduct policy needed for this decision is missing.',
   POLICY_EXPIRED:
     'This hearing cannot be finalized: the school conduct policy needed for this decision has expired.',
+  'CONDUCT.MEASURE_REVIEW.CONFLICTED':
+    'You cannot review this measure: you recorded it or are its safety authority. Another authorised person must review it.',
+  'CONDUCT.MEASURE_REVIEW.ENDED': 'This measure has already ended. Nothing was changed.',
+  'CONDUCT.MEASURE_REVIEW.EXPIRED':
+    'This measure has expired. It can only be ended; a new measure must be recorded separately.',
+  'CONDUCT.MEASURE_REVIEW.WINDOW_INVALID':
+    'An extension needs a next review time in the future that falls before the new end time.',
+  CONFLICT_UNDECLARED:
+    'No current conflict-of-interest check is recorded for you on this case. It must be recorded first.',
+  CONFLICT_DECLARED: 'A conflict of interest is declared for this case and role, so this action is not allowed.',
+  IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST:
+    'This request was already sent with different details. Close this window and start again.',
   RECEIPT_INVALID:
     'This receipt was not recorded: a notice needs its delivery day, and only presence or absence names a person.',
 };
@@ -88,6 +100,7 @@ export const PROTECTIVE_STATUS_TEXT: Record<ProtectiveMeasureStatus, string> = {
   active: 'Active',
   review_overdue: 'Independent review overdue - escalated',
   expired: 'Expired - escalated for independent review',
+  ended: 'Ended after independent review',
 };
 
 export const RECEIPT_KIND_TEXT: Record<string, string> = {

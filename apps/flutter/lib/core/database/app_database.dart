@@ -5,12 +5,14 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'conduct_drafts_table.dart';
 import 'offline_operation_records_table.dart';
 import 'tables.dart';
 import '../../features/tvet_placement/data/placement_log_tables.dart';
 import 'daos/attendance_dao.dart';
 import 'daos/classes_dao.dart';
 import 'daos/clinic_visits_dao.dart';
+import 'daos/conduct_drafts_dao.dart';
 import 'daos/grades_dao.dart';
 import 'daos/messages_dao.dart';
 import 'daos/offline_operation_records_dao.dart';
@@ -50,11 +52,13 @@ part 'app_database.g.dart';
     TvetPlacementLogDevices,
     FileUploadCheckpoints,
     OfflineOperationRecords,
+    ConductDrafts,
   ],
   daos: [
     AttendanceDao,
     ClassesDao,
     ClinicVisitsDao,
+    ConductDraftsDao,
     GradesDao,
     MessagesDao,
     OfflineOperationRecordsDao,
@@ -68,7 +72,7 @@ class AppDatabase extends _$AppDatabase {
   /// Schema version. Increment this whenever tables are added or modified, and
   /// provide a migration step in [migration].
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -105,6 +109,10 @@ class AppDatabase extends _$AppDatabase {
             // Feature 27 FR-005: allowlisted offline operation records replace
             // the secure-storage queue blob (migrated once, then deleted).
             await m.createTable(offlineOperationRecords);
+          }
+          if (from < 7) {
+            // FR-018: durable, encrypted, partition-bounded conduct drafts.
+            await m.createTable(conductDrafts);
           }
         },
       );

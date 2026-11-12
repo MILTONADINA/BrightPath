@@ -17,6 +17,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -29,6 +30,10 @@ import { RecordRestorationDto } from '../dto/conduct-restoration.dto';
 import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
 import { ConductRestorationService } from './conduct-restoration.service';
+import {
+  CONDUCT_MUTATION_THROTTLE,
+  CONDUCT_READ_THROTTLE,
+} from './conduct-throttle';
 
 /**
  * FR-013 / US-60.6: records a restoration after an overturned appeal decision
@@ -45,6 +50,7 @@ export class ConductRestorationController {
   constructor(private readonly restorations: ConductRestorationService) {}
 
   @Post('appeals/:id/restorations')
+  @Throttle(CONDUCT_MUTATION_THROTTLE)
   @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({
     summary: 'Record the restoration of an overturned appeal decision',
@@ -71,6 +77,7 @@ export class ConductRestorationController {
   }
 
   @Get('appeals/:id/restoration')
+  @Throttle(CONDUCT_READ_THROTTLE)
   @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'Read the decision and restoration state' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })

@@ -20,6 +20,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -35,6 +36,10 @@ import {
 import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
 import { ConductCaseFactService } from './conduct-case-fact.service';
+import {
+  CONDUCT_MUTATION_THROTTLE,
+  CONDUCT_READ_THROTTLE,
+} from './conduct-throttle';
 
 /**
  * FR-003: records and lists independently versioned case facts (protective
@@ -51,6 +56,7 @@ export class ConductCaseFactController {
   constructor(private readonly facts: ConductCaseFactService) {}
 
   @Post('incidents/:id/facts')
+  @Throttle(CONDUCT_MUTATION_THROTTLE)
   @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Record a versioned case fact for an incident' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
@@ -68,6 +74,7 @@ export class ConductCaseFactController {
   }
 
   @Get('incidents/:id/facts')
+  @Throttle(CONDUCT_READ_THROTTLE)
   @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'List one kind of case fact, newest version first' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })

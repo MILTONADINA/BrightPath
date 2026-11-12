@@ -79,7 +79,14 @@ function prismaWith(opts: {
         ...data,
       })),
     },
+    // FR-002 independent reviews: none recorded unless a test adds one.
+    conduct_measure_reviews: { findMany: jest.fn().mockResolvedValue([]) },
     conduct_safety_assignments: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue(
+          safety === 'none' ? [] : [{ organization_id: 'org-1' }],
+        ),
       findFirst: jest.fn(
         async ({ where }: { where: { organization_id?: string } }) => {
           if (where.organization_id !== undefined) {

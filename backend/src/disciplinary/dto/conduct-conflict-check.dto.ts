@@ -6,6 +6,7 @@ const CONFLICT_CHECK_ROLES = [
   'decision_maker',
   'appeal_reviewer',
   'executor',
+  'protective_reviewer',
 ] as const;
 
 /**

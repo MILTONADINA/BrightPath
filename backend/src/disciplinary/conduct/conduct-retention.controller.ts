@@ -18,6 +18,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -32,10 +33,15 @@ import {
   PlaceLegalHoldDto,
 } from '../dto/conduct-retention.dto';
 import { requireTenantId } from '../../common/require-tenant-id';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 import { requireActorId } from '../../common/require-actor-id';
 import { ConductLegalHoldService } from './conduct-legal-hold.service';
-import { ConductRetentionRunService } from './conduct-retention-run.service';
 import { ConductAggregateService } from './conduct-aggregate.service';
+import {
+  CONDUCT_MUTATION_THROTTLE,
+  CONDUCT_READ_THROTTLE,
+} from './conduct-throttle';
 
 /**
  * FR-014 / US-60.8: legal holds, reviewed retention-plan execution and
@@ -51,11 +57,11 @@ import { ConductAggregateService } from './conduct-aggregate.service';
 export class ConductRetentionController {
   constructor(
     private readonly holds: ConductLegalHoldService,
-    private readonly runs: ConductRetentionRunService,
     private readonly aggregates: ConductAggregateService,
   ) {}
 
   @Post('evidence/:id/legal-holds')
+  @Throttle(CONDUCT_MUTATION_THROTTLE)
   @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({
     summary: 'Place an append-only legal hold on an evidence item',
@@ -78,31 +84,32 @@ export class ConductRetentionController {
   }
 
   @Post('conduct/retention-runs')
+  @Throttle(CONDUCT_MUTATION_THROTTLE)
   @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({
     summary: 'Execute one reviewed retention plan with a state per copy',
   })
   @ApiResponse({ status: 201, description: 'Run recorded or replayed' })
   @ApiResponse({
-    status: 403,
-    description: 'Retention operator capability required',
+    status: 503,
+    description:
+      'CONDUCT.RETENTION.CONCURRENCY_UNAVAILABLE: disabled until a per-tenant single-run guard exists',
   })
-  @ApiResponse({ status: 404, description: 'School or evidence not found' })
-  @ApiResponse({
-    status: 409,
-    description: 'intent reused for another request',
-  })
-  @ApiResponse({
-    status: 422,
-    description: 'POLICY_MISSING, SEPARATION_VIOLATION or RETENTION_HELD',
-  })
-  executeRun(@Body() dto: ExecuteRetentionPlanDto, @Req() req: Request) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const actorId = requireActorId(req.user?.sub);
-    return this.runs.execute(tenantId, actorId, dto);
+  executeRun(@Body() _dto: ExecuteRetentionPlanDto, @Req() req: Request) {
+    requireTenantId(req.user?.tenant_id);
+    requireActorId(req.user?.sub);
+    // Feature 60 API Requirements: retention execution admits 1 concurrent run
+    // per tenant. The shared throttler meters rates, not concurrency, and no
+    // serverless-safe per-tenant lease exists, so the operation stays disabled
+    // (deny by default) before any read or effect.
+    throw new DomainException(
+      ErrorCode.CONDUCT_RETENTION_CONCURRENCY_UNAVAILABLE,
+      'Retention execution is disabled until a per-tenant single-run guard exists',
+    );
   }
 
   @Get('conduct/aggregates/learner-status')
+  @Throttle(CONDUCT_READ_THROTTLE)
   @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({
     summary: 'Learner-status aggregate with small-cell suppression',

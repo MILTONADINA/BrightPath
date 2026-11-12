@@ -4,7 +4,11 @@ import { ConductGateError } from './conduct-errors';
 import { runConductGate } from './conduct-intake.helper';
 
 export type ConflictRole =
-  'investigator' | 'decision_maker' | 'appeal_reviewer' | 'executor';
+  | 'investigator'
+  | 'decision_maker'
+  | 'appeal_reviewer'
+  | 'executor'
+  | 'protective_reviewer';
 
 /** Reads the conflict register; a transaction client satisfies this type too. */
 export type ConflictReader = Pick<PrismaService, 'conduct_conflict_checks'>;

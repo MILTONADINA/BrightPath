@@ -2,27 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../core/auth/auth_service.dart';
-import '../conduct_report_draft.dart';
+import '../conduct_draft_store.dart';
+import '../conduct_draft_submission.dart';
+import '../conduct_report_draft_types.dart';
 import 'conduct_report_form_fields.dart';
 
-/// The principal/tenant/school partition, or null (deny) when any is unknown.
-final conductDraftPartitionProvider = Provider<DraftPartition?>((ref) {
-  final auth = ref.watch(authProvider);
-  final ids = [auth.user?.id, auth.tenantId, auth.organizationId];
-  if (auth.status != AuthStatus.authenticated ||
-      ids.any((v) => v == null || v.isEmpty)) {
-    return null;
-  }
-  return DraftPartition(
-    principalId: ids[0]!,
-    tenantId: ids[1]!,
-    schoolId: ids[2]!,
-  );
-});
+export '../conduct_draft_store.dart' show conductDraftPartitionProvider;
 
-/// Staff conduct report intake (feature 60, US-60.8); sending stays off until
-/// the generated mobile API projection exposes allegation intake.
+/// Staff conduct report intake (feature 60, FR-018, US-60.8). Drafts persist
+/// encrypted on the device; "Send" stays off until the generated mobile API
+/// projection exposes allegation intake, and "Received" needs a server ack.
 class ConductReportScreen extends ConsumerStatefulWidget {
   const ConductReportScreen({super.key, this.emergencyContact});
 
@@ -44,8 +33,10 @@ class _ConductReportScreenState extends ConsumerState<ConductReportScreen> {
   DateTime _occurredAt = DateTime.now();
   bool _immediateDanger = false;
   bool _routedToManualResponse = false;
+  bool _busy = false;
   ConductReportStatus _status = ConductReportStatus.editing;
-  bool get _locked => _status == ConductReportStatus.savedOnDevice;
+  bool get _sendable => conductSendableStatuses.contains(_status);
+  bool get _locked => _sendable || _status == ConductReportStatus.received;
   void _setDanger(bool value) => setState(() => _immediateDanger = value);
 
   /// A new principal/tenant/school never sees the previous one's typed text.
@@ -66,43 +57,48 @@ class _ConductReportScreenState extends ConsumerState<ConductReportScreen> {
   }
 
   Future<void> _pickOccurredAt() async {
-    final d = await showDatePicker(
-      context: context,
-      initialDate: _occurredAt,
-      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-      lastDate: DateTime.now(),
-    );
-    if (d == null || !mounted) return;
-    final t = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(_occurredAt),
-    );
-    if (t == null || !mounted) return;
-    final at = DateTime(d.year, d.month, d.day, t.hour, t.minute);
-    setState(() => _occurredAt = at);
+    final at = await pickConductOccurredAt(context, _occurredAt);
+    if (at != null && mounted) setState(() => _occurredAt = at);
   }
 
-  void _saveDraft(DraftPartition partition) {
+  Future<void> _saveDraft(DraftPartition partition) async {
     if (!_formKey.currentState!.validate()) return;
-    final result = ref.read(conductDraftVaultProvider).saveDraft(
-          partition: partition,
-          draftId: _draftId,
-          intentId: _intentId,
-          narrative: encodeConductDraft({
-            'narrative': _narrative.text.trim(),
-            'occurred_at': _occurredAt.toUtc().toIso8601String(),
-            'student_ref': _studentRef.text.trim(),
-            'reporter_contact': _contact.text.trim(),
-          }),
-          immediateDanger: _immediateDanger,
-        );
-    setState(() {
-      _routedToManualResponse =
-          result.emergencyRoute == EmergencyRoute.manualResponse;
-      _status = result.outcome == DraftSaveOutcome.quotaExceeded
-          ? ConductReportStatus.quotaFull
-          : ConductReportStatus.savedOnDevice;
-    });
+    setState(() => _busy = true);
+    final status = await saveConductReportDraft(
+      ref.read(conductDraftStoreProvider),
+      partition: partition,
+      draftId: _draftId,
+      intentId: _intentId,
+      fields: {
+        'narrative': _narrative.text.trim(),
+        'occurred_at': _occurredAt.toUtc().toIso8601String(),
+        'student_ref': _studentRef.text.trim(),
+        'reporter_contact': _contact.text.trim(),
+      },
+      immediateDanger: _immediateDanger,
+    );
+    if (!mounted) return;
+    ref.invalidate(conductDraftsProvider);
+    // Danger routes manual response whether or not the save succeeded.
+    setState(() => (_busy, _status, _routedToManualResponse) =
+        (false, status, _immediateDanger));
+  }
+
+  Future<void> _send(DraftPartition partition) async {
+    setState(() => _busy = true);
+    final submitter = ref.read(conductDraftSubmitterProvider);
+    final status = await sendConductReportDraft(submitter, partition, _draftId);
+    if (!mounted) return;
+    ref.invalidate(conductDraftsProvider);
+    setState(() => (_busy, _status) = (false, status));
+  }
+
+  Future<void> _discard(DraftPartition partition, String draftId) async {
+    final store = ref.read(conductDraftStoreProvider);
+    await store.discardDraft(partition, draftId).catchError((_) {});
+    if (!mounted) return;
+    ref.invalidate(conductDraftsProvider);
+    if (draftId == _draftId) _reset();
   }
 
   @override
@@ -111,9 +107,8 @@ class _ConductReportScreenState extends ConsumerState<ConductReportScreen> {
     ref.listen(conductDraftPartitionProvider, (prev, next) {
       if (prev?.key != next?.key) _reset();
     });
-    final drafts = partition == null
-        ? const <DraftView>[]
-        : ref.watch(conductDraftVaultProvider).readDrafts(partition);
+    final drafts = ref.watch(conductDraftsProvider).asData?.value ??
+        const <DraftView>[];
     final local = MaterialLocalizations.of(context);
     final when = '${local.formatMediumDate(_occurredAt)} '
         '${local.formatTimeOfDay(TimeOfDay.fromDateTime(_occurredAt))}';
@@ -174,7 +169,7 @@ class _ConductReportScreenState extends ConsumerState<ConductReportScreen> {
               FilledButton.icon(
                 key: const Key('conduct-save-draft'),
                 style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-                onPressed: (partition == null || _locked)
+                onPressed: (partition == null || _locked || _busy)
                     ? null
                     : () => _saveDraft(partition),
                 icon: const Icon(Icons.lock_outline),
@@ -183,8 +178,18 @@ class _ConductReportScreenState extends ConsumerState<ConductReportScreen> {
               if (partition == null)
                 const Text('Saving needs a signed-in school account. '
                     'Nothing was saved.'),
-              const ConductSendUnavailable(),
-              ConductDraftRecoveryList(drafts: drafts),
+              ConductSendAction(
+                available: ref.watch(conductIntakeGatewayProvider) != null,
+                onSend: (partition == null || _busy || !_sendable)
+                    ? null
+                    : () => _send(partition),
+              ),
+              ConductDraftRecoveryList(
+                drafts: drafts,
+                onDiscard: partition == null
+                    ? null
+                    : (id) => _discard(partition, id),
+              ),
             ],
           ),
         ),

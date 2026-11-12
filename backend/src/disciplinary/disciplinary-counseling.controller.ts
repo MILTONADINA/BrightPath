@@ -19,9 +19,9 @@ import {
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { DisciplinaryService } from './disciplinary.service';
-import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { toValidDate } from '../common/date-query.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -32,16 +32,16 @@ import {
   auditCounseling,
 } from '../counseling/counseling.access';
 import { DISCIPLINE_MANAGE_ROLES } from './disciplinary-access';
-import {
-  resolveCounselorStaffId,
-  resolveStatsDateRange,
-} from './disciplinary-counseling-request.helper';
+import { resolveStatsDateRange } from './disciplinary-counseling-request.helper';
 import {
   CreateCounselingSessionDto,
   UpdateCounselingSessionDto,
 } from './dto/disciplinary.dto';
-import { requireTenantId } from '../common/require-tenant-id';
-import { requireActorId } from '../common/require-actor-id';
+import { disciplineActorOf } from './disciplinary-sanction-update.helper';
+import {
+  CONDUCT_MUTATION_THROTTLE as MUTATION,
+  CONDUCT_READ_THROTTLE as READ,
+} from './conduct/conduct-throttle';
 
 @ApiTags('Disciplinary')
 @ApiBearerAuth('supabase-jwt')
@@ -52,37 +52,29 @@ import { requireActorId } from '../common/require-actor-id';
 export class DisciplinaryCounselingController {
   constructor(
     private readonly disciplinaryService: DisciplinaryService,
-    private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
   ) {}
 
   // ========== COUNSELING ==========
   @Post('counseling')
   @Roles(...COUNSELING_ROLES)
+  @Throttle(MUTATION)
   @ApiOperation({ summary: 'Create a counseling session' })
-  async createCounselingSession(
+  @ApiResponse({ status: 201, description: 'Counseling session created' })
+  createCounselingSession(
     @Body() data: CreateCounselingSessionDto,
     @Req() req: Request,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
+    const actor = disciplineActorOf(req);
     auditCounseling(this.auditService, req, 'CREATE', 'create');
-    // counselor_id is an FK to staff.id (nullable), NOT the auth-user id —
-    // see resolveCounselorStaffId for why the JWT sub must not be stamped.
-    const counselorId = await resolveCounselorStaffId(
-      this.prisma,
-      tenantId,
-      requireActorId(req.user?.sub),
-    );
-    return this.disciplinaryService.createCounselingSession({
-      ...data,
-      tenant_id: tenantId,
-      counselor_id: counselorId,
-    });
+    return this.disciplinaryService.createCounselingSession(actor, data);
   }
 
   @Get('counseling')
   @Roles(...COUNSELING_ROLES)
+  @Throttle(READ)
   @ApiOperation({ summary: 'List counseling sessions' })
+  @ApiResponse({ status: 200, description: 'Up to 100 sessions' })
   findCounselingSessions(
     @Req() req: Request,
     @Query('studentId') studentId?: string,
@@ -91,9 +83,9 @@ export class DisciplinaryCounselingController {
     @Query('fromDate') fromDate?: string,
     @Query('toDate') toDate?: string,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
+    const actor = disciplineActorOf(req);
     auditCounseling(this.auditService, req, 'READ', 'list');
-    return this.disciplinaryService.findCounselingSessions(tenantId, {
+    return this.disciplinaryService.findCounselingSessions(actor, {
       studentId,
       counselorId,
       type,
@@ -104,21 +96,24 @@ export class DisciplinaryCounselingController {
 
   @Patch('counseling/:id')
   @Roles(...COUNSELING_ROLES)
+  @Throttle(MUTATION)
   @ApiOperation({ summary: 'Update a counseling session' })
+  @ApiResponse({ status: 200, description: 'Counseling session updated' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   updateCounselingSession(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateCounselingSessionDto,
     @Req() req: Request,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
+    const actor = disciplineActorOf(req);
     auditCounseling(this.auditService, req, 'UPDATE', 'update', id);
-    return this.disciplinaryService.updateCounselingSession(id, tenantId, data);
+    return this.disciplinaryService.updateCounselingSession(id, actor, data);
   }
 
   // ========== SUMMARIES & STATS ==========
   @Get('students/:studentId/summary')
   @Roles(...COUNSELING_ROLES)
+  @Throttle(READ)
   @ApiOperation({ summary: 'Get student behavior summary' })
   @ApiParam({ name: 'studentId', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Student behavior summary' })
@@ -126,15 +121,15 @@ export class DisciplinaryCounselingController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.disciplinaryService.getStudentBehaviorSummary(
       studentId,
-      tenantId,
+      disciplineActorOf(req),
     );
   }
 
   @Get('stats')
   @Roles(...DISCIPLINE_MANAGE_ROLES)
+  @Throttle(READ)
   @ApiOperation({ summary: 'Get disciplinary statistics' })
   @ApiResponse({ status: 200, description: 'Disciplinary statistics' })
   getStats(
@@ -142,8 +137,10 @@ export class DisciplinaryCounselingController {
     @Query('fromDate') fromDate?: string,
     @Query('toDate') toDate?: string,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
     const dateRange = resolveStatsDateRange(fromDate, toDate);
-    return this.disciplinaryService.getDisciplinaryStats(tenantId, dateRange);
+    return this.disciplinaryService.getDisciplinaryStats(
+      disciplineActorOf(req),
+      dateRange,
+    );
   }
 }

@@ -58,8 +58,9 @@ export class DisciplinaryIncidentsQueryDto extends PaginationQueryDto {
 // persist to VARCHAR(50) columns. Keep every create/update/outcome writer at
 // 50 so validation returns an actionable 400 before a multi-field write aborts.
 
-// Swagger otherwise advertised the security-ops title/location payload for this
-// student disciplinary route and omitted student_id/incident_date.
+// RETIRED route body (feature 60): POST /disciplinary/incidents now refuses
+// with CONDUCT.INTAKE.LEGACY_RETIRED and points to POST /disciplinary/allegations.
+// The class stays only as the historical validation contract.
 export class DisciplinaryCreateIncidentDto {
   @ApiProperty({ description: 'Student ID involved', format: 'uuid' })
   @IsUUID()
@@ -100,6 +101,13 @@ export class DisciplinaryCreateIncidentDto {
   witnesses?: string;
 }
 
+/**
+ * FR-003 / FR-020: the editable descriptive fields of a legacy incident. There
+ * is no `status`, `resolution_date` or `resolution_notes` (a resolution mixes a
+ * finding into notes): with the global whitelist + forbidNonWhitelisted pipe a
+ * client sending any of them, or tenant_id, gets a 400. Case meaning moves only
+ * through the versioned case-fact and decision operations.
+ */
 export class UpdateIncidentDto {
   @ApiPropertyOptional({ description: 'Type of incident' })
   @IsOptional()
@@ -118,12 +126,6 @@ export class UpdateIncidentDto {
   @IsString()
   @MaxLength(50)
   severity?: string;
-
-  @ApiPropertyOptional({ description: 'Incident status' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  status?: string;
 
   @ApiPropertyOptional({ description: 'Location of incident' })
   @IsOptional()
@@ -153,17 +155,6 @@ export class UpdateIncidentDto {
   @IsOptional()
   @IsDateString()
   notification_date?: string;
-
-  @ApiPropertyOptional({ description: 'When the incident was resolved' })
-  @IsOptional()
-  @IsDateString()
-  resolution_date?: string;
-
-  @ApiPropertyOptional({ description: 'How the incident was resolved' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(5000)
-  resolution_notes?: string;
 }
 
 // ============ ACTIONS ============
@@ -257,6 +248,11 @@ export class DisciplinaryHearingsQueryDto extends PaginationQueryDto {
   upcoming?: boolean;
 }
 
+/**
+ * FR-003: a hearing is scheduled `pending` by the server. Its decision and
+ * rationale (the finding) are not accepted here; they move only through
+ * POST /disciplinary/hearings/:id/outcome.
+ */
 export class CreateHearingDto {
   @ApiProperty({ description: 'Related incident ID', format: 'uuid' })
   @IsUUID()
@@ -265,12 +261,6 @@ export class CreateHearingDto {
   @ApiProperty({ description: 'Hearing date' })
   @IsDateString()
   hearing_date!: string;
-
-  @ApiProperty({ description: 'Decision status', example: 'pending' })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(50)
-  decision!: string;
 
   @ApiProperty({
     description: 'Panel members (array of names/roles)',
@@ -298,18 +288,13 @@ export class CreateHearingDto {
   @MaxLength(100)
   hearing_time?: string;
 
-  @ApiPropertyOptional({ description: 'Decision rationale' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(5000)
-  decision_rationale?: string;
-
   @ApiPropertyOptional({ description: 'Presided by user ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()
   presided_by?: string;
 }
 
+/** FR-003: logistics only; a finalized hearing refuses every edit (409). */
 export class UpdateHearingDto {
   @ApiPropertyOptional({ description: 'Hearing date' })
   @IsOptional()
@@ -333,18 +318,6 @@ export class UpdateHearingDto {
   @ArrayMaxSize(50)
   @MaxLength(200, { each: true })
   panel_members?: string[];
-
-  @ApiPropertyOptional({ description: 'Decision' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  decision?: string;
-
-  @ApiPropertyOptional({ description: 'Decision rationale' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(5000)
-  decision_rationale?: string;
 }
 
 export class RecordHearingOutcomeDto {
@@ -402,6 +375,10 @@ export class DisciplinarySanctionsQueryDto extends PaginationQueryDto {
   active?: boolean;
 }
 
+/**
+ * FR-003 / FR-020: no `status` (the row starts at the column default `active`)
+ * and no tenant_id; the whitelist pipe rejects both with a 400.
+ */
 export class CreateSanctionDto {
   @ApiProperty({ description: 'Related incident ID', format: 'uuid' })
   @IsUUID()
@@ -439,12 +416,6 @@ export class CreateSanctionDto {
   @IsDateString()
   start_date!: string;
 
-  @ApiPropertyOptional({ description: 'Sanction status', example: 'active' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  status?: string;
-
   @ApiPropertyOptional({ description: 'End date of sanction' })
   @IsOptional()
   @IsDateString()
@@ -475,18 +446,17 @@ export class CreateSanctionDto {
   conditions?: string;
 }
 
+/**
+ * FR-003: no `status`. A sanction's status moves only through
+ * POST /disciplinary/sanctions/:id/complete (compare-and-set) and the conduct
+ * decision operations, so a completed sanction can never be reopened here.
+ */
 export class UpdateSanctionDto {
   @ApiPropertyOptional({ description: 'Type of sanction' })
   @IsOptional()
   @IsString()
   @MaxLength(50)
   sanction_type?: string;
-
-  @ApiPropertyOptional({ description: 'Status' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  status?: string;
 
   @ApiPropertyOptional({ description: 'Start date' })
   @IsOptional()

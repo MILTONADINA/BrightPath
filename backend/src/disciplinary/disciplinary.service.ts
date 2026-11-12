@@ -1,10 +1,29 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
 import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
 import { DisciplinaryCounselingService } from './disciplinary-counseling.service';
 import { DisciplinaryStatsService } from './disciplinary-stats.service';
+import type { DisciplineActor } from './disciplinary-sanction-update.helper';
+import {
+  CreateActionDto,
+  CreateCounselingSessionDto,
+  CreateHearingDto,
+  CreateSanctionDto,
+  UpdateActionDto,
+  UpdateCounselingSessionDto,
+  UpdateHearingDto,
+  UpdateIncidentDto,
+  UpdateSanctionDto,
+} from './dto/disciplinary.dto';
 
+/**
+ * Facade over the legacy discipline services. FR-020: every operation takes the
+ * server-derived actor (tenant + principal) and a validated DTO, never a Prisma
+ * pass-through input, so the client can set neither tenant_id, status nor a
+ * finding field; each service predicates tenant AND the school leaf. The
+ * pass-through incident create and DELETE /disciplinary/incidents/:id are
+ * retired (intake is POST /disciplinary/allegations).
+ */
 @Injectable()
 export class DisciplinaryService {
   constructor(
@@ -15,123 +34,103 @@ export class DisciplinaryService {
   ) {}
 
   // ========== INCIDENTS ==========
-  createIncident(data: Prisma.behavior_incidentsUncheckedCreateInput) {
-    return this.incidents.createIncident(data);
-  }
   findAllIncidents(
-    tenantId: string,
+    actor: DisciplineActor,
     filters?: Parameters<DisciplinaryIncidentsService['findAllIncidents']>[1],
   ) {
-    return this.incidents.findAllIncidents(tenantId, filters);
+    return this.incidents.findAllIncidents(actor, filters);
   }
-  findIncidentById(id: string, tenantId: string) {
-    return this.incidents.findIncidentById(id, tenantId);
+  findIncidentById(id: string, actor: DisciplineActor) {
+    return this.incidents.findIncidentById(id, actor);
   }
-  updateIncident(
-    id: string,
-    tenantId: string,
-    data: Prisma.behavior_incidentsUncheckedUpdateInput,
-  ) {
-    return this.incidents.updateIncident(id, tenantId, data);
-  }
-  deleteIncident(id: string, tenantId: string) {
-    return this.incidents.deleteIncident(id, tenantId);
+  updateIncident(id: string, actor: DisciplineActor, dto: UpdateIncidentDto) {
+    return this.incidents.updateIncident(id, actor, dto);
   }
 
   // ========== ACTIONS ==========
-  createAction(data: Prisma.discipline_actionsUncheckedCreateInput) {
-    return this.incidents.createAction(data);
+  createAction(actor: DisciplineActor, dto: CreateActionDto) {
+    return this.incidents.createAction(actor, dto);
   }
-  updateAction(
-    id: string,
-    tenantId: string,
-    data: Prisma.discipline_actionsUncheckedUpdateInput,
-  ) {
-    return this.incidents.updateAction(id, tenantId, data);
+  updateAction(id: string, actor: DisciplineActor, dto: UpdateActionDto) {
+    return this.incidents.updateAction(id, actor, dto);
   }
-  completeAction(id: string, tenantId: string, notes?: string) {
-    return this.incidents.completeAction(id, tenantId, notes);
+  completeAction(id: string, actor: DisciplineActor, notes?: string) {
+    return this.incidents.completeAction(id, actor, notes);
   }
 
   // ========== HEARINGS ==========
-  scheduleHearing(data: Prisma.disciplinary_hearingsUncheckedCreateInput) {
-    return this.hearings.scheduleHearing(data);
+  scheduleHearing(actor: DisciplineActor, dto: CreateHearingDto) {
+    return this.hearings.scheduleHearing(actor, dto);
   }
   findHearings(
-    tenantId: string,
+    actor: DisciplineActor,
     filters?: Parameters<DisciplinaryHearingsService['findHearings']>[1],
   ) {
-    return this.hearings.findHearings(tenantId, filters);
+    return this.hearings.findHearings(actor, filters);
   }
-  updateHearing(
-    id: string,
-    tenantId: string,
-    data: Prisma.disciplinary_hearingsUncheckedUpdateInput,
-  ) {
-    return this.hearings.updateHearing(id, tenantId, data);
+  updateHearing(id: string, actor: DisciplineActor, dto: UpdateHearingDto) {
+    return this.hearings.updateHearing(id, actor, dto);
   }
   recordHearingOutcome(
     id: string,
-    tenantId: string,
+    actor: DisciplineActor,
     outcome: Parameters<DisciplinaryHearingsService['recordHearingOutcome']>[2],
   ) {
-    return this.hearings.recordHearingOutcome(id, tenantId, outcome);
+    return this.hearings.recordHearingOutcome(id, actor, outcome);
   }
 
   // ========== SANCTIONS ==========
-  createSanction(data: Prisma.disciplinary_sanctionsUncheckedCreateInput) {
-    return this.hearings.createSanction(data);
+  createSanction(
+    actor: DisciplineActor,
+    dto: Omit<CreateSanctionDto, 'approval_reference' | 'approver_user_id'>,
+    approval: { approvalReference: string; approverId: string },
+  ) {
+    return this.hearings.createSanction(actor, dto, approval);
   }
   findSanctions(
-    tenantId: string,
+    actor: DisciplineActor,
     filters?: Parameters<DisciplinaryHearingsService['findSanctions']>[1],
   ) {
-    return this.hearings.findSanctions(tenantId, filters);
+    return this.hearings.findSanctions(actor, filters);
   }
-  updateSanction(
-    id: string,
-    tenantId: string,
-    data: Prisma.disciplinary_sanctionsUncheckedUpdateInput,
-  ) {
-    return this.hearings.updateSanction(id, tenantId, data);
+  updateSanction(id: string, actor: DisciplineActor, dto: UpdateSanctionDto) {
+    return this.hearings.updateSanction(id, actor, dto);
   }
-  completeSanction(
-    id: string,
-    tenantId: string,
-    actorId: string,
-    notes?: string,
-  ) {
-    return this.hearings.completeSanction(id, tenantId, actorId, notes);
+  completeSanction(id: string, actor: DisciplineActor, notes?: string) {
+    return this.hearings.completeSanction(id, actor, notes);
   }
 
   // ========== COUNSELING ==========
   createCounselingSession(
-    data: Prisma.counseling_sessionsUncheckedCreateInput,
+    actor: DisciplineActor,
+    dto: CreateCounselingSessionDto,
   ) {
-    return this.counseling.createCounselingSession(data);
+    return this.counseling.createCounselingSession(actor, dto);
   }
   findCounselingSessions(
-    tenantId: string,
+    actor: DisciplineActor,
     filters?: Parameters<
       DisciplinaryCounselingService['findCounselingSessions']
     >[1],
   ) {
-    return this.counseling.findCounselingSessions(tenantId, filters);
+    return this.counseling.findCounselingSessions(actor, filters);
   }
   updateCounselingSession(
     id: string,
-    tenantId: string,
-    data: Prisma.counseling_sessionsUncheckedUpdateInput,
+    actor: DisciplineActor,
+    dto: UpdateCounselingSessionDto,
   ) {
-    return this.counseling.updateCounselingSession(id, tenantId, data);
+    return this.counseling.updateCounselingSession(id, actor, dto);
   }
 
   // ========== SUMMARIES ==========
-  getStudentBehaviorSummary(studentId: string, tenantId: string) {
-    return this.stats.getStudentBehaviorSummary(studentId, tenantId);
+  getStudentBehaviorSummary(studentId: string, actor: DisciplineActor) {
+    return this.stats.getStudentBehaviorSummary(studentId, actor);
   }
-
-  getDisciplinaryStats(tenantId: string, dateRange?: { from: Date; to: Date }) {
-    return this.stats.getDisciplinaryStats(tenantId, dateRange);
+  getDisciplinaryStats(
+    actor: DisciplineActor,
+    dateRange?: { from: Date; to: Date },
+  ) {
+    return this.stats.getDisciplinaryStats(actor, dateRange);
   }
 }

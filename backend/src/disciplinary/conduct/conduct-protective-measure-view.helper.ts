@@ -3,6 +3,10 @@ import {
   type ProtectiveMeasure,
   type ProtectiveStatus,
 } from './conduct-protective-measure.policy';
+import type { DerivedMeasureState } from './conduct-measure-review.policy';
+
+/** Escalation status, plus `ended` once an independent review ended it. */
+export type ProtectiveMeasureViewStatus = ProtectiveStatus | 'ended';
 
 export interface ProtectiveMeasureView {
   id: string;
@@ -11,7 +15,9 @@ export interface ProtectiveMeasureView {
   created_at: string;
   review_by: string;
   expires_at: string;
-  status: ProtectiveStatus;
+  status: ProtectiveMeasureViewStatus;
+  /** Decision of the latest independent review, or null when none exists. */
+  last_review_decision?: 'continue' | 'extend' | 'end' | null;
 }
 
 /** The persisted measure columns the service reads and maps. */
@@ -52,5 +58,28 @@ export function toMeasureView(
     review_by: row.review_by.toISOString(),
     expires_at: row.expires_at.toISOString(),
     status: protectiveStatusAt(toPolicyMeasure(row), now),
+  };
+}
+
+/**
+ * FR-002 / US-60.2: the view of a measure after its independent reviews. The
+ * review-by and expiry are the derived current window; an ended measure reads
+ * `ended` and never escalates.
+ */
+export function toReviewedMeasureView(
+  row: MeasureRow,
+  state: DerivedMeasureState,
+  now: Date,
+): ProtectiveMeasureView {
+  const effective: MeasureRow = {
+    ...row,
+    review_by: state.reviewBy,
+    expires_at: state.expiresAt,
+  };
+  const view = toMeasureView(effective, now);
+  return {
+    ...view,
+    status: state.ended ? 'ended' : view.status,
+    last_review_decision: state.lastDecision,
   };
 }

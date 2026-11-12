@@ -1,49 +1,15 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/auth/auth_service.dart';
+import '../conduct_report_draft_types.dart';
 
-import '../conduct_report_draft.dart';
+export '../conduct_report_draft_types.dart'
+    show ConductReportStatus, decodeConductDraft, encodeConductDraft;
 
 /// Bounds keep a sealed report under the spec's <= 15 KB send payload.
 const conductNarrativeMaxLength = 4000;
 const conductStudentRefMaxLength = 120;
 const conductReporterContactMaxLength = 200;
-
-/// Truthful report states (FR-018); no "syncing" state promises protection.
-enum ConductReportStatus { editing, savedOnDevice, received, quotaFull }
-
-/// The whole form is sealed as one plaintext through the encrypted draft vault.
-String encodeConductDraft(Map<String, String> fields) => jsonEncode({
-      for (final e in fields.entries)
-        if (e.value.isNotEmpty) e.key: e.value,
-    });
-
-/// One encrypted in-memory draft vault per signed-in principal. Logout, user
-/// switch or revocation rebuilds it and purges every draft and key (FR-018).
-final conductDraftVaultProvider = Provider<ConductReportDraftVault>((ref) {
-  ref.watch(
-    authProvider.select(
-      (a) => a.status == AuthStatus.unauthenticated ? null : a.user?.id,
-    ),
-  );
-  final vault = ConductReportDraftVault();
-  ref.onDispose(vault.purgeAll);
-  return vault;
-});
-
-/// Returns null for a draft that cannot be opened; never invents content.
-Map<String, dynamic>? decodeConductDraft(String? plaintext) {
-  try {
-    final value = jsonDecode(plaintext ?? '');
-    return value is Map<String, dynamic> ? value : null;
-  } on FormatException {
-    return null;
-  }
-}
 
 String conductEmergencyPrompt(String? emergencyContact) {
   final who = (emergencyContact == null || emergencyContact.trim().isEmpty)
@@ -95,13 +61,20 @@ class ConductDraftStatusLine extends StatelessWidget {
   static String textFor(ConductReportStatus status) => switch (status) {
         ConductReportStatus.editing => 'Not saved yet.',
         ConductReportStatus.savedOnDevice =>
-          'Saved on this device - not sent. It is kept only while this app '
-              'stays open and you stay signed in. Signing out removes it.',
+          'Saved on this device - not sent. Nobody has been alerted. It stays '
+              'on this device until it is sent or you sign out, and it will '
+              'not send by itself. Signing out removes it.',
+        ConductReportStatus.notSent =>
+          'Saved on this device - not sent. Sending did not go through, so '
+              'nobody has been alerted. Tap Send again when you are online.',
         ConductReportStatus.received =>
           'Received. A safety check is the next step.',
         ConductReportStatus.quotaFull =>
           'This device already holds the most drafts allowed. '
               'Nothing new was saved.',
+        ConductReportStatus.saveFailed =>
+          'This draft could not be saved on this device. '
+              'Nothing was saved or sent.',
       };
 
   @override
@@ -152,9 +125,16 @@ Widget conductTextField({
 
 /// Truthful recovery line for every draft already held for this partition.
 class ConductDraftRecoveryList extends StatelessWidget {
-  const ConductDraftRecoveryList({super.key, required this.drafts});
+  const ConductDraftRecoveryList({
+    super.key,
+    required this.drafts,
+    this.onDiscard,
+  });
 
   final List<DraftView> drafts;
+
+  /// Removes a draft from this device; null hides the action.
+  final ValueChanged<String>? onDiscard;
 
   static String textFor(DraftView view) => switch (view.recovery) {
         DraftRecovery.available => decodeConductDraft(view.narrative) == null
@@ -166,34 +146,42 @@ class ConductDraftRecoveryList extends StatelessWidget {
       };
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      key: const Key('conduct-draft-recovery-list'),
-      children: [
-        for (final view in drafts)
-          ListTile(
-            leading: const Icon(Icons.description_outlined),
-            title: Text(textFor(view)),
-          ),
-      ],
-    );
-  }
-}
-
-/// Sending stays off until the generated mobile API exposes conduct intake.
-class ConductSendUnavailable extends StatelessWidget {
-  const ConductSendUnavailable({super.key});
-
-  @override
-  Widget build(BuildContext context) => const Column(
+  Widget build(BuildContext context) => Column(
+        key: const Key('conduct-draft-recovery-list'),
         children: [
-          OutlinedButton(
-            key: Key('conduct-send'),
-            onPressed: null,
-            child: Text('Send - not available in the app yet'),
-          ),
-          Text('Sending reports from the app is not switched on yet. '
-              'Tell a senior staff member in person or by phone.'),
+          for (final view in drafts)
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: Text(textFor(view)),
+              trailing: onDiscard == null
+                  ? null
+                  : IconButton(
+                      key: Key('conduct-discard-${view.draftId}'),
+                      tooltip: 'Remove this draft from this device',
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () => onDiscard!(view.draftId),
+                    ),
+            ),
         ],
       );
+}
+
+/// Date then time of the incident; null when the reporter cancels.
+Future<DateTime?> pickConductOccurredAt(
+  BuildContext context,
+  DateTime initial,
+) async {
+  final d = await showDatePicker(
+    context: context,
+    initialDate: initial,
+    firstDate: DateTime.now().subtract(const Duration(days: 365)),
+    lastDate: DateTime.now(),
+  );
+  if (d == null || !context.mounted) return null;
+  final t = await showTimePicker(
+    context: context,
+    initialTime: TimeOfDay.fromDateTime(initial),
+  );
+  if (t == null) return null;
+  return DateTime(d.year, d.month, d.day, t.hour, t.minute);
 }

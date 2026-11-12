@@ -17,6 +17,7 @@ import {
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { DisciplinaryService } from './disciplinary.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -31,8 +32,8 @@ import {
   UpdateActionDto,
   CompleteActionDto,
 } from './dto/disciplinary.dto';
-import { requireTenantId } from '../common/require-tenant-id';
-import { requireActorId } from '../common/require-actor-id';
+import { disciplineActorOf } from './disciplinary-sanction-update.helper';
+import { CONDUCT_MUTATION_THROTTLE } from './conduct/conduct-throttle';
 
 /**
  * Disciplinary Actions Controller (split from DisciplinaryController)
@@ -48,43 +49,50 @@ export class DisciplinaryActionsController {
 
   @Post('actions')
   @Roles(...DISCIPLINE_READ_ROLES)
+  @Throttle(CONDUCT_MUTATION_THROTTLE)
   @ApiOperation({ summary: 'Create a discipline action' })
   @ApiResponse({ status: 201, description: 'Action created' })
+  @ApiResponse({ status: 404, description: 'Incident not found' })
   createAction(@Body() data: CreateActionDto, @Req() req: Request) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const assignedBy = requireActorId(req.user?.sub);
-    return this.disciplinaryService.createAction({
-      ...data,
-      tenant_id: tenantId,
-      assigned_by: assignedBy,
-    });
+    // FR-020: tenant and assigner are server-derived; the incident is scoped.
+    return this.disciplinaryService.createAction(disciplineActorOf(req), data);
   }
 
   @Patch('actions/:id')
   @Roles(...DISCIPLINE_MANAGE_ROLES)
+  @Throttle(CONDUCT_MUTATION_THROTTLE)
   @ApiOperation({ summary: 'Update a discipline action' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Action updated' })
+  @ApiResponse({ status: 404, description: 'Action not found' })
   updateAction(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateActionDto,
     @Req() req: Request,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.disciplinaryService.updateAction(id, tenantId, data);
+    return this.disciplinaryService.updateAction(
+      id,
+      disciplineActorOf(req),
+      data,
+    );
   }
 
   @Post('actions/:id/complete')
   @Roles(...DISCIPLINE_READ_ROLES)
+  @Throttle(CONDUCT_MUTATION_THROTTLE)
   @ApiOperation({ summary: 'Mark a discipline action as complete' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Action completed' })
+  @ApiResponse({ status: 404, description: 'Action not found' })
   completeAction(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: CompleteActionDto,
     @Req() req: Request,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.disciplinaryService.completeAction(id, tenantId, data.notes);
+    return this.disciplinaryService.completeAction(
+      id,
+      disciplineActorOf(req),
+      data.notes,
+    );
   }
 }

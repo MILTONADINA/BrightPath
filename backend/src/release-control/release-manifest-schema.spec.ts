@@ -102,7 +102,9 @@ describe('FR-004 release-control machine schemas', () => {
     const missing = { ...manifest() } as unknown as Record<string, unknown>;
     delete missing.signatures;
     expect(refusals(missing as unknown as ReleaseManifest).map((x) => x.reason)).toEqual(['SCHEMA_INVALID']);
-    expect(refusals(manifest({ signatures: 'none' })).map((x) => x.reason)).toEqual(['MACHINE_SCHEMA_VIOLATION']);
+    // signed() rewrites `signatures`, so the malformed value is applied after signing.
+    const malformed = { ...manifest(), signatures: 'none' } as unknown as ReleaseManifest;
+    expect(refusals(malformed).map((x) => x.reason)).toEqual(['MACHINE_SCHEMA_VIOLATION']);
   });
 
   it('FR-004 semantic defects keep their own typed reasons (the schema admits them structurally)', () => {

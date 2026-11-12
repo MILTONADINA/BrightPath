@@ -1,17 +1,6 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Param,
-  Query,
-  UseGuards,
-  Req,
-  ParseUUIDPipe,
-} from '@nestjs/common';
+import { Controller, Get, Query, UseGuards, Req } from '@nestjs/common';
 import {
   ApiTags,
-  ApiParam,
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
@@ -20,19 +9,18 @@ import { Request } from 'express';
 import { LibraryService } from './library.service';
 import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { WaiveFineDto } from './dto/library.dto';
 import { LibraryFineListQueryDto } from './dto/library-list-query.dto';
-import {
-  LibraryFineListResponse,
-  LibraryFinePaidResponse,
-  LibraryFineWaivedResponse,
-} from './library-money.swagger';
+import { LibraryFineListResponse } from './library-money.swagger';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 
 /**
- * Library Fines Controller
- * Handles library fine listing, payment, and waiver.
+ * Library Fines Controller: the read-only legacy fine list.
+ *
+ * FR-021 (BP-LIBRARY-FINE-APPEAL-001): the prototype `POST /library/fines/:id/pay`
+ * and `POST /library/fines/:id/waive` routes are removed. A payment is recorded
+ * only through the finance ledger, and a waiver is only an appeal decision by the
+ * `library.fine.decide-appeal` capability (`POST /library/fine-appeals/:id/decision`).
  */
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
@@ -43,7 +31,6 @@ import { requireActorId } from '../common/require-actor-id';
 export class LibraryFinesController {
   constructor(private readonly libraryService: LibraryService) {}
 
-  // ========== FINES ==========
   @Get('fines')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @LibraryFineListResponse()
@@ -52,35 +39,6 @@ export class LibraryFinesController {
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),
       { studentId: query.studentId, status: query.status },
-    );
-  }
-
-  @Post('fines/:id/pay')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @LibraryFinePaidResponse()
-  @ApiParam({ name: 'id', format: 'uuid' })
-  payFine(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.libraryService.payFine(
-      id,
-      requireTenantId(req.user?.tenant_id),
-      requireActorId(req.user?.sub),
-    );
-  }
-
-  @Post('fines/:id/waive')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @LibraryFineWaivedResponse()
-  @ApiParam({ name: 'id', format: 'uuid' })
-  waiveFine(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: WaiveFineDto,
-    @Req() req: Request,
-  ) {
-    return this.libraryService.waiveFine(
-      id,
-      requireTenantId(req.user?.tenant_id),
-      data.reason,
-      requireActorId(req.user?.sub),
     );
   }
 }

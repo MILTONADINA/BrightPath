@@ -49,7 +49,6 @@ import {
   useUpdateBook,
   useDeleteBook,
   useLibraryBorrowings,
-  useBorrowBook,
   useReturnBook,
   useLibraryStats,
 } from '@/hooks/useLibrary';
@@ -126,14 +125,6 @@ describe('useLibraryBorrowings', () => {
       { wrapper }
     );
     expect(result.current).toBeDefined();
-  });
-});
-
-describe('useBorrowBook', () => {
-  it('returns mutation object', () => {
-    const { result } = renderHook(() => useBorrowBook(), { wrapper });
-    expect(result.current).toHaveProperty('mutate');
-    expect(result.current).toHaveProperty('isPending');
   });
 });
 

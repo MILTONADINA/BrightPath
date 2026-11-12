@@ -1,5 +1,4 @@
 import { requestFixture } from '../../test/request-fixture';
-import { BorrowBookDto } from './dto/library.dto';
 import { CreateReservationDto } from './dto/library.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryCirculationController } from './library-circulation.controller';
@@ -22,7 +21,6 @@ describe('LibraryCirculationController', () => {
   let returnController: LibraryReturnController;
 
   const mockService = {
-    borrowBook: jest.fn(),
     returnBook: jest.fn(),
     findBorrowings: jest.fn(),
     createReservation: jest.fn(),
@@ -73,18 +71,6 @@ describe('LibraryCirculationController', () => {
   const getCirc = () => controller['circulationService'] as any;
 
   describe('borrowings', () => {
-    it('should borrow a book', () => {
-      mockService.borrowBook.mockResolvedValue({ id: 'br1' });
-      const dto: any = {
-        bookId: 'b1',
-        borrowerId: 's1',
-        dueDate: '2026-05-01',
-      };
-      expect(controller.borrowBook(dto, req)).resolves.toEqual({ id: 'br1' });
-      expect(mockService.borrowBook).toHaveBeenCalledWith(
-        expect.objectContaining({ dueDate: '2026-05-01' }),
-      );
-    });
 
     it('should return a book', () => {
       mockService.returnBook.mockResolvedValue({ returned: true });
@@ -213,21 +199,6 @@ describe('LibraryCirculationController', () => {
   // =========================================================================
   // BRANCH COVERAGE — null/undefined tenant_id
   // =========================================================================
-  describe('branch: borrowBook with no tenant_id and no sub', () => {
-    it('rejects with 403 and never calls the service when tenant_id and sub are missing', async () => {
-      await expect(async () =>
-        controller.borrowBook(
-          Object.assign(new BorrowBookDto(), {
-            dueDate: '2024-12-31',
-            bookId: 'b1',
-            borrowerId: 'br1',
-          }),
-          requestFixture({ user: {} }),
-        ),
-      ).rejects.toThrow(ForbiddenException);
-      expect(getSvc().borrowBook).not.toHaveBeenCalled();
-    });
-  });
 
   describe('branch: returnBook with no tenant_id', () => {
     it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
@@ -281,15 +252,6 @@ describe('LibraryCirculationController', () => {
   });
 
   // Branch coverage — req.user undefined
-  it('borrowBook rejects with 403 and never calls the service when req.user is undefined', async () => {
-    await expect(async () =>
-      controller.borrowBook(
-        Object.assign(new BorrowBookDto(), { dueDate: '2024-12-31' }),
-        reqNoUser(),
-      ),
-    ).rejects.toThrow(ForbiddenException);
-    expect(getSvc().borrowBook).not.toHaveBeenCalled();
-  });
 
   it('returnBook rejects with 403 and never calls the service when req.user is undefined', async () => {
     await expect(async () =>
@@ -332,14 +294,6 @@ describe('LibraryCirculationController', () => {
     expect(getSvc().findReservations).not.toHaveBeenCalled();
   });
 
-  // branch coverage — borrowBook with valid user
-  it('should pass sub and tenant_id when present', () => {
-    getSvc().borrowBook = jest.fn().mockResolvedValue({});
-    controller.borrowBook({ dueDate: '2024-12-31' } as any, req);
-    expect(getSvc().borrowBook).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: 't1', issuedBy: 'u1' }),
-    );
-  });
 
   // branch coverage — findBorrowings with all filters
   it('should pass all filters for findBorrowings', () => {
@@ -366,19 +320,6 @@ describe('LibraryCirculationController', () => {
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
-  it('borrowBook — user absent', async () => {
-    try {
-      await controller.borrowBook({} as any, {} as any);
-    } catch (_) {}
-  });
-  it('borrowBook — falsy tenant/sub', async () => {
-    try {
-      await controller.borrowBook(
-        {} as any,
-        { user: { sub: '', tenant_id: '' } } as any,
-      );
-    } catch (_) {}
-  });
   it('returnBook — user absent', async () => {
     try {
       await returnController.returnBook(
@@ -452,11 +393,6 @@ describe('LibraryCirculationController', () => {
         user: { sub: '', tenant_id: '' },
       } as any);
     } catch (_) {}
-  });
-  it('borrowBook null', async () => {
-    try {
-      await controller.borrowBook({} as any, {} as any);
-    } catch {}
   });
   it('returnBook null', async () => {
     try {

@@ -21,7 +21,7 @@ type BorrowingRow = {
 /**
  * BP-LIBRARY-RETURN-001 (US-23.6 / FR-020). A return never reads or creates
  * fine, debt or payment state. The first successful return compare-and-sets
- * the borrowing, releases stock once and writes one return fact. A duplicate
+ * the borrowing and writes one return fact; it writes no stock counter (FR-008). A duplicate
  * return (sequential or lost in a race) replays that stored fact.
  */
 export async function returnLibraryBook(
@@ -78,15 +78,10 @@ export async function returnLibraryBook(
         organizationId,
         actorUserId,
       );
-    } else if (borrowing.book_id) {
-      await tx.$executeRaw`
-      UPDATE library_books
-      SET available_copies = LEAST(available_copies + 1, total_copies),
-          updated_at = now()
-      WHERE id = ${borrowing.book_id}::uuid
-        AND tenant_id = ${tenantId}::uuid
-        AND organization_id = ${organizationId}::uuid`;
     }
+    // FR-008: a book-bound legacy return writes no available_copies counter.
+    // Availability is derived from copies, open loans and reservations, so the
+    // closed loan (returned_date) and the return fact are the whole release.
 
     await tx.library_return_facts.create({
       data: {

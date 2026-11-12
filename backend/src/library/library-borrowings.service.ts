@@ -1,17 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import {
-  resolveTenantCalendarDateInput,
-  resolveTenantLocalDate,
-  startOfTenantLocalDay,
-} from '../common/tenant-timezone.util';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { readAllLibraryBorrowings } from './library-complete-reads.helper';
 import {
   libraryBorrowingOrganizationWhere,
   resolveLibraryActorScope,
 } from './library-organization-scope.helper';
-import { commitLibraryLoan } from './library-loan-commit.helper';
 import { returnLibraryBook } from './library-return.helper';
 import { attachLibraryBorrowerIdentities } from './library-borrower-identity.helper';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
@@ -22,50 +17,8 @@ export class LibraryBorrowingsService {
   constructor(private prisma: PrismaService) {}
 
   // ========== BORROWINGS ==========
-  async borrowBook(data: {
-    bookId: string;
-    borrowerId: string;
-    borrowerType: 'student' | 'staff';
-    tenantId: string;
-    dueDate: Date | string;
-    issuedBy: string;
-  }) {
-    const scope = await resolveLibraryActorScope(
-      this.prisma,
-      data.tenantId,
-      data.issuedBy,
-      ['admin', 'librarian'],
-    );
-    // borrowed_date is @db.Date — store the tenant-local calendar date so a
-    // `new Date()` instant near tenant-local midnight is not truncated to the
-    // previous/next UTC calendar date.
-    const borrowedDate = await resolveTenantLocalDate(
-      this.prisma,
-      data.tenantId,
-    );
-    const dueDate =
-      typeof data.dueDate === 'string'
-        ? await resolveTenantCalendarDateInput(
-            this.prisma,
-            data.tenantId,
-            data.dueDate,
-          )
-        : data.dueDate;
-    return commitLibraryLoan(
-      this.prisma,
-      {
-        bookId: data.bookId,
-        borrowerId: data.borrowerId,
-        borrowerType: data.borrowerType,
-        tenantId: data.tenantId,
-        issuedBy: data.issuedBy,
-        borrowedDate,
-        dueDate,
-      },
-      scope,
-    );
-  }
-
+  // FR-021 / FR-008: the legacy counter-decrementing borrow is retired; new
+  // loans commit through POST /library/loans (library-copy-loan.helper.ts).
   async returnBook(
     borrowingId: string,
     tenantId: string,

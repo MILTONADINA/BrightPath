@@ -119,8 +119,6 @@ describe('exact-money Swagger response contracts', () => {
     ],
     [LibraryReturnController, 'returnBook', '201', LibraryReturnResponseDto],
     [LibraryFinesController, 'findFines', '200', LibraryFineResponseDto],
-    [LibraryFinesController, 'payFine', '201', LibraryFineResponseDto],
-    [LibraryFinesController, 'waiveFine', '201', LibraryFineResponseDto],
     [LibraryController, 'getStats', '200', LibraryStatsResponseDto],
     [TransportFuelController, 'list', '200', TransportFuelLogResponseDto],
     [TransportFuelController, 'create', '201', TransportFuelLogResponseDto],

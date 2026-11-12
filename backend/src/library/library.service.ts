@@ -46,16 +46,8 @@ export class LibraryService {
   }
 
   // ========== BORROWINGS ==========
-  borrowBook(data: {
-    bookId: string;
-    borrowerId: string;
-    borrowerType: 'student' | 'staff';
-    tenantId: string;
-    dueDate: Date | string;
-    issuedBy: string;
-  }) {
-    return this.borrowingsService.borrowBook(data);
-  }
+  // FR-021 / FR-008: the legacy counter-decrementing borrow is retired; new
+  // loans commit through POST /library/loans (LibraryCopyLoansService).
   returnBook(
     borrowingId: string,
     tenantId: string,
@@ -133,21 +125,5 @@ export class LibraryService {
     filters?: { studentId?: string; status?: 'pending' | 'paid' | 'waived' },
   ) {
     return this.circulationService.findFines(tenantId, actorUserId, filters);
-  }
-  payFine(fineId: string, tenantId: string, actorUserId: string) {
-    return this.circulationService.payFine(fineId, tenantId, actorUserId);
-  }
-  waiveFine(
-    fineId: string,
-    tenantId: string,
-    reason: string,
-    waivedBy: string,
-  ) {
-    return this.circulationService.waiveFine(
-      fineId,
-      tenantId,
-      reason,
-      waivedBy,
-    );
   }
 }

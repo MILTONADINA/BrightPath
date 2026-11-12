@@ -1,8 +1,4 @@
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  markLibraryFinePaid,
-  markLibraryFineWaived,
-} from './library-fine-transitions.helper';
 import { returnLibraryBook } from './library-return.helper';
 import { createAuditedLibraryLoan } from './library-audit.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -46,78 +42,6 @@ describe('FR-004 library mutations write their audit in the same transaction', (
       library_fines: tx.library_fines,
     } as unknown as PrismaService;
   }
-
-  it('waiver audit uses the decision-maker, the fine id and no reason text', async () => {
-    const tx = makeTx();
-    const prisma = makePrisma(tx);
-
-    await markLibraryFineWaived(
-      prisma,
-      'fine-1',
-      'tenant-1',
-      'confidential hardship detail',
-      'librarian-1',
-      tenantWide,
-    );
-
-    expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);
-    const { data } = tx.audit_logs.create.mock.calls[0][0];
-    expect(data).toEqual(
-      expect.objectContaining({
-        tenant_id: 'tenant-1',
-        user_id: 'librarian-1',
-        action: 'UPDATE',
-        resource_type: 'LibraryFine',
-        resource_id: 'fine-1',
-        school_id: 'org-1',
-        changes: { operation: 'waive', status: 'waived' },
-        status: 'success',
-      }),
-    );
-    expect(JSON.stringify(data)).not.toContain('confidential');
-  });
-
-  it('a failing audit insert rejects the fine payment instead of leaving it unaudited', async () => {
-    const tx = makeTx({
-      audit_logs: {
-        create: jest.fn().mockRejectedValue(new Error('audit down')),
-      },
-    });
-    const prisma = makePrisma(tx);
-
-    await expect(
-      markLibraryFinePaid(
-        prisma,
-        'fine-1',
-        'tenant-1',
-        tenantWide,
-        'librarian-1',
-      ),
-    ).rejects.toThrow('audit down');
-    expect(tx.library_borrowings.updateMany).toHaveBeenCalledTimes(1);
-  });
-
-  it('payment audit names the paying actor and the fine resource on the transaction client', async () => {
-    const tx = makeTx();
-    const prisma = makePrisma(tx);
-
-    await markLibraryFinePaid(
-      prisma,
-      'fine-1',
-      'tenant-1',
-      tenantWide,
-      'librarian-1',
-    );
-
-    expect(tx.audit_logs.create.mock.calls[0][0].data).toEqual(
-      expect.objectContaining({
-        user_id: 'librarian-1',
-        resource_type: 'LibraryFine',
-        resource_id: 'fine-1',
-        changes: { operation: 'pay', status: 'paid' },
-      }),
-    );
-  });
 
   it('a loan and its LibraryBorrowing audit are created by one call on the transaction client', async () => {
     const createLoan = jest.fn().mockResolvedValue({ id: 'loan-9' });

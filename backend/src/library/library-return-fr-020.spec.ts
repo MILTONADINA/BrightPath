@@ -123,7 +123,7 @@ describe('FR-020 library return does not read fine or debt state (BP-LIBRARY-RET
     expect(fineTouches).toEqual([]);
   });
 
-  it('FR-020 releases availability exactly once and replays the first result on a duplicate', async () => {
+  it('FR-020 writes no availability counter (FR-008) and replays the first result on a duplicate', async () => {
     const first = await service.returnBook(
       'bor-fr020',
       'tenant-fr020',
@@ -136,7 +136,7 @@ describe('FR-020 library return does not read fine or debt state (BP-LIBRARY-RET
     );
 
     expect(duplicate).toEqual(first);
-    expect(stockReleases).toBe(1);
+    expect(stockReleases).toBe(0);
     expect(facts).toHaveLength(1);
     expect(fineTouches).toEqual([]);
   });

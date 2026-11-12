@@ -64,15 +64,12 @@ const label = ([ctrl, handler]: Case) => `${ctrl.name}.${handler}`;
 
 /** Handlers that read the tenant: refuse with 403 when absent. */
 const TENANT_CASES: Case[] = [
-  [LibraryCirculationController, 'borrowBook'],
   [LibraryReturnController, 'returnBook'],
   [LibraryCirculationController, 'findBorrowings'],
   [LibraryCirculationController, 'createReservation'],
   [LibraryCirculationController, 'cancelReservation'],
   [LibraryCirculationController, 'findReservations'],
   [LibraryFinesController, 'findFines'],
-  [LibraryFinesController, 'payFine'],
-  [LibraryFinesController, 'waiveFine'],
   [LibraryStudentController, 'findStudentBorrowings'],
   [LibraryController, 'createBook'],
   [LibraryController, 'findAllBooks'],
@@ -84,15 +81,12 @@ const TENANT_CASES: Case[] = [
 
 /** Handlers that read the actor: refuse with 401 when absent. */
 const ACTOR_CASES: Case[] = [
-  [LibraryCirculationController, 'borrowBook'],
   [LibraryReturnController, 'returnBook'],
   [LibraryCirculationController, 'findBorrowings'],
   [LibraryCirculationController, 'createReservation'],
   [LibraryCirculationController, 'cancelReservation'],
   [LibraryCirculationController, 'findReservations'],
   [LibraryFinesController, 'findFines'],
-  [LibraryFinesController, 'payFine'],
-  [LibraryFinesController, 'waiveFine'],
   [LibraryResourcesController, 'list'],
   [LibraryResourcesController, 'create'],
   [LibraryResourcesController, 'grantPermission'],

@@ -52,7 +52,6 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
       category: "",
       publisher: "",
       publication_year: new Date().getFullYear().toString(),
-      total_copies: "1",
       price: "",
       location: "",
       description: "",
@@ -86,8 +85,6 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
         category: values.category,
         publisher: values.publisher,
         publication_year: values.publication_year,
-        total_copies: values.total_copies,
-        available_copies: values.total_copies, // Initially available = total
         shelf_location: values.location,
         purchase_price: purchasePrice,
         notes: values.description,
@@ -213,19 +210,6 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="total_copies"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Quantity</FormLabel>
-                    <FormControl>
-                      <Input data-testid="book-quantity" type="number" min="1" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
             </Box>
 
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: 2 }}>

@@ -6,7 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
-import { applyBookUpdate, normalizeBookStockOnCreate } from './library.helpers';
+import { applyBookUpdate } from './library.helpers';
 import { deleteUnusedLibraryBook } from './library-book-delete.helper';
 import { readAllLibraryBooks } from './library-complete-reads.helper';
 import {
@@ -15,6 +15,7 @@ import {
   resolveLibraryActorScope,
 } from './library-organization-scope.helper';
 import { readLibraryStats } from './library-stats.helper';
+import { withBookDerivedAvailability } from './library-title-availability.helper';
 
 @Injectable()
 export class LibraryBooksService {
@@ -31,9 +32,12 @@ export class LibraryBooksService {
       actorUserId,
       ['admin', 'librarian'],
     );
-    return this.prisma.library_books.create({
-      data: normalizeBookStockOnCreate(data),
-    });
+    // FR-008: a title record carries no stock. Copy counters are never written;
+    // availability is derived from registered copies (POST /library/copies).
+    const { total_copies, available_copies, ...fields } = data;
+    void total_copies;
+    void available_copies;
+    return this.prisma.library_books.create({ data: fields });
   }
 
   async findAllBooks(
@@ -61,9 +65,6 @@ export class LibraryBooksService {
     };
 
     if (filters?.category) where.category = filters.category;
-    if (filters?.available !== undefined) {
-      where.available_copies = filters.available ? { gt: 0 } : { equals: 0 };
-    }
     if (filters?.search) {
       where.OR = [
         { title: { contains: filters.search, mode: 'insensitive' } },
@@ -74,7 +75,17 @@ export class LibraryBooksService {
 
     // INV-TRUTH-004: the portal reduces this array into tenant-wide stock
     // totals, so a `take` would report page one's sums as the library's.
-    return readAllLibraryBooks(this.prisma, where);
+    // FR-008: availability (and the `available` filter) is derived from copies,
+    // open loans and reservations, never from the available_copies counter.
+    const books = await withBookDerivedAvailability(
+      this.prisma,
+      tenantId,
+      await readAllLibraryBooks(this.prisma, where),
+    );
+    if (filters?.available === undefined) return books;
+    return books.filter(
+      (b) => (b.copies_available > 0) === filters.available,
+    );
   }
 
   async findBookById(id: string, tenantId: string, actorUserId: string) {
@@ -92,7 +103,10 @@ export class LibraryBooksService {
       },
     });
     if (!book) throw new NotFoundException('Book not found');
-    return book;
+    const [derived] = await withBookDerivedAvailability(this.prisma, tenantId, [
+      book,
+    ]);
+    return derived;
   }
 
   async updateBook(
@@ -110,9 +124,9 @@ export class LibraryBooksService {
       actorUserId,
       ['admin', 'librarian'],
     );
-    // FR-011 / BP-LIBRARY-CATALOGUE-001: a title edit is bibliographic only.
-    // Copy counters are custody state (borrow/return move them), so a title
-    // edit never writes total_copies or available_copies; it creates no copy or
+    // FR-011 / BP-LIBRARY-CATALOGUE-001 / FR-008: a title edit is bibliographic
+    // only. Copy counters are retired (availability is derived), so a title edit
+    // never writes total_copies or available_copies; it creates no copy or
     // licence and leaves every loan and reservation on the same title id.
     if ('total_copies' in data || 'available_copies' in data) {
       throw new BadRequestException(

@@ -20,7 +20,6 @@ import {
   addBook,
   updateBook,
   deleteBook,
-  borrowBook,
   returnBook,
   fetchBorrowings,
   fetchOverdueBooks,
@@ -77,8 +76,6 @@ describe('api/library', () => {
         title: 'Biology',
         category: 'textbook' as const,
         language: 'en',
-        total_copies: 5,
-        available_copies: 5,
         condition: 'good' as const,
         is_active: true,
       };
@@ -90,8 +87,8 @@ describe('api/library', () => {
   describe('updateBook', () => {
     it('calls PATCH /library/books/:id', async () => {
       mockPatch.mockResolvedValue({ data: { id: 'bk1' } });
-      await updateBook('bk1', { available_copies: 3 });
-      expect(mockPatch).toHaveBeenCalledWith('/library/books/bk1', { available_copies: 3 });
+      await updateBook('bk1', { title: 'Revised' });
+      expect(mockPatch).toHaveBeenCalledWith('/library/books/bk1', { title: 'Revised' });
     });
   });
 
@@ -99,44 +96,6 @@ describe('api/library', () => {
     it('calls DELETE /library/books/:id', async () => {
       await deleteBook('bk1');
       expect(mockDelete).toHaveBeenCalledWith('/library/books/bk1');
-    });
-  });
-
-  describe('borrowBook', () => {
-    it('calls POST /library/borrow with mapped fields', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'b1' } });
-      await borrowBook({
-        book_id: 'bk1',
-        borrower_type: 'student',
-        borrower_id: 's1',
-        due_date: '2026-05-15',
-      });
-      expect(mockPost).toHaveBeenCalledWith('/library/borrow', {
-        bookId: 'bk1',
-        borrowerId: 's1',
-        borrowerType: 'student',
-        dueDate: '2026-05-15',
-      });
-    });
-
-    it('uses student_id as fallback for borrower_id', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'b1' } });
-      await borrowBook({
-        book_id: 'bk1',
-        borrower_type: 'student',
-        student_id: 's2',
-        due_date: '2026-05-15',
-      });
-      expect(mockPost).toHaveBeenCalledWith(
-        '/library/borrow',
-        expect.objectContaining({ borrowerId: 's2' })
-      );
-    });
-
-    it('throws when no borrower id supplied', async () => {
-      await expect(
-        borrowBook({ book_id: 'bk1', borrower_type: 'student', due_date: '2026-05-15' })
-      ).rejects.toThrow('Borrower ID required');
     });
   });
 

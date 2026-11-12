@@ -8,8 +8,6 @@ export interface _BookInsertInput {
   category: string;
   publisher?: string;
   publication_year?: number;
-  total_copies: number;
-  available_copies: number;
   /** Exact decimal string — maps to CreateBookDto.purchase_price. */
   price?: string;
   location?: string;
@@ -25,7 +23,8 @@ export const bookSchema = z.object({
   category: z.string().min(1, "Category is required"),
   publisher: z.string().optional(),
   publication_year: z.string().transform((val) => (val ? parseInt(val, 10) : undefined)).optional(),
-  total_copies: z.string().min(1, "Quantity is required").transform((val) => parseInt(val, 10)),
+  // FR-008: no copy quantity on a title. Copies are registered one by one
+  // (POST /library/copies) and availability is derived from them.
   // INV-MONEY-002: this maps to CreateBookDto.purchase_price, a @db.Decimal
   // column guarded by @IsExactMoney — the wire value must be an exact decimal
   // STRING, and a JSON number is rejected outright. The input already holds

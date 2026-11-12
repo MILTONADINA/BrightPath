@@ -7,6 +7,7 @@ import {
   libraryBorrowingOrganizationWhere,
   libraryFineOrganizationWhere,
 } from './library-organization-scope.helper';
+import { readScopedCopyAvailability } from './library-title-availability.helper';
 
 /** School-scoped dashboard aggregates; no page or first-school approximation. */
 export async function readLibraryStats(
@@ -50,10 +51,13 @@ export async function readLibraryStats(
       _sum: { amount: true },
       _count: true,
     }),
-    prisma.library_books.aggregate({
-      where: { tenant_id: tenantId, is_active: true, ...bookScope },
-      _sum: { total_copies: true, available_copies: true },
-    }),
+    // FR-008: copy totals are derived from registered copies, open loans and
+    // reservations in the actor's schools, never from the counter columns.
+    readScopedCopyAvailability(
+      prisma,
+      tenantId,
+      scope.tenantWide ? null : scope.organizationIds,
+    ),
     prisma.library_borrowings.count({
       where: { tenant_id: tenantId, ...borrowingScope },
     }),
@@ -63,8 +67,8 @@ export async function readLibraryStats(
     }),
   ]);
 
-  const availableBooks = copiesAgg._sum.available_copies ?? 0;
-  const totalBooks = copiesAgg._sum.total_copies ?? 0;
+  const availableBooks = copiesAgg.copies_available;
+  const totalBooks = copiesAgg.copies_total;
   const issuedBooks = Math.max(0, totalBooks - availableBooks);
   return {
     totalTitles,

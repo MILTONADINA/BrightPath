@@ -94,7 +94,6 @@ vi.mock('@/hooks/queries/useLibrary', () => ({
   useLibraryStats: () => q({}),
   useLibraryBorrowings: () => q([]),
   useOverdueBooks: () => q([]),
-  useBorrowBook: () => m(),
   useReturnBook: () => m(),
 }));
 vi.mock('@/hooks/queries/useStudents', () => ({

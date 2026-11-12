@@ -145,12 +145,9 @@ describe('FR-001 FR-007 every library mutation declares exactly one vocabulary c
       );
   }
 
-  // The legacy fine pay and waive routes are denied outright (FR-021), so they
-  // have no capability that could ever open them.
-  const DENIED_LEGACY = new Set([
-    'LibraryFinesController.payFine',
-    'LibraryFinesController.waiveFine',
-  ]);
+  // FR-021: the legacy fine pay and waive routes are removed, so no handler is
+  // exempt from declaring a capability.
+  const DENIED_LEGACY = new Set<string>();
 
   it('FR-001 every non-read handler declares a capability from the vocabulary', () => {
     const handlers = mutationHandlers().filter(

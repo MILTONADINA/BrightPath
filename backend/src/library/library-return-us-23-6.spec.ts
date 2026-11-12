@@ -121,7 +121,7 @@ describe('US-23.6 library return independent of fines (BP-LIBRARY-RETURN-AC-001)
     expect(casData).not.toHaveProperty('fine_amount');
   });
 
-  it('replays the first return on a duplicate and releases availability exactly once', async () => {
+  it('replays the first return on a duplicate and writes no availability counter (FR-008)', async () => {
     const first = await service.returnBook(
       'bor-1',
       'tenant-1',
@@ -137,7 +137,7 @@ describe('US-23.6 library return independent of fines (BP-LIBRARY-RETURN-AC-001)
 
     // The duplicate gets the first result, not a 400 and not a second release.
     expect(duplicate).toEqual(first);
-    expect(state.stockReleases).toBe(1);
+    expect(state.stockReleases).toBe(0);
     expect(state.facts).toHaveLength(1);
   });
 

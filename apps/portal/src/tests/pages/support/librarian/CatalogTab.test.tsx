@@ -42,8 +42,8 @@ const sampleBooks = [
     author: 'Chinua Achebe',
     isbn: '978-0-385-47454-2',
     category: 'Fiction',
-    available_copies: 3,
-    total_copies: 5,
+    copies_available: 3,
+    copies_total: 5,
   },
   {
     id: 'b2',
@@ -51,8 +51,8 @@ const sampleBooks = [
     author: 'Ngugi wa Thiong\'o',
     isbn: '978-0-14-118634-2',
     category: 'Fiction',
-    available_copies: 0,
-    total_copies: 2,
+    copies_available: 0,
+    copies_total: 2,
   },
 ];
 

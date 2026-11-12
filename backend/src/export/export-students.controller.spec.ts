@@ -33,6 +33,7 @@ import {
   pem,
   second,
 } from '../grades/transcript-issuance-fixture.spec-helper';
+import { ExportLifecycleGuard } from './export-lifecycle-guard';
 
 // The transcript issuance fixture's staff school predicate (ADR-006) is stubbed.
 jest.mock('../grades/grades-read-authorization.helper', () => ({
@@ -63,10 +64,29 @@ describe('ExportStudentsController', () => {
     return r;
   };
 
+  // FR-004 / FR-006 (feature 74): the handler reads only behind the grant the
+  // ExportLifecycleGuard established — one school, one purpose, one
+  // verified recipient and the purpose's column allowlist.
+  const GRANT_COLUMNS = [
+    'admission_number',
+    'first_name',
+    'last_name',
+    'grade_level',
+    'current_status',
+    'enrollment_date',
+  ];
+  const grant = (organizationId = 'org-a') => ({
+    dataset: 'students' as const,
+    purpose: 'register.audit',
+    recipientId: '0b8f3f4e-8a65-4d6f-9b1e-3c2d1a0f9e11',
+    organizationId,
+    columns: GRANT_COLUMNS,
+  });
   const req = (tenantId = 'tenant-1') =>
     ({
       user: { sub: 'u1', tenant_id: tenantId },
       organizationScope: { tenantWide: true, organizationIds: [] },
+      exportLifecycle: grant(),
     }) as any;
 
   it('is backend-gated by the bulk_operations entitlement', () => {
@@ -115,6 +135,10 @@ describe('ExportStudentsController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      // FR-004/FR-006 lifecycle refusal is proven in its own guard spec;
+      // this spec exercises the handler behind an admitting guard.
+      .overrideGuard(ExportLifecycleGuard)
+      .useValue({ canActivate: () => true })
       .overrideGuard(FeatureEntitlementGuard)
       .useValue({ canActivate: () => true })
       .compile();
@@ -156,6 +180,7 @@ describe('ExportStudentsController', () => {
         },
       ],
       'csv',
+      GRANT_COLUMNS,
     );
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/csv');
     expect(res.setHeader).toHaveBeenCalledWith(
@@ -206,6 +231,7 @@ describe('ExportStudentsController', () => {
         }),
       ],
       'csv',
+      GRANT_COLUMNS,
     );
   });
 
@@ -355,7 +381,11 @@ describe('ExportStudentsController', () => {
   it('handles null data gracefully', async () => {
     chain.range.mockResolvedValue({ data: null, error: null });
     await controller.exportStudents('csv', req(), res);
-    expect(exportService.exportStudents).toHaveBeenCalledWith([], 'csv');
+    expect(exportService.exportStudents).toHaveBeenCalledWith(
+      [],
+      'csv',
+      GRANT_COLUMNS,
+    );
   });
 
   // Regression: an unbounded select is capped at PostgREST max_rows (1000) and
@@ -419,42 +449,51 @@ describe('ExportStudentsController', () => {
     expect(result.error?.message).toContain('4-row ceiling');
   });
 
-  it('FR-001: a school-scoped caller gets the leaf predicate in the query before paging', async () => {
+  it('FR-001: the grant school is the leaf predicate in the query before paging', async () => {
     chain.range.mockResolvedValue({ data: [], error: null });
     const scoped = {
       user: { sub: 'u1', tenant_id: 'tenant-1' },
       organizationScope: { tenantWide: false, organizationIds: ['org-a'] },
+      exportLifecycle: grant('org-a'),
     } as any;
     await controller.exportStudents('csv', scoped, res);
     expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
-    expect(chain.in).toHaveBeenCalledWith('organization_id', ['org-a']);
-    expect(chain.in.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(chain.eq).toHaveBeenCalledWith('organization_id', 'org-a');
+    const leafCall = chain.eq.mock.calls.findIndex(
+      (call: unknown[]) => call[0] === 'organization_id',
+    );
+    expect(chain.eq.mock.invocationCallOrder[leafCall]).toBeLessThan(
       chain.range.mock.invocationCallOrder[0],
     );
   });
 
-  it('FR-001: a caller scoped to no school, or with no scope, reads nothing', async () => {
+  it('FR-001 / FR-004: a caller without the lifecycle grant, or with another dataset grant, reads nothing', async () => {
     const none = {
       user: { sub: 'u1', tenant_id: 'tenant-1' },
       organizationScope: { tenantWide: false, organizationIds: [] },
     } as any;
-    await expect(controller.exportStudents('csv', none, res)).rejects.toThrow(
-      ForbiddenException,
-    );
+    await expect(controller.exportStudents('csv', none, res)).rejects.toMatchObject({
+      code: 'EXPORT.CAPABILITY.REQUIRED',
+    });
     await expect(
       controller.exportStudents(
         'csv',
-        { user: { sub: 'u1', tenant_id: 'tenant-1' } } as any,
+        {
+          user: { sub: 'u1', tenant_id: 'tenant-1' },
+          exportLifecycle: { ...grant(), dataset: 'staff' },
+        } as any,
         res,
       ),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toMatchObject({ code: 'EXPORT.CAPABILITY.REQUIRED' });
     expect(chain.range).not.toHaveBeenCalled();
+    expect(exportService.exportStudents).not.toHaveBeenCalled();
   });
 
-  it('FR-001: a tenant-wide caller adds no leaf filter', async () => {
+  it('FR-006: even a tenant-wide caller is confined to the one school of its grant', async () => {
     chain.range.mockResolvedValue({ data: [], error: null });
     await controller.exportStudents('csv', req(), res);
     expect(chain.in).not.toHaveBeenCalled();
+    expect(chain.eq).toHaveBeenCalledWith('organization_id', 'org-a');
   });
 });
 

@@ -256,6 +256,14 @@ export default function IndustryAttachments() {
                     >
                       Open detail
                     </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      sx={{ flex: 1 }}
+                      onClick={() => { void navigate(`/tvet/supervisor/placements/${attachment.id}/logbook`); }}
+                    >
+                      Supervisor logbook
+                    </Button>
                   </Box>
                 </CardContent>
               </Card>

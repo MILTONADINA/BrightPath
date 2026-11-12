@@ -4,6 +4,9 @@ import { SecurityRoundsService } from './security-rounds.service';
 import { SecurityIncidentsService } from './security-incidents.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { SecurityOperationsCapabilityGuard } from './security-operations-capability.guard';
+import { SecurityActorService } from './security-actor.service';
+import { SecurityIncidentEvidenceService } from './security-incident-evidence.service';
 
 describe('SecurityOpsController', () => {
   let controller: SecurityOpsController;
@@ -19,6 +22,9 @@ describe('SecurityOpsController', () => {
     list: jest.fn().mockResolvedValue({ data: [], meta: {} }),
     create: jest.fn().mockResolvedValue({ id: 'i1' }),
   };
+  const actor = { userId: 'user-1', tenantId: 't-1', schoolId: 'school-A' };
+  const actors = { resolve: jest.fn().mockResolvedValue(actor) };
+  const incidentRecords = { record: jest.fn().mockResolvedValue({ id: 'i1' }) };
   const req = {
     user: { sub: 'user-1' },
     organizationScope: { tenantWide: false, organizationIds: ['school-A'] },
@@ -30,11 +36,15 @@ describe('SecurityOpsController', () => {
       providers: [
         { provide: SecurityRoundsService, useValue: rounds },
         { provide: SecurityIncidentsService, useValue: incidents },
+        { provide: SecurityActorService, useValue: actors },
+        { provide: SecurityIncidentEvidenceService, useValue: incidentRecords },
       ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(SecurityOperationsCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(SecurityOpsController);
@@ -96,7 +106,7 @@ describe('SecurityOpsController', () => {
     );
   });
 
-  it('createIncident delegates body + caller sub', () => {
+  it('createIncident records a restricted allegation for the resolved actor (FR-004)', async () => {
     const body = {
       incident_type: 'theft',
       severity: 'high',
@@ -104,11 +114,9 @@ describe('SecurityOpsController', () => {
       description: 'desc',
       location: 'Lab',
     };
-    controller.createIncident(body as any, req);
-    expect(incidents.create).toHaveBeenCalledWith(
-      body,
-      'user-1',
-      req.organizationScope,
-    );
+    await controller.createIncident(body as any, req);
+    expect(actors.resolve).toHaveBeenCalledWith(req.user);
+    expect(incidentRecords.record).toHaveBeenCalledWith(actor, body);
+    expect(incidents.create).not.toHaveBeenCalled();
   });
 });

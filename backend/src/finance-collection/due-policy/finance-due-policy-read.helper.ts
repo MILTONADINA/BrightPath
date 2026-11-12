@@ -77,6 +77,7 @@ async function settlementState(
   tenantId: string,
   invoice: {
     id: string;
+    organization_id: string;
     status: string;
     currency: string | null;
     total_amount: Prisma.Decimal;
@@ -86,7 +87,14 @@ async function settlementState(
   if (TERMINAL_CREDIT_STATUSES.includes(invoice.status)) return 'settled';
   if (!invoice.currency) return 'indeterminate';
   const payments = await prisma.payments.findMany({
-    where: { tenant_id: tenantId, invoice_id: invoice.id, deleted_at: null },
+    // FR-001: tenant AND the invoice's school; a legacy payment row that never
+    // recorded its school (nullable column) still belongs to this invoice.
+    where: {
+      tenant_id: tenantId,
+      invoice_id: invoice.id,
+      deleted_at: null,
+      OR: [{ organization_id: invoice.organization_id }, { organization_id: null }],
+    },
     select: { id: true, status: true },
     take: PAYMENT_READ_CEILING + 1,
   });
@@ -95,6 +103,7 @@ async function settlementState(
     const disputed = await prisma.finance_payment_disputes.count({
       where: {
         tenant_id: tenantId,
+        organization_id: invoice.organization_id,
         payment_id: { in: payments.map((p) => p.id) },
         status: 'open',
       },
@@ -150,7 +159,10 @@ export async function evaluateObligation(
   const [policy, timezone, settlement] = await Promise.all([
     currentDuePolicy(prisma, tenantId, invoice.organization_id),
     schoolTimezone(prisma, tenantId),
-    settlementState(prisma, tenantId, invoice),
+    settlementState(prisma, tenantId, {
+      ...invoice,
+      organization_id: invoice.organization_id,
+    }),
   ]);
   const result = evaluateDuePolicy({
     policy,

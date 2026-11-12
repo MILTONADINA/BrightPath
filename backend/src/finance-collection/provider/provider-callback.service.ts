@@ -86,6 +86,9 @@ export class ProviderCallbackService {
       await lockFinanceTenantWriter(tx, admission.tenant_id);
       const prior = await tx.provider_evidence.findFirst({
         where: {
+          // FR-001: the admitted account routes to exactly this tenant/school.
+          tenant_id: admission.tenant_id,
+          organization_id: admission.organization_id,
           provider_account_ref: admission.merchant_account_ref,
           provider_event_id: event.provider_event_id,
         },

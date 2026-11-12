@@ -17,6 +17,11 @@ import {
   financeRouteKey,
   isFinanceMutationMethod,
 } from './finance-collection-operation.catalogue';
+import { ValidationPipe } from '@nestjs/common';
+import {
+  BRIGHTPATH_VALIDATION_PIPE_OPTIONS,
+  BrightPathValidationPipe,
+} from '../../common/validation/brightpath-validation.pipe';
 import {
   financeDtoClasses,
   financeRoutes,
@@ -65,11 +70,16 @@ const routes = financeRoutes();
 
 describe('FR-002 the global pipe refuses unknown and invalid input before any handler', () => {
   it('runs ValidationPipe with whitelist, forbidNonWhitelisted and transform', () => {
+    // Feature 53 FR-002/FR-007: the global pipe is BrightPathValidationPipe,
+    // a ValidationPipe built from the shared strict options.
     const setup = readFileSync(path.resolve(FINANCE_COLLECTION_ROOT, '../app-setup.ts'), 'utf8');
-    const pipe = /new ValidationPipe\(\{([\s\S]*?)\}\)/.exec(setup)?.[1] ?? '';
-    expect(pipe).toMatch(/whitelist:\s*true/);
-    expect(pipe).toMatch(/forbidNonWhitelisted:\s*true/);
-    expect(pipe).toMatch(/transform:\s*true/);
+    expect(setup).toMatch(/app\.useGlobalPipes\(new BrightPathValidationPipe\(\)\)/);
+    expect(new BrightPathValidationPipe()).toBeInstanceOf(ValidationPipe);
+    expect(BRIGHTPATH_VALIDATION_PIPE_OPTIONS).toMatchObject({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
   });
 });
 

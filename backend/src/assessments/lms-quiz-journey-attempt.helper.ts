@@ -5,6 +5,11 @@ import type { LmsQuizJourneyCapability } from '../common/capabilities/lms-quiz-j
 import { LMS_ATTEMPT_SELECT, lmsQuizNotFound, writeLmsQuizAudit } from './lms-quiz-journey.helper';
 import { findLiveQuizAssignment } from './lms-quiz-journey-publish.helper';
 import type { LmsQuizCapabilityGrants } from './lms-quiz-journey-ports';
+import {
+  signalAuthorizationDenied,
+  signalDeadlineConflict,
+  type LmsDenialOperation,
+} from './lms-quiz-journey-signals.helper';
 
 /**
  * Attempt reads and authority checks for BPB-LMS-QUIZ-JOURNEY (FR-002). Every read carries
@@ -93,9 +98,13 @@ export async function assertAttemptOwner(
   organizationId: string,
   userId: string,
   attempt: LmsAttemptState,
+  operation: LmsDenialOperation = 'lms.attempt.answer',
 ): Promise<string> {
   const learnerId = await resolveCallerLearnerId(tx, tenantId, organizationId, userId);
-  if (!learnerId || learnerId !== attempt.learner_id) throw lmsQuizNotFound();
+  if (!learnerId || learnerId !== attempt.learner_id) {
+    signalAuthorizationDenied(operation, 'NOT_ATTEMPT_OWNER');
+    throw lmsQuizNotFound();
+  }
   return learnerId;
 }
 
@@ -113,7 +122,10 @@ export async function assertStaffAuthority(
   publication: { class_section_id: string; subject_id: string },
 ): Promise<void> {
   const held = await grants.holds({ tenantId, organizationId }, actorId, capability);
-  if (!held) throw lmsQuizNotFound();
+  if (!held) {
+    signalAuthorizationDenied('lms.quiz.staff', 'CAPABILITY_MISSING');
+    throw lmsQuizNotFound();
+  }
   const assignment = await findLiveQuizAssignment(
     tx,
     tenantId,
@@ -123,7 +135,10 @@ export async function assertStaffAuthority(
     publication.subject_id,
     new Date(),
   );
-  if (!assignment) throw lmsQuizNotFound();
+  if (!assignment) {
+    signalAuthorizationDenied('lms.quiz.staff', 'ASSIGNMENT_STALE');
+    throw lmsQuizNotFound();
+  }
 }
 
 /** Compare-and-set on the attempt row; a lost race is a 409 the client retries by reading. */
@@ -144,6 +159,7 @@ export async function casAttempt(
     data: { ...data, row_version: { increment: 1 }, updated_at: new Date() },
   });
   if (result.count !== 1) {
+    signalDeadlineConflict(attempt.publication_id, attempt.id, 'concurrent_change');
     throw new DomainException(
       ErrorCode.LMS_ATTEMPT_DEADLINE_CONFLICT,
       'The attempt changed concurrently. Read it again.',

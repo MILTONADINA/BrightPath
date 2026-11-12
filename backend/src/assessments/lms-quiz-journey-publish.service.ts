@@ -27,6 +27,7 @@ import {
   questionSnapshot,
   resolveWindow,
 } from './lms-quiz-journey-publish.helper';
+import { signalPublicationRefused } from './lms-quiz-journey-signals.helper';
 import type {
   LmsQuizJourneyPublicationDto,
   LmsQuizJourneyPublishDto,
@@ -109,6 +110,7 @@ export class LmsQuizJourneyPublishService {
         const reasons = [...verdict.reasons, ...checkPolicyValues(draft)];
         if (cohort.overflow) reasons.push({ class: 'cohort', detail: 'COHORT_TOO_LARGE' });
         if (reasons.length > 0 || !assignmentRef || !window.opensAt || !window.closesAt) {
+          signalPublicationRefused(reasons);
           throw notPublishable(reasons);
         }
         const versionNo = await nextPublicationVersion(tx, tenantId, organizationId, quizId);

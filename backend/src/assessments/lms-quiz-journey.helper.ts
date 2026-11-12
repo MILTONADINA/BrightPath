@@ -22,6 +22,7 @@ import type {
   LmsQuizJourneyPublicationDto,
   LmsQuizJourneyQuestionRefDto,
 } from './dto/lms-quiz-journey.dto';
+import { signalAuthorizationDenied } from './lms-quiz-journey-signals.helper';
 
 /**
  * Shared authority, refusal, digest and mapping helpers for BPB-LMS-QUIZ-JOURNEY (feature 70).
@@ -101,6 +102,7 @@ export function notPublishable(reasons: LmsQuizPublishReason[]): DomainException
 
 /** Attempt refusals deny without allocating. Relationship/cohort failures answer 404 (no leak). */
 export function attemptRefused(refusal: LmsAttemptRefusal): Error {
+  signalAuthorizationDenied('lms.attempt.start', refusal);
   if (refusal === 'RELATIONSHIP_NOT_CURRENT' || refusal === 'NOT_IN_COHORT') {
     return lmsQuizNotFound();
   }

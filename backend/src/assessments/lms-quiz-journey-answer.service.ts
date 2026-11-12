@@ -33,6 +33,7 @@ import {
   loadAttempt,
   loadPublication,
 } from './lms-quiz-journey-attempt.helper';
+import * as signals from './lms-quiz-journey-signals.helper';
 import type {
   LmsQuizJourneyAnswerAckDto,
   LmsQuizJourneyAnswerDto,
@@ -104,8 +105,14 @@ export class LmsQuizJourneyAnswerService {
         return ack('replayed');
       }
       if (decision.kind === 'final') throw attemptAlreadyFinal(attempt.status);
-      if (decision.kind === 'expired') throw attemptExpired();
-      if (decision.kind === 'gap') throw sequenceGap(decision.expectedSequence);
+      if (decision.kind === 'expired') {
+        signals.signalDeadlineConflict(attempt.publication_id, attempt.id, 'save_after_deadline');
+        throw attemptExpired();
+      }
+      if (decision.kind === 'gap') {
+        signals.signalAnswerSaveGap(attempt.id, attempt.last_sequence, dto.sequence);
+        throw sequenceGap(decision.expectedSequence);
+      }
       const relationship = await findCurrentRelationship(
         tx, tenantId, organizationId, attempt.learner_id, publication.class_section_id,
       );
@@ -115,6 +122,7 @@ export class LmsQuizJourneyAnswerService {
         });
       }
       await this.answers.save(tx, scopeRef, entry);
+      signals.signalSaveClockOffset(attempt.server_started_at, serverNow, dto.client_elapsed_ms);
       const samples = dto.client_elapsed_ms === undefined
         ? samplesOf(attempt.monotonic_samples)
         : appendMonotonicSample(samplesOf(attempt.monotonic_samples), {
@@ -140,7 +148,7 @@ export class LmsQuizJourneyAnswerService {
     assertLmsSchoolInScope(scope, organizationId);
     return this.prisma.$transaction(async (tx) => {
       const attempt = await loadAttempt(tx, tenantId, organizationId, attemptId);
-      await assertAttemptOwner(tx, tenantId, organizationId, userId, attempt);
+      await assertAttemptOwner(tx, tenantId, organizationId, userId, attempt, 'lms.attempt.submit');
       const timing = await tx.lms_attempt_timing.findFirst({
         where: { id: attempt.id, tenant_id: tenantId, organization_id: organizationId },
         select: { submit_intent_id: true },
@@ -155,6 +163,8 @@ export class LmsQuizJourneyAnswerService {
       });
       if (decision.kind === 'existing') throw attemptAlreadyFinal(decision.status);
       const fromDeadline = decision.finalAt.getTime() !== serverNow.getTime();
+      signals.signalSubmitClockOffset(serverNow, dto.client_reported_at);
+      if (fromDeadline) signals.signalDeadlineConflict(attempt.publication_id, attempt.id, 'submit_after_deadline');
       await finalizeAttempt(tx, {
         tenantId,
         organizationId,

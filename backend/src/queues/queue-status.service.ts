@@ -1,8 +1,11 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { APP_ROLES, normalizeRole } from '../auth/app-roles';
-import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { JOBS_CAPABILITIES } from '../common/capabilities/workflow-files-offline-jobs.capabilities';
 import { redactFailedJob } from './queue-public-error.helper';
+import {
+  holdsGlobalJobsCapability,
+  resolveJobsCapabilityScope,
+} from './job-read-capability.helper';
 
 /** A recent permanently-failed job, trimmed for the admin status view. */
 export interface FailedJobSummary {
@@ -26,17 +29,15 @@ export interface QueueStatus {
 }
 
 /**
- * Authorization inputs for the queue status read. Both come from
- * server-derived, signed context: `tenantId` from the JWT profile
- * (SupabaseStrategy) and `roles` from the normalized set RolesGuard attaches
- * to the request (`req.userRoles`). Never populate these from client input.
+ * Caller identity for the queue status read, from server-derived signed
+ * context only: `tenantId` from the JWT profile (SupabaseStrategy) and
+ * `userId` from the verified subject. Role labels are deliberately NOT an
+ * input: authority comes from the caller's persisted role rows for
+ * JOBS_CAPABILITIES.QUEUE_STATUS_READ (FR-011).
  */
 export interface QueueStatusScope {
   tenantId?: string | null;
-  roles?: readonly string[];
-  /** Caller id — used only to make a denial observable in the log. */
   userId?: string;
-  organizationScope?: ActorOrganizationScope;
 }
 
 type FailedJobRow = Omit<FailedJobSummary, 'error_code'>;
@@ -50,12 +51,13 @@ interface ResolvedScope {
 /**
  * Read-only queue observability (feature 95 FR-011).
  *
- * SCOPE IS DERIVED FROM THE AUTHORIZING ROLE ROWS, NOT FROM A TENANT'S ABSENCE.
- * - Caller with a tenant and a tenant-wide grant -> that tenant's jobs.
- * - Caller with a tenant and school-scoped grants -> tenant AND leaf-school
- *   (`organization_id`) predicates; global/unscoped rows are not visible.
- * - PLATFORM_ADMIN with no tenant -> control-plane counts only (no job rows,
- *   no error details from any tenant).
+ * SCOPE IS DERIVED FROM THE ROLE ROWS THAT CARRY jobs.queue_status.read, NOT
+ * FROM A ROLE LABEL OR A TENANT'S ABSENCE.
+ * - Caller with a tenant and a tenant-wide capability row -> that tenant's jobs.
+ * - Caller with a tenant and school-scoped capability rows -> tenant AND
+ *   leaf-school (`organization_id`) predicates; unscoped rows are not visible.
+ * - No tenant and a GLOBAL PLATFORM_ADMIN capability row -> control-plane
+ *   counts only (no job rows, no error details from any tenant).
  * - Anything else -> DENIED (403) and logged.
  * `last_error` leaves only as a registered code + generic message.
  */
@@ -69,7 +71,7 @@ export class QueueStatusService {
     scope: QueueStatusScope = {},
     failureLimit = 20,
   ): Promise<QueueStatus> {
-    const { where, controlPlaneOnly } = this.resolveScope(scope);
+    const { where, controlPlaneOnly } = await this.resolveScope(scope);
     const count = (status: string) =>
       this.prisma.job_queue.count({ where: { ...where, status } });
 
@@ -104,14 +106,19 @@ export class QueueStatusService {
     };
   }
 
-  /** Fail-closed scope resolution (tenant + leaf-school predicates). */
-  private resolveScope(scope: QueueStatusScope): ResolvedScope {
-    const orgScope = scope.organizationScope;
+  /** Fail-closed, capability-derived scope (tenant + leaf-school predicates). */
+  private async resolveScope(scope: QueueStatusScope): Promise<ResolvedScope> {
     if (scope.tenantId) {
-      if (orgScope?.tenantWide) {
+      const orgScope = await resolveJobsCapabilityScope(
+        this.prisma,
+        JOBS_CAPABILITIES.QUEUE_STATUS_READ,
+        scope.tenantId,
+        scope.userId,
+      );
+      if (orgScope.tenantWide) {
         return { where: { tenant_id: scope.tenantId }, controlPlaneOnly: false };
       }
-      if (orgScope && orgScope.organizationIds.length > 0) {
+      if (orgScope.organizationIds.length > 0) {
         return {
           where: {
             tenant_id: scope.tenantId,
@@ -120,16 +127,17 @@ export class QueueStatusService {
           controlPlaneOnly: false,
         };
       }
-      return this.deny(scope, 'no tenant-wide or school-scoped authorizing row');
+      return this.deny(scope, 'no tenant-wide or school-scoped capability row');
     }
-
-    const isPlatformAdmin = (scope.roles ?? []).some(
-      (role) => normalizeRole(role) === APP_ROLES.PLATFORM_ADMIN,
+    const global = await holdsGlobalJobsCapability(
+      this.prisma,
+      JOBS_CAPABILITIES.QUEUE_STATUS_READ,
+      scope.userId,
     );
-    if (!isPlatformAdmin || !orgScope?.tenantWide) {
-      return this.deny(scope, `no tenant context and no ${APP_ROLES.PLATFORM_ADMIN} grant`);
+    if (!global) {
+      return this.deny(scope, 'no tenant context and no global control-plane capability row');
     }
-    // Control-plane counts only — granted by role, not by absence of a tenant.
+    // Control-plane counts only: granted by a global capability row.
     return { where: {}, controlPlaneOnly: true };
   }
 

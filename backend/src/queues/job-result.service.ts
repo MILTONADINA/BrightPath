@@ -17,6 +17,8 @@ import {
   publicQueueFailureMessage,
 } from './queue-public-error.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { JOBS_CAPABILITIES } from '../common/capabilities/workflow-files-offline-jobs.capabilities';
+import { resolveJobsCapabilityScope } from './job-read-capability.helper';
 
 export interface ReportJobResult {
   jobId: string;
@@ -34,10 +36,9 @@ export interface ReportJobResult {
  * covers only its schools. Anything else answers the SAME 404 as an absent id.
  */
 function scopeCoversSchool(
-  scope: ActorOrganizationScope | undefined,
+  scope: ActorOrganizationScope,
   organizationId: string,
 ): boolean {
-  if (!scope) return false;
   return scope.tenantWide || scope.organizationIds.includes(organizationId);
 }
 
@@ -65,11 +66,20 @@ export class JobResultService {
     tenantId?: string | null,
     userId?: string | null,
     roles: AppRole[] = [],
-    organizationScope?: ActorOrganizationScope,
   ): Promise<ReportJobResult> {
     if (!tenantId || !userId) {
       throw new ForbiddenException('A tenant-scoped caller is required');
     }
+    // FR-011: authority is the caller's role ROWS carrying
+    // jobs.report_result.read in THIS tenant (fail closed, 403 before any job
+    // lookup, so the denial is no existence oracle). `roles` feeds only the
+    // retained assertReportCardClassAccess class check below.
+    const organizationScope = await resolveJobsCapabilityScope(
+      this.prisma,
+      JOBS_CAPABILITIES.REPORT_RESULT_READ,
+      tenantId,
+      userId,
+    );
 
     const row = await this.prisma.job_queue.findFirst({
       where: {

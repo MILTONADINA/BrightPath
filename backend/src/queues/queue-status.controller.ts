@@ -18,9 +18,9 @@ import { QueueStatusService, QueueStatus } from './queue-status.service';
  * recent permanent failures (each with its last_error) so silently-dead jobs
  * (receipts, report-cards, SMS, imports) are visible.
  *
- * Scope is decided by the service from role + tenant: tenant admins see their
- * own tenant; only PLATFORM_ADMIN gets the global cross-tenant view; a caller
- * with neither a tenant nor that role is denied (403).
+ * Scope is decided by the service from the caller's jobs.queue_status.read
+ * capability rows: tenant-scoped rows see their tenant/schools; only a global
+ * PLATFORM_ADMIN row gets control-plane counts; anything else is 403.
  */
 @ApiTags('Queues')
 @ApiBearerAuth('supabase-jwt')
@@ -48,13 +48,12 @@ export class QueueStatusController {
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.PLATFORM_ADMIN)
   getStatus(@Request() req: RoleScopedRequest): Promise<QueueStatus> {
-    // Pass BOTH authorization inputs; the service fails closed if the scope
-    // cannot be resolved. Roles are the normalized set RolesGuard attached.
+    // FR-011: @Roles above is only a coarse pre-filter. The service resolves
+    // authority from the caller's role ROWS for jobs.queue_status.read and
+    // fails closed; no role label or guard-derived scope is passed as authority.
     return this.statusService.getStatus({
       tenantId: req.user?.tenant_id,
-      roles: req.userRoles,
       userId: req.user?.sub,
-      organizationScope: req.organizationScope,
     });
   }
 }

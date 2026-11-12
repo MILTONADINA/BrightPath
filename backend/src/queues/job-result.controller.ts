@@ -51,8 +51,9 @@ export class JobResultController {
       jobId,
       req.user?.tenant_id,
       req.user?.sub,
+      // Roles feed only the class-assignment check; the capability scope is
+      // resolved from role rows in the service (FR-011). @Roles is a pre-filter.
       req.authorizedRoles ?? req.userRoles ?? [],
-      req.organizationScope,
     );
   }
 }

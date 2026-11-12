@@ -1,4 +1,26 @@
 import { validateAndPrepareBulkImport } from './bulk-import-validation.helper';
+import {
+  bindStaffV1ProfileSource,
+  STAFF_ACCOUNT_DATA_CLASS,
+  STAFF_FIELD_PROPERTIES,
+} from '../staff/staff-v1-data-class.helper';
+
+/**
+ * Feature 17 FR-017: staff rows are CreateStaffDto bodies, so the active
+ * release profile's staff data class decides which columns are admissible.
+ * The HR-field cases below run under a signed profile admitting every staff
+ * field; the V1 cases run on the fail-closed core floor (no profile).
+ */
+const bindFullStaffProfile = () =>
+  bindStaffV1ProfileSource(() => ({
+    signed: true,
+    dataClasses: [
+      {
+        data_class: STAFF_ACCOUNT_DATA_CLASS,
+        admitted_fields: Object.keys(STAFF_FIELD_PROPERTIES),
+      },
+    ],
+  }));
 
 const organizationId = '11111111-1111-4111-8111-111111111111';
 const student = {
@@ -17,6 +39,9 @@ const staff = {
 };
 
 describe('validateAndPrepareBulkImport', () => {
+  beforeEach(bindFullStaffProfile);
+  afterEach(() => bindStaffV1ProfileSource(null));
+
   it.each([
     '03/04/2012',
     '2012-3-04',
@@ -299,5 +324,26 @@ describe('validateAndPrepareBulkImport', () => {
       medical_conditions: 'Asthma',
       special_dietary_requirements: 'No peanuts',
     });
+  });
+});
+
+describe('validateAndPrepareBulkImport under the V1 staff data class (FR-017)', () => {
+  beforeEach(() => bindStaffV1ProfileSource(null));
+
+  it('rejects a supplied excluded column instead of silently dropping it', () => {
+    const { result, prepared } = validateAndPrepareBulkImport(
+      { entityType: 'staff', organizationId, rows: [staff] },
+      '2026-09-04',
+    );
+    expect(result).toMatchObject({ valid: false, invalidRows: 1 });
+    expect(result.errors).toContainEqual(
+      expect.objectContaining({
+        row: 2,
+        field: '__staffV1DataClass',
+        message:
+          'Fields not collected under the active release profile: dateOfBirth, designation, employeeType, gender, hireDate, phone',
+      }),
+    );
+    expect(prepared).toEqual([]);
   });
 });

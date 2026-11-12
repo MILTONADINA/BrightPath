@@ -230,6 +230,7 @@ model academic_programs {
   @@index([department_id], map: "idx_academic_programs_department")
   @@index([department_id], map: "idx_academic_programs_dept")
   @@index([tenant_id], map: "idx_academic_programs_tenant")
+  @@unique([tenant_id, id], map: "academic_programs_tenant_id_key")
   @@schema("public")
 }
 
@@ -4009,6 +4010,7 @@ model programs {
   @@index([created_at(sort: Desc)], map: "idx_programs_created_at")
   @@index([organization_id, is_active], map: "idx_programs_org")
   @@index([tenant_id], map: "idx_programs_tenant")
+  @@unique([tenant_id, organization_id, id], map: "programs_tenant_org_id_key")
   @@schema("public")
 }
 
@@ -8574,5 +8576,107 @@ model merchant_bindings {
 
   @@unique([tenant_id, organization_id, intent_id], map: "merchant_bindings_intent_key")
   @@index([tenant_id, organization_id, id], map: "merchant_bindings_scope_idx")
+  @@schema("public")
+}
+
+// Feature 62 g3-authority-rule-versions (FR-006/007/008, US-62.4).
+// Matches supabase/migrations/20261112072212_62_institution_model_records.sql.
+// Append these four models to backend/prisma/schema.prisma (relation-free, like
+// the sibling institution_* models), and add the two @@unique lines to the
+// existing `programs` and `academic_programs` models.
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model accreditor_vocabulary_versions {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  accreditor_id       String   @db.Uuid
+  version_no          Int
+  supersedes_id       String?  @db.Uuid
+  accreditor_name     String
+  source_document_ref String
+  competencies        Json
+  result_terms        Json
+  intent_id           String   @db.Uuid
+  intent_digest       String
+  created_by          String   @db.Uuid
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "accreditor_vocabulary_versions_scope_key")
+  @@unique([tenant_id, organization_id, accreditor_id, version_no], map: "accreditor_vocabulary_versions_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "accreditor_vocabulary_versions_intent_key")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model regulator_authority_versions {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  regulator_id         String   @db.Uuid
+  version_no           Int
+  supersedes_id        String?  @db.Uuid
+  regulator_name       String
+  jurisdiction_country String   @db.Char(2)
+  effective_from       DateTime @db.Date
+  source_document_ref  String
+  intent_id            String   @db.Uuid
+  intent_digest        String
+  created_by           String   @db.Uuid
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "regulator_authority_versions_scope_key")
+  @@unique([tenant_id, organization_id, regulator_id, version_no], map: "regulator_authority_versions_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "regulator_authority_versions_intent_key")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model certification_rule_versions {
+  id                               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                        String   @db.Uuid
+  organization_id                  String   @db.Uuid
+  programme_id                     String   @db.Uuid
+  version_no                       Int
+  supersedes_id                    String?  @db.Uuid
+  regulator_authority_version_id   String   @db.Uuid
+  accreditor_vocabulary_version_id String   @db.Uuid
+  composition_rule                 Json
+  source_document_ref              String
+  intent_id                        String   @db.Uuid
+  intent_digest                    String
+  created_by                       String   @db.Uuid
+  created_at                       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "certification_rule_versions_scope_key")
+  @@unique([tenant_id, organization_id, programme_id, version_no], map: "certification_rule_versions_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "certification_rule_versions_intent_key")
+  @@index([tenant_id, organization_id, regulator_authority_version_id], map: "certification_rule_versions_regulator_idx")
+  @@index([tenant_id, organization_id, accreditor_vocabulary_version_id], map: "certification_rule_versions_vocabulary_idx")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model curriculum_rule_versions {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  programme_id        String   @db.Uuid
+  version_no          Int
+  supersedes_id       String?  @db.Uuid
+  duration            Json
+  credit              Json
+  grading             Json
+  practical           Json
+  attachment          Json
+  source_document_ref String
+  intent_id           String   @db.Uuid
+  intent_digest       String
+  created_by          String   @db.Uuid
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id], map: "curriculum_rule_versions_scope_key")
+  @@unique([tenant_id, organization_id, programme_id, version_no], map: "curriculum_rule_versions_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "curriculum_rule_versions_intent_key")
   @@schema("public")
 }

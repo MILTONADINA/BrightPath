@@ -450,4 +450,345 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.communication_audience_snap
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.merchant_bindings TO service_role;
 
 
+-- =====================================================================
+-- Section: g3 FR-006/007/008 authority rule versions
+-- =====================================================================
+-- BPB-INSTITUTION-MODEL (feature 62) FR-006, FR-007, FR-008 / US-62.4:
+-- versioned accreditor vocabularies, regulator authority versions,
+-- certification rule versions and curriculum rule versions.
+--
+-- Expand-only. Every table is tenant- AND leaf-scoped (tenant_id plus the
+-- ADR-006 leaf organization_id) with composite same-scope foreign keys. Rows
+-- are immutable: a change is a new version (unique version_no per subject,
+-- supersedes_id to the prior version). Nothing is seeded: no regulator,
+-- accreditor, threshold, composition, duration, credit total or grade scale
+-- (open question 2 / LB-04-FACTS). Composition and curriculum rules are DATA
+-- of the selected authority version; there is no column default for them.
+--
+-- RLS is enabled with a restrictive deny-direct policy for anon/authenticated
+-- and every grant to those roles is revoked. The backend (service_role, which
+-- bypasses RLS) is the only reader/writer and predicates tenant + leaf
+-- explicitly (FR-020).
+--
+-- Reversible until contract: a rollback drops the four tables, the three
+-- functions and the two identity indexes added below; no existing column is
+-- changed.
+
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_organizations_tenant_org_identity
+  ON public.organizations (tenant_id, id);
+CREATE UNIQUE INDEX IF NOT EXISTS programs_tenant_org_id_key
+  ON public.programs (tenant_id, organization_id, id);
+CREATE UNIQUE INDEX IF NOT EXISTS academic_programs_tenant_id_key
+  ON public.academic_programs (tenant_id, id);
+
+-- ---------------------------------------------------------------------------
+-- FR-006: competency vocabulary versions, per accreditor (stable accreditor_id).
+-- ---------------------------------------------------------------------------
+CREATE TABLE public.accreditor_vocabulary_versions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  organization_id UUID NOT NULL,
+  accreditor_id UUID NOT NULL,
+  version_no INTEGER NOT NULL,
+  supersedes_id UUID,
+  accreditor_name TEXT NOT NULL,
+  source_document_ref TEXT NOT NULL,
+  competencies JSONB NOT NULL,
+  result_terms JSONB NOT NULL,
+  intent_id UUID NOT NULL,
+  intent_digest TEXT NOT NULL,
+  created_by UUID NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT accreditor_vocabulary_versions_tenant_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE,
+  CONSTRAINT accreditor_vocabulary_versions_org_fkey
+    FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations(tenant_id, id) ON DELETE NO ACTION,
+  CONSTRAINT accreditor_vocabulary_versions_scope_key
+    UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT accreditor_vocabulary_versions_supersedes_fkey
+    FOREIGN KEY (tenant_id, organization_id, supersedes_id)
+    REFERENCES public.accreditor_vocabulary_versions(tenant_id, organization_id, id),
+  CONSTRAINT accreditor_vocabulary_versions_version_check CHECK (version_no >= 1),
+  CONSTRAINT accreditor_vocabulary_versions_first_check
+    CHECK ((version_no = 1) = (supersedes_id IS NULL)),
+  CONSTRAINT accreditor_vocabulary_versions_shape_check
+    CHECK (jsonb_typeof(competencies) = 'array' AND jsonb_array_length(competencies) > 0
+       AND jsonb_typeof(result_terms) = 'array' AND jsonb_array_length(result_terms) > 0),
+  CONSTRAINT accreditor_vocabulary_versions_source_check
+    CHECK (length(btrim(source_document_ref)) > 0),
+  CONSTRAINT accreditor_vocabulary_versions_version_key
+    UNIQUE (tenant_id, organization_id, accreditor_id, version_no),
+  CONSTRAINT accreditor_vocabulary_versions_intent_key
+    UNIQUE (tenant_id, organization_id, intent_id)
+);
+
+-- ---------------------------------------------------------------------------
+-- FR-007: regulator authority versions (reviewed data; none seeded).
+-- ---------------------------------------------------------------------------
+CREATE TABLE public.regulator_authority_versions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  organization_id UUID NOT NULL,
+  regulator_id UUID NOT NULL,
+  version_no INTEGER NOT NULL,
+  supersedes_id UUID,
+  regulator_name TEXT NOT NULL,
+  jurisdiction_country CHAR(2) NOT NULL,
+  effective_from DATE NOT NULL,
+  source_document_ref TEXT NOT NULL,
+  intent_id UUID NOT NULL,
+  intent_digest TEXT NOT NULL,
+  created_by UUID NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT regulator_authority_versions_tenant_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE,
+  CONSTRAINT regulator_authority_versions_org_fkey
+    FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations(tenant_id, id) ON DELETE NO ACTION,
+  CONSTRAINT regulator_authority_versions_scope_key
+    UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT regulator_authority_versions_supersedes_fkey
+    FOREIGN KEY (tenant_id, organization_id, supersedes_id)
+    REFERENCES public.regulator_authority_versions(tenant_id, organization_id, id),
+  CONSTRAINT regulator_authority_versions_version_check CHECK (version_no >= 1),
+  CONSTRAINT regulator_authority_versions_first_check
+    CHECK ((version_no = 1) = (supersedes_id IS NULL)),
+  CONSTRAINT regulator_authority_versions_country_check
+    CHECK (jurisdiction_country ~ '^[A-Z]{2}$'),
+  CONSTRAINT regulator_authority_versions_source_check
+    CHECK (length(btrim(source_document_ref)) > 0),
+  CONSTRAINT regulator_authority_versions_version_key
+    UNIQUE (tenant_id, organization_id, regulator_id, version_no),
+  CONSTRAINT regulator_authority_versions_intent_key
+    UNIQUE (tenant_id, organization_id, intent_id)
+);
+
+-- ---------------------------------------------------------------------------
+-- FR-007: certification rule versions per TVET programme. Both authority
+-- bindings are NOT NULL and same-scope: a rule without an exact regulator
+-- authority version and vocabulary version cannot exist.
+-- ---------------------------------------------------------------------------
+CREATE TABLE public.certification_rule_versions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  organization_id UUID NOT NULL,
+  programme_id UUID NOT NULL,
+  version_no INTEGER NOT NULL,
+  supersedes_id UUID,
+  regulator_authority_version_id UUID NOT NULL,
+  accreditor_vocabulary_version_id UUID NOT NULL,
+  composition_rule JSONB NOT NULL,
+  source_document_ref TEXT NOT NULL,
+  intent_id UUID NOT NULL,
+  intent_digest TEXT NOT NULL,
+  created_by UUID NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT certification_rule_versions_tenant_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE,
+  CONSTRAINT certification_rule_versions_org_fkey
+    FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations(tenant_id, id) ON DELETE NO ACTION,
+  CONSTRAINT certification_rule_versions_programme_fkey
+    FOREIGN KEY (tenant_id, organization_id, programme_id)
+    REFERENCES public.programs(tenant_id, organization_id, id) ON DELETE NO ACTION,
+  CONSTRAINT certification_rule_versions_regulator_fkey
+    FOREIGN KEY (tenant_id, organization_id, regulator_authority_version_id)
+    REFERENCES public.regulator_authority_versions(tenant_id, organization_id, id),
+  CONSTRAINT certification_rule_versions_vocabulary_fkey
+    FOREIGN KEY (tenant_id, organization_id, accreditor_vocabulary_version_id)
+    REFERENCES public.accreditor_vocabulary_versions(tenant_id, organization_id, id),
+  CONSTRAINT certification_rule_versions_scope_key
+    UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT certification_rule_versions_supersedes_fkey
+    FOREIGN KEY (tenant_id, organization_id, supersedes_id)
+    REFERENCES public.certification_rule_versions(tenant_id, organization_id, id),
+  CONSTRAINT certification_rule_versions_version_check CHECK (version_no >= 1),
+  CONSTRAINT certification_rule_versions_first_check
+    CHECK ((version_no = 1) = (supersedes_id IS NULL)),
+  CONSTRAINT certification_rule_versions_shape_check
+    CHECK (jsonb_typeof(composition_rule) = 'object'
+       AND composition_rule ? 'operator'
+       AND composition_rule ? 'components'
+       AND composition_rule ? 'award_term'
+       AND composition_rule ? 'not_awarded_term'),
+  CONSTRAINT certification_rule_versions_source_check
+    CHECK (length(btrim(source_document_ref)) > 0),
+  CONSTRAINT certification_rule_versions_version_key
+    UNIQUE (tenant_id, organization_id, programme_id, version_no),
+  CONSTRAINT certification_rule_versions_intent_key
+    UNIQUE (tenant_id, organization_id, intent_id)
+);
+
+-- ---------------------------------------------------------------------------
+-- FR-008: curriculum rule versions per university/polytechnic programme.
+-- All five elements are NOT NULL objects; none has a default.
+-- ---------------------------------------------------------------------------
+CREATE TABLE public.curriculum_rule_versions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id UUID NOT NULL,
+  organization_id UUID NOT NULL,
+  programme_id UUID NOT NULL,
+  version_no INTEGER NOT NULL,
+  supersedes_id UUID,
+  duration JSONB NOT NULL,
+  credit JSONB NOT NULL,
+  grading JSONB NOT NULL,
+  practical JSONB NOT NULL,
+  attachment JSONB NOT NULL,
+  source_document_ref TEXT NOT NULL,
+  intent_id UUID NOT NULL,
+  intent_digest TEXT NOT NULL,
+  created_by UUID NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT curriculum_rule_versions_tenant_fkey
+    FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE,
+  CONSTRAINT curriculum_rule_versions_org_fkey
+    FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations(tenant_id, id) ON DELETE NO ACTION,
+  CONSTRAINT curriculum_rule_versions_programme_fkey
+    FOREIGN KEY (tenant_id, programme_id)
+    REFERENCES public.academic_programs(tenant_id, id) ON DELETE NO ACTION,
+  CONSTRAINT curriculum_rule_versions_scope_key
+    UNIQUE (tenant_id, organization_id, id),
+  CONSTRAINT curriculum_rule_versions_supersedes_fkey
+    FOREIGN KEY (tenant_id, organization_id, supersedes_id)
+    REFERENCES public.curriculum_rule_versions(tenant_id, organization_id, id),
+  CONSTRAINT curriculum_rule_versions_version_check CHECK (version_no >= 1),
+  CONSTRAINT curriculum_rule_versions_first_check
+    CHECK ((version_no = 1) = (supersedes_id IS NULL)),
+  CONSTRAINT curriculum_rule_versions_shape_check
+    CHECK (jsonb_typeof(duration) = 'object' AND jsonb_typeof(credit) = 'object'
+       AND jsonb_typeof(grading) = 'object' AND jsonb_typeof(practical) = 'object'
+       AND jsonb_typeof(attachment) = 'object'),
+  CONSTRAINT curriculum_rule_versions_source_check
+    CHECK (length(btrim(source_document_ref)) > 0),
+  CONSTRAINT curriculum_rule_versions_version_key
+    UNIQUE (tenant_id, organization_id, programme_id, version_no),
+  CONSTRAINT curriculum_rule_versions_intent_key
+    UNIQUE (tenant_id, organization_id, intent_id)
+);
+
+CREATE INDEX certification_rule_versions_regulator_idx
+  ON public.certification_rule_versions (tenant_id, organization_id, regulator_authority_version_id);
+CREATE INDEX certification_rule_versions_vocabulary_idx
+  ON public.certification_rule_versions (tenant_id, organization_id, accreditor_vocabulary_version_id);
+
+-- ---------------------------------------------------------------------------
+-- Integrity triggers: immutable rows, school-leaf only, curriculum programme
+-- owned by the same leaf (academic_programs -> department -> faculty).
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.institution_rule_versions_immutable()
+RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+BEGIN
+  RAISE EXCEPTION 'institution rule version rows are immutable; append a new version'
+    USING ERRCODE = '55000';
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.institution_rule_versions_require_school_leaf()
+RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.organizations o
+    WHERE o.id = NEW.organization_id
+      AND o.tenant_id = NEW.tenant_id
+      AND o.type = 'school'
+  ) THEN
+    RAISE EXCEPTION 'institution rule versions attach only to a same-tenant school leaf'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.curriculum_rule_versions_programme_leaf()
+RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.academic_programs p
+    JOIN public.academic_departments d ON d.id = p.department_id AND d.tenant_id = p.tenant_id
+    JOIN public.faculties f ON f.id = d.faculty_id AND f.tenant_id = d.tenant_id
+    WHERE p.id = NEW.programme_id
+      AND p.tenant_id = NEW.tenant_id
+      AND f.organization_id = NEW.organization_id
+  ) THEN
+    RAISE EXCEPTION 'curriculum rule programme must belong to the same leaf'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER accreditor_vocabulary_versions_immutable
+  BEFORE UPDATE OR DELETE ON public.accreditor_vocabulary_versions
+  FOR EACH ROW EXECUTE FUNCTION public.institution_rule_versions_immutable();
+CREATE TRIGGER regulator_authority_versions_immutable
+  BEFORE UPDATE OR DELETE ON public.regulator_authority_versions
+  FOR EACH ROW EXECUTE FUNCTION public.institution_rule_versions_immutable();
+CREATE TRIGGER certification_rule_versions_immutable
+  BEFORE UPDATE OR DELETE ON public.certification_rule_versions
+  FOR EACH ROW EXECUTE FUNCTION public.institution_rule_versions_immutable();
+CREATE TRIGGER curriculum_rule_versions_immutable
+  BEFORE UPDATE OR DELETE ON public.curriculum_rule_versions
+  FOR EACH ROW EXECUTE FUNCTION public.institution_rule_versions_immutable();
+
+CREATE TRIGGER accreditor_vocabulary_versions_school_leaf
+  BEFORE INSERT ON public.accreditor_vocabulary_versions
+  FOR EACH ROW EXECUTE FUNCTION public.institution_rule_versions_require_school_leaf();
+CREATE TRIGGER regulator_authority_versions_school_leaf
+  BEFORE INSERT ON public.regulator_authority_versions
+  FOR EACH ROW EXECUTE FUNCTION public.institution_rule_versions_require_school_leaf();
+CREATE TRIGGER certification_rule_versions_school_leaf
+  BEFORE INSERT ON public.certification_rule_versions
+  FOR EACH ROW EXECUTE FUNCTION public.institution_rule_versions_require_school_leaf();
+CREATE TRIGGER curriculum_rule_versions_school_leaf
+  BEFORE INSERT ON public.curriculum_rule_versions
+  FOR EACH ROW EXECUTE FUNCTION public.institution_rule_versions_require_school_leaf();
+CREATE TRIGGER curriculum_rule_versions_programme_leaf
+  BEFORE INSERT ON public.curriculum_rule_versions
+  FOR EACH ROW EXECUTE FUNCTION public.curriculum_rule_versions_programme_leaf();
+
+REVOKE ALL ON FUNCTION public.institution_rule_versions_immutable() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.institution_rule_versions_require_school_leaf() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.curriculum_rule_versions_programme_leaf() FROM PUBLIC, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- RLS: static, per table. No direct client access.
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.accreditor_vocabulary_versions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.regulator_authority_versions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.certification_rule_versions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.curriculum_rule_versions ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY accreditor_vocabulary_versions_deny_direct
+  ON public.accreditor_vocabulary_versions
+  AS RESTRICTIVE FOR ALL TO anon, authenticated
+  USING (false) WITH CHECK (false);
+CREATE POLICY regulator_authority_versions_deny_direct
+  ON public.regulator_authority_versions
+  AS RESTRICTIVE FOR ALL TO anon, authenticated
+  USING (false) WITH CHECK (false);
+CREATE POLICY certification_rule_versions_deny_direct
+  ON public.certification_rule_versions
+  AS RESTRICTIVE FOR ALL TO anon, authenticated
+  USING (false) WITH CHECK (false);
+CREATE POLICY curriculum_rule_versions_deny_direct
+  ON public.curriculum_rule_versions
+  AS RESTRICTIVE FOR ALL TO anon, authenticated
+  USING (false) WITH CHECK (false);
+
+REVOKE ALL ON TABLE public.accreditor_vocabulary_versions FROM anon, authenticated;
+REVOKE ALL ON TABLE public.regulator_authority_versions FROM anon, authenticated;
+REVOKE ALL ON TABLE public.certification_rule_versions FROM anon, authenticated;
+REVOKE ALL ON TABLE public.curriculum_rule_versions FROM anon, authenticated;
+
+GRANT SELECT, INSERT ON TABLE public.accreditor_vocabulary_versions TO service_role;
+GRANT SELECT, INSERT ON TABLE public.regulator_authority_versions TO service_role;
+GRANT SELECT, INSERT ON TABLE public.certification_rule_versions TO service_role;
+GRANT SELECT, INSERT ON TABLE public.curriculum_rule_versions TO service_role;
+
+
 COMMIT;

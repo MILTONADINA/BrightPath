@@ -42,6 +42,7 @@ import { IntegrationsModule } from './integrations/integrations.module';
 import { LibraryModule } from './library/library.module';
 import { TransportModule } from './transport/transport.module';
 import { InstitutionModelModule } from './institution-model/institution-model.module';
+import { InstitutionRulesModule } from './institution-rules/institution-rules.module';
 import { OrganizationAuthorityModule } from './organization/organization-authority.module';
 import { OrganizationInstitutionsModule } from './organization/organization-institutions.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
@@ -182,6 +183,7 @@ import { ImportModule } from './import/import.module';
     LibraryModule,
     TransportModule,
     InstitutionModelModule,
+    InstitutionRulesModule,
     MaintenanceModule,
     AlumniModule,
     BoardingModule,

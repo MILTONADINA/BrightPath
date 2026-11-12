@@ -18,6 +18,7 @@ const CompetencyAssessments = lazyWithRetry(() => import("@/pages/tvet/Competenc
 const IndustryAttachments = lazyWithRetry(() => import("@/pages/tvet/IndustryAttachments"), "IndustryAttachments");
 const AttachmentLogbooks = lazyWithRetry(() => import("@/pages/tvet/AttachmentLogbooks"), "AttachmentLogbooks");
 const CompetencySummaryPage = lazyWithRetry(() => import("@/pages/tvet/CompetencySummaryPage"), "CompetencySummaryPage");
+const AuthorityRulesPage = lazyWithRetry(() => import("@/pages/tvet/authority-rules/AuthorityRulesPage"), "AuthorityRulesPage");
 
 // Tertiary Education
 const CourseRegistration = lazyWithRetry(() => import("@/pages/tertiary/CourseRegistration"), "CourseRegistration");
@@ -68,6 +69,7 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/tvet/attachments", IndustryAttachments),
   rbacRoute("/tvet/attachments/:attachmentId/logbook", AttachmentLogbooks),
   rbacRoute("/tvet/competency-summary", CompetencySummaryPage),
+  rbacRoute("/tvet/authority-rules", AuthorityRulesPage),
 
   // Tertiary Education Routes
   rbacRoute("/tertiary/registration", CourseRegistration),

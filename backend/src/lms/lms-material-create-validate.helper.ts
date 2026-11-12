@@ -7,7 +7,7 @@ import {
   type LmsContentPolicy,
   type MaterialMetadata,
   type MaterialSourceKind,
-} from '../common/graph-lms-content-policy-helper';
+} from './lms-content.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { authorizeLmsRefs } from './lms-refs-guard';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';

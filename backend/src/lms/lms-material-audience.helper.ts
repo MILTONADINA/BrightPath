@@ -1,7 +1,7 @@
 import type { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
-export async function enrolledClassIds(
+async function enrolledClassIds(
   prisma: PrismaService,
   tenantId: string,
   studentIds: string[],

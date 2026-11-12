@@ -1,6 +1,6 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import type { LmsContentRefusal } from '../common/graph-lms-content-policy-helper';
+import type { LmsContentRefusal } from './lms-content.helper';
 
 interface RefusalMapping {
   code: ErrorCode;
@@ -38,6 +38,20 @@ const MAPPING: Readonly<Record<LmsContentRefusal, RefusalMapping>> = {
   POLICY_NOT_CONFIGURED: {
     code: ErrorCode.LMS_CONTENT_POLICY_NOT_CONFIGURED,
     message: 'This school has not configured its content policy yet.',
+  },
+  POLICY_INVALID: {
+    code: ErrorCode.LMS_CONTENT_POLICY_INVALID,
+    message:
+      'The content policy needs unique categories, approved language tags and limits within range.',
+  },
+  POLICY_TEXT_UNSAFE: {
+    code: ErrorCode.LMS_CONTENT_POLICY_INVALID,
+    message: 'Category names may not contain markup or control characters.',
+    field: 'categories',
+  },
+  POLICY_BASE_VERSION_STALE: {
+    code: ErrorCode.LMS_CONTENT_POLICY_VERSION_CONFLICT,
+    message: 'The content policy changed since you loaded it. Reload and try again.',
   },
   CATEGORY_INVALID: {
     code: METADATA,

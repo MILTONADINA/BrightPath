@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   validateMaterialMetadata,
   type PublicationState,
-} from '../common/graph-lms-content-policy-helper';
+} from './lms-content.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';

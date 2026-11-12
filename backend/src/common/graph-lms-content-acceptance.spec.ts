@@ -2,17 +2,17 @@ import { Reflector } from '@nestjs/core';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { LMS_CAPABILITY_METADATA_KEY } from './capabilities/lms-content.capabilities';
-import { admitLmsMigrations } from './lms-migration-admission.helper';
+import { admitLmsMigrations } from '../lms/lms-migration-admission.helper';
 import {
   guardianAccessVerdict,
   validateExternalResource,
   validateMaterialMetadata,
-} from './graph-lms-content-policy-helper';
+} from '../lms/lms-content.helper';
 import { LmsCapabilityGuard } from '../lms/lms-capability.guard';
 import { LmsModule } from '../lms/lms.module';
 import { LmsMaterialsCreateService } from '../lms/lms-materials-create.service';
 import { LmsMaterialPublicationService } from '../lms/lms-material-publication.service';
-import { staffAuthorityVersion } from '../lms/lms-staff-authority.helper';
+import { currentStaffAuthorityVersion } from '../lms/lms-staff-authority.helper';
 
 /**
  * D5 acceptance (feature 66, BPB-LMS-CONTENT): the nine scenarios joined end to end
@@ -32,6 +32,17 @@ const TENANT = 't1';
 const SCHOOL = 'school-a';
 const TEACHER = [{ role: 'teacher', organization_id: SCHOOL }];
 const ADMIN = [{ role: 'admin', organization_id: SCHOOL }];
+
+/** The authority digest the service computes for a role set (read through the real helper). */
+async function authorityOf(
+  rows: readonly { role: string; organization_id: string | null }[],
+  school: string,
+): Promise<string | null> {
+  const reader: any = {
+    user_roles: { findMany: jest.fn().mockResolvedValue(rows) },
+  };
+  return currentStaffAuthorityVersion(reader, 't-authority', 'u-authority', school);
+}
 /** A course anchor has no school of its own, so its route row is the tenant-wide one. */
 const AUTHOR_ROUTE_ROWS = [{ role: 'teacher', organization_id: null }];
 const POLICY = {
@@ -554,8 +565,8 @@ describe('graph-lms-content acceptance', () => {
     ).resolves.toMatchObject({ version_no: 5 });
     expect(w.versions[0]).toMatchObject({ version_no: 1, state: 'draft' });
     // mutation proof: the authority digest really changes with the role set
-    expect(staffAuthorityVersion(TEACHER, SCHOOL)).not.toBe(
-      staffAuthorityVersion(ADMIN, SCHOOL),
+    expect(await authorityOf(TEACHER, SCHOOL)).not.toBe(
+      await authorityOf(ADMIN, SCHOOL),
     );
   });
 });

@@ -1,7 +1,7 @@
 import {
   externalResourceState,
   type ExternalResourceState,
-} from '../common/graph-lms-content-policy-helper';
+} from './lms-content.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { loadExternalRegistry } from './lms-content-config.helper';
 

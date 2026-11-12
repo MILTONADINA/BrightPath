@@ -2,10 +2,10 @@ import { createHash } from 'node:crypto';
 import {
   type ActorRoleRow,
   resolveActorRoleRows,
+  type UserRoleScopeReader,
   roleRowsAuthorizingCapabilities,
   rolesEffectiveInOrganization,
 } from '../common/organization-scope.helper';
-import { PrismaService } from '../prisma/prisma.service';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
 
 /**
@@ -14,7 +14,7 @@ import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
  * that school's rows). It changes when a role is added, removed or re-scoped.
  * Null means the staff member has no authoring authority in the school at all.
  */
-export function staffAuthorityVersion(
+function staffAuthorityVersion(
   rows: readonly ActorRoleRow[],
   organizationId: string,
 ): string | null {
@@ -31,7 +31,7 @@ export function staffAuthorityVersion(
 
 /** Read the staff member's CURRENT authority version in the school (tenant-scoped). */
 export async function currentStaffAuthorityVersion(
-  prisma: PrismaService,
+  prisma: UserRoleScopeReader,
   tenantId: string,
   userId: string,
   organizationId: string,

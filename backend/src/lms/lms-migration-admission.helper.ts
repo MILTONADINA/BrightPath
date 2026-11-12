@@ -16,8 +16,9 @@
  *     that a migration after the cutoff creates or alters;
  *   - the four partition tables must exist in the chain with RLS.
  *
- * Pure text analysis: no I/O. backend/src/common/lms-migration-admission.spec.ts
- * feeds it the real supabase/migrations chain.
+ * Pure text analysis: no I/O. lms-migration-admission-run.helper.ts feeds it the
+ * real supabase/migrations chain (and the Prisma schema) for the
+ * `lms:migration-admission` command (backend/scripts/lms-migration-admission.ts).
  */
 
 /** Last migration before the feature-66 migration; LMS tables created later are admitted by this gate. */

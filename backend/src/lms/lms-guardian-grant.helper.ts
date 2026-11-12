@@ -1,7 +1,7 @@
 import {
   LMS_GUARDIAN_PURPOSE,
   guardianAccessVerdict,
-} from '../common/graph-lms-content-policy-helper';
+} from './lms-content.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { enrolledAudience } from './lms-material-audience.helper';
 

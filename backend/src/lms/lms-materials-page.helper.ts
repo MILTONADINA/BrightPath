@@ -1,4 +1,4 @@
-import type { ExternalResourceState } from '../common/graph-lms-content-policy-helper';
+import type { ExternalResourceState } from './lms-content.helper';
 import type { CourseMaterialWithDetails } from './lms-materials-types';
 import {
   createdAtCursorArgs,

@@ -10,6 +10,7 @@
  * default for them: a missing policy refuses (LB-07, O-66-1).
  *
  * The services call these through lms-material-create-validate.helper.ts,
+ * lms-content-policy-input.helper.ts (school policy signing and source rules),
  * lms-material-publication.service.ts and lms-material-access.helper.ts.
  * Refusal codes map to registered ErrorCodes in lms-content-refusal.helper.ts.
  */
@@ -20,6 +21,9 @@ export type LmsContentRefusal =
   | 'ANCHOR_INCOMPLETE'
   | 'ANCHOR_CROSS_SCHOOL'
   | 'POLICY_NOT_CONFIGURED'
+  | 'POLICY_INVALID'
+  | 'POLICY_TEXT_UNSAFE'
+  | 'POLICY_BASE_VERSION_STALE'
   | 'CATEGORY_INVALID'
   | 'LOCALE_INVALID'
   | 'DESCRIPTION_TOO_SHORT'

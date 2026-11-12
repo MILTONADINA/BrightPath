@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { admitLmsMigrations } from '../common/lms-migration-admission.helper';
+import { admitLmsMigrations } from './lms-migration-admission.helper';
 
 const MIGRATIONS_DIR = resolve(
   __dirname,

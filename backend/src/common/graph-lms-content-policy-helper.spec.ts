@@ -11,7 +11,7 @@ import {
   type ExternalRegistryEntry,
   type LmsContentPolicy,
   type LmsGuardianGrant,
-} from './graph-lms-content-policy-helper';
+} from '../lms/lms-content.helper';
 import {
   enabledLmsCapabilities,
   LMS_CAPABILITIES,

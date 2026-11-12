@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { LmsCapability } from '../common/capabilities/lms-content.capabilities';
-import { validateExternalResource } from '../common/graph-lms-content-policy-helper';
+import { validateExternalResource } from './lms-content.helper';
 import {
   loadEnabledLmsCapabilities,
   loadExternalRegistry,

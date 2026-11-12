@@ -3,7 +3,7 @@ import {
   nextPublicationTransition,
   type PublicationAction,
   type PublicationState,
-} from '../common/graph-lms-content-policy-helper';
+} from './lms-content.helper';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {

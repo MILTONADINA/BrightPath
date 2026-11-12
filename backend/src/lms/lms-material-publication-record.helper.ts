@@ -1,8 +1,8 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { LMS_AUDIENCE_RULE_VERSION } from '../common/graph-lms-content-policy-helper';
-import type { PublicationState } from '../common/graph-lms-content-policy-helper';
+import { LMS_AUDIENCE_RULE_VERSION } from './lms-content.helper';
+import type { PublicationState } from './lms-content.helper';
 
 interface MaterialAnchorRow {
   id: string;

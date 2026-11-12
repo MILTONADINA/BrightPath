@@ -6,7 +6,7 @@ import {
   admitLmsMigrations,
   protectedPartitionFor,
   type LmsMigrationFile,
-} from './lms-migration-admission.helper';
+} from '../lms/lms-migration-admission.helper';
 
 const MIGRATIONS = resolve(
   __dirname,

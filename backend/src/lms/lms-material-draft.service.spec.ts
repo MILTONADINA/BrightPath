@@ -1,9 +1,20 @@
 import { LmsMaterialDraftService } from './lms-material-draft.service';
-import { staffAuthorityVersion } from './lms-staff-authority.helper';
+import { currentStaffAuthorityVersion } from './lms-staff-authority.helper';
 
 const SCHOOL = 'school-a';
 const TEACHER = [{ role: 'teacher', organization_id: SCHOOL }];
 const ADMIN = [{ role: 'admin', organization_id: SCHOOL }];
+
+/** The authority digest the service computes for a role set (read through the real helper). */
+async function authorityOf(
+  rows: readonly { role: string; organization_id: string | null }[],
+  school: string,
+): Promise<string | null> {
+  const reader: any = {
+    user_roles: { findMany: jest.fn().mockResolvedValue(rows) },
+  };
+  return currentStaffAuthorityVersion(reader, 't-authority', 'u-authority', school);
+}
 const POLICY = {
   id: 'p1',
   categories: ['notes', 'worksheet'],
@@ -116,7 +127,7 @@ describe('LmsMaterialDraftService', () => {
       },
       data: expect.objectContaining({
         title: 'New',
-        uploader_assignment_version: staffAuthorityVersion(TEACHER, SCHOOL),
+        uploader_assignment_version: await authorityOf(TEACHER, SCHOOL),
       }),
     });
 

@@ -18,7 +18,7 @@ import { validateMaterialForCreate } from './lms-material-create-validate.helper
 import { persistDraftMaterial } from './lms-material-create-persist.helper';
 import { currentStaffAuthorityVersion } from './lms-staff-authority.helper';
 import { lmsRefusalToException } from './lms-content-refusal.helper';
-import { classifyMaterialSource } from '../common/graph-lms-content-policy-helper';
+import { classifyMaterialSource } from './lms-content.helper';
 
 /** Minimal multipart-file shape (see lms-material-upload.helper). */
 export type UploadedFileLike = MaterialUploadFile;

@@ -3,7 +3,7 @@ import {
   validateExternalResource,
   validateMaterialAnchor,
   type MaterialSourceKind,
-} from '../common/graph-lms-content-policy-helper';
+} from '../lms/lms-content.helper';
 import { lmsRefusalToException } from '../lms/lms-content-refusal.helper';
 import { loadExternalRegistry } from '../lms/lms-content-config.helper';
 import type { PrismaService } from '../prisma/prisma.service';

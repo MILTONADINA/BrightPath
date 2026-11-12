@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { LmsMaterialPublicationService } from './lms-material-publication.service';
-import { staffAuthorityVersion } from './lms-staff-authority.helper';
+import { currentStaffAuthorityVersion } from './lms-staff-authority.helper';
 
 const TENANT = 't1';
 const SCHOOL = 'school-a';
@@ -9,7 +9,21 @@ const REVIEWER = 'reviewer-1';
 const INTENT = '11111111-1111-4111-8111-111111111111';
 const TEACHER_ROWS = [{ role: 'teacher', organization_id: SCHOOL }];
 const ADMIN_ROWS = [{ role: 'admin', organization_id: SCHOOL }];
-const AUTHORITY = staffAuthorityVersion(TEACHER_ROWS, SCHOOL);
+/** The authority digest the service computes for a role set (read through the real helper). */
+async function authorityOf(
+  rows: readonly { role: string; organization_id: string | null }[],
+  school: string,
+): Promise<string | null> {
+  const reader: any = {
+    user_roles: { findMany: jest.fn().mockResolvedValue(rows) },
+  };
+  return currentStaffAuthorityVersion(reader, 't-authority', 'u-authority', school);
+}
+
+let AUTHORITY: string | null = null;
+beforeAll(async () => {
+  AUTHORITY = await authorityOf(TEACHER_ROWS, SCHOOL);
+});
 
 const POLICY = {
   id: 'policy-1',
@@ -131,7 +145,7 @@ describe('LmsMaterialPublicationService', () => {
     prisma.course_materials.findFirst.mockResolvedValue(
       material({
         uploaded_by: REVIEWER,
-        uploader_assignment_version: staffAuthorityVersion(ADMIN_ROWS, SCHOOL),
+        uploader_assignment_version: await authorityOf(ADMIN_ROWS, SCHOOL),
       }),
     );
     await expect(

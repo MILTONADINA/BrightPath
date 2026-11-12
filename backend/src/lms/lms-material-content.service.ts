@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { externalResourceState } from '../common/graph-lms-content-policy-helper';
+import { externalResourceState } from './lms-content.helper';
 import type { AppRole } from '../auth/app-roles';
 import { APP_ROLES } from '../auth/app-roles';
 import { PrismaService } from '../prisma/prisma.service';

@@ -51,3 +51,14 @@ export const LMS_MATERIAL_REVIEW_ROLES: AppRole[] = [
   APP_ROLES.PRINCIPAL,
   APP_ROLES.HOD,
 ];
+
+/**
+ * Roles that may sign a new version of a school's LMS content policy (FR-006,
+ * LB-07). School leadership only: an author or reviewer role cannot set the
+ * categories and limits its own material is checked against.
+ */
+export const LMS_CONTENT_POLICY_SIGN_ROLES: AppRole[] = [
+  APP_ROLES.ADMIN,
+  APP_ROLES.SCHOOL_ADMIN,
+  APP_ROLES.PRINCIPAL,
+];

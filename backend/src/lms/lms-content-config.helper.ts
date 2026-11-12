@@ -2,7 +2,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type {
   ExternalRegistryEntry,
   LmsContentPolicy,
-} from '../common/graph-lms-content-policy-helper';
+} from './lms-content.helper';
 import {
   enabledLmsCapabilities,
   type LmsCapability,

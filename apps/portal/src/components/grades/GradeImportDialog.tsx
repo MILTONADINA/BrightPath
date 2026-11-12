@@ -19,7 +19,7 @@ import { Progress } from "@/components/ui/progress";
 import { readExcelFile, exportTemplateToExcel } from "@/lib/excel-utils";
 import { toast } from "@/hooks/useToast";
 import { Box } from "@mui/material";
-import { validateGrades, type ValidationResult } from "./gradeValidation";
+import { validateGrades, type ValidationResult, type ValidatedGradeRow } from "./gradeValidation";
 import { ValidationResultsPanel } from "./ValidationResultsPanel";
 
 interface GradeImportDialogProps {
@@ -33,7 +33,7 @@ interface GradeImportDialogProps {
     name: string;
     admissionNumber: string;
   }>;
-  onImportSuccess: (grades: unknown[]) => void;
+  onImportSuccess: (grades: ValidatedGradeRow[]) => void;
 }
 
 export function GradeImportDialog({

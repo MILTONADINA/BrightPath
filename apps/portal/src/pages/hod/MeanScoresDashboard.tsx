@@ -32,6 +32,8 @@ const MEAN_SCORES_AVAILABLE = false;
 export default function MeanScoresDashboard() {
   const [departmentId, setDepartmentId] = useState("");
   const [termId, setTermId] = useState("");
+  // POST /grades/mean-scores/compute is class-scoped (classId + termId).
+  const [classId, setClassId] = useState("");
 
   // Hard-disable the dead reads: never feed the queries real ids while the
   // backend is absent so the `enabled` guard keeps them from firing (no 404s).
@@ -73,7 +75,11 @@ export default function MeanScoresDashboard() {
             <Label>Term ID</Label>
             <Input placeholder="Term ID" value={termId} onChange={(e) => setTermId(e.target.value)} disabled={!MEAN_SCORES_AVAILABLE} sx={{ width: 256 }} />
           </Box>
-          <Button onClick={() => computeScores.mutate(termId)} disabled={!MEAN_SCORES_AVAILABLE || computeScores.isPending || !termId}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label>Class ID</Label>
+            <Input placeholder="Class ID" value={classId} onChange={(e) => setClassId(e.target.value)} disabled={!MEAN_SCORES_AVAILABLE} sx={{ width: 256 }} />
+          </Box>
+          <Button onClick={() => computeScores.mutate({ classId, termId })} disabled={!MEAN_SCORES_AVAILABLE || computeScores.isPending || !termId || !classId}>
             <RefreshIcon sx={{ height: 16, width: 16, mr: 1 }} /> Recompute
           </Button>
         </CardContent>

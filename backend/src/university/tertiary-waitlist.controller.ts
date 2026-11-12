@@ -34,7 +34,7 @@ const WAITLIST_ROUTE_ROLES = [
 ] as const;
 
 /**
- * TertiaryWaitlistController — FR-015 / BP-BLUEPRINT-0509-001. A separate
+ * UniversityTertiaryWaitlistController — FR-015 / BP-BLUEPRINT-0509-001. A separate
  * operation, disabled until a waitlist policy version is configured. An offer
  * never enrols a learner.
  */
@@ -43,7 +43,7 @@ const WAITLIST_ROUTE_ROLES = [
 @Controller('tertiary/waitlist')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(...WAITLIST_ROUTE_ROLES)
-export class TertiaryWaitlistController {
+export class UniversityTertiaryWaitlistController {
   constructor(
     private readonly joins: UniversityWaitlistJoinService,
     private readonly offers: UniversityWaitlistOfferService,

@@ -9,7 +9,7 @@ import {
   JoinWaitlistDto,
   OfferReleasedSeatDto,
 } from './dto/tertiary-waitlist.dto';
-import { TertiaryWaitlistController } from './tertiary-waitlist.controller';
+import { UniversityTertiaryWaitlistController } from './tertiary-waitlist.controller';
 import { UniversityWaitlistJoinService } from './university-waitlist-join.service';
 import { UniversityWaitlistOfferService } from './university-waitlist-offer.service';
 import {
@@ -137,7 +137,7 @@ async function setup(grants: unknown = grantsOf(...MANAGE), delivered = true) {
   const prisma = buildTertiaryPrisma(tables);
   const notify = jest.fn().mockResolvedValue(delivered);
   const moduleRef = await Test.createTestingModule({
-    controllers: [TertiaryWaitlistController],
+    controllers: [UniversityTertiaryWaitlistController],
     providers: [
       UniversityWaitlistJoinService,
       UniversityWaitlistOfferService,
@@ -151,7 +151,7 @@ async function setup(grants: unknown = grantsOf(...MANAGE), delivered = true) {
     .overrideGuard(RolesGuard)
     .useValue({ canActivate: () => true })
     .compile();
-  const controller = moduleRef.get(TertiaryWaitlistController);
+  const controller = moduleRef.get(UniversityTertiaryWaitlistController);
   const asRegistrar = (school: string | null = SCHOOL) =>
     universityTestRequest(TENANT, 'registrar-1', 'registrar', school);
   const offer = (over: Record<string, unknown> = {}) =>

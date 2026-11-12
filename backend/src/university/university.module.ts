@@ -38,7 +38,7 @@ import { TertiarySectionAllocationController } from './tertiary-section-allocati
 import { TertiaryOfferingBrowseController } from './tertiary-offering-browse.controller';
 import { TertiaryRegistrationDraftController } from './tertiary-registration-draft.controller';
 import { TertiaryPrerequisiteEvaluationController } from './tertiary-prerequisite-evaluation.controller';
-import { TertiaryWaitlistController } from './tertiary-waitlist.controller';
+import { UniversityTertiaryWaitlistController } from './tertiary-waitlist.controller';
 import { TertiaryRegistrationSubmitController } from './tertiary-registration-submit.controller';
 import { UniversityRegistrationSubmitService } from './university-registration-submit.service';
 import { UniversityWaitlistJoinService } from './university-waitlist-join.service';
@@ -183,7 +183,7 @@ const UNIVERSITY_CONTROLLERS = [
     TertiaryOfferingBrowseController,
     TertiaryRegistrationDraftController,
     TertiaryPrerequisiteEvaluationController,
-    TertiaryWaitlistController,
+    UniversityTertiaryWaitlistController,
     TertiaryRegistrationSubmitController,
     TertiaryWaitlistResponseController,
 ];

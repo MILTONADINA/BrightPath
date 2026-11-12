@@ -24,6 +24,7 @@ import {
   assertAttendanceBulkMarkingApproved,
   isAttendanceBulkMarkingApproved,
 } from './attendance-bulk-policy.helper';
+import { isAttendanceGuardianAbsenceNoticeApproved } from './attendance-guardian-notice-policy.helper';
 
 @Injectable()
 export class AttendanceMarkService {
@@ -98,7 +99,12 @@ export class AttendanceMarkService {
         status,
       },
     });
-    if (newlyAbsentStudentIds.length > 0) {
+    // FR-002 / LB-08: no approved guardian absence notice exists, so an absent
+    // mark sends nothing (deny by default; see the notice policy helper).
+    if (
+      isAttendanceGuardianAbsenceNoticeApproved() &&
+      newlyAbsentStudentIds.length > 0
+    ) {
       void this.notifyGuardiansOfAbsence(
         newlyAbsentStudentIds,
         tenantId,

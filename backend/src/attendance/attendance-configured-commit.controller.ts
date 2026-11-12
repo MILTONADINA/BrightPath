@@ -28,6 +28,13 @@ import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.d
  * Commits of configured sessions (BP-ATTENDANCE-COMMIT-001). The commit is the
  * one complete reviewed aggregate for a session; its intent makes retries return
  * the same commit and effect_id.
+ *
+ * FR-002 (BP-BLUEPRINT-0518): course-session reuse is NOT approval of a course
+ * variant. Neither this commit nor the session open path accepts a course
+ * session (cohort_id is a classes.id; no course discriminator exists), so no
+ * course variant is admitted. Adding one requires the course-enrolment,
+ * evidence-source and eligibility criteria the specification has not defined
+ * yet; until then it must answer RELEASE.OPERATION.DISABLED (open question).
  */
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')

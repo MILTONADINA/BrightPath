@@ -13,6 +13,13 @@ String formatTimetableCacheAge(DateTime cachedAt, {DateTime? now}) {
   return '${elapsed.inDays}d ago';
 }
 
+/// Localized offline notice for a cached timetable ("Offline — last synced
+/// 2h ago"), used by the shared view-state strip.
+String timetableOfflineText(BuildContext context, DateTime cachedAt) =>
+    context.l10n.offlineLastSynced(
+      localizedTimetableAge(context, cachedAt, DateTime.now()),
+    );
+
 /// Builds the source-status strip for [feed]: version label, school
 /// timezone, observation time, stale/withdrawal/replacement notices.
 ///

@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/ux/motion_and_targets.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../core/time/tenant_clock_provider.dart';
+import '../../../core/view_state/view_state.dart';
+import '../../../core/view_state/view_state_from_failure.dart';
+import '../../../core/view_state/view_state_view.dart';
+import '../data/timetable_feed.dart';
 import '../providers/timetable_view_provider.dart';
 import '../timetable_time.dart';
 import 'timetable_dst_note.dart';
@@ -93,12 +97,22 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
           tabs: days.map((d) => Tab(height: kMinTapTarget, text: d)).toList(),
         ),
       ),
-      body: timetableAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => _TimetableUnavailable(
+      body: ViewStateView<TimetableFeed>(
+        state: viewStateFromAsync<TimetableFeed>(
+          timetableAsync,
+          scope: context.l10n.timetable,
+          // Per-day emptiness is rendered inside the tabs below.
+          isEmpty: (_) => false,
+          emptyCause: '',
+          lastConfirmedAt: (feed) => feed.cachedAt,
+        ),
+        errorText: context.l10n.failedLoadTimetable,
+        retryLabel: context.l10n.retry,
+        staleText: (at) => timetableOfflineText(context, at),
+        actions: ViewStateActions(
           onRetry: () => ref.invalidate(timetableFeedProvider),
         ),
-        data: (feed) {
+        builder: (context, feed) {
           // Only the current published (or superseding) version renders a
           // schedule. Empty, unavailable, locked, expired and withdrawn views
           // show their state and nothing else (FR-013, FR-014, FR-016).
@@ -138,8 +152,9 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
                     final slots = byDay[dayNum] ?? [];
                     final dstNote = timetableDstNoteFor(feed, dayNum);
                     if (slots.isEmpty && dstNote == null) {
-                      return Center(
-                        child: Text(context.l10n.noClassesScheduled),
+                      return ViewStateView<TimetableFeed>(
+                        state: Empty(cause: context.l10n.noClassesScheduled),
+                        builder: (_, __) => const SizedBox.shrink(),
                       );
                     }
                     return ListView(
@@ -158,36 +173,6 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-/// The load failed with no state the server or the custody policy decided:
-/// nothing is shown and retrying reconnects and refreshes the scope.
-class _TimetableUnavailable extends StatelessWidget {
-  const _TimetableUnavailable({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.error_outline, size: 48, color: Colors.red),
-          const SizedBox(height: 16),
-          Text(context.l10n.failedLoadTimetable),
-          const SizedBox(height: 8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-            child: FilledButton(
-              onPressed: onRetry,
-              child: Text(context.l10n.retry),
-            ),
-          ),
-        ],
       ),
     );
   }

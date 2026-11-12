@@ -14,6 +14,14 @@ import { HttpExceptionFilter } from './http-exception.filter';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { SentryService } from '../monitoring/sentry.service';
+import {
+  OUTCOME_SAFE_ACTION,
+  PENDING_TEXT,
+  outcomeForCode,
+  presentsAsSaved,
+  survivesReload,
+  viewStateForList,
+} from '../graph-ux-journeys-policy-helper';
 import { errorProjectionTable } from '../errors/error-user-keys';
 import {
   isPreAuthCeremonyPath,
@@ -550,7 +558,7 @@ describe('HttpExceptionFilter', () => {
   describe('httpStatusToCode', () => {
     it.each([
       [400, 'BAD_REQUEST'],
-      [401, 'UNAUTHORIZED'],
+      [401, 'AUTH.SESSION.REQUIRED'],
       [403, 'FORBIDDEN'],
       [404, 'NOT_FOUND'],
       [409, 'CONFLICT'],
@@ -939,5 +947,124 @@ describe('BPB-API-REPLAY journey BP-BLUEPRINT-0393-AC-001', () => {
     expect(invalid.body.error.code).not.toBe(
       ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE,
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 41 Test Coverage Map anchors (graph-ux-journeys D3).
+// ---------------------------------------------------------------------------
+function ux41Emit(exception: unknown): {
+  status: number;
+  body: { success: boolean; data: unknown; error: { code: string } };
+} {
+  const json = jest.fn();
+  const status = jest.fn().mockReturnValue({ json });
+  const host = {
+    switchToHttp: () => ({
+      getResponse: () => ({ status }),
+      getRequest: () => ({
+        path: '/api/v1/classes',
+        url: '/api/v1/classes',
+        method: 'GET',
+        headers: {},
+      }),
+    }),
+  } as never;
+  new HttpExceptionFilter().catch(exception, host);
+  return {
+    status: status.mock.calls[0][0] as number,
+    body: json.mock.calls[0][0] as {
+      success: boolean;
+      data: unknown;
+      error: { code: string };
+    },
+  };
+}
+
+describe('graph-ux-journeys D3 contract', () => {
+  it('BP-UX-STATE-MODEL-AC-001 Load failure is not empty and pending is not committed', () => {
+    const errorSpy = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    const failed = ux41Emit(new Error('db pool exhausted'));
+    errorSpy.mockRestore();
+    // A failed list read never answers an empty list.
+    expect(failed.status).toBe(500);
+    expect(failed.body.success).toBe(false);
+    expect(failed.body.data).toBeNull();
+    expect(Array.isArray(failed.body.data)).toBe(false);
+    expect(viewStateForList({ ok: false })).toBe('error');
+    expect(viewStateForList({ ok: true, itemCount: 0 })).toBe('error');
+    expect(
+      viewStateForList({
+        ok: true,
+        itemCount: 0,
+        completeness: { complete: true },
+      }),
+    ).toBe('empty');
+    // Pending is device-only and never presented as saved.
+    expect(presentsAsSaved('pending_intent')).toBe(false);
+    expect(presentsAsSaved('committed')).toBe(true);
+    expect(PENDING_TEXT).toBe('Waiting to sync, on this device only');
+    expect(survivesReload('conflicted')).toBe(true);
+    expect(survivesReload('indeterminate')).toBe(true);
+  });
+
+  it('BP-UX-STATE-MODEL-AC-002 Side states render distinct safe actions', () => {
+    const emitted = [
+      ux41Emit(new UnauthorizedException()),
+      ux41Emit(
+        new DomainException(ErrorCode.AUTH_AUTHORITY_REVOKED, 'Access changed'),
+      ),
+      ux41Emit(
+        new HttpException(
+          {
+            message: 'Release authority unavailable',
+            code: 'RELEASE_AUTHORITY_UNAVAILABLE',
+          },
+          HttpStatus.SERVICE_UNAVAILABLE,
+        ),
+      ),
+      ux41Emit(
+        new DomainException(
+          ErrorCode.PROVIDER_SERVICE_DEGRADED,
+          'Provider slow',
+        ),
+      ),
+      ux41Emit(
+        new DomainException(
+          ErrorCode.RECORD_VERSION_CONFLICT,
+          'Changed elsewhere',
+        ),
+      ),
+    ];
+    expect(emitted.map((e) => [e.status, e.body.error.code])).toEqual([
+      [401, 'AUTH.SESSION.REQUIRED'],
+      [403, 'AUTH.AUTHORITY.REVOKED'],
+      [503, 'RELEASE_AUTHORITY_UNAVAILABLE'],
+      [503, 'PROVIDER.SERVICE.DEGRADED'],
+      [409, 'RECORD.VERSION.CONFLICT'],
+    ]);
+    const actions = emitted.map(
+      (e) => OUTCOME_SAFE_ACTION[outcomeForCode(e.body.error.code)],
+    );
+    expect(new Set(actions).size).toBe(actions.length);
+    expect(actions).toEqual([
+      'sign_in_keep_draft',
+      'lock_quarantine_purge_then_redirect',
+      'explain_unavailable_no_retry',
+      'wait_and_reconcile',
+      'show_both_versions',
+    ]);
+    // An explicit code an exception carries is preserved, never overwritten.
+    expect(
+      ux41Emit(new ForbiddenException({ message: 'MFA', code: 'MFA_REQUIRED' }))
+        .body.error.code,
+    ).toBe('MFA_REQUIRED');
+    // CLIENT.VERSION.UNSUPPORTED is registered for clients but not emitted
+    // (forced update stays disabled); it still maps to its own action.
+    expect(
+      OUTCOME_SAFE_ACTION[outcomeForCode('CLIENT.VERSION.UNSUPPORTED')],
+    ).toBe('update_required_preserve_intent');
   });
 });

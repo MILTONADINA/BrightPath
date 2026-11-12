@@ -108,17 +108,20 @@ export class ReconciliationService {
     return this.credit.getCreditNotes(studentId, tenantId);
   }
 
+  /** FR-018: the actor and scope reach the redemption; it refuses without an actor. */
   async applyCreditNote(
     creditNoteId: string,
     invoiceId: string,
     amount: Prisma.Decimal.Value,
     tenantId: string,
+    options?: Parameters<ReconciliationCreditService['applyCreditNote']>[4],
   ) {
     return this.credit.applyCreditNote(
       creditNoteId,
       invoiceId,
       amount,
       tenantId,
+      options,
     );
   }
 

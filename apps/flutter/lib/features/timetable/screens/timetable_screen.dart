@@ -4,8 +4,10 @@ import '../../../l10n/l10n_context.dart';
 import '../../../core/time/tenant_clock_provider.dart';
 import '../providers/timetable_view_provider.dart';
 import '../timetable_time.dart';
+import 'timetable_dst_note.dart';
 import 'timetable_offline_banner.dart';
 import 'timetable_slot_card.dart';
+import 'timetable_status_view.dart';
 
 export '../providers/timetable_view_provider.dart'
     show timetableFeedProvider, timetableProvider;
@@ -89,22 +91,19 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
       ),
       body: timetableAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
-              const SizedBox(height: 16),
-              Text(context.l10n.failedLoadTimetable),
-              const SizedBox(height: 8),
-              FilledButton(
-                onPressed: () => ref.invalidate(timetableFeedProvider),
-                child: Text(context.l10n.retry),
-              ),
-            ],
-          ),
+        error: (error, _) => _TimetableUnavailable(
+          onRetry: () => ref.invalidate(timetableFeedProvider),
         ),
         data: (feed) {
+          // Only the current published (or superseding) version renders a
+          // schedule. Empty, unavailable, locked, expired and withdrawn views
+          // show their state and nothing else (FR-013, FR-014, FR-016).
+          if (!feed.mayShowSchedule) {
+            return TimetableStatusView(
+              feed: feed,
+              onRetry: () => ref.invalidate(timetableFeedProvider),
+            );
+          }
           final entries = feed.rows;
           // Group entries by day_of_week. The backend sends a lowercase day
           // NAME string ('monday'..'sunday'), so map it to a 1..7 weekday
@@ -133,17 +132,21 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
                   controller: _tabController,
                   children: _dayNumbers.map((dayNum) {
                     final slots = byDay[dayNum] ?? [];
-                    if (slots.isEmpty) {
+                    final dstNote = timetableDstNoteFor(feed, dayNum);
+                    if (slots.isEmpty && dstNote == null) {
                       return Center(
                         child: Text(context.l10n.noClassesScheduled),
                       );
                     }
-                    return ListView.builder(
+                    return ListView(
                       padding: const EdgeInsets.all(16),
-                      itemCount: slots.length,
-                      itemBuilder: (context, index) {
-                        return TimetableSlotCard(slot: slots[index]);
-                      },
+                      children: [
+                        if (dstNote != null)
+                          TimetableDstNote(feed: feed, date: dstNote),
+                        if (slots.isEmpty)
+                          Center(child: Text(context.l10n.noClassesScheduled)),
+                        for (final slot in slots) TimetableSlotCard(slot: slot),
+                      ],
                     );
                   }).toList(),
                 ),
@@ -151,6 +154,36 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// The load failed with no state the server or the custody policy decided:
+/// nothing is shown and retrying reconnects and refreshes the scope.
+class _TimetableUnavailable extends StatelessWidget {
+  const _TimetableUnavailable({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.error_outline, size: 48, color: Colors.red),
+          const SizedBox(height: 16),
+          Text(context.l10n.failedLoadTimetable),
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+            child: FilledButton(
+              onPressed: onRetry,
+              child: Text(context.l10n.retry),
+            ),
+          ),
+        ],
       ),
     );
   }

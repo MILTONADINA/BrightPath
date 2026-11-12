@@ -68,7 +68,7 @@ import 'app_localizations_yo.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -91,11 +91,11 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
@@ -105,7 +105,7 @@ abstract class AppLocalizations {
     Locale('fr'),
     Locale('ha'),
     Locale('sw'),
-    Locale('yo')
+    Locale('yo'),
   ];
 
   /// The application title
@@ -1355,6 +1355,119 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Showing the first {count} results. More may exist.'**
   String partialResultsNotice(int count);
+
+  /// No description provided for @timetableNoPublishedVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'No timetable published yet'**
+  String get timetableNoPublishedVersion;
+
+  /// No description provided for @timetableUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Timetable unavailable'**
+  String get timetableUnavailableTitle;
+
+  /// No description provided for @timetableUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This timetable is not available to you right now.'**
+  String get timetableUnavailableBody;
+
+  /// No description provided for @timetableLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Timetable locked'**
+  String get timetableLockedTitle;
+
+  /// No description provided for @timetableLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your access to this timetable changed, so it was removed from this device.'**
+  String get timetableLockedBody;
+
+  /// No description provided for @timetableExpiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired - reconnect to refresh'**
+  String get timetableExpiredTitle;
+
+  /// No description provided for @timetableExpiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This timetable expired offline. Connect to refresh.'**
+  String get timetableExpiredBody;
+
+  /// No description provided for @timetableWithdrawnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no current timetable'**
+  String get timetableWithdrawnTitle;
+
+  /// No description provided for @timetableWithdrawnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'This timetable was withdrawn on {date}.'**
+  String timetableWithdrawnOn(String date);
+
+  /// No description provided for @timetableWithdrawalScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'This timetable will be withdrawn on {date}.'**
+  String timetableWithdrawalScheduled(String date);
+
+  /// No description provided for @timetableReplacedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'This timetable was replaced on {date}. You are seeing the new one.'**
+  String timetableReplacedOn(String date);
+
+  /// No description provided for @timetableVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {number} · {timezone}'**
+  String timetableVersionLabel(int number, String timezone);
+
+  /// No description provided for @timetablePublishedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Published timetable · {timezone}'**
+  String timetablePublishedLabel(String timezone);
+
+  /// No description provided for @timetableLastUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated {age}'**
+  String timetableLastUpdated(String age);
+
+  /// No description provided for @timetableMayBeOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'This copy may be out of date.'**
+  String get timetableMayBeOutdated;
+
+  /// No description provided for @timetableDstNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Clocks change on {date}. Times shown are school time ({timezone}).'**
+  String timetableDstNote(String date, String timezone);
+
+  /// No description provided for @timetableSlotSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject}, {room}, {start} to {end}'**
+  String timetableSlotSemantics(
+    String subject,
+    String room,
+    String start,
+    String end,
+  );
+
+  /// No description provided for @timetableSlotSemanticsNoRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject}, {start} to {end}'**
+  String timetableSlotSemanticsNoRoom(String subject, String start, String end);
 }
 
 class _AppLocalizationsDelegate
@@ -1368,14 +1481,14 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) => <String>[
-        'am',
-        'ar',
-        'en',
-        'fr',
-        'ha',
-        'sw',
-        'yo'
-      ].contains(locale.languageCode);
+    'am',
+    'ar',
+    'en',
+    'fr',
+    'ha',
+    'sw',
+    'yo',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -1401,8 +1514,9 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }

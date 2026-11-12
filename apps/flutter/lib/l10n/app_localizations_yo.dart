@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -702,5 +703,89 @@ class AppLocalizationsYo extends AppLocalizations {
   @override
   String partialResultsNotice(int count) {
     return 'Àwọn èsì $count àkọ́kọ́ ni a ń fihàn. Ó lè jẹ́ pé àwọn míì wà.';
+  }
+
+  @override
+  String get timetableNoPublishedVersion => 'No timetable published yet';
+
+  @override
+  String get timetableUnavailableTitle => 'Timetable unavailable';
+
+  @override
+  String get timetableUnavailableBody =>
+      'This timetable is not available to you right now.';
+
+  @override
+  String get timetableLockedTitle => 'Timetable locked';
+
+  @override
+  String get timetableLockedBody =>
+      'Your access to this timetable changed, so it was removed from this device.';
+
+  @override
+  String get timetableExpiredTitle => 'Expired - reconnect to refresh';
+
+  @override
+  String get timetableExpiredBody =>
+      'This timetable expired offline. Connect to refresh.';
+
+  @override
+  String get timetableWithdrawnTitle => 'There is no current timetable';
+
+  @override
+  String timetableWithdrawnOn(String date) {
+    return 'This timetable was withdrawn on $date.';
+  }
+
+  @override
+  String timetableWithdrawalScheduled(String date) {
+    return 'This timetable will be withdrawn on $date.';
+  }
+
+  @override
+  String timetableReplacedOn(String date) {
+    return 'This timetable was replaced on $date. You are seeing the new one.';
+  }
+
+  @override
+  String timetableVersionLabel(int number, String timezone) {
+    return 'Version $number · $timezone';
+  }
+
+  @override
+  String timetablePublishedLabel(String timezone) {
+    return 'Published timetable · $timezone';
+  }
+
+  @override
+  String timetableLastUpdated(String age) {
+    return 'Last updated $age';
+  }
+
+  @override
+  String get timetableMayBeOutdated => 'This copy may be out of date.';
+
+  @override
+  String timetableDstNote(String date, String timezone) {
+    return 'Clocks change on $date. Times shown are school time ($timezone).';
+  }
+
+  @override
+  String timetableSlotSemantics(
+    String subject,
+    String room,
+    String start,
+    String end,
+  ) {
+    return '$subject, $room, $start to $end';
+  }
+
+  @override
+  String timetableSlotSemanticsNoRoom(
+    String subject,
+    String start,
+    String end,
+  ) {
+    return '$subject, $start to $end';
   }
 }

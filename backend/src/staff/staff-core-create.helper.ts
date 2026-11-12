@@ -1,12 +1,33 @@
 import { Prisma } from '@prisma/client';
-import { AuditService } from '../audit/audit.service';
+import type { AuditService } from '../audit/audit.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { assertTenantSeatAvailable } from '../entitlements/tenant-seat-quota.helper';
 import { QuotaCounterKey } from '../entitlements/quota-counter-key';
+import { writeEmploymentAudit } from './employment-relationships.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+
+/**
+ * FR-017 / open question: `staff.hire_date` is NOT NULL but the V1 profile
+ * does not collect it, and inventing the creation date would record a made-up
+ * HR fact. Until the owner decides (nullable column or an approved source),
+ * a create without a hire date is refused before any invitation or write.
+ */
+export function assertStaffHireDatePresent(dto: CreateStaffDto): void {
+  if (typeof dto.hireDate === 'string' && dto.hireDate.trim() !== '') return;
+  throw new DomainException(
+    ErrorCode.OPERATION_NOT_PERMITTED,
+    'Staff creation without a hire date is not enabled for the active release profile',
+  );
+}
 
 interface CreateStaffDatabaseRowsParams {
   tx: Prisma.TransactionClient;
-  auditService: AuditService;
+  /**
+   * Retained for the caller's signature only. The hire audit is written on
+   * `tx` (atomic with the effect); the fire-and-forget AuditService is unused.
+   */
+  auditService?: AuditService;
   createStaffDto: CreateStaffDto;
   creatorId: string;
   tenantId: string;
@@ -16,13 +37,13 @@ interface CreateStaffDatabaseRowsParams {
 }
 
 /**
- * Persist every authoritative staff-provisioning row in one transaction.
- * Supabase metadata is only invitation UX; user_roles is the authorization
- * source of truth and must commit or roll back with the profile/staff rows.
+ * Persist the staff-provisioning rows (profile, public user, staff) and the
+ * hire audit fact in one transaction. Hiring never writes user_roles: that is
+ * the authorization source of truth and changes only through the explicit
+ * grant transition (POST /user-roles).
  */
 export async function createStaffDatabaseRows({
   tx,
-  auditService,
   createStaffDto,
   creatorId,
   tenantId,
@@ -94,7 +115,7 @@ export async function createStaffDatabaseRows({
       department: createStaffDto.department ?? createStaffDto.departmentId,
       // staff.phone is NOT NULL, unlike profiles.phone.
       phone: createStaffDto.phone ?? '',
-      hire_date: new Date(createStaffDto.hireDate),
+      hire_date: new Date(createStaffDto.hireDate as string),
       date_of_birth: createStaffDto.dateOfBirth
         ? new Date(createStaffDto.dateOfBirth)
         : null,
@@ -104,27 +125,19 @@ export async function createStaffDatabaseRows({
     },
   });
 
-  await tx.user_roles.create({
-    data: {
-      user_id: userId,
-      tenant_id: tenantId,
-      organization_id: organizationId,
-      role: createStaffDto.role,
-    },
-  });
-
-  auditService.log({
+  // US-17.2 / BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001: a hire creates NO
+  // user_roles row. The requested role is not persisted (no proposal table is
+  // approved yet); access is granted only through POST /user-roles.
+  // FR-004: the audit fact commits in this transaction and carries opaque
+  // identifiers only — no email, name, phone or requested role.
+  await writeEmploymentAudit(tx, {
     tenantId,
-    userId: creatorId,
-    action: 'CREATE',
-    resourceType: 'Staff',
+    organizationId,
+    actorId: creatorId,
+    action: 'staff.hire',
+    resourceType: 'staff',
     resourceId: staff.id,
-    changes: {
-      email: createStaffDto.email,
-      staffNumber,
-      designation: createStaffDto.designation,
-      role: createStaffDto.role,
-    },
+    changes: { grants_created: 0 },
   });
 
   return staff;

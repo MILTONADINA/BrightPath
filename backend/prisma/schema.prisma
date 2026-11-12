@@ -19016,3 +19016,244 @@ model audit_preattempts {
   @@index([tenant_id, organization_id, state], map: "idx_audit_preattempts_scope_state")
   @@schema("public")
 }
+
+/// feature-17 employment relationship (BP-EMPLOYMENT-TERMS-001). Tenant + leaf scoped; never a role grant.
+model hr_employments {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  staff_id           String    @db.Uuid
+  status             String    @db.VarChar(20)
+  effective_from     DateTime  @db.Date
+  effective_to       DateTime? @db.Date
+  current_version    Int
+  current_version_id String?   @db.Uuid
+  intent_id          String    @db.Uuid
+  created_by         String    @db.Uuid
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, organization_id, id])
+  @@index([tenant_id, organization_id, staff_id])
+  @@schema("public")
+}
+
+/// feature-17 append-only employment terms version (FR-010).
+model hr_employment_versions {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  employment_id    String    @db.Uuid
+  version          Int
+  effective_from   DateTime  @db.Date
+  effective_to     DateTime? @db.Date
+  terms_ref        String?   @db.VarChar(200)
+  proof_class      String    @db.VarChar(40)
+  proof_issuer     String    @db.VarChar(200)
+  proof_date       DateTime  @db.Date
+  reason           String?   @db.VarChar(500)
+  actor_id         String    @db.Uuid
+  prior_version_id String?   @db.Uuid
+  intent_id        String    @db.Uuid
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([employment_id, version])
+  @@unique([tenant_id, intent_id])
+  @@schema("public")
+}
+
+/// feature-17 job/department/class/subject assignment; distinct from user_roles.
+model hr_staff_assignments {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  employment_id   String    @db.Uuid
+  kind            String    @db.VarChar(40)
+  target_id       String?   @db.Uuid
+  effective_from  DateTime  @db.Date
+  effective_to    DateTime? @db.Date
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, employment_id])
+  @@schema("public")
+}
+
+/// feature-17 scheduled, cancellable exit transition (BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001).
+model hr_exit_transitions {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  employment_id      String    @db.Uuid
+  intent_id          String    @db.Uuid
+  effective_at       DateTime  @db.Timestamptz(6)
+  state              String    @db.VarChar(20)
+  reason             String    @db.VarChar(500)
+  actor_id           String    @db.Uuid
+  cancelled_at       DateTime? @db.Timestamptz(6)
+  cancelled_by       String?   @db.Uuid
+  cancel_intent_id   String?   @db.Uuid
+  cancel_reason      String?   @db.VarChar(500)
+  fencing_event_ref  String?   @db.Uuid
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, cancel_intent_id])
+  @@index([tenant_id, organization_id, employment_id])
+  @@schema("public")
+}
+
+/// feature-17 verified linkage proof record (BP-EMPLOYMENT-IDENTITY-LINK-001).
+model hr_linkages {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  scope_kind      String   @db.VarChar(10)
+  kind            String   @db.VarChar(40)
+  left_ref        String   @db.Uuid
+  right_ref       String   @db.Uuid
+  proof_ref       String   @db.VarChar(200)
+  requested_by    String   @db.Uuid
+  verified_by     String   @db.Uuid
+  intent_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, kind, left_ref, right_ref])
+  @@schema("public")
+}
+
+/// feature-17 purpose partition: contact (FR-009). Encrypted payload; own capability.
+model hr_partition_contact {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  employment_id      String   @db.Uuid
+  classification     String   @db.VarChar(40)
+  payload_ciphertext String
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, employment_id])
+  @@schema("public")
+}
+
+/// feature-17 purpose partition: identity (FR-009). Encrypted payload; own capability.
+model hr_partition_identity {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  employment_id      String   @db.Uuid
+  classification     String   @db.VarChar(40)
+  payload_ciphertext String
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, employment_id])
+  @@schema("public")
+}
+
+/// feature-17 purpose partition: safeguarding (FR-009). Encrypted payload; own capability.
+model hr_partition_safeguarding {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  employment_id      String   @db.Uuid
+  classification     String   @db.VarChar(40)
+  payload_ciphertext String
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, employment_id])
+  @@schema("public")
+}
+
+/// feature-17 purpose partition: qualifications (FR-009). Encrypted payload; own capability.
+model hr_partition_qualifications {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  employment_id      String   @db.Uuid
+  classification     String   @db.VarChar(40)
+  payload_ciphertext String
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, employment_id])
+  @@schema("public")
+}
+
+/// feature-17 purpose partition: health (FR-009). Encrypted payload; own capability.
+model hr_partition_health {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  employment_id      String   @db.Uuid
+  classification     String   @db.VarChar(40)
+  payload_ciphertext String
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, employment_id])
+  @@schema("public")
+}
+
+/// feature-17 purpose partition: conduct (FR-009). Encrypted payload; own capability.
+model hr_partition_conduct {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  employment_id      String   @db.Uuid
+  classification     String   @db.VarChar(40)
+  payload_ciphertext String
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, employment_id])
+  @@schema("public")
+}
+
+/// feature-17 purpose partition: performance (FR-009). Encrypted payload; own capability.
+model hr_partition_performance {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  employment_id      String   @db.Uuid
+  classification     String   @db.VarChar(40)
+  payload_ciphertext String
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, employment_id])
+  @@schema("public")
+}
+
+/// feature-17 purpose partition: compensation (FR-009). Encrypted payload; own capability.
+model hr_partition_compensation {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  employment_id      String   @db.Uuid
+  classification     String   @db.VarChar(40)
+  payload_ciphertext String
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, employment_id])
+  @@schema("public")
+}
+
+/// feature-17 purpose partition: bank_tax (FR-009). Encrypted payload; own capability.
+model hr_partition_bank_tax {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  employment_id      String   @db.Uuid
+  classification     String   @db.VarChar(40)
+  payload_ciphertext String
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, employment_id])
+  @@schema("public")
+}

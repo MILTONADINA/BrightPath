@@ -1,37 +1,46 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { staff_leave_balances, Prisma } from '@prisma/client';
+import { staff_leave_balances } from '@prisma/client';
+import {
+  findOrMaterializeLeaveBalance,
+  LEAVE_ENTITLEMENT_SOURCE,
+  leaveEntitlementSourceMissing,
+  type LeaveEntitlementSource,
+  NO_APPROVED_LEAVE_ENTITLEMENT_SOURCE,
+} from './leave-entitlement-source.helper';
 
+/** Upper bound on balance rows returned for one staff member and year. */
+const BALANCE_LIST_MAX = 100;
+
+/**
+ * FR-011: balances exist only where an employer/jurisdiction/contract profile
+ * supplied the entitlement. Nothing here seeds a compiled default; a missing
+ * source is denied with LEAVE.ENTITLEMENT.SOURCE_MISSING.
+ */
 @Injectable()
 export class LeaveBalanceService {
-  constructor(private prisma: PrismaService) {}
+  private readonly source: LeaveEntitlementSource;
 
+  constructor(
+    private prisma: PrismaService,
+    @Optional()
+    @Inject(LEAVE_ENTITLEMENT_SOURCE)
+    source?: LeaveEntitlementSource,
+  ) {
+    this.source = source ?? NO_APPROVED_LEAVE_ENTITLEMENT_SOURCE;
+  }
+
+  /** Existing balances only — reading never materialises an entitlement. */
   async getBalance(
     staffId: string,
     tenantId: string,
+    year: number = new Date().getFullYear(),
   ): Promise<staff_leave_balances[]> {
-    const leaveTypes = [
-      'annual',
-      'sick',
-      'maternity',
-      'paternity',
-      'unpaid',
-      'bereavement',
-      'study',
-      'other',
-    ];
-    const balances: staff_leave_balances[] = [];
-
-    for (const leaveType of leaveTypes) {
-      const balance = await this.getOrCreateBalance(
-        staffId,
-        leaveType,
-        tenantId,
-      );
-      balances.push(balance);
-    }
-
-    return balances;
+    return this.prisma.staff_leave_balances.findMany({
+      where: { tenant_id: tenantId, staff_id: staffId, year },
+      orderBy: [{ leave_type: 'asc' }, { id: 'asc' }],
+      take: BALANCE_LIST_MAX,
+    });
   }
 
   async getOrCreateBalance(
@@ -43,74 +52,12 @@ export class LeaveBalanceService {
     // the current year.
     year: number = new Date().getFullYear(),
   ): Promise<staff_leave_balances> {
-    let balance = await this.prisma.staff_leave_balances.findUnique({
-      where: {
-        tenant_id_staff_id_leave_type_year: {
-          tenant_id: tenantId,
-          staff_id: staffId,
-          leave_type: leaveType,
-          year,
-        },
-      },
+    return findOrMaterializeLeaveBalance(this.prisma, this.source, {
+      tenantId,
+      staffId,
+      leaveType,
+      year,
     });
-
-    if (!balance) {
-      const defaultDays: Record<string, number> = {
-        annual: 21,
-        sick: 14,
-        maternity: 90,
-        paternity: 14,
-        unpaid: 30,
-        // Previously absent → these offered types materialized with 0 balance
-        // and every request 'Insufficient leave balance'. Give real allocations.
-        bereavement: 5,
-        study: 10,
-        other: 5,
-      };
-
-      const totalDays = defaultDays[leaveType] || 0;
-
-      try {
-        balance = await this.prisma.staff_leave_balances.create({
-          data: {
-            staff_id: staffId,
-            leave_type: leaveType,
-            tenant_id: tenantId,
-            year,
-            total_days: totalDays,
-            used_days: 0,
-            remaining_days: totalDays,
-          },
-        });
-      } catch (e) {
-        // Concurrent first-load: another request created the row between our
-        // findUnique and create → re-fetch instead of surfacing a P2002 500.
-        if (
-          e instanceof Prisma.PrismaClientKnownRequestError &&
-          e.code === 'P2002'
-        ) {
-          balance = await this.prisma.staff_leave_balances.findUnique({
-            where: {
-              tenant_id_staff_id_leave_type_year: {
-                tenant_id: tenantId,
-                staff_id: staffId,
-                leave_type: leaveType,
-                year,
-              },
-            },
-          });
-        } else {
-          throw e;
-        }
-      }
-    }
-
-    if (!balance) {
-      // A P2002 re-fetch should always resolve the row a concurrent request
-      // committed; guard the type and fail loudly if the invariant breaks.
-      throw new Error('Leave balance could not be resolved');
-    }
-    return balance;
   }
 
   async updateBalance(
@@ -120,14 +67,15 @@ export class LeaveBalanceService {
     tenantId: string,
   ) {
     const balance = await this.getOrCreateBalance(staffId, leaveType, tenantId);
-
-    return this.prisma.staff_leave_balances.update({
-      where: { id: balance.id },
+    const moved = await this.prisma.staff_leave_balances.updateMany({
+      where: { id: balance.id, tenant_id: tenantId, staff_id: staffId },
       data: {
         used_days: { increment: daysUsed },
         remaining_days: { decrement: daysUsed },
       },
     });
+    if (moved.count !== 1) throw leaveEntitlementSourceMissing();
+    return this.reload(balance.id, tenantId);
   }
 
   async refundBalance(
@@ -137,13 +85,22 @@ export class LeaveBalanceService {
     tenantId: string,
   ) {
     const balance = await this.getOrCreateBalance(staffId, leaveType, tenantId);
-
-    return this.prisma.staff_leave_balances.update({
-      where: { id: balance.id },
+    const moved = await this.prisma.staff_leave_balances.updateMany({
+      where: { id: balance.id, tenant_id: tenantId, staff_id: staffId },
       data: {
         used_days: { decrement: daysToRefund },
         remaining_days: { increment: daysToRefund },
       },
     });
+    if (moved.count !== 1) throw leaveEntitlementSourceMissing();
+    return this.reload(balance.id, tenantId);
+  }
+
+  private async reload(id: string, tenantId: string) {
+    const row = await this.prisma.staff_leave_balances.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!row) throw leaveEntitlementSourceMissing();
+    return row;
   }
 }

@@ -17,6 +17,7 @@ export const TVET_PLACEMENT_CAPABILITIES = [
   'placement.case.open',
   'placement.case.route',
   'placement.case.read',
+  'placement.log.offline_accept',
 ] as const;
 
 export type TvetPlacementCapability =

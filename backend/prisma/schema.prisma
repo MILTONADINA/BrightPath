@@ -913,6 +913,7 @@ model attachment_logbooks {
   placement_log_attestations placement_log_attestations[]
   placement_log_evidence     placement_log_evidence[]
   placement_log_disputes     placement_log_disputes[]
+  placement_log_sync_records placement_log_sync_records[]
   superseded_entry           attachment_logbooks?  @relation("attachment_logbooks_supersedes", fields: [supersedes_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   superseding_entries        attachment_logbooks[] @relation("attachment_logbooks_supersedes")
 
@@ -2837,6 +2838,7 @@ model industry_attachments {
   placement_assessment_components placement_assessment_components[]
   placement_outcomes          placement_outcomes[]
   placement_cases             placement_cases[]
+  placement_log_sync_records  placement_log_sync_records[]
   placement_plan_obligations  placement_plan_obligations[]
   placement_starts            placement_starts[]
   industry_partners           industry_partners?          @relation(fields: [site_partner_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
@@ -3722,6 +3724,7 @@ model org_users {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model organizations {
+  placement_log_sync_records placement_log_sync_records[]
   valuation_policy_versions    valuation_policy_versions[]
   placement_conflict_declarations placement_conflict_declarations[]
   placement_log_attestations placement_log_attestations[]
@@ -5283,6 +5286,7 @@ model tenant_subscription {
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model tenants {
   id                                 String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  placement_log_sync_records         placement_log_sync_records[]
   name                               String                               @db.VarChar(255)
   type                               String                               @db.VarChar(50)
   slug                               String                               @unique @db.VarChar(255)
@@ -9069,5 +9073,35 @@ model placement_case_routes {
   @@unique([tenant_id, case_id, intent_id], map: "placement_case_routes_intent_key")
   @@unique([tenant_id, case_id, base_case_version], map: "placement_case_routes_version_key")
   @@index([tenant_id, case_id, created_at], map: "placement_case_routes_case_idx")
+  @@schema("public")
+}
+
+/// feature-92 FR-014 / US-92.7: immutable learner log-entry sync provenance (append-only; RLS deny-direct).
+model placement_log_sync_records {
+  id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String               @db.Uuid
+  organization_id      String               @db.Uuid
+  placement_id         String               @db.Uuid
+  logbook_id           String               @db.Uuid
+  author_id            String               @db.Uuid
+  client_entry_id      String               @db.Uuid
+  device_id            String               @db.VarChar(128)
+  device_seq           BigInt
+  origin               String               @db.VarChar(16)
+  content_digest       String               @db.VarChar(64)
+  entry_version        Int
+  client_authored_at   DateTime?            @db.Timestamptz(6)
+  server_received_at   DateTime             @default(now()) @db.Timestamptz(6)
+  intent_id            String               @db.VarChar(128)
+  tenants              tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations        organizations        @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  industry_attachments industry_attachments @relation(fields: [placement_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  attachment_logbooks  attachment_logbooks  @relation(fields: [logbook_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, placement_id, author_id, client_entry_id], map: "placement_log_sync_identity_key")
+  @@unique([tenant_id, placement_id, author_id, device_id, device_seq], map: "placement_log_sync_device_seq_key")
+  @@unique([tenant_id, logbook_id], map: "placement_log_sync_logbook_key")
+  @@unique([tenant_id, placement_id, intent_id], map: "placement_log_sync_intent_key")
+  @@index([tenant_id, organization_id, placement_id], map: "idx_placement_log_sync_scope")
   @@schema("public")
 }

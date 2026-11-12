@@ -100,9 +100,11 @@ const CASES: Readonly<Record<PlacementCaseKind, PlacementCaseDefinition>> = {
     kind: 'duplicate_sync',
     authoritative:
       'A duplicate or out-of-order submission of one entry identity returns the same stored version or an explicit conflict; it never creates a second entry or a second piece of work evidence.',
-    // Answered by the sync operation itself (group g3), never opened as a case
-    // by hand; its typed conflict code is registered with that operation.
-    denialCode: null,
+    // Answered by the sync operation itself (POST .../log-sync), never opened
+    // as a case by hand. A divergent copy of one entry identity is refused
+    // with PLACEMENT.SYNC.DIVERGENT; an out-of-order device sequence with
+    // PLACEMENT.SYNC.OUT_OF_ORDER.
+    denialCode: ErrorCode.PLACEMENT_SYNC_DIVERGENT,
     signal:
       'log_entry_conflict_total; one row per entry identity and version (unique entry version and placement intent identity)',
     containment:

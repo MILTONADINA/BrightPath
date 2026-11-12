@@ -30,6 +30,14 @@ import {
 } from './tvet-placement-result-policy';
 import { TvetPlacementCaseController } from './tvet-placement-case.controller';
 import { TvetPlacementCaseService } from './tvet-placement-case.service';
+import { TvetLogbookSyncController } from './tvet-logbook-sync.controller';
+import { TvetLogbookSyncService } from './tvet-logbook-sync.service';
+import {
+  PlacementOfflineBoundsSource,
+  UndecidedPlacementOfflineBoundsSource,
+} from './tvet-logbook-sync-bounds';
+import { TvetSupervisorViewController } from './tvet-supervisor-view.controller';
+import { TvetSupervisorViewService } from './tvet-supervisor-view.service';
 import { TvetLogbookEvidenceController } from './tvet-logbook-evidence.controller';
 import { TvetLogbookEvidenceService } from './tvet-logbook-evidence.service';
 import { TvetLogbookController } from './tvet-logbook.controller';
@@ -71,6 +79,8 @@ import { TvetStatsController } from './tvet-stats.controller';
     TvetPlacementResultController,
     TvetPlacementResultAppealController,
     TvetPlacementCaseController,
+    TvetLogbookSyncController,
+    TvetSupervisorViewController,
     TvetLogbookEvidenceController,
     TvetLogbookController,
     TvetLogbookEntriesController,
@@ -99,6 +109,12 @@ import { TvetStatsController } from './tvet-stats.controller';
       useClass: UnconfiguredPlacementAppealPolicySource,
     },
     TvetPlacementCaseService,
+    TvetLogbookSyncService,
+    TvetSupervisorViewService,
+    {
+      provide: PlacementOfflineBoundsSource,
+      useClass: UndecidedPlacementOfflineBoundsSource,
+    },
     { provide: PlacementGrantSource, useClass: DenyAllPlacementGrantSource },
     TvetLogbookEvidenceService,
     TvetIndustryFacade,

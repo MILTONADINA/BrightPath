@@ -15,7 +15,7 @@ const { get, post, patch } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), pa
 
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get, post, patch } }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', organization_id: 'school-a' } }),
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, getCurrentOrganizationId: () => 'school-a' }),
 }));
 
 import RequisitionPublish from '@/pages/staff/recruitment/RequisitionPublish';

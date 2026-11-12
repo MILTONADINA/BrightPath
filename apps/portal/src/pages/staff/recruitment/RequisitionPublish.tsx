@@ -65,8 +65,8 @@ function compensationText(row: RequisitionListItem): string {
 }
 
 export default function RequisitionPublish() {
-  const { profile } = useAuth();
-  const organizationId = (profile as { organization_id?: string | null } | null)?.organization_id ?? null;
+  const { getCurrentOrganizationId } = useAuth();
+  const organizationId = getCurrentOrganizationId();
   const queryClient = useQueryClient();
   const pages = useCursorStack();
   const [selectedId, setSelectedId] = useState<string | null>(null);

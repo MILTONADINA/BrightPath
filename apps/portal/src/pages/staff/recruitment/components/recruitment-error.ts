@@ -19,6 +19,7 @@ interface MaybeAxiosError {
     data?: { error?: { code?: unknown; message?: unknown } };
     headers?: Record<string, unknown>;
   };
+  config?: { headers?: Record<string, unknown> };
   message?: string;
 }
 
@@ -43,7 +44,8 @@ const DISABLED_CODES = new Set([
 export function describeRecruitmentError(error: unknown): RecruitmentErrorView {
   const failure = (error ?? {}) as MaybeAxiosError;
   const response = failure.response;
-  const rawHeader = response?.headers?.['x-request-id'];
+  // Prefer the id the server echoed; otherwise the X-Request-Id the shared transport sent.
+  const rawHeader = response?.headers?.['x-request-id'] ?? failure.config?.headers?.['X-Request-Id'];
   const correlationId = typeof rawHeader === 'string' ? rawHeader : null;
   const rawCode = response?.data?.error?.code;
   const code = typeof rawCode === 'string' ? rawCode : null;
@@ -51,7 +53,7 @@ export function describeRecruitmentError(error: unknown): RecruitmentErrorView {
   const message = typeof rawMessage === 'string' ? rawMessage : 'The request could not be completed.';
 
   if (!response) {
-    return { kind: 'offline', code: null, message: 'Recruitment needs a connection.', correlationId: null };
+    return { kind: 'offline', code: null, message: 'Recruitment needs a connection.', correlationId };
   }
   if (code && DISABLED_CODES.has(code)) {
     return { kind: 'disabled', code, message: 'Recruitment is not available in this release.', correlationId };

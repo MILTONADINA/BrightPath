@@ -28,5 +28,5 @@ export function useComputeMeanScores() {
 }
 
 export function useAssessmentCoverage(departmentId: string, termId: string) {
-  return useQuery({ queryKey: ['assessment-coverage', departmentId, termId], queryFn: async () => gradesApi.fetchAssessmentCoverage(departmentId, termId), enabled: !!departmentId && !!termId });
+  return useQuery({ queryKey: ['assessment-coverage', departmentId, termId], queryFn: async () => gradesApi.fetchAssessmentCoverage(departmentId), enabled: !!departmentId && !!termId });
 }

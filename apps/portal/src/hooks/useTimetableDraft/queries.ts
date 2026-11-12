@@ -15,10 +15,10 @@ import type { TimetableDraftOptions, TimetableDraftView } from './types';
 
 export const timetableDraftKeys = {
   all: ['timetable_draft'] as const,
-  draft: (tenantId: string | undefined, draftId: string) =>
+  draft: (tenantId: string | null | undefined, draftId: string) =>
     ['timetable_draft', tenantId ?? 'none', draftId] as const,
-  periods: (tenantId: string | undefined) => ['timetable_draft_periods', tenantId ?? 'none'] as const,
-  options: (tenantId: string | undefined) => ['timetable_draft_options', tenantId ?? 'none'] as const,
+  periods: (tenantId: string | null | undefined) => ['timetable_draft_periods', tenantId ?? 'none'] as const,
+  options: (tenantId: string | null | undefined) => ['timetable_draft_options', tenantId ?? 'none'] as const,
 };
 
 /** One draft with its latest validation report. Online-only: never cached offline. */

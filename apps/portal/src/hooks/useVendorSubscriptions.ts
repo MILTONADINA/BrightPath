@@ -109,7 +109,7 @@ export function useVendorSubscriptions() {
     if (!selectedPlan) return;
     const payload = buildPlanPayload(true);
     if (!payload) return;
-    updatePlan.mutate(payload, {
+    updatePlan.mutate({ ...payload, id: selectedPlan.id }, {
       onSuccess: () => { setEditPlanOpen(false); setSelectedPlan(null); resetForm(); },
     });
   };

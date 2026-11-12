@@ -27,7 +27,7 @@ import {
 
 export const transcriptIssuanceKeys = {
   all: ['transcript-issuance'] as const,
-  queue: (tenantId?: string) => ['transcript-issuance', 'queue', tenantId] as const,
+  queue: (tenantId?: string | null) => ['transcript-issuance', 'queue', tenantId] as const,
   fee: (requestId: string) => ['transcript-issuance', 'fee', requestId] as const,
   readiness: (issuerId?: string) => ['transcript-issuance', 'readiness', issuerId ?? null] as const,
   record: (issuanceId: string) => ['transcript-issuance', 'record', issuanceId] as const,

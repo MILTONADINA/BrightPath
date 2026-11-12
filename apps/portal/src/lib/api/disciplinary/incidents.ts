@@ -15,7 +15,7 @@ import { fetchAllNumberedRows } from '../pagination';
 // INCIDENTS
 // ============================================================================
 
-type CreateIncidentInput = Omit<
+export type CreateIncidentInput = Omit<
   DisciplinaryIncident,
   | 'id'
   | 'tenant_id'

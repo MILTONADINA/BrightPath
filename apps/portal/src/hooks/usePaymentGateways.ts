@@ -6,7 +6,9 @@ import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // Re-export types from API
-export type { PaymentProvider, PaymentGateway, PaymentTransaction } from "@/lib/api/financial";
+export type { PaymentGateway, PaymentTransaction } from "@/lib/api/financial";
+/** Gateway provider kind, as reported on {@link financialApi.PaymentGateway.type}. */
+export type PaymentProvider = financialApi.PaymentGateway["type"];
 
 export function usePaymentGateways() {
   const { toast } = useToast();
@@ -22,8 +24,9 @@ export function usePaymentGateways() {
 
   const configureGateway = useMutation({
     mutationFn: async (params: {
-      provider: financialApi.PaymentProvider;
-      config: unknown;
+      gatewayId: string;
+      provider: PaymentProvider;
+      config: Record<string, unknown>;
       is_test_mode?: boolean;
     }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
@@ -31,7 +34,7 @@ export function usePaymentGateways() {
       // Authorization check
       await requirePermission(profile.id, "create", "payment_gateways");
 
-      const result = await financialApi.configurePaymentGateway(params);
+      const result = await financialApi.configurePaymentGateway(params.gatewayId, params.config);
 
       // Audit log
       await logAuditEvent({

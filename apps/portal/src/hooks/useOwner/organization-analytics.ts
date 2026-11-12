@@ -45,7 +45,7 @@ export type {
 export function useOwnerOrganization(userId: string | undefined) {
     return useQuery({
         queryKey: ['owner-organization', userId],
-        queryFn: () => fetchOwnerOrganization(userId!),
+        queryFn: () => fetchOwnerOrganization(),
         enabled: !!userId,
         staleTime: 1000 * 60 * 5,
     });
@@ -67,7 +67,7 @@ export function useSchoolComparison(
 ) {
     return useQuery({
         queryKey: ['school-comparison', organizationId, dateRange],
-        queryFn: () => fetchSchoolComparison(schools!, dateRange!),
+        queryFn: () => fetchSchoolComparison(dateRange!),
         enabled: !!organizationId && !!schools && schools.length > 0 && !!dateRange,
     });
 }
@@ -79,7 +79,7 @@ export function useAggregatedReport(
 ) {
     return useQuery({
         queryKey: ['aggregated-report', organizationId, dateRange],
-        queryFn: () => fetchAggregatedReport(schools!, dateRange!),
+        queryFn: () => fetchAggregatedReport(dateRange!),
         enabled: !!organizationId && !!schools && schools.length > 0 && !!dateRange,
     });
 }
@@ -88,10 +88,9 @@ export function useSharedResources(
     schools: OrganizationSchool[] | undefined,
     organizationId: string | undefined
 ) {
-    const schoolIds = schools?.map(s => s.id) || [];
     return useQuery({
         queryKey: ['shared-resources', organizationId],
-        queryFn: () => fetchSharedResources(schoolIds),
+        queryFn: () => fetchSharedResources(),
         enabled: !!organizationId && !!schools && schools.length > 0,
     });
 }
@@ -99,7 +98,7 @@ export function useSharedResources(
 export function useOwnerOrgViaRoles(userId: string | undefined) {
     return useQuery({
         queryKey: ['owner-organization', userId],
-        queryFn: () => fetchOwnerOrgViaRoles(userId!),
+        queryFn: () => fetchOwnerOrgViaRoles(),
         enabled: !!userId,
     });
 }
@@ -107,7 +106,7 @@ export function useOwnerOrgViaRoles(userId: string | undefined) {
 export function useNetworkStats(organizationId: string | undefined) {
     return useQuery({
         queryKey: ['network-stats', organizationId],
-        queryFn: () => fetchNetworkStats(organizationId!),
+        queryFn: () => fetchNetworkStats(),
         enabled: !!organizationId,
     });
 }
@@ -115,7 +114,7 @@ export function useNetworkStats(organizationId: string | undefined) {
 export function useNetworkSubscription(organizationId: string | undefined) {
     return useQuery({
         queryKey: ['network-subscription', organizationId],
-        queryFn: () => fetchNetworkSubscription(organizationId!),
+        queryFn: () => fetchNetworkSubscription(),
         enabled: !!organizationId,
     });
 }
@@ -131,7 +130,7 @@ export function useSchoolsListWithStats(organizationId: string | undefined, sear
 export function useNetworkMetrics(organizationId: string | undefined) {
     return useQuery({
         queryKey: ['network-metrics', organizationId],
-        queryFn: () => fetchNetworkMetrics(organizationId!),
+        queryFn: () => fetchNetworkMetrics(),
         enabled: !!organizationId,
     });
 }

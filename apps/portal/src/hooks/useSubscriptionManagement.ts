@@ -7,7 +7,7 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // Re-export types from API
 export type {
-  SubscriptionPlan,
+  SubscriptionPlanData as SubscriptionPlan,
   OrganizationInstitution,
   SubscriptionAddon,
 } from "@/lib/api/financial";
@@ -154,7 +154,7 @@ export function useAssignInstitutionToOrg() {
       // Authorization check
       await requirePermission(profile.id, "create", "organization_institutions");
 
-      const result = await financialApi.assignInstitutionToOrg(organizationId, tenantId, notes);
+      const result = await financialApi.assignInstitutionToOrg(organizationId, tenantId);
 
       // Audit log
       await logAuditEvent({
@@ -162,8 +162,8 @@ export function useAssignInstitutionToOrg() {
         tenantId: profile.tenant_id,
         action: "organization.institution_assigned",
         entityType: "organization_institution",
-        entityId: result?.id,
-        details: { organizationId, tenantId },
+        entityId: tenantId,
+        details: { organizationId, tenantId, notes },
       });
 
       return result;

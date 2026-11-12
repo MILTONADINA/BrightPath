@@ -25,7 +25,7 @@ export function useAssessment(id: string) {
     const { profile } = useAuth();
     return useQuery({
         queryKey: assessmentKeys.detail(id),
-        queryFn: () => fetchAssessmentById(id, profile?.tenant_id || ''),
+        queryFn: () => fetchAssessmentById(id),
         enabled: !!id && !!profile?.tenant_id,
     });
 }
@@ -34,7 +34,7 @@ export function useAssessmentStats(assessmentId: string) {
     const { profile } = useAuth();
     return useQuery({
         queryKey: assessmentKeys.stats(assessmentId),
-        queryFn: () => getAssessmentStatistics(assessmentId, profile?.tenant_id || ''),
+        queryFn: () => getAssessmentStatistics(assessmentId),
         enabled: !!assessmentId && !!profile?.tenant_id,
     });
 }

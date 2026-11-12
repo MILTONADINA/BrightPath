@@ -11,6 +11,33 @@ import {
   normalizeOrganizationScope,
 } from './org-scope';
 
+/** One row of GET /export/students/json. */
+export interface StudentExport {
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  date_of_birth: string | null;
+  gender: string | null;
+  admission_number: string;
+  admission_date: string | null;
+  status: string;
+  guardian_name: string | null;
+  guardian_phone: string | null;
+  guardian_email: string | null;
+  guardian_relationship: string | null;
+  medical_info: string | null;
+}
+
+/** One row of GET /export/staff/json. */
+export interface StaffExport {
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  employee_number: string;
+  hire_date: string | null;
+  role: string;
+}
+
 /**
  * Fetch students for CSV export via the backend export endpoint.
  *
@@ -26,13 +53,13 @@ import {
  */
 export async function fetchStudentsForExport(
   schoolId?: string,
-): Promise<Record<string, unknown>[]> {
+): Promise<StudentExport[]> {
   assertOrganizationScopeUnsupported(
     'Student export',
     normalizeOrganizationScope(schoolId),
     'GET /export/students/json exports the whole tenant and binds no organization parameter.',
   );
-  const { data } = await backendApi.get<Record<string, unknown>[]>(
+  const { data } = await backendApi.get<StudentExport[]>(
     '/export/students/json',
   );
   return data || [];
@@ -46,13 +73,13 @@ export async function fetchStudentsForExport(
  */
 export async function fetchStaffForExport(
   schoolId?: string,
-): Promise<Record<string, unknown>[]> {
+): Promise<StaffExport[]> {
   assertOrganizationScopeUnsupported(
     'Staff export',
     normalizeOrganizationScope(schoolId),
     'GET /export/staff/json exports the whole tenant and binds no organization parameter.',
   );
-  const { data } = await backendApi.get<Record<string, unknown>[]>(
+  const { data } = await backendApi.get<StaffExport[]>(
     '/export/staff/json',
   );
   return data || [];

@@ -57,7 +57,7 @@ function unwrap<T>(data: unknown): T {
 
 const clampLimit = (limit: number) => Math.min(Math.max(Math.trunc(limit), 1), 100);
 
-async function post<T>(path: string, body: { intent_id: string }): Promise<T> {
+async function post<T>(path: string, body: { intent_id: string } & Record<string, unknown>): Promise<T> {
   const { data } = await backendApi.post(path, body, {
     headers: { 'Idempotency-Key': body.intent_id },
   });

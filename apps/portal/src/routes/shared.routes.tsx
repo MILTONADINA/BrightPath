@@ -29,7 +29,7 @@ import {
   GradeVerificationPage, GradeScaleSnapshotPage,
   AttendanceTracker, AttendanceStatsDashboard, AttendanceSessionDetail, AttendancePolicyAdmin, ConfiguredSessionMark,
   GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager, WithdrawLearnerPage,
-  AssessmentPolicyManager, AssessmentDefinitionForm, AssessmentDefinitionsPage,
+  AssessmentPolicyManager, AssessmentDefinitionsPage,
   CountriesManager, SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage,
   SessionManagement, LocaleSettingsPage, TranslationsManager, CountryPresetPage, ValidationRulesPage,
   PrivacySettingsPage,

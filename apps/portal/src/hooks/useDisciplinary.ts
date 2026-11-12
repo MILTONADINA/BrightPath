@@ -36,7 +36,7 @@ export function useIncidents(filters?: disciplinaryApi.IncidentFilters) {
 
 export function useCreateIncident() {
   const queryClient = useQueryClient();
-  const { profile, user } = useAuth();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (incident: Record<string, unknown>) => {
@@ -44,7 +44,7 @@ export function useCreateIncident() {
 
       await requirePermission(profile.id, "create", "behavior_incidents");
 
-      const result = await disciplinaryApi.createIncidentWithTenant(incident, profile.tenant_id, user?.id);
+      const result = await disciplinaryApi.createIncidentWithTenant(incident as disciplinaryApi.CreateIncidentInput);
 
       await logAuditEvent({
         userId: profile.id,

@@ -8,9 +8,6 @@ import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { mapPaymentStatusToReconcile } from "@/components/ux/ux-provider-outcome";
 
-// Re-export types from API
-export type { PaymentRecord } from "@/lib/api/financial";
-
 export function useInitiateMpesaPayment() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();

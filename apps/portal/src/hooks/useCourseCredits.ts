@@ -10,7 +10,13 @@ import { toast } from "sonner";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-export type { CourseEnrollment, GPARecord, TranscriptRequest, ProgramRequirements } from "@/lib/api/grades";
+export type { StudentEnrollment as CourseEnrollment, GPARecord, TranscriptRequest } from "@/lib/api/grades";
+
+/** Graduation thresholds checked by {@link checkGraduationEligibility}. */
+export interface ProgramRequirements {
+  total_credits_required: number;
+  min_gpa_required: number;
+}
 export { gradeToPoints } from "@/lib/api/grades";
 
 // BR-08 / FR-021 / FR-025: `getStandingLabel` was removed. It rendered honour labels
@@ -18,7 +24,7 @@ export { gradeToPoints } from "@/lib/api/grades";
 // Standing is a reasoned decision (see hooks/useAcademicDecisions.ts) and recognition
 // labels come only from award decisions plus the issuer disclosure policy.
 
-export function checkGraduationEligibility(gpa: number, creditsEarned: number, requirements: gradesApi.ProgramRequirements): { eligible: boolean; issues: string[] } {
+export function checkGraduationEligibility(gpa: number, creditsEarned: number, requirements: ProgramRequirements): { eligible: boolean; issues: string[] } {
   const issues: string[] = [];
   if (creditsEarned < requirements.total_credits_required) issues.push(`Need ${requirements.total_credits_required - creditsEarned} more credits`);
   if (gpa < requirements.min_gpa_required) issues.push(`GPA ${gpa.toFixed(2)} below minimum ${requirements.min_gpa_required}`);
@@ -81,7 +87,7 @@ export function useUpdateEnrollmentGrade() {
     mutationFn: async ({ enrollmentId, letterGrade, status }: { enrollmentId: string; letterGrade: string; status?: "completed" | "failed" }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "course_enrollments", enrollmentId);
-      const result = await gradesApi.updateEnrollmentGrade(enrollmentId, letterGrade, status);
+      const result = await gradesApi.updateEnrollmentGrade(enrollmentId, letterGrade);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "course_enrollment.graded", entityType: "course_enrollment", entityId: enrollmentId, details: { letterGrade, status } });
       return result;
     },

@@ -3,7 +3,7 @@
  * Provides convenient type aliases for commonly used database types
  */
 
-import type { Database } from "@/integrations/supabase/types";
+import type { Database, Json as DatabaseJson } from "@/integrations/supabase/types";
 
 // ============================================
 // Table Row Types
@@ -23,10 +23,6 @@ export type PaymentUpdate = Database["public"]["Tables"]["payments"]["Update"];
 export type Invoice = Database["public"]["Tables"]["invoices"]["Row"];
 export type InvoiceInsert = Database["public"]["Tables"]["invoices"]["Insert"];
 export type InvoiceUpdate = Database["public"]["Tables"]["invoices"]["Update"];
-
-export type Receipt = Database["public"]["Tables"]["receipts"]["Row"];
-export type ReceiptInsert = Database["public"]["Tables"]["receipts"]["Insert"];
-export type ReceiptUpdate = Database["public"]["Tables"]["receipts"]["Update"];
 
 export type Department = Database["public"]["Tables"]["departments"]["Row"];
 export type DepartmentInsert = Database["public"]["Tables"]["departments"]["Insert"];
@@ -53,20 +49,12 @@ export type ProfileInsert = Database["public"]["Tables"]["profiles"]["Insert"];
 export type ProfileUpdate = Database["public"]["Tables"]["profiles"]["Update"];
 
 // ============================================
-// Enum Types
+// Column Value Types
 // ============================================
-export type PaymentMethod = Database["public"]["Enums"]["payment_method"];
-export type PaymentStatus = Database["public"]["Enums"]["payment_status"];
-export type InvoiceStatus = Database["public"]["Enums"]["invoice_status"];
-export type AppRole = Database["public"]["Enums"]["app_role"];
-export type AssessmentStatus = Database["public"]["Enums"]["assessment_status"];
-export type BillingCadence = Database["public"]["Enums"]["billing_cadence"];
-export type BillingCycle = Database["public"]["Enums"]["billing_cycle"];
-export type DelegationPermission = Database["public"]["Enums"]["delegation_permission"];
-export type FeatureType = Database["public"]["Enums"]["feature_type"];
-export type InstitutionLevel = Database["public"]["Enums"]["institution_level"];
-export type PlanStatus = Database["public"]["Enums"]["plan_status"];
-export type PlanTier = Database["public"]["Enums"]["plan_tier"];
+// The generated schema declares no Postgres enums; these columns are text.
+export type PaymentMethod = NonNullable<Payment["payment_method"]>;
+export type PaymentStatus = NonNullable<Payment["status"]>;
+export type InvoiceStatus = NonNullable<Invoice["status"]>;
 
 // ============================================
 // Common Query Result Patterns
@@ -125,7 +113,7 @@ export interface GradeWithAssessment extends Grade {
 /**
  * Type-safe Json type from Supabase
  */
-export type Json = Database["public"]["Tables"]["profiles"]["Row"]["metadata"];
+export type Json = DatabaseJson;
 
 /**
  * Helper to convert Record to Json

@@ -55,6 +55,9 @@ export interface MessageTemplate {
   created_at: string;
 }
 
+/** Template channel; the fee-reminder hooks call this the template category. */
+export type MessageTemplateCategory = MessageTemplate['type'];
+
 export interface FeeReminderRulesPage {
   data: FeeReminderRule[];
   meta: {

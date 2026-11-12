@@ -44,7 +44,7 @@ export const assessmentSchema = z.object({
   
   assessment_type: z
     .enum(["exam", "test", "assignment", "project", "quiz"], {
-      errorMap: () => ({ message: "Please select a valid assessment type" }),
+      error: "Please select a valid assessment type",
     }),
   
   date: z
@@ -74,7 +74,7 @@ export const workflowCommentSchema = z.object({
   
   action: z
     .enum(["submit", "hod_verify", "exam_verify", "release", "reject"], {
-      errorMap: () => ({ message: "Invalid workflow action" }),
+      error: "Invalid workflow action",
     }),
 });
 

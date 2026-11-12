@@ -58,10 +58,15 @@ export interface RiskDashboardStats {
   pending_alerts: number;
 }
 
-export async function fetchStudentRiskScores(filters?: {
+export type RiskLevel = StudentRiskScore['risk_level'];
+
+export interface RiskScoreFilters {
   classId?: string;
   gradeLevel?: string;
-}): Promise<StudentRiskScore[]> {
+  riskLevel?: RiskLevel;
+}
+
+export async function fetchStudentRiskScores(filters?: RiskScoreFilters): Promise<StudentRiskScore[]> {
   // Predictive-risk scoring is a documented product deferral — no backend route
   // yet. Degrade to an empty list so the dashboard renders its empty state
   // instead of surfacing a load error.

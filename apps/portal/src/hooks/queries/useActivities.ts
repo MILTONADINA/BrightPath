@@ -89,7 +89,10 @@ export function useUnenrollStudent() {
     mutationFn: async ({ activityId, studentId }: { activityId: string; studentId: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "activity_participants");
-      const result = await activitiesApi.unenrollStudent(activityId, studentId);
+      // The backend unenrolls by participation id; resolve it for this activity/student pair.
+      const participations = await activitiesApi.fetchActivityParticipants(activityId, studentId);
+      if (participations.length === 0) throw new Error("Student is not enrolled in this activity");
+      const result = await Promise.all(participations.map((p) => activitiesApi.unenrollStudent(p.id)));
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "activity.student_unenrolled", entityType: "activity_participant", details: { activityId, studentId } });
       return result;
     },

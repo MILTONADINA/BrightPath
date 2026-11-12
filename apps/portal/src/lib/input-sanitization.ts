@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { sanitizeString, isValidEmail, sanitizeUrl, escapeSQLWildcards } from './security';
 import { normalizePlainText } from './plain-text';
+import { isObjectRecord } from './type-guards';
 
 /**
  * Sanitize user input by removing potentially harmful content
@@ -98,6 +99,9 @@ export function validateNumber(value: unknown, options?: {
  * Validate and sanitize date
  */
 export function validateDate(date: unknown): { valid: boolean; sanitized: Date | null; error?: string } {
+  if (typeof date !== 'string' && typeof date !== 'number' && !(date instanceof Date)) {
+    return { valid: false, sanitized: null, error: 'Invalid date' };
+  }
   const d = new Date(date);
 
   if (isNaN(d.getTime())) {
@@ -150,7 +154,7 @@ export function validateFile(file: File, options?: {
  * Sanitize object by applying sanitization to all string values
  */
 export function sanitizeObject<T extends Record<string, unknown>>(obj: T): T {
-  const sanitized: unknown = {};
+  const sanitized: Record<string, unknown> = {};
 
   for (const [key, value] of Object.entries(obj)) {
     if (typeof value === 'string') {
@@ -159,7 +163,7 @@ export function sanitizeObject<T extends Record<string, unknown>>(obj: T): T {
       sanitized[key] = value.map(item =>
         typeof item === 'string' ? sanitizeInput(item) : item
       );
-    } else if (typeof value === 'object' && value !== null) {
+    } else if (isObjectRecord(value)) {
       sanitized[key] = sanitizeObject(value);
     } else {
       sanitized[key] = value;

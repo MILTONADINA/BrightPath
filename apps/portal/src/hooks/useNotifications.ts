@@ -91,7 +91,7 @@ export function useMarkAllNotificationsAsRead() {
   return useMutation({
     mutationFn: async () => {
       if (!profile?.id) throw new Error("Not authenticated");
-      return notificationsApi.markAllAsRead(profile.id);
+      return notificationsApi.markAllAsRead();
     },
     onSuccess: () => {
       void Promise.all([

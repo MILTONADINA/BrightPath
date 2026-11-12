@@ -5,7 +5,7 @@
  * Used by repository layer to scope queries
  */
 
-import React, { createContext, useContext, ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { tenantResolver, TenantInfo } from "./TenantResolver";

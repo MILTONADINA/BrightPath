@@ -7,7 +7,7 @@ import * as enrollmentsApi from "@/lib/api/enrollments";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Enrollment } from "@/lib/api/enrollments";
 
-export interface EnrollmentWithDetails extends Enrollment {
+export interface EnrollmentWithDetails extends Omit<Enrollment, 'class_sections' | 'students'> {
   class_sections: {
     id: string;
     name: string;

@@ -35,7 +35,7 @@ export interface AlumniConsentQueries {
 }
 
 /** A denial or a disabled operation is final; only a transport/server error retries once. */
-function retryOnce(failureCount: number, error: unknown): boolean {
+function retryOnce(failureCount: number, error: Error): boolean {
   return classifyAlumniConsentError(error) === 'error' && failureCount < 1;
 }
 

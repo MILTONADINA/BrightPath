@@ -6,6 +6,7 @@
 
 import { sanitizeHtml, sanitizeFilename } from './input-validation';
 import { stripControlCharacters } from './plain-text';
+import { isObjectRecord } from './type-guards';
 
 export interface SanitizedFormData {
   [key: string]: unknown;
@@ -31,7 +32,7 @@ export function sanitizeFormData(formData: Record<string, unknown>): SanitizedFo
       sanitized[key] = value.map(item =>
         typeof item === 'string' ? sanitizeHtml(item) : item
       );
-    } else if (value !== null && typeof value === 'object') {
+    } else if (isObjectRecord(value)) {
       sanitized[key] = sanitizeFormData(value);
     } else {
       sanitized[key] = value;

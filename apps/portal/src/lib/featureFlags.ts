@@ -137,9 +137,10 @@ class FeatureFlagsService {
   }
 
   /**
-   * Toggle a feature flag global default (platform admin only)
+   * Toggle a feature flag global default (platform admin only). Takes any
+   * stored flag key, since the platform console lists the flags it is served.
    */
-  async toggle(key: FeatureFlagKey, value: boolean): Promise<void> {
+  async toggle(key: string, value: boolean): Promise<void> {
     try {
       await backendApi.patch(`/feature-flags/${key}`, { default_enabled: value });
 

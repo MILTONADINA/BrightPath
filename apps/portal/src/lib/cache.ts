@@ -40,7 +40,8 @@ class Cache {
       return null;
     }
 
-    return entry.value;
+    // Entries are stored untyped; the caller names the type it stored under this key.
+    return entry.value as T;
   }
 
   has(key: string): boolean {
@@ -91,14 +92,14 @@ if (import.meta.hot) {
 }
 
 // Helper function to create cache keys
-export function createCacheKey(...parts: (string | number)[]): string {
+export function createCacheKey(...parts: unknown[]): string {
   return parts.join(":");
 }
 
 // Decorator for caching function results
 export function Cached(ttl: number = 5 * 60 * 1000) {
   return function (
-    target: unknown,
+    _target: unknown,
     propertyKey: string,
     descriptor: PropertyDescriptor
   ) {

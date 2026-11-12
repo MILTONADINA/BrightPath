@@ -79,7 +79,7 @@ const throwingCeremonies: Array<[string, () => Promise<unknown>]> = [
   ['authService.updateUser', () => authService.updateUser({ password: 'x' })],
   ['servicesAuth.getCurrentUser', () => servicesAuth.getCurrentUser()],
   ['invitation.signUpInvitedUser', () =>
-    signUpInvitedUser({ email: 'a@x.test', display_name: 'A', username: 'a' }, 'pw')],
+    signUpInvitedUser({ email: 'a@x.test' }, 'pw')],
   ['invitation.signInInvitedUser', () => signInInvitedUser('a@x.test', 'pw')],
 ];
 

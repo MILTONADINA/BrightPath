@@ -110,7 +110,7 @@ describe.each(["bff", "off"])("FR-002 provider Auth gated in %s mode", (mode) =>
     await expect(refreshSession()).rejects.toBeInstanceOf(ProviderAuthDisabledError);
     await expect(changePassword("old", "new-password")).rejects.toBeInstanceOf(ProviderAuthDisabledError);
     const invited = await signUpInvitedUser(
-      { email: "invitee@example.test", display_name: "Invitee", username: "invitee" },
+      { email: "invitee@example.test" },
       "pw-123456",
     );
     expect(invited.userId).toBeNull();

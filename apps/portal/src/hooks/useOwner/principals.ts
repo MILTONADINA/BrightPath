@@ -21,7 +21,7 @@ export type { SchoolWithPrincipal, AvailablePrincipal };
 export function useSchoolsWithPrincipals(organizationId: string | undefined) {
     return useQuery({
         queryKey: ['owner-schools-for-principals', organizationId],
-        queryFn: () => fetchSchoolsWithPrincipals(organizationId!),
+        queryFn: () => fetchSchoolsWithPrincipals(),
         enabled: !!organizationId,
         staleTime: 1000 * 60 * 5,
     });
@@ -76,7 +76,7 @@ export function useInvitePrincipal() {
         }) => {
              if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
              await requirePermission(profile.id, "create", "invitation");
-             const result = await invitePrincipal(schoolId, email, name, invitedBy);
+             const result = await invitePrincipal(schoolId, email, name);
 
              await logAuditEvent({
                 userId: profile.id,
@@ -84,7 +84,7 @@ export function useInvitePrincipal() {
                 action: "principal.invited",
                 entityType: "invitation",
                 entityId: schoolId,
-                details: { email, name }
+                details: { email, name, invitedBy }
             });
             return result;
         },

@@ -4,7 +4,7 @@ import type { TranslatedError } from "./i18n-error-messages";
  * Format error for display in UI (non-hook version for use outside components)
  * Uses the default language from i18n instance
  */
-export function formatTranslatedError(error: unknown, context?: string, t?: (key: string, options?: Record<string, unknown>) => string): TranslatedError {
+export function formatTranslatedError(error: unknown, _context?: string, t?: (key: string, options?: Record<string, unknown>) => string): TranslatedError {
   if (!t) {
     // Fallback to English if translation function not provided
     return {
@@ -15,7 +15,6 @@ export function formatTranslatedError(error: unknown, context?: string, t?: (key
 
   const errorMessage = error instanceof Error ? error.message : String(error);
   const lowerMessage = errorMessage.toLowerCase();
-  const _errorCode = (error as { code?: string })?.code;
 
   // Use the same logic as useTranslatedError but with provided t function
   // This is a simplified version - full implementation would mirror useTranslatedError

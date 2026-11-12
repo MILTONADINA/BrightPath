@@ -28,8 +28,10 @@ export function exportTimetableToCSV(
     throw new Error("No timetable data to export");
   }
 
+  const slots = timetable as TimetableSlot[];
+
   // Group slots by day
-  const slotsByDay = (timetable as TimetableSlot[]).reduce((acc, slot) => {
+  const slotsByDay = slots.reduce((acc, slot) => {
     if (!acc[slot.day_of_week]) {
       acc[slot.day_of_week] = [];
     }
@@ -39,7 +41,7 @@ export function exportTimetableToCSV(
 
   // Get unique time slots
   const timeSlots = Array.from(
-    new Set(timetable.map((s) => `${s.start_time}-${s.end_time}`))
+    new Set(slots.map((s) => `${s.start_time}-${s.end_time}`))
   ).sort();
 
   // Build CSV content

@@ -263,7 +263,8 @@ describe('BPA-ADMISSIONS US-04.1 lifecycle separation', () => {
       expect.objectContaining({
         aggregate_type: 'AdmissionDecision',
         aggregate_id: decision.id,
-        payload: { outcome: 'ADMIT' },
+        // FR-021 (5ec0c5014): the relayed fact also names the decision version.
+        payload: { outcome: 'ADMIT', decision_version: 1 },
       }),
     ]);
 

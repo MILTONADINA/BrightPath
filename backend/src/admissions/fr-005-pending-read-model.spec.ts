@@ -142,7 +142,8 @@ function service(t: Record<string, Row[]>) {
 describe('FR-005 pending read model: ambiguity never reads as admitted', () => {
   it('has no admitted or enrolled value in the display vocabulary', () => {
     for (const value of ADMISSIONS_DISPLAY_STATES) {
-      expect(value).not.toMatch(/^ADMITTED$|ENROLLED$|^ENROLLED/);
+      // A value may say NOT_ADMITTED / NOT_ENROLLED, never claim either state.
+      expect(value).not.toMatch(/(?<!NOT_)(ADMITTED|ENROLLED)/);
     }
     expect(ADMISSIONS_DISPLAY_STATES).toContain('PENDING_NOT_ADMITTED');
   });

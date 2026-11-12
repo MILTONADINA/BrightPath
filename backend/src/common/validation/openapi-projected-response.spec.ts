@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from 'fs';
-import { join, resolve } from 'path';
+import { join, relative, resolve, sep } from 'path';
 
 /**
  * Feature 53 FR-008: backend/openapi.json must be regenerated in the same
@@ -19,7 +19,21 @@ function sources(directory: string): string[] {
   });
 }
 
+/**
+ * Controllers deliberately left out of the compiled module graph, so their
+ * routes and response schemas are not published. O-05-2 (DECIDED, features
+ * 05/78/82): /auth/impersonation/* is absent from the release-1 build.
+ */
+const ABSENT_FROM_BUILD = new Set(['auth/auth-impersonation.controller.ts']);
+
+/** The exported class name behind a local alias (`import { A as B }`). */
+function importedName(text: string, local: string): string {
+  const alias = new RegExp(`\\b(\\w+)\\s+as\\s+${local}\\b`).exec(text);
+  return alias ? alias[1] : local;
+}
+
 interface OpenApiDocument {
+  paths: Record<string, unknown>;
   components: {
     schemas: Record<string, { properties?: Record<string, unknown> }>;
   };
@@ -27,11 +41,20 @@ interface OpenApiDocument {
 
 describe('FR-008 openapi.json publishes every projected response schema', () => {
   const document = JSON.parse(readFileSync(OPENAPI, 'utf8')) as OpenApiDocument;
-  const bound = sources(SRC_ROOT).flatMap((file) =>
-    [
-      ...readFileSync(file, 'utf8').matchAll(/@ProjectedResponse\(\s*(\w+)/g),
-    ].map((match) => match[1]),
-  );
+  const bound = sources(SRC_ROOT)
+    .filter((file) => !ABSENT_FROM_BUILD.has(relative(SRC_ROOT, file).split(sep).join('/')))
+    .flatMap((file) => {
+      const text = readFileSync(file, 'utf8');
+      return [...text.matchAll(/@ProjectedResponse\(\s*(?:\w+\.)?(\w+)/g)].map((match) =>
+        importedName(text, match[1]),
+      );
+    });
+
+  it('FR-008 exempts only a controller that is really absent from the build', () => {
+    expect(Object.keys(document.paths).filter((path) => path.includes('/auth/impersonation'))).toEqual([]);
+    const authModule = readFileSync(join(SRC_ROOT, 'auth', 'auth.module.ts'), 'utf8');
+    expect(authModule).not.toMatch(/^\s*AuthImpersonationController,/m);
+  });
 
   it('FR-008 finds at least one projected route (the scan cannot read as clean)', () => {
     expect(bound).toContain('ApiDtoErrorsSessionSettingsResponseDto');

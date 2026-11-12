@@ -124,7 +124,14 @@ describe('R124 OpenAPI contract fidelity', () => {
     );
     expect(propertyNames('ResolveAlertDto')).toEqual(['resolution']);
     expect(propertyNames('DismissAlertDto')).toEqual(['reason']);
-    expect(propertyNames('EndImpersonationDto')).toEqual(['notes', 'intent_id']);
+    // O-05-2 (DECIDED, features 05/78/82): /auth/impersonation/* is absent
+    // from the release-1 build, not merely denied, so neither its routes nor
+    // its request body are published (the DTO stays validated in source;
+    // see api-dto-errors-fr-003.spec.ts).
+    expect(
+      Object.keys(document.paths).filter((path) => path.includes('/auth/impersonation')),
+    ).toEqual([]);
+    expect(schemas.EndImpersonationDto).toBeUndefined();
     expect(propertyNames('WithdrawCourseEnrollmentDto')).toEqual(['reason']);
     expect(propertyNames('PwaInstallDto')).toEqual([
       'device_info',

@@ -9,7 +9,7 @@
  */
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider } from '../common/fixtures/provider-operation-fixture-provider';
+import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -86,7 +86,7 @@ function setup(enabled: MoneyOperation[], fixture = new FixtureProvider()) {
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, GRANTS),
+    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, GRANTS, approvingFixtureEntitlements()),
     reads: new ProviderOperationsReadService(prisma, encryption, fixture, GRANTS),
   };
 }

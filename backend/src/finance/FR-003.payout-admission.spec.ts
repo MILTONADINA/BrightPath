@@ -18,7 +18,7 @@
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { FixtureProvider } from '../common/fixtures/provider-operation-fixture-provider';
+import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -85,6 +85,7 @@ function setup(rows: Record<string, unknown>[]) {
     encryption,
     fixture,
     GRANTS,
+    approvingFixtureEntitlements(),
   );
   return { db, fixture, service, controller: new ProviderMoneyMessagesIdentityController(service) };
 }

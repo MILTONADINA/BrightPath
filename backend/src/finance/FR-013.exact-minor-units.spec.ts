@@ -21,7 +21,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider } from '../common/fixtures/provider-operation-fixture-provider';
+import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -112,7 +112,7 @@ function setup() {
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, GRANTS),
+    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, GRANTS, approvingFixtureEntitlements()),
   };
 }
 
@@ -197,7 +197,7 @@ describe('FR-013 request DTOs accept only exact minor units with an explicit ISO
     });
 
     it('FR-013 keeps the amount a string after transformation (never coerced to a number)', () => {
-      const instance = plainToInstance(cls, valid()) as unknown as Dto;
+      const instance = plainToInstance(cls as new () => object, valid()) as unknown as Dto;
       expect(typeof instance.amount_minor).toBe('string');
     });
   });
@@ -359,6 +359,7 @@ describe('SC-005 no binary float in any of the four operation paths', () => {
       encryption,
       fixture,
       GRANTS,
+      approvingFixtureEntitlements(),
     );
     const requested = await service.createPayout(PREPARER, {
       ...common(),

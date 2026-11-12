@@ -9,7 +9,7 @@ import * as idempotency from './pending-payment-idempotency.helper';
 import * as tz from '../common/tenant-timezone.util';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider } from '../common/fixtures/provider-operation-fixture-provider';
+import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -357,7 +357,7 @@ function p75Setup(enabled: MoneyOperation[]) {
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, P75_GRANTS),
+    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, P75_GRANTS, approvingFixtureEntitlements()),
     reads: new ProviderOperationsReadService(prisma, encryption, fixture, P75_GRANTS),
   };
 }

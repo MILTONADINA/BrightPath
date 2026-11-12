@@ -25,6 +25,7 @@ import type { EncryptionService } from './encryption.service';
 import {
   type FixtureScript,
   FixtureProvider,
+  approvingFixtureEntitlements,
 } from './fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
@@ -145,7 +146,7 @@ function setup(fixture: FixtureProvider = new FixtureProvider()) {
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, GRANTS),
+    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, GRANTS, approvingFixtureEntitlements()),
   };
 }
 

@@ -10,7 +10,7 @@ import { createStripePendingPayment } from './stripe-pending-payment.helper';
 import { requestStripePaymentIntent } from './stripe-payment-intent-request.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider } from '../common/fixtures/provider-operation-fixture-provider';
+import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -215,7 +215,7 @@ function p75Setup(enabled: MoneyOperation[]) {
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, P75_GRANTS),
+    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, P75_GRANTS, approvingFixtureEntitlements()),
     reads: new ProviderOperationsReadService(prisma, encryption, fixture, P75_GRANTS),
   };
 }

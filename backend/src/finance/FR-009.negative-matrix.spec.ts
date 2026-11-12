@@ -21,7 +21,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ERROR_STATUS_MAP, ErrorCode } from '../common/errors/error-codes';
-import { FixtureProvider } from '../common/fixtures/provider-operation-fixture-provider';
+import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -223,6 +223,7 @@ function setup(op: SeparatedOperation, c: MatrixCase) {
     encryption,
     fixture,
     GRANTS,
+    approvingFixtureEntitlements(),
   );
   return { db, fixture, controller: new ProviderMoneyMessagesIdentityController(service) };
 }

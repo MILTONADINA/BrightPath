@@ -8,7 +8,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider } from '../common/fixtures/provider-operation-fixture-provider';
+import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
 import { createProviderOperationFakePrisma } from '../common/fixtures/provider-operation-fake-prisma';
 import { ProviderMoneyMessagesIdentityService } from './provider-money-messages-identity.service';
 import { ProviderMoneyMessagesIdentityController } from './provider-money-messages-identity.controller';
@@ -157,6 +157,7 @@ describe('FinanceBankAccountsController', () => {
       { encrypt: (v: string) => `ciphertext:${v.length}` } as unknown as EncryptionService,
       fixture,
       { 'finance.payout.create': ['finance'] },
+      approvingFixtureEntitlements(),
     );
     return { db, fixture, controller: new ProviderMoneyMessagesIdentityController(service) };
   }

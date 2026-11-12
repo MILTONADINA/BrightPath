@@ -19,7 +19,7 @@ import https from 'node:https';
 import net from 'node:net';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from './encryption.service';
-import { FixtureProvider } from './fixtures/provider-operation-fixture-provider';
+import { FixtureProvider, approvingFixtureEntitlements } from './fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -101,7 +101,7 @@ function setup(adapter: ProviderOperationAdapter) {
   const prisma = db as unknown as PrismaService;
   return {
     db,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, adapter, GRANTS),
+    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, adapter, GRANTS, approvingFixtureEntitlements()),
     reads: new ProviderOperationsReadService(prisma, encryption, adapter, GRANTS),
   };
 }

@@ -10,7 +10,7 @@
  */
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider } from '../common/fixtures/provider-operation-fixture-provider';
+import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -104,7 +104,7 @@ function setup() {
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, GRANTS),
+    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, GRANTS, approvingFixtureEntitlements()),
     reads: new ProviderOperationsReadService(prisma, encryption, fixture, GRANTS),
   };
 }
@@ -229,7 +229,7 @@ describe('FR-012 intent, effect and provider-reference namespaces', () => {
       fixture.setScript({ [operation]: 'SUCCEEDED' });
       const first = await submit(service, operation, dtoFor(operation));
       for (const foreign of [first.effect_id, first.id, first.provider_reference] as string[]) {
-        const dto = { ...dtoFor(operation, foreign), payer_id: OTHER_PAYER, obligation_ref: `obl-${uuid()}` };
+        const dto: Dto = { ...dtoFor(operation, foreign), payer_id: OTHER_PAYER, obligation_ref: `obl-${uuid()}` };
         if (operation === 'PAYOUT') {
           delete dto.payer_id;
           delete dto.obligation_ref;

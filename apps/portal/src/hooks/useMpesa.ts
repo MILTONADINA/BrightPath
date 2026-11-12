@@ -6,6 +6,7 @@ import { getErrorMessage } from "@/lib/error-utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { mapPaymentStatusToReconcile } from "@/components/ux/ux-provider-outcome";
 
 // Re-export types from API
 export type { PaymentRecord } from "@/lib/api/financial";
@@ -42,8 +43,11 @@ export function useInitiateMpesaPayment() {
 
       if (data?.status === "initiated" || data?.status === "pending") {
         toast.success("M-Pesa prompt sent! Please check your phone.");
-      } else {
+      } else if (mapPaymentStatusToReconcile(data) === "NOT_APPLIED") {
         toast.error("M-Pesa request failed.");
+      } else {
+        // FR-010: an unknown provider status is not a failure; never invite a second charge.
+        toast.info("M-Pesa request not confirmed. Check the payment status before trying again.");
       }
     },
     onError: (error: unknown) => {

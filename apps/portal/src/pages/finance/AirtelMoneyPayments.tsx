@@ -17,8 +17,9 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useInitiateAirtelPayment, useAirtelPaymentStatus } from "@/hooks/useAirtelMoney";
 import { isExactMoneyAtLeast, normalizeExactMoney } from "@/lib/exact-money";
-import { ErrorState } from '@/components/shared/ErrorState';
 
+import { ProviderOutcomePanel } from '@/components/ux/ProviderOutcomePanel';
+import { useProviderOutcomeGuard } from '@/components/ux/useProviderOutcomeGuard';
 import Box from "@mui/material/Box";
 
 export default function AirtelMoneyPayments() {
@@ -36,6 +37,9 @@ export default function AirtelMoneyPayments() {
     refetch: refetchStatus,
   } = useAirtelPaymentStatus(paymentId);
 
+  // FR-010: an unknown provider outcome offers check status only; no charge-again.
+  const outcomeGuard = useProviderOutcomeGuard(paymentId, paymentStatus?.status, statusError);
+
   // INV-MONEY-002: the operator's typed text IS the wire value — it is
   // validated as an exact decimal, never re-parsed into a float.
   const canInitiate = !!invoiceId && !!phoneNumber && isExactMoneyAtLeast(amount, "1");
@@ -44,6 +48,7 @@ export default function AirtelMoneyPayments() {
     const exactAmount = normalizeExactMoney(amount);
     if (canInitiate && exactAmount !== null) {
       initiatePayment.mutate({ invoiceId, phoneNumber, amount: exactAmount }, {
+        onError: (error) => outcomeGuard.recordInitiateError(error),
         onSuccess: (data) => {
           if (data?.paymentId) {
             setPaymentId(data.paymentId);
@@ -53,21 +58,13 @@ export default function AirtelMoneyPayments() {
     }
   };
 
-  if (paymentId && statusError) {
-    return (
-      <ErrorState
-        error={statusError}
-        title="Payment status unavailable"
-        message="The payment may still be processing. Do not start another charge; retry this status check."
-        retry={() => void refetchStatus()}
-        retryLabel="Retry status"
-      />
-    );
-  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Airtel Money Payments" description="Initiate and track Airtel Money payments" />
+      {outcomeGuard.outcome ? (
+        <ProviderOutcomePanel reference={outcomeGuard.outcome.reference} onConfirmed={() => void refetchStatus()} />
+      ) : null}
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
@@ -117,7 +114,7 @@ export default function AirtelMoneyPayments() {
               <Input type="number" inputMode="numeric" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Enter amount..." />
             </Box>
           </Box>
-          <Button onClick={handleInitiate} disabled={!canInitiate || initiatePayment.isPending || !!paymentId}>
+          <Button onClick={handleInitiate} disabled={!canInitiate || initiatePayment.isPending || !!paymentId || outcomeGuard.locked}>
             {initiatePayment.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <PaymentIcon sx={{ mr: 1, height: 16, width: 16 }} />}
             Send Payment Request
           </Button>

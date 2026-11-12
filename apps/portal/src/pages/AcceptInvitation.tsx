@@ -26,6 +26,10 @@ import {
   USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE,
 } from "@/lib/invitations/invitationEmail";
 import { APP_ROLES } from "@/lib/rbac-constants";
+import { requiredLabel } from "@/lib/ux/ux-contracts";
+import { describeFormError, UX_FORM_COPY } from "@/components/ux/ux-form-errors";
+
+const INVITATION_FIELDS = ["password", "confirmPassword"] as const;
 
 const DOMAIN_ONBOARDING_REQUIRED =
   "This role must be provisioned through its domain onboarding endpoint";
@@ -101,7 +105,8 @@ export default function AcceptInvitation() {
       );
 
       if (signUpError || !userId) {
-        setError(signUpError || "Failed to create account");
+        // FR-009: never echo the provider message (it can reveal an existing account).
+        setError(UX_FORM_COPY.invitationFailure);
         setSubmitting(false);
         return;
       }
@@ -114,10 +119,12 @@ export default function AcceptInvitation() {
         // response deliberately does not echo that secret back to the client.
         await acceptInvitation(token!);
       } catch (acceptError: unknown) {
-        const errObj = acceptError as { message: string };
         const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Invitation acceptance error:", errObj);
-        setError(`Failed to accept invitation: ${errObj.message}`);
+        prodConsole.error("Invitation acceptance error");
+        // FR-009/FR-011: keep the typed passwords; name any server-flagged field.
+        const view = describeFormError(acceptError, INVITATION_FIELDS, { new_password: "password" });
+        setValidationErrors(view.fieldErrors);
+        setError(view.envelope ? view.summary : UX_FORM_COPY.invitationFailure);
         setSubmitting(false);
         return;
       }
@@ -135,8 +142,7 @@ export default function AcceptInvitation() {
     } catch (err: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Unexpected error during invitation acceptance:", err);
-      const errObj = err as { message?: string };
-      setError(errObj.message || "Failed to accept invitation");
+      setError(UX_FORM_COPY.invitationFailure);
       setSubmitting(false);
     }
   };
@@ -200,18 +206,12 @@ export default function AcceptInvitation() {
         </CardHeader>
         <CardContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 3, p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
-            <div>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Name</Box>
-              <Box component="p" sx={{ fontWeight: 500 }}>{invitation.display_name}</Box>
-            </div>
-            <div>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Email</Box>
-              <Box component="p" sx={{ fontWeight: 500 }}>{invitation.email}</Box>
-            </div>
-            <div>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Username</Box>
-              <Box component="p" sx={{ fontWeight: 500 }}>{invitation.username}</Box>
-            </div>
+            {([["Name", invitation.display_name], ["Email", invitation.email], ["Username", invitation.username]] as const).map(([k, v]) => (
+              <div key={k}>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{k}</Box>
+                <Box component="p" sx={{ fontWeight: 500 }}>{v}</Box>
+              </div>
+            ))}
           </Box>
 
           <Box component="form" onSubmit={(e) => { void handleAccept(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -222,11 +222,12 @@ export default function AcceptInvitation() {
             )}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="password">
-                Create Password <Box component="span" sx={{ color: 'error.main' }}>*</Box>
+                {requiredLabel("Create Password", true)}
               </Label>
               <Input
                 id="password"
                 type="password"
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
@@ -248,11 +249,12 @@ export default function AcceptInvitation() {
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="confirmPassword">
-                Confirm Password <Box component="span" sx={{ color: 'error.main' }}>*</Box>
+                {requiredLabel("Confirm Password", true)}
               </Label>
               <Input
                 id="confirmPassword"
                 type="password"
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => {
                   setConfirmPassword(e.target.value);

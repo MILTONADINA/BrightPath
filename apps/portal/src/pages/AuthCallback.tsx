@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/useToast";
 import { prodConsole } from "@/lib/logging/prod-console";
 import { backendApi } from "@/lib/api/backend-api-client";
 import { Box } from "@mui/material";
+import { UX_FORM_COPY } from "@/components/ux/ux-form-errors";
 
 /**
  * OAuth Callback Handler
@@ -136,8 +137,9 @@ export default function AuthCallback() {
         setStatus("error");
 
         toast({
-          title: "Authentication Error",
-          description: error instanceof Error ? error.message : "Failed to complete authentication",
+          // FR-009: neutral pre-auth copy; the provider message is never shown.
+          title: "Sign-in not finished",
+          description: UX_FORM_COPY.callbackFailure,
           variant: "destructive",
         });
 
@@ -181,8 +183,8 @@ export default function AuthCallback() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </Box>
             </Box>
-            <Box component="h2" sx={{ fontSize: '1.25rem', fontWeight: 600, mb: 1 }}>Authentication Failed</Box>
-            <Box component="p" sx={{ color: 'text.secondary' }}>Redirecting you back to sign in...</Box>
+            <Box component="h2" sx={{ fontSize: '1.25rem', fontWeight: 600, mb: 1 }}>Sign-in not finished</Box>
+            <Box component="p" role="alert" sx={{ color: 'text.secondary' }}>{UX_FORM_COPY.callbackFailure} Redirecting you back to sign in...</Box>
           </>
         )}
       </Box>

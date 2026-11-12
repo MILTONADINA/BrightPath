@@ -17,6 +17,9 @@ import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
 import { prodConsole } from "@/lib/production-logger";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
 import { PasswordResetForm, RedirectMessage } from "./PasswordResetForm";
+import Alert from "@mui/material/Alert";
+import { isAmbiguousTransportFailure } from "@/lib/ux/ux-effect-confirmation";
+import { EMAIL_SHAPE, preAuthFailureMessage, UX_FORM_COPY, UX_NEXT_ACTION_COPY } from "@/components/ux/ux-form-errors";
 import { AuthFooterLinks } from "./AuthFooterLinks";
 
 function Auth() {
@@ -31,6 +34,7 @@ function Auth() {
   const [showPasswordReset, setShowPasswordReset] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
 
   const safeNavigate = (path: string) => {
     try {
@@ -43,35 +47,22 @@ function Auth() {
     }
   };
 
+  // FR-009: one neutral sentence for every pre-auth failure (never branch on
+  // whether an account exists); entered values are kept on any rejection.
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-
+    setLoginError(null);
     try {
       const result = await loginWithUsernameOrEmail(email, password);
       if (!result.success) {
-        setTimeout(() => {
-          toast({
-            title: "Login failed",
-            description: result.error || "Please check your credentials",
-            variant: "destructive",
-          });
-        }, 0);
+        setLoginError(preAuthFailureMessage(result.error));
         return;
       }
-      setTimeout(() => {
-        toast({ title: "Welcome back!", description: "Logged in successfully" });
-      }, 0);
+      setTimeout(() => toast({ title: "Welcome back!", description: "Logged in successfully" }), 0);
     } catch (error: unknown) {
-      setTimeout(() => {
-        toast({
-          title: "Error",
-          description:
-            (error instanceof Error ? error.message : String(error)) ||
-            "An unexpected error occurred",
-          variant: "destructive",
-        });
-      }, 0);
+      prodConsole.error("[Auth] sign-in failed");
+      setLoginError(isAmbiguousTransportFailure(error) ? UX_NEXT_ACTION_COPY.WAIT_AND_RETRY : preAuthFailureMessage(error));
     } finally {
       setIsSubmitting(false);
     }
@@ -79,48 +70,25 @@ function Auth() {
 
   const handlePasswordReset = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!resetEmail || !EMAIL_SHAPE.test(resetEmail.trim())) {
+      setTimeout(() => toast({ title: "Check the address", description: UX_FORM_COPY.resetFormat, variant: "destructive" }), 0);
+      return;
+    }
     setIsResettingPassword(true);
-
     try {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!resetEmail || !emailRegex.test(resetEmail)) {
-        setTimeout(() => {
-          toast({
-            title: "Invalid Email",
-            description: "Please enter a valid email address",
-            variant: "destructive",
-          });
-        }, 0);
-        return;
-      }
-
-      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
+      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail.trim(), {
         redirectTo: `${window.location.origin}/reset-password`,
       });
-
-      if (error) {
-        if (error.message.includes("email") || error.message.includes("Email")) {
-          throw new Error("Please enter a valid email address");
-        }
-        throw error;
+      const status = (error as { status?: number } | null)?.status;
+      // Only a rate limit or an outage changes the copy; account state never does.
+      if (error && (status === 429 || status === undefined || status >= 500)) {
+        setTimeout(() => toast({ title: "Not sent yet", description: UX_NEXT_ACTION_COPY.WAIT_AND_RETRY, variant: "destructive" }), 0);
+        return;
       }
-
-      setTimeout(() => {
-        toast({
-          title: "Reset Email Sent",
-          description: "Check your email for a password reset link",
-        });
-      }, 0);
+      setTimeout(() => toast({ title: "Check your email", description: UX_FORM_COPY.resetRequested }), 0);
       setShowPasswordReset(false);
-      setResetEmail("");
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Failed to send reset email. Please try again.";
-      setTimeout(() => {
-        toast({ title: "Error", description: errorMessage, variant: "destructive" });
-      }, 0);
+    } catch {
+      setTimeout(() => toast({ title: "Not sent yet", description: UX_NEXT_ACTION_COPY.WAIT_AND_RETRY, variant: "destructive" }), 0);
     } finally {
       setIsResettingPassword(false);
     }
@@ -202,6 +170,7 @@ function Auth() {
           noValidate
           sx={{ display: "flex", flexDirection: "column", gap: 2 }}
         >
+          {loginError ? <Alert severity="error" role="alert" data-ux-preauth-error>{loginError}</Alert> : null}
           <TextField
             id="email-login"
             label="Email"
@@ -213,7 +182,7 @@ function Auth() {
             fullWidth
             size="small"
             helperText="Use the email address registered with your school"
-            inputProps={{ autoComplete: "email" }}
+            slotProps={{ htmlInput: { autoComplete: "username" } }}
           />
 
           <PasswordInput

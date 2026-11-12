@@ -38,6 +38,9 @@ final syncServiceProvider = Provider<SyncService>((ref) {
     // FR-002: cached authority is revalidated before reconnect replay.
     reconnectGate: ref.read(reconnectAuthorityGateProvider),
     observationReplay: ref.read(securityObservationReplayProvider), // FR-012
+    // Feature 57 FR-011/FR-015: typed intents drain with the queue; inert
+    // until an approved profile opens intentReleaseGateProvider.
+    intentDispatcher: ref.read(intentDispatcherProvider),
   );
   ref.onDispose(() => service.dispose());
   return service;

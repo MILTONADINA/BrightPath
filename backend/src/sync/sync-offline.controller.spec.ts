@@ -2,14 +2,18 @@ import {
   filterException as f25Filter,
 } from '../common/filters/error-envelope.fixture';
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { SyncOfflineController } from './sync-offline.controller';
 import { SyncHelperService } from './sync-helper.service';
+import { SyncPullCursorService } from './sync-pull-cursor.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import * as admission from './sync-offline-admission.helper';
 import { FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY } from '../common/graph-offline-boundaries-policy.helper';
 import { OfflineEnvelopeAdmissionHelper } from '../offline/offline-envelope-admission.helper';
+
+const TEST_CURSOR_SECRET = 'test-cursor-secret';
 
 describe('SyncOfflineController', () => {
   let admissionSpy: jest.SpyInstance;
@@ -18,6 +22,9 @@ describe('SyncOfflineController', () => {
   const mockHelper = {
     queryTableSafe: jest.fn(),
     queryTombstonesSafe: jest.fn().mockResolvedValue([]),
+    resolvePullScope: jest
+      .fn()
+      .mockResolvedValue({ tenantWide: true, organizationIds: [] }),
   };
 
   // Staff (admin) caller — may read every allowed table including the
@@ -57,6 +64,8 @@ describe('SyncOfflineController', () => {
           provide: OfflineEnvelopeAdmissionHelper,
           useValue: { requireAdmitted: jest.fn().mockReturnValue({ journey_id: 'legacy.sync.offline_pack' }) },
         },
+        { provide: ConfigService, useValue: { get: () => TEST_CURSOR_SECRET } },
+        SyncPullCursorService,
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -82,6 +91,74 @@ describe('SyncOfflineController', () => {
     expect(controller).toBeDefined();
   });
 
+  describe('FR-016 signed pull cursor denial', () => {
+    beforeEach(() => {
+      mockHelper.queryTableSafe.mockResolvedValue([{ id: '1' }]);
+    });
+
+    async function issuedCursor(req: any, tables: string[]): Promise<string> {
+      const pack: any = await controller.getOfflinePack(req, {
+        tables,
+      } as any);
+      return pack.cursor as string;
+    }
+
+    async function expectResync(req: any, body: Record<string, unknown>) {
+      await expect(
+        controller.getOfflinePack(req, body as any),
+      ).rejects.toMatchObject({
+        code: 'SYNC.CURSOR.RESYNC_REQUIRED',
+        details: { resync: 'FULL' },
+      });
+    }
+
+    it('denies a tampered cursor payload', async () => {
+      const cursor = await issuedCursor(mockReq, ['students']);
+      const [payload, mac] = cursor.split('.');
+      const forged = Buffer.from(
+        JSON.stringify({
+          ...JSON.parse(Buffer.from(payload, 'base64url').toString()),
+          ts: '2000-01-01T00:00:00.000Z',
+        }),
+        'utf8',
+      ).toString('base64url');
+      await expectResync(mockReq, {
+        tables: ['students'],
+        cursor: `${forged}.${mac}`,
+      });
+    });
+
+    it("denies another tenant's cursor (FR-019 cross-tenant replay)", async () => {
+      const cursor = await issuedCursor(mockReq, ['students']);
+      const otherTenant = {
+        user: { sub: 'user-1', tenant_id: 'tenant-2' },
+        userRoles: ['admin'],
+      } as any;
+      await expectResync(otherTenant, { tables: ['students'], cursor });
+    });
+
+    it('denies a cursor replayed by another principal in the same tenant', async () => {
+      const cursor = await issuedCursor(mockReq, ['students']);
+      const otherUser = {
+        user: { sub: 'user-9', tenant_id: 'tenant-1' },
+        userRoles: ['admin'],
+      } as any;
+      await expectResync(otherUser, { tables: ['students'], cursor });
+    });
+
+    it('denies a cursor reused for a different dataset', async () => {
+      const cursor = await issuedCursor(mockReq, ['students']);
+      await expectResync(mockReq, { tables: ['classes'], cursor });
+    });
+
+    it('denies a cursor that is not a signed two-part token', async () => {
+      await expectResync(mockReq, {
+        tables: ['students'],
+        cursor: 'not-a-cursor',
+      });
+    });
+  });
+
   describe('getOfflinePack', () => {
     it('should return data for allowed tables', async () => {
       mockHelper.queryTableSafe.mockResolvedValue([{ id: '1' }]);
@@ -102,9 +179,12 @@ describe('SyncOfflineController', () => {
       mockHelper.queryTombstonesSafe.mockImplementation((table: string) =>
         Promise.resolve(table === 'students' ? ['gone-1', 'gone-2'] : []),
       );
+      const first: any = await controller.getOfflinePack(mockReq, {
+        tables: ['students', 'classes'],
+      } as any);
       const result: any = await controller.getOfflinePack(mockReq, {
         tables: ['students', 'classes'],
-        since: new Date(Date.now() - 86400000).toISOString(),
+        cursor: first.cursor,
       } as any);
       expect(result.deletes.students).toEqual(['gone-1', 'gone-2']);
       expect(result.deletes.classes).toBeUndefined(); // empty → omitted
@@ -154,15 +234,33 @@ describe('SyncOfflineController', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('should pass since parameter for incremental sync', async () => {
+    it('FR-016: refuses a raw since timestamp with a typed resync instruction', async () => {
       mockHelper.queryTableSafe.mockResolvedValue([]);
       const data = { tables: ['students'], since: '2026-01-01T00:00:00Z' };
-      const result = await controller.getOfflinePack(mockReq, data as any);
+      await expect(
+        controller.getOfflinePack(mockReq, data as any),
+      ).rejects.toMatchObject({
+        code: 'SYNC.CURSOR.RESYNC_REQUIRED',
+        details: { resync: 'FULL' },
+      });
+      expect(mockHelper.queryTableSafe).not.toHaveBeenCalled();
+    });
+
+    it('FR-016: resumes an incremental pull from a valid signed cursor', async () => {
+      mockHelper.queryTableSafe.mockResolvedValue([]);
+      const first: any = await controller.getOfflinePack(mockReq, {
+        tables: ['students'],
+      } as any);
+      const result = await controller.getOfflinePack(mockReq, {
+        tables: ['students'],
+        cursor: first.cursor,
+      } as any);
       expect(result.data.students).toEqual([]);
-      expect(mockHelper.queryTableSafe).toHaveBeenCalledWith(
+      expect(mockHelper.queryTableSafe).toHaveBeenLastCalledWith(
         'students',
         'tenant-1',
         expect.any(Date),
+        { tenantWide: true, organizationIds: [] },
       );
     });
 
@@ -175,6 +273,7 @@ describe('SyncOfflineController', () => {
         'subjects',
         'tenant-1',
         null,
+        { tenantWide: true, organizationIds: [] },
       );
     });
 
@@ -273,6 +372,7 @@ describe('SyncOfflineController', () => {
           'students',
           'tenant-1',
           null,
+          { tenantWide: true, organizationIds: [] },
         );
       });
 
@@ -297,6 +397,89 @@ describe('SyncOfflineController', () => {
     });
   });
 
+  describe('FR-028 school-bound offline pack (ADR-006: exactly one school per pack)', () => {
+    const SCHOOL_A_ID = '11111111-1111-4111-8111-111111111111';
+    const SCHOOL_B_ID = '22222222-2222-4222-8222-222222222222';
+    const teacher = {
+      user: { sub: 'tch-1', tenant_id: 'tenant-1' },
+      userRoles: ['teacher'],
+    } as any;
+    const oneSchool = (id: string) => ({
+      tenantWide: false,
+      organizationIds: [id],
+    });
+
+    beforeEach(() => {
+      mockHelper.queryTableSafe.mockResolvedValue([{ id: 'x' }]);
+      mockHelper.resolvePullScope.mockImplementation(
+        (_tenant: string, _user: string, school: string) =>
+          Promise.resolve(oneSchool(school)),
+      );
+    });
+
+    it('FR-028: a school-A pack asks the server for the actor authority in school A and reads only through that one leaf', async () => {
+      await controller.getOfflinePack(teacher, {
+        tables: ['students'],
+        school_id: SCHOOL_A_ID,
+      } as any);
+      expect(mockHelper.resolvePullScope).toHaveBeenCalledWith(
+        'tenant-1',
+        'tch-1',
+        SCHOOL_A_ID,
+      );
+      expect(mockHelper.queryTableSafe).toHaveBeenCalledWith(
+        'students',
+        'tenant-1',
+        null,
+        oneSchool(SCHOOL_A_ID),
+      );
+    });
+
+    it('FR-028: an actor without authority for the named school is refused before any table is read', async () => {
+      mockHelper.resolvePullScope.mockRejectedValueOnce(
+        new ForbiddenException('not scoped'),
+      );
+      await expect(
+        controller.getOfflinePack(teacher, {
+          tables: ['students'],
+          school_id: SCHOOL_B_ID,
+        } as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockHelper.queryTableSafe).not.toHaveBeenCalled();
+    });
+
+    it('FR-016: a school-A cursor used for school B is a 403 CURSOR_PARTITION with a full-resync instruction, even for the same principal and tenant', async () => {
+      const first: any = await controller.getOfflinePack(teacher, {
+        tables: ['students'],
+        school_id: SCHOOL_A_ID,
+      } as any);
+      await expect(
+        controller.getOfflinePack(teacher, {
+          tables: ['students'],
+          school_id: SCHOOL_B_ID,
+          cursor: first.cursor,
+        } as any),
+      ).rejects.toMatchObject({
+        code: 'SYNC.CURSOR.PARTITION',
+        details: { resync: 'FULL' },
+      });
+      expect(mockHelper.queryTableSafe).toHaveBeenCalledTimes(1);
+    });
+
+    it('FR-016: a school-A cursor still resumes the school-A pack', async () => {
+      const first: any = await controller.getOfflinePack(teacher, {
+        tables: ['students'],
+        school_id: SCHOOL_A_ID,
+      } as any);
+      await expect(
+        controller.getOfflinePack(teacher, {
+          tables: ['students'],
+          school_id: SCHOOL_A_ID,
+          cursor: first.cursor,
+        } as any),
+      ).resolves.toMatchObject({ data: { students: [{ id: 'x' }] } });
+    });
+  });
   describe('feature 27 FR-010: offline pack admission', () => {
     beforeEach(() => admissionSpy.mockRestore());
 

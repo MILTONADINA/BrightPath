@@ -17,6 +17,7 @@ import 'offline_routes.dart';
 import 'payment_routes.dart';
 import 'tvet_placement_routes.dart';
 import 'asset_routes.dart';
+import '../../features/sync_repair/sync_routes.dart';
 import '../../features/clinic/screens/clinic_visits_screen.dart';
 import '../../features/clinic/screens/clinic_visit_form_screen.dart';
 import '../../features/security/screens/round_form_screen.dart';
@@ -133,9 +134,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/messages',
             builder: (context, _) => const MessagesScreen(),
             routes: [
-              // Static 'new' route must precede the ':conversationId' param
-              // route so the compose screen resolves instead of being treated
-              // as a conversation id.
+              // Static 'new' must precede ':conversationId' so it resolves.
               GoRoute(
                 path: 'new',
                 builder: (context, _) => const NewConversationScreen(),
@@ -156,6 +155,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ...tvetPlacementRoutes,
           ...offlineRoutes,
           ...assetRoutes,
+          ...syncRoutes, // f57: sync status, conflicts, repair, preload
           // Nurse clinic (offline-capable logging via the sync queue)
           GoRoute(
             path: '/clinic/visits',

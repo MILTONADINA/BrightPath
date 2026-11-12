@@ -1,5 +1,10 @@
 import 'package:drift/drift.dart';
 
+// Feature-57 partitioned intent, pull-checkpoint and dataset-descriptor tables
+// live beside the intent store (file-size budget); exported so the database
+// declaration below keeps one table import.
+export '../offline/intent/offline_partition_tables.dart';
+
 // ---------------------------------------------------------------------------
 // Generic cached entity tables
 // Each table stores a JSON blob (data) alongside metadata required for

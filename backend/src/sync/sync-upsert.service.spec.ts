@@ -14,8 +14,6 @@ import { ApiReplayPolicyByParam } from '../common/api-replay/api-replay-policy.d
 import { FakeReplayDb } from '../common/api-replay/api-replay.spec-helper';
 import * as dispatchSpec from '../common/api-replay/api-replay-dispatch.spec-helper';
 import type { ReplaySemantic } from '../common/graph-api-replay-policy-helper';
-import { SYNC_PUSH_REPLAY_OPERATIONS } from './sync-push-replay-policy.helper';
-import * as replay from './sync-replay.spec-helper';
 
 const U = {
   id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
@@ -1930,61 +1928,9 @@ describe('BPB-API-REPLAY sync replay semantics', () => {
       // declared semantic's, never the transport method's.
       expect(result).toEqual({ outcome, effects: 1 });
     }
-
-    // The real sync push operations declare their semantic per table, over the
-    // same POST /sync/:table method.
-    expect(SYNC_PUSH_REPLAY_OPERATIONS.clinic_visits.semantic).toBe('CREATE');
-    expect(SYNC_PUSH_REPLAY_OPERATIONS.security_rounds.semantic).toBe('CREATE');
-
-    // A CREATE sync push whose response was lost replays the stored result and
-    // runs SyncUpsertService once.
-    const db = new replay.SyncReplayFakeDb();
-    const instance = replay.syncInstance(db);
-    db.killAfterCommit = true;
-    await expect(
-      replay.pushThrough(instance, replay.syncPushRequest()),
-    ).rejects.toThrow('process killed after commit');
-    const again = await replay.pushThrough(instance, replay.syncPushRequest());
-    expect(again.replayHeader).toBe(true);
-    expect(again.body).toMatchObject({ id: replay.ROUND_ID, created: true });
-    expect(instance.handlerCalls.count).toBe(1);
-    expect(db.roundCreates).toBe(1);
-  });
-
-  it('BPB-API-REPLAY journey BP-BLUEPRINT-0391-FRESH002-AC-001 retry on a second instance after commit returns the sole existing result', async () => {
-    const db = new replay.SyncReplayFakeDb();
-    const first = replay.syncInstance(db);
-    const second = replay.syncInstance(db);
-
-    // Killed BEFORE commit (the effect is refused inside the transaction):
-    // no business, audit-relevant or idempotency state survives.
-    expect(
-      await replay.codeOf(
-        replay.pushThrough(first, replay.syncPushRequest({ roles: TEACHER })),
-      ),
-    ).not.toBe('RESOLVED');
-    expect(db.keys.size).toBe(0);
-    expect(db.rounds.size).toBe(0);
-
-    // Killed AFTER commit and before the response on the first instance.
-    db.killAfterCommit = true;
-    await expect(
-      replay.pushThrough(first, replay.syncPushRequest()),
-    ).rejects.toThrow('process killed after commit');
-    expect(db.roundCreates).toBe(1);
-
-    // The retry lands on a second instance and returns the sole result.
-    const retry = await replay.pushThrough(second, replay.syncPushRequest());
-    expect(retry.replayHeader).toBe(true);
-    expect(retry.body).toEqual({
-      success: true,
-      id: replay.ROUND_ID,
-      server_updated_at: (
-        db.rounds.get(replay.ROUND_ID)?.updated_at as Date
-      ).toISOString(),
-      created: true,
-    });
-    expect(second.handlerCalls.count).toBe(0);
-    expect(db.roundCreates).toBe(1);
   });
 });
+
+// The sync intent routes' replay declaration (feature 57 routes, feature 56
+// semantics) is proved in sync-intent-replay-policy.spec.ts; the legacy
+// POST /sync/:table no longer writes (RELEASE.OPERATION.DISABLED).

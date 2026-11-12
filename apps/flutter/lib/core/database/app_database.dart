@@ -53,6 +53,9 @@ part 'app_database.g.dart';
     FileUploadCheckpoints,
     OfflineOperationRecords,
     ConductDrafts,
+    OfflineIntents,
+    SyncPullCheckpoints,
+    OfflineDatasetDescriptors,
   ],
   daos: [
     AttendanceDao,
@@ -72,7 +75,7 @@ class AppDatabase extends _$AppDatabase {
   /// Schema version. Increment this whenever tables are added or modified, and
   /// provide a migration step in [migration].
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -113,6 +116,14 @@ class AppDatabase extends _$AppDatabase {
           if (from < 7) {
             // FR-018: durable, encrypted, partition-bounded conduct drafts.
             await m.createTable(conductDrafts);
+          }
+          if (from < 8) {
+            // Feature 57: typed, partitioned intents replace the generic
+            // table envelope; pull checkpoints and dataset descriptors are
+            // partitioned by principal, tenant and school (FR-010, FR-016).
+            await m.createTable(offlineIntents);
+            await m.createTable(syncPullCheckpoints);
+            await m.createTable(offlineDatasetDescriptors);
           }
         },
       );

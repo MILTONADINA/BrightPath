@@ -44,6 +44,13 @@ export const OFFLINE_RECOVERY_ROUTES: readonly OfflineRecoveryRoute[] =
     { method: 'post', path: '/api/v1/sync/record/{table}', operation: 'sync.replay' },
     { method: 'patch', path: '/api/v1/sync/record/{table}/{id}', operation: 'sync.replay' },
     { method: 'delete', path: '/api/v1/sync/record/{table}/{id}', operation: 'sync.replay' },
+    { method: 'post', path: '/api/v1/sync/intents', operation: 'sync.replay' },
+    { method: 'post', path: '/api/v1/sync/intents/batch', operation: 'sync.replay' },
+    {
+      method: 'get',
+      path: '/api/v1/sync/intents/{intentId}/status',
+      operation: 'sync.replay',
+    },
   ] as const);
 
 /**

@@ -5,6 +5,8 @@ import { OfflineLmsPackGate } from './offline-lms-gate.helper';
 import { OfflinePacksService } from './offline-packs.service';
 import { OfflinePreloadService } from './offline-preload.service';
 import { OfflineRecoveryController } from './offline-recovery.controller';
+import { OfflinePreloadDatasetService } from './offline-preload-dataset.service';
+import { OfflinePreloadDatasetController } from './offline-preload-dataset.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   OFFLINE_RECOVERY_ISSUANCE,
@@ -27,10 +29,12 @@ import { OfflineEnvelopeAdmissionHelper } from './offline-envelope-admission.hel
     OfflineController,
     OfflineRecoveryController,
     OfflineBoundariesController,
+    OfflinePreloadDatasetController,
   ],
   providers: [
     OfflinePacksService,
     OfflinePreloadService,
+    OfflinePreloadDatasetService,
     OfflineLmsPackGate,
     PrismaService,
     {

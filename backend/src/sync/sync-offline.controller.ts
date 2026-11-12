@@ -25,6 +25,7 @@ import {
   assertSyncOfflinePackAdmitted,
 } from './sync-offline-admission.helper';
 import { assembleOfflinePack } from './sync-offline-pack.helper';
+import { SyncPullCursorService } from './sync-pull-cursor.service';
 import {
   OFFLINE_PACK_JOURNEY,
   OfflineEnvelopeAdmissionHelper,
@@ -54,6 +55,7 @@ export class SyncOfflineController {
   constructor(
     private readonly helper: SyncHelperService,
     private readonly envelopes: OfflineEnvelopeAdmissionHelper,
+    private readonly cursors: SyncPullCursorService,
   ) {}
 
   @Post('offline-pack')
@@ -96,9 +98,10 @@ export class SyncOfflineController {
     );
     const pack = await assembleOfflinePack(
       this.helper,
-      data.tables,
+      this.cursors,
+      data,
       tenantId,
-      data.since,
+      req.user.sub,
       req.userRoles ?? [],
     );
     return { ...pack, envelope };

@@ -34,50 +34,42 @@ import {
   OFFLINE_RECOVERY_ROUTES,
   admittedOfflineRecoveryRoutes,
 } from '../offline/offline-recovery-routes.helper';
-import { ApiReplayDispatchInterceptor } from '../common/api-replay/api-replay-dispatch.interceptor';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import * as admission from './sync-offline-admission.helper';
 import { SyncController } from './sync.controller';
 import { SyncUpsertService } from './sync-upsert.service';
-import {
-  admittedWindow,
-  ROUND_ID,
-  SyncReplayFakeDb,
-} from './sync-replay.spec-helper';
 
+import { SyncOperationController } from './sync-operation.controller';
+import { SyncOperationService } from './sync-operation.service';
+import { SyncOperationBatchService } from './sync-operation-batch.service';
+import { SyncOperationStatusService } from './sync-operation-status.service';
+import { SyncHelperService } from './sync-helper.service';
+import { SyncDeleteAuthzService } from './sync-delete-authz.service';
+import { semanticDigest } from './sync-operation-digest.helper';
+import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
+
+const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const CLASS_ID = '22222222-2222-4222-8222-222222222222';
-const INTENT_A = '66666666-6666-4666-8666-666666666666';
-const INTENT_B = '77777777-7777-4777-8777-777777777777';
-const ROUND_BODY = {
-  id: ROUND_ID,
-  checkpoint: 'Main gate',
-  status: 'clear',
-  notes: 'Generated-client replay',
-};
-const ATTENDANCE_BODY = {
-  id: '11111111-1111-4111-8111-111111111111',
+const BODY = {
+  id: RECORD_ID,
   class_id: CLASS_ID,
   date: '2026-08-15',
   status: 'submitted',
+  notes: 'Generated-client replay',
 };
-// Attendance push body used by the release/offline-recovery refusal suites.
-const BODY = { ...ATTENDANCE_BODY, notes: 'Generated-client replay' };
-
 type OpenApiOperation = {
   requestBody?: {
     required?: boolean;
     content?: Record<string, { schema?: unknown }>;
   };
-  parameters?: Array<{ name: string; in: string; required?: boolean }>;
-  'x-brightpath-replay'?: unknown;
+  'x-brightpath-replay'?: Record<string, unknown>;
 };
 
-const TABLE_UNION = {
+const LEGACY_RECORD_UNION = {
   oneOf: [
     { $ref: '#/components/schemas/SyncPushAttendanceDto' },
     { $ref: '#/components/schemas/SyncPushGradeDto' },
-    { $ref: '#/components/schemas/SyncPushClinicVisitDto' },
     { $ref: '#/components/schemas/SyncPushSecurityRoundDto' },
   ],
 };
@@ -86,21 +78,52 @@ const bodyOf = (schema: unknown) => ({
   content: { 'application/json': { schema } },
 });
 
+const OPERATION = {
+  operation_id: 'attendance_records.upsert',
+  intent_id: '33333333-3333-4333-8333-333333333333',
+  idempotency_key: 'intent-attendance-0001',
+  semantic_digest: semanticDigest('attendance_records.upsert', RECORD_ID, BODY),
+  sequence: 1,
+  dependencies: [],
+  record_id: RECORD_ID,
+  payload: BODY,
+};
+
 describe('generated sync client contract', () => {
   let app: INestApplication;
-  let db: SyncReplayFakeDb;
+  let tx: Record<string, any>;
 
   beforeAll(async () => {
-    db = new SyncReplayFakeDb();
-    // FR-011 archive gate: no lifecycle transition => tenant not archived.
-    Object.assign(db, {
-      tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
+    const prisma = withOperationDefaults({
+      attendance_records: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({
+          id: RECORD_ID,
+          updated_at: new Date('2026-08-15T10:00:00.000Z'),
+        }),
+      },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: CLASS_ID,
+          class_teacher_id: null,
+          organization_id: 'organization-1',
+        }),
+      },
     });
+    tx = prisma as unknown as Record<string, any>;
     const moduleRef: TestingModule = await Test.createTestingModule({
-      controllers: [SyncController],
+      controllers: [SyncOperationController, SyncController],
       providers: [
         SyncUpsertService,
-        { provide: PrismaService, useValue: db },
+        SyncOperationService,
+        SyncOperationBatchService,
+        SyncOperationStatusService,
+        { provide: SyncHelperService, useValue: {} },
+        {
+          provide: SyncDeleteAuthzService,
+          useValue: { assertCanDelete: jest.fn() },
+        },
+        { provide: PrismaService, useValue: prisma },
         { provide: AuditService, useValue: { log: jest.fn() } },
       ],
     })
@@ -115,7 +138,7 @@ describe('generated sync client contract', () => {
       })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
-      // Feature 28 admission is proved in the describe block below; this
+      // Feature 28 admission is proved in the describe blocks below; this
       // block proves the generated body contract for an admitted route.
       .overrideGuard(OfflineRecoveryAdmissionGuard)
       .useValue({ canActivate: () => true })
@@ -130,21 +153,12 @@ describe('generated sync client contract', () => {
         forbidNonWhitelisted: true,
       }),
     );
-    // Production registers this from ApiReplayModule (APP_INTERCEPTOR).
-    app.useGlobalInterceptors(
-      new ApiReplayDispatchInterceptor(
-        db as never,
-        app.get(Reflector),
-        admittedWindow as never,
-      ),
-    );
     await app.init();
   });
 
   afterAll(async () => app.close());
 
-  it('publishes all dynamic bodies as the exact per-table DTO union', () => {
-    // Reads the committed backend/openapi.json, regenerated by swagger:export.
+  it('publishes the generated operation record as the sync write body', () => {
     const document = JSON.parse(
       readFileSync(resolve(process.cwd(), 'openapi.json'), 'utf8'),
     ) as {
@@ -159,24 +173,35 @@ describe('generated sync client contract', () => {
         >;
       };
     };
-    // BPB-API-REPLAY: the declared legacy push also carries the replay envelope.
-    expect(document.paths['/api/v1/sync/{table}'].post?.requestBody).toEqual(
-      bodyOf({
-        allOf: [
-          { $ref: '#/components/schemas/ApiReplaySyncIntentEnvelopeDto' },
-          TABLE_UNION,
-        ],
-      }),
+    const expectedBody = {
+      required: true,
+      content: {
+        'application/json': {
+          schema: { $ref: '#/components/schemas/SyncOperationRecordDto' },
+        },
+      },
+    };
+    for (const path of ['/api/v1/sync/intents', '/api/v1/sync/intents/batch']) {
+      // Feature 56: the intent routes publish their per-operation replay
+      // declaration keyed by the record's operation_id.
+      expect(document.paths[path].post?.['x-brightpath-replay']).toMatchObject({
+        dispatch_body_field: 'operation_id',
+        undeclared_value: 'REFUSED',
+      });
+    }
+    expect(document.paths['/api/v1/sync/intents'].post?.requestBody).toEqual(
+      expectedBody,
     );
+    // The generic table envelope publishes no body; the legacy, profile-denied
+    // record routes keep their table union (no clinic_visits) until Flutter
+    // migrates.
+    expect(document.paths['/api/v1/sync/{table}'].post?.requestBody).toBeUndefined();
     for (const operation of [
       document.paths['/api/v1/sync/record/{table}'].post,
       document.paths['/api/v1/sync/record/{table}/{id}'].patch,
     ]) {
-      expect(operation?.requestBody).toEqual(bodyOf(TABLE_UNION));
+      expect(operation?.requestBody).toEqual(bodyOf(LEGACY_RECORD_UNION));
     }
-    expect(
-      document.components.schemas.ApiReplaySyncIntentEnvelopeDto.required,
-    ).toEqual(['intent_id']);
     expect(
       document.components.schemas.SyncPushRecordDto.properties,
     ).toHaveProperty('id');
@@ -200,149 +225,44 @@ describe('generated sync client contract', () => {
     ]);
   });
 
-  it('feature 27: answers RELEASE.OPERATION.DISABLED while the release profile admits no native operation', async () => {
+  it('accepts a generated attendance operation and persists its tenant-scoped row', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/sync/intents')
+      .send(OPERATION);
+
+    if (response.status !== 201) {
+      throw new Error(`sync rejected: ${JSON.stringify(response.body)}`);
+    }
+    expect(response.body).toEqual({
+      success: true,
+      id: RECORD_ID,
+      server_updated_at: '2026-08-15T10:00:00.000Z',
+      created: true,
+    });
+    expect(tx.attendance_records.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        ...BODY,
+        date: new Date('2026-08-15'),
+        tenant_id: 'tenant-1',
+        marked_by: 'user-1',
+        marked_at: expect.any(Date),
+        updated_at: expect.any(Date),
+      }),
+    });
+  });
+
+  // FR-008 / FR-019: a generic table envelope, and a replay of one, is refused
+  // before any body is read or any row is written.
+  it('answers a generic table envelope with the registered disabled-operation response and writes nothing (FR-008)', async () => {
+    tx.attendance_records.create.mockClear();
     const response = await request(app.getHttpServer())
       .post('/api/v1/sync/attendance_records')
       .send(BODY);
 
     expect(response.status).toBe(404);
     expect(JSON.stringify(response.body)).toContain('RELEASE.OPERATION.DISABLED');
+    expect(JSON.stringify(response.body)).not.toContain('SYNC.ENVELOPE.REFUSED');
     expect(tx.attendance_records.create).not.toHaveBeenCalled();
-  });
-
-  it('accepts the generated security-round body with its replay envelope and persists its tenant-scoped row', async () => {
-    const response = await request(app.getHttpServer())
-      .post('/api/v1/sync/security_rounds')
-      .set('Idempotency-Key', 'contract-key-0001')
-      .send({ intent_id: INTENT_A, ...ROUND_BODY });
-
-    if (response.status !== 201) {
-      throw new Error(`sync rejected: ${JSON.stringify(response.body)}`);
-    }
-    expect(response.body).toMatchObject({
-      success: true,
-      id: ROUND_ID,
-      created: true,
-    });
-    expect(db.rounds.get(ROUND_ID)).toMatchObject({
-      checkpoint: 'Main gate',
-      tenant_id: 'tenant-1',
-      officer_id: 'user-1',
-    });
-    // The envelope is bound into the intent, never written as a record field.
-    expect(db.rounds.get(ROUND_ID)).not.toHaveProperty('intent_id');
-
-    const replay = await request(app.getHttpServer())
-      .post('/api/v1/sync/security_rounds')
-      .set('Idempotency-Key', 'contract-key-0001')
-      .send({ intent_id: INTENT_A, ...ROUND_BODY });
-    expect(replay.status).toBe(201);
-    expect(replay.headers['idempotent-replay']).toBe('true');
-    expect(replay.body).toEqual(response.body);
-    expect(db.roundCreates).toBe(1);
-  });
-
-  it('accepts the generated attendance body and persists its tenant-scoped row', async () => {
-    // Simulate a release profile that admits attendance.capture.commit.
-    const admissionSpy = jest
-      .spyOn(admission, 'assertSyncReplayAdmitted')
-      .mockImplementation(() => undefined);
-    const response = await request(app.getHttpServer())
-      .post('/api/v1/sync/attendance_records')
-      .send(BODY);
-    admissionSpy.mockRestore();
-
-    if (response.status !== 201) {
-      throw new Error(`sync rejected: ${JSON.stringify(response.body)}`);
-    }
-    expect(response.body).toMatchObject({
-      success: true,
-      id: ROUND_ID,
-      created: true,
-    });
-    expect(db.rounds.get(ROUND_ID)).toMatchObject({
-      checkpoint: 'Main gate',
-      tenant_id: 'tenant-1',
-      officer_id: 'user-1',
-    });
-    // The envelope is bound into the intent, never written as a record field.
-    expect(db.rounds.get(ROUND_ID)).not.toHaveProperty('intent_id');
-
-    const replay = await request(app.getHttpServer())
-      .post('/api/v1/sync/security_rounds')
-      .set('Idempotency-Key', 'contract-key-0001')
-      .send({ intent_id: INTENT_A, ...ROUND_BODY });
-    expect(replay.status).toBe(201);
-    expect(replay.headers['idempotent-replay']).toBe('true');
-    expect(replay.body).toEqual(response.body);
-    expect(db.roundCreates).toBe(1);
-  });
-
-  it('refuses an attendance push, which declares no replay contract, before any write', async () => {
-    const before = db.keys.size;
-    const response = await request(app.getHttpServer())
-      .post('/api/v1/sync/attendance_records')
-      .set('Idempotency-Key', 'contract-key-0002')
-      .send({ intent_id: INTENT_B, ...ATTENDANCE_BODY });
-
-    expect(response.status).toBe(400);
-    expect(response.body.code).toBe(ErrorCode.IDEMPOTENCY_KEY_UNSUPPORTED);
-    expect(db.keys.size).toBe(before);
-  });
-
-  it('BPB-API-REPLAY primitive BP-BLUEPRINT-0393-AC-001 publishes the generated per-operation replay policy and answers timeout-after-effect with a reconciliation identity', async () => {
-    // Generated from the route decorators exactly as swagger:export does.
-    const document = SwaggerModule.createDocument(
-      app,
-      new DocumentBuilder().build(),
-    ) as unknown as { paths: Record<string, { post?: OpenApiOperation }> };
-    const push = document.paths['/api/v1/sync/{table}'].post;
-    const declared = {
-      catalogue_operation_id: expect.any(String),
-      replay_semantic: 'CREATE',
-      client_replay_policy: 'RECONCILE_BEFORE_RETRY',
-      digest_version: 1,
-      school_scoped: false,
-    };
-    expect(push?.['x-brightpath-replay']).toEqual({
-      dispatch_param: 'table',
-      undeclared_value: 'REFUSED',
-      operations: { clinic_visits: declared, security_rounds: declared },
-    });
-    expect(push?.parameters).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          name: 'Idempotency-Key',
-          in: 'header',
-          required: true,
-        }),
-      ]),
-    );
-
-    // A timeout after the effect committed: the caller gets the indeterminate
-    // reconciliation identity, never a 502/504 or a resend instruction.
-    const roundId = '88888888-8888-4888-8888-888888888888';
-    const intentId = '99999999-9999-4999-8999-999999999999';
-    db.timeoutAfterCommit = true;
-    const response = await request(app.getHttpServer())
-      .post('/api/v1/sync/security_rounds')
-      .set('Idempotency-Key', 'contract-key-0003')
-      .send({ intent_id: intentId, ...ROUND_BODY, id: roundId });
-
-    expect([502, 503, 504]).not.toContain(response.status);
-    expect(response.status).toBe(409);
-    expect(response.body).toMatchObject({
-      code: ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE,
-      details: {
-        reconciliation_identity: {
-          catalogue_operation_id: 'SYNC.SECURITY_ROUNDS.PUSH',
-          intent_id: intentId,
-        },
-        client_replay_policy: 'RECONCILE_BEFORE_RETRY',
-      },
-    });
-    // The effect did commit exactly once; reconciliation will find it.
-    expect(db.rounds.has(roundId)).toBe(true);
   });
 });
 

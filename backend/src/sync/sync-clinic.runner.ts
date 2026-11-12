@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { JoinableDbClient } from '../common/joined-transaction.helper';
 import { AuditService } from '../audit/audit.service';
 import { assertNoConflict, throwSyncConflict } from './sync-upsert.helpers';
 import { DomainException } from '../common/errors/domain.exception';
@@ -95,7 +95,7 @@ function buildClinicUpdate(
  * replay idempotent.
  */
 export async function upsertClinicVisit(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   audit: AuditService,
   dto: SyncPushClinicVisitDto,
   userId: string,

@@ -1,5 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { JoinableDbClient } from '../common/joined-transaction.helper';
 import { AuditService } from '../audit/audit.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import {
@@ -94,7 +94,7 @@ function mustEnforceHodAuthority(roles?: string[]): boolean {
 
 /** Union of every department the caller currently heads. */
 async function resolveHeadshipDeptIds(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   tenantId: string,
   userId: string,
 ): Promise<Set<string>> {
@@ -151,7 +151,7 @@ async function resolveHeadshipDeptIds(
 
 /** Resolve the subject's canonical, tenant-scoped department relationship. */
 async function resolveSubjectDeptIds(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   tenantId: string,
   subjectId: string,
 ): Promise<string[]> {
@@ -167,7 +167,7 @@ async function resolveSubjectDeptIds(
  * tenant-wide-privileged / non-HOD callers (their route @Roles already gates).
  */
 export async function assertHodOwnsSubject(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   params: {
     userId: string;
     tenantId: string;
@@ -207,7 +207,7 @@ export async function assertHodOwnsSubject(
  * unchanged from R75/R76.
  */
 export async function assertHodDepartmentAuthority(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   params: {
     userId: string;
     tenantId: string;
@@ -236,7 +236,7 @@ export async function assertHodDepartmentAuthority(
  * decision rather than being swallowed.
  */
 export async function assertHodAuthorityAudited(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   audit: Pick<AuditService, 'record'>,
   params: {
     userId: string;
@@ -268,7 +268,7 @@ export async function assertHodAuthorityAudited(
  * contract while callers migrate, but an unmapped relationship is now denied.
  */
 export async function assertHodSubjectAuthorityAudited(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   _audit: Pick<AuditService, 'record'>,
   params: {
     userId: string;

@@ -5,6 +5,7 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { JoinableDbClient } from '../common/joined-transaction.helper';
 import { AuditService } from '../audit/audit.service';
 import { SyncableTable } from './sync-helper.service';
 import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
@@ -45,11 +46,10 @@ export class SyncUpsertService {
     userId: string,
     tenantId: string,
     roles?: string[],
-    // BPB-API-REPLAY: a declared route passes the intent transaction's client
-    // so the effect commits with the reservation and completion (FR-004).
-    client?: PrismaService,
+    // BPB-API-REPLAY (feature 56) / FR-011 (feature 57): the caller's
+    // transaction client, so the effect commits with its intent record.
+    db: JoinableDbClient = this.prisma,
   ): Promise<SyncUpsertResult> {
-    const db = client ?? this.prisma;
     // Per-table role gate mirroring the online CREATE @Roles sets — the coarse
     // SYNC_WRITE_ROLES allowlist is not authorization for THIS table (e.g. a
     // NURSE may push clinic visits but not forge attendance). grades is absent

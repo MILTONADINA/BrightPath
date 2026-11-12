@@ -1,5 +1,10 @@
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import {
+  JoinableDbClient,
+  SERIALIZABLE_TX,
+  isTopLevelDbClient,
+  withJoinedTransaction,
+} from '../common/joined-transaction.helper';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -40,10 +45,6 @@ export interface SyncUpsertResult {
   server_updated_at: string;
   created: boolean;
 }
-
-const SERIALIZABLE = {
-  isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-};
 
 function result(
   id: string,
@@ -127,7 +128,7 @@ function assertSameAttendanceIdentity(
 /** Tenant-scoped, FK-validated, version-CAS upsert of offline attendance.
  *  See SyncUpsertService for the full contract. */
 export async function upsertAttendance(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   audit: AuditService,
   dto: SyncPushAttendanceDto,
   userId: string,
@@ -139,157 +140,167 @@ export async function upsertAttendance(
   let parentCreateAttempted = false;
   let parentCreateCompleted = false;
   try {
-    return await prisma.$transaction(async (tx) => {
-      const attendanceEntries = {
-        attendance_entries: {
-          select: {
-            student_id: true,
-            status: true,
-            notes: true,
-            updated_at: true,
+    return await withJoinedTransaction(
+      prisma,
+      async (tx) => {
+        const attendanceEntries = {
+          attendance_entries: {
+            select: {
+              student_id: true,
+              status: true,
+              notes: true,
+              updated_at: true,
+            },
           },
-        },
-      } as const;
-      const existingById = await tx.attendance_records.findFirst({
-        where: { id: dto.id, tenant_id: tenantId },
-        include: attendanceEntries,
-      });
-      const existing =
-        existingById ??
-        (await tx.attendance_records.findFirst({
-          where: {
-            tenant_id: tenantId,
-            class_id: dto.class_id,
-            date: new Date(dto.date),
-          },
+        } as const;
+        const existingById = await tx.attendance_records.findFirst({
+          where: { id: dto.id, tenant_id: tenantId },
           include: attendanceEntries,
-        }));
-      const authorizedClassId = existing?.class_id ?? dto.class_id;
-      await assertOwnedInTenant(
-        prisma,
-        'classes',
-        authorizedClassId,
-        tenantId,
-        'Class',
-      );
-      // Authorize the persisted target, not merely the client-claimed class. A
-      // supplied UUID may resolve to another class's record, and that class owns
-      // the object-level permission decision.
-      await assertCanMarkClass(
-        prisma,
-        userId,
-        authorizedClassId,
-        tenantId,
-        roles,
-      );
-      // INV-AUTHZ-037: the approver role must be held in THIS class's school.
-      await assertCanApproveAttendanceInSchool(
-        prisma,
-        tenantId,
-        userId,
-        authorizedClassId,
-        dto.status,
-        roles,
-      );
-      if (existingById) assertSameAttendanceIdentity(existingById, dto);
-      // The per-student marks of an offline submission, written inside this
-      // same transaction. The update path writes them BEFORE the status UPDATE
-      // (INV-AUTHZ-037): every entry an approving push carries is upserted
-      // before the register locks. Entries are merged, never replaced, so
-      // marks from earlier pushes for students absent from this one remain.
-      // A rolled-back push writes neither the entries nor the status.
-      const writeEntries = (id: string) =>
-        upsertSyncedAttendanceEntries(
-          tx,
-          dto.entries ?? [],
-          id,
-          tenantId,
-          authorizedClassId,
-          new Date(dto.date),
-        );
-      let recordId: string;
-      let updatedAt: Date;
-      let created: boolean;
-      if (existing) {
-        // An existing aggregate is never an implicit last-write-wins target.
-        // The caller must prove which server version its full-roster snapshot
-        // was based on; a fresh create that lost the class/day uniqueness race
-        // is surfaced as a conflict with both snapshots retained client-side.
-        if (!dto._base_updated_at) throwSyncConflict(existing);
-        assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
-        const expectedVersion = new Date(dto._base_updated_at);
-        const nextVersion = new Date(
-          Math.max(Date.now(), expectedVersion.getTime() + 1),
-        );
-        // An approved register takes no entries. Refused here, as a sync
-        // conflict with the server record, before any entry is written.
-        if (existing.status === 'approved' && (dto.entries ?? []).length > 0) {
-          throwSyncConflict(existing);
-        }
-        await writeEntries(existing.id);
-        // An approved register is the official record: the status predicate
-        // sits in the UPDATE, so an approval committed after the read (or an
-        // approved register the client tries to change) fails with a conflict.
-        const [u] = await tx.attendance_records.updateManyAndReturn({
-          where: {
-            id: existing.id,
-            tenant_id: tenantId,
-            class_id: authorizedClassId,
-            date: existing.date,
-            updated_at: atTimestampVersion(expectedVersion),
-            status: { not: 'approved' },
-          },
-          data: {
-            status: dto.status ?? existing.status,
-            notes: dto.notes ?? existing.notes,
-            updated_at: nextVersion,
-          },
         });
-        if (!u) {
-          const latest = await tx.attendance_records.findFirst({
-            where: { id: existing.id, tenant_id: tenantId },
+        const existing =
+          existingById ??
+          (await tx.attendance_records.findFirst({
+            where: {
+              tenant_id: tenantId,
+              class_id: dto.class_id,
+              date: new Date(dto.date),
+            },
             include: attendanceEntries,
-          });
-          throwSyncConflict(latest ?? existing);
-        }
-        recordId = existing.id;
-        updatedAt = u.updated_at;
-        created = false;
-        logSync(
-          audit,
+          }));
+        const authorizedClassId = existing?.class_id ?? dto.class_id;
+        await assertOwnedInTenant(
+          prisma,
+          'classes',
+          authorizedClassId,
+          tenantId,
+          'Class',
+        );
+        // Authorize the persisted target, not merely the client-claimed class. A
+        // supplied UUID may resolve to another class's record, and that class owns
+        // the object-level permission decision.
+        await assertCanMarkClass(
+          prisma,
+          userId,
+          authorizedClassId,
+          tenantId,
+          roles,
+        );
+        // INV-AUTHZ-037: the approver role must be held in THIS class's school.
+        await assertCanApproveAttendanceInSchool(
+          prisma,
           tenantId,
           userId,
-          'UPDATE',
-          existing.id,
-          'AttendanceRecord',
+          authorizedClassId,
+          dto.status,
+          roles,
         );
-      } else {
-        assertNotCreatedApproved(dto.status);
-        parentCreateAttempted = true;
-        const c = await tx.attendance_records.create({
-          data: {
-            id: dto.id,
-            class_id: dto.class_id,
-            date: new Date(dto.date),
-            status: dto.status ?? ATTENDANCE_RECORD_STATUS.DRAFT,
-            notes: dto.notes ?? null,
-            tenant_id: tenantId,
-            marked_by: userId,
-            marked_at: new Date(),
-            updated_at: new Date(),
-          },
-        });
-        parentCreateCompleted = true;
-        recordId = c.id;
-        updatedAt = c.updated_at;
-        created = true;
-        logSync(audit, tenantId, userId, 'CREATE', c.id, 'AttendanceRecord');
-        await writeEntries(recordId);
-      }
-      return result(recordId, updatedAt, created);
-    }, SERIALIZABLE);
+        if (existingById) assertSameAttendanceIdentity(existingById, dto);
+        // The per-student marks of an offline submission, written inside this
+        // same transaction. The update path writes them BEFORE the status UPDATE
+        // (INV-AUTHZ-037): every entry an approving push carries is upserted
+        // before the register locks. Entries are merged, never replaced, so
+        // marks from earlier pushes for students absent from this one remain.
+        // A rolled-back push writes neither the entries nor the status.
+        const writeEntries = (id: string) =>
+          upsertSyncedAttendanceEntries(
+            tx,
+            dto.entries ?? [],
+            id,
+            tenantId,
+            authorizedClassId,
+            new Date(dto.date),
+          );
+        let recordId: string;
+        let updatedAt: Date;
+        let created: boolean;
+        if (existing) {
+          // An existing aggregate is never an implicit last-write-wins target.
+          // The caller must prove which server version its full-roster snapshot
+          // was based on; a fresh create that lost the class/day uniqueness race
+          // is surfaced as a conflict with both snapshots retained client-side.
+          if (!dto._base_updated_at) throwSyncConflict(existing);
+          assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
+          const expectedVersion = new Date(dto._base_updated_at);
+          const nextVersion = new Date(
+            Math.max(Date.now(), expectedVersion.getTime() + 1),
+          );
+          // An approved register takes no entries. Refused here, as a sync
+          // conflict with the server record, before any entry is written.
+          if (
+            existing.status === 'approved' &&
+            (dto.entries ?? []).length > 0
+          ) {
+            throwSyncConflict(existing);
+          }
+          await writeEntries(existing.id);
+          // An approved register is the official record: the status predicate
+          // sits in the UPDATE, so an approval committed after the read (or an
+          // approved register the client tries to change) fails with a conflict.
+          const [u] = await tx.attendance_records.updateManyAndReturn({
+            where: {
+              id: existing.id,
+              tenant_id: tenantId,
+              class_id: authorizedClassId,
+              date: existing.date,
+              updated_at: atTimestampVersion(expectedVersion),
+              status: { not: 'approved' },
+            },
+            data: {
+              status: dto.status ?? existing.status,
+              notes: dto.notes ?? existing.notes,
+              updated_at: nextVersion,
+            },
+          });
+          if (!u) {
+            const latest = await tx.attendance_records.findFirst({
+              where: { id: existing.id, tenant_id: tenantId },
+              include: attendanceEntries,
+            });
+            throwSyncConflict(latest ?? existing);
+          }
+          recordId = existing.id;
+          updatedAt = u.updated_at;
+          created = false;
+          logSync(
+            audit,
+            tenantId,
+            userId,
+            'UPDATE',
+            existing.id,
+            'AttendanceRecord',
+          );
+        } else {
+          assertNotCreatedApproved(dto.status);
+          parentCreateAttempted = true;
+          const c = await tx.attendance_records.create({
+            data: {
+              id: dto.id,
+              class_id: dto.class_id,
+              date: new Date(dto.date),
+              status: dto.status ?? ATTENDANCE_RECORD_STATUS.DRAFT,
+              notes: dto.notes ?? null,
+              tenant_id: tenantId,
+              marked_by: userId,
+              marked_at: new Date(),
+              updated_at: new Date(),
+            },
+          });
+          parentCreateCompleted = true;
+          recordId = c.id;
+          updatedAt = c.updated_at;
+          created = true;
+          logSync(audit, tenantId, userId, 'CREATE', c.id, 'AttendanceRecord');
+          await writeEntries(recordId);
+        }
+        return result(recordId, updatedAt, created);
+      },
+      SERIALIZABLE_TX,
+    );
   } catch (error) {
+    // A joined outer transaction is already aborted by the failed INSERT, so no
+    // lookup can run on it: the caller retries the whole unit once instead.
     if (
+      isTopLevelDbClient(prisma) &&
       parentCreateAttempted &&
       !parentCreateCompleted &&
       error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -313,6 +324,14 @@ export async function upsertAttendance(
         },
       });
       if (winner) throwSyncConflict(winner);
+      // No same-tenant winner: the client id belongs to another tenant (or a
+      // record this caller cannot see). Deny generically, with no foreign
+      // record, owner or raw database error (FR-019).
+      throw new DomainException(
+        ErrorCode.SYNC_CONFLICT,
+        'Record id is already in use',
+        {},
+      );
     }
     throw error;
   }
@@ -320,7 +339,7 @@ export async function upsertAttendance(
 
 /** Tenant-scoped, FK-validated, idempotent, LWW upsert of an offline grade. */
 export async function upsertGrade(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   audit: AuditService,
   dto: SyncPushGradeDto,
   userId: string,
@@ -346,235 +365,240 @@ export async function upsertGrade(
       { marks_obtained: dto.marks_obtained, max_marks: maxMarks },
     );
   }
-  return prisma.$transaction(async (tx) => {
-    const lockedMaxByAssessment = await assertAssessmentsAcceptGradeWrites(
-      tx,
-      tenantId,
-      [
-        {
-          assessmentId: dto.assessment_id,
-          marksObtained: dto.marks_obtained,
-          expectedMaxMarks: maxMarks,
-        },
-      ],
-    );
-    const lockedMax = lockedMaxByAssessment.get(dto.assessment_id) ?? maxMarks;
-    // BDB-3/BDB-5: the dedup lookups MUST see soft-deleted rows (no
-    // `deleted_at: null` filter). The grades unique index
-    // (student_id, subject_id, assessment_id, term_id) is NOT partial, so a
-    // soft-deleted tombstone still occupies the slot. Filtering tombstones out
-    // would make both lookups miss them and fall through to `create`, hitting
-    // P2002 (→ 500 → the offline op self-evicts and the mark is lost). Finding
-    // the tombstone lets an explicit `create` intent revive the occupied slot
-    // without colliding on the unique index. With no intent, both same-ID and
-    // natural-key tombstone hits remain strict replay no-ops.
-    const existingById = await tx.grades.findFirst({
-      where: { id: dto.id, tenant_id: tenantId },
-    });
-    const existing =
-      existingById ??
-      (await tx.grades.findFirst({
-        where: {
+  return withJoinedTransaction(
+    prisma,
+    async (tx) => {
+      const lockedMaxByAssessment = await assertAssessmentsAcceptGradeWrites(
+        tx,
+        tenantId,
+        [
+          {
+            assessmentId: dto.assessment_id,
+            marksObtained: dto.marks_obtained,
+            expectedMaxMarks: maxMarks,
+          },
+        ],
+      );
+      const lockedMax =
+        lockedMaxByAssessment.get(dto.assessment_id) ?? maxMarks;
+      // BDB-3/BDB-5: the dedup lookups MUST see soft-deleted rows (no
+      // `deleted_at: null` filter). The grades unique index
+      // (student_id, subject_id, assessment_id, term_id) is NOT partial, so a
+      // soft-deleted tombstone still occupies the slot. Filtering tombstones out
+      // would make both lookups miss them and fall through to `create`, hitting
+      // P2002 (→ 500 → the offline op self-evicts and the mark is lost). Finding
+      // the tombstone lets an explicit `create` intent revive the occupied slot
+      // without colliding on the unique index. With no intent, both same-ID and
+      // natural-key tombstone hits remain strict replay no-ops.
+      const existingById = await tx.grades.findFirst({
+        where: { id: dto.id, tenant_id: tenantId },
+      });
+      const existing =
+        existingById ??
+        (await tx.grades.findFirst({
+          where: {
+            tenant_id: tenantId,
+            student_id: dto.student_id,
+            subject_id: dto.subject_id,
+            assessment_id: dto.assessment_id,
+            term_id: dto.term_id,
+          },
+        }));
+      const data = {
+        marks_obtained: dto.marks_obtained,
+        // Store the assessment's SERVER-AUTHORITATIVE max_marks, never the
+        // client-supplied dto.max_marks. The grades.percentage column is
+        // DB-generated as (marks_obtained / max_marks) * 100 into a Decimal(5,2):
+        // a forged smaller max_marks (validated marks <= REAL max still passes,
+        // since the range check uses the server value) computes a > 100% (and for
+        // a tiny max, > 999.99) percentage that corrupts transcripts/reports and
+        // can overflow the column → 500 → the offline op self-evicts and the mark
+        // is lost. Mirrors the online teacher.saveGrades / grades-import paths,
+        // which persist assessment.max_marks. Falls back to dto.max_marks only
+        // when the assessment has a null max (lenient, matches the range check).
+        max_marks: lockedMax ?? dto.max_marks,
+        letter_grade: dto.letter_grade ?? null,
+        // NB: `points` is intentionally NOT in this shared object. On UPDATE it is
+        // only applied when EXPLICITLY provided (see below); the CREATE branch
+        // sets it unconditionally. SyncPushGradeDto.points is @IsOptional and the
+        // Flutter gradeOp builder never emits it, so an offline grade EDIT omits
+        // points — writing `points: null` here would silently null a real mark the
+        // server holds. Every online update path (grades-upsert / grades-crud)
+        // likewise omits points on update to preserve the stored value.
+        remarks: dto.remarks ?? null,
+      };
+      if (existing) {
+        assertSameGradeIdentity(existing, dto);
+
+        // A withdrawn grade is refused before any revival capability is issued, so
+        // no sync client can be handed a token for it. Object-level authz still
+        // runs first, so an unauthorized caller learns nothing new from the 409.
+        if (existing.withdrawn_at) {
+          await assertSyncGradeMutable(
+            prisma,
+            tenantId,
+            existing.subject_id,
+            existing.entered_by,
+            userId,
+            roles,
+          );
+          throw gradeWithdrawnConflict(existing);
+        }
+
+        const tombstoneCapability = existing.deleted_at
+          ? {
+              tenantId,
+              userId,
+              existingId: existing.id,
+              deletedAt: existing.deleted_at,
+              updatedAt: existing.updated_at,
+              dto,
+            }
+          : null;
+        const revivalAuthorized =
+          tombstoneCapability != null &&
+          hasValidGradeRevivalToken(tombstoneCapability, dto._tombstone_token);
+        const revivalRequested =
+          dto._tombstone_token != null ||
+          (dto._client_intent != null && dto._client_created_at != null);
+        if (
+          tombstoneCapability != null &&
+          revivalRequested &&
+          !revivalAuthorized
+        ) {
+          // Do not disclose a usable capability until ordinary optimistic and
+          // object-level authorization checks pass.
+          assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
+          await assertSyncGradeMutable(
+            prisma,
+            tenantId,
+            existing.subject_id,
+            existing.entered_by,
+            userId,
+            roles,
+          );
+          throw new DomainException(
+            ErrorCode.SYNC_CONFLICT,
+            'Deleted grade requires explicit revival confirmation',
+            {
+              server_id: existing.id,
+              server_updated_at: existing.updated_at.toISOString(),
+              tombstone_token: createGradeRevivalToken(tombstoneCapability),
+            },
+          );
+        }
+
+        // Intent is positive, never inferred from an absent base. Device wall
+        // time is diagnostic only; a signed exact-tombstone capability is the
+        // sole authority that admits a revival.
+        const strictReplay = isStrictGradeReplay({
+          deletedAt: existing.deleted_at,
+          intent: dto._client_intent,
+          baseUpdatedAt: dto._base_updated_at,
+          revivalAuthorized,
+        });
+        if (strictReplay) {
+          // A base-bearing tombstone edit still gets ordinary 409 detection, but
+          // even a non-stale replay cannot resurrect without positive intent.
+          assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
+          await assertSyncGradeMutable(
+            prisma,
+            tenantId,
+            existing.subject_id,
+            existing.entered_by,
+            userId,
+            roles,
+          );
+          if (
+            existing.deleted_at == null &&
+            !gradeReplayEffectMatches(existing, dto, lockedMax ?? dto.max_marks)
+          ) {
+            throw new DomainException(
+              ErrorCode.SYNC_CONFLICT,
+              'Existing grade differs from the queued create',
+              {
+                server_id: existing.id,
+                server_updated_at: existing.updated_at.toISOString(),
+              },
+            );
+          }
+          return result(existing.id, existing.updated_at, false);
+        }
+
+        assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
+        // A LIVE verified/published grade is LOCKED — mirror the online write lock
+        // (grades-crud.update / grades-upsert reject a verified target with
+        // GRADE_LOCKED). Without this the sync route silently rewrites a published
+        // transcript mark (verified_by/verified_at persist). A soft-deleted
+        // tombstone is exempt only after explicit intent admits its revival.
+        if (existing.verified_at && !existing.deleted_at)
+          throw new DomainException(
+            ErrorCode.GRADE_LOCKED,
+            `Grade ${existing.id} is verified and cannot be modified`,
+            { gradeId: existing.id },
+          );
+        // Object-level authz for UPDATE-by-id: mirror the online PATCH
+        // /grades/:id ownership gate (assertCanMutate). The assignment gate above
+        // (assertSyncGradeAuthorized) is the CREATE/import mirror; on update a
+        // non-privileged teacher may only overwrite a grade THEY entered, so a
+        // co-teacher on the same (class, subject) cannot clobber it via /sync.
+        await assertSyncGradeMutable(
+          prisma,
+          tenantId,
+          existing.subject_id,
+          existing.entered_by,
+          userId,
+          roles,
+        );
+        let u: { updated_at: Date };
+        try {
+          u = await tx.grades.update({
+            where: { id: existing.id },
+            // Explicit create/overwrite intent resurrects a soft-deleted tombstone
+            // (deleted_at:null), mirroring the online GradesUpsertService. No-intent
+            // tombstone replays returned above and never reach this update.
+            //
+            // Only touch `points` when the payload EXPLICITLY carries it — an
+            // offline edit that omits points (the common case) must preserve the
+            // server-held value, not overwrite it with null.
+            data: {
+              ...data,
+              ...(dto.points !== undefined ? { points: dto.points } : {}),
+              deleted_at: null,
+              updated_at: new Date(),
+            },
+          });
+        } catch (error) {
+          // The grade was withdrawn after the read above. The DB trigger refuses
+          // the revival, so report a 409 conflict rather than an internal error.
+          if (isGradeWithdrawalRefusal(error)) {
+            throw gradeWithdrawnConflict(existing);
+          }
+          throw error;
+        }
+        logSync(audit, tenantId, userId, 'UPDATE', existing.id, 'Grade');
+        return result(existing.id, u.updated_at, false);
+      }
+      const c = await tx.grades.create({
+        data: {
+          id: dto.id,
           tenant_id: tenantId,
           student_id: dto.student_id,
           subject_id: dto.subject_id,
           assessment_id: dto.assessment_id,
+          class_section_id: dto.class_section_id,
           term_id: dto.term_id,
+          ...data,
+          // A genuinely new grade DOES persist points (default null when absent).
+          points: dto.points ?? null,
+          entered_by: userId,
+          entered_at: new Date(),
+          updated_at: new Date(),
         },
-      }));
-    const data = {
-      marks_obtained: dto.marks_obtained,
-      // Store the assessment's SERVER-AUTHORITATIVE max_marks, never the
-      // client-supplied dto.max_marks. The grades.percentage column is
-      // DB-generated as (marks_obtained / max_marks) * 100 into a Decimal(5,2):
-      // a forged smaller max_marks (validated marks <= REAL max still passes,
-      // since the range check uses the server value) computes a > 100% (and for
-      // a tiny max, > 999.99) percentage that corrupts transcripts/reports and
-      // can overflow the column → 500 → the offline op self-evicts and the mark
-      // is lost. Mirrors the online teacher.saveGrades / grades-import paths,
-      // which persist assessment.max_marks. Falls back to dto.max_marks only
-      // when the assessment has a null max (lenient, matches the range check).
-      max_marks: lockedMax ?? dto.max_marks,
-      letter_grade: dto.letter_grade ?? null,
-      // NB: `points` is intentionally NOT in this shared object. On UPDATE it is
-      // only applied when EXPLICITLY provided (see below); the CREATE branch
-      // sets it unconditionally. SyncPushGradeDto.points is @IsOptional and the
-      // Flutter gradeOp builder never emits it, so an offline grade EDIT omits
-      // points — writing `points: null` here would silently null a real mark the
-      // server holds. Every online update path (grades-upsert / grades-crud)
-      // likewise omits points on update to preserve the stored value.
-      remarks: dto.remarks ?? null,
-    };
-    if (existing) {
-      assertSameGradeIdentity(existing, dto);
-
-      // A withdrawn grade is refused before any revival capability is issued, so
-      // no sync client can be handed a token for it. Object-level authz still
-      // runs first, so an unauthorized caller learns nothing new from the 409.
-      if (existing.withdrawn_at) {
-        await assertSyncGradeMutable(
-          prisma,
-          tenantId,
-          existing.subject_id,
-          existing.entered_by,
-          userId,
-          roles,
-        );
-        throw gradeWithdrawnConflict(existing);
-      }
-
-      const tombstoneCapability = existing.deleted_at
-        ? {
-            tenantId,
-            userId,
-            existingId: existing.id,
-            deletedAt: existing.deleted_at,
-            updatedAt: existing.updated_at,
-            dto,
-          }
-        : null;
-      const revivalAuthorized =
-        tombstoneCapability != null &&
-        hasValidGradeRevivalToken(tombstoneCapability, dto._tombstone_token);
-      const revivalRequested =
-        dto._tombstone_token != null ||
-        (dto._client_intent != null && dto._client_created_at != null);
-      if (
-        tombstoneCapability != null &&
-        revivalRequested &&
-        !revivalAuthorized
-      ) {
-        // Do not disclose a usable capability until ordinary optimistic and
-        // object-level authorization checks pass.
-        assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
-        await assertSyncGradeMutable(
-          prisma,
-          tenantId,
-          existing.subject_id,
-          existing.entered_by,
-          userId,
-          roles,
-        );
-        throw new DomainException(
-          ErrorCode.SYNC_CONFLICT,
-          'Deleted grade requires explicit revival confirmation',
-          {
-            server_id: existing.id,
-            server_updated_at: existing.updated_at.toISOString(),
-            tombstone_token: createGradeRevivalToken(tombstoneCapability),
-          },
-        );
-      }
-
-      // Intent is positive, never inferred from an absent base. Device wall
-      // time is diagnostic only; a signed exact-tombstone capability is the
-      // sole authority that admits a revival.
-      const strictReplay = isStrictGradeReplay({
-        deletedAt: existing.deleted_at,
-        intent: dto._client_intent,
-        baseUpdatedAt: dto._base_updated_at,
-        revivalAuthorized,
       });
-      if (strictReplay) {
-        // A base-bearing tombstone edit still gets ordinary 409 detection, but
-        // even a non-stale replay cannot resurrect without positive intent.
-        assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
-        await assertSyncGradeMutable(
-          prisma,
-          tenantId,
-          existing.subject_id,
-          existing.entered_by,
-          userId,
-          roles,
-        );
-        if (
-          existing.deleted_at == null &&
-          !gradeReplayEffectMatches(existing, dto, lockedMax ?? dto.max_marks)
-        ) {
-          throw new DomainException(
-            ErrorCode.SYNC_CONFLICT,
-            'Existing grade differs from the queued create',
-            {
-              server_id: existing.id,
-              server_updated_at: existing.updated_at.toISOString(),
-            },
-          );
-        }
-        return result(existing.id, existing.updated_at, false);
-      }
-
-      assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
-      // A LIVE verified/published grade is LOCKED — mirror the online write lock
-      // (grades-crud.update / grades-upsert reject a verified target with
-      // GRADE_LOCKED). Without this the sync route silently rewrites a published
-      // transcript mark (verified_by/verified_at persist). A soft-deleted
-      // tombstone is exempt only after explicit intent admits its revival.
-      if (existing.verified_at && !existing.deleted_at)
-        throw new DomainException(
-          ErrorCode.GRADE_LOCKED,
-          `Grade ${existing.id} is verified and cannot be modified`,
-          { gradeId: existing.id },
-        );
-      // Object-level authz for UPDATE-by-id: mirror the online PATCH
-      // /grades/:id ownership gate (assertCanMutate). The assignment gate above
-      // (assertSyncGradeAuthorized) is the CREATE/import mirror; on update a
-      // non-privileged teacher may only overwrite a grade THEY entered, so a
-      // co-teacher on the same (class, subject) cannot clobber it via /sync.
-      await assertSyncGradeMutable(
-        prisma,
-        tenantId,
-        existing.subject_id,
-        existing.entered_by,
-        userId,
-        roles,
-      );
-      let u: { updated_at: Date };
-      try {
-        u = await tx.grades.update({
-          where: { id: existing.id },
-          // Explicit create/overwrite intent resurrects a soft-deleted tombstone
-          // (deleted_at:null), mirroring the online GradesUpsertService. No-intent
-          // tombstone replays returned above and never reach this update.
-          //
-          // Only touch `points` when the payload EXPLICITLY carries it — an
-          // offline edit that omits points (the common case) must preserve the
-          // server-held value, not overwrite it with null.
-          data: {
-            ...data,
-            ...(dto.points !== undefined ? { points: dto.points } : {}),
-            deleted_at: null,
-            updated_at: new Date(),
-          },
-        });
-      } catch (error) {
-        // The grade was withdrawn after the read above. The DB trigger refuses
-        // the revival, so report a 409 conflict rather than an internal error.
-        if (isGradeWithdrawalRefusal(error)) {
-          throw gradeWithdrawnConflict(existing);
-        }
-        throw error;
-      }
-      logSync(audit, tenantId, userId, 'UPDATE', existing.id, 'Grade');
-      return result(existing.id, u.updated_at, false);
-    }
-    const c = await tx.grades.create({
-      data: {
-        id: dto.id,
-        tenant_id: tenantId,
-        student_id: dto.student_id,
-        subject_id: dto.subject_id,
-        assessment_id: dto.assessment_id,
-        class_section_id: dto.class_section_id,
-        term_id: dto.term_id,
-        ...data,
-        // A genuinely new grade DOES persist points (default null when absent).
-        points: dto.points ?? null,
-        entered_by: userId,
-        entered_at: new Date(),
-        updated_at: new Date(),
-      },
-    });
-    logSync(audit, tenantId, userId, 'CREATE', c.id, 'Grade');
-    return result(c.id, c.updated_at, true);
-  }, SERIALIZABLE);
+      logSync(audit, tenantId, userId, 'CREATE', c.id, 'Grade');
+      return result(c.id, c.updated_at, true);
+    },
+    SERIALIZABLE_TX,
+  );
 }

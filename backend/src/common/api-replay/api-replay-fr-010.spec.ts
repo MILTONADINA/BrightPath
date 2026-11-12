@@ -18,13 +18,6 @@ import {
   isPossibleEffectTimeout,
   mapPossibleEffectTimeout,
 } from './api-replay-timeout.helper';
-import { DECORATORS } from '@nestjs/swagger/dist/constants';
-import { API_REPLAY_OPENAPI_EXTENSION } from './api-replay-policy.decorator';
-import { SyncController } from '../../sync/sync.controller';
-import {
-  SYNC_PUSH_CATALOGUE_PLACEHOLDERS,
-  SYNC_PUSH_REPLAY_OPERATIONS,
-} from '../../sync/sync-push-replay-policy.helper';
 
 const policy = { catalogueOperationId: 'EMAIL.TRANSACTIONAL.SEND' };
 
@@ -106,57 +99,5 @@ describe('FR-010 timeout after a possible effect answers with a reconciliation i
   });
 });
 
-describe('FR-010 the sync push route publishes its per-operation client replay policy', () => {
-  const ext = (
-    Reflect.getMetadata(
-      DECORATORS.API_EXTENSION,
-      SyncController.prototype.syncTable,
-    ) as Record<string, unknown>
-  )[API_REPLAY_OPENAPI_EXTENSION] as {
-    dispatch_param: string;
-    undeclared_value: string;
-    operations: Record<string, Record<string, unknown>>;
-  };
-
-  it('publishes one entry per declared table through the OpenAPI extension', () => {
-    expect(ext.dispatch_param).toBe('table');
-    expect(ext.undeclared_value).toBe('REFUSED');
-    for (const [table, op] of Object.entries(SYNC_PUSH_REPLAY_OPERATIONS)) {
-      expect(ext.operations[table]).toEqual({
-        catalogue_operation_id: op.catalogueOperationId,
-        replay_semantic: op.semantic,
-        client_replay_policy: op.clientPolicy,
-        digest_version: op.digestVersion,
-        school_scoped: op.schoolScoped,
-      });
-    }
-    expect(ext.operations).not.toHaveProperty('attendance_records');
-    expect(ext.operations).not.toHaveProperty('grades');
-  });
-
-  it('no sync operation without a stated client policy publishes a resend permission', () => {
-    for (const op of Object.values(ext.operations)) {
-      expect(['NEVER', 'RECONCILE_BEFORE_RETRY']).toContain(
-        op.client_replay_policy,
-      );
-    }
-  });
-
-  it('a sync push timeout after a possible effect answers with its reconciliation identity', () => {
-    const mapped = mapPossibleEffectTimeout(
-      new GatewayTimeoutException(),
-      {
-        catalogueOperationId: SYNC_PUSH_CATALOGUE_PLACEHOLDERS.security_rounds,
-      },
-      'intent-9',
-    ) as DomainException;
-    expect(mapped.code).toBe(ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE);
-    expect(mapped.details).toEqual({
-      reconciliation_identity: {
-        catalogue_operation_id: 'SYNC.SECURITY_ROUNDS.PUSH',
-        intent_id: 'intent-9',
-      },
-      client_replay_policy: 'RECONCILE_BEFORE_RETRY',
-    });
-  });
-});
+// The sync intent routes' replay declaration (feature 57 routes, feature 56
+// semantics) is proved in backend/src/sync/sync-intent-replay-policy.spec.ts.

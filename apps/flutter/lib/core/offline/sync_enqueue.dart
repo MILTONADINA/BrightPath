@@ -21,6 +21,13 @@ void refuseGenericTableWrite(SyncOperation op) {
   }
 }
 
+// Catalogue mutations (attendance, grades, clinic, rounds, removals) are
+// authored as typed intents, never as SyncOperation table envelopes (FR-008).
+// The stamped legacy enqueue below remains only for file-upload and chat
+// replay, which have their own typed endpoints.
+export 'intent/intent_providers.dart'
+    show IntentSaveContext, intentSaveContextProvider;
+
 /// Resolves the signed-in user id. Save services read this ONCE at the start
 /// of a save, so the queued op records who actually did the work rather than
 /// whoever happens to be signed in by the time a slow request finally fails.

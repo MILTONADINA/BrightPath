@@ -29,7 +29,13 @@ function admittingIssuance(): OfflineRecoveryIssuance {
     assertCurrent: jest.fn(),
   };
 }
-const OFFLINE_PROFILE = { ...STAMP, operations: ['offline.preload'] };
+
+// FR-029: GET /offline/preload is refused by the release-profile gate before any
+// read (see offline-fr029-unlisted-preload-refusal.spec.ts). These cases keep
+// the gated legacy bundle logic covered, so the gate is opened here only.
+jest.mock('./offline-preload-profile-gate.helper', () => ({
+  assertOfflinePreloadBundleListed: jest.fn(),
+}));
 
 const D = new Date('2026-01-01T00:00:00.000Z');
 
@@ -80,12 +86,16 @@ describe('OfflinePreloadService', () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     const out = await service.preload('user-1');
     expect(out).toEqual({
+      dataset: expect.objectContaining({
+        status: 'UNAVAILABLE',
+        reasons: expect.arrayContaining(['NO_AUTHORIZED_SCOPE']),
+      }),
       students: [],
       classes: [],
       subjects: [],
       attendance: [],
       messages: [],
-      offline_profile: OFFLINE_PROFILE,
+      ...STAMP,
     });
     expect(prisma.students.findMany).not.toHaveBeenCalled();
     expect(prisma.attendance_entries.findMany).not.toHaveBeenCalled();
@@ -106,6 +116,10 @@ describe('OfflinePreloadService', () => {
     it('assembles the bundle from every collection', async () => {
       const out = await service.preload('user-1');
       expect(out).toEqual({
+        dataset: expect.objectContaining({
+          status: 'UNAVAILABLE',
+          reasons: ['EXPIRY_POLICY_UNSET'],
+        }),
         students: [{ id: 's1' }],
         classes: [{ id: 'c1' }],
         subjects: [{ id: 'sub1' }],
@@ -120,7 +134,7 @@ describe('OfflinePreloadService', () => {
           },
         ],
         messages: [{ id: 'm1' }],
-        offline_profile: OFFLINE_PROFILE,
+        ...STAMP,
       });
     });
 

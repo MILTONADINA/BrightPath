@@ -28232,3 +28232,137 @@ model alumni_contribution_transitions {
   @@index([tenant_id, organization_id], map: "idx_alumni_contribution_transitions_scope")
   @@schema("public")
 }
+
+/// BP-OFFLINE-DOCUMENT-CUSTODY-001 (FR-005). Mirrors
+/// supabase/migrations/20261110143209_sync_retained_reports.sql. Checks and RLS
+/// live in the migration.
+model sync_retained_reports {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  organization_id   String    @db.Uuid
+  principal_id      String    @db.Uuid
+  report_kind       String
+  as_of_identity    String
+  as_of_observed_at DateTime  @db.Timestamptz(6)
+  expires_at        DateTime  @db.Timestamptz(6)
+  revoked_at        DateTime? @db.Timestamptz(6)
+  created_at        DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id])
+  @@index([tenant_id, principal_id, organization_id], map: "idx_sync_retained_reports_principal")
+  @@schema("public")
+}
+
+/// BP-OFFLINE-SEND-001 (FR-011). Mirrors
+/// supabase/migrations/20261110150708_sync_operation_intents.sql. Checks, the
+/// tenant+intent uniqueness and RLS live in the migration.
+model sync_operation_intents {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  intent_id       String    @db.Uuid
+  operation_id    String
+  record_id       String    @db.Uuid
+  semantic_digest String
+  idempotency_key String
+  status          String
+  /// Server-derived author of the intent (the authenticated principal).
+  principal_id    String?   @db.Uuid
+  /// Server-derived leaf school of the resource the operation targets (ADR-006).
+  organization_id String?   @db.Uuid
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "sync_operation_intents_tenant_intent_key")
+  @@index([tenant_id, principal_id, organization_id, intent_id], map: "idx_sync_operation_intents_status_lookup")
+  @@schema("public")
+}
+
+/// BP-OFFLINE-CONFLICT-001 (FR-021). Mirrors
+/// supabase/migrations/20261110163923_sync_conflicts_and_intent_scope.sql.
+/// Append-only: both the authored and the server version are retained and the
+/// row is never updated in place (a trigger enforces it).
+model sync_conflicts {
+  id                String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String                      @db.Uuid
+  organization_id   String?                     @db.Uuid
+  principal_id      String                      @db.Uuid
+  intent_id         String                      @db.Uuid
+  operation_id      String
+  record_id         String                      @db.Uuid
+  conflict_class    String
+  authored_version  Json
+  server_version    Json?
+  server_updated_at DateTime?                   @db.Timestamptz(6)
+  created_at        DateTime                    @default(now()) @db.Timestamptz(6)
+  resolutions       sync_conflict_resolutions[]
+
+  @@unique([tenant_id, intent_id], map: "sync_conflicts_tenant_intent_key")
+  @@unique([id, tenant_id], map: "sync_conflicts_id_tenant_key")
+  @@index([tenant_id, organization_id, record_id], map: "idx_sync_conflicts_scope")
+  @@schema("public")
+}
+
+/// One appended row per resolution. UNIQUE (conflict_id, conflict_version) is
+/// the compare-and-set: of two concurrent resolutions exactly one inserts.
+model sync_conflict_resolutions {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String         @db.Uuid
+  conflict_id      String         @db.Uuid
+  conflict_version Int
+  resolver_id      String         @db.Uuid
+  intent_id        String         @db.Uuid
+  idempotency_key  String
+  action           String
+  authored_version Json
+  server_version   Json?
+  created_at       DateTime       @default(now()) @db.Timestamptz(6)
+  conflict         sync_conflicts @relation(fields: [conflict_id, tenant_id], references: [id, tenant_id], onDelete: Cascade, onUpdate: NoAction, map: "sync_conflict_resolutions_conflict_fk")
+
+  @@unique([conflict_id, conflict_version], map: "sync_conflict_resolutions_version_key")
+  @@unique([tenant_id, intent_id], map: "sync_conflict_resolutions_intent_key")
+  @@schema("public")
+}
+
+/// BP-OFFLINE-REPAIR-001 (US-57.6). Mirrors
+/// supabase/migrations/20261110172230_sync_repair_advisories.sql. One advisory
+/// per client intent (UNIQUE tenant_id, intent_id): a replay returns the first.
+/// BP-OFFLINE-PRELOAD-001 (US-57.1, FR-003). Mirrors
+/// supabase/migrations/20261112062713_sync_authorization_leases.sql. The
+/// composite school FK, the one-live-lease-per-partition partial unique index,
+/// the checks and RLS live in the migration.
+model sync_authorization_leases {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String    @db.Uuid
+  principal_id         String    @db.Uuid
+  dataset_id           String
+  partition_key        String
+  relationship_version String
+  issued_at            DateTime  @default(now()) @db.Timestamptz(6)
+  expires_at           DateTime  @db.Timestamptz(6)
+  revoked_at           DateTime? @db.Timestamptz(6)
+  revocation_reason    String?
+  expiry_recorded_at   DateTime? @db.Timestamptz(6)
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id], map: "sync_authorization_leases_id_tenant_key")
+  @@index([tenant_id, organization_id, principal_id, dataset_id, issued_at(sort: Desc)], map: "idx_sync_authorization_leases_principal")
+  @@schema("public")
+}
+
+model sync_repair_advisories {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  principal_id    String   @db.Uuid
+  intent_id       String   @db.Uuid
+  idempotency_key String
+  repair_kind     String
+  unsynced_count  Int
+  disclosed_rpo   String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "sync_repair_advisories_tenant_intent_key")
+  @@index([tenant_id, principal_id, created_at(sort: Desc)], map: "idx_sync_repair_advisories_principal")
+  @@schema("public")
+}

@@ -13,7 +13,9 @@ part 'offline_pack_request_dto.g.dart';
 ///
 /// Properties:
 /// * [tables] - List of table names to include in the offline pack
-/// * [since] - ISO date string to get records modified since this timestamp
+/// * [schoolId] - The ONE school leaf this pack is for (ADR-006). The server checks the actor current authority for it; a multi-school actor pulls one pack per school, and a cursor is bound to this school.
+/// * [cursor] - Signed pull cursor from the previous pack (FR-016). Omit for a full pull.
+/// * [since] - Refused (SYNC.CURSOR.RESYNC_REQUIRED). Raw timestamps are not accepted; use cursor.
 @BuiltValue()
 abstract class OfflinePackRequestDto
     implements Built<OfflinePackRequestDto, OfflinePackRequestDtoBuilder> {
@@ -21,7 +23,16 @@ abstract class OfflinePackRequestDto
   @BuiltValueField(wireName: r'tables')
   BuiltList<String> get tables;
 
-  /// ISO date string to get records modified since this timestamp
+  /// The ONE school leaf this pack is for (ADR-006). The server checks the actor current authority for it; a multi-school actor pulls one pack per school, and a cursor is bound to this school.
+  @BuiltValueField(wireName: r'school_id')
+  String get schoolId;
+
+  /// Signed pull cursor from the previous pack (FR-016). Omit for a full pull.
+  @BuiltValueField(wireName: r'cursor')
+  String? get cursor;
+
+  /// Refused (SYNC.CURSOR.RESYNC_REQUIRED). Raw timestamps are not accepted; use cursor.
+  @Deprecated('since has been deprecated')
   @BuiltValueField(wireName: r'since')
   String? get since;
 
@@ -60,6 +71,18 @@ class _$OfflinePackRequestDtoSerializer
       object.tables,
       specifiedType: const FullType(BuiltList, [FullType(String)]),
     );
+    yield r'school_id';
+    yield serializers.serialize(
+      object.schoolId,
+      specifiedType: const FullType(String),
+    );
+    if (object.cursor != null) {
+      yield r'cursor';
+      yield serializers.serialize(
+        object.cursor,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.since != null) {
       yield r'since';
       yield serializers.serialize(
@@ -100,6 +123,20 @@ class _$OfflinePackRequestDtoSerializer
             specifiedType: const FullType(BuiltList, [FullType(String)]),
           ) as BuiltList<String>;
           result.tables.replace(valueDes);
+          break;
+        case r'school_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.schoolId = valueDes;
+          break;
+        case r'cursor':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.cursor = valueDes;
           break;
         case r'since':
           final valueDes = serializers.deserialize(

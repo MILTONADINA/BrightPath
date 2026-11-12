@@ -2,6 +2,15 @@ import { UserRole } from '../auth/roles.decorator';
 import { type AppRole } from '../auth/app-roles';
 import { expandSyncRoles } from './sync-role-expansion.helper';
 
+/** Tables the offline pack may pull (closed list; anything else is skipped). */
+export const ALLOWED_READ_TABLES = [
+  'students',
+  'classes',
+  'subjects',
+  'staff',
+] as const;
+export type AllowedReadTable = (typeof ALLOWED_READ_TABLES)[number];
+
 /**
  * SECURITY (rbac-gaps / sync-push-authz): the offline pack must mirror the
  * authorization of the ONLINE list endpoints, not bypass it. The student

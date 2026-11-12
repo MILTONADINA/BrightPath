@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../l10n/l10n_context.dart';
+import '../providers/message_custody_provider.dart';
 import '../providers/messages_providers.dart';
 import '../widgets/message_list.dart';
 import '../widgets/message_input.dart';
@@ -72,6 +74,7 @@ class ConversationDetailBody extends StatelessWidget {
               ),
             ),
           ),
+        MessageCustodyNotice(conversationId: conversationId),
         Expanded(
           child: MessageList(
             messages: messagesState.messages,
@@ -97,6 +100,65 @@ class ConversationDetailBody extends StatelessWidget {
           attachmentActive: showAttachmentPicker,
         ),
       ],
+    );
+  }
+}
+
+/// FR-009 (BP-OFFLINE-INTENT-001): custody of queued sends on this device.
+///
+/// Own sends saved locally read "saved on this device and not yet sent" —
+/// never delivered, read or committed. After a custody change or restart,
+/// another principal's queued sends are reported as locked with an explicit
+/// recovery path; they are not shown, sent or purged from here.
+class MessageCustodyNotice extends ConsumerWidget {
+  const MessageCustodyNotice({super.key, required this.conversationId});
+
+  final String conversationId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final retained = ref.watch(conversationRetainedIntentsProvider(conversationId));
+    final locked = ref.watch(messageCustodyRecoveryProvider).lockedForeignIntents;
+    if (retained == 0 && locked == 0) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Material(
+        color: scheme.surfaceContainerHigh,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          child: Row(
+            children: [
+              const ExcludeSemantics(child: Icon(Icons.phone_android, size: 18)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (retained > 0)
+                      Text(
+                        l10n.messageCustodyRetained(retained),
+                        key: const ValueKey('message-custody-retained'),
+                      ),
+                    if (locked > 0)
+                      Text(
+                        l10n.messageCustodyLocked(locked),
+                        key: const ValueKey('message-custody-locked'),
+                      ),
+                  ],
+                ),
+              ),
+              if (locked > 0)
+                TextButton(
+                  onPressed: () => context.push('/sync/repair'),
+                  child: Text(l10n.messageCustodyOpenRepair),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

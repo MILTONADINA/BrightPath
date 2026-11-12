@@ -160,3 +160,84 @@ export function ApiReplayPolicyByParam(input: ApiReplayParamPolicyInput) {
     idempotencyKeyHeader(),
   );
 }
+
+// ---------------------------------------------- per-body-field declarations
+
+/**
+ * One transport route that carries several catalogue operations selected by a
+ * body field (for example POST /sync/intents, whose generated record names its
+ * `operation_id`). Each listed value is its own operation with its own
+ * semantic and client policy; a value that is not listed, or a body without
+ * the field, is NOT declared and the dispatch refuses it before any write
+ * (deny by default). The transport method never selects the behaviour.
+ */
+export const API_REPLAY_BODY_POLICY_KEY = 'bp:api-replay-body-policy';
+
+export interface ApiReplayBodyPolicyInput {
+  readonly field: string;
+  readonly operations: Readonly<Record<string, ApiReplayPolicyInput>>;
+}
+
+export interface ApiReplayBodyPolicyDeclaration {
+  readonly field: string;
+  readonly operations: Readonly<Record<string, ApiReplayPolicyDeclaration>>;
+}
+
+export function resolveApiReplayBodyPolicy(
+  input: ApiReplayBodyPolicyInput,
+): ApiReplayBodyPolicyDeclaration {
+  if (!input.field.trim()) {
+    throw new Error('ApiReplayPolicyByBody requires a body field name');
+  }
+  const operations: Record<string, ApiReplayPolicyDeclaration> = {};
+  for (const [value, op] of Object.entries(input.operations)) {
+    operations[value] = resolveApiReplayPolicy(op);
+  }
+  return { field: input.field, operations };
+}
+
+/** The declaration for one request body's field value, or null (undeclared). */
+export function apiReplayPolicyForBody(
+  declaration: ApiReplayBodyPolicyDeclaration,
+  body: unknown,
+): ApiReplayPolicyDeclaration | null {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    return null;
+  }
+  const value = (body as Record<string, unknown>)[declaration.field];
+  if (typeof value !== 'string') return null;
+  return Object.prototype.hasOwnProperty.call(declaration.operations, value)
+    ? declaration.operations[value]
+    : null;
+}
+
+/** Published per operation: one entry per declared body-field value. */
+export function apiReplayBodyOpenApiExtension(
+  d: ApiReplayBodyPolicyDeclaration,
+) {
+  const operations: Record<
+    string,
+    ReturnType<typeof apiReplayOpenApiExtension>
+  > = {};
+  for (const [value, op] of Object.entries(d.operations)) {
+    operations[value] = apiReplayOpenApiExtension(op);
+  }
+  return {
+    dispatch_body_field: d.field,
+    undeclared_value: 'REFUSED',
+    operations,
+  };
+}
+
+export function ApiReplayPolicyByBody(input: ApiReplayBodyPolicyInput) {
+  const declaration = resolveApiReplayBodyPolicy(input);
+  return applyDecorators(
+    SetMetadata(API_REPLAY_BODY_POLICY_KEY, declaration),
+    SkipIdempotency(),
+    ApiExtension(
+      API_REPLAY_OPENAPI_EXTENSION,
+      apiReplayBodyOpenApiExtension(declaration),
+    ),
+    idempotencyKeyHeader(),
+  );
+}

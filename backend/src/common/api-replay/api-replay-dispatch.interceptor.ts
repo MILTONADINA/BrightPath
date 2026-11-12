@@ -19,7 +19,8 @@
  * app.module.ts uses for IdempotencyInterceptor.
  *
  * A route may also declare one operation per path-parameter value
- * (@ApiReplayPolicyByParam, e.g. POST /sync/:table); the value selects the
+ * (@ApiReplayPolicyByParam) or per body-field value (@ApiReplayPolicyByBody,
+ * e.g. POST /sync/intents keyed by `operation_id`); the value selects the
  * operation and an unlisted value is refused before any write.
  *
  * OPEN (ADR-007, not accepted): the catalogue_operation_id values in use are
@@ -39,8 +40,10 @@ import type { Response } from 'express';
 import { from, lastValueFrom, Observable } from 'rxjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
+  API_REPLAY_BODY_POLICY_KEY,
   API_REPLAY_PARAM_POLICY_KEY,
   API_REPLAY_POLICY_KEY,
+  type ApiReplayBodyPolicyDeclaration,
   type ApiReplayParamPolicyDeclaration,
   type ApiReplayPolicyDeclaration,
 } from './api-replay-policy.decorator';
@@ -55,6 +58,7 @@ import {
   API_REPLAY_RESPONSE_HEADER,
   apiReplayBinding,
   apiReplayRequestPolicy,
+  type ApiReplayAnyDeclaration,
   type ApiReplayRequest,
 } from './api-replay-dispatch.helper';
 
@@ -77,7 +81,10 @@ export class ApiReplayDispatchInterceptor implements NestInterceptor {
       ) ??
       this.reflector.getAllAndOverride<
         ApiReplayParamPolicyDeclaration | undefined
-      >(API_REPLAY_PARAM_POLICY_KEY, targets);
+      >(API_REPLAY_PARAM_POLICY_KEY, targets) ??
+      this.reflector.getAllAndOverride<
+        ApiReplayBodyPolicyDeclaration | undefined
+      >(API_REPLAY_BODY_POLICY_KEY, targets);
     if (!declared) return next.handle();
     const http = context.switchToHttp();
     const request = http.getRequest<ApiReplayRequest>();
@@ -86,7 +93,7 @@ export class ApiReplayDispatchInterceptor implements NestInterceptor {
   }
 
   private async dispatch(
-    declared: ApiReplayPolicyDeclaration | ApiReplayParamPolicyDeclaration,
+    declared: ApiReplayAnyDeclaration,
     request: ApiReplayRequest,
     response: Response,
     next: CallHandler,

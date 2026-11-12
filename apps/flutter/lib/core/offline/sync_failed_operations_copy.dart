@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'profile_unavailable_outcome.dart';
+import 'sync_next_action.dart';
 import 'sync_queue.dart';
 
 /// Builds a recoverable, owner-scoped export of terminal offline mutations.
@@ -27,6 +28,7 @@ String? buildFailedOperationsCopyText({
   if (failed.isEmpty) return null;
   return const JsonEncoder.withIndent('  ').convert({
     'failedChangeCount': failed.length,
+    'unsyncedDataStatement': kUnsyncedDataRpoStatement,
     'failedChanges': [
       for (final operation in failed)
         {
@@ -38,6 +40,7 @@ String? buildFailedOperationsCopyText({
           'table': operation.table,
           'entityId': operation.entityId,
           'lastError': operation.lastError,
+          'nextAction': typedNextAction(operation).name,
           'payload': operation.data,
         },
     ],

@@ -94099,6 +94099,191 @@
         ]
       }
     },
+    "/api/v1/sync/conflicts/{conflictId}": {
+      "get": {
+        "operationId": "SyncConflictReadController_getConflict",
+        "parameters": [
+          {
+            "name": "conflictId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Both retained versions (FR-021)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Authority for the underlying operation is no longer held"
+          },
+          "404": {
+            "description": "Missing or outside the actor school scope (identical)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read a conflict: authored and server versions side by side",
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
+    "/api/v1/sync/conflicts/{conflictId}/resolution": {
+      "post": {
+        "operationId": "SyncConflictReadController_resolve",
+        "parameters": [
+          {
+            "name": "conflictId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncConflictResolutionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Resolution appended (FR-021)"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Stale resolver authority"
+          },
+          "404": {
+            "description": "Conflict not found"
+          },
+          "409": {
+            "description": "Stale or concurrent resolution, or intent reused with a different request"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append a versioned resolution under the resolver current authority",
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
+    "/api/v1/sync/retained-reports/{reportId}": {
+      "get": {
+        "operationId": "SyncRetainedReportController_read",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "description": "Retained report id (FR-005)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read a retained offline report as-of identity; lock and purge at expiry or revocation (FR-005)",
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
+    "/api/v1/sync/repair-advisories": {
+      "post": {
+        "operationId": "SyncRepairAdvisoryController_acknowledge",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncRepairAdvisoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "First (or replayed) advisory"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Same intent with different content"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Acknowledge a client repair/reset with the disclosed unsynced count and recovery point",
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
     "/api/v1/sync/offline-pack": {
       "post": {
         "operationId": "SyncOfflineController_getOfflinePack",
@@ -94141,9 +94326,9 @@
         ]
       }
     },
-    "/api/v1/sync/record/{table}": {
+    "/api/v1/sync/operations": {
       "post": {
-        "operationId": "SyncRecordController_syncRecordCreate",
+        "operationId": "SyncOperationController_submit",
         "parameters": [
           {
             "name": "X-Sync-User-ID",
@@ -94162,14 +94347,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "name": "table",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "requestBody": {
@@ -94177,27 +94354,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/SyncPushAttendanceDto"
-                  },
-                  {
-                    "$ref": "#/components/schemas/SyncPushGradeDto"
-                  },
-                  {
-                    "$ref": "#/components/schemas/SyncPushClinicVisitDto"
-                  },
-                  {
-                    "$ref": "#/components/schemas/SyncPushSecurityRoundDto"
-                  }
-                ]
+                "$ref": "#/components/schemas/SyncOperationRecordDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Sync record pushed"
+            "description": "Operation applied"
           },
           "400": {
             "description": "Validation failed"
@@ -94223,15 +94387,15 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Push offline sync record (Flutter create)",
+        "summary": "Submit one generated offline operation record",
         "tags": [
           "Sync"
         ]
       }
     },
-    "/api/v1/sync/record/{table}/{id}": {
-      "patch": {
-        "operationId": "SyncRecordController_syncRecordUpdate",
+    "/api/v1/sync/operations/batch": {
+      "post": {
+        "operationId": "SyncOperationController_submitBatch",
         "parameters": [
           {
             "name": "X-Sync-User-ID",
@@ -94247,22 +94411,6 @@
             "in": "header",
             "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
             "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "table",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
             "schema": {
               "type": "string"
             }
@@ -94273,98 +94421,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/SyncPushAttendanceDto"
-                  },
-                  {
-                    "$ref": "#/components/schemas/SyncPushGradeDto"
-                  },
-                  {
-                    "$ref": "#/components/schemas/SyncPushClinicVisitDto"
-                  },
-                  {
-                    "$ref": "#/components/schemas/SyncPushSecurityRoundDto"
-                  }
-                ]
+                "$ref": "#/components/schemas/SyncOperationBatchDto"
               }
             }
           }
         },
         "responses": {
-          "200": {
-            "description": "Sync record updated"
-          },
-          "400": {
-            "description": "Validation failed"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
-          },
-          "404": {
-            "description": "Grade table only: Assessment not found - deleted, or not in this tenant"
-          },
-          "409": {
-            "description": "Grade table only: Conflict - assessment maximum changed concurrently; retry the grade write"
-          },
-          "503": {
-            "description": "Service unavailable - assessment soft-delete migration pending"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Push offline sync update (Flutter update)",
-        "tags": [
-          "Sync"
-        ]
-      },
-      "delete": {
-        "operationId": "SyncRecordController_syncRecordDelete",
-        "parameters": [
-          {
-            "name": "X-Sync-User-ID",
-            "in": "header",
-            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Tenant-ID",
-            "in": "header",
-            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "table",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Sync record deleted"
+          "201": {
+            "description": "Per-item SyncBatchItemResult (FR-012)"
           },
           "400": {
             "description": "Validation failed"
@@ -94384,69 +94448,60 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Push offline sync delete (Flutter delete)",
+        "summary": "Submit up to 100 generated operations; typed result per item",
         "tags": [
           "Sync"
         ]
       }
     },
-    "/api/v1/sync/{table}": {
-      "post": {
-        "operationId": "SyncController_syncTable",
+    "/api/v1/sync/operations/{intentId}/status": {
+      "get": {
+        "operationId": "SyncOperationController_status",
         "parameters": [
           {
-            "name": "table",
+            "name": "X-Sync-User-ID",
+            "in": "header",
+            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "intentId",
             "required": true,
             "in": "path",
+            "description": "Client intent id to look up",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/SyncPushAttendanceDto"
-                  },
-                  {
-                    "$ref": "#/components/schemas/SyncPushGradeDto"
-                  },
-                  {
-                    "$ref": "#/components/schemas/SyncPushClinicVisitDto"
-                  },
-                  {
-                    "$ref": "#/components/schemas/SyncPushSecurityRoundDto"
-                  }
-                ]
-              }
-            }
-          }
-        },
         "responses": {
-          "201": {
-            "description": "Sync data pushed"
-          },
-          "400": {
-            "description": "Validation failed"
+          "200": {
+            "description": "COMMITTED, PENDING or CONFLICTED"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
           },
           "404": {
-            "description": "Grade table only: Assessment not found - deleted, or not in this tenant"
-          },
-          "409": {
-            "description": "Sync conflict (server is newer)\n\nGrade table only: Conflict - assessment maximum changed concurrently; retry the grade write"
+            "description": "Unknown, another principal, tenant or school: always the identical 404"
           },
           "503": {
-            "description": "Service unavailable - assessment soft-delete migration pending"
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
         "security": [
@@ -94454,7 +94509,47 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Push offline sync data for a table (PWA)",
+        "summary": "Authenticated status of one intent (FR-012, INDETERMINATE recovery)",
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
+    "/api/v1/sync/{table}": {
+      "post": {
+        "deprecated": true,
+        "operationId": "SyncController_refuseTableEnvelope",
+        "parameters": [
+          {
+            "name": "table",
+            "required": true,
+            "in": "path",
+            "description": "Requested table name; refused without being read",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "SYNC.ENVELOPE.REFUSED — submit a generated operation to POST /sync/operations"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Refused: generic table envelopes are not accepted",
         "tags": [
           "Sync"
         ]
@@ -95948,6 +96043,50 @@
           }
         ],
         "summary": "Organization-scoped offline data bundle to seed IndexedDB",
+        "tags": [
+          "Offline"
+        ]
+      }
+    },
+    "/api/v1/offline/preload/datasets/{datasetId}": {
+      "get": {
+        "operationId": "OfflinePreloadController_describeDataset",
+        "parameters": [
+          {
+            "name": "datasetId",
+            "required": true,
+            "in": "path",
+            "description": "Closed-list dataset id; any other id is a 404",
+            "schema": {
+              "maxLength": 80,
+              "example": "staff_offline_preload",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dataset policy (FR-001)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Dataset id outside the closed list"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Dataset identity, schema version and expiry policy (no tenant data)",
         "tags": [
           "Offline"
         ]
@@ -147864,6 +148003,87 @@
           "consents"
         ]
       },
+      "SyncConflictResolutionDto": {
+        "type": "object",
+        "properties": {
+          "resolution_version": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "The conflict version this resolution resolves (compare-and-set)"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable intent identity of this resolution"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "description": "Durable idempotency key bound to the resolution intent",
+            "minLength": 8,
+            "maxLength": 128
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "KEEP_SERVER",
+              "APPLY_AUTHORED"
+            ],
+            "description": "KEEP_SERVER retains the server version; APPLY_AUTHORED re-applies the authored version through the domain operation under current authority. Both versions stay retained either way; a resolution never publishes a grade."
+          }
+        },
+        "required": [
+          "resolution_version",
+          "intent_id",
+          "idempotency_key",
+          "action"
+        ]
+      },
+      "SyncRepairAdvisoryDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable client intent identity of this repair"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          },
+          "repair_kind": {
+            "type": "string",
+            "enum": [
+              "CORRUPTION",
+              "KEY_LOSS",
+              "MIGRATION_FAILURE",
+              "LOGOUT_RESET",
+              "CUSTODY_CHANGE",
+              "USER_RESET"
+            ]
+          },
+          "unsynced_count": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Unsynced intents the client disclosed to the user before the reset"
+          },
+          "disclosed_rpo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "The recovery point the client disclosed. The server records it; it never claims recovery of lost device bytes."
+          }
+        },
+        "required": [
+          "intent_id",
+          "idempotency_key",
+          "repair_kind",
+          "unsynced_count",
+          "disclosed_rpo"
+        ]
+      },
       "OfflinePackRequestDto": {
         "type": "object",
         "properties": {
@@ -147880,14 +148100,26 @@
               "type": "string"
             }
           },
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ONE school leaf this pack is for (ADR-006). The server checks the actor current authority for it; a multi-school actor pulls one pack per school, and a cursor is bound to this school."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "Signed pull cursor from the previous pack (FR-016). Omit for a full pull.",
+            "maxLength": 2048
+          },
           "since": {
             "type": "string",
-            "description": "ISO date string to get records modified since this timestamp",
-            "example": "2026-01-01T00:00:00.000Z"
+            "description": "Refused (SYNC.CURSOR.RESYNC_REQUIRED). Raw timestamps are not accepted; use cursor.",
+            "example": "2026-01-01T00:00:00.000Z",
+            "deprecated": true
           }
         },
         "required": [
-          "tables"
+          "tables",
+          "school_id"
         ]
       },
       "SyncAttendanceEntryDto": {
@@ -148072,6 +148304,78 @@
             "maxLength": 64
           }
         }
+      },
+      "SyncOperationRecordDto": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "enum": [
+              "attendance_records.upsert",
+              "grades.upsert",
+              "clinic_visits.upsert",
+              "security_rounds.upsert",
+              "attendance_records.delete",
+              "grades.delete",
+              "clinic_visits.delete",
+              "security_rounds.delete",
+              "students.delete",
+              "classes.delete"
+            ]
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable client intent identity (not a transport request id)"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "description": "Durable idempotency key bound to the intent",
+            "minLength": 8,
+            "maxLength": 128
+          },
+          "semantic_digest": {
+            "type": "string",
+            "description": "Lowercase sha256 hex of canonical JSON {operation_id, record_id, payload}",
+            "minLength": 64,
+            "maxLength": 64
+          },
+          "sequence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "dependencies": {
+            "description": "Intent ids this operation depends on (max 100)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Target record id (client-generated for upserts)"
+          },
+          "base_version": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Server updated_at the client authored against (FR-007). An update of an existing record without it is refused with SYNC.BASE_VERSION.REQUIRED; a newer server record refuses the operation with SYNC.BASE_VERSION.STALE before any write."
+          },
+          "payload": {
+            "$ref": "#/components/schemas/SyncPushRecordDto"
+          }
+        },
+        "required": [
+          "operation_id",
+          "intent_id",
+          "idempotency_key",
+          "semantic_digest",
+          "sequence",
+          "dependencies",
+          "record_id"
+        ]
       },
       "SyncPushAttendanceDto": {
         "type": "object",
@@ -148323,6 +148627,23 @@
         "required": [
           "id",
           "checkpoint"
+        ]
+      },
+      "SyncOperationBatchDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "Generated operation records, processed independently",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncOperationRecordDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "LmsMaterialCourseRefDto": {

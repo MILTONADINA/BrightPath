@@ -5,45 +5,39 @@ import {
   ApiResponse,
   getSchemaPath,
 } from '@nestjs/swagger';
-import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
-import { SyncPushClinicVisitDto } from './dto/sync-push-clinic.dto';
-import { SyncPushGradeDto } from './dto/sync-push-grade.dto';
 import {
   ApiAssessmentUnavailable,
   ASSESSMENT_MAX_CONFLICT_DESCRIPTION,
   ASSESSMENT_NOT_FOUND_DESCRIPTION,
 } from '../assessments/assessment-delete-responses.decorator';
+import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
+import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
+import { SyncPushGradeDto } from './dto/sync-push-grade.dto';
 import { SyncPushRecordDto } from './dto/sync-push-record.dto';
 import { SyncPushSecurityRoundDto } from './dto/sync-push-security-round.dto';
-import { ApiReplaySyncIntentEnvelopeDto } from './dto/api-replay-sync-intent.dto';
 
 /**
- * Publish the strict table-specific wire union for every dynamic sync route.
- * The grade table writes through the assessments soft-delete gate, so every
- * push route can answer 503 while that migration is pending, and a grade
- * push for a deleted or unknown assessment answers 404 or 409. Only those
- * grade-specific statuses are added: the routes own their 400/401/403, so the
- * generic guard wording never overrides the explicit sync 403.
+ * Publish the generated operation record as the body of every sync write
+ * route (FR-008). The grade operation writes through the assessments
+ * soft-delete gate, so the route can answer 503 while that migration is
+ * pending, and a grade write for a deleted or unknown assessment answers 404
+ * or 409. Only those grade-specific statuses are added: the route owns its
+ * 400/401/403, so the generic guard wording never overrides the explicit sync
+ * 403.
  */
-export function ApiSyncPushBody(options: { replayEnvelope?: boolean } = {}) {
-  const tableUnion = {
-    oneOf: [
-      { $ref: getSchemaPath(SyncPushAttendanceDto) },
-      { $ref: getSchemaPath(SyncPushGradeDto) },
-      { $ref: getSchemaPath(SyncPushClinicVisitDto) },
-      { $ref: getSchemaPath(SyncPushSecurityRoundDto) },
-    ],
-  };
-  // BPB-API-REPLAY: a declared route also carries the replay envelope
-  // (intent_id, base_versions) beside the table record.
-  const schema = options.replayEnvelope
+export function ApiSyncPushBody(options: { legacyRecord?: boolean } = {}) {
+  // The legacy, profile-denied /sync/record/:table routes still publish their
+  // own table-record union until Flutter migrates (feature 57 migration step
+  // 4). clinic_visits is not in it: clinical writes are refused (feature 07).
+  const schema = options.legacyRecord
     ? {
-        allOf: [
-          { $ref: getSchemaPath(ApiReplaySyncIntentEnvelopeDto) },
-          tableUnion,
+        oneOf: [
+          { $ref: getSchemaPath(SyncPushAttendanceDto) },
+          { $ref: getSchemaPath(SyncPushGradeDto) },
+          { $ref: getSchemaPath(SyncPushSecurityRoundDto) },
         ],
       }
-    : tableUnion;
+    : { $ref: getSchemaPath(SyncOperationRecordDto) };
   return applyDecorators(
     ApiResponse({
       status: 404,
@@ -55,12 +49,11 @@ export function ApiSyncPushBody(options: { replayEnvelope?: boolean } = {}) {
     }),
     ApiAssessmentUnavailable(),
     ApiExtraModels(
+      SyncOperationRecordDto,
       SyncPushRecordDto,
       SyncPushAttendanceDto,
       SyncPushGradeDto,
-      SyncPushClinicVisitDto,
       SyncPushSecurityRoundDto,
-      ApiReplaySyncIntentEnvelopeDto,
     ),
     ApiBody({ required: true, schema }),
   );

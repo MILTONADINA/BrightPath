@@ -14,10 +14,18 @@ import { ErrorCode } from '../errors/error-codes';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
 import type { RoleScopedRequest } from '../../auth/roles.guard';
 import {
+  apiReplayPolicyForBody,
   apiReplayPolicyForParams,
+  type ApiReplayBodyPolicyDeclaration,
   type ApiReplayParamPolicyDeclaration,
   type ApiReplayPolicyDeclaration,
 } from './api-replay-policy.decorator';
+
+/** Any of the three declaration forms a route may carry. */
+export type ApiReplayAnyDeclaration =
+  | ApiReplayPolicyDeclaration
+  | ApiReplayParamPolicyDeclaration
+  | ApiReplayBodyPolicyDeclaration;
 import type {
   ApiReplayIntentBinding,
   ApiReplayTx,
@@ -148,18 +156,22 @@ export function apiReplayBaseVersions(
 
 /**
  * The declaration that governs THIS request. A fixed declaration applies as is;
- * a per-parameter declaration is selected by the path parameter value, and a
- * value it does not list is refused before any write (deny by default).
+ * a per-parameter declaration is selected by the path parameter value and a
+ * per-body-field declaration by the body field value; a value the declaration
+ * does not list is refused before any write (deny by default).
  */
 export function apiReplayRequestPolicy(
   req: ApiReplayRequest,
-  declared: ApiReplayPolicyDeclaration | ApiReplayParamPolicyDeclaration,
+  declared: ApiReplayAnyDeclaration,
 ): ApiReplayPolicyDeclaration {
   if (!('operations' in declared)) return declared;
-  const policy = apiReplayPolicyForParams(
-    declared,
-    req.params as Record<string, unknown> | undefined,
-  );
+  const policy =
+    'field' in declared
+      ? apiReplayPolicyForBody(declared, req.body as unknown)
+      : apiReplayPolicyForParams(
+          declared,
+          req.params as Record<string, unknown> | undefined,
+        );
   if (!policy) {
     refuse(
       'This operation has no declared replay contract and is not admitted',

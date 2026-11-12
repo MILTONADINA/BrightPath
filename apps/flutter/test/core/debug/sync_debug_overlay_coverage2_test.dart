@@ -150,7 +150,11 @@ void main() {
       // The AlertDialog appears.
       expect(find.text('Clear sync queue?'), findsOneWidget);
       expect(
-        find.text('This will delete all pending operations.'),
+        find.textContaining('deleting permanently removes 0 unsynced'),
+        findsNothing,
+      );
+      expect(
+        find.textContaining('No unsynced changes will be deleted.'),
         findsOneWidget,
       );
 

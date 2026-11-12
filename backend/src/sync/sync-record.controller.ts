@@ -37,9 +37,10 @@ import {
 } from './sync-offline-admission.helper';
 
 /**
- * Flutter native POST/PATCH/DELETE /sync/record/:table[/:id] endpoints. Shares
- * the sync prefix with the legacy PWA and offline-pack controllers.
- * Uses parameterized Prisma queries — no raw SQL to prevent injection.
+ * Legacy Flutter POST/PATCH/DELETE /sync/record/:table[/:id]. Profile-denied
+ * (feature 28 gate + feature 27 admission, RELEASE.OPERATION.DISABLED before
+ * any read); kept until Flutter migrates to generated intents (feature 57
+ * migration step 4). clinic_visits is never admitted (feature 07).
  */
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
@@ -64,7 +65,7 @@ export class SyncRecordController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiSyncOperationDisabled('push')
-  @ApiSyncPushBody()
+  @ApiSyncPushBody({ legacyRecord: true })
   async syncRecordCreate(
     @Request() req: AuthenticatedRequest,
     @Param('table') table: string,
@@ -83,7 +84,7 @@ export class SyncRecordController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiSyncOperationDisabled('push')
-  @ApiSyncPushBody()
+  @ApiSyncPushBody({ legacyRecord: true })
   async syncRecordUpdate(
     @Request() req: AuthenticatedRequest,
     @Param('table') table: string,
@@ -119,8 +120,7 @@ export class SyncRecordController {
       req.user.sub,
       req.userRoles,
     );
-    // Errors propagate to the global filter so the client gets a real non-2xx
-    // status and the queue can retry (no {success:false} swallow).
+    // Errors propagate to the global filter (real non-2xx; no swallow).
     await this.helper.softDeleteSafe(
       table as SyncableTable,
       id,
@@ -137,11 +137,8 @@ export class SyncRecordController {
   ): Promise<SyncUpsertResult> {
     assertSyncReplayAdmitted(table); // feature 27: admission before any read
     const tenantId = requireSyncRecordTenant(req, table);
-    // Persist the offline record. DomainException (409 conflict / 400 missing-FK
-    // / validation) propagates to the global exception filter so the client
-    // receives the correct status (the Flutter queue handles 409 specially) —
-    // no more swallowing failures into a {success:false} envelope that the
-    // client treated as success and so silently dropped the record.
+    // DomainException (409 / 400 missing-FK / validation) propagates to the
+    // global filter, so the client gets the real status (never swallowed).
     return this.upsertService.upsert(
       table as SyncableTable,
       definedSyncPushPayload(data),

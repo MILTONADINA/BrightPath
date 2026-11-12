@@ -31,6 +31,7 @@ import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 
 describe('OfflinePreloadController', () => {
   let service: { preload: jest.Mock };
+  const datasets = { describe: jest.fn() };
   let controller: OfflinePreloadController;
   const bundle = {
     students: [],
@@ -87,6 +88,15 @@ describe('OfflinePreloadController', () => {
           OfflinePreloadController.prototype.preload,
         ),
       ).toBeUndefined();
+    });
+
+    it('FR-001: the dataset policy route is staff-only and never skips roles', () => {
+      const handler = OfflinePreloadController.prototype.describeDataset;
+      expect(reflector.get(SKIP_ROLES_KEY, handler)).toBeUndefined();
+      const roles = reflector.get<string[]>(ROLES_KEY, handler);
+      expect(roles).toContain(UserRole.TEACHER);
+      expect(roles).not.toContain(UserRole.PARENT);
+      expect(roles).not.toContain(UserRole.STUDENT);
     });
 
     it('gates preload behind staff roles only', () => {
@@ -266,11 +276,14 @@ describe('OfflinePreloadController feature 28 journey', () => {
         '/api/v1/offline/preload',
       );
       expect(response.status).toBe(200);
-      expect(response.body.offline_profile).toEqual({
+      // Feature 28 stamp beside the feature 57 dataset descriptor (no
+      // offline_profile object on the wire).
+      expect(response.body).toMatchObject({
         profile_id: PROFILE,
         profile_generation: 3,
-        operations: ['offline.preload', 'sync.replay'],
       });
+      expect(response.body).not.toHaveProperty('offline_profile');
+      expect(response.body).toHaveProperty('dataset');
       for (const read of [kenya.students, kenya.classes]) {
         expect(read.findMany.mock.calls[0][0].where).toMatchObject({
           tenant_id: 't1',

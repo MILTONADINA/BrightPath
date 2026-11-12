@@ -21,6 +21,7 @@ import {
   ApiParam,
   ApiTags,
   ApiUnprocessableEntityResponse,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { RolesGuard } from '../auth/roles.guard';
@@ -43,6 +44,7 @@ import {
  * deny-by-default until OWNER-GRANT-001.
  */
 @ApiTags('Organization authority')
+@ApiBearerAuth('supabase-jwt')
 @Controller('organization/communication-compositions')
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles()

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../ux/semantic_status_tokens.dart';
+
 /// BrightPath Material 3 theme — derived from shared design tokens
 /// Matches web MUI theme for visual consistency across surfaces
 class BrightPathTheme {
@@ -10,6 +12,7 @@ class BrightPathTheme {
 
   static ThemeData get light => ThemeData(
     useMaterial3: true,
+    extensions: const [BrightPathStatusTokens.light],
     colorScheme: ColorScheme.fromSeed(
       seedColor: _primaryColor,
       primary: _primaryColor,
@@ -40,6 +43,7 @@ class BrightPathTheme {
 
   static ThemeData get dark => ThemeData(
     useMaterial3: true,
+    extensions: const [BrightPathStatusTokens.dark],
     colorScheme: ColorScheme.fromSeed(
       seedColor: _primaryColor,
       primary: _primaryColor,

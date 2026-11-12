@@ -1,3 +1,9 @@
+import { AlumniChaptersService as F49ChaptersService } from '../alumni-outcomes/alumni-chapters.service';
+import {
+  chapterImplementationClaim as f49ChapterImplementationClaim,
+  projectGeography as f49ProjectGeography,
+} from '../alumni-outcomes/alumni-geography.helper';
+import { CTX as F49_CTX } from '../alumni-outcomes/alumni-outcomes.spec-helper';
 import {
   ForbiddenException,
   UnprocessableEntityException,
@@ -413,5 +419,42 @@ describe('AlumniController', () => {
     try {
       await controller.getStats({} as any);
     } catch {}
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
+  it('BP-BLUEPRINT-0728-AC-001 a suppressed geography projection cannot create chapter membership or claim chapter implementation', async () => {
+    const projection = f49ProjectGeography('REGION', null, [{ region_code: 'KE-30', count: 6 }]);
+    expect(projection.total).toBeNull();
+    expect(projection.person_markers).toEqual([]);
+
+    const tx = {
+      alumni_chapters: {
+        create: jest.fn().mockImplementation(({ data }) => ({ id: 'ch-1', approval_ref: null, ...data })),
+      },
+      audit_logs: { create: jest.fn() },
+    };
+    const prisma = {
+      alumni_chapters: { findFirst: jest.fn().mockResolvedValue(null) },
+      $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
+    const chapter = await new F49ChaptersService(prisma as never).create(F49_CTX, {
+      organization_id: 'o-1',
+      intent_id: 'i-ch',
+      name: 'Nairobi chapter',
+      region_level: 'REGION',
+      region_code: 'KE-30',
+      international: false,
+      purpose_grant_ref: 'PG-1',
+      cohort_grant_ref: 'CG-1',
+    });
+    expect(chapter).toMatchObject({ implementation: 'NOT_ACTIVE', inferred_members: 0, wire_authority: false });
+    // The chapter write carries no member list derived from the projection.
+    const data = tx.alumni_chapters.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({ tenant_id: 't-1', organization_id: 'o-1', state: 'PENDING_APPROVAL' });
+    expect(Object.keys(data).some((k) => /member/i.test(k))).toBe(false);
+    // Even an approved chapter makes no implementation claim.
+    expect(f49ChapterImplementationClaim({ state: 'APPROVED', approval_ref: 'A-1' })).toBe('APPROVED_NO_IMPLEMENTATION_CLAIM');
+    expect(f49ChapterImplementationClaim({ state: 'APPROVED', approval_ref: null })).toBe('NOT_ACTIVE');
   });
 });

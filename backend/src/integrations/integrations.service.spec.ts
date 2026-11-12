@@ -1,3 +1,8 @@
+import {
+  evaluateWirePrerequisites as f49EvaluateWirePrerequisites,
+  WIRE_PREREQUISITE_ELEMENTS as F49_WIRE_ELEMENTS,
+  WIRE_SETTLEMENT_ENABLED as F49_WIRE_ENABLED,
+} from '../alumni-outcomes/alumni-wire-prerequisite.helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { IntegrationsService } from './integrations.service';
 import { IntegrationsCredentialsService } from './integrations-credentials.service';
@@ -1019,5 +1024,37 @@ describe('IntegrationsService', () => {
         /* guard */
       }
     });
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
+  it('BP-BLUEPRINT-0730-AC-001 keeps international wire settlement disabled without country currency account ownership compliance fees callback refund and recovery inputs', () => {
+    const now = new Date('2026-11-10T00:00:00Z');
+    const full = {
+      country_code: 'GB',
+      currency: 'GBP',
+      account_ownership_ref: 'ACC-1',
+      compliance_ref: 'AML-1',
+      fees_fx_ref: 'FX-1',
+      callback_reconciliation_ref: 'CB-1',
+      refund_recovery_ref: 'RF-1',
+      verified_at: new Date('2026-11-01T00:00:00Z'),
+      valid_until: new Date('2026-12-01T00:00:00Z'),
+    };
+    const request = { country_code: 'GB', currency: 'GBP', account_ref: 'ACC-1' };
+    expect(F49_WIRE_ENABLED).toBe(false);
+    // Even complete inputs stay disabled (no environment switch).
+    expect(f49EvaluateWirePrerequisites(request, full, now)).toEqual(['WIRE_SETTLEMENT_DISABLED']);
+    // No prerequisite row at all: country, account and every element unknown.
+    expect(f49EvaluateWirePrerequisites(request, null, now)).toEqual(
+      expect.arrayContaining(['WIRE_SETTLEMENT_DISABLED', 'UNKNOWN_COUNTRY', 'UNKNOWN_ACCOUNT']),
+    );
+    expect(f49EvaluateWirePrerequisites({ ...request, currency: 'XYZ' }, full, now)).toContain('UNKNOWN_CURRENCY');
+    for (const element of F49_WIRE_ELEMENTS) {
+      expect(f49EvaluateWirePrerequisites(request, { ...full, [element]: null }, now)).toContain(
+        `MISSING_${element.toUpperCase()}`,
+      );
+    }
+    expect(f49EvaluateWirePrerequisites(request, { ...full, verified_at: null }, now)).toContain('STALE_PREREQUISITE');
   });
 });

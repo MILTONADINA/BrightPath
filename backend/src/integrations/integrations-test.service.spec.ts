@@ -1,3 +1,4 @@
+import { evaluateReleaseClaim as f49EvaluateReleaseClaim } from '../alumni-outcomes/alumni-journey-claims.helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { HttpService } from '@nestjs/axios';
 import { of, throwError } from 'rxjs';
@@ -157,5 +158,30 @@ describe('IntegrationsTestService — Airtel Money', () => {
 
     expect(result).toEqual({ success: false, error: 'Connection test failed' });
     expect(JSON.stringify(result)).not.toContain('sk_live');
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
+  it('BP-BLUEPRINT-0729-AC-001 a responsive portal alone never marks the alumni experience mobile ready', () => {
+    const responsivePortal = {
+      journey: 'DIRECTORY',
+      surface: 'PORTAL',
+      mode: 'CONNECTED_ONLY' as const,
+      admitted_in_profile: 'FIRST_SCHOOL_PORTAL_V1',
+      provider_evidence_refs: [] as string[],
+      merchant_evidence_ref: null,
+      consent_evidence_ref: 'C',
+      privacy_evidence_ref: 'P',
+      recovery_evidence_ref: 'R',
+      cache_max_age_seconds: null,
+      cache_signature_ref: null,
+    };
+    const decision = f49EvaluateReleaseClaim('MOBILE_READY', [responsivePortal], ['RESPONSIVE_PORTAL']);
+    expect(decision.supported).toBe(false);
+    expect(decision.reasons).toEqual(
+      expect.arrayContaining(['APPEARANCE_IS_NOT_EVIDENCE', 'O_49_3_NO_NATIVE_OR_PWA_JOURNEY', 'NO_ADMITTED_JOURNEY']),
+    );
+    expect(f49EvaluateReleaseClaim('PWA', [responsivePortal]).supported).toBe(false);
+    expect(f49EvaluateReleaseClaim('NATIVE', [responsivePortal]).supported).toBe(false);
   });
 });

@@ -1,3 +1,6 @@
+import { AlumniMetricsService as F49MetricsService } from '../alumni-outcomes/alumni-metrics.service';
+import { ErrorCode as F49ErrorCode } from '../common/errors/error-codes';
+import { COMPLETE_DEFINITION as F49_DEFINITION, CTX as F49_CTX } from '../alumni-outcomes/alumni-outcomes.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniStatsService } from './alumni-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -237,5 +240,71 @@ describe('AlumniStatsService', () => {
         'currency',
       ]);
     });
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
+  it('BP-BLUEPRINT-0726-AC-001 collects nothing and labels no metric complete when the definition lacks inventory, denominator or nonresponse rule and withdraws an unsupported claim on correction', async () => {
+    const tx = {
+      alumni_metric_definitions: {
+        create: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        count: jest.fn(),
+      },
+      audit_logs: { create: jest.fn() },
+    };
+    let def: Record<string, unknown> | null = null;
+    const prisma = {
+      alumni_metric_definitions: {
+        findFirst: jest.fn().mockImplementation(({ where }) => (where.intent_id ? null : def)),
+      },
+      alumni_metric_values: {
+        findFirst: jest.fn().mockResolvedValue({
+          numerator: { toString: () => '30' },
+          denominator: { toString: () => '40' },
+          nonresponse_count: 5,
+          cohort_size: 40,
+          source_evidence_ref: 'SRC',
+          nonresponse_evidence_ref: 'NR',
+          as_of: new Date(),
+        }),
+      },
+      $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
+    const service = new F49MetricsService(prisma as never);
+    for (const element of ['event_inventory_ref', 'denominator_rule', 'nonresponse_rule'] as const) {
+      await expect(
+        service.activate(F49_CTX, {
+          organization_id: 'o-1',
+          intent_id: `i-${element}`,
+          name: 'Employment',
+          ...F49_DEFINITION,
+          [element]: undefined,
+        } as never),
+      ).rejects.toMatchObject({ code: F49ErrorCode.ALUMNI_METRIC_NOT_MEASURED });
+    }
+    // Nothing collected: no transaction, no definition row.
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(tx.alumni_metric_definitions.create).not.toHaveBeenCalled();
+
+    // A stored definition missing its nonresponse rule is never COMPLETE.
+    def = { id: 'm-1', ...F49_DEFINITION, nonresponse_rule: null, state: 'ACTIVE', kill_switch_engaged: false };
+    expect(await service.read(F49_CTX, 'm-1')).toMatchObject({ completeness: 'NOT_MEASURED', numerator: null });
+
+    // Correction withdraws the claim (state flip + audit), never edits a value.
+    const withdrawn = await service.withdraw(F49_CTX, 'm-1', {
+      organization_id: 'o-1',
+      expected_version: 1,
+      reason_code: 'CORRECTION',
+      correction_ref: 'COR-1',
+    } as never);
+    expect(withdrawn).toEqual({ id: 'm-1', state: 'WITHDRAWN', version: 2 });
+    expect(tx.alumni_metric_definitions.updateMany.mock.calls[0][0]).toMatchObject({
+      where: { tenant_id: 't-1', organization_id: 'o-1', id: 'm-1', version: 1 },
+      data: { state: 'WITHDRAWN', correction_ref: 'COR-1' },
+    });
+    expect(tx.audit_logs.create.mock.calls[0][0].data.action).toBe('alumni.metric.withdrawn');
+    def = { ...def, nonresponse_rule: 'reported separately', state: 'WITHDRAWN' };
+    expect((await service.read(F49_CTX, 'm-1')).completeness).toBe('NOT_MEASURED');
   });
 });

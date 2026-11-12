@@ -1,3 +1,4 @@
+import { buildEmploymentReport as f49BuildEmploymentReport } from '../alumni-outcomes/alumni-employment-report.helper';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniEmploymentController } from './alumni-employment.controller';
@@ -106,5 +107,41 @@ describe('AlumniEmploymentController', () => {
         expect(fn).not.toHaveBeenCalled(),
       );
     });
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
+  it('BP-BLUEPRINT-0727-AC-001 reports nonresponse distinctly uses the approved denominator and suppresses identifying salary aggregates', () => {
+    const cohort = {
+      id: 'c-1',
+      purpose: 'RESEARCH' as const,
+      period_start: new Date('2025-01-01'),
+      period_end: new Date('2025-12-31'),
+      provenance_ref: 'registrar-export-v3',
+      selection_bias_note: 'contactable graduates only',
+      row_count: 50,
+      member_digest: 'd'.repeat(64),
+    };
+    const report = f49BuildEmploymentReport(
+      cohort,
+      { employmentGranted: 35, employed: 20, industries: [{ key: 'tech', count: 3 }, { key: 'health', count: 17 }] },
+      {},
+    );
+    // The approved denominator is the frozen cohort, not the respondents.
+    expect(report.denominator).toBe(50);
+    expect(report.categories.map((c) => [c.key, c.count])).toEqual([
+      ['EMPLOYED', 20],
+      ['NONRESPONSE', 15],
+      ['GRANT_ABSENT', 15],
+    ]);
+    expect(report.nonresponse_is_unemployment).toBe(false);
+    expect(report.categories.some((c) => c.key === 'UNEMPLOYED')).toBe(false);
+    // A small identifying cell is withheld together with its complement.
+    expect(report.industries.every((c) => c.suppressed && c.count === null)).toBe(true);
+    // No salary aggregate exists to disclose.
+    expect(report.salary).toEqual({ state: 'NOT_MEASURED', reason: 'NO_APPROVED_SALARY_COLLECTION' });
+    expect(() =>
+      f49BuildEmploymentReport(cohort, { employmentGranted: 60, employed: 55, industries: [] }, {}),
+    ).toThrow();
   });
 });

@@ -1,3 +1,5 @@
+import { registerForEventTx as f49RegisterForEventTx } from './alumni-registration.helper';
+import { nextSettlementStep as f49NextSettlementStep } from '../alumni-outcomes/alumni-restriction.helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniEventsService } from './alumni-events.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -440,5 +442,48 @@ describe('AlumniEventsService.addContribution — donation idempotency', () => {
       'Alumni not found',
     );
     expect(db.tx.alumni_contributions.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
+  it('BP-BLUEPRINT-0733-AC-001 races event capacity and retains one authorized reservation with an explicit conflict and no fabricated attendance', async () => {
+    // A serialized double: each transaction sees the rows committed before it.
+    const rows: Array<{ id: string; alumni_id: string; event_id: string; attendance_status: string; tenant_id?: string }> = [];
+    const tx = {
+      alumni_event_registrations: {
+        findFirst: jest.fn(async ({ where }: { where: { alumni_id: string; event_id: string } }) =>
+          rows.find((r) => r.alumni_id === where.alumni_id && r.event_id === where.event_id) ?? null,
+        ),
+        count: jest.fn(async ({ where }: { where: { event_id: string } }) =>
+          rows.filter((r) => r.event_id === where.event_id && r.attendance_status !== 'cancelled').length,
+        ),
+        create: jest.fn(async ({ data }: { data: { alumni_id: string; event_id: string; tenant_id: string; attendance_status: string } }) => {
+          const row = { id: `reg-${rows.length + 1}`, ...data };
+          rows.push(row);
+          return row;
+        }),
+        update: jest.fn(),
+      },
+    };
+    const attempt = (alumniId: string) =>
+      f49RegisterForEventTx(tx as never, { alumniId, eventId: 'ev-1', tenantId: 't-1', maxAttendees: 1 });
+    // The caller runs each registration in a Serializable transaction, so the
+    // racing second transaction observes the first one's committed row.
+    const outcomes: Array<'OK' | { getStatus(): number }> = [];
+    for (const alumniId of ['al-1', 'al-2']) {
+      outcomes.push(await attempt(alumniId).then(() => 'OK' as const, (e: { getStatus(): number }) => e));
+    }
+    expect(outcomes[0]).toBe('OK');
+    expect(outcomes[1]).toMatchObject({
+      code: 'ALUMNI.EVENT.CAPACITY_CONFLICT',
+      details: { state: 'CONFLICT', attendance_recorded: false },
+    });
+    expect((outcomes[1] as { getStatus(): number }).getStatus()).toBe(409);
+    // Exactly one reservation retained; the loser fabricated no attendance row.
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ alumni_id: 'al-1', attendance_status: 'registered', tenant_id: 't-1' });
+    expect(rows.some((r) => r.attendance_status === 'attended')).toBe(false);
+    // A retry of the retained reservation returns it; it is never created twice.
+    expect(f49NextSettlementStep({ state: 'CONFLICT', retained_operation_id: rows[0].id })).toBe('RETURN_EXISTING');
   });
 });

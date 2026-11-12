@@ -99,3 +99,60 @@ export function restoreGrants(
 export function unsyncedBytesRecoverable(): false {
   return false;
 }
+
+/**
+ * FR-014 ABUSIVE_POSTING_AND_MODERATION_APPEAL / BP-BLUEPRINT-0733-AC-001:
+ * an abusive posting is held, not erased. Unsafe disclosure stays unavailable
+ * on every restriction surface, the lawful history is retained and the
+ * minimum appeal stays open. No alumni posting journey is enabled, so this is
+ * the containment rule a future journey must satisfy, not an activation.
+ */
+export interface ModerationHold {
+  subject_digest: string;
+  visible: false;
+  surfaces: RestrictionSurface[];
+  history_retained: true;
+  appeal_open: true;
+}
+
+export function holdForModeration(subjectDigest: string): ModerationHold {
+  recordAlumniOutcomesSignal('alumni_moderation_hold_total', 'abusive_posting');
+  return {
+    subject_digest: subjectDigest,
+    visible: false,
+    surfaces: [...RESTRICTION_SURFACES],
+    history_retained: true,
+    appeal_open: true,
+  };
+}
+
+export interface AppealResolution {
+  visible: boolean;
+  history_retained: true;
+  revalidation_required: boolean;
+  appeal_open: boolean;
+}
+
+/**
+ * Only an authorized reviewer resolves an appeal. An unauthorized decision
+ * changes nothing and is signalled as a moderation discrepancy. A reversal
+ * restores nothing by itself: the posting must be revalidated before it is
+ * shown again. History is retained whatever the outcome.
+ */
+export function resolveModerationAppeal(
+  hold: ModerationHold,
+  decision: 'UPHELD' | 'REVERSED',
+  reviewerAuthorized: boolean,
+): AppealResolution {
+  void hold;
+  if (!reviewerAuthorized) {
+    recordAlumniOutcomesSignal('alumni_moderation_discrepancy_total', 'unauthorized_appeal');
+    return { visible: false, history_retained: true, revalidation_required: false, appeal_open: true };
+  }
+  return {
+    visible: false,
+    history_retained: true,
+    revalidation_required: decision === 'REVERSED',
+    appeal_open: false,
+  };
+}

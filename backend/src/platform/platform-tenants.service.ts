@@ -5,6 +5,7 @@ import { decommissionTenant } from './platform-tenant-decommission.helper';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { listPlatformTenantsPage } from './platform-tenants-pagination.helper';
 import { buildReactivationUpdateData } from './subscription-period.util';
+import { assertNoUpsertReactivation } from './platform-subscription-transition.guard-helper';
 
 interface CreateTenantInput {
   name: string;
@@ -154,6 +155,7 @@ export class PlatformTenantsService {
   ) {
     const existing = await this.getTenantSubscription(tenantId);
     const status = data.status || 'active';
+    assertNoUpsertReactivation(existing?.status, status); // FR-013/FR-014
     // 'trial'/'trialing' MUST carry trial_ends_at or the cron (exits trial only via trial_ends_at < now) wedges permanent free access.
     const isTrial = status === 'trial' || status === 'trialing';
     const now = new Date();

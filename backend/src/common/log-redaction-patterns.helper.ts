@@ -195,7 +195,7 @@ export function scrubSensitiveKeyValues(text: string): string {
     SENSITIVE_KEY_VALUE,
     (match: string, quote: string, key: string, sep: string, value: string) => {
       const bare = value.replace(/^["']/, '');
-      if (bare.startsWith('[redacted')) return match;
+      if (bare.toLowerCase().startsWith('[redacted')) return match;
       const valueQuote = /^["']/.test(value) ? value[0] : '';
       return `${quote}${key}${quote}${sep}${valueQuote}${REDACTED}${valueQuote}`;
     },

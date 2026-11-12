@@ -55,7 +55,7 @@ const seeded = () => ({
   attachments: [{ filename: 'screenshot.png' }],
   user: { id: 'u1', email: 'parent@example.com', ip_address: '10.0.0.1' },
   contexts: { device: { model: 'Tecno', root: true } },
-  tags: { correlation_id: 'corr_12345678', tenant_id: 't1' },
+  tags: { correlation_id: 'corr_a1b2c3d4', tenant_id: 't1' },
 });
 
 describe('US-74.3 crash diagnostics are separately enabled and minimized', () => {
@@ -83,7 +83,7 @@ describe('US-74.3 crash diagnostics are separately enabled and minimized', () =>
     ]) {
       expect(text).not.toContain(leak);
     }
-    expect(out!.tags).toEqual({ correlation_id: 'corr_12345678' });
+    expect(out!.tags).toEqual({ correlation_id: 'corr_a1b2c3d4' });
 
     diagnosticsProfileStore.engageKillSwitch();
     expect(gateDiagnosticsEvent(seeded(), () => 0)).toBeNull();

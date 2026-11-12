@@ -6,6 +6,8 @@
 import { randomUUID } from 'crypto';
 import { SentryService } from './sentry.service';
 import type { TelemetryInventory } from '../../privacy-rights/telemetry-inventory.helper';
+import { DIAGNOSTICS_ADMISSION_ITEMS } from '../graph-provider-data-exchange-diagnostics-helper';
+import { diagnosticsProfileStore } from './diagnostics-profile.store';
 
 const mockSentry = {
   init: jest.fn(),
@@ -145,9 +147,26 @@ describe('SentryService', () => {
     let svc: SentryService;
     beforeEach(async () => {
       process.env.SENTRY_DSN = DSN;
+      // Stage-3 composition: the feature-74 diagnostics profile gate runs
+      // before the feature-83 crash gate, so an approved profile is required.
+      diagnosticsProfileStore.set({
+        environment: process.env.NODE_ENV ?? 'development',
+        provider: 'sentry',
+        enabled: true,
+        killSwitch: false,
+        fieldAllowlist: [],
+        sampling: 1,
+        region: 'eu',
+        retentionDays: 30,
+        approvedBy: 'privacy-owner',
+        admission: Object.fromEntries(
+          DIAGNOSTICS_ADMISSION_ITEMS.map((k) => [k, `ev:${k}`]),
+        ),
+      });
       svc = new SentryService([CRASH]);
       await svc.init();
     });
+    afterEach(() => diagnosticsProfileStore.set(null));
 
     it('seeded credentials, content, child data, screenshots and breadcrumbs never leave', () => {
       const userId = randomUUID();

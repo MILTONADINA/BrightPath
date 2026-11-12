@@ -36,13 +36,17 @@ const URL_SECRET_PARAM =
   /([?&#;])(access_token|refresh_token|id_token|code_verifier|client_secret|api_key|apikey|token|code|state|otp|key|secret|signature|sig|password)=[^&#\s"'<>]*/gi;
 
 export function scrubLogText(text: string): string {
-  // FR-020: configured secret values (and encodings) and secret shapes first.
+  // Typed credential shapes first, so the scheme word and the typed markers
+  // survive; then FR-020 configured secret values (raw and encoded) and the
+  // generic secret shapes catch anything those rules did not.
   const credentialsAndEmail = scrubBasicCredentials(
-    redactSecrets(text, configuredSecretValues())
-      .replace(URL_SECRET_PARAM, '$1$2=[redacted]')
-      .replace(BEARER_CREDENTIAL, 'Bearer [redacted]')
-      .replace(JWT_SHAPED, '[redacted-jwt]')
-      .replace(EMAIL_ADDRESS, '[redacted-email]'),
+    redactSecrets(
+      text
+        .replace(URL_SECRET_PARAM, '$1$2=[redacted]')
+        .replace(BEARER_CREDENTIAL, 'Bearer [redacted]')
+        .replace(JWT_SHAPED, '[redacted-jwt]'),
+      configuredSecretValues(),
+    ).replace(EMAIL_ADDRESS, '[redacted-email]'),
   );
   // User agents before IPs (UA versions are dotted); IPs and card numbers
   // before the phone mask, which would otherwise keep their last four digits.

@@ -46,13 +46,13 @@ export class PayrollCorrectionService {
     private readonly profiles: PayrollProfileService,
   ) {}
 
-  recordCorrection(
+  async recordCorrection(
     actor: PayrollActor,
     runId: string,
     dto: PayrollCorrectionDto,
   ) {
     requireEnabled(this.profiles.current());
-    const run = findVisibleRun(this.store, actor, runId);
+    const run = await findVisibleRun(this.store, actor, runId);
     if (actor.principalId !== run.preparerId) {
       throw refuse(403, PAYROLL_CAPABILITY_MISSING);
     }
@@ -78,7 +78,14 @@ export class PayrollCorrectionService {
       );
     }
     if (!outcome.replay) {
-      this.store.put({ ...run, versions: [...known, outcome.version] });
+      await this.store.put(
+        {
+          ...run,
+          versions: [...known, outcome.version],
+          correctionKinds: { ...run.correctionKinds, [dto.intentId]: dto.kind },
+        },
+        actor.principalId,
+      );
     }
     return {
       version: outcome.version,
@@ -91,10 +98,14 @@ export class PayrollCorrectionService {
   }
 
   /** Separate decision by an approver who is not the correction's preparer (FR-007). */
-  approveCorrection(actor: PayrollActor, runId: string, correctionId: string) {
+  async approveCorrection(
+    actor: PayrollActor,
+    runId: string,
+    correctionId: string,
+  ) {
     requireEnabled(this.profiles.current());
     requireFreshStepUp(actor);
-    const run = findVisibleRun(this.store, actor, runId);
+    const run = await findVisibleRun(this.store, actor, runId);
     if (
       !capabilitiesOf(run, actor.principalId).includes(
         PAYROLL_CAPABILITY_APPROVE,
@@ -111,7 +122,10 @@ export class PayrollCorrectionService {
       throw refuse(approvalStatus(outcome.code), outcome.code);
     }
     if (!outcome.replay) {
-      this.store.put({ ...run, versions: outcome.known });
+      await this.store.put(
+        { ...run, versions: outcome.known },
+        actor.principalId,
+      );
     }
     return {
       version: outcome.version,

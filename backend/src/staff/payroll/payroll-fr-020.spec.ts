@@ -30,12 +30,12 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
 
   beforeEach(async () => {
     f = await createPayrollFixture();
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
     runId = run.runId;
-    f.controller.calculate(f.req(PREPARER), runId);
-    f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
-    f.controller.acceptBatch(
+    await f.controller.calculate(f.req(PREPARER), runId);
+    await f.controller.approve(f.req(APPROVER), runId);
+    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    await f.controller.acceptBatch(
       f.req(APPROVER),
       runId,
       signed('batch-2026-11-a', 'bank-ack-1'),
@@ -44,18 +44,18 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
 
   afterEach(() => f.restoreEnv());
 
-  it('FR-020: a return opens the employee-safe recovery and the returned wage is not repaid', () => {
+  it('FR-020: a return opens the employee-safe recovery and the returned wage is not repaid', async () => {
     const emp1 = `${runId}:emp-1`;
     // Before the return no recovery is triggered.
     expect(
-      f.controller.paymentSummary(f.req(APPROVER), runId).instructions,
+      (await f.controller.paymentSummary(f.req(APPROVER), runId)).instructions,
     ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ employeeId: 'emp-1', state: 'ACCEPTED' }),
       ]),
     );
 
-    const returned = f.returns.recordReturn(f.req(APPROVER), runId, {
+    const returned = await f.returns.recordReturn(f.req(APPROVER), runId, {
       returnId: 'ret-1',
       instructionId: emp1,
       evidenceRef: 'bank-return-1',
@@ -73,7 +73,7 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
     });
 
     // A replayed return still reports the same recovery; nothing new is created.
-    const replay = f.returns.recordReturn(f.req(APPROVER), runId, {
+    const replay = await f.returns.recordReturn(f.req(APPROVER), runId, {
       returnId: 'ret-1',
       instructionId: emp1,
       evidenceRef: 'bank-return-1',
@@ -88,26 +88,25 @@ describe('a return triggers the declared employee-safe recovery (FR-020)', () =>
 
     // No blind re-instruction: the returned employee's instruction is not reissued.
     expect(
-      f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY),
+      await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY),
     ).toEqual({
       created: 0,
       instructions: 2,
     });
   });
 
-  it('FR-020: a refused, unsigned return triggers no recovery and leaves the accepted instruction in place', () => {
+  it('FR-020: a refused, unsigned return triggers no recovery and leaves the accepted instruction in place', async () => {
     const emp2 = `${runId}:emp-2`;
-    expect(() =>
-      f.returns.recordReturn(f.req(APPROVER), runId, {
+    await expect(f.returns.recordReturn(f.req(APPROVER), runId, {
         returnId: 'ret-x',
         instructionId: emp2,
         evidenceRef: 'bank-return-x',
         environment: 'SANDBOX',
         signature: 'deadbeef',
       }),
-    ).toThrow(UnprocessableEntityException);
+    ).rejects.toThrow(UnprocessableEntityException);
     expect(
-      f.controller.paymentSummary(f.req(APPROVER), runId).instructions,
+      (await f.controller.paymentSummary(f.req(APPROVER), runId)).instructions,
     ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ employeeId: 'emp-2', state: 'ACCEPTED' }),

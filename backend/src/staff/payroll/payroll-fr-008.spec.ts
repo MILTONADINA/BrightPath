@@ -20,17 +20,17 @@ describe('payroll remaining headroom stays exact (FR-008)', () => {
 
   beforeEach(async () => {
     f = await createPayrollFixture();
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
     runId = run.runId;
-    f.controller.calculate(f.req(PREPARER), runId);
-    f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    await f.controller.calculate(f.req(PREPARER), runId);
+    await f.controller.approve(f.req(APPROVER), runId);
+    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
   });
 
   afterEach(() => f.restoreEnv());
 
-  it('reports committed plus remaining equal to approved net, exactly', () => {
-    const base = f.corrections.correct(f.req(PREPARER), runId, {
+  it('reports committed plus remaining equal to approved net, exactly', async () => {
+    const base = await f.corrections.correct(f.req(PREPARER), runId, {
       intentId: 'intent-headroom-base-01',
       kind: 'OFF_CYCLE',
       deltaNet: '0.00',
@@ -42,8 +42,8 @@ describe('payroll remaining headroom stays exact (FR-008)', () => {
     expect(returnedReleased).toBe('0.00');
   });
 
-  it('refuses a correction below the committed value, and admits one at exactly it', () => {
-    const base = f.corrections.correct(f.req(PREPARER), runId, {
+  it('refuses a correction below the committed value, and admits one at exactly it', async () => {
+    const base = await f.corrections.correct(f.req(PREPARER), runId, {
       intentId: 'intent-headroom-base-02',
       kind: 'OFF_CYCLE',
       deltaNet: '0.00',
@@ -51,15 +51,14 @@ describe('payroll remaining headroom stays exact (FR-008)', () => {
     const approved = new Prisma.Decimal(base.headroom.approvedNet);
     const committed = new Prisma.Decimal(base.headroom.committed);
 
-    expect(() =>
-      f.corrections.correct(f.req(PREPARER), runId, {
+    await expect(f.corrections.correct(f.req(PREPARER), runId, {
         intentId: 'intent-headroom-below-01',
         kind: 'LATE_RETURN',
         deltaNet: committed.minus(approved).minus('0.01').toString(),
       }),
-    ).toThrow(UnprocessableEntityException);
+    ).rejects.toThrow(UnprocessableEntityException);
 
-    const atCommitted = f.corrections.correct(f.req(PREPARER), runId, {
+    const atCommitted = await f.corrections.correct(f.req(PREPARER), runId, {
       intentId: 'intent-headroom-exact-01',
       kind: 'LATE_RETURN',
       deltaNet: committed.minus(approved).toString(),

@@ -11,9 +11,9 @@ import {
   EMP1_USER,
 } from './payroll-test-fixture';
 
-function refusalOf(fn: () => unknown): { status: number; code?: string } {
+async function refusalOf(fn: () => unknown): Promise<{ status: number; code?: string }> {
   try {
-    fn();
+    await fn();
   } catch (err) {
     if (err instanceof HttpException) {
       const body = err.getResponse() as { code?: string };
@@ -38,7 +38,7 @@ describe('FR-025: payroll stays disabled until an approved employer profile enab
     });
 
     expect(
-      refusalOf(() => f.controller.createRun(f.req(PREPARER), createRunDto())),
+      await refusalOf(() => f.controller.createRun(f.req(PREPARER), createRunDto())),
     ).toEqual(DISABLED);
   });
 
@@ -49,7 +49,7 @@ describe('FR-025: payroll stays disabled until an approved employer profile enab
     });
 
     expect(
-      refusalOf(() => f.controller.createRun(f.req(PREPARER), createRunDto())),
+      await refusalOf(() => f.controller.createRun(f.req(PREPARER), createRunDto())),
     ).toEqual(DISABLED);
   });
 
@@ -57,7 +57,7 @@ describe('FR-025: payroll stays disabled until an approved employer profile enab
     f = await createPayrollFixture();
 
     expect(
-      refusalOf(() =>
+      await refusalOf(() =>
         f.controller.createRun(f.req(PREPARER), {
           ...createRunDto(),
           countryCode: 'KE',
@@ -69,11 +69,11 @@ describe('FR-025: payroll stays disabled until an approved employer profile enab
 
   it('FR-025: switching the profile off stops every payroll route, while restricted recovery of an initiated payment stays reachable', async () => {
     f = await createPayrollFixture();
-    const { runId } = f.controller.createRun(f.req(PREPARER), createRunDto());
-    f.controller.calculate(f.req(PREPARER), runId);
-    f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
-    const before = f.controller.paymentSummary(f.req(APPROVER), runId);
+    const { runId } = await f.controller.createRun(f.req(PREPARER), createRunDto());
+    await f.controller.calculate(f.req(PREPARER), runId);
+    await f.controller.approve(f.req(APPROVER), runId);
+    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    const before = await f.controller.paymentSummary(f.req(APPROVER), runId);
 
     process.env.PAYROLL_ENABLED = 'false';
 
@@ -91,10 +91,10 @@ describe('FR-025: payroll stays disabled until an approved employer profile enab
 
     // FR-018: the recovery view is deliberately outside the profile switch.
     expect(
-      f.recovery.instructionStates(f.req(RECOVERY), runId).instructions,
+      (await f.recovery.instructionStates(f.req(RECOVERY), runId)).instructions,
     ).toHaveLength(2);
 
     process.env.PAYROLL_ENABLED = 'true';
-    expect(f.controller.paymentSummary(req, runId)).toEqual(before);
+    expect(await f.controller.paymentSummary(req, runId)).toEqual(before);
   });
 });

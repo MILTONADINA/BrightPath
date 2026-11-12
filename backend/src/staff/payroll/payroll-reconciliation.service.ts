@@ -47,7 +47,7 @@ export class PayrollReconciliationService {
       throw refuse(403, 'payroll.provider_environment_not_admitted');
     }
     requireFreshStepUp(actor);
-    const run = findVisibleRun(this.store, actor, dto.runId);
+    const run = await findVisibleRun(this.store, actor, dto.runId);
     if (
       !capabilitiesOf(run, actor.principalId).includes(
         PAYROLL_CAPABILITY_RECONCILE,
@@ -98,10 +98,26 @@ export class PayrollReconciliationService {
     );
     if (!outcome.ok) throw refuse(422, outcome.code);
     if (!outcome.replay) {
-      this.store.put({
-        ...run,
-        ledgers: run.ledgers.map((l, i) => (i === index ? outcome.ledger : l)),
-      });
+      // The fact and the reconciliation decision commit together with their audit row.
+      await this.store.put(
+        {
+          ...run,
+          ledgers: run.ledgers.map((l, i) =>
+            i === index ? outcome.ledger : l,
+          ),
+          reconciliations: [
+            ...(run.reconciliations ?? []),
+            {
+              reconciliationId: dto.reconciliationId,
+              instructionId: dto.instructionId,
+              outcome: dto.outcome,
+              providerEvidenceId: dto.providerEvidenceId,
+              recordedBy: actor.principalId,
+            },
+          ],
+        },
+        actor.principalId,
+      );
     }
     return {
       instructionId: ledger.instruction.id,

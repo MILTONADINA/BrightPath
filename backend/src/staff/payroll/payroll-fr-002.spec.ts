@@ -8,9 +8,9 @@ import {
 } from './payroll-test-fixture';
 
 /** Returns the stable refusal code carried in an HTTP exception body. */
-function codeOf(fn: () => unknown): string | undefined {
+async function codeOf(fn: () => unknown): Promise<string | undefined> {
   try {
-    fn();
+    await fn();
   } catch (err) {
     if (err instanceof HttpException) {
       const body = err.getResponse() as { code?: string };
@@ -30,10 +30,10 @@ describe('approval binds the exact version and is invalidated before export (FR-
 
   afterEach(() => f.restoreEnv());
 
-  it('FR-002: a source change after approval invalidates it before any export and the approval names who approved which version', () => {
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
-    f.controller.calculate(f.req(PREPARER), run.runId);
-    const { approval } = f.controller.approve(f.req(APPROVER), run.runId);
+  it('FR-002: a source change after approval invalidates it before any export and the approval names who approved which version', async () => {
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
+    await f.controller.calculate(f.req(PREPARER), run.runId);
+    const { approval } = await f.controller.approve(f.req(APPROVER), run.runId);
 
     expect(approval).toMatchObject({
       approverId: APPROVER,
@@ -43,16 +43,16 @@ describe('approval binds the exact version and is invalidated before export (FR-
     });
     expect(Date.parse(approval.approvedAt)).not.toBeNaN();
     expect(
-      f.exports.generateBankFile(f.actor(APPROVER), run.runId).employeeCount,
+      (await f.exports.generateBankFile(f.actor(APPROVER), run.runId)).employeeCount,
     ).toBe(2);
 
     // No change: the approval stands.
-    const same = f.controller.sourceChange(f.req(PREPARER), run.runId, {
+    const same = await f.controller.sourceChange(f.req(PREPARER), run.runId, {
       members: createRunDto().members,
     });
     expect(same).toMatchObject({ changed: false, invalidatedApprovals: 0 });
     expect(
-      f.exports.generateBankFile(f.actor(APPROVER), run.runId).employeeCount,
+      (await f.exports.generateBankFile(f.actor(APPROVER), run.runId)).employeeCount,
     ).toBe(2);
 
     // A changed compensation invalidates the approval before export.
@@ -61,7 +61,7 @@ describe('approval binds the exact version and is invalidated before export (FR-
         ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
         : m,
     );
-    const changed = f.controller.sourceChange(f.req(PREPARER), run.runId, {
+    const changed = await f.controller.sourceChange(f.req(PREPARER), run.runId, {
       members: changedMembers,
     });
     if (!changed.changed) throw new Error('expected a source change');
@@ -71,14 +71,14 @@ describe('approval binds the exact version and is invalidated before export (FR-
       supersededRunId: run.runId,
     });
     expect(
-      codeOf(() => f.exports.generateBankFile(f.actor(APPROVER), run.runId)),
+      await codeOf(() => f.exports.generateBankFile(f.actor(APPROVER), run.runId)),
     ).toBe('payroll.approval_stale');
     // The superseded version cannot be re-approved or forked again.
-    expect(codeOf(() => f.controller.approve(f.req(APPROVER), run.runId))).toBe(
+    expect(await codeOf(() => f.controller.approve(f.req(APPROVER), run.runId))).toBe(
       'payroll.run_state_invalid',
     );
     expect(
-      codeOf(() =>
+      await codeOf(() =>
         f.controller.sourceChange(f.req(PREPARER), run.runId, {
           members: changedMembers,
         }),
@@ -90,14 +90,14 @@ describe('approval binds the exact version and is invalidated before export (FR-
     if (successor === null) throw new Error('expected a linked version');
     const successorId = successor.runId;
     expect(successor).toMatchObject({ version: 2, status: 'FROZEN' });
-    f.controller.calculate(f.req(PREPARER), successorId);
-    const second = f.controller.approve(f.req(APPROVER), successorId);
+    await f.controller.calculate(f.req(PREPARER), successorId);
+    const second = await f.controller.approve(f.req(APPROVER), successorId);
     expect(second.approval).toMatchObject({
       runVersion: 2,
       approverId: APPROVER,
     });
     expect(
-      f.exports.generateBankFile(f.actor(APPROVER), successorId).employeeCount,
+      (await f.exports.generateBankFile(f.actor(APPROVER), successorId)).employeeCount,
     ).toBe(2);
   });
 });

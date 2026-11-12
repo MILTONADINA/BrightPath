@@ -9,9 +9,9 @@ import {
 } from './payroll-test-fixture';
 
 /** Returns the stable refusal status and code carried in an HTTP exception. */
-function refusalOf(fn: () => unknown): { status: number; code?: string } {
+async function refusalOf(fn: () => unknown): Promise<{ status: number; code?: string }> {
   try {
-    fn();
+    await fn();
   } catch (err) {
     if (err instanceof HttpException) {
       const body = err.getResponse() as { code?: string };
@@ -31,13 +31,13 @@ describe('US-29.4: bank export bytes are scoped to the approved run (FR-003)', (
 
   afterEach(() => f.restoreEnv());
 
-  it('FR-003: export bytes bind the approved cohort, calculation, currency and masked payee projection', () => {
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
-    const calc = f.controller.calculate(f.req(PREPARER), run.runId);
-    f.controller.approve(f.req(APPROVER), run.runId);
+  it('FR-003: export bytes bind the approved cohort, calculation, currency and masked payee projection', async () => {
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
+    const calc = await f.controller.calculate(f.req(PREPARER), run.runId);
+    await f.controller.approve(f.req(APPROVER), run.runId);
 
-    const meta = f.exports.generateBankFile(f.actor(APPROVER), run.runId);
-    const retrieved = f.exports.retrieveBankFile(
+    const meta = await f.exports.generateBankFile(f.actor(APPROVER), run.runId);
+    const retrieved = await f.exports.retrieveBankFile(
       f.actor(APPROVER),
       run.runId,
       meta.exportId,
@@ -54,21 +54,21 @@ describe('US-29.4: bank export bytes are scoped to the approved run (FR-003)', (
     expect(meta.currency).toBe('ZAR');
   });
 
-  it('FR-003: producing and downloading the export does not mark any wage paid or prove bank acceptance', () => {
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
-    f.controller.calculate(f.req(PREPARER), run.runId);
-    f.controller.approve(f.req(APPROVER), run.runId);
-    f.controller.createInstructions(f.req(APPROVER), run.runId, INITIATE_BODY);
+  it('FR-003: producing and downloading the export does not mark any wage paid or prove bank acceptance', async () => {
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
+    await f.controller.calculate(f.req(PREPARER), run.runId);
+    await f.controller.approve(f.req(APPROVER), run.runId);
+    await f.controller.createInstructions(f.req(APPROVER), run.runId, INITIATE_BODY);
 
-    const meta = f.exports.generateBankFile(f.actor(APPROVER), run.runId);
-    f.exports.retrieveBankFile(
+    const meta = await f.exports.generateBankFile(f.actor(APPROVER), run.runId);
+    await f.exports.retrieveBankFile(
       f.actor(APPROVER),
       run.runId,
       meta.exportId,
       'payroll.bank_file',
     );
 
-    const summary = f.controller.paymentSummary(f.req(APPROVER), run.runId);
+    const summary = await f.controller.paymentSummary(f.req(APPROVER), run.runId);
     expect(summary.instructions.length).toBe(2);
     expect(summary.instructions.every((i) => i.state === 'INSTRUCTED')).toBe(
       true,
@@ -79,11 +79,11 @@ describe('US-29.4: bank export bytes are scoped to the approved run (FR-003)', (
     }
   });
 
-  it('FR-003: no bank export is produced for a run that has no current approval', () => {
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
-    f.controller.calculate(f.req(PREPARER), run.runId);
+  it('FR-003: no bank export is produced for a run that has no current approval', async () => {
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
+    await f.controller.calculate(f.req(PREPARER), run.runId);
 
-    const refusal = refusalOf(() =>
+    const refusal = await refusalOf(() =>
       f.exports.generateBankFile(f.actor(APPROVER), run.runId),
     );
     expect(refusal.status).toBe(409);

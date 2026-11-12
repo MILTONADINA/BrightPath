@@ -38,22 +38,22 @@ describe('payroll initiation is ZERO_OR_ONE under one intent (FR-016)', () => {
   async function approvedRun(lose: boolean) {
     provider = new ProviderDouble(lose);
     f = await createPayrollFixture(PAYROLL_ENV, provider);
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
     runId = run.runId;
-    f.controller.calculate(f.req(PREPARER), runId);
-    f.controller.approve(f.req(APPROVER), runId);
+    await f.controller.calculate(f.req(PREPARER), runId);
+    await f.controller.approve(f.req(APPROVER), runId);
   }
 
   afterEach(() => f?.restoreEnv());
 
-  const states = () =>
-    f.controller
-      .paymentSummary(f.req(APPROVER), runId)
+  const states = async () =>
+    (await f.controller
+      .paymentSummary(f.req(APPROVER), runId))
       .instructions.map((i) => i.state);
 
   it('FR-016: BP-PAYROLL-PAYMENT-INITIATE-AC-001 each instruction reaches the provider once with a server-issued effect id', async () => {
     await approvedRun(false);
-    const result = f.controller.createInstructions(f.req(APPROVER), runId, {
+    const result = await f.controller.createInstructions(f.req(APPROVER), runId, {
       intentId: 'intent-accept-01',
     });
     expect(result).toEqual({ created: 2, instructions: 2 });
@@ -64,27 +64,27 @@ describe('payroll initiation is ZERO_OR_ONE under one intent (FR-016)', () => {
     }
     expect(new Set(provider.calls.map((c) => c.effectId)).size).toBe(2);
     // Acknowledged for processing is not settlement: no wage is marked paid.
-    expect(states()).toEqual(['INSTRUCTED', 'INSTRUCTED']);
+    expect(await states()).toEqual(['INSTRUCTED', 'INSTRUCTED']);
     expect(
-      f.controller.paymentSummary(f.req(APPROVER), runId).currencies[0].settled,
+      (await f.controller.paymentSummary(f.req(APPROVER), runId)).currencies[0].settled,
     ).toBe('0.00');
   });
 
   it('FR-016: a lost response preserves one intent and an INDETERMINATE state, and creates no duplicate instruction', async () => {
     await approvedRun(true);
-    f.controller.createInstructions(f.req(APPROVER), runId, {
+    await f.controller.createInstructions(f.req(APPROVER), runId, {
       intentId: 'intent-lost-01',
     });
     expect(provider.calls).toHaveLength(2);
-    expect(states()).toEqual(['INDETERMINATE', 'INDETERMINATE']);
+    expect(await states()).toEqual(['INDETERMINATE', 'INDETERMINATE']);
   });
 
   it('FR-016: a retry with the same intent after a lost response never calls the provider again and keeps the effect identity', async () => {
     await approvedRun(true);
     const body = { intentId: 'intent-lost-02' };
-    const first = f.controller.createInstructions(f.req(APPROVER), runId, body);
+    const first = await f.controller.createInstructions(f.req(APPROVER), runId, body);
     const effectIds = provider.calls.map((c) => c.effectId);
-    const replay = f.controller.createInstructions(
+    const replay = await f.controller.createInstructions(
       f.req(APPROVER),
       runId,
       body,
@@ -92,20 +92,19 @@ describe('payroll initiation is ZERO_OR_ONE under one intent (FR-016)', () => {
     expect(replay).toEqual({ created: 0, instructions: first.instructions });
     expect(provider.calls).toHaveLength(2);
     expect(provider.calls.map((c) => c.effectId)).toEqual(effectIds);
-    expect(states()).toEqual(['INDETERMINATE', 'INDETERMINATE']);
+    expect(await states()).toEqual(['INDETERMINATE', 'INDETERMINATE']);
   });
 
   it('FR-016: a different intent after a lost response is refused and reaches no provider', async () => {
     await approvedRun(true);
-    f.controller.createInstructions(f.req(APPROVER), runId, {
+    await f.controller.createInstructions(f.req(APPROVER), runId, {
       intentId: 'intent-lost-03',
     });
-    expect(() =>
-      f.controller.createInstructions(f.req(APPROVER), runId, {
+    await expect(f.controller.createInstructions(f.req(APPROVER), runId, {
         intentId: 'intent-lost-04',
       }),
-    ).toThrow(ConflictException);
+    ).rejects.toThrow(ConflictException);
     expect(provider.calls).toHaveLength(2);
-    expect(states()).toEqual(['INDETERMINATE', 'INDETERMINATE']);
+    expect(await states()).toEqual(['INDETERMINATE', 'INDETERMINATE']);
   });
 });

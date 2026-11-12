@@ -16,22 +16,22 @@ describe('FR-023: a payslip is a content-addressed minimum-data projection of th
 
   beforeEach(async () => {
     f = await createPayrollFixture();
-    runId = f.controller.createRun(f.req(PREPARER), createRunDto()).runId;
-    f.controller.calculate(f.req(PREPARER), runId);
+    runId = (await f.controller.createRun(f.req(PREPARER), createRunDto())).runId;
+    await f.controller.calculate(f.req(PREPARER), runId);
   });
 
   afterEach(() => f.restoreEnv());
 
-  it('FR-023: nothing is issued before approval', () => {
-    expect(() => f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1')).toThrow(
+  it('FR-023: nothing is issued before approval', async () => {
+    await expect(f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1')).rejects.toThrow(
       NotFoundException,
     );
   });
 
-  it('FR-023: the payslip names the exact currency and source version, is content-addressed, and carries no bank or other-employee data', () => {
-    const { approval } = f.controller.approve(f.req(APPROVER), runId);
+  it('FR-023: the payslip names the exact currency and source version, is content-addressed, and carries no bank or other-employee data', async () => {
+    const { approval } = await f.controller.approve(f.req(APPROVER), runId);
 
-    const slip = f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1');
+    const slip = await f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1');
 
     expect(slip).toMatchObject({
       kind: 'PAYSLIP',
@@ -42,7 +42,7 @@ describe('FR-023: a payslip is a content-addressed minimum-data projection of th
       calculationDigest: approval.calculationDigest,
     });
     expect(slip.contentDigest).toMatch(/^sha256:/);
-    expect(f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1')).toEqual(slip);
+    expect(await f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1')).toEqual(slip);
     const text = JSON.stringify(slip);
     expect(text).not.toContain('payee-acct');
     expect(text).not.toContain('emp-2');
@@ -59,13 +59,13 @@ describe('FR-023: a payslip is a content-addressed minimum-data projection of th
     ]);
   });
 
-  it('FR-023: only the employee concerned or a holder of a payroll grant can read it; everyone else gets the same non-disclosing 404', () => {
-    f.controller.approve(f.req(APPROVER), runId);
+  it('FR-023: only the employee concerned or a holder of a payroll grant can read it; everyone else gets the same non-disclosing 404', async () => {
+    await f.controller.approve(f.req(APPROVER), runId);
 
     expect(
-      f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1').employeeId,
+      (await f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1')).employeeId,
     ).toBe('emp-1');
-    expect(f.payslips.payslip(f.req(APPROVER), runId, 'emp-1').employeeId).toBe(
+    expect((await f.payslips.payslip(f.req(APPROVER), runId, 'emp-1')).employeeId).toBe(
       'emp-1',
     );
 
@@ -86,10 +86,10 @@ describe('FR-023: a payslip is a content-addressed minimum-data projection of th
     expect(refusals).toEqual(refusals.map(() => ({ code: 'NOT_FOUND' })));
   });
 
-  it('FR-023: a new approved version yields a new payslip bound to that version', () => {
-    f.controller.approve(f.req(APPROVER), runId);
-    const first = f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1');
-    const changed = f.controller.sourceChange(f.req(PREPARER), runId, {
+  it('FR-023: a new approved version yields a new payslip bound to that version', async () => {
+    await f.controller.approve(f.req(APPROVER), runId);
+    const first = await f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1');
+    const changed = await f.controller.sourceChange(f.req(PREPARER), runId, {
       members: createRunDto().members.map((m) =>
         m.employeeId === 'emp-1'
           ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
@@ -97,10 +97,10 @@ describe('FR-023: a payslip is a content-addressed minimum-data projection of th
       ),
     });
     const nextRunId = changed.run?.runId ?? '';
-    f.controller.calculate(f.req(PREPARER), nextRunId);
-    f.controller.approve(f.req(APPROVER), nextRunId);
+    await f.controller.calculate(f.req(PREPARER), nextRunId);
+    await f.controller.approve(f.req(APPROVER), nextRunId);
 
-    const second = f.payslips.payslip(f.req(EMP1_USER), nextRunId, 'emp-1');
+    const second = await f.payslips.payslip(f.req(EMP1_USER), nextRunId, 'emp-1');
 
     expect(second.runVersion).toBe(2);
     expect(second.contentDigest).not.toBe(first.contentDigest);

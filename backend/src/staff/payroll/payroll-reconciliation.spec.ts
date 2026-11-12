@@ -26,7 +26,7 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
   beforeEach(async () => {
     f = await createPayrollFixture();
     const base = createRunDto();
-    const run = f.controller.createRun(f.req(PREPARER), {
+    const run = await f.controller.createRun(f.req(PREPARER), {
       ...base,
       grants: [
         ...base.grants,
@@ -34,10 +34,10 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
       ],
     });
     runId = run.runId;
-    f.controller.calculate(f.req(PREPARER), runId);
-    f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
-    const summary = f.controller.paymentSummary(f.req(APPROVER), runId);
+    await f.controller.calculate(f.req(PREPARER), runId);
+    await f.controller.approve(f.req(APPROVER), runId);
+    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    const summary = await f.controller.paymentSummary(f.req(APPROVER), runId);
     emp1 = `${runId}:emp-1`;
     emp2 = `${runId}:emp-2`;
     const found = summary.instructions.find((i) => i.employeeId === 'emp-1');
@@ -48,7 +48,7 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
   afterEach(() => f.restoreEnv());
 
   /** Adapter-only ingestion: the statement is signed as the sandbox adapter would sign it. */
-  function ingest(
+  async function ingest(
     evidenceId: string,
     instructionId: string,
     kind: 'SETTLEMENT' | 'RETURN',
@@ -56,7 +56,7 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
     signer = SANDBOX_SIGNER,
   ) {
     const evidenceRef = `bank-${evidenceId}`;
-    return f.evidence.ingest(f.actor(APPROVER), runId, {
+    return await f.evidence.ingest(f.actor(APPROVER), runId, {
       evidenceId,
       instructionId,
       kind,
@@ -95,7 +95,7 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
         outcome: 'SETTLED',
       }),
     ).rejects.toThrow(UnprocessableEntityException);
-    const summary = f.controller.paymentSummary(f.req(APPROVER), runId);
+    const summary = await f.controller.paymentSummary(f.req(APPROVER), runId);
     expect(JSON.stringify(summary)).not.toContain('SETTLED');
   });
 
@@ -153,7 +153,7 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
       outcome: 'SETTLED',
     });
     const before = JSON.stringify(
-      f.controller.paymentSummary(f.req(APPROVER), runId),
+      await f.controller.paymentSummary(f.req(APPROVER), runId),
     );
     await expect(
       f.reconciliation.record(f.req(RECONCILER), {
@@ -165,7 +165,7 @@ describe('payroll reconciliation cites authenticated provider evidence (FR-008, 
       }),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(
-      JSON.stringify(f.controller.paymentSummary(f.req(APPROVER), runId)),
+      JSON.stringify(await f.controller.paymentSummary(f.req(APPROVER), runId)),
     ).toBe(before);
   });
 

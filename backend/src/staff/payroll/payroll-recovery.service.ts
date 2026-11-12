@@ -20,8 +20,8 @@ export const PAYROLL_RECOVERY_CAPABILITY = 'payroll.recovery';
 export class PayrollRecoveryService {
   constructor(private readonly store: PayrollSandboxStore) {}
 
-  instructionStates(actor: PayrollActor, runId: string) {
-    const run = findVisibleRun(this.store, actor, runId);
+  async instructionStates(actor: PayrollActor, runId: string) {
+    const run = await findVisibleRun(this.store, actor, runId);
     if (
       !capabilitiesOf(run, actor.principalId).includes(
         PAYROLL_RECOVERY_CAPABILITY,

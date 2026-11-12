@@ -9,11 +9,14 @@ import * as Joi from 'joi';
 export const PAYROLL_LIMIT_KEYS = {
   PAYROLL_APPROVAL_LIMIT_PER_HOUR: Joi.number().integer().min(1).default(10),
   PAYROLL_INITIATION_LIMIT_PER_HOUR: Joi.number().integer().min(1).default(5),
+  PAYROLL_EXPORT_LIMIT_PER_HOUR: Joi.number().integer().min(1).default(10),
 };
 
 export interface PayrollPrincipalLimits {
   approve: number;
   initiate: number;
+  /** Export generations and retrievals per principal per hour (FR-032). */
+  export: number;
 }
 
 const limitsSchema = Joi.object(PAYROLL_LIMIT_KEYS).unknown(true);
@@ -32,6 +35,7 @@ export function payrollLimitsFromConfig(
   return {
     approve: result.value.PAYROLL_APPROVAL_LIMIT_PER_HOUR as number,
     initiate: result.value.PAYROLL_INITIATION_LIMIT_PER_HOUR as number,
+    export: result.value.PAYROLL_EXPORT_LIMIT_PER_HOUR as number,
   };
 }
 

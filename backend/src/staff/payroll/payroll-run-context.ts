@@ -24,7 +24,10 @@ import { PaymentLedger } from './payroll-payment';
 import { PayrollRuleSet } from './payroll-policy';
 import { assertPayrollEnabled } from './payroll-profile-gate';
 import { PayrollRuntimeProfile } from './payroll-profile';
-import { mapRunPayees, PayrollPayeeVault } from './payroll-payee-vault';
+import { PayrollPayeeVault } from './payroll-payee-vault';
+import { PrismaService } from '../../prisma/prisma.service';
+import { PayrollRunRepository } from './payroll-run.repository';
+import { PayrollPayslipRecords } from './payroll-payslip.repository';
 
 /** Member as frozen into a run: cohort identity plus the sandbox pay inputs. */
 export interface PayrollRunMember extends PayrollCohortMember {
@@ -42,6 +45,18 @@ export interface StoredBankExport {
   employeeCount: number;
   contentDigest: string;
   bytes: string;
+  /** Body intent_id of the generation request; a replay returns this export (FR-004). */
+  intentId?: string | null;
+  createdBy?: string;
+}
+
+/** A reconciliation decision, recorded beside the ledger fact it appended (FR-017). */
+export interface StoredReconciliation {
+  reconciliationId: string;
+  instructionId: string;
+  outcome: 'SETTLED' | 'RETURNED';
+  providerEvidenceId: string;
+  recordedBy: string;
 }
 
 export interface StoredPayrollRun {
@@ -64,6 +79,13 @@ export interface StoredPayrollRun {
   initiationIntentId?: string | null;
   /** Linked correction versions appended after the original (FR-007). */
   versions?: PayrollRunVersion[];
+  /** Kind of each correction by correction id, recorded with the version. */
+  correctionKinds?: Record<string, string>;
+  reconciliations?: StoredReconciliation[];
+  /** Separation-of-duties policy frozen with the run (FR-001); bound by the DB trigger. */
+  separationRequired?: boolean;
+  /** Run-level compare-and-set token; absent only before the first save. */
+  revision?: number;
 }
 
 export interface PayrollActor {
@@ -74,47 +96,87 @@ export interface PayrollActor {
   stepUpAt?: string | null;
 }
 
+/** Tenant plus the explicit leaf schools a read may touch (ADR-006). */
+export interface PayrollReadScope {
+  tenantId: string;
+  organizationIds: readonly string[];
+}
+
+const UUID_SHAPE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Run, export and payslip ids are UUIDs; anything else is simply not found. */
+export function isPayrollUuid(value: string): boolean {
+  return UUID_SHAPE.test(value);
+}
+
 /**
- * Sandbox run adapter: process-local and NOT durable. No Prisma model or
- * migration exists yet; this adapter is only reachable through the profile
- * gate, which refuses unless payroll is explicitly enabled.
+ * The explicit leaf schools of the actor. A tenant-wide (group-root) scope
+ * never implies leaf payroll access, so it yields no school at all.
+ */
+export function payrollReadScope(actor: PayrollActor): PayrollReadScope {
+  const scope = actor.organizationScope;
+  const organizationIds =
+    scope && !scope.tenantWide ? [...(scope.organizationIds ?? [])] : [];
+  return { tenantId: actor.tenantId, organizationIds };
+}
+
+/**
+ * Durable payroll run store (FR-005, FR-007, FR-009, FR-010, FR-016, FR-027).
+ * The class keeps its historical name so module registrations still resolve;
+ * it is no longer process-local. Every read and write goes through
+ * PayrollRunRepository, which predicates tenant_id and organization_id on
+ * every query (service_role bypasses RLS), appends facts only, and seals payee
+ * accounts, bank-file bytes and payslip documents. It is reachable only behind
+ * the payroll profile gate, except for restricted recovery reads (FR-018).
  */
 @Injectable()
 export class PayrollSandboxStore {
-  private readonly runs = new Map<string, StoredPayrollRun>();
+  readonly repository: PayrollRunRepository;
+  readonly payslips: PayrollPayslipRecords;
 
-  constructor(private readonly vault: PayrollPayeeVault) {}
-
-  /** Payee accounts are sealed at rest (FR-027). */
-  put(run: StoredPayrollRun): void {
-    this.runs.set(
-      `${run.tenantId}:${run.id}`,
-      mapRunPayees(run, (a) => this.vault.seal(a)),
-    );
+  constructor(prisma: PrismaService, vault: PayrollPayeeVault) {
+    this.repository = new PayrollRunRepository(prisma, vault);
+    this.payslips = new PayrollPayslipRecords(prisma, vault);
   }
 
-  find(tenantId: string, runId: string): StoredPayrollRun | null {
-    const stored = this.runs.get(`${tenantId}:${runId}`);
-    return stored ? mapRunPayees(stored, (a) => this.vault.open(a)) : null;
+  /** Persist one run's new facts and state in one transaction with its audit rows. */
+  async put(run: StoredPayrollRun, actorId: string): Promise<StoredPayrollRun> {
+    const [saved] = await this.repository.save([run], actorId);
+    return saved;
+  }
+
+  /** Persist several runs atomically (a superseded version and its successor). */
+  putAll(
+    runs: StoredPayrollRun[],
+    actorId: string,
+  ): Promise<StoredPayrollRun[]> {
+    return this.repository.save(runs, actorId);
+  }
+
+  find(scope: PayrollReadScope, runId: string): Promise<StoredPayrollRun | null> {
+    if (!isPayrollUuid(runId) || scope.organizationIds.length === 0) {
+      return Promise.resolve(null);
+    }
+    return this.repository.find(scope, runId);
   }
 
   /** The at-rest form of a run's payee accounts; diagnostic, never plaintext. */
-  sealedPayees(tenantId: string, runId: string): string[] {
-    return (
-      this.runs
-        .get(`${tenantId}:${runId}`)
-        ?.members.map((m) => m.payeeAccountId) ?? []
-    );
+  sealedPayees(scope: PayrollReadScope, runId: string): Promise<string[]> {
+    if (!isPayrollUuid(runId) || scope.organizationIds.length === 0) {
+      return Promise.resolve([]);
+    }
+    return this.repository.sealedPayees(scope, runId);
   }
 }
 
 /** Fail closed with a non-disclosing 404 when the run is outside scope. */
-export function findVisibleRun(
+export async function findVisibleRun(
   store: PayrollSandboxStore,
   actor: PayrollActor,
   runId: string,
-): StoredPayrollRun {
-  const run = store.find(actor.tenantId, runId);
+): Promise<StoredPayrollRun> {
+  const run = await store.find(payrollReadScope(actor), runId);
   if (
     !run ||
     !scopeCoversOrganization(actor.organizationScope, run.organizationId)

@@ -23,9 +23,9 @@ export class PayrollPayslipService {
     private readonly profiles: PayrollProfileService,
   ) {}
 
-  payslip(actor: PayrollActor, runId: string, employeeId: string) {
+  async payslip(actor: PayrollActor, runId: string, employeeId: string) {
     requireEnabled(this.profiles.current());
-    const run = findVisibleRun(this.store, actor, runId);
+    const run = await findVisibleRun(this.store, actor, runId);
     const ref = runRef(run);
     if (!ref || !run.calculation || !hasCurrentApproval(run)) {
       throw new NotFoundException({ code: 'NOT_FOUND' });

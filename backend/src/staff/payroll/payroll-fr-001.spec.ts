@@ -9,9 +9,9 @@ import {
 } from './payroll-test-fixture';
 
 /** Returns the stable refusal code and HTTP status carried in an exception. */
-function refusalOf(fn: () => unknown): { status: number; code?: string } {
+async function refusalOf(fn: () => unknown): Promise<{ status: number; code?: string }> {
   try {
-    fn();
+    await fn();
   } catch (err) {
     if (err instanceof HttpException) {
       const body = err.getResponse() as { code?: string };
@@ -41,22 +41,22 @@ describe('US-29.3: independent approval binds the exact cohort and calculation (
 
   it('FR-001: the preparer cannot self-approve through the route where the profile forbids it', async () => {
     f = await createPayrollFixture();
-    const run = f.controller.createRun(
+    const run = await f.controller.createRun(
       f.req(PREPARER),
       preparerCanApproveDto(),
     );
-    f.controller.calculate(f.req(PREPARER), run.runId);
+    await f.controller.calculate(f.req(PREPARER), run.runId);
 
     expect(
-      refusalOf(() => f.controller.approve(f.req(PREPARER), run.runId)),
+      await refusalOf(() => f.controller.approve(f.req(PREPARER), run.runId)),
     ).toEqual({ status: 403, code: 'payroll.self_approval_denied' });
   });
 
   it('FR-001: a second authorized approver binds the exact cohort and calculation digests through the route', async () => {
     f = await createPayrollFixture();
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
-    const calc = f.controller.calculate(f.req(PREPARER), run.runId);
-    const { approval } = f.controller.approve(f.req(APPROVER), run.runId);
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
+    const calc = await f.controller.calculate(f.req(PREPARER), run.runId);
+    const { approval } = await f.controller.approve(f.req(APPROVER), run.runId);
 
     expect(approval).toMatchObject({
       runId: run.runId,
@@ -75,13 +75,13 @@ describe('US-29.3: independent approval binds the exact cohort and calculation (
       ...PAYROLL_ENV,
       PAYROLL_SEPARATION_OF_DUTIES: 'false',
     });
-    const run = f.controller.createRun(
+    const run = await f.controller.createRun(
       f.req(PREPARER),
       preparerCanApproveDto(),
     );
-    f.controller.calculate(f.req(PREPARER), run.runId);
+    await f.controller.calculate(f.req(PREPARER), run.runId);
 
-    const { approval } = f.controller.approve(f.req(PREPARER), run.runId);
+    const { approval } = await f.controller.approve(f.req(PREPARER), run.runId);
     expect(approval).toMatchObject({
       approverId: PREPARER,
       status: 'APPROVED',
@@ -90,11 +90,11 @@ describe('US-29.3: independent approval binds the exact cohort and calculation (
 
   it('FR-001: an approver without payroll.approve is refused through the route; a role label is not enough', async () => {
     f = await createPayrollFixture();
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
-    f.controller.calculate(f.req(PREPARER), run.runId);
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
+    await f.controller.calculate(f.req(PREPARER), run.runId);
 
     expect(
-      refusalOf(() => f.controller.approve(f.req('unlisted-1'), run.runId)),
+      await refusalOf(() => f.controller.approve(f.req('unlisted-1'), run.runId)),
     ).toEqual({ status: 403, code: 'payroll.capability_missing' });
   });
 
@@ -103,11 +103,11 @@ describe('US-29.3: independent approval binds the exact cohort and calculation (
       ...PAYROLL_ENV,
       PAYROLL_SEPARATION_OF_DUTIES: undefined,
     });
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
-    f.controller.calculate(f.req(PREPARER), run.runId);
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
+    await f.controller.calculate(f.req(PREPARER), run.runId);
 
     expect(
-      refusalOf(() => f.controller.approve(f.req(APPROVER), run.runId)),
+      await refusalOf(() => f.controller.approve(f.req(APPROVER), run.runId)),
     ).toEqual({ status: 422, code: 'payroll.approval_policy_missing' });
   });
 });

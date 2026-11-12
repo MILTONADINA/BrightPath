@@ -18,10 +18,10 @@ describe('payroll corrections append versions and conserve headroom (US-29.6)', 
 
   beforeEach(async () => {
     f = await createPayrollFixture();
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
     runId = run.runId;
-    f.controller.calculate(f.req(PREPARER), runId);
-    f.controller.approve(f.req(APPROVER), runId);
+    await f.controller.calculate(f.req(PREPARER), runId);
+    await f.controller.approve(f.req(APPROVER), runId);
     // No instructions yet: nothing is committed, so a late return can reduce
     // the net. With every instruction committed, the reduction is refused
     // (covered by payroll-fr-008.spec.ts).
@@ -29,20 +29,20 @@ describe('payroll corrections append versions and conserve headroom (US-29.6)', 
 
   afterEach(() => f.restoreEnv());
 
-  it('late return then retroactive rule: each version conserves headroom exactly', () => {
-    const base = f.corrections.correct(f.req(PREPARER), runId, {
+  it('late return then retroactive rule: each version conserves headroom exactly', async () => {
+    const base = await f.corrections.correct(f.req(PREPARER), runId, {
       intentId: 'intent-us296-base-01',
       kind: 'OFF_CYCLE',
       deltaNet: '0.00',
     });
     const originalApproved = base.headroom.approvedNet;
 
-    const lateReturn = f.corrections.correct(f.req(PREPARER), runId, {
+    const lateReturn = await f.corrections.correct(f.req(PREPARER), runId, {
       intentId: 'intent-us296-late-01',
       kind: 'LATE_RETURN',
       deltaNet: '-50.00',
     });
-    const retroactive = f.corrections.correct(f.req(PREPARER), runId, {
+    const retroactive = await f.corrections.correct(f.req(PREPARER), runId, {
       intentId: 'intent-us296-retro-01',
       kind: 'RETROACTIVE_RULE',
       deltaNet: '50.00',
@@ -65,13 +65,13 @@ describe('payroll corrections append versions and conserve headroom (US-29.6)', 
     expect(base.version.approvedNet).toBe(originalApproved);
   });
 
-  it('a retried late return replays the same version and applies nothing twice', () => {
-    const first = f.corrections.correct(f.req(PREPARER), runId, {
+  it('a retried late return replays the same version and applies nothing twice', async () => {
+    const first = await f.corrections.correct(f.req(PREPARER), runId, {
       intentId: 'intent-us296-replay-01',
       kind: 'LATE_RETURN',
       deltaNet: '-20.00',
     });
-    const retry = f.corrections.correct(f.req(PREPARER), runId, {
+    const retry = await f.corrections.correct(f.req(PREPARER), runId, {
       intentId: 'intent-us296-replay-01',
       kind: 'LATE_RETURN',
       deltaNet: '-20.00',

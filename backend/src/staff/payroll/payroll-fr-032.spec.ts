@@ -30,6 +30,10 @@ import {
 } from './payroll-initiation.adapter';
 import { PayrollPayeeVault } from './payroll-payee-vault';
 import { EncryptionService } from '../../common/encryption.service';
+import { PrismaService } from '../../prisma/prisma.service';
+import { PayrollExportController } from '../payroll.export.controller';
+import { PayrollIdempotencyKeyGuard } from './payroll-idempotency-key.guard';
+import { memoryPayrollPrisma } from './payroll-memory-prisma.fixture';
 import { PayrollPayslipService } from './payroll-payslip.service';
 import { PayrollProfileService } from './payroll-profile';
 import { PayrollRunService } from './payroll-run.service';
@@ -53,6 +57,7 @@ import {
 
 const MINUTE = 60 * 1000;
 const scope = { tenantWide: false, organizationIds: [ORG] };
+const readScope = { tenantId: TENANT, organizationIds: [ORG] };
 
 /** The re-auth time the reader reports for this request; null means none in this session. */
 let reauthAt: string | null = null;
@@ -82,11 +87,17 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
           throttlers: [{ name: 'long', ttl: 60000, limit: 120 }],
         }),
       ],
-      controllers: [PayrollController, PayrollReturnController],
+      controllers: [
+        PayrollController,
+        PayrollReturnController,
+        PayrollExportController,
+      ],
       providers: [
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         PayrollPayeeVault,
         { provide: EncryptionService, useFactory: () => testEncryption() },
+        { provide: PrismaService, useValue: memoryPayrollPrisma() },
+        PayrollIdempotencyKeyGuard,
         PayrollSandboxStore,
         PayrollProfileService,
         PayrollRunService,
@@ -137,9 +148,9 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
       organizationScope: scope,
       stepUpAt: fresh(),
     };
-    const run = app.get(PayrollRunService).createRun(preparer, createRunDto());
+    const run = await app.get(PayrollRunService).createRun(preparer, createRunDto());
     runId = run.runId;
-    app.get(PayrollRunService).calculate(preparer, runId);
+    await app.get(PayrollRunService).calculate(preparer, runId);
   });
 
   afterEach(async () => {
@@ -165,7 +176,7 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
     const res = await approve();
     expect(res.status).toBe(401);
     expect(res.body).toMatchObject({ code: 'payroll.step_up_required' });
-    expect(app.get(PayrollSandboxStore).find(TENANT, runId)?.approvals).toEqual(
+    expect((await app.get(PayrollSandboxStore).find(readScope, runId))?.approvals).toEqual(
       [],
     );
   });
@@ -176,7 +187,7 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
     reauthAt = fresh();
     expect((await approve()).status).toBe(201);
     expect(
-      app.get(PayrollSandboxStore).find(TENANT, runId)?.approvals,
+      (await app.get(PayrollSandboxStore).find(readScope, runId))?.approvals,
     ).toHaveLength(1);
   });
 
@@ -187,7 +198,7 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
     const stale = await initiate();
     expect(stale.status).toBe(401);
     expect(stale.body).toMatchObject({ code: 'payroll.step_up_required' });
-    expect(app.get(PayrollSandboxStore).find(TENANT, runId)?.ledgers).toEqual(
+    expect((await app.get(PayrollSandboxStore).find(readScope, runId))?.ledgers).toEqual(
       [],
     );
     reauthAt = fresh();
@@ -199,9 +210,8 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
       organizationScope: scope,
       stepUpAt: ago(30),
     };
-    expect(() =>
-      app.get(PayrollExportService).generateBankFile(staleActor, runId),
-    ).toThrow(ForbiddenException);
+    await expect(app.get(PayrollExportService).generateBankFile(staleActor, runId),
+    ).rejects.toThrow(ForbiddenException);
   });
 
   it('FR-032: bank-file retrieval re-checks step-up at the service', async () => {
@@ -213,13 +223,13 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
       organizationScope: scope,
       stepUpAt: fresh(),
     };
-    const exported = app
+    const exported = await app
       .get(PayrollExportService)
       .generateBankFile(actor, runId);
     const staleActor: PayrollActor = { ...actor, stepUpAt: ago(45) };
     let thrown: unknown = null;
     try {
-      app
+      await app
         .get(PayrollExportService)
         .retrieveBankFile(
           staleActor,
@@ -271,10 +281,75 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
     }
   });
 
-  it('FR-032 (NA export part): no payroll export route is registered in Release 1, so there is nothing to throttle (OWNER-EXPORT-001)', () => {
-    const paths = payrollControllerPaths();
-    expect(paths.length).toBeGreaterThan(0);
-    expect(paths.filter((p) => /export|bank/i.test(p))).toEqual([]);
+  const exportPath = () => `/payroll/runs/${runId}/bank-exports`;
+  const generate = (key: string | null = 'idem-export-01') => {
+    const req = request(app.getHttpServer())
+      .post(exportPath())
+      .set('x-principal', APPROVER);
+    return (key === null ? req : req.set('Idempotency-Key', key)).send({
+      intentId: 'intent-export-01',
+    });
+  };
+
+  it('FR-032: bank-file generation needs an Idempotency-Key and a fresh step-up, and never pays anyone', async () => {
+    reauthAt = fresh();
+    expect((await approve()).status).toBe(201);
+    const keyless = await generate(null);
+    expect(keyless.status).toBe(400);
+    expect(keyless.body).toMatchObject({ code: 'PAYROLL.IDEMPOTENCY_KEY.REQUIRED' });
+    reauthAt = ago(20);
+    expect((await generate()).status).toBe(401);
+    reauthAt = fresh();
+    const created = await generate();
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ fileRef: null, notice: 'Export is not payment' });
+    const run = await app.get(PayrollSandboxStore).find(readScope, runId);
+    expect(run?.ledgers).toEqual([]);
+    expect(run?.status).not.toBe('PAID');
+  });
+
+  it('FR-032: export generation is limited per principal per hour; past the configured limit it is refused with 429', async () => {
+    const saved = process.env.PAYROLL_EXPORT_LIMIT_PER_HOUR;
+    process.env.PAYROLL_EXPORT_LIMIT_PER_HOUR = '2';
+    try {
+      reauthAt = fresh();
+      expect((await approve()).status).toBe(201);
+      for (let i = 0; i < 2; i += 1) {
+        reauthAt = fresh();
+        expect((await generate()).status).toBe(201);
+      }
+      reauthAt = fresh();
+      expect((await generate()).status).toBe(429);
+    } finally {
+      if (saved === undefined) delete process.env.PAYROLL_EXPORT_LIMIT_PER_HOUR;
+      else process.env.PAYROLL_EXPORT_LIMIT_PER_HOUR = saved;
+    }
+  });
+
+  it('FR-032 (OWNER-EXPORT-001): with no export admission in the profile, generation is refused and nothing is stored', async () => {
+    reauthAt = fresh();
+    expect((await approve()).status).toBe(201);
+    const saved = process.env.PAYROLL_EXPORT_ADMISSION_REF;
+    delete process.env.PAYROLL_EXPORT_ADMISSION_REF;
+    try {
+      reauthAt = fresh();
+      const refused = await generate();
+      expect(refused.status).toBe(403);
+      expect(
+        (await app.get(PayrollSandboxStore).find(readScope, runId))?.exports ?? [],
+      ).toEqual([]);
+    } finally {
+      if (saved !== undefined) process.env.PAYROLL_EXPORT_ADMISSION_REF = saved;
+    }
+  });
+
+  it('FR-032: both export routes carry the export limit and the step-up guard', () => {
+    for (const name of ['generate', 'retrieve'] as const) {
+      const handler = Reflect.get(PayrollExportController.prototype, name) as object;
+      expect(Reflect.getMetadata('payroll:principal-limit', handler)).toBe('export');
+      const guards = (Reflect.getMetadata('__guards__', handler) ?? []) as unknown[];
+      expect(guards).toContain(PayrollStepUpGuard);
+    }
   });
 
   it('FR-032 (NA provider-callback part): no payroll provider callback route is registered, so none is throttled', () => {

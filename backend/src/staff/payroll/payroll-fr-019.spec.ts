@@ -51,20 +51,20 @@ describe('authenticated returns are recorded as new exact facts (FR-019)', () =>
 
   beforeEach(async () => {
     f = await createPayrollFixture();
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
     runId = run.runId;
-    f.controller.calculate(f.req(PREPARER), runId);
-    f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
-    f.controller.acceptBatch(f.req(APPROVER), runId, acceptance());
+    await f.controller.calculate(f.req(PREPARER), runId);
+    await f.controller.approve(f.req(APPROVER), runId);
+    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    await f.controller.acceptBatch(f.req(APPROVER), runId, acceptance());
   });
 
   afterEach(() => f.restoreEnv());
 
-  it('FR-019: an authenticated return appends a RETURN fact, keeps the acceptance history and charges no other payee', () => {
+  it('FR-019: an authenticated return appends a RETURN fact, keeps the acceptance history and charges no other payee', async () => {
     const emp1 = `${runId}:emp-1`;
 
-    const recorded = f.returns.recordReturn(
+    const recorded = await f.returns.recordReturn(
       f.req(APPROVER),
       runId,
       ret('ret-1', emp1),
@@ -79,7 +79,7 @@ describe('authenticated returns are recorded as new exact facts (FR-019)', () =>
       recovery: { employeeId: 'emp-1', instructionId: emp1 },
     });
 
-    const summary = f.controller.paymentSummary(f.req(APPROVER), runId);
+    const summary = await f.controller.paymentSummary(f.req(APPROVER), runId);
     expect(summary.instructions).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ employeeId: 'emp-1', state: 'RETURNED' }),
@@ -88,14 +88,14 @@ describe('authenticated returns are recorded as new exact facts (FR-019)', () =>
     );
   });
 
-  it('FR-019: replay of the same return conserves value and records nothing twice', () => {
+  it('FR-019: replay of the same return conserves value and records nothing twice', async () => {
     const emp1 = `${runId}:emp-1`;
-    const first = f.returns.recordReturn(
+    const first = await f.returns.recordReturn(
       f.req(APPROVER),
       runId,
       ret('ret-1', emp1),
     );
-    const replay = f.returns.recordReturn(
+    const replay = await f.returns.recordReturn(
       f.req(APPROVER),
       runId,
       ret('ret-1', emp1),
@@ -104,36 +104,33 @@ describe('authenticated returns are recorded as new exact facts (FR-019)', () =>
     expect(replay).toEqual({ ...first, replay: true });
     expect(replay.facts).toBe(3);
     expect(
-      f.controller.paymentSummary(f.req(APPROVER), runId).currencies,
+      (await f.controller.paymentSummary(f.req(APPROVER), runId)).currencies,
     ).toEqual([expect.objectContaining({ currency: 'ZAR' })]);
   });
 
-  it('FR-019: unsigned, wrong-environment and unknown-instruction returns are refused without a fact', () => {
+  it('FR-019: unsigned, wrong-environment and unknown-instruction returns are refused without a fact', async () => {
     const emp2 = `${runId}:emp-2`;
 
-    expect(() =>
-      f.returns.recordReturn(f.req(APPROVER), runId, {
+    await expect(f.returns.recordReturn(f.req(APPROVER), runId, {
         ...ret('ret-2', emp2),
         signature: 'deadbeef',
       }),
-    ).toThrow(UnprocessableEntityException);
-    expect(() =>
-      f.returns.recordReturn(
+    ).rejects.toThrow(UnprocessableEntityException);
+    await expect(f.returns.recordReturn(
         f.req(APPROVER),
         runId,
         ret('ret-3', emp2, 'LIVE'),
       ),
-    ).toThrow(UnprocessableEntityException);
-    expect(() =>
-      f.returns.recordReturn(
+    ).rejects.toThrow(UnprocessableEntityException);
+    await expect(f.returns.recordReturn(
         f.req(APPROVER),
         runId,
         ret('ret-4', `${runId}:emp-404`),
       ),
-    ).toThrow(UnprocessableEntityException);
+    ).rejects.toThrow(UnprocessableEntityException);
 
     expect(
-      f.controller.paymentSummary(f.req(APPROVER), runId).instructions,
+      (await f.controller.paymentSummary(f.req(APPROVER), runId)).instructions,
     ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ employeeId: 'emp-2', state: 'ACCEPTED' }),

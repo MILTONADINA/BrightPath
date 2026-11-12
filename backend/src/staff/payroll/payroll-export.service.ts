@@ -9,7 +9,8 @@ import {
   PAYROLL_EXPORT_RETRIEVE,
   retrieveBankExport,
 } from './payroll-documents';
-import { PayrollProfileService } from './payroll-profile';
+import { PayrollProfileService, PayrollRuntimeProfile } from './payroll-profile';
+import { RELEASE_OPERATION_DISABLED } from './payroll-profile-gate';
 import {
   capabilitiesOf,
   findVisibleRun,
@@ -22,6 +23,14 @@ import {
   runRef,
   StoredBankExport,
 } from './payroll-run-context';
+
+/** Payroll must be enabled and the export separately admitted (OWNER-EXPORT-001). */
+function requireExportAdmitted(profile: PayrollRuntimeProfile): void {
+  requireEnabled(profile);
+  if (!profile.exportAdmissionRef) {
+    throw refuse(403, RELEASE_OPERATION_DISABLED);
+  }
+}
 
 /** The only purpose a bank file may be generated or retrieved for (FR-004). */
 export const PAYROLL_BANK_FILE_PURPOSE = 'payroll.bank_file';
@@ -63,14 +72,18 @@ export class PayrollExportService {
     private readonly adapter: PayrollBankFileAdapter,
   ) {}
 
-  /** Generation: needs the export capability and a current approval. */
-  generateBankFile(
+  /**
+   * Generation: needs the export capability and a current approval. The same
+   * intent_id returns the export it already produced (no second file).
+   */
+  async generateBankFile(
     actor: PayrollActor,
     runId: string,
-  ): PayrollBankFileMetadata {
-    requireEnabled(this.profiles.current());
+    intentId: string | null = null,
+  ): Promise<PayrollBankFileMetadata> {
+    requireExportAdmitted(this.profiles.current());
     requireFreshStepUp(actor);
-    const run = findVisibleRun(this.store, actor, runId);
+    const run = await findVisibleRun(this.store, actor, runId);
     if (
       !capabilitiesOf(run, actor.principalId).includes(PAYROLL_EXPORT_RETRIEVE)
     ) {
@@ -80,6 +93,10 @@ export class PayrollExportService {
     if (!ref || !run.calculation) {
       throw refuse(409, 'payroll.run_state_invalid');
     }
+    const prior = intentId
+      ? run.exports.find((e) => e.intentId === intentId)
+      : undefined;
+    if (prior) return metadataOf(prior);
     const outcome = this.adapter.render({
       run: { ...ref, currency: run.currency },
       approvals: run.approvals,
@@ -101,8 +118,14 @@ export class PayrollExportService {
       employeeCount: outcome.export.employeeCount,
       contentDigest: outcome.export.contentDigest,
       bytes: outcome.export.bytes,
+      intentId,
+      createdBy: actor.principalId,
     };
-    this.store.put({ ...run, exports: [...run.exports, record] });
+    // FR-003: recording the export never changes payment state or run status.
+    await this.store.put(
+      { ...run, exports: [...run.exports, record] },
+      actor.principalId,
+    );
     return metadataOf(record);
   }
 
@@ -110,15 +133,15 @@ export class PayrollExportService {
    * Retrieval re-authorizes the current caller (capability and scope), the
    * purpose and the object (the export must still bind a current approval).
    */
-  retrieveBankFile(
+  async retrieveBankFile(
     actor: PayrollActor,
     runId: string,
     exportId: string,
     purpose: string,
   ) {
-    requireEnabled(this.profiles.current());
+    requireExportAdmitted(this.profiles.current());
     requireFreshStepUp(actor);
-    const run = findVisibleRun(this.store, actor, runId);
+    const run = await findVisibleRun(this.store, actor, runId);
     const record = run.exports.find((e) => e.exportId === exportId);
     if (!record) throw new NotFoundException({ code: 'NOT_FOUND' });
     const authorized = retrieveBankExport({
@@ -145,6 +168,11 @@ export class PayrollExportService {
       throw refuse(403, 'payroll.purpose_mismatch');
     }
     if (!hasCurrentApproval(run)) throw refuse(409, PAYROLL_APPROVAL_STALE);
+    // Receipt before disclosure; retrieval never marks wages paid (FR-003).
+    await this.store.repository.recordRead(run, actor.principalId, {
+      action: 'payroll.export.retrieved',
+      details: { exportId: record.exportId, purpose },
+    });
     return { ...metadataOf(record), bytes: authorized.bytes };
   }
 }

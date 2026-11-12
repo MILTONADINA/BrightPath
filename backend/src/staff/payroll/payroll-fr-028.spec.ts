@@ -19,8 +19,8 @@ async function setup(
 ): Promise<{ f: PayrollFixture; runId: string }> {
   const env = { ...PAYROLL_ENV, PAYROLL_DISCLOSURE_MIN_COHORT: threshold };
   const f = await createPayrollFixture(env);
-  const run = f.controller.createRun(f.req(PREPARER), createRunDto());
-  f.controller.calculate(f.req(PREPARER), run.runId);
+  const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
+  await f.controller.calculate(f.req(PREPARER), run.runId);
   return { f, runId: run.runId };
 }
 
@@ -34,7 +34,7 @@ describe('payroll aggregates protect small cohorts and other purposes (FR-028)',
     ({ f, runId } = await setup(undefined));
     let thrown: unknown = null;
     try {
-      f.aggregates.aggregate(f.req(APPROVER), runId, { purpose: 'payroll' });
+      await f.aggregates.aggregate(f.req(APPROVER), runId, { purpose: 'payroll' });
     } catch (e) {
       thrown = e;
     }
@@ -46,7 +46,7 @@ describe('payroll aggregates protect small cohorts and other purposes (FR-028)',
 
   it('FR-028: a cohort below the approved threshold is suppressed with no totals', async () => {
     ({ f, runId } = await setup('3'));
-    const outcome = f.aggregates.aggregate(f.req(APPROVER), runId, {
+    const outcome = await f.aggregates.aggregate(f.req(APPROVER), runId, {
       purpose: 'payroll',
     });
     expect(outcome).toEqual({ status: 'SUPPRESSED', reason: 'SMALL_COHORT' });
@@ -55,7 +55,7 @@ describe('payroll aggregates protect small cohorts and other purposes (FR-028)',
 
   it('FR-028: a sufficient cohort returns per-currency totals at minor units, with no individual identifiers', async () => {
     ({ f, runId } = await setup('2'));
-    const outcome = f.aggregates.aggregate(f.req(APPROVER), runId, {
+    const outcome = await f.aggregates.aggregate(f.req(APPROVER), runId, {
       purpose: 'payroll',
     });
     expect(outcome).toMatchObject({ status: 'OK', employeeCount: 2 });
@@ -71,7 +71,7 @@ describe('payroll aggregates protect small cohorts and other purposes (FR-028)',
     ({ f, runId } = await setup('2'));
     for (const purpose of ['reporting', 'payroll.bank_file']) {
       try {
-        f.aggregates.aggregate(f.req(APPROVER), runId, { purpose });
+        await f.aggregates.aggregate(f.req(APPROVER), runId, { purpose });
         throw new Error('expected denial');
       } catch (e) {
         expect(e).toBeInstanceOf(ForbiddenException);
@@ -84,11 +84,10 @@ describe('payroll aggregates protect small cohorts and other purposes (FR-028)',
 
   it('FR-028: a probe from another tenant gets a non-disclosing 404 for the run', async () => {
     ({ f, runId } = await setup('2'));
-    expect(() =>
-      f.aggregates.aggregate(f.req(APPROVER, `${TENANT}-other`), runId, {
+    await expect(f.aggregates.aggregate(f.req(APPROVER, `${TENANT}-other`), runId, {
         purpose: 'payroll',
       }),
-    ).toThrow(NotFoundException);
+    ).rejects.toThrow(NotFoundException);
   });
 
   it('FR-028: the payroll purpose is refused for an actor with no payroll.aggregate.read capability, even though the query names it', async () => {
@@ -96,7 +95,7 @@ describe('payroll aggregates protect small cohorts and other purposes (FR-028)',
     for (const principal of [PREPARER, RECOVERY]) {
       let thrown: unknown = null;
       try {
-        f.aggregates.aggregate(f.req(principal), runId, { purpose: 'payroll' });
+        await f.aggregates.aggregate(f.req(principal), runId, { purpose: 'payroll' });
       } catch (e) {
         thrown = e;
       }

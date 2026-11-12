@@ -21,9 +21,9 @@ describe('payroll exact lines are oracle-verified and replay-stable (FR-011)', (
 
   afterEach(() => f.restoreEnv());
 
-  it('FR-011: BP-PAYROLL-EXACT-LINE-AC-001 every calculated line through the route equals the independent BigInt oracle', () => {
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
-    const { result } = f.controller.calculate(f.req(PREPARER), run.runId);
+  it('FR-011: BP-PAYROLL-EXACT-LINE-AC-001 every calculated line through the route equals the independent BigInt oracle', async () => {
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
+    const { result } = await f.controller.calculate(f.req(PREPARER), run.runId);
 
     const gross = new Map(
       result.lines
@@ -62,9 +62,9 @@ describe('payroll exact lines are oracle-verified and replay-stable (FR-011)', (
     ).toEqual([]);
   });
 
-  it('FR-011: the oracle reports a single tampered line by employee and kind, without any amount', () => {
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
-    const { result } = f.controller.calculate(f.req(PREPARER), run.runId);
+  it('FR-011: the oracle reports a single tampered line by employee and kind, without any amount', async () => {
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
+    const { result } = await f.controller.calculate(f.req(PREPARER), run.runId);
     const tampered = result.lines.map((l) =>
       l.kind === 'TAX' && l.employeeId === 'emp-1'
         ? { ...l, amount: '100.01' }
@@ -86,25 +86,25 @@ describe('payroll exact lines are oracle-verified and replay-stable (FR-011)', (
     ]);
   });
 
-  it('FR-011: replay of the calculation returns the same content digest and lines', () => {
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
-    const first = f.controller.calculate(f.req(PREPARER), run.runId);
-    const replay = f.controller.calculate(f.req(PREPARER), run.runId);
+  it('FR-011: replay of the calculation returns the same content digest and lines', async () => {
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
+    const first = await f.controller.calculate(f.req(PREPARER), run.runId);
+    const replay = await f.controller.calculate(f.req(PREPARER), run.runId);
     expect(replay.result.contentDigest).toBe(first.result.contentDigest);
     expect(replay.result.lines).toEqual(first.result.lines);
   });
 
-  it('FR-011: a JavaScript number amount is refused through the route and no result is returned', () => {
+  it('FR-011: a JavaScript number amount is refused through the route and no result is returned', async () => {
     const dto = createRunDto();
     const emp1 = dto.members[0];
     // The DTO layer forbids numbers; this simulates a bypass that must still fail closed.
     Reflect.set(emp1.base, 'amount', 1000);
-    const run = f.controller.createRun(f.req(PREPARER), dto);
-    expect(() => f.controller.calculate(f.req(PREPARER), run.runId)).toThrow(
+    const run = await f.controller.createRun(f.req(PREPARER), dto);
+    await expect(f.controller.calculate(f.req(PREPARER), run.runId)).rejects.toThrow(
       UnprocessableEntityException,
     );
     try {
-      f.controller.calculate(f.req(PREPARER), run.runId);
+      await f.controller.calculate(f.req(PREPARER), run.runId);
     } catch (err) {
       const body = (err as UnprocessableEntityException).getResponse();
       expect(body).toMatchObject({
@@ -119,14 +119,14 @@ describe('payroll exact lines are oracle-verified and replay-stable (FR-011)', (
     }
   });
 
-  it('FR-011: a changed source creates a new linked version with a different digest; the superseded run cannot be calculated', () => {
+  it('FR-011: a changed source creates a new linked version with a different digest; the superseded run cannot be calculated', async () => {
     const dto = createRunDto();
-    const run = f.controller.createRun(f.req(PREPARER), dto);
-    const before = f.controller.calculate(f.req(PREPARER), run.runId);
+    const run = await f.controller.createRun(f.req(PREPARER), dto);
+    const before = await f.controller.calculate(f.req(PREPARER), run.runId);
 
     const changed = createRunDto().members;
     changed[0].base.amount = '1100.00';
-    const change = f.controller.sourceChange(f.req(PREPARER), run.runId, {
+    const change = await f.controller.sourceChange(f.req(PREPARER), run.runId, {
       members: changed,
     });
     expect(change.changed).toBe(true);
@@ -134,8 +134,8 @@ describe('payroll exact lines are oracle-verified and replay-stable (FR-011)', (
     const successorId = change.run?.runId;
     if (!successorId) throw new Error('expected a linked successor version');
 
-    const after = f.controller.calculate(f.req(PREPARER), successorId);
+    const after = await f.controller.calculate(f.req(PREPARER), successorId);
     expect(after.result.contentDigest).not.toBe(before.result.contentDigest);
-    expect(() => f.controller.calculate(f.req(PREPARER), run.runId)).toThrow();
+    await expect(f.controller.calculate(f.req(PREPARER), run.runId)).rejects.toThrow();
   });
 });

@@ -38,27 +38,25 @@ describe('payroll provider acceptance is distinct from settlement (FR-030)', () 
 
   beforeEach(async () => {
     f = await createPayrollFixture();
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
     runId = run.runId;
-    f.controller.calculate(f.req(PREPARER), runId);
-    f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    await f.controller.calculate(f.req(PREPARER), runId);
+    await f.controller.approve(f.req(APPROVER), runId);
+    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
   });
 
   afterEach(() => f.restoreEnv());
 
-  it('FR-030: accepted instructions stay separate from settled value and unsigned or wrong-environment acceptance is refused', () => {
+  it('FR-030: accepted instructions stay separate from settled value and unsigned or wrong-environment acceptance is refused', async () => {
     const req = f.req(APPROVER);
-    expect(() =>
-      f.controller.acceptBatch(req, runId, {
+    await expect(f.controller.acceptBatch(req, runId, {
         ...statement('SANDBOX'),
         signature: 'deadbeef',
       }),
-    ).toThrow(UnprocessableEntityException);
-    expect(() =>
-      f.controller.acceptBatch(req, runId, statement('LIVE')),
-    ).toThrow(UnprocessableEntityException);
-    expect(f.controller.paymentSummary(req, runId).currencies).toEqual([
+    ).rejects.toThrow(UnprocessableEntityException);
+    await expect(f.controller.acceptBatch(req, runId, statement('LIVE')),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect((await f.controller.paymentSummary(req, runId)).currencies).toEqual([
       {
         currency: 'ZAR',
         instructed: '2690.00',
@@ -67,7 +65,7 @@ describe('payroll provider acceptance is distinct from settlement (FR-030)', () 
       },
     ]);
 
-    const accepted = f.controller.acceptBatch(req, runId, statement('SANDBOX'));
+    const accepted = await f.controller.acceptBatch(req, runId, statement('SANDBOX'));
 
     expect(accepted.currencies).toEqual([
       {
@@ -82,10 +80,10 @@ describe('payroll provider acceptance is distinct from settlement (FR-030)', () 
     );
   });
 
-  it('FR-030: replaying the same signed batch acceptance records nothing new', () => {
+  it('FR-030: replaying the same signed batch acceptance records nothing new', async () => {
     const req = f.req(APPROVER);
-    const first = f.controller.acceptBatch(req, runId, statement('SANDBOX'));
-    const replay = f.controller.acceptBatch(req, runId, statement('SANDBOX'));
+    const first = await f.controller.acceptBatch(req, runId, statement('SANDBOX'));
+    const replay = await f.controller.acceptBatch(req, runId, statement('SANDBOX'));
     expect(replay).toEqual(first);
     expect(replay.currencies[0].settled).toBe('0.00');
   });
@@ -96,23 +94,22 @@ describe('payroll provider acceptance is distinct from settlement (FR-030)', () 
       ...PAYROLL_ENV,
       PAYROLL_PROVIDER_ENVIRONMENT: 'SANDBOX',
     });
-    const run = other.controller.createRun(other.req(PREPARER), createRunDto());
-    other.controller.calculate(other.req(PREPARER), run.runId);
-    other.controller.approve(other.req(APPROVER), run.runId);
-    other.controller.createInstructions(
+    const run = await other.controller.createRun(other.req(PREPARER), createRunDto());
+    await other.controller.calculate(other.req(PREPARER), run.runId);
+    await other.controller.approve(other.req(APPROVER), run.runId);
+    await other.controller.createInstructions(
       other.req(APPROVER),
       run.runId,
       INITIATE_BODY,
     );
     // Initiation needs the sandbox (FR-015); acceptance then sees a profile that no longer admits it.
     delete process.env.PAYROLL_PROVIDER_ENVIRONMENT;
-    expect(() =>
-      other.controller.acceptBatch(
+    await expect(other.controller.acceptBatch(
         other.req(APPROVER),
         run.runId,
         statement('SANDBOX'),
       ),
-    ).toThrow(ForbiddenException);
+    ).rejects.toThrow(ForbiddenException);
     other.restoreEnv();
   });
 });

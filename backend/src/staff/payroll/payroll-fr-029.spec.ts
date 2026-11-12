@@ -17,9 +17,9 @@ const BATCH = 'batch-2026-11-b';
 const EVIDENCE_REF = 'bank-ack-29';
 const SIGNING_VALUE = PAYROLL_ENV[PAYROLL_SANDBOX_EVIDENCE_KEY];
 
-function refusalOf(fn: () => unknown): { status: number; code?: string } {
+async function refusalOf(fn: () => unknown): Promise<{ status: number; code?: string }> {
   try {
-    fn();
+    await fn();
   } catch (err) {
     if (err instanceof HttpException) {
       const body = err.getResponse() as { code?: string };
@@ -52,27 +52,27 @@ describe('FR-029: acceptance is recorded only from authenticated provider eviden
 
   beforeEach(async () => {
     f = await createPayrollFixture();
-    runId = f.controller.createRun(f.req(PREPARER), createRunDto()).runId;
-    f.controller.calculate(f.req(PREPARER), runId);
-    f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    runId = (await f.controller.createRun(f.req(PREPARER), createRunDto())).runId;
+    await f.controller.calculate(f.req(PREPARER), runId);
+    await f.controller.approve(f.req(APPROVER), runId);
+    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
   });
 
   afterEach(() => f.restoreEnv());
 
-  const accepted = () =>
-    f.controller
-      .paymentSummary(f.req(APPROVER), runId)
+  const accepted = async () =>
+    (await f.controller
+      .paymentSummary(f.req(APPROVER), runId))
       .currencies.map((c) => c.accepted);
 
-  it('FR-029: an unsigned callback, a signature from another key, and an empty signature each leave acceptance unrecorded', () => {
+  it('FR-029: an unsigned callback, a signature from another key, and an empty signature each leave acceptance unrecorded', async () => {
     for (const signature of [
       '',
       'deadbeef',
       statement('SANDBOX', 'a-different-signing-value').signature,
     ]) {
       expect(
-        refusalOf(() =>
+        await refusalOf(() =>
           f.controller.acceptBatch(f.req(APPROVER), runId, {
             ...statement(),
             signature,
@@ -81,17 +81,17 @@ describe('FR-029: acceptance is recorded only from authenticated provider eviden
       ).toMatchObject({ status: 422 });
     }
 
-    expect(accepted()).toEqual(['0.00']);
+    expect(await accepted()).toEqual(['0.00']);
   });
 
-  it('FR-029: the wrong environment cannot mark acceptance even with a valid signature', () => {
+  it('FR-029: the wrong environment cannot mark acceptance even with a valid signature', async () => {
     expect(
-      refusalOf(() =>
+      await refusalOf(() =>
         f.controller.acceptBatch(f.req(APPROVER), runId, statement('LIVE')),
       ),
     ).toMatchObject({ status: 422 });
 
-    expect(accepted()).toEqual(['0.00']);
+    expect(await accepted()).toEqual(['0.00']);
   });
 
   it('FR-029: with no evidence-signing configuration, nothing authenticates and nothing is accepted', async () => {
@@ -100,25 +100,25 @@ describe('FR-029: acceptance is recorded only from authenticated provider eviden
       ...PAYROLL_ENV,
       [PAYROLL_SANDBOX_EVIDENCE_KEY]: undefined,
     });
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
-    f.controller.calculate(f.req(PREPARER), run.runId);
-    f.controller.approve(f.req(APPROVER), run.runId);
-    f.controller.createInstructions(f.req(APPROVER), run.runId, INITIATE_BODY);
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
+    await f.controller.calculate(f.req(PREPARER), run.runId);
+    await f.controller.approve(f.req(APPROVER), run.runId);
+    await f.controller.createInstructions(f.req(APPROVER), run.runId, INITIATE_BODY);
 
     expect(
-      refusalOf(() =>
+      await refusalOf(() =>
         f.controller.acceptBatch(f.req(APPROVER), run.runId, statement()),
       ),
     ).toMatchObject({ status: 422 });
     expect(
-      f.controller
-        .paymentSummary(f.req(APPROVER), run.runId)
+      (await f.controller
+        .paymentSummary(f.req(APPROVER), run.runId))
         .currencies.map((c) => c.accepted),
     ).toEqual(['0.00']);
   });
 
-  it('FR-029: authenticated sandbox evidence records acceptance of the exact batch, and it is never settlement', () => {
-    const summary = f.controller.acceptBatch(
+  it('FR-029: authenticated sandbox evidence records acceptance of the exact batch, and it is never settlement', async () => {
+    const summary = await f.controller.acceptBatch(
       f.req(APPROVER),
       runId,
       statement(),

@@ -40,8 +40,12 @@ export class PayrollRunService {
     private readonly profiles: PayrollProfileService,
   ) {}
 
-  createRun(actor: PayrollActor, dto: PayrollRunCreateDto): PayrollRunSummary {
-    requireEnabled(this.profiles.current());
+  async createRun(
+    actor: PayrollActor,
+    dto: PayrollRunCreateDto,
+  ): Promise<PayrollRunSummary> {
+    const profile = this.profiles.current();
+    requireEnabled(profile);
     if (!scopeCoversOrganization(actor.organizationScope, dto.organizationId)) {
       throw refuse(403, 'payroll.school_scope_denied');
     }
@@ -88,14 +92,16 @@ export class PayrollRunService {
       approvals: [],
       ledgers: [],
       exports: [],
+      // FR-001: the policy in force at freeze is bound to the run row; unset means required.
+      separationRequired: profile.separationOfDuties !== false,
     };
-    this.store.put(run);
-    return summarizeRun(run);
+    const saved = await this.store.put(run, actor.principalId);
+    return summarizeRun(saved);
   }
 
-  calculate(actor: PayrollActor, runId: string) {
+  async calculate(actor: PayrollActor, runId: string) {
     requireEnabled(this.profiles.current());
-    const run = findVisibleRun(this.store, actor, runId);
+    const run = await findVisibleRun(this.store, actor, runId);
     if (run.status !== 'FROZEN' && run.status !== 'CALCULATED') {
       throw refuse(409, 'payroll.run_state_invalid');
     }
@@ -107,12 +113,14 @@ export class PayrollRunService {
     });
     if (!outcome.ok)
       throw refuse(422, outcome.code, { issues: outcome.issues });
-    const next: StoredPayrollRun = {
-      ...run,
-      status: 'CALCULATED',
-      calculation: outcome.result,
-    };
-    this.store.put(next);
+    // FR-011: a replay over the same frozen inputs yields the same digest; nothing new is stored.
+    const replay = run.calculation?.contentDigest === outcome.result.contentDigest;
+    const next: StoredPayrollRun = replay
+      ? run
+      : await this.store.put(
+          { ...run, status: 'CALCULATED', calculation: outcome.result },
+          actor.principalId,
+        );
     return {
       run: summarizeRun(next),
       result: outcome.result,
@@ -124,13 +132,13 @@ export class PayrollRunService {
    * FR-002: a source change after review invalidates every approval of the
    * superseded version and opens a linked version. No change is a no-op.
    */
-  sourceChange(
+  async sourceChange(
     actor: PayrollActor,
     runId: string,
     dto: PayrollSourceChangeDto,
   ) {
     requireEnabled(this.profiles.current());
-    const run = findVisibleRun(this.store, actor, runId);
+    const run = await findVisibleRun(this.store, actor, runId);
     if (run.status === 'CLOSED') {
       // A superseded version cannot fork a second linked successor.
       throw refuse(409, 'payroll.run_state_invalid');
@@ -153,13 +161,13 @@ export class PayrollRunService {
     ).length;
     // The superseded version is closed: its approvals are invalidated and it
     // cannot be re-approved, so no export can be produced from it.
-    this.store.put({
+    const superseded: StoredPayrollRun = {
       ...run,
       status: 'CLOSED',
       approvals: run.approvals.map((a) =>
         a.status === 'APPROVED' ? invalidateApproval(a) : a,
       ),
-    });
+    };
     const successor: StoredPayrollRun = {
       ...run,
       id: linked.snapshot.runId,
@@ -170,8 +178,14 @@ export class PayrollRunService {
       approvals: [],
       ledgers: [],
       exports: [],
+      versions: [],
+      correctionKinds: {},
+      reconciliations: [],
+      initiationIntentId: null,
+      revision: undefined,
     };
-    this.store.put(successor);
+    // The superseded version and its linked successor commit in one transaction.
+    await this.store.putAll([superseded, successor], actor.principalId);
     return {
       changed: true as const,
       change,

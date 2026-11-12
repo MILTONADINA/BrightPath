@@ -57,7 +57,7 @@ export class PayrollProviderEvidenceService {
     if (!fitsMinorUnits(input.amount, input.currency)) {
       throw refuse(422, 'payroll.amount_precision_invalid');
     }
-    const run = findVisibleRun(this.store, actor, runId);
+    const run = await findVisibleRun(this.store, actor, runId);
     const ledger = run.ledgers.find(
       (l) => l.instruction.id === input.instructionId,
     );

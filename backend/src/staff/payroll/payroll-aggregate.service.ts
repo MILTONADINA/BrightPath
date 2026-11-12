@@ -23,10 +23,10 @@ export class PayrollAggregateService {
     private readonly profiles: PayrollProfileService,
   ) {}
 
-  aggregates(actor: PayrollActor, runId: string, purpose: string) {
+  async aggregates(actor: PayrollActor, runId: string, purpose: string) {
     const profile = this.profiles.current();
     requireEnabled(profile);
-    const run = findVisibleRun(this.store, actor, runId);
+    const run = await findVisibleRun(this.store, actor, runId);
     if (!run.calculation) throw refuse(409, 'payroll.run_state_invalid');
     const outcome = payrollAggregate({
       requester: {

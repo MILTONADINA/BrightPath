@@ -17,7 +17,7 @@ import { payrollLimitsFromConfig } from './payroll-limits';
 /** Shared counter for payroll principal limits (PostgresThrottlerStorage in production). */
 export const PAYROLL_PRINCIPAL_COUNTER = Symbol('PAYROLL_PRINCIPAL_COUNTER');
 
-export type PayrollLimitOperation = 'approve' | 'initiate';
+export type PayrollLimitOperation = 'approve' | 'initiate' | 'export';
 
 const LIMIT_METADATA = 'payroll:principal-limit';
 const HOUR_MS = 60 * 60 * 1000;
@@ -58,7 +58,7 @@ export class PayrollPrincipalLimitGuard implements CanActivate {
     const principalId = request.user?.sub;
     if (!tenantId || !principalId) throw new UnauthorizedException();
     const limits = payrollLimitsFromConfig((key) => this.config.get(key));
-    const max = operation === 'approve' ? limits.approve : limits.initiate;
+    const max = limits[operation];
     const record = await this.counter.increment(
       `payroll:${operation}:${tenantId}:${principalId}`,
       HOUR_MS,

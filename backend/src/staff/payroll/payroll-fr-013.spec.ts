@@ -8,9 +8,9 @@ import {
 } from './payroll-test-fixture';
 
 /** Returns the stable refusal body (code and per-line issues) of a refused call. */
-function refusalOf(fn: () => unknown): Record<string, unknown> {
+async function refusalOf(fn: () => unknown): Promise<Record<string, unknown>> {
   try {
-    fn();
+    await fn();
   } catch (err) {
     if (err instanceof HttpException) {
       return err.getResponse() as Record<string, unknown>;
@@ -29,7 +29,7 @@ describe('payroll inputs are validated under sign, currency and conversion polic
 
   afterEach(() => f.restoreEnv());
 
-  it('FR-013: BP-PAYROLL-INPUT-VALIDATION-AC-001 retains a permitted signed correction exactly as signed', () => {
+  it('FR-013: BP-PAYROLL-INPUT-VALIDATION-AC-001 retains a permitted signed correction exactly as signed', async () => {
     const dto = createRunDto();
     const members = dto.members.map((m) =>
       m.employeeId === 'emp-1'
@@ -39,9 +39,9 @@ describe('payroll inputs are validated under sign, currency and conversion polic
           }
         : m,
     );
-    const run = f.controller.createRun(f.req(PREPARER), { ...dto, members });
+    const run = await f.controller.createRun(f.req(PREPARER), { ...dto, members });
 
-    const { result } = f.controller.calculate(f.req(PREPARER), run.runId);
+    const { result } = await f.controller.calculate(f.req(PREPARER), run.runId);
     const correction = result.lines.find(
       (l) => l.sourceRef === 'member:emp-1:adj:adj-1',
     );
@@ -57,17 +57,17 @@ describe('payroll inputs are validated under sign, currency and conversion polic
     ).toMatchObject({ amount: '850.00' });
   });
 
-  it('FR-013: BP-PAYROLL-INPUT-VALIDATION-AC-001 refuses a prohibited negative base with a per-line error and no partial result', () => {
+  it('FR-013: BP-PAYROLL-INPUT-VALIDATION-AC-001 refuses a prohibited negative base with a per-line error and no partial result', async () => {
     const dto = createRunDto();
     const members = dto.members.map((m) =>
       m.employeeId === 'emp-1'
         ? { ...m, base: { amount: '-1000.00', currency: 'ZAR' } }
         : m,
     );
-    const run = f.controller.createRun(f.req(PREPARER), { ...dto, members });
+    const run = await f.controller.createRun(f.req(PREPARER), { ...dto, members });
 
     expect(
-      refusalOf(() => f.controller.calculate(f.req(PREPARER), run.runId)),
+      await refusalOf(() => f.controller.calculate(f.req(PREPARER), run.runId)),
     ).toMatchObject({
       code: 'payroll.input_invalid',
       issues: [
@@ -80,11 +80,11 @@ describe('payroll inputs are validated under sign, currency and conversion polic
     });
     // Nothing was coerced to zero: the refused run has no calculation to approve.
     expect(
-      refusalOf(() => f.controller.approve(f.req(APPROVER), run.runId)),
+      await refusalOf(() => f.controller.approve(f.req(APPROVER), run.runId)),
     ).toMatchObject({ code: 'payroll.run_state_invalid' });
   });
 
-  it('FR-013: BP-PAYROLL-INPUT-VALIDATION-AC-001 refuses a net that a correction drives below zero', () => {
+  it('FR-013: BP-PAYROLL-INPUT-VALIDATION-AC-001 refuses a net that a correction drives below zero', async () => {
     const dto = createRunDto();
     const members = dto.members.map((m) =>
       m.employeeId === 'emp-1'
@@ -95,10 +95,10 @@ describe('payroll inputs are validated under sign, currency and conversion polic
           }
         : m,
     );
-    const run = f.controller.createRun(f.req(PREPARER), { ...dto, members });
+    const run = await f.controller.createRun(f.req(PREPARER), { ...dto, members });
 
     expect(
-      refusalOf(() => f.controller.calculate(f.req(PREPARER), run.runId)),
+      await refusalOf(() => f.controller.calculate(f.req(PREPARER), run.runId)),
     ).toMatchObject({
       code: 'payroll.input_invalid',
       issues: [

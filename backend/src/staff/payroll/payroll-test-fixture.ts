@@ -31,7 +31,12 @@ import { EncryptionService } from '../../common/encryption.service';
 import { PayrollSandboxStore, PayrollActor } from './payroll-run-context';
 import { PayrollProviderEvidenceRepository } from './payroll-provider-evidence.repository';
 import { PrismaService } from '../../prisma/prisma.service';
-import { Prisma } from '@prisma/client';
+import { memoryPayrollPrisma } from './payroll-memory-prisma.fixture';
+import { PayrollRunsReadController } from '../payroll.runs-read.controller';
+import { PayrollDocumentsController } from '../payroll.documents.controller';
+import { PayrollExportController } from '../payroll.export.controller';
+import { PayrollRunReadService } from './payroll-run-read.service';
+import { PayrollPayslipIssueService } from './payroll-payslip-issue.service';
 import { PayrollRuleSet } from './payroll-policy';
 import { PayrollRunService } from './payroll-run.service';
 import { PayrollApprovalService } from './payroll-approval.service';
@@ -63,6 +68,7 @@ export const INITIATE_BODY = { intentId: 'intent-initiate-01' };
 
 export const PAYROLL_ENV = {
   PAYROLL_ENABLED: 'true',
+  PAYROLL_EXPORT_ADMISSION_REF: 'owner-export-001:sandbox-fixture@v1',
   PAYROLL_APPROVED_PROFILE_REF: 'profile:za-sandbox@v1',
   PAYROLL_SEPARATION_OF_DUTIES: 'true',
   PAYROLL_PROVIDER_ENVIRONMENT: 'SANDBOX',
@@ -84,48 +90,25 @@ export interface PayrollFixture {
   aggregates: PayrollAggregateController;
   corrections: PayrollCorrectionController;
   exports: PayrollExportService;
+  runsRead: PayrollRunsReadController;
+  documents: PayrollDocumentsController;
+  bankExports: PayrollExportController;
+  store: PayrollSandboxStore;
+  /** The in-memory tables behind the durable store (spec inspection only). */
+  db: ReturnType<typeof memoryPayrollPrisma>;
   req: (principalId: string, tenantId?: string) => RoleScopedRequest;
   actor: (principalId: string) => PayrollActor;
   restoreEnv: () => void;
 }
 
 /**
- * Test double for the Prisma delegate behind payroll_provider_evidence. The real
- * PayrollProviderEvidenceRepository runs against it, so its tenant/school/run
- * predicates and its P2002 refusal of a reused evidence id are exercised. The
- * double is a spec fixture only; production wires the real PrismaService.
+ * Spec double for the Prisma delegates behind every payroll table. The real
+ * PayrollRunRepository and PayrollProviderEvidenceRepository run against it,
+ * so their tenant/school predicates, unique keys (P2002), append-only
+ * refusals and run compare-and-set are exercised. Production wires the real
+ * PrismaService.
  */
-export function memoryPrismaForEvidence() {
-  const rows = new Map<string, Record<string, unknown>>();
-  const keyOf = (r: Record<string, unknown>) =>
-    [r.tenant_id, r.school_id, r.run_id, r.evidence_id].join('|');
-  return {
-    payroll_provider_evidence: {
-      create: ({ data }: { data: Record<string, unknown> }) => {
-        const k = keyOf(data);
-        if (rows.has(k)) {
-          return Promise.reject(
-            new Prisma.PrismaClientKnownRequestError(
-              'Unique constraint failed',
-              {
-                code: 'P2002',
-                clientVersion: 'test',
-              },
-            ),
-          );
-        }
-        const stored = {
-          ...data,
-          amount: new Prisma.Decimal(String(data.amount)),
-        };
-        rows.set(k, stored);
-        return Promise.resolve(stored);
-      },
-      findFirst: ({ where }: { where: Record<string, unknown> }) =>
-        Promise.resolve(rows.get(keyOf(where)) ?? null),
-    },
-  };
-}
+export const memoryPrismaForEvidence = memoryPayrollPrisma;
 
 /** Real EncryptionService, keyed for this process only when the environment has none. */
 export function testEncryption(): EncryptionService {
@@ -148,6 +131,8 @@ export function memoryPrincipalCounter() {
 export async function createPayrollFixture(
   env: Record<string, string | undefined> = PAYROLL_ENV,
   initiation: PayrollInitiationAdapter = new SandboxInitiationAdapter(),
+  /** Pass another fixture's `db` to prove state survives a fresh process/module. */
+  sharedDb: ReturnType<typeof memoryPayrollPrisma> = memoryPayrollPrisma(),
 ): Promise<PayrollFixture> {
   const saved = Object.fromEntries(
     Object.keys(env).map((k) => [k, process.env[k]]),
@@ -156,6 +141,7 @@ export async function createPayrollFixture(
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;
   }
+  const db = sharedDb;
   const module: TestingModule = await Test.createTestingModule({
     controllers: [
       PayrollController,
@@ -165,8 +151,13 @@ export async function createPayrollFixture(
       PayrollReconciliationController,
       PayrollAggregateController,
       PayrollCorrectionController,
+      PayrollRunsReadController,
+      PayrollDocumentsController,
+      PayrollExportController,
     ],
     providers: [
+      PayrollRunReadService,
+      PayrollPayslipIssueService,
       PayrollRecoveryService,
       PayrollProfileService,
       PayrollPayeeVault,
@@ -180,7 +171,7 @@ export async function createPayrollFixture(
       PayrollReconciliationService,
       PayrollProviderEvidenceService,
       PayrollProviderEvidenceRepository,
-      { provide: PrismaService, useValue: memoryPrismaForEvidence() },
+      { provide: PrismaService, useValue: db },
       PayrollAggregateService,
       PayrollCorrectionService,
       PayrollStepUpGuard,
@@ -219,6 +210,11 @@ export async function createPayrollFixture(
     aggregates: module.get(PayrollAggregateController),
     corrections: module.get(PayrollCorrectionController),
     exports: module.get(PayrollExportService),
+    runsRead: module.get(PayrollRunsReadController),
+    documents: module.get(PayrollDocumentsController),
+    bankExports: module.get(PayrollExportController),
+    store: module.get(PayrollSandboxStore),
+    db,
     req,
     actor: (principalId: string) => ({
       tenantId: TENANT,
@@ -253,7 +249,17 @@ const RULE_SET: PayrollRuleSet = {
   ],
 };
 
-export function createRunDto(): PayrollRunCreateDto {
+/**
+ * A run for one pay period. The durable store keeps one version-1 run per
+ * school and period (unique key), so a spec that freezes two independent runs
+ * passes a different period for the second.
+ */
+export function createRunDto(
+  period: { start: string; end: string } = {
+    start: '2026-11-01',
+    end: '2026-11-30',
+  },
+): PayrollRunCreateDto {
   const member = (employeeId: string, userId: string, amount: string) => ({
     employeeId,
     employmentVersionId: `emp-ver-${employeeId}`,
@@ -268,8 +274,8 @@ export function createRunDto(): PayrollRunCreateDto {
     organizationId: ORG,
     countryCode: 'ZA',
     currency: 'ZAR',
-    periodStart: '2026-11-01',
-    periodEnd: '2026-11-30',
+    periodStart: period.start,
+    periodEnd: period.end,
     ruleSets: [RULE_SET],
     members: [
       member('emp-1', EMP1_USER, '1000.00'),

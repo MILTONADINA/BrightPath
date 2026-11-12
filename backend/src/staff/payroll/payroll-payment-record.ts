@@ -29,13 +29,14 @@ export interface EvidencedFactInput {
   signature: string;
 }
 
-export function recordEvidencedFact(
+export async function recordEvidencedFact(
   store: PayrollSandboxStore,
   run: StoredPayrollRun,
   profile: PayrollRuntimeProfile,
   instructionId: string,
   input: EvidencedFactInput,
-): { ledger: PaymentLedger; replay: boolean } {
+  actorId: string,
+): Promise<{ ledger: PaymentLedger; replay: boolean }> {
   if (profile.providerEnvironment !== 'SANDBOX') {
     throw refuse(403, 'payroll.provider_environment_not_admitted');
   }
@@ -68,10 +69,13 @@ export function recordEvidencedFact(
   );
   if (!outcome.ok) throw refuse(422, outcome.code);
   if (!outcome.replay) {
-    store.put({
-      ...run,
-      ledgers: run.ledgers.map((l, i) => (i === index ? outcome.ledger : l)),
-    });
+    await store.put(
+      {
+        ...run,
+        ledgers: run.ledgers.map((l, i) => (i === index ? outcome.ledger : l)),
+      },
+      actorId,
+    );
   }
   return { ledger: outcome.ledger, replay: outcome.replay };
 }

@@ -8,9 +8,9 @@ import {
 } from './payroll-test-fixture';
 
 /** Returns the stable refusal code carried in an HTTP exception body. */
-function codeOf(fn: () => unknown): string | undefined {
+async function codeOf(fn: () => unknown): Promise<string | undefined> {
   try {
-    fn();
+    await fn();
   } catch (err) {
     if (err instanceof HttpException) {
       const body = err.getResponse() as { code?: string };
@@ -30,15 +30,15 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
 
   afterEach(() => f.restoreEnv());
 
-  it('FR-006: a stale source opens a linked version, the frozen version is untouched, and an unlisted employee never enters it', () => {
+  it('FR-006: a stale source opens a linked version, the frozen version is untouched, and an unlisted employee never enters it', async () => {
     const dto = createRunDto();
-    const run = f.controller.createRun(f.req(PREPARER), dto);
-    const frozen = f.controller.calculate(f.req(PREPARER), run.runId);
+    const run = await f.controller.createRun(f.req(PREPARER), dto);
+    const frozen = await f.controller.calculate(f.req(PREPARER), run.runId);
     const frozenNet = frozen.result.lines
       .filter((l) => l.kind === 'NET')
       .map((l) => l.employeeId);
     expect(frozenNet).toEqual(['emp-1', 'emp-2']);
-    f.controller.approve(f.req(APPROVER), run.runId);
+    await f.controller.approve(f.req(APPROVER), run.runId);
 
     // A late hire and a changed time input are both source changes.
     const lateHire = {
@@ -51,7 +51,7 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
       base: { amount: '900.00', currency: 'ZAR' },
       adjustments: [],
     };
-    const changed = f.controller.sourceChange(f.req(PREPARER), run.runId, {
+    const changed = await f.controller.sourceChange(f.req(PREPARER), run.runId, {
       members: [
         ...dto.members.map((m) =>
           m.employeeId === 'emp-2'
@@ -72,15 +72,15 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
 
     // The frozen version is closed: it cannot calculate, approve or export.
     expect(
-      codeOf(() => f.controller.calculate(f.req(PREPARER), run.runId)),
+      await codeOf(() => f.controller.calculate(f.req(PREPARER), run.runId)),
     ).toBe('payroll.run_state_invalid');
     expect(
-      codeOf(() => f.exports.generateBankFile(f.actor(APPROVER), run.runId)),
+      await codeOf(() => f.exports.generateBankFile(f.actor(APPROVER), run.runId)),
     ).toBe('payroll.approval_stale');
 
     // The linked version is the only place the late hire can be calculated.
     const successorId = changed.run?.runId ?? '';
-    const next = f.controller.calculate(f.req(PREPARER), successorId);
+    const next = await f.controller.calculate(f.req(PREPARER), successorId);
     expect(
       next.result.lines
         .filter((l) => l.kind === 'NET')
@@ -89,25 +89,25 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
     expect(next.result.cohortDigest).not.toBe(frozen.result.cohortDigest);
   });
 
-  it('FR-006: an unchanged source opens no version and leaves the approved run calculable', () => {
+  it('FR-006: an unchanged source opens no version and leaves the approved run calculable', async () => {
     const dto = createRunDto();
-    const run = f.controller.createRun(f.req(PREPARER), dto);
-    f.controller.calculate(f.req(PREPARER), run.runId);
-    f.controller.approve(f.req(APPROVER), run.runId);
+    const run = await f.controller.createRun(f.req(PREPARER), dto);
+    await f.controller.calculate(f.req(PREPARER), run.runId);
+    await f.controller.approve(f.req(APPROVER), run.runId);
 
-    const same = f.controller.sourceChange(f.req(PREPARER), run.runId, {
+    const same = await f.controller.sourceChange(f.req(PREPARER), run.runId, {
       members: dto.members,
     });
     expect(same).toMatchObject({ changed: false, supersededRunId: null });
     expect(
-      f.exports.generateBankFile(f.actor(APPROVER), run.runId).employeeCount,
+      (await f.exports.generateBankFile(f.actor(APPROVER), run.runId)).employeeCount,
     ).toBe(2);
   });
 
-  it('FR-006: a removed employee leaves the linked version and the payee scope change is detected', () => {
+  it('FR-006: a removed employee leaves the linked version and the payee scope change is detected', async () => {
     const dto = createRunDto();
-    const run = f.controller.createRun(f.req(PREPARER), dto);
-    const changed = f.controller.sourceChange(f.req(PREPARER), run.runId, {
+    const run = await f.controller.createRun(f.req(PREPARER), dto);
+    const changed = await f.controller.sourceChange(f.req(PREPARER), run.runId, {
       members: dto.members
         .filter((m) => m.employeeId !== 'emp-2')
         .map((m) =>
@@ -122,7 +122,7 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
       modified: ['emp-1'],
       added: [],
     });
-    const next = f.controller.calculate(
+    const next = await f.controller.calculate(
       f.req(PREPARER),
       changed.run?.runId ?? '',
     );

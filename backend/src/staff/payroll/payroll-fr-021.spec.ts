@@ -21,7 +21,7 @@ describe('payroll settlement is per employee and per instruction (FR-021)', () =
   beforeEach(async () => {
     f = await createPayrollFixture();
     const base = createRunDto();
-    const run = f.controller.createRun(f.req(PREPARER), {
+    const run = await f.controller.createRun(f.req(PREPARER), {
       ...base,
       grants: [
         ...base.grants,
@@ -29,11 +29,11 @@ describe('payroll settlement is per employee and per instruction (FR-021)', () =
       ],
     });
     runId = run.runId;
-    f.controller.calculate(f.req(PREPARER), runId);
-    f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    await f.controller.calculate(f.req(PREPARER), runId);
+    await f.controller.approve(f.req(APPROVER), runId);
+    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
     const evidenceRef = 'bank-ack-fr21';
-    f.controller.acceptBatch(f.req(APPROVER), runId, {
+    await f.controller.acceptBatch(f.req(APPROVER), runId, {
       batchId: ACCEPT_BATCH,
       evidenceRef,
       environment: 'SANDBOX',
@@ -49,23 +49,23 @@ describe('payroll settlement is per employee and per instruction (FR-021)', () =
 
   afterEach(() => f.restoreEnv());
 
-  const stateOf = (employeeId: string) =>
-    f.controller
-      .paymentSummary(f.req(APPROVER), runId)
+  const stateOf = async (employeeId: string) =>
+    (await f.controller
+      .paymentSummary(f.req(APPROVER), runId))
       .instructions.find((i) => i.employeeId === employeeId)?.state;
 
-  const amountOf = (employeeId: string) => {
-    const found = f.controller
-      .paymentSummary(f.req(APPROVER), runId)
+  const amountOf = async (employeeId: string) => {
+    const found = (await f.controller
+      .paymentSummary(f.req(APPROVER), runId))
       .instructions.find((i) => i.employeeId === employeeId);
     if (!found) throw new Error(`no instruction for ${employeeId}`);
     return found.amount;
   };
 
-  function ingest(id: string, instructionId: string, amount: string) {
+  async function ingest(id: string, instructionId: string, amount: string) {
     const evidenceId = `pev-fr21-${id}`;
     const evidenceRef = `bank-settle-fr21-${id}`;
-    return f.evidence
+    return (await f.evidence
       .ingest(f.actor(APPROVER), runId, {
         evidenceId,
         instructionId,
@@ -79,16 +79,16 @@ describe('payroll settlement is per employee and per instruction (FR-021)', () =
           evidenceRef,
           environment: 'SANDBOX',
         }),
-      })
+      }))
       .then(() => evidenceId);
   }
 
-  function settle(
+  async function settle(
     reconciliationId: string,
     instructionId: string,
     providerEvidenceId: string,
   ) {
-    return f.reconciliation.record(f.req(RECONCILER), {
+    return await f.reconciliation.record(f.req(RECONCILER), {
       reconciliationId,
       runId,
       instructionId,
@@ -97,21 +97,21 @@ describe('payroll settlement is per employee and per instruction (FR-021)', () =
     });
   }
 
-  it('FR-021: BP-PAYROLL-PAYMENT-SETTLE-AC-001 batch acceptance alone marks no employee settled', () => {
-    expect(stateOf('emp-1')).toBe('ACCEPTED');
-    expect(stateOf('emp-2')).toBe('ACCEPTED');
-    const summary = f.controller.paymentSummary(f.req(APPROVER), runId);
+  it('FR-021: BP-PAYROLL-PAYMENT-SETTLE-AC-001 batch acceptance alone marks no employee settled', async () => {
+    expect(await stateOf('emp-1')).toBe('ACCEPTED');
+    expect(await stateOf('emp-2')).toBe('ACCEPTED');
+    const summary = await f.controller.paymentSummary(f.req(APPROVER), runId);
     expect(summary.currencies[0].settled).toBe('0.00');
   });
 
   it('FR-021: settlement is recorded for the one employee whose authenticated evidence is cited; the other stays accepted', async () => {
-    const net1 = amountOf('emp-1');
-    const net2 = amountOf('emp-2');
+    const net1 = await amountOf('emp-1');
+    const net2 = await amountOf('emp-2');
     const evidenceId = await ingest('emp1', emp1, net1);
     await settle('rec-fr21-emp1', emp1, evidenceId);
-    expect(stateOf('emp-1')).toBe('SETTLED');
-    expect(stateOf('emp-2')).toBe('ACCEPTED');
-    const summary = f.controller.paymentSummary(f.req(APPROVER), runId);
+    expect(await stateOf('emp-1')).toBe('SETTLED');
+    expect(await stateOf('emp-2')).toBe('ACCEPTED');
+    const summary = await f.controller.paymentSummary(f.req(APPROVER), runId);
     expect(summary.currencies[0]).toMatchObject({
       accepted: net2,
       settled: net1,
@@ -124,8 +124,8 @@ describe('payroll settlement is per employee and per instruction (FR-021)', () =
         settle('rec-fr21-none', emp2, 'pev-does-not-exist'),
       ),
     ).rejects.toThrow();
-    expect(stateOf('emp-2')).toBe('ACCEPTED');
-    expect(stateOf('emp-1')).toBe('ACCEPTED');
+    expect(await stateOf('emp-2')).toBe('ACCEPTED');
+    expect(await stateOf('emp-1')).toBe('ACCEPTED');
   });
 
   it('FR-021: evidence recorded for one employee cannot settle a different employee', async () => {
@@ -133,7 +133,7 @@ describe('payroll settlement is per employee and per instruction (FR-021)', () =
     await expect(
       Promise.resolve().then(() => settle('rec-fr21-cross', emp1, evidenceId)),
     ).rejects.toThrow();
-    expect(stateOf('emp-1')).toBe('ACCEPTED');
-    expect(stateOf('emp-2')).toBe('ACCEPTED');
+    expect(await stateOf('emp-1')).toBe('ACCEPTED');
+    expect(await stateOf('emp-2')).toBe('ACCEPTED');
   });
 });

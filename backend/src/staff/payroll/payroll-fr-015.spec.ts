@@ -16,31 +16,30 @@ describe('payroll payment initiation is a separately admitted operation (FR-015)
 
   async function approvedRun(env: Record<string, string | undefined>) {
     f = await createPayrollFixture(env);
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
     runId = run.runId;
-    f.controller.calculate(f.req(PREPARER), runId);
-    f.controller.approve(f.req(APPROVER), runId);
+    await f.controller.calculate(f.req(PREPARER), runId);
+    await f.controller.approve(f.req(APPROVER), runId);
   }
 
   it('FR-015: BP-PAYROLL-PAYMENT-INITIATE-AC-001 producing a bank file creates no payment instruction and activates no provider', async () => {
     await approvedRun(PAYROLL_ENV);
-    f.exports.generateBankFile(f.actor(APPROVER), runId);
+    await f.exports.generateBankFile(f.actor(APPROVER), runId);
     expect(
-      f.controller.paymentSummary(f.req(APPROVER), runId).currencies,
+      (await f.controller.paymentSummary(f.req(APPROVER), runId)).currencies,
     ).toEqual([]);
-    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
     expect(
-      f.controller.paymentSummary(f.req(APPROVER), runId).currencies,
+      (await f.controller.paymentSummary(f.req(APPROVER), runId)).currencies,
     ).toHaveLength(1);
   });
 
   it('FR-015: initiation is refused when the profile does not admit a sandbox provider environment, and nothing is instructed', async () => {
     await approvedRun({ ...PAYROLL_ENV, PAYROLL_PROVIDER_ENVIRONMENT: 'LIVE' });
-    expect(() =>
-      f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY),
-    ).toThrow();
+    await expect(f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY),
+    ).rejects.toThrow();
     expect(
-      f.controller.paymentSummary(f.req(APPROVER), runId).currencies,
+      (await f.controller.paymentSummary(f.req(APPROVER), runId)).currencies,
     ).toEqual([]);
   });
 });

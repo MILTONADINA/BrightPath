@@ -1,20 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PayrollAcceptanceDto, PayrollReturnDto } from '../dto/payroll.dto';
 import { PayrollInitiationDto } from '../dto/payroll-initiation.dto';
-import {
-  derivePaymentState,
-  employeeSafeRecovery,
-  PaymentLedger,
-} from './payroll-payment';
+import { derivePaymentState, employeeSafeRecovery } from './payroll-payment';
 import { recordBatchAcceptance } from './payroll-batch-acceptance';
 import { recordEvidencedFact } from './payroll-payment-record';
-import { formatMinorUnits } from './payroll-money';
+import { summarizePayments } from './payroll-payment-summary.helper';
 import { PAYROLL_APPROVAL_STALE } from './payroll-approval';
 import { PayrollProfileService } from './payroll-profile';
 import { verifySandboxEvidence } from './payroll-evidence';
 import { PayrollInitiationAdapter } from './payroll-initiation.adapter';
-import { attemptInitiation, issueEffectId } from './payroll-initiation';
+import { initiateRun } from './payroll-initiation-run.helper';
 import {
   findVisibleRun,
   hasCurrentApproval,
@@ -39,7 +34,7 @@ export class PayrollPaymentService {
     private readonly initiation: PayrollInitiationAdapter,
   ) {}
 
-  createInstructions(
+  async createInstructions(
     actor: PayrollActor,
     runId: string,
     dto: PayrollInitiationDto,
@@ -51,7 +46,7 @@ export class PayrollPaymentService {
       throw refuse(403, 'payroll.provider_environment_not_admitted');
     }
     requireFreshStepUp(actor);
-    const run = findVisibleRun(this.store, actor, runId);
+    const run = await findVisibleRun(this.store, actor, runId);
     if (!run.calculation || !hasCurrentApproval(run)) {
       throw refuse(409, PAYROLL_APPROVAL_STALE);
     }
@@ -59,36 +54,29 @@ export class PayrollPaymentService {
     if (run.initiationIntentId && run.initiationIntentId !== dto.intentId) {
       throw refuse(409, 'payroll.initiation_intent_conflict');
     }
-    const known = new Set(run.ledgers.map((l) => l.instruction.id));
-    const added: PaymentLedger[] = run.calculation.lines
-      .filter((l) => l.kind === 'NET')
-      .map((l) => ({
-        instruction: {
-          id: `${run.id}:${l.employeeId}`,
-          effectId: issueEffectId(),
-          employeeId: l.employeeId,
-          amount: l.amount,
-          currency: l.currency,
-        },
-        facts: [],
-      }))
-      .filter((l) => !known.has(l.instruction.id));
-    const environment = profile.providerEnvironment;
-    // ZERO_OR_ONE: each instruction is attempted at most once (payroll-initiation).
-    const ledgers = [...run.ledgers, ...added].map((l) =>
-      attemptInitiation(l, this.initiation, environment),
-    );
-    this.store.put({ ...run, ledgers, initiationIntentId: dto.intentId });
-    return { created: added.length, instructions: ledgers.length };
+    // ZERO_OR_ONE: durable pre-attempt record, then at most one provider call each.
+    const { created, ledgers } = await initiateRun({
+      store: this.store,
+      run,
+      intentId: dto.intentId,
+      adapter: this.initiation,
+      environment: profile.providerEnvironment,
+      actorId: actor.principalId,
+    });
+    return { created, instructions: ledgers.length };
   }
 
-  acceptBatch(actor: PayrollActor, runId: string, dto: PayrollAcceptanceDto) {
+  async acceptBatch(
+    actor: PayrollActor,
+    runId: string,
+    dto: PayrollAcceptanceDto,
+  ) {
     const profile = this.profiles.current();
     requireEnabled(profile);
     if (profile.providerEnvironment !== 'SANDBOX') {
       throw refuse(403, 'payroll.provider_environment_not_admitted');
     }
-    const run = findVisibleRun(this.store, actor, runId);
+    const run = await findVisibleRun(this.store, actor, runId);
     if (run.ledgers.length === 0)
       throw refuse(409, 'payroll.run_state_invalid');
     const evidence = verifySandboxEvidence(dto, process.env);
@@ -102,8 +90,11 @@ export class PayrollPaymentService {
       profile.providerEnvironment,
     );
     if (!outcome.ok) throw refuse(422, outcome.code);
-    this.store.put({ ...run, ledgers: outcome.ledgers });
-    return this.summary(actor, runId);
+    const saved = await this.store.put(
+      { ...run, ledgers: outcome.ledgers },
+      actor.principalId,
+    );
+    return summarizePayments(saved);
   }
 
   /**
@@ -111,19 +102,23 @@ export class PayrollPaymentService {
    * own ledger. Earlier initiation and acceptance history stays; the amount and
    * payee are the instruction's, never another payee's. A replay is a no-op.
    */
-  recordReturn(actor: PayrollActor, runId: string, dto: PayrollReturnDto) {
+  async recordReturn(
+    actor: PayrollActor,
+    runId: string,
+    dto: PayrollReturnDto,
+  ) {
     const profile = this.profiles.current();
     requireEnabled(profile);
     if (profile.providerEnvironment !== 'SANDBOX') {
       throw refuse(403, 'payroll.provider_environment_not_admitted');
     }
-    const run = findVisibleRun(this.store, actor, runId);
+    const run = await findVisibleRun(this.store, actor, runId);
     const known = run.ledgers.find(
       (l) => l.instruction.id === dto.instructionId,
     );
     if (!known) throw refuse(422, 'payroll.instruction_unknown');
     // A return always carries the instruction's own amount and currency.
-    const { ledger, replay } = recordEvidencedFact(
+    const { ledger, replay } = await recordEvidencedFact(
       this.store,
       run,
       profile,
@@ -138,6 +133,7 @@ export class PayrollPaymentService {
         environment: dto.environment,
         signature: dto.signature,
       },
+      actor.principalId,
     );
     return {
       instructionId: ledger.instruction.id,
@@ -149,52 +145,9 @@ export class PayrollPaymentService {
   }
 
   /** Accepted and settled value are reported separately, per currency. */
-  summary(actor: PayrollActor, runId: string) {
+  async summary(actor: PayrollActor, runId: string) {
     requireEnabled(this.profiles.current());
-    const run = findVisibleRun(this.store, actor, runId);
-    const totals = new Map<
-      string,
-      {
-        instructed: Prisma.Decimal;
-        accepted: Prisma.Decimal;
-        settled: Prisma.Decimal;
-      }
-    >();
-    const unresolved = new Map<string, Prisma.Decimal>();
-    const instructions = run.ledgers.map((ledger) => {
-      const state = derivePaymentState(ledger);
-      const { currency, amount, employeeId } = ledger.instruction;
-      const t = totals.get(currency) ?? {
-        instructed: new Prisma.Decimal(0),
-        accepted: new Prisma.Decimal(0),
-        settled: new Prisma.Decimal(0),
-      };
-      const value = new Prisma.Decimal(amount);
-      t.instructed = t.instructed.plus(value);
-      if (state === 'ACCEPTED') t.accepted = t.accepted.plus(value);
-      if (state === 'SETTLED') t.settled = t.settled.plus(value);
-      // FR-022: an instruction whose results conflict stays visible as unresolved value.
-      if (state === 'UNRESOLVED') {
-        unresolved.set(
-          currency,
-          (unresolved.get(currency) ?? new Prisma.Decimal(0)).plus(value),
-        );
-      }
-      totals.set(currency, t);
-      return { employeeId, state, amount, currency };
-    });
-    return {
-      currencies: [...totals.entries()].map(([currency, t]) => ({
-        currency,
-        instructed: formatMinorUnits(t.instructed, currency),
-        accepted: formatMinorUnits(t.accepted, currency),
-        settled: formatMinorUnits(t.settled, currency),
-      })),
-      unresolved: [...unresolved.entries()].map(([currency, amount]) => ({
-        currency,
-        amount: formatMinorUnits(amount, currency),
-      })),
-      instructions,
-    };
+    const run = await findVisibleRun(this.store, actor, runId);
+    return summarizePayments(run);
   }
 }

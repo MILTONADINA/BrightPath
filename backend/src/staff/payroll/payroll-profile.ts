@@ -13,6 +13,12 @@ export interface PayrollRuntimeProfile extends PayrollProfile {
   providerEnvironment: 'SANDBOX' | undefined;
   /** Approved small-cohort disclosure threshold (FR-028); absent means refuse. */
   disclosureMinCohort: number | undefined;
+  /**
+   * OWNER-EXPORT-001 receipt admitting payroll bank-file generation and
+   * retrieval in this profile. Absent means both stay disabled, even with
+   * payroll enabled (FIRST_SCHOOL_PORTAL_V1 keeps exports disabled).
+   */
+  exportAdmissionRef: string | null;
 }
 
 export function payrollProfileFromEnv(
@@ -29,6 +35,7 @@ export function payrollProfileFromEnv(
       env.PAYROLL_PROVIDER_ENVIRONMENT === 'SANDBOX' ? 'SANDBOX' : undefined,
     disclosureMinCohort:
       cohort && /^[1-9]\d*$/.test(cohort) ? Number(cohort) : undefined,
+    exportAdmissionRef: env.PAYROLL_EXPORT_ADMISSION_REF || null,
   };
 }
 

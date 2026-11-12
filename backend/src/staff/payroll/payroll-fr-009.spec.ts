@@ -16,9 +16,9 @@ const PARTIAL_BATCH = 'batch-fr-009-partial';
 const PARTIAL_EVIDENCE = 'bank-ack-fr-009';
 
 /** Returns the stable refusal status and code carried in an HTTP exception. */
-function refusalOf(fn: () => unknown): { status: number; code?: string } {
+async function refusalOf(fn: () => unknown): Promise<{ status: number; code?: string }> {
   try {
-    fn();
+    await fn();
   } catch (err) {
     if (err instanceof HttpException) {
       const body = err.getResponse() as { code?: string };
@@ -35,28 +35,28 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
 
   beforeEach(async () => {
     f = await createPayrollFixture();
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
     runId = run.runId;
-    f.controller.calculate(f.req(PREPARER), runId);
+    await f.controller.calculate(f.req(PREPARER), runId);
   });
 
   afterEach(() => f.restoreEnv());
 
-  it('FR-009: only an approved snapshot yields a payslip or bank export; the payslip is content-addressed and stable on re-read', () => {
+  it('FR-009: only an approved snapshot yields a payslip or bank export; the payslip is content-addressed and stable on re-read', async () => {
     expect(
-      refusalOf(() => f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1')),
+      await refusalOf(() => f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1')),
     ).toEqual({ status: 404, code: 'NOT_FOUND' });
     expect(
-      refusalOf(() => f.exports.generateBankFile(f.actor(APPROVER), runId)),
+      await refusalOf(() => f.exports.generateBankFile(f.actor(APPROVER), runId)),
     ).toEqual({ status: 409, code: 'payroll.approval_stale' });
 
-    f.controller.approve(f.req(APPROVER), runId);
-    const slip = f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1');
+    await f.controller.approve(f.req(APPROVER), runId);
+    const slip = await f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1');
     expect(slip.contentDigest).toMatch(/^sha256:/);
-    expect(f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1')).toEqual(slip);
+    expect(await f.payslips.payslip(f.req(EMP1_USER), runId, 'emp-1')).toEqual(slip);
 
-    const meta = f.exports.generateBankFile(f.actor(APPROVER), runId);
-    const retrieved = f.exports.retrieveBankFile(
+    const meta = await f.exports.generateBankFile(f.actor(APPROVER), runId);
+    const retrieved = await f.exports.retrieveBankFile(
       f.actor(APPROVER),
       runId,
       meta.exportId,
@@ -65,12 +65,12 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
     expect(sha256Text(retrieved.bytes)).toBe(meta.contentDigest);
   });
 
-  it('FR-009: a partial bank acknowledgement accepts only the listed payee; the omitted payee stays indeterminate and no wage is marked paid', () => {
-    f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+  it('FR-009: a partial bank acknowledgement accepts only the listed payee; the omitted payee stays indeterminate and no wage is marked paid', async () => {
+    await f.controller.approve(f.req(APPROVER), runId);
+    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
     const listed = [`${runId}:emp-1`];
 
-    const summary = f.controller.acceptBatch(f.req(APPROVER), runId, {
+    const summary = await f.controller.acceptBatch(f.req(APPROVER), runId, {
       batchId: PARTIAL_BATCH,
       evidenceRef: PARTIAL_EVIDENCE,
       environment: 'SANDBOX',
@@ -96,9 +96,9 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
     expect(summary.currencies[0]?.accepted).toBe(emp1Amount);
   });
 
-  it('FR-009: a signed partial acknowledgement cannot be widened or stripped after authentication', () => {
-    f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+  it('FR-009: a signed partial acknowledgement cannot be widened or stripped after authentication', async () => {
+    await f.controller.approve(f.req(APPROVER), runId);
+    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
     const listed = [`${runId}:emp-1`];
     const signature = sandboxEvidenceSignature(SANDBOX_SIGNER, {
       batchId: PARTIAL_BATCH,
@@ -108,7 +108,7 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
     });
 
     expect(
-      refusalOf(() =>
+      await refusalOf(() =>
         f.controller.acceptBatch(f.req(APPROVER), runId, {
           batchId: PARTIAL_BATCH,
           evidenceRef: PARTIAL_EVIDENCE,
@@ -122,7 +122,7 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
       code: 'payroll.provider_evidence_unauthenticated',
     });
     expect(
-      refusalOf(() =>
+      await refusalOf(() =>
         f.controller.acceptBatch(f.req(APPROVER), runId, {
           batchId: PARTIAL_BATCH,
           evidenceRef: PARTIAL_EVIDENCE,
@@ -135,19 +135,19 @@ describe('US-29.4: payslips and bank exports are scoped documents, never proof o
       code: 'payroll.provider_evidence_unauthenticated',
     });
     expect(
-      f.controller
-        .paymentSummary(f.req(APPROVER), runId)
+      (await f.controller
+        .paymentSummary(f.req(APPROVER), runId))
         .instructions.every((i) => i.state === 'INSTRUCTED'),
     ).toBe(true);
   });
 
-  it('FR-009: a partial acknowledgement naming an instruction outside the batch is refused', () => {
-    f.controller.approve(f.req(APPROVER), runId);
-    f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+  it('FR-009: a partial acknowledgement naming an instruction outside the batch is refused', async () => {
+    await f.controller.approve(f.req(APPROVER), runId);
+    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
     const listed = [`${runId}:emp-404`];
 
     expect(
-      refusalOf(() =>
+      await refusalOf(() =>
         f.controller.acceptBatch(f.req(APPROVER), runId, {
           batchId: PARTIAL_BATCH,
           evidenceRef: PARTIAL_EVIDENCE,

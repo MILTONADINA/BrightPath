@@ -6,9 +6,9 @@ import {
   PREPARER,
 } from './payroll-test-fixture';
 
-function refusalOf(fn: () => unknown): Record<string, unknown> {
+async function refusalOf(fn: () => unknown): Promise<Record<string, unknown>> {
   try {
-    fn();
+    await fn();
   } catch (err) {
     if (err instanceof HttpException) {
       return { status: err.getStatus(), ...(err.getResponse() as object) };
@@ -27,7 +27,7 @@ describe('calculation refuses missing or expired rule provenance (FR-026)', () =
 
   afterEach(() => f.restoreEnv());
 
-  it('FR-026: BP-PAYROLL-POLICY-AC-001 refuses an expired rule set, names it and exposes manual recovery, with no run created', () => {
+  it('FR-026: BP-PAYROLL-POLICY-AC-001 refuses an expired rule set, names it and exposes manual recovery, with no run created', async () => {
     const dto = createRunDto();
     // The fixture rule set ends 2026-12-31; a 2027 pay period finds it expired.
     const expired = {
@@ -37,7 +37,7 @@ describe('calculation refuses missing or expired rule provenance (FR-026)', () =
     };
 
     expect(
-      refusalOf(() => f.controller.createRun(f.req(PREPARER), expired)),
+      await refusalOf(() => f.controller.createRun(f.req(PREPARER), expired)),
     ).toMatchObject({
       status: 422,
       code: 'payroll.rule_set_unavailable',
@@ -46,7 +46,7 @@ describe('calculation refuses missing or expired rule provenance (FR-026)', () =
     });
   });
 
-  it('FR-026: BP-PAYROLL-POLICY-AC-001 refuses a rule set with missing provenance and names the missing input', () => {
+  it('FR-026: BP-PAYROLL-POLICY-AC-001 refuses a rule set with missing provenance and names the missing input', async () => {
     const dto = createRunDto();
     const unprovenanced = {
       ...dto,
@@ -54,7 +54,7 @@ describe('calculation refuses missing or expired rule provenance (FR-026)', () =
     } as typeof dto;
 
     expect(
-      refusalOf(() => f.controller.createRun(f.req(PREPARER), unprovenanced)),
+      await refusalOf(() => f.controller.createRun(f.req(PREPARER), unprovenanced)),
     ).toMatchObject({
       status: 422,
       code: 'payroll.rule_set_unavailable',
@@ -68,8 +68,8 @@ describe('calculation refuses missing or expired rule provenance (FR-026)', () =
     });
   });
 
-  it('FR-026: BP-PAYROLL-POLICY-AC-001 control: complete, current, approved provenance is not refused', () => {
-    const run = f.controller.createRun(f.req(PREPARER), createRunDto());
+  it('FR-026: BP-PAYROLL-POLICY-AC-001 control: complete, current, approved provenance is not refused', async () => {
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
     expect(run).toMatchObject({ status: 'FROZEN', version: 1 });
   });
 });

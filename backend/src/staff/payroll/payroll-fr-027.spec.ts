@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { EncryptionService } from '../../common/encryption.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { type RoleScopedRequest } from '../../auth/roles.guard';
 import { PayrollController } from '../payroll.controller';
@@ -17,6 +18,7 @@ import {
   PayrollInitiationAdapter,
   SandboxInitiationAdapter,
 } from './payroll-initiation.adapter';
+import { memoryPayrollPrisma } from './payroll-memory-prisma.fixture';
 import { PayrollPayeeVault } from './payroll-payee-vault';
 import { PayrollPaymentService } from './payroll-payment.service';
 import { PayrollProfileService } from './payroll-profile';
@@ -39,10 +41,12 @@ import {
 } from './payroll-test-fixture';
 
 const scope = { tenantWide: false, organizationIds: [ORG] };
+const readScope = { tenantId: TENANT, organizationIds: [ORG] };
 const PAYEE_ACCOUNT = 'payee-acct-emp-1-7777';
 
 describe('FR-027: bank data is sealed at rest and payroll logs carry no pay values', () => {
   let app: INestApplication;
+  let db: ReturnType<typeof memoryPayrollPrisma>;
   const saved = Object.fromEntries(
     Object.keys(PAYROLL_ENV).map((k) => [k, process.env[k]]),
   );
@@ -61,10 +65,12 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
           }),
       );
     }
+    db = memoryPayrollPrisma();
     const module = await Test.createTestingModule({
       controllers: [PayrollController],
       providers: [
         { provide: EncryptionService, useFactory: () => testEncryption() },
+        { provide: PrismaService, useValue: db },
         PayrollPayeeVault,
         PayrollSandboxStore,
         PayrollProfileService,
@@ -137,19 +143,41 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
     const runId = created.body.runId as string;
 
     const store = app.get(PayrollSandboxStore);
-    const atRest = store.sealedPayees(TENANT, runId);
+    const atRest = await store.sealedPayees(readScope, runId);
     expect(atRest).toHaveLength(2);
     for (const sealed of atRest) {
       expect(sealed).toMatch(/^enc:v1:/);
       expect(sealed).not.toContain('payee-acct');
       expect(sealed).not.toContain('7777');
     }
-    expect(store.find(TENANT, runId)?.members[0].payeeAccountId).toBe(
+    expect((await store.find(readScope, runId))?.members[0].payeeAccountId).toBe(
       PAYEE_ACCOUNT,
     );
-    expect(store.find(TENANT, runId)?.snapshot.members[0].payeeAccountId).toBe(
+    expect((await store.find(readScope, runId))?.snapshot.members[0].payeeAccountId).toBe(
       PAYEE_ACCOUNT,
     );
+
+    // Durable rows: the payee column is sealed and no table holds the account
+    // number in plaintext, anywhere in any column.
+    for (const row of db.__tables.payroll_payee_accounts) {
+      expect(String(row.encrypted_account)).toMatch(/^enc:v1:/);
+    }
+    const everyRow = JSON.stringify(db.__tables, (_k, v: unknown) =>
+      typeof v === 'bigint' ? v.toString() : v,
+    );
+    expect(everyRow).not.toContain(PAYEE_ACCOUNT);
+  });
+
+  it('FR-027: a run outside the reader scope resolves nothing, not even sealed payees', async () => {
+    const created = await post('/payroll/runs', PREPARER, createRunDto());
+    const runId = created.body.runId as string;
+    const store = app.get(PayrollSandboxStore);
+    const otherSchool = { tenantId: TENANT, organizationIds: ['00000000-0000-4000-8000-0000000000ff'] };
+    const otherTenant = { tenantId: '00000000-0000-4000-8000-0000000000fe', organizationIds: [ORG] };
+    expect(await store.find(otherSchool, runId)).toBeNull();
+    expect(await store.find(otherTenant, runId)).toBeNull();
+    expect(await store.sealedPayees(otherSchool, runId)).toEqual([]);
+    expect(await store.find({ tenantId: TENANT, organizationIds: [] }, runId)).toBeNull();
   });
 
   it('FR-027: a payroll route logs only operation, run id, outcome and correlation id, for success and refusal alike', async () => {

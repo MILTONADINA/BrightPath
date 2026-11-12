@@ -1,0 +1,91 @@
+import type { PrismaService } from '../../prisma/prisma.service';
+import { loadBffConfig, resolveBffKeyVersions, BffConfigError } from '../bff-config.helper';
+import type { BffHttpPolicy } from '../bff-http-policy.helper';
+import { BffSessionCrypto } from '../bff-session-crypto.helper';
+import { BffSessionStore } from '../bff-session.store';
+import type { BffWebSessionRuntime } from '../bff-web-session.runtime';
+import { SessionElevationStore } from '../web-credentials/session-elevation.store';
+import { CeremonyBudgetStore } from './ceremony-budget.store';
+import { webCeremoniesRegistered } from './ceremony-config.helper';
+import type { CeremonyContextDeps } from './ceremony-context.helper';
+import { CeremonyLinkStore } from './ceremony-link.store';
+import {
+  DisabledWebCeremonyProvider,
+  type WebCeremonyProviderPort,
+} from './ceremony-provider.port';
+import { LoggerCeremonySignalSink, type CeremonySignalSink } from './ceremony-signals.helper';
+import { ElevationProofCeremony } from './elevation-proof.helper';
+import { MfaBindingStore } from './mfa-binding.store';
+import { MfaCeremony } from './mfa-ceremony.helper';
+import { ProviderAttemptStore } from './provider-attempt.store';
+import { ProviderCeremonyFlow } from './provider-ceremony.helper';
+import { RecoveryCeremony } from './recovery-ceremony.helper';
+import { SessionCreationGate } from './session-creation.gate';
+
+/** Injection token. Null unless BFF_WEB_SESSION_ENABLED and BFF_CEREMONIES_ENABLED are both true. */
+export const WEB_CEREMONIES_RUNTIME = 'WEB_CEREMONIES_RUNTIME';
+
+export interface WebCeremoniesRuntime {
+  readonly policy: BffHttpPolicy;
+  readonly context: CeremonyContextDeps;
+  readonly recovery: RecoveryCeremony;
+  readonly mfa: MfaCeremony;
+  readonly elevation: ElevationProofCeremony;
+  readonly providerFlow: ProviderCeremonyFlow;
+  readonly gate: SessionCreationGate;
+  readonly signals: CeremonySignalSink;
+}
+
+type Env = Record<string, string | undefined>;
+
+/**
+ * Composes the ceremony building blocks on top of the existing BFF runtime.
+ * Returns null (no route, no cookie, nothing read) when either switch is off.
+ * The provider port defaults to the disabled adapter: no live key is used and
+ * every provider-dependent step answers the generic 503 until an approved
+ * adapter is bound. Provider start/callback ceremonies get no adapter at all,
+ * so they always answer the disabled-operation response (OWNER-IDENTITY-001).
+ */
+export function createWebCeremoniesRuntime(
+  env: Env,
+  bff: BffWebSessionRuntime | null,
+  prisma: PrismaService,
+  provider: WebCeremonyProviderPort = new DisabledWebCeremonyProvider(),
+): WebCeremoniesRuntime | null {
+  if (!bff || !webCeremoniesRegistered(env)) return null;
+  const config = loadBffConfig(env);
+  if (!config.keys) throw new BffConfigError(['BFF_WEB_SESSION_ENABLED']);
+  const crypto = new BffSessionCrypto(
+    config.keys.activeKeyId,
+    resolveBffKeyVersions(config, env),
+  );
+  const origin = env.BFF_PORTAL_ORIGIN ?? '';
+  const sessions = new BffSessionStore(prisma, crypto);
+  const signals = new LoggerCeremonySignalSink();
+  const bindings = new MfaBindingStore(prisma);
+  const budget = new CeremonyBudgetStore(prisma);
+  const elevations = new SessionElevationStore(prisma);
+  return {
+    policy: bff.policy,
+    context: { policy: bff.policy, store: sessions, crypto },
+    recovery: new RecoveryCeremony({
+      db: prisma,
+      links: new CeremonyLinkStore(prisma),
+      provider,
+      sessions,
+      signals,
+      origin,
+    }),
+    mfa: new MfaCeremony({ bindings, budget, provider, elevations, sessions, signals }),
+    elevation: new ElevationProofCeremony({ bindings, budget, provider, elevations, signals }),
+    providerFlow: new ProviderCeremonyFlow({
+      attempts: new ProviderAttemptStore(prisma),
+      signals,
+      origin,
+      adapter: null,
+      session: null,
+    }),
+    gate: new SessionCreationGate(signals),
+    signals,
+  };
+}

@@ -1,27 +1,12 @@
 /**
- * Single source of truth for which social-login (OAuth) providers are actually
- * usable in this deployment.
+ * Social-login (OAuth) provider metadata.
  *
- * A provider only works if it is enabled in the Supabase project (Auth →
- * Providers) with real third-party OAuth credentials. Rendering a button for a
- * provider that Supabase has NOT enabled produces a hard "provider is not
- * enabled" failure — a broken-button UX. So the UI renders ONLY the providers
- * listed in the `VITE_OAUTH_PROVIDERS` env var (comma-separated), which the
- * owner sets to match what they configured in Supabase. Unset/empty → no social
- * buttons (email auth only), which is the honest default until providers exist.
- *
- * To enable e.g. Google + Microsoft: configure them in the Supabase dashboard,
- * then set `VITE_OAUTH_PROVIDERS=google,azure` and redeploy. See
- * docs/OWNER_OAUTH_SETUP.md.
+ * Feature 42 FR-002 / OWNER-IDENTITY-001: browser OAuth is direct provider
+ * Auth, which ADR-005 forbids for the portal, so no provider is offered in any
+ * build (see getEnabledOAuthProviders). `VITE_OAUTH_PROVIDERS` is no longer
+ * read.
  */
 export type OAuthProvider = 'google' | 'azure' | 'facebook' | 'twitter';
-
-const KNOWN: readonly OAuthProvider[] = [
-  'google',
-  'azure',
-  'facebook',
-  'twitter',
-];
 
 export interface OAuthProviderMeta {
   /** Supabase provider id (the value passed to signInWithOAuth). */
@@ -38,19 +23,25 @@ export const OAUTH_PROVIDER_META: Record<OAuthProvider, OAuthProviderMeta> = {
 };
 
 /**
- * The providers this build should offer, parsed from `VITE_OAUTH_PROVIDERS`.
- * Unknown/misspelt names are ignored. Returns [] when nothing is configured.
+ * OWNER-IDENTITY-001 (feature 42 FR-002, Screen Requirements): OAuth, passkey,
+ * magic-link and OTP sign-in are OFF for the portal. Browser OAuth would be
+ * direct provider Auth, which ADR-005 forbids, so no build offers a provider
+ * whatever `VITE_OAUTH_PROVIDERS` says. A future NestJS-mediated ceremony must
+ * replace this function, not re-read the env.
  */
 export function getEnabledOAuthProviders(): OAuthProvider[] {
-  const raw = (import.meta.env.VITE_OAUTH_PROVIDERS as string | undefined) ?? '';
-  const requested = raw
-    .split(',')
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  return KNOWN.filter((p) => requested.includes(p));
+  return [];
 }
 
-/** True when at least one social provider is configured for this build. */
+/** Always false while OWNER-IDENTITY-001 keeps OAuth off. */
 export function hasOAuthProviders(): boolean {
   return getEnabledOAuthProviders().length > 0;
+}
+
+/** Thrown by every retained OAuth entry point. */
+export class OAuthDisabledError extends Error {
+  constructor() {
+    super('Social sign-in is turned off for this portal.');
+    this.name = 'OAuthDisabledError';
+  }
 }

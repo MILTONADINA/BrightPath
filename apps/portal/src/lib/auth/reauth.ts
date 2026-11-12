@@ -11,6 +11,11 @@ import {
 } from "@/lib/api/auth/web-session";
 import { getUser } from "./authService";
 import { updateLastReauth, isReauthRequired } from "./usernameAuth";
+import {
+  elevateBffSession,
+  type BffElevationInput,
+} from "@/lib/web-session/bff-elevation";
+import { PROVIDER_AUTH_DISABLED_MESSAGE } from "@/lib/web-session/provider-auth-gate";
 
 export interface ReauthResult {
   required: boolean;
@@ -43,6 +48,28 @@ export async function checkReauthRequired(
   }
 }
 
+/** Second factor and purpose the NestJS elevation ceremony needs (feature 42). */
+export type ReauthElevation = Omit<BffElevationInput, "password">;
+
+/**
+ * Feature 42 FR-002: step-up for one purpose is the NestJS elevation ceremony
+ * (current password + TOTP); there is no weaker browser provider fallback.
+ */
+async function performBffElevation(
+  password: string,
+  elevation: ReauthElevation,
+): Promise<ReauthResult> {
+  const outcome = await elevateBffSession({ ...elevation, password });
+  if (outcome.kind === "elevated") return { required: false, success: true };
+  const error =
+    outcome.kind === "rate_limited"
+      ? "Too many attempts. Please wait and try again."
+      : outcome.kind === "unavailable"
+        ? PROVIDER_AUTH_DISABLED_MESSAGE
+        : "Re-authentication failed";
+  return { required: true, success: false, error };
+}
+
 /**
  * Perform re-authentication (FR-011): the fresh password proof goes through
  * the NestJS BFF login ceremony, never a browser provider call. The rotated
@@ -50,8 +77,10 @@ export async function checkReauthRequired(
  * revoked at once and the step-up fails (no identity switch by re-auth).
  */
 export async function performReauth(
-  password: string
+  password: string,
+  elevation?: ReauthElevation,
 ): Promise<ReauthResult> {
+  if (elevation) return performBffElevation(password, elevation);
   const failed = (error: string): ReauthResult => ({ required: true, success: false, error });
   try {
     const before = currentWebSessionPrincipal();

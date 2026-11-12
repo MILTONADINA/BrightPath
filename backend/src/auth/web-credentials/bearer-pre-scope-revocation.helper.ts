@@ -1,0 +1,62 @@
+import { UnauthorizedException } from '@nestjs/common';
+import type { PrismaService } from '../../prisma/prisma.service';
+import {
+  isSessionRevoked,
+  sessionIdFromPayload,
+} from '../session-tracking.helper';
+
+/**
+ * Feature 42 FR-003 / US-42.2: a revoked provider session is denied BEFORE any
+ * business scope (profile, tenant, role, subscription) is resolved.
+ *
+ * Two independent signals, both consulted before scope:
+ *  1. the durable local revocation record: the exact device session row and
+ *     the identity-wide logout-all sentinel. The tenant-scoped sentinel needs
+ *     the tenant, so it is still checked after profile resolution by the
+ *     strategy (the existing call); this pre-scope check never weakens it.
+ *  2. a live provider-session probe through an adapter. No live provider call
+ *     is made in this repository: the shipped adapter is DISABLED and answers
+ *     UNKNOWN (no opinion). A REVOKED answer always denies.
+ */
+export type ProviderSessionState = 'LIVE' | 'REVOKED' | 'UNKNOWN';
+
+export interface ProviderSessionLiveness {
+  check(
+    userId: string,
+    sessionId: string | null,
+  ): Promise<ProviderSessionState>;
+}
+
+/** Sandbox/default adapter: no provider I/O, no live keys. */
+export const DISABLED_PROVIDER_SESSION_LIVENESS: ProviderSessionLiveness =
+  Object.freeze({ check: async () => 'UNKNOWN' as const });
+
+const revokedDenial = () =>
+  new UnauthorizedException(
+    'This session has been signed out. Please sign in again.',
+  );
+
+export async function assertBearerSessionLiveBeforeScope(
+  prisma: PrismaService,
+  payload: Record<string, unknown>,
+  liveness: ProviderSessionLiveness = DISABLED_PROVIDER_SESSION_LIVENESS,
+): Promise<void> {
+  const userId = typeof payload.sub === 'string' ? payload.sub : '';
+  if (!userId)
+    throw new UnauthorizedException('Invalid token: missing user ID');
+  const sessionId = sessionIdFromPayload(payload);
+  const iat = typeof payload.iat === 'number' ? payload.iat : undefined;
+  let revoked: boolean;
+  let provider: ProviderSessionState;
+  try {
+    // No tenant argument: only identity-wide and exact-session signals here.
+    revoked = await isSessionRevoked(prisma, userId, sessionId, iat, null);
+    provider = revoked ? 'UNKNOWN' : await liveness.check(userId, sessionId);
+  } catch {
+    // Fail closed without echoing storage or provider detail.
+    throw new UnauthorizedException(
+      'Unable to verify account. Please try again later.',
+    );
+  }
+  if (revoked || provider === 'REVOKED') throw revokedDenial();
+}

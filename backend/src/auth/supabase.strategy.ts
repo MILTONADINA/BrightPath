@@ -10,6 +10,7 @@ import {
   sessionIdFromPayload,
 } from './session-tracking.helper';
 import { resolveLockoutPolicy } from '../security/lockout-policy.helper';
+import { assertBearerSessionLiveBeforeScope } from './web-credentials/bearer-pre-scope-revocation.helper';
 import type { Request } from 'express';
 import {
   supabaseTokenSettings,
@@ -97,6 +98,11 @@ export class SupabaseStrategy extends PassportStrategy(
       );
       throw new UnauthorizedException('Invalid token: not authenticated');
     }
+
+    // Feature 42 FR-003: a revoked device session or identity-wide logout-all
+    // is denied BEFORE any business scope (profile, tenant, role) is read.
+    // The tenant-scoped cutoff is still checked below once the tenant is known.
+    await assertBearerSessionLiveBeforeScope(this.prisma, payload);
 
     // Look up tenant_id and account status from profiles table
     const userId = payload.sub as string;

@@ -2,6 +2,7 @@ import type { CanActivate, ExecutionContext } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import type { BffSessionAuthenticator } from './bff-session-authenticator';
 import { BFF_PRIVATE_HEADERS, BffHttpPolicy } from './bff-http-policy.helper';
+import { stampCredentialChannel } from './web-credentials/credential-channel';
 
 type Principal = Awaited<ReturnType<BffSessionAuthenticator['authenticate']>>;
 // Model the actual canonical result (including nullable pretenant scope), not
@@ -40,6 +41,7 @@ export class BffRequestIntakeGuard implements CanActivate {
     const principal = await this.authenticator.authenticate(handle);
     request.user = principal;
     validated.set(request, principal);
+    stampCredentialChannel(request); // Feature 42 FR-004: 'BFF_SESSION'.
     return true;
   }
 }

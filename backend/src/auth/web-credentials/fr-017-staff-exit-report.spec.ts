@@ -1,0 +1,75 @@
+import {
+  buildStaffExitReport,
+  V1_EXIT_ITEMS,
+} from './staff-exit-report.helper';
+
+const statusOf = (
+  lines: ReturnType<typeof buildStaffExitReport>,
+  item: string,
+) => lines.find((line) => line.item === item)?.status;
+
+describe('FR-017 staff exit revokes grants and sessions and reports each item separately', () => {
+  it('a committed exit reports grant, device-session and BFF-session revocation as done', () => {
+    const lines = buildStaffExitReport({
+      committed: true,
+      hadIdentity: true,
+      sessionsInScope: true,
+      bff: 'REVOKED',
+    });
+    for (const item of V1_EXIT_ITEMS)
+      expect(statusOf(lines, item)).toBe('DONE');
+  });
+
+  it('asset, handover, retention, document and payroll items are reported separately and never as done in V1', () => {
+    const lines = buildStaffExitReport({
+      committed: true,
+      hadIdentity: true,
+      sessionsInScope: true,
+      bff: 'REVOKED',
+    });
+    for (const item of [
+      'ASSET_RETURN',
+      'HANDOVER',
+      'RETENTION',
+      'DOCUMENT_ACCESS',
+      'PAYROLL_RECOVERY',
+    ]) {
+      expect(statusOf(lines, item)).toBe('NOT_IN_PROFILE');
+    }
+    expect(new Set(lines.map((l) => l.item)).size).toBe(lines.length);
+  });
+
+  it('under interruption every V1 item is INTERRUPTED, none reported done', () => {
+    const lines = buildStaffExitReport({
+      committed: false,
+      hadIdentity: true,
+      sessionsInScope: true,
+      bff: null,
+    });
+    for (const item of V1_EXIT_ITEMS)
+      expect(statusOf(lines, item)).toBe('INTERRUPTED');
+  });
+
+  it('a school-scoped actor that cannot end tenant sessions reports sessions as not required, grants done', () => {
+    const lines = buildStaffExitReport({
+      committed: true,
+      hadIdentity: true,
+      sessionsInScope: false,
+      bff: null,
+    });
+    expect(statusOf(lines, 'GRANT_REVOCATION')).toBe('DONE');
+    expect(statusOf(lines, 'DEVICE_SESSION_REVOCATION')).toBe('NOT_REQUIRED');
+    expect(statusOf(lines, 'BFF_SESSION_REVOCATION')).toBe('NOT_REQUIRED');
+  });
+
+  it('a staff row without a login identity has nothing to revoke', () => {
+    const lines = buildStaffExitReport({
+      committed: true,
+      hadIdentity: false,
+      sessionsInScope: false,
+      bff: null,
+    });
+    for (const item of V1_EXIT_ITEMS)
+      expect(statusOf(lines, item)).toBe('NOT_REQUIRED');
+  });
+});

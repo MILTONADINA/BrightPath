@@ -25,6 +25,7 @@ import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
+import { StaffOffboardingResultDto } from './dto/staff-offboarding-result.dto';
 import { StaffQueryDto, StaffStatsQueryDto } from './dto/staff-query.dto';
 import { NO_STAFF_ORGANIZATION_SCOPE } from './staff-organization-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -135,8 +136,7 @@ export class StaffController {
   @Delete(':id')
   @Roles(UserRole.ADMIN)
   @HrPrototypeContained('staff.record.remove')
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Staff member not found' })
+  @ApiResponse({ status: 200, type: StaffOffboardingResultDto })
   remove(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,

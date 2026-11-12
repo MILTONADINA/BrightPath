@@ -1,6 +1,7 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { endTenantAssuranceInTransaction } from '../security/factor-removal-revocation.helper';
 import {
   assertScopeCoversOrganization,
   type ActorOrganizationScope,
@@ -99,7 +100,7 @@ async function retireUnscopedHodRole(
   ]);
   if (openAssignments || headedDepartments) return;
 
-  await tx.user_roles.deleteMany({
+  const removed = await tx.user_roles.deleteMany({
     where: {
       tenant_id: tenantId,
       user_id: userId,
@@ -114,6 +115,10 @@ async function retireUnscopedHodRole(
         : {}),
     },
   });
+  // Feature 42 FR-016: role removal ends the tenant-scope assurance.
+  if (removed.count > 0) {
+    await endTenantAssuranceInTransaction(tx, { userId, tenantId });
+  }
 }
 
 export async function assignPrincipalHod(

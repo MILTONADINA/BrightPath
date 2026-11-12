@@ -17,6 +17,7 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SecurityService } from './security.service';
+import { SecurityMfaMethodsService } from './security-mfa-methods.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -42,7 +43,10 @@ const ADMINS = [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER];
 @Controller('security')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SecurityMfaMethodsController {
-  constructor(private readonly security: SecurityService) {}
+  constructor(
+    private readonly security: SecurityService,
+    private readonly methods: SecurityMfaMethodsService,
+  ) {}
 
   @Post('mfa/methods/:mfaId/verify')
   @HttpCode(200)
@@ -63,6 +67,6 @@ export class SecurityMfaMethodsController {
     @Req() req: Request,
     @Param('mfaId', ParseUUIDPipe) mfaId: string,
   ) {
-    return this.security.removeMfaMethodById(sub(req), mfaId);
+    return this.methods.removeById(sub(req), mfaId);
   }
 }

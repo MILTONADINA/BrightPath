@@ -90,7 +90,6 @@ export class Security2faController {
   @SkipRoles()
   @ApiOperation({ summary: 'Disable two-factor for the current user' })
   async disable(@Req() req: Request): Promise<{ success: boolean }> {
-    await this.security.disableMFA(sub(req));
-    return { success: true };
+    return this.twoFactor.disable(sub(req));
   }
 }

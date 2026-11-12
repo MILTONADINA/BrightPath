@@ -6,7 +6,9 @@ import {
   createCipheriv,
   createDecipheriv,
 } from 'crypto';
-import { DecryptionFailedError } from './field-envelope.helper';
+import { DecryptionFailedError, type FieldKeyring } from './field-envelope.helper';
+import { encryptedSearchIndex } from './encrypted-search-guard';
+import type { SearchMode } from './graph-security-keys-supply-chain-policy-helper';
 
 /**
  * AES-256-GCM Encryption Service for sensitive data at rest.
@@ -118,5 +120,26 @@ export class EncryptionService {
   decryptIfPresent(value: string | null | undefined): string | null {
     if (value === null || value === undefined || value === '') return null;
     return this.decrypt(value);
+  }
+
+  /**
+   * FR-006: the single entry point for searching an encrypted data class.
+   * Returns the blind-index value to compare (never plaintext) or throws
+   * SECURITY_ENCRYPTED_SEARCH_REFUSED. Today every registered class has no
+   * blind-index design, so every call is refused. No live call site searched
+   * ciphertext when this was added; every future search must come here.
+   */
+  searchEncryptedField(
+    dataClass: string,
+    mode: SearchMode,
+    normalised: string,
+    blindIndexKeyring: FieldKeyring | null = null,
+  ): string {
+    return encryptedSearchIndex({
+      dataClass,
+      mode,
+      normalised,
+      keyring: blindIndexKeyring,
+    });
   }
 }

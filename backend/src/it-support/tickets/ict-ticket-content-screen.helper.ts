@@ -67,7 +67,7 @@ const RULES: readonly Rule[] = [
   {
     cls: 'session_handle',
     pattern:
-      /\b((?:session(?:[_ -]?(?:id|token|handle|cookie))?|sid|cookie|sb-[a-z0-9-]*-auth-token|set-cookie)\s*[:=]\s*)[^\s,;]{6,}/gi,
+      /\b((?:session(?:[_ -]?(?:id|token|handle|cookie))?|sid|cookie|sb-[a-z0-9-]*-auth-token|set-cookie)\s*[:=]\s*)(?!\[redacted)[^\s,;]{6,}/gi,
     keepPrefix: true,
   },
   {

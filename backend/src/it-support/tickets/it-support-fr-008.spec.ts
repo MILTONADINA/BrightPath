@@ -3,7 +3,7 @@
  * are defined once in the backend and published through DTO Swagger metadata
  * (so OpenAPI and the generated TS/Dart projections consume them unchanged).
  */
-import { DECORATORS } from '@nestjs/swagger/dist/constants';
+import { DECORATORS } from '@nestjs/swagger';
 import { ALL_ICT_CAPABILITIES, ICT_OPERATION } from '../../common/capabilities/ict-support.capabilities';
 import { IctSupportCreateTicketDto } from '../dto/create-ticket.dto';
 import { IctSupportTicketDto } from '../dto/ict-ticket-response.dto';

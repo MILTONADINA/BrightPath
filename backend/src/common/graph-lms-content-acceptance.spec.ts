@@ -211,7 +211,7 @@ function world() {
     setRoles: (next: Record<string, any[]>) => {
       roles = next;
     },
-    create: new LmsMaterialsCreateService(prisma, {} as never),
+    create: new LmsMaterialsCreateService(prisma),
     publication: new LmsMaterialPublicationService(prisma),
   };
 }

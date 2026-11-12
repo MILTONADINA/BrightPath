@@ -19,6 +19,11 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import {
+  LMS_MATERIAL_PUBLICATION_THROTTLE as PUBLICATION_THROTTLE,
+  LMS_RATE_LIMITED_DESCRIPTION as RATE_LIMITED,
+} from './lms-rate-limits';
 import type { PublicationAction } from './lms-content.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
@@ -52,7 +57,7 @@ function actorOf(req: RoleScopedRequest): LmsTransitionActor {
   };
 }
 
-/** Versioned publication: review, publish and withdraw. */
+/** Versioned publication: review, publish and withdraw (rate limited per principal). */
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -73,6 +78,8 @@ export class LmsMaterialPublicationController {
 
   @Post(':id/review')
   @HttpCode(HttpStatus.OK)
+  @Throttle(PUBLICATION_THROTTLE)
+  @ApiResponse({ status: 429, description: RATE_LIMITED })
   @Roles(...LMS_MATERIAL_REVIEW_ROLES)
   @ApiOperation({
     summary:
@@ -91,6 +98,8 @@ export class LmsMaterialPublicationController {
 
   @Post(':id/publish')
   @HttpCode(HttpStatus.OK)
+  @Throttle(PUBLICATION_THROTTLE)
+  @ApiResponse({ status: 429, description: RATE_LIMITED })
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({
     summary:
@@ -113,6 +122,8 @@ export class LmsMaterialPublicationController {
 
   @Post(':id/withdraw')
   @HttpCode(HttpStatus.OK)
+  @Throttle(PUBLICATION_THROTTLE)
+  @ApiResponse({ status: 429, description: RATE_LIMITED })
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({
     summary:

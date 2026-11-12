@@ -6,6 +6,8 @@ import {
 import { LmsMaterialsCreateService } from './lms-materials-create.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 const D = new Date('2026-01-01T00:00:00.000Z');
 
@@ -568,68 +570,25 @@ describe('BPB-LMS-CONTENT D3 server primitives', () => {
     ).resolves.not.toBeNull();
   });
 
-  describe('uploadFile', () => {
-    it('throws 400 when no file is provided', async () => {
-      await expect(service.uploadFile('u1', undefined)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-    });
-
-    it('throws 400 when the file exceeds the size ceiling', async () => {
-      const big = {
-        ...file,
-        size: 60 * 1024 * 1024,
-        buffer: Buffer.alloc(1),
-      };
-      await expect(service.uploadFile('u1', big)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-    });
-
-    it('throws 400 when the caller has no tenant', async () => {
-      prisma.profiles.findUnique.mockResolvedValue(null);
-      await expect(service.uploadFile('u1', file)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-    });
-
-    it('throws 500 when storage upload fails', async () => {
+  describe('uploadFile (FR-008 / FR-009 / US-66.5: files off in release 1)', () => {
+    it('answers RELEASE.OPERATION.DISABLED with no tenant read and no storage call', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      storage.upload.mockResolvedValue({ error: { message: 'boom' } });
-      await expect(service.uploadFile('u1', file)).rejects.toBeInstanceOf(
-        InternalServerErrorException,
-      );
-    });
-
-    it('uploads to a tenant-scoped sanitised path and returns the public url', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      storage.upload.mockResolvedValue({ error: null });
-      storage.getPublicUrl.mockReturnValue({
-        data: { publicUrl: 'https://cdn/x' },
+      const err = await service.uploadFile('u1', file).catch((e) => e);
+      expect(err).toBeInstanceOf(DomainException);
+      expect(err.getStatus()).toBe(404);
+      expect(err.getResponse()).toMatchObject({
+        code: ErrorCode.RELEASE_OPERATION_DISABLED,
       });
-      const out = await service.uploadFile('u1', file);
-      const path = storage.upload.mock.calls[0][0];
-      expect(path).toMatch(/^t1\/lms-materials\//);
-      expect(path).toContain('my_file_.pdf');
-      expect(out).toEqual({ url: 'https://cdn/x' });
-      // Literal, not the shared constant: the delete path asserts the same
-      // literal, so renaming the bucket on one side alone fails a spec instead
-      // of silently orphaning every uploaded object.
-      expect(storageFrom).toHaveBeenCalledWith('uploads');
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+      expect(storageFrom).not.toHaveBeenCalled();
+      expect(storage.upload).not.toHaveBeenCalled();
     });
 
-    it('sanitises a script-capable stored Content-Type (stored-XSS guard)', async () => {
-      // `uploads` is a public bucket; an image/svg+xml object would execute
-      // inline on the storage origin — store it as a non-rendering type.
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      storage.upload.mockResolvedValue({ error: null });
-      storage.getPublicUrl.mockReturnValue({
-        data: { publicUrl: 'https://cdn/x' },
+    it('never returns a persisted public URL, even with no file', async () => {
+      await expect(service.uploadFile('u1', undefined)).rejects.toMatchObject({
+        status: 404,
       });
-      await service.uploadFile('u1', { ...file, mimetype: 'image/svg+xml' });
-      expect(storage.upload.mock.calls[0][2].contentType).toBe(
-        'application/octet-stream',
-      );
+      expect(storage.getPublicUrl).not.toHaveBeenCalled();
     });
   });
 });

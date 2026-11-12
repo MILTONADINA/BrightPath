@@ -447,17 +447,16 @@ describe('LMS old coverage gap contracts', () => {
         getClient: jest.fn().mockReturnValue({}),
       } as never);
       const writes = new LmsMaterialsWriteController(
-        prisma,
-        {} as never,
         new LmsMaterialDraftService(prisma),
       );
 
       await expect(
         materials.deleteMaterial('material-a', request),
       ).rejects.toBeInstanceOf(ConflictException);
+      // FR-008/FR-009/US-66.5: files are off, so the file purge never races.
       await expect(
         materials.deleteMaterialFile('material-a', request),
-      ).rejects.toBeInstanceOf(ConflictException);
+      ).rejects.toMatchObject({ status: 404 });
       // FR-009: the draft edit is a compare-and-set on the version; losing it is a 409.
       await expect(
         writes.editDraft(

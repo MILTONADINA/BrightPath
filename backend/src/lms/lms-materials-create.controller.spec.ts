@@ -6,6 +6,8 @@ import { LmsMaterialsCreateService } from './lms-materials-create.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { LmsCapabilityGuard } from './lms-capability.guard';
+import { LmsFilesOffGuard } from './lms-files-off.guard';
+import { LMS_MATERIAL_CREATE_THROTTLE } from './lms-rate-limits';
 
 describe('LmsMaterialsCreateController', () => {
   let controller: LmsMaterialsCreateController;
@@ -41,12 +43,21 @@ describe('LmsMaterialsCreateController', () => {
     expect(out).toEqual({ id: 'm1' });
   });
 
-  it('delegates uploadFile with the JWT subject and file', async () => {
-    service.uploadFile.mockResolvedValue({ url: 'https://x/y' });
-    const file = { originalname: 'a.pdf' } as any;
-    const out = await controller.uploadFile(file, req);
-    expect(service.uploadFile).toHaveBeenCalledWith('u1', file);
-    expect(out).toEqual({ url: 'https://x/y' });
+  it('FR-008 / FR-009 / US-66.5: the upload route is guarded files-off ahead of multipart parsing', () => {
+    const handler = LmsMaterialsCreateController.prototype.uploadFile;
+    expect(Reflect.getMetadata('__guards__', handler)).toContain(
+      LmsFilesOffGuard,
+    );
+    // Guards run before interceptors, so FileInterceptor never parses bytes.
+    expect(Reflect.getMetadata('__interceptors__', handler)).toHaveLength(1);
+  });
+
+  it('rate limits create per principal (long-tier override)', () => {
+    const handler = LmsMaterialsCreateController.prototype.create;
+    expect(Reflect.getMetadata('THROTTLER:LIMITlong', handler)).toBe(
+      LMS_MATERIAL_CREATE_THROTTLE.long.limit,
+    );
+    expect(Reflect.getMetadata('THROTTLER:TTLlong', handler)).toBe(60000);
   });
 });
 
@@ -146,7 +157,7 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
     };
     prisma.$transaction = jest.fn((fn: any) => fn(prisma));
     const controller = new LmsMaterialsCreateController(
-      new LmsMaterialsCreateService(prisma, {} as never),
+      new LmsMaterialsCreateService(prisma),
     );
     const req = {
       user: { sub: 'u1', tenant_id: 't1' },

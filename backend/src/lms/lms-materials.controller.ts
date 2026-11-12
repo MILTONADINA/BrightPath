@@ -8,7 +8,6 @@ import {
   HttpCode,
   HttpStatus,
   Logger,
-  ConflictException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -31,10 +30,8 @@ import { SupabaseService } from '../supabase/supabase.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { removeMaterialStorageObject } from './lms-material-object-delete.helper';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
-import {
-  authorizeLmsMaterialTarget,
-  lmsMaterialIdentityWhere,
-} from './lms-material-authorization.helper';
+import { authorizeLmsMaterialTarget } from './lms-material-authorization.helper';
+import { LmsFilesDisabled, lmsFilesDisabledError } from './lms-files-off.guard';
 import {
   assertMaterialNeverPublished,
   discardDraftMaterial,
@@ -111,37 +108,17 @@ export class LmsMaterialsController {
     return { id, deleted: true };
   }
 
-  /** DELETE /lms/materials/:id/file — purge the object, then clear file_url. */
+  /** DELETE /lms/materials/:id/file — disabled in release 1 (files off; FR-008/FR-009/US-66.5). */
   @Delete('materials/:id/file')
+  @LmsFilesDisabled()
   @HttpCode(HttpStatus.OK)
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
-  @ApiOperation({ summary: 'Remove the file attached to a course material' })
+  @ApiOperation({ summary: 'Material file removal (disabled: files off)' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Material file removed' })
-  @ApiResponse({ status: 404, description: 'Course material not found' })
-  async deleteMaterialFile(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: RoleScopedRequest,
-  ): Promise<{ id: string; file_url: null }> {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const material = await authorizeLmsMaterialTarget(this.prisma, {
-      materialId: id,
-      tenantId,
-      userId: requireActorId(req.user?.sub),
-      authorizedRoleRows: req.authorizedRoleRows ?? [],
-      requireOwner: true,
-    });
-    await this.purgeObject(material.file_url, tenantId, id);
-    const changed = await this.prisma.course_materials.updateMany({
-      where: {
-        ...lmsMaterialIdentityWhere(material),
-        file_url: material.file_url,
-      },
-      data: { file_url: null, updated_at: new Date() },
-    });
-    if (changed.count !== 1) {
-      throw new ConflictException('Course material scope changed');
-    }
-    return { id, file_url: null };
+  deleteMaterialFile(
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Req() _req: RoleScopedRequest,
+  ): Promise<never> {
+    return Promise.reject(lmsFilesDisabledError());
   }
 }

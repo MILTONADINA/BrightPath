@@ -10,6 +10,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import {
   ApiTags,
   ApiOperation,
@@ -33,10 +34,16 @@ import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
+import { LmsFilesDisabled } from './lms-files-off.guard';
+import {
+  LMS_MATERIAL_CREATE_THROTTLE,
+  LMS_RATE_LIMITED_DESCRIPTION,
+} from './lms-rate-limits';
 
 /**
- * LmsMaterialsCreateController — create course-material metadata rows and the
- * raw multipart file-upload endpoint. Split from the other materials
+ * LmsMaterialsCreateController — create course-material metadata rows (rate
+ * limited per principal) and the multipart upload route, which is OFF in
+ * release 1 (LmsFilesOffGuard denies before multipart parsing). Split from the other materials
  * controllers to stay within the 150-line ceiling. Tenant/organization always
  * come from the JWT, never the client.
  */
@@ -50,14 +57,17 @@ export class LmsMaterialsCreateController {
 
   @Post('materials')
   @HttpCode(HttpStatus.CREATED)
+  @Throttle(LMS_MATERIAL_CREATE_THROTTLE)
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Create a course-material metadata record' })
   @ApiResponse({ status: 201, description: 'Course material created' })
+  @ApiResponse({ status: 429, description: LMS_RATE_LIMITED_DESCRIPTION })
   create(@Body() dto: CreateCourseMaterialDto, @Req() req: RoleScopedRequest) {
     return this.service.create(req.user.sub, dto, req.authorizedRoleRows ?? []);
   }
 
   @Post('materials/upload')
+  @LmsFilesDisabled()
   @HttpCode(HttpStatus.OK)
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
@@ -69,8 +79,7 @@ export class LmsMaterialsCreateController {
       properties: { file: { type: 'string', format: 'binary' } },
     },
   })
-  @ApiOperation({ summary: 'Upload a material file and return its URL' })
-  @ApiResponse({ status: 200, description: 'File stored; URL returned' })
+  @ApiOperation({ summary: 'Material file upload (disabled: files off)' })
   uploadFile(
     @UploadedFile() file: UploadedFileLike | undefined,
     @Req() req: AuthenticatedRequest,

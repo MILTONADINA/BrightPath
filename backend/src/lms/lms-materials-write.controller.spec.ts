@@ -7,7 +7,9 @@ import {
 import { LmsMaterialsWriteController } from './lms-materials-write.controller';
 import { MaterialDownloadQueryDto } from './dto/material-download-query.dto';
 import { PrismaService } from '../prisma/prisma.service';
-import { FilesStorageService } from '../files/files-storage.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { LmsFilesOffGuard } from './lms-files-off.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { LmsCapabilityGuard } from './lms-capability.guard';
@@ -19,7 +21,6 @@ import { ForbiddenException } from '@nestjs/common';
 describe('LmsMaterialsWriteController', () => {
   let controller: LmsMaterialsWriteController;
   let prisma: any;
-  let storage: any;
   let drafts: { editDraft: jest.Mock };
 
   beforeEach(async () => {
@@ -34,10 +35,6 @@ describe('LmsMaterialsWriteController', () => {
               updateMany: jest.fn(),
             },
           },
-        },
-        {
-          provide: FilesStorageService,
-          useValue: { getSignedDownloadUrl: jest.fn() },
         },
         {
           provide: LmsMaterialDraftService,
@@ -56,7 +53,6 @@ describe('LmsMaterialsWriteController', () => {
 
     controller = module.get(LmsMaterialsWriteController);
     prisma = module.get(PrismaService);
-    storage = module.get(FilesStorageService);
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -113,54 +109,32 @@ describe('LmsMaterialsWriteController', () => {
     });
   });
 
-  // ========== GET /lms/materials/:id/download ==========
-  describe('getDownloadUrl', () => {
+  // ========== GET /lms/materials/:id/download (files off in release 1) ==========
+  describe('getDownloadUrl (FR-008 / FR-009 / US-66.5: files off)', () => {
     const req: any = {
       user: { sub: 'u1', tenant_id: 't1' },
       authorizedRoleRows: [{ role: 'teacher', organization_id: 'o1' }],
     };
 
-    it('signs the stored file_url and returns the url', async () => {
-      prisma.course_materials.findFirst.mockResolvedValue({
-        uploaded_by: 'u1',
-        id: 'm1',
-        tenant_id: 't1',
-        organization_id: 'o1',
-        title: 'Notes',
-        file_url: 't1/materials/notes.pdf',
-      });
-      storage.getSignedDownloadUrl.mockResolvedValue(
-        'https://signed/notes.pdf',
+    it('is guarded by LmsFilesOffGuard', () => {
+      const guards = Reflect.getMetadata(
+        '__guards__',
+        LmsMaterialsWriteController.prototype.getDownloadUrl,
       );
-
-      const result = await controller.getDownloadUrl('m1', req);
-
-      expect(storage.getSignedDownloadUrl).toHaveBeenCalledWith(
-        't1/materials/notes.pdf',
-        'Notes',
-        'document',
-      );
-      expect(result).toEqual({ url: 'https://signed/notes.pdf' });
+      expect(guards).toContain(LmsFilesOffGuard);
     });
 
-    it('never signs a client-chosen path when file_url is empty', async () => {
-      prisma.course_materials.findFirst.mockResolvedValue({
-        uploaded_by: 'u1',
-        id: 'm1',
-        tenant_id: 't1',
-        organization_id: 'o1',
-        title: 'Notes',
-        file_url: null,
+    it('answers RELEASE.OPERATION.DISABLED and never reads a material', async () => {
+      const err = await controller.getDownloadUrl('m1', req).catch((e) => e);
+      expect(err).toBeInstanceOf(DomainException);
+      expect(err.getStatus()).toBe(404);
+      expect(err.getResponse()).toMatchObject({
+        code: ErrorCode.RELEASE_OPERATION_DISABLED,
       });
-      storage.getSignedDownloadUrl.mockResolvedValue('https://signed/x.pdf');
-
-      await expect(
-        controller.getDownloadUrl('m1', req, {} as MaterialDownloadQueryDto),
-      ).rejects.toBeInstanceOf(NotFoundException);
-      expect(storage.getSignedDownloadUrl).not.toHaveBeenCalled();
+      expect(prisma.course_materials.findFirst).not.toHaveBeenCalled();
     });
 
-    it('rejects a client filePath query with 400 before any lookup', async () => {
+    it('still rejects a client filePath query with 400 (no client storage path)', async () => {
       const pipe = new ValidationPipe({
         whitelist: true,
         forbidNonWhitelisted: true,
@@ -172,58 +146,6 @@ describe('LmsMaterialsWriteController', () => {
           { type: 'query', metatype: MaterialDownloadQueryDto },
         ),
       ).rejects.toBeInstanceOf(BadRequestException);
-      expect(prisma.course_materials.findFirst).not.toHaveBeenCalled();
-      expect(storage.getSignedDownloadUrl).not.toHaveBeenCalled();
-    });
-
-    it('rejects a path that escapes the caller tenant', async () => {
-      prisma.course_materials.findFirst.mockResolvedValue({
-        uploaded_by: 'u1',
-        id: 'm1',
-        tenant_id: 't1',
-        organization_id: 'o1',
-        title: 'Notes',
-        file_url: 't2/secret.pdf',
-      });
-
-      await expect(controller.getDownloadUrl('m1', req)).rejects.toBeTruthy();
-      expect(storage.getSignedDownloadUrl).not.toHaveBeenCalled();
-    });
-
-    it('throws 404 when the material has no stored file', async () => {
-      prisma.course_materials.findFirst.mockResolvedValue({
-        uploaded_by: 'u1',
-        id: 'm1',
-        tenant_id: 't1',
-        organization_id: 'o1',
-        title: 'Notes',
-        file_url: null,
-      });
-      await expect(controller.getDownloadUrl('m1', req)).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
-    });
-
-    it('throws 404 when signing yields no url', async () => {
-      prisma.course_materials.findFirst.mockResolvedValue({
-        uploaded_by: 'u1',
-        id: 'm1',
-        tenant_id: 't1',
-        organization_id: 'o1',
-        title: 'Notes',
-        file_url: 't1/materials/notes.pdf',
-      });
-      storage.getSignedDownloadUrl.mockResolvedValue(undefined);
-      await expect(controller.getDownloadUrl('m1', req)).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
-    });
-
-    it('throws 404 for a material outside the caller tenant', async () => {
-      prisma.course_materials.findFirst.mockResolvedValue(null);
-      await expect(controller.getDownloadUrl('m1', req)).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
     });
   });
 });
@@ -298,8 +220,6 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
       },
     };
     const controller = new LmsMaterialsWriteController(
-      prisma,
-      {} as never,
       new LmsMaterialDraftService(prisma),
     );
     // a published version is immutable: the edit route answers 409 and writes nothing

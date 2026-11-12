@@ -16,8 +16,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { LmsCapabilityGuard } from './lms-capability.guard';
 import { ForbiddenException } from '@nestjs/common';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { LmsFilesOffGuard } from './lms-files-off.guard';
 
 const TENANT = '11111111-1111-1111-1111-111111111111';
 const KEY = `${TENANT}/lms-materials/3f2b8c1e-9d4a-4b7e-8c2f-1a2b3c4d5e6f-abc-notes.pdf`;
@@ -271,86 +273,43 @@ describe('LmsMaterialsController', () => {
     });
   });
 
-  // ========== DELETE /lms/materials/:id/file ==========
-  describe('deleteMaterialFile', () => {
+  // ========== DELETE /lms/materials/:id/file (files off in release 1) ==========
+  describe('deleteMaterialFile (FR-008 / FR-009 / US-66.5: files off)', () => {
     const req: any = {
-      user: { sub: 'u1', tenant_id: 't1' },
-      authorizedRoleRows: [{ role: 'teacher', organization_id: 'o1' }],
+      user: { sub: 'u1', tenant_id: TENANT },
+      authorizedRoleRows: [
+        { role: 'teacher', organization_id: 'organization-1' },
+      ],
     };
 
-    it('clears file_url for a tenant-owned material', async () => {
+    it('is guarded by LmsFilesOffGuard', () => {
+      expect(
+        Reflect.getMetadata(
+          '__guards__',
+          LmsMaterialsController.prototype.deleteMaterialFile,
+        ),
+      ).toContain(LmsFilesOffGuard);
+    });
+
+    it('answers RELEASE.OPERATION.DISABLED with no read, purge or write', async () => {
       prisma.course_materials.findFirst.mockResolvedValue({
         uploaded_by: 'u1',
         id: 'm1',
-        tenant_id: 't1',
-        organization_id: 'o1',
-        file_url: 'http://x/file.pdf',
+        tenant_id: TENANT,
+        organization_id: 'organization-1',
+        file_url: PUBLIC_URL,
       });
-      prisma.course_materials.updateMany.mockResolvedValue({ count: 1 });
-
-      const result = await controller.deleteMaterialFile('m1', req);
-
-      expect(prisma.course_materials.updateMany).toHaveBeenCalledWith({
-        where: {
-          id: 'm1',
-          tenant_id: 't1',
-          organization_id: 'o1',
-          file_url: 'http://x/file.pdf',
-        },
-        data: expect.objectContaining({ file_url: null }),
+      const err = await controller
+        .deleteMaterialFile('m1', req)
+        .catch((e) => e);
+      expect(err).toBeInstanceOf(DomainException);
+      expect(err.getStatus()).toBe(404);
+      expect(err.getResponse()).toMatchObject({
+        code: ErrorCode.RELEASE_OPERATION_DISABLED,
       });
-      expect(result).toEqual({ id: 'm1', file_url: null });
-    });
-
-    it('throws 404 when material is not in caller tenant', async () => {
-      prisma.course_materials.findFirst.mockResolvedValue(null);
-      await expect(
-        controller.deleteMaterialFile('m1', req),
-      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.course_materials.findFirst).not.toHaveBeenCalled();
+      expect(storageRemove).not.toHaveBeenCalled();
       expect(prisma.course_materials.updateMany).not.toHaveBeenCalled();
-    });
-
-    describe('storage-object purge', () => {
-      const tReq: any = {
-        user: { sub: 'u1', tenant_id: TENANT },
-        authorizedRoleRows: [
-          { role: 'teacher', organization_id: 'organization-1' },
-        ],
-      };
-
-      it('REGRESSION: removes the object BEFORE clearing file_url', async () => {
-        prisma.course_materials.findFirst.mockResolvedValue({
-          uploaded_by: 'u1',
-          id: 'm1',
-          tenant_id: TENANT,
-          organization_id: 'organization-1',
-          file_url: PUBLIC_URL,
-        });
-        prisma.course_materials.updateMany.mockResolvedValue({ count: 1 });
-
-        await controller.deleteMaterialFile('m1', tReq);
-
-        expect(storageFrom).toHaveBeenCalledWith('uploads');
-        expect(storageRemove).toHaveBeenCalledWith([KEY]);
-        expect(storageRemove.mock.invocationCallOrder[0]).toBeLessThan(
-          prisma.course_materials.updateMany.mock.invocationCallOrder[0],
-        );
-      });
-
-      it('KEEPS file_url when the purge fails (pointer is the only retry handle)', async () => {
-        storageRemove.mockResolvedValue({ error: { message: 'boom' } });
-        prisma.course_materials.findFirst.mockResolvedValue({
-          uploaded_by: 'u1',
-          id: 'm1',
-          tenant_id: TENANT,
-          organization_id: 'organization-1',
-          file_url: PUBLIC_URL,
-        });
-        await expect(
-          controller.deleteMaterialFile('m1', tReq),
-        ).rejects.toBeInstanceOf(InternalServerErrorException);
-        expect(prisma.course_materials.updateMany).not.toHaveBeenCalled();
-      });
     });
   });
 });

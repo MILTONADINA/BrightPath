@@ -8,7 +8,6 @@ import {
   ParseUUIDPipe,
   UseGuards,
   Req,
-  NotFoundException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -22,10 +21,7 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
-import { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { FilesStorageService } from '../files/files-storage.service';
-import { assertSafeTenantPath } from '../files/path-safety.helper';
 import { LmsMaterialDraftEditDto } from './dto/lms-material-transition.dto';
 import { LmsMaterialDraftService } from './lms-material-draft.service';
 import {
@@ -34,12 +30,12 @@ import {
 } from './lms-capability.guard';
 import { MaterialDownloadQueryDto } from './dto/material-download-query.dto';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
-import { authorizeLmsMaterialTarget } from './lms-material-authorization.helper';
+import { LmsFilesDisabled, lmsFilesDisabledError } from './lms-files-off.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 
 /**
- * LmsMaterialsWriteController — draft edit + signed-download operations on
+ * LmsMaterialsWriteController — draft edit + (files-off) download operations on
  * course materials. Split from LmsMaterialsController to keep each controller
  * within the 150-line ceiling. Tenant is always resolved from the JWT.
  */
@@ -51,11 +47,7 @@ import { requireActorId } from '../common/require-actor-id';
 @UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
 @RequireLmsCapability('materials')
 export class LmsMaterialsWriteController {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly storage: FilesStorageService,
-    private readonly drafts: LmsMaterialDraftService,
-  ) {}
+  constructor(private readonly drafts: LmsMaterialDraftService) {}
 
   /**
    * PATCH /api/v1/lms/materials/:id — edit a DRAFT (FR-009). Publication is the
@@ -90,45 +82,21 @@ export class LmsMaterialsWriteController {
   }
 
   /**
-   * GET /api/v1/lms/materials/:id/download
-   * Mints a short-lived signed URL for a course material's stored file. The
-   * material is verified in-tenant first and the object key is ONLY the
-   * material's server-stored file_url, then hard-checked to belong to the
-   * caller's tenant before signing. No client-supplied storage path is
-   * accepted: the query DTO declares no fields, so any `filePath` is a 400.
+   * GET /api/v1/lms/materials/:id/download — disabled in release 1 (files off,
+   * FR-008/FR-009/US-66.5). LmsFilesOffGuard answers 404
+   * RELEASE.OPERATION.DISABLED before any material read or signing; the body
+   * denies again so no signed URL can ever be minted from this route.
    */
   @Get('materials/:id/download')
+  @LmsFilesDisabled()
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
-  @ApiOperation({ summary: 'Get a signed download URL for a course material' })
+  @ApiOperation({ summary: 'Material file download (disabled: files off)' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Signed download URL returned' })
-  @ApiResponse({ status: 404, description: 'Course material file not found' })
-  async getDownloadUrl(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: RoleScopedRequest,
-    @Query() _query: MaterialDownloadQueryDto,
-  ): Promise<{ url: string }> {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const material = await authorizeLmsMaterialTarget(this.prisma, {
-      materialId: id,
-      tenantId,
-      userId: requireActorId(req.user?.sub),
-      authorizedRoleRows: req.authorizedRoleRows ?? [],
-      requireOwner: false,
-    });
-    const path = material.file_url;
-    if (!path) {
-      throw new NotFoundException('Course material has no stored file');
-    }
-    assertSafeTenantPath(path, tenantId);
-    const url = await this.storage.getSignedDownloadUrl(
-      path,
-      material.title,
-      'document',
-    );
-    if (!url) {
-      throw new NotFoundException('Course material file not found');
-    }
-    return { url };
+  getDownloadUrl(
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Req() _req: RoleScopedRequest,
+    @Query() _query?: MaterialDownloadQueryDto,
+  ): Promise<never> {
+    return Promise.reject(lmsFilesDisabledError());
   }
 }

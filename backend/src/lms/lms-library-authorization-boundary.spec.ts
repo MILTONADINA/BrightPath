@@ -255,7 +255,7 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
       ]),
     };
     const assignments = new LmsAssignmentsService(base);
-    const materials = new LmsMaterialsCreateService(base, {} as never);
+    const materials = new LmsMaterialsCreateService(base);
     const forums = new LmsForumsService(base);
 
     await expect(
@@ -409,8 +409,6 @@ describe('R123 U011 library/LMS authorization boundaries', () => {
       },
     };
     const controller = new LmsMaterialsWriteController(
-      prisma,
-      {} as never,
       new LmsMaterialDraftService(prisma),
     );
     await expect(

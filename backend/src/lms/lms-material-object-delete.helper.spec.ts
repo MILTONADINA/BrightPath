@@ -25,7 +25,7 @@ function makeLogger() {
 }
 
 describe('materialStorageKey', () => {
-  it('recovers the key from the getPublicUrl link uploadFile hands back', () => {
+  it('recovers the key from a legacy getPublicUrl link (rows stored before files went off in release 1)', () => {
     expect(materialStorageKey(PUBLIC_URL)).toBe(KEY);
   });
 

@@ -1,17 +1,9 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { SupabaseService } from '../supabase/supabase.service';
 import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
-// Shared with the delete path — the object removed there MUST be this object.
-import {
-  LMS_MATERIAL_STORAGE_BUCKET as STORAGE_BUCKET,
-  materialStorageKey,
-} from './lms-material-object-delete.helper';
-import {
-  assertMaterialUploadFile,
-  storeMaterialObject,
-  type MaterialUploadFile,
-} from './lms-material-upload.helper';
+import { materialStorageKey } from './lms-material-object-delete.helper';
+import type { MaterialUploadFile } from './lms-material-upload.helper';
+import { lmsFilesDisabledError } from './lms-files-off.guard';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 import { mapCreatedCourseMaterial } from './lms-material-create.helper';
 import { validateMaterialForCreate } from './lms-material-create-validate.helper';
@@ -51,19 +43,15 @@ export interface CourseMaterialView {
 }
 
 /**
- * LmsMaterialsCreateService — create a course-material metadata row and stream
- * raw multipart bytes into the tenant-scoped `uploads` bucket. Tenant and
+ * LmsMaterialsCreateService — create a course-material metadata row. Tenant and
  * organization are ALWAYS resolved from the JWT subject, never the client.
  * course_materials does not soft-delete, so there is no deleted_at filter.
+ * Material files are off in release 1 (FR-008/FR-009/US-66.5): no bytes are
+ * stored and no persisted public URL is ever returned.
  */
 @Injectable()
 export class LmsMaterialsCreateService {
-  private readonly logger = new Logger(LmsMaterialsCreateService.name);
-
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly supabase: SupabaseService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   private async tenant(userId: string): Promise<string | null> {
     const u = await this.prisma.profiles.findUnique({
@@ -73,25 +61,12 @@ export class LmsMaterialsCreateService {
     return u?.tenant_id ?? null;
   }
 
-  /** POST /lms/materials/upload — store bytes, return the storage URL. */
-  async uploadFile(
-    userId: string,
-    file?: UploadedFileLike,
-  ): Promise<{ url: string }> {
-    assertMaterialUploadFile(file);
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) {
-      throw new BadRequestException('User is not associated with a tenant');
-    }
-    const client = this.supabase.getClient();
-    const path = await storeMaterialObject({
-      client,
-      logger: this.logger,
-      tenantId,
-      file,
-    });
-    const { data } = client.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-    return { url: data.publicUrl };
+  /**
+   * POST /lms/materials/upload — files off in release 1. Unreachable behind
+   * LmsFilesOffGuard; denies again here before any read or storage call.
+   */
+  uploadFile(_userId: string, _file?: UploadedFileLike): Promise<never> {
+    return Promise.reject(lmsFilesDisabledError());
   }
 
   /** POST /lms/materials — validate, then persist a DRAFT material with its first version. */

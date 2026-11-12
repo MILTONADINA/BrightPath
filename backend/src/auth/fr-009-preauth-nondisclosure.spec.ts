@@ -51,7 +51,13 @@ function passkeyHarness(known: boolean) {
       ),
     },
     webauthn_ceremonies: { create: jest.fn().mockResolvedValue({ id: 'ceremony' }) },
+    // INV-TRUTH-004/006: the credential inventory is read completely in one
+    // repeatable-read transaction over this same client.
+    $transaction: jest.fn(),
   };
+  prisma.$transaction.mockImplementation((work: (tx: typeof prisma) => unknown) =>
+    work(prisma),
+  );
   return {
     prisma,
     dependencies: {

@@ -1,6 +1,7 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiOkResponse,
   ApiOperation,
   ApiQuery,
   ApiTags,
@@ -9,6 +10,7 @@ import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SurfaceContractsSystemHealthResponseDto } from './dto/release-readiness.dto';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -28,6 +30,7 @@ export class PlatformSystemController {
 
   @Get('system/health')
   @ApiOperation({ summary: 'Get system health status' })
+  @ApiOkResponse({ type: SurfaceContractsSystemHealthResponseDto })
   @Roles(UserRole.PLATFORM_ADMIN)
   getSystemHealth() {
     return this.platformService.getSystemHealth();

@@ -9,6 +9,8 @@ import { PlatformInsightsController } from './platform-insights.controller';
 import { PlatformRevenueController } from './platform-revenue.controller';
 import { PlatformBulkController } from './platform-bulk.controller';
 import { PlatformHodAuditController } from './platform-hod-audit.controller';
+import { PlatformReleaseReadinessController } from './platform-release-readiness.controller';
+import { PlatformReleaseReadinessReader } from './platform-release-readiness.helper';
 import { PlatformService } from './platform.service';
 import { PlatformStatsService } from './platform-stats.service';
 import { PlatformInsightsService } from './platform-insights.service';
@@ -50,6 +52,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformRevenueController,
     PlatformBulkController,
     PlatformHodAuditController,
+    PlatformReleaseReadinessController,
   ],
   providers: [
     PlatformService,
@@ -80,6 +83,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformTransfersService,
     PlatformBulkService,
     PlatformHodAuditService,
+    PlatformReleaseReadinessReader,
   ],
   exports: [PlatformService],
 })

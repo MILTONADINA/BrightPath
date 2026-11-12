@@ -13,6 +13,7 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { OfflineRecoveryOperationGate } from '../offline/offline-recovery.helper';
+import { OfflineRecoveryReadThrottle } from '../offline/offline-recovery-throttle.helper';
 import { SyncConflictReadService } from './sync-conflict-read.service';
 
 @ApiTags('Sync')
@@ -25,6 +26,7 @@ export class SyncConflictReadController {
 
   @Get(':table/:id')
   @OfflineRecoveryOperationGate('sync.conflict_read')
+  @OfflineRecoveryReadThrottle()
   @ApiOperation({
     summary: 'Read the authorized current row for offline conflict detection',
   })

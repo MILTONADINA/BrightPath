@@ -7,6 +7,7 @@ import {
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { OfflineRecoveryOperationGate } from './offline-recovery.helper';
+import { OfflineRecoveryReadThrottle } from './offline-recovery-throttle.helper';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
@@ -24,6 +25,7 @@ export class OfflinePreloadController {
 
   @Get('preload')
   @OfflineRecoveryOperationGate('offline.preload')
+  @OfflineRecoveryReadThrottle()
   @Roles(
     UserRole.ADMIN,
     UserRole.SCHOOL_ADMIN,

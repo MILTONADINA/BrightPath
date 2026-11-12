@@ -21,6 +21,10 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { OfflineRecoveryOperationGate } from './offline-recovery.helper';
+import {
+  OfflineRecoveryExportThrottle,
+  OfflineRecoveryReadThrottle,
+} from './offline-recovery-throttle.helper';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -63,6 +67,7 @@ export class OfflineController {
 
   @Get('offline/packs')
   @OfflineRecoveryOperationGate('offline.pack.list')
+  @OfflineRecoveryReadThrottle()
   @SkipRoles()
   @ApiOperation({ summary: 'List offline content packs for the tenant' })
   @ApiResponse({ status: 200, description: 'Packs returned' })
@@ -75,6 +80,7 @@ export class OfflineController {
 
   @Post('offline/packs')
   @OfflineRecoveryOperationGate('offline.pack.create')
+  @OfflineRecoveryExportThrottle()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   @ApiOperation({ summary: 'Create an offline content pack (staff only)' })
   @ApiResponse({ status: 201, description: 'Pack created' })
@@ -91,6 +97,7 @@ export class OfflineController {
 
   @Post('offline/packs/:id/download')
   @OfflineRecoveryOperationGate('offline.pack.download')
+  @OfflineRecoveryReadThrottle()
   @SkipRoles()
   @ApiOperation({ summary: 'Record an offline pack download' })
   @ApiResponse({ status: 201, description: 'Download recorded' })

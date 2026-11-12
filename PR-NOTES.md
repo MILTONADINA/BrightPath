@@ -247,3 +247,19 @@ Open questions (round 6):
    JSON); the tile says "Criterion description not provided". Add a reviewed description field?
 9. US-63.3: the correction history is built only from awards on the loaded page; there is no route for
    one award's full version chain.
+
+Round 6 follow-up (commit fe7a50318):
+- FR-005: one instant (the controller's `now`) stamps support_cues.reviewed_at, the
+  support_cue_reviews row and the response, so a replay returns the first reviewedAt. An intent
+  already used in another school of the tenant (unique key is per tenant) answers 409
+  IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST instead of a 500.
+- FR-007: the portal alerts tab no longer offers "Start review" (the spec names no action for legacy
+  alert cues; deny by default). Open question 3 above now reads: should legacy alert cues get any
+  review action, or be retired in favour of real support cues? An alert-read failure is shown inside
+  the alert cards only. Each cue shows its learner id.
+- US-63.2: tests/pages/analytics/us-63-2-support-cues-client.test.ts covers the spec GET path and the
+  review body/Idempotency-Key. tests/hooks/useRiskAnalytics.test.ts and tests/lib/analytics-api.test.ts
+  moved to the cue alert shape.
+- Further open items: the migration file uses the brief's `<UTC>_63_<name>.sql` form
+  (20261112062824_63_support_cue_reviews.sql), unlike the round 1-5 files; portal files were not
+  type-checked this round.

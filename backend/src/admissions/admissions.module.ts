@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AdmissionsApplicationReadModule } from './admissions-application-read.module';
+import { AdmissionsEvidenceItemModule } from './admissions-evidence-item.module';
 import { AdmissionsOutboxRelayModule } from './admissions-outbox-relay.module';
 import { AdmissionsOfferResponseModule } from './admissions-offer-response.module';
 import { AdmissionsWithdrawalModule } from './admissions-withdrawal.module';
@@ -12,7 +13,8 @@ import { AdmissionsWithdrawalModule } from './admissions-withdrawal.module';
  * stub controller was replaced by AdmissionsOfferResponseController. The read side
  * (applications queue, read model, reviewer packet, lead follow-up history) is
  * AdmissionsApplicationReadModule. The FR-021 notice relay cron is
- * AdmissionsOutboxRelayModule.
+ * AdmissionsOutboxRelayModule. Evidence response items in private file custody
+ * (FR-002, BP-APPLICATION-EVIDENCE-REQUEST-001) are AdmissionsEvidenceItemModule.
  */
 @Module({
   imports: [
@@ -20,6 +22,7 @@ import { AdmissionsWithdrawalModule } from './admissions-withdrawal.module';
     AdmissionsWithdrawalModule,
     AdmissionsApplicationReadModule,
     AdmissionsOutboxRelayModule,
+    AdmissionsEvidenceItemModule,
   ],
 })
 export class AdmissionsModule {}

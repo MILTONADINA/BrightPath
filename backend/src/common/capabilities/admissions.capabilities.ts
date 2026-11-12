@@ -9,6 +9,11 @@
  */
 export const ADMISSIONS_CAPABILITIES = [
   'admissions.evidence_request',
+  // FR-002 evidence responses: receipt (reserve + confirm into private file
+  // custody) and verification are separate capabilities, so receiving evidence
+  // never verifies it. Deny-by-default under OWNER-GRANT-001.
+  'admissions.evidence_receive',
+  'admissions.evidence_verify',
   'admissions.review',
   'admissions.capacity_reserve',
   'admissions.decide',

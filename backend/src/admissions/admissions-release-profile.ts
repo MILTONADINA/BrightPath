@@ -46,6 +46,49 @@ export function isAdmissionsRowAdmitted(
 }
 
 /**
+ * FR-002 evidence-response operations (BP-APPLICATION-EVIDENCE-REQUEST-AC-001).
+ * They belong to the BP-APPLICATION-EVIDENCE-REQUEST-001 row but also depend on
+ * the file-custody family (private storage, scanning, signed URLs), which
+ * OWNER-FILE-001 keeps off in V1 (feature-04 line 393). Each one is admitted only
+ * when the profile admits the owning row AND lists the operation here, so
+ * enabling evidence requests never enables uploads by accident.
+ */
+export const ADMISSIONS_EVIDENCE_ITEM_OPERATIONS = [
+  'EVIDENCE-ITEM-RESERVE',
+  'EVIDENCE-ITEM-CONFIRM-RECEIPT',
+  'EVIDENCE-ITEM-VERIFY',
+] as const;
+
+export type AdmissionsEvidenceItemOperation =
+  (typeof ADMISSIONS_EVIDENCE_ITEM_OPERATIONS)[number];
+
+/** FIRST_SCHOOL_PORTAL_V1 admits no file-custody-dependent operation. */
+const PROFILE_ADMITTED_EVIDENCE_ITEM_OPERATIONS: Readonly<
+  Record<string, ReadonlySet<string>>
+> = {
+  [FIRST_SCHOOL_PORTAL_V1]: new Set<string>(),
+};
+
+export function isAdmissionsEvidenceItemOperationAdmitted(
+  operation: string,
+  profile: string = FIRST_SCHOOL_PORTAL_V1,
+): boolean {
+  if (
+    !(ADMISSIONS_EVIDENCE_ITEM_OPERATIONS as readonly string[]).includes(
+      operation,
+    )
+  ) {
+    return false;
+  }
+  if (!isAdmissionsRowAdmitted('BP-APPLICATION-EVIDENCE-REQUEST-001', profile)) {
+    return false;
+  }
+  return (
+    PROFILE_ADMITTED_EVIDENCE_ITEM_OPERATIONS[profile]?.has(operation) ?? false
+  );
+}
+
+/**
  * Single registered disabled-operation response (feature-04 cross-spec
  * conventions: RELEASE.OPERATION.DISABLED, 404). The details carry only the
  * catalogue row id, never request, applicant or contact data.

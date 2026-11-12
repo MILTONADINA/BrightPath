@@ -8611,6 +8611,7 @@ model admission_applications {
   created_at      DateTime                     @default(now()) @db.Timestamptz(6)
   updated_at      DateTime                     @default(now()) @db.Timestamptz(6)
   evidence_requests admission_evidence_requests[]
+  evidence_items    admission_evidence_items[]
 
   @@unique([tenant_id, organization_id, id])
   @@schema("public")
@@ -8647,9 +8648,72 @@ model admission_evidence_requests {
   created_at          DateTime                  @default(now()) @db.Timestamptz(6)
   application         admission_applications    @relation(fields: [tenant_id, organization_id, application_id], references: [tenant_id, organization_id, id], onDelete: Restrict, onUpdate: NoAction)
   policy              admission_policy_versions @relation(fields: [tenant_id, organization_id, policy_version_id], references: [tenant_id, organization_id, id], onDelete: Restrict, onUpdate: NoAction)
+  items               admission_evidence_items[]
 
   @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, organization_id, application_id, id], map: "admission_evidence_requests_scope_application_key")
   @@index([tenant_id, organization_id, application_id])
+  @@schema("public")
+}
+
+// BP-APPLICATION-EVIDENCE-REQUEST-001 (FR-002, AC-001): migration
+// 20261112084153_03_admission_evidence_items. Append-only response items in
+// private file custody; receipt_state RESERVED -> RECEIVED is the only update.
+// No verification column by design: verification is admission_evidence_verifications.
+model admission_evidence_items {
+  id                     String                            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String                            @db.Uuid
+  organization_id        String                            @db.Uuid
+  application_id         String                            @db.Uuid
+  evidence_request_id    String                            @db.Uuid
+  purpose                String                            @db.VarChar(80)
+  item_version           Int
+  custody_path           String                            @db.VarChar(400)
+  custody_file_ref       String?                           @db.VarChar(200)
+  declared_mime_type     String                            @db.VarChar(120)
+  declared_size_bytes    BigInt
+  receipt_state          String                            @default("RESERVED") @db.VarChar(20)
+  reservation_expires_at DateTime                          @db.Timestamptz(6)
+  received_at            DateTime?                         @db.Timestamptz(6)
+  received_by            String?                           @db.Uuid
+  receipt_intent_id      String?                           @db.VarChar(120)
+  intent_id              String                            @db.VarChar(120)
+  reserved_by            String?                           @db.Uuid
+  created_at             DateTime                          @default(now()) @db.Timestamptz(6)
+  application            admission_applications            @relation(fields: [tenant_id, organization_id, application_id], references: [tenant_id, organization_id, id], onDelete: Restrict, onUpdate: NoAction, map: "admission_evidence_items_application_fkey")
+  request                admission_evidence_requests       @relation(fields: [tenant_id, organization_id, application_id, evidence_request_id], references: [tenant_id, organization_id, application_id, id], onDelete: Restrict, onUpdate: NoAction, map: "admission_evidence_items_request_fkey")
+  verifications          admission_evidence_verifications[]
+
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, receipt_intent_id])
+  @@unique([tenant_id, custody_path])
+  @@unique([tenant_id, organization_id, evidence_request_id, item_version])
+  @@unique([tenant_id, organization_id, id])
+  @@unique([tenant_id, organization_id, application_id, id])
+  @@index([tenant_id, organization_id, evidence_request_id])
+  @@index([tenant_id, organization_id, application_id])
+  @@schema("public")
+}
+
+// FR-002 / FR-003: the separate, append-only verification fact. Written only by
+// the staff verify transition (capability admissions.evidence_verify) for a
+// RECEIVED item; the database trigger refuses any other case.
+model admission_evidence_verifications {
+  id                   String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String                   @db.Uuid
+  organization_id      String                   @db.Uuid
+  application_id       String                   @db.Uuid
+  evidence_item_id     String                   @db.Uuid
+  verification_version Int
+  verification_state   String                   @db.VarChar(20)
+  verified_by          String                   @db.Uuid
+  intent_id            String                   @db.VarChar(120)
+  created_at           DateTime                 @default(now()) @db.Timestamptz(6)
+  item                 admission_evidence_items @relation(fields: [tenant_id, organization_id, application_id, evidence_item_id], references: [tenant_id, organization_id, application_id, id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([tenant_id, organization_id, evidence_item_id, verification_version])
+  @@index([tenant_id, organization_id, evidence_item_id])
   @@schema("public")
 }
 

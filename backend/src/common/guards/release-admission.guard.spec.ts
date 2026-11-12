@@ -11,6 +11,10 @@ import {
   isReleaseRestrictedRuntime,
 } from './release-admission.guard';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../decorators/release-authority-probe.decorator';
+import { DomainException } from '../errors/domain.exception';
+import { ErrorCode } from '../errors/error-codes';
+import { effectHarness } from '../api-replay/api-replay-effect.spec-helper';
+import { NoSignedReleaseProfile } from '../api-replay/api-replay-effect.ports';
 
 describe('ReleaseAdmissionGuard (INV-AUTHZ-028)', () => {
   const originalEnvironment = { ...process.env };
@@ -146,5 +150,51 @@ describe('ReleaseAdmissionGuard (INV-AUTHZ-028)', () => {
     expect(() => guard.canActivate(context)).toThrow(
       ServiceUnavailableException,
     );
+  });
+});
+
+describe('Release-profile admission at the external-effect boundary (BPB-API-REPLAY FR-006 / FR-007)', () => {
+  it('BPB-API-REPLAY journey BP-BLUEPRINT-0391-FRESH002-AC-002 a profile disabled after authorization denies the new effect but admits narrow reconciliation', async () => {
+    const h = effectHarness();
+    const effectId = await h.service.reserve(
+      h.prisma as never,
+      h.scope,
+      h.intent,
+    );
+    // Authorized at request time; the exact profile is disabled before the
+    // external-effect boundary.
+    h.profile.isOperationEnabled.mockResolvedValue(false);
+
+    const denied = await h.service
+      .initiate(h.scope, effectId)
+      .catch((e: unknown) => e);
+    expect((denied as DomainException).code).toBe(
+      ErrorCode.IDEMPOTENCY_EFFECT_DENIED,
+    );
+    expect(h.profile.isOperationEnabled).toHaveBeenCalledWith(
+      h.intent.catalogueOperationId,
+    );
+    expect(h.provider.initiate).not.toHaveBeenCalled();
+    expect(h.effects).toHaveLength(1);
+    expect(h.effects[0].state).toBe('RESERVED');
+
+    // Narrow, authenticated reconciliation of the already-reserved intent is
+    // still admitted and never starts a replacement.
+    await expect(h.service.reconcile(h.scope, effectId, true)).resolves.toEqual(
+      { state: 'RESERVED' },
+    );
+    const refused = await h.service
+      .reconcile(h.scope, effectId, false)
+      .catch((e: unknown) => e);
+    expect((refused as DomainException).code).toBe(
+      ErrorCode.IDEMPOTENCY_RECONCILIATION_DENIED,
+    );
+    expect(h.provider.initiate).not.toHaveBeenCalled();
+  });
+
+  it('the default module binding admits no operation until a signed release profile exists (ADR-007 Proposed)', async () => {
+    await expect(
+      new NoSignedReleaseProfile().isOperationEnabled(),
+    ).resolves.toBe(false);
   });
 });

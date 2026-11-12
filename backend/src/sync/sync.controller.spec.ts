@@ -6,6 +6,22 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import {
+  cleanupVerdict,
+  oldRequestAfterCleanup,
+} from '../common/graph-api-replay-policy-helper';
+import {
+  admittedWindow,
+  codeOf,
+  INTENT,
+  KEY,
+  pushThrough,
+  ROUND_ID,
+  SyncReplayFakeDb,
+  syncInstance,
+  syncPushRequest,
+  TENANT,
+} from './sync-replay.spec-helper';
 
 describe('SyncController', () => {
   let controller: SyncController;
@@ -14,9 +30,12 @@ describe('SyncController', () => {
     upsert: jest.fn(),
   };
 
+  // BPB-API-REPLAY: the declared route writes through the intent transaction
+  // the dispatch interceptor sets; these unit cases stand in an opaque one.
   const mockReq = {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
     userRoles: ['teacher'],
+    apiReplayTx: {},
   } as any;
   const mockReqNoTenant = {
     user: { sub: 'user-1', tenant_id: undefined },
@@ -79,6 +98,7 @@ describe('SyncController', () => {
         'user-1',
         'tenant-1',
         ['teacher'],
+        expect.anything(),
       );
     });
 
@@ -100,6 +120,7 @@ describe('SyncController', () => {
         'user-1',
         'tenant-1',
         ['teacher'],
+        expect.anything(),
       );
     });
 
@@ -165,6 +186,114 @@ describe('SyncController', () => {
       await expect(
         controller.syncTable(mockReq, 'grades', data),
       ).rejects.toThrow('DB error');
+    });
+  });
+  // ── BPB-API-REPLAY (feature 56) — the declared replay contract ────────
+
+  describe('replay contract (BPB-API-REPLAY)', () => {
+    it('refuses a declared push that did not come through the replay dispatch (fail closed)', async () => {
+      const req = { ...mockReq, apiReplayTx: undefined };
+      await expect(
+        controller.syncTable(req, 'security_rounds', { id: 'r' } as any),
+      ).rejects.toMatchObject({
+        code: ErrorCode.IDEMPOTENCY_STORAGE_UNAVAILABLE,
+      });
+      expect(mockUpsert.upsert).not.toHaveBeenCalled();
+    });
+
+    it('refuses an undeclared table before any write (deny by default)', async () => {
+      const db = new SyncReplayFakeDb();
+      const instance = syncInstance(db);
+      for (const table of ['attendance_records', 'grades', 'students']) {
+        expect(
+          await codeOf(pushThrough(instance, syncPushRequest({ table }))),
+        ).toBe(ErrorCode.IDEMPOTENCY_KEY_UNSUPPORTED);
+      }
+      expect(instance.handlerCalls.count).toBe(0);
+      expect(db.keys.size).toBe(0);
+    });
+
+    it('refuses a push without a client-minted intent_id before any write', async () => {
+      const db = new SyncReplayFakeDb();
+      const instance = syncInstance(db);
+      const req = syncPushRequest();
+      delete (req.body as Record<string, unknown>).intent_id;
+      expect(await codeOf(pushThrough(instance, req))).toBe(
+        ErrorCode.IDEMPOTENCY_KEY_UNSUPPORTED,
+      );
+      expect(db.roundCreates).toBe(0);
+    });
+
+    it('BPB-API-REPLAY journey BP-BLUEPRINT-0391-AC-001 two instances racing the same intent through the sync endpoint observe one durable result', async () => {
+      const db = new SyncReplayFakeDb();
+      const first = syncInstance(db);
+      const second = syncInstance(db);
+
+      const [a, b] = await Promise.all([
+        pushThrough(first, syncPushRequest()),
+        pushThrough(second, syncPushRequest()),
+      ]);
+
+      // One durable effect; both callers observe the same committed result.
+      expect(db.roundCreates).toBe(1);
+      expect(a.body).toEqual(b.body);
+      expect(a.body).toMatchObject({ id: ROUND_ID, created: true });
+      expect([a.replayHeader, b.replayHeader].sort()).toEqual([false, true]);
+      expect(first.handlerCalls.count + second.handlerCalls.count).toBe(1);
+
+      // The same key with a different semantic request is a typed conflict
+      // with no effect, on either instance.
+      const different = syncPushRequest({ body: { checkpoint: 'Back gate' } });
+      expect(await codeOf(pushThrough(second, different))).toBe(
+        ErrorCode.IDEMPOTENCY_KEY_CONFLICT,
+      );
+      expect(db.roundCreates).toBe(1);
+      expect(db.rounds.get(ROUND_ID)).toMatchObject({
+        checkpoint: 'Main gate',
+      });
+    });
+
+    it('BPB-API-REPLAY journey BP-BLUEPRINT-0391-FRESH002-AC-003 an old request replayed after permitted cleanup cannot silently create a new effect', async () => {
+      const db = new SyncReplayFakeDb();
+      const instance = syncInstance(db);
+      const original = await pushThrough(instance, syncPushRequest());
+      expect(original.body).toMatchObject({ id: ROUND_ID, created: true });
+
+      // Cleanup is refused at and before retain_until, allowed only after it.
+      const row = db.keys.values().next().value as {
+        retain_until: Date;
+        state: string;
+      };
+      expect(row.state).toBe('COMPLETED');
+      expect(
+        cleanupVerdict(
+          admittedWindow,
+          { ...row, state: 'COMPLETED' },
+          row.retain_until,
+        ),
+      ).toMatchObject({ allowed: false });
+      const after = new Date(row.retain_until.getTime() + 1);
+      expect(
+        cleanupVerdict(admittedWindow, { ...row, state: 'COMPLETED' }, after),
+      ).toEqual({ allowed: true });
+      expect(
+        oldRequestAfterCleanup(admittedWindow.retentionMs + 1, admittedWindow),
+      ).toBe('REFUSE_STALE');
+
+      // Permitted cleanup reaps the identity; the business row stays.
+      db.reapIdentity(TENANT, KEY);
+
+      // The old request arrives again with its original key and intent.
+      const replay = await pushThrough(
+        instance,
+        syncPushRequest({ key: KEY, intentId: INTENT }),
+      );
+
+      // The client UUID backstop turns it into the existing result: no second
+      // round, no stale field re-applied, reported as not created.
+      expect(db.roundCreates).toBe(1);
+      expect(db.rounds.size).toBe(1);
+      expect(replay.body).toMatchObject({ id: ROUND_ID, created: false });
     });
   });
 });

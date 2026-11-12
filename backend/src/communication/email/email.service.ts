@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EmailSenderService } from './email-sender.service';
 import { EmailTemplatesService } from './email-templates.service';
+import type { EmailEffectContext } from './email-effect-delivery.helper';
 
 export interface EmailOptions {
   to: string | string[];
@@ -25,6 +26,10 @@ export interface EmailResult {
   success: boolean;
   messageId?: string;
   error?: string;
+  /** BPB-API-REPLAY: the reserved effect, when sent through the boundary. */
+  effectId?: string;
+  /** Boundary state; provider acceptance is INDETERMINATE until reconciled. */
+  effectState?: 'RESERVED' | 'INDETERMINATE';
 }
 
 @Injectable()
@@ -36,69 +41,31 @@ export class EmailService {
     private readonly templatesService: EmailTemplatesService,
   ) {}
 
-  // Proxy resend client for spec backward compatibility
-  get resend(): EmailSenderService['resend'] {
-    return this.senderService.resend;
-  }
-  set resend(val: EmailSenderService['resend']) {
-    this.senderService.resend = val;
-  }
-
-  sendEmail(options: EmailOptions): Promise<EmailResult> {
-    return this.senderService.sendEmail(options);
+  sendEmail(
+    options: EmailOptions,
+    effect?: EmailEffectContext,
+  ): Promise<EmailResult> {
+    return this.senderService.sendEmail(options, effect);
   }
 
-  /**
-   * Send bulk emails. When Resend client is available, uses batch send.
-   * Otherwise loops through this.sendEmail() so spies work in tests.
-   */
-  async sendBulkEmail(
+  /** Per-recipient sends; every message meets the effect-boundary rule. */
+  sendBulkEmail(
     recipients: Array<{ email: string; name?: string }>,
     subject: string,
     html: string,
     tenantId?: string,
   ): Promise<{ sent: number; failed: number }> {
-    if (this.senderService.resend && recipients.length > 0) {
-      return this.senderService.sendBulkEmail(
-        recipients,
-        subject,
-        html,
-        tenantId,
-      );
-    }
-
-    let sent = 0;
-    let failed = 0;
-
-    for (const recipient of recipients) {
-      const result = await this.sendEmail({
-        to: recipient.email,
-        subject,
-        html,
-      });
-      if (result.success) {
-        sent++;
-      } else {
-        failed++;
-      }
-    }
-
-    if (tenantId) {
-      await this.senderService.logEmail(
-        tenantId,
-        subject,
-        recipients.length,
-        sent,
-        failed,
-      );
-    }
-
-    return { sent, failed };
+    return this.senderService.sendBulkEmail(
+      recipients,
+      subject,
+      html,
+      tenantId,
+    );
   }
 
   /**
-   * Send a template email. Renders via templates service then sends via this.sendEmail()
-   * so spies on sendEmail work correctly in tests.
+   * Send a template email. Renders via templates service then sends via
+   * this.sendEmail(), through the effect boundary when an effect is given.
    */
   async sendTemplateEmail(
     to: string | string[],
@@ -106,9 +73,10 @@ export class EmailService {
     context: Record<string, unknown>,
     subject: string,
     tenantId?: string,
+    effect?: EmailEffectContext,
   ): Promise<EmailResult> {
     const html = this.templatesService.renderTemplate(template, context);
-    const result = await this.sendEmail({ to, subject, html });
+    const result = await this.sendEmail({ to, subject, html }, effect);
 
     if (tenantId) {
       const recipientCount = Array.isArray(to) ? to.length : 1;

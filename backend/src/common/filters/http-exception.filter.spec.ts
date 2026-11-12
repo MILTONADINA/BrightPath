@@ -662,3 +662,89 @@ describe('HttpExceptionFilter', () => {
     });
   });
 });
+
+// BPB-API-REPLAY D4 anchor (features/feature-56-api-replay.md Test Coverage
+// Map): the full test name below is the anchor title.
+describe('BPB-API-REPLAY journey BP-BLUEPRINT-0393-AC-001', () => {
+  const {
+    GatewayTimeoutException,
+    BadGatewayException,
+  } = require('@nestjs/common');
+  const mark = {
+    catalogueOperationId: 'TEST.PROVIDER.SEND',
+    intentId: '33333333-3333-4333-8333-333333333333',
+  };
+
+  function run(exception: unknown, request: Record<string, unknown>) {
+    const response = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn(),
+      removeHeader: jest.fn(),
+    };
+    const host = {
+      switchToHttp: () => ({
+        getResponse: () => response,
+        getRequest: () => ({ url: '/api/v1/x', method: 'POST', ...request }),
+      }),
+    };
+    new HttpExceptionFilter().catch(exception, host as never);
+    return {
+      response,
+      status: response.status.mock.calls[0][0] as number,
+      body: response.json.mock.calls[0][0],
+    };
+  }
+
+  it('a timeout after a possible effect maps to an indeterminate reconciliation identity and never to a generic gateway failure or a resend instruction', () => {
+    const failures: unknown[] = [
+      new GatewayTimeoutException(),
+      new BadGatewayException(),
+      Object.assign(new Error('socket hang up'), { name: 'TimeoutError' }),
+      new Error('connect ETIMEDOUT 10.0.0.1:443'),
+    ];
+    for (const failure of failures) {
+      const { response, status, body } = run(failure, {
+        apiReplayIntent: mark,
+      });
+      expect(status).toBe(409);
+      expect(body.error.code).toBe(ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE);
+      expect(body.error.code).not.toMatch(/GATEWAY|UNAVAILABLE|INTERNAL/);
+      expect(body.error.details).toEqual({
+        reconciliation_identity: {
+          catalogue_operation_id: mark.catalogueOperationId,
+          intent_id: mark.intentId,
+        },
+        client_replay_policy: 'RECONCILE_BEFORE_RETRY',
+      });
+      expect(response.removeHeader).toHaveBeenCalledWith('Retry-After');
+      expect(JSON.stringify(body)).not.toMatch(/retry the request|resend/i);
+    }
+
+    // A DomainException already carrying the identity is surfaced verbatim.
+    const thrown = new DomainException(
+      ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE,
+      'We could not confirm this action. Check its status before retrying.',
+      {
+        reconciliation_identity: {
+          catalogue_operation_id: mark.catalogueOperationId,
+          intent_id: mark.intentId,
+          effect_id: 'effect-1',
+        },
+        client_replay_policy: 'RECONCILE_BEFORE_RETRY',
+      },
+    );
+    const verbatim = run(thrown, {});
+    expect(verbatim.status).toBe(409);
+    expect(verbatim.body.error.details).toEqual(thrown.details);
+    expect(verbatim.response.removeHeader).toHaveBeenCalledWith('Retry-After');
+
+    // A validation failure on a declared route is not an indeterminate effect.
+    const invalid = run(new BadRequestException('bad'), {
+      apiReplayIntent: mark,
+    });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.error.code).not.toBe(
+      ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE,
+    );
+  });
+});

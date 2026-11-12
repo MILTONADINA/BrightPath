@@ -8495,8 +8495,19 @@ model idempotency_keys {
   tenant_id   String?  @db.Uuid
   created_at  DateTime @default(now()) @db.Timestamptz(6)
   expires_at  DateTime @db.Timestamptz(6)
+  /// BPB-API-REPLAY (feature 56) expand columns; nullable until the contract phase.
+  catalogue_operation_id String?
+  intent_id              String?   @db.Uuid
+  organization_id        String?   @db.Uuid
+  semantic_digest        String?
+  digest_version         Int?      @db.SmallInt
+  state                  String?
+  effect_id              String?   @db.Uuid
+  retain_until           DateTime? @db.Timestamptz(6)
 
   @@index([expires_at], map: "idx_idempotency_keys_expires_at")
+  @@index([retain_until], map: "idx_idempotency_keys_retain_until")
+  @@index([tenant_id, intent_id], map: "idx_idempotency_keys_tenant_intent")
   @@schema("public")
 }
 
@@ -18786,5 +18797,45 @@ model lms_safeguarding_evidence_refs {
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id, organization_id, reply_id], map: "idx_lms_safeguarding_evidence_refs_scope")
+  @@schema("public")
+}
+
+// ---------------------------------------------------------------------------
+// BPB-API-REPLAY (feature 56) FR-006 / FR-007 external-effect boundary.
+// Mirrors supabase/migrations/20261110180337_56_api_replay_identity.sql.
+// ---------------------------------------------------------------------------
+
+model api_replay_external_effects {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String    @db.Uuid
+  organization_id        String    @db.Uuid
+  intent_id              String    @db.Uuid
+  catalogue_operation_id String
+  actor_id               String    @db.Uuid
+  provider               String
+  state                  String
+  provider_reference     String?
+  headroom_reservation   String
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime  @default(now()) @db.Timestamptz(6)
+  reconciled_at          DateTime? @db.Timestamptz(6)
+  reconciled_by          String?   @db.Uuid
+
+  @@unique([tenant_id, intent_id], map: "api_replay_external_effects_intent_key")
+  @@unique([tenant_id, organization_id, id], map: "api_replay_external_effects_scope_key")
+  @@index([tenant_id, organization_id, state, created_at, id], map: "idx_api_replay_effects_state_keyset")
+  @@schema("public")
+}
+
+model api_replay_effect_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  effect_id       String   @db.Uuid
+  event           String
+  actor_id        String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, effect_id, created_at], map: "idx_api_replay_effect_events_effect")
   @@schema("public")
 }

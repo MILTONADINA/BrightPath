@@ -44,7 +44,11 @@ export class SyncUpsertService {
     userId: string,
     tenantId: string,
     roles?: string[],
+    // BPB-API-REPLAY: a declared route passes the intent transaction's client
+    // so the effect commits with the reservation and completion (FR-004).
+    client?: PrismaService,
   ): Promise<SyncUpsertResult> {
+    const db = client ?? this.prisma;
     // Per-table role gate mirroring the online CREATE @Roles sets — the coarse
     // SYNC_WRITE_ROLES allowlist is not authorization for THIS table (e.g. a
     // NURSE may push clinic visits but not forge attendance). grades is absent
@@ -52,29 +56,15 @@ export class SyncUpsertService {
     assertSyncUpsertAuthorized(table, roles);
     if (table === 'attendance_records') {
       const dto = await validateSyncDto(SyncPushAttendanceDto, raw);
-      return upsertAttendance(
-        this.prisma,
-        this.audit,
-        dto,
-        userId,
-        tenantId,
-        roles,
-      );
+      return upsertAttendance(db, this.audit, dto, userId, tenantId, roles);
     }
     if (table === 'grades') {
       const dto = await validateSyncDto(SyncPushGradeDto, raw);
-      return upsertGrade(this.prisma, this.audit, dto, userId, tenantId, roles);
+      return upsertGrade(db, this.audit, dto, userId, tenantId, roles);
     }
     if (table === 'security_rounds') {
       const dto = await validateSyncDto(SyncPushSecurityRoundDto, raw);
-      return upsertSecurityRound(
-        this.prisma,
-        this.audit,
-        dto,
-        userId,
-        tenantId,
-        roles,
-      );
+      return upsertSecurityRound(db, this.audit, dto, userId, tenantId, roles);
     }
     throw new BadRequestException(
       `Table '${table}' is read-only for sync push`,

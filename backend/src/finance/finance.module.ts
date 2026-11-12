@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ApiReplayModule } from '../common/api-replay/api-replay.module';
 import { FeeStructuresService } from './fee-structures.service';
 import { InvoicesService } from './invoices.service';
 import { InvoicesQueryService } from './invoices-query.service';
@@ -118,7 +119,7 @@ import { SubscriptionStripePaymentService } from './subscription-stripe-payment.
 import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.service';
 
 @Module({
-  imports: [PrismaModule, CommonModule, EntitlementsModule],
+  imports: [PrismaModule, CommonModule, EntitlementsModule, ApiReplayModule],
   controllers: [
     // MUST precede FinanceInvoices/FinancePayments controllers so its static
     // routes (payments/unreconciled, invoices/unreconciled, …) register ahead

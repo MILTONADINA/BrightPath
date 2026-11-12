@@ -20,11 +20,14 @@ import { Roles } from '../auth/roles.decorator';
 import { SYNC_WRITE_ROLES } from '../auth/app-roles';
 import { ALLOWED_SYNC_TABLES, SyncableTable } from './sync-helper.service';
 import { SyncUpsertService, SyncUpsertResult } from './sync-upsert.service';
-import {
-  definedSyncPushPayload,
-  SyncPushRecordDto,
-} from './dto/sync-push-record.dto';
+import { definedSyncPushPayload } from './dto/sync-push-record.dto';
+import { ApiReplaySyncPushRecordDto } from './dto/api-replay-sync-intent.dto';
 import { ApiSyncPushBody } from './sync-push-body.decorator';
+import {
+  ApiSyncPushReplay,
+  syncReplayEffectClient,
+} from './sync-push-replay-policy.helper';
+import type { ApiReplayTx } from '../common/api-replay/api-replay-intent-transaction.helper';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -32,6 +35,8 @@ interface AuthenticatedRequest extends Request {
   // the offline-sync grade write mirrors the online POST /grades object-level
   // authorization (a plain teacher may only grade classes they are assigned to).
   userRoles?: string[];
+  // BPB-API-REPLAY: the intent transaction set by ApiReplayDispatchInterceptor.
+  apiReplayTx?: ApiReplayTx;
 }
 
 /**
@@ -61,17 +66,27 @@ export class SyncController {
   @Post(':table')
   @OfflineRecoveryOperationGate('sync.replay')
   @ApiOperation({ summary: 'Push offline sync data for a table (PWA)' })
-  @ApiSyncPushBody()
+  // BPB-API-REPLAY: per-table catalogue operation, semantic and client policy.
+  @ApiSyncPushReplay()
+  @ApiSyncPushBody({ replayEnvelope: true })
   @ApiResponse({ status: 201, description: 'Sync data pushed' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation failed, or no admitted replay contract',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 409, description: 'Sync conflict (server is newer)' })
+  @ApiResponse({
+    status: 409,
+    description:
+      'Sync conflict (server is newer), or an intent conflict, in-progress, ' +
+      'stale or indeterminate outcome (reconcile before retrying)',
+  })
   async syncTable(
     @Request() req: AuthenticatedRequest,
     @Param('table') table: string,
     // The aggregate DTO powers the global whitelist; SyncUpsertService then
     // applies the selected table's stricter required-field DTO.
-    @Body() data: SyncPushRecordDto,
+    @Body() data: ApiReplaySyncPushRecordDto,
   ): Promise<SyncUpsertResult> {
     return this.handleSyncPush(req, table, data);
   }
@@ -79,7 +94,7 @@ export class SyncController {
   private async handleSyncPush(
     req: AuthenticatedRequest,
     table: string,
-    data: SyncPushRecordDto,
+    data: ApiReplaySyncPushRecordDto,
   ): Promise<SyncUpsertResult> {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
@@ -94,12 +109,16 @@ export class SyncController {
     // and throws on read-only tables (students/classes ⇒ 400) and stale writes
     // (⇒ 409) so the portal queue branches on the real HTTP status (it treats a
     // non-2xx as a retryable failure, never silently dropping the write).
+    // The effect commits inside the intent transaction (FR-004); refused when
+    // the request did not come through the replay dispatch.
+    const client = syncReplayEffectClient(req);
     return this.upsertService.upsert(
       table as SyncableTable,
       definedSyncPushPayload(data),
       req.user.sub,
       tenantId,
       req.userRoles,
+      client,
     );
   }
 }

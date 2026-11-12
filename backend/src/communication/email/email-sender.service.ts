@@ -1,112 +1,82 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
-import { Resend } from 'resend';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailOptions, EmailResult } from './email.service';
-import { runEmailSendWithRetry } from './email-retry.util';
 import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
+import { ApiReplayEffectBoundaryService } from '../../common/api-replay/api-replay-effect-boundary.service';
+import {
+  EMAIL_EFFECT_ERRORS,
+  type EmailEffectContext,
+  deliverEmailThroughEffectBoundary,
+} from './email-effect-delivery.helper';
 
+/**
+ * BPB-API-REPLAY FR-006 / FR-007 / US-56.2: transactional email is the one V1
+ * external effect (OWNER-PROVIDER-001), so it is initiated ONLY through
+ * ApiReplayEffectBoundaryService: headroom and a durable audit fact are
+ * reserved first, authority and profile admission are rechecked at the
+ * boundary, and an unknown outcome stays INDETERMINATE until reconciliation.
+ *
+ * No live provider client exists here. A send without an effect context
+ * (tenant, school, actor, intent) cannot be reserved, so it never leaves the
+ * process: an explicit development/test runtime simulates it, anything else
+ * reports non-delivery.
+ */
 @Injectable()
 export class EmailSenderService {
   readonly logger = new Logger(EmailSenderService.name);
-  resend: Resend | null = null;
   readonly defaultFrom: string;
 
-  constructor(private readonly prisma: PrismaService) {
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly effects?: ApiReplayEffectBoundaryService,
+  ) {
     this.defaultFrom =
       process.env.MAIL_FROM ||
       process.env.EMAIL_FROM ||
       'BrightPath <noreply@brightpath.app>';
-    this.initializeResend();
   }
 
-  private initializeResend() {
-    const apiKey = process.env.RESEND_API_KEY;
-    if (apiKey) {
-      this.resend = new Resend(apiKey);
-      this.logger.log('Resend email client initialized');
-    } else {
-      this.logger.warn(
-        'RESEND_API_KEY not configured. Email sending will be simulated.',
+  async sendEmail(
+    options: EmailOptions,
+    effect?: EmailEffectContext,
+  ): Promise<EmailResult> {
+    const message = { ...options, from: options.from || this.defaultFrom };
+    if (effect) {
+      if (!this.effects) {
+        // Fail closed: without the boundary nothing may be initiated.
+        return { success: false, error: EMAIL_EFFECT_ERRORS.denied };
+      }
+      return deliverEmailThroughEffectBoundary(
+        this.effects,
+        this.prisma,
+        effect,
+        message,
       );
     }
-  }
-
-  async sendEmail(options: EmailOptions): Promise<EmailResult> {
-    const { to } = options;
-    const recipients = Array.isArray(to) ? to : [to];
-
-    try {
-      if (this.resend) {
-        return await this.sendViaResendWithRetry(options, recipients);
-      } else if (isExplicitDevelopmentOrTest()) {
-        // Dev-only simulation: requires an explicit development/test NODE_ENV.
-        const mockId = `mock-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-        this.logger.log(
-          `[SIMULATED] (dev) Email accepted for ${recipients.length} recipient(s)`,
-        );
-        return { success: true, messageId: mockId };
-      } else {
-        // FAIL-CLOSED: a missing RESEND_API_KEY in production means nothing was
-        // sent. Report non-delivery so callers (OTP, invitations, broadcast
-        // counters) never record a fabricated delivery.
-        this.logger.error(
-          'RESEND_API_KEY not configured — refusing to simulate email delivery in production',
-        );
-        return { success: false, error: 'EMAIL_NOT_CONFIGURED' };
-      }
-    } catch {
-      this.logger.error('Email send failed');
-      // envelope: intentional 200 — see note above (per-message outcome).
-      return { success: false, error: 'EMAIL_DELIVERY_FAILED' };
+    const recipients = Array.isArray(options.to) ? options.to : [options.to];
+    if (isExplicitDevelopmentOrTest()) {
+      // Dev-only simulation: nothing leaves the process, so no external effect.
+      const mockId = `mock-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+      this.logger.log(
+        `[SIMULATED] (dev) Email accepted for ${recipients.length} recipient(s)`,
+      );
+      return { success: true, messageId: mockId };
     }
+    // FAIL-CLOSED: an unscoped send has no reservation, audit fact or
+    // effect-time recheck, so it is never initiated. Report non-delivery so
+    // callers (OTP, invitations, broadcast counters) never record a
+    // fabricated delivery.
+    this.logger.error(
+      'Unscoped email refused: email is initiated only through the effect boundary',
+    );
+    return { success: false, error: 'EMAIL_NOT_CONFIGURED' };
   }
 
   /**
-   * Resend send wrapped in a bounded retry (up to 3 attempts) for TRANSIENT
-   * failures only (timeouts, 429, 5xx). Permanent failures (invalid recipient,
-   * validation) return on the first attempt without burning retries.
-   *
-   * envelope: a failed EmailResult is intentional per-message provider data
-   * (consumed by bulk loops / notification dispatch), not an HTTP error.
+   * Per-recipient sends through sendEmail(), so every message meets the same
+   * boundary rule. No provider batch call exists (it would bypass the
+   * per-effect reservation and recheck).
    */
-  private sendViaResendWithRetry(
-    options: EmailOptions,
-    recipients: string[],
-  ): Promise<EmailResult> {
-    const payload = this.buildResendPayload(options, recipients);
-    const idempotencyKey = `brightpath-email-${randomUUID()}`;
-    return runEmailSendWithRetry(
-      () => this.resend!.emails.send(payload, { idempotencyKey }),
-      this.logger,
-    );
-  }
-
-  private buildResendPayload(options: EmailOptions, recipients: string[]) {
-    const { subject, html, text, from, replyTo, cc, bcc, attachments } =
-      options;
-    return {
-      from: from || this.defaultFrom,
-      to: recipients,
-      subject,
-      html: html || undefined,
-      text: text || this.stripHtml(html || ''),
-      replyTo: replyTo || undefined,
-      cc: cc ? (Array.isArray(cc) ? cc : [cc]) : undefined,
-      bcc: bcc ? (Array.isArray(bcc) ? bcc : [bcc]) : undefined,
-      attachments: attachments?.map((a) => ({
-        filename: a.filename,
-        content: a.content
-          ? Buffer.isBuffer(a.content)
-            ? a.content
-            : Buffer.from(a.content)
-          : undefined,
-        path: a.path,
-        contentType: a.contentType,
-      })),
-    };
-  }
-
   async sendBulkEmail(
     recipients: Array<{ email: string; name?: string }>,
     subject: string,
@@ -115,48 +85,14 @@ export class EmailSenderService {
   ): Promise<{ sent: number; failed: number }> {
     let sent = 0;
     let failed = 0;
-
-    if (this.resend && recipients.length > 0) {
-      try {
-        const { data, error } = await this.resend.batch.send(
-          recipients.map((r) => ({
-            from: this.defaultFrom,
-            to: [r.email],
-            subject,
-            html,
-          })),
-        );
-
-        if (error) {
-          this.logger.error('Resend batch send failed');
-          failed = recipients.length;
-        } else {
-          sent = data?.data?.length || recipients.length;
-          failed = recipients.length - sent;
-        }
-      } catch {
-        this.logger.error('Bulk email send failed');
-        failed = recipients.length;
-      }
-    } else {
-      for (const recipient of recipients) {
-        const result = await this.sendEmail({
-          to: recipient.email,
-          subject,
-          html,
-        });
-        if (result.success) {
-          sent++;
-        } else {
-          failed++;
-        }
-      }
+    for (const recipient of recipients) {
+      const result = await this.sendEmail({ to: recipient.email, subject, html });
+      if (result.success) sent++;
+      else failed++;
     }
-
     if (tenantId) {
       await this.logEmail(tenantId, subject, recipients.length, sent, failed);
     }
-
     return { sent, failed };
   }
 

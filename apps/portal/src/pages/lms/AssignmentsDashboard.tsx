@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { useTeacherAssignments } from "@/hooks/useAssignments";
 import { format } from "date-fns";
 import { LmsOfflineBanner } from "@/components/lms-offline/LmsOfflineBanner";
+import { AssignmentsDashboardOfflineSection } from "@/components/lms-offline/sections/AssignmentsDashboardOfflineSection";
 
 import Box from "@mui/material/Box";
 
@@ -100,6 +101,7 @@ export default function AssignmentsDashboard() {
           ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><AssignmentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No assignments</p></Box>)}
         </CardContent>
       </Card>
+      <AssignmentsDashboardOfflineSection />
     </Box>
   );
 }

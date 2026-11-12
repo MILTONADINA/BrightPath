@@ -9,12 +9,12 @@ import { toast } from "sonner";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-export type { RiskLevel, AlertSeverity, AlertStatus, AlertType, StudentRiskScore, RiskAlert, GradeTrend, AttendancePattern, RiskDashboardStats, RiskScoreFilters, RiskAlertFilters } from "@/lib/api/analytics";
+export type { RiskLevel, StudentRiskScore, RiskAlert, GradeTrend, AttendancePattern, RiskDashboardStats, RiskScoreFilters, RiskAlertFilters } from "@/lib/api/analytics";
 
 // Risk Score Hooks
 export function useStudentRiskScores(filters?: analyticsApi.RiskScoreFilters, enabled = true) {
   const { profile } = useAuth();
-  return useQuery({ queryKey: ["student-risk-scores", profile?.tenant_id, filters], queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return analyticsApi.fetchStudentRiskScores(profile.tenant_id, filters); }, enabled: enabled && !!profile?.tenant_id });
+  return useQuery({ queryKey: ["student-risk-scores", profile?.tenant_id, filters], queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return analyticsApi.fetchStudentRiskScores(filters); }, enabled: enabled && !!profile?.tenant_id });
 }
 
 export function useBulkCalculateRiskScores() {
@@ -22,14 +22,14 @@ export function useBulkCalculateRiskScores() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (termId?: string) => {
+    mutationFn: async (studentIds: string[]) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "risk_scores");
-      const result = await analyticsApi.bulkCalculateRiskScores(profile.tenant_id, termId);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "risk_scores.bulk_calculated", entityType: "risk_score", details: { termId, successCount: result.successCount, total: result.total } });
+      const result = await analyticsApi.bulkCalculateRiskScores(studentIds);
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "risk_scores.bulk_calculated", entityType: "risk_score", details: { successCount: result.length, total: studentIds.length } });
       return result;
     },
-    onSuccess: (data) => { void queryClient.invalidateQueries({ queryKey: ["student-risk-scores"] }); void queryClient.invalidateQueries({ queryKey: ["risk-alerts"] }); toast.success(`Calculated ${data.successCount}/${data.total} risk scores`); },
+    onSuccess: (data, studentIds) => { void queryClient.invalidateQueries({ queryKey: ["student-risk-scores"] }); void queryClient.invalidateQueries({ queryKey: ["risk-alerts"] }); toast.success(`Calculated ${data.length}/${studentIds.length} risk scores`); },
     onError: (error: Error) => { toast.error(`Failed to calculate risks: ${error.message}`); },
   });
 }
@@ -48,7 +48,7 @@ export function useAcknowledgeAlert() {
     mutationFn: async (alertId: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "risk_alerts", alertId);
-      const result = await analyticsApi.acknowledgeRiskAlert(alertId, profile.id);
+      const result = await analyticsApi.acknowledgeRiskAlert(alertId);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "risk_alert.acknowledged", entityType: "risk_alert", entityId: alertId, details: { acknowledged: true } });
       return result;
     },
@@ -65,7 +65,7 @@ export function useResolveAlert() {
     mutationFn: async ({ alertId, notes }: { alertId: string; notes?: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "risk_alerts", alertId);
-      const result = await analyticsApi.resolveRiskAlert(alertId, profile.id, notes);
+      const result = await analyticsApi.resolveRiskAlert(alertId, notes);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "risk_alert.resolved", entityType: "risk_alert", entityId: alertId, details: { resolved: true, hasNotes: !!notes } });
       return result;
     },
@@ -92,15 +92,15 @@ export function useDismissAlert() {
 }
 
 // Grade Trend Hooks
-export function useStudentGradeTrends(studentId?: string, subjectId?: string) {
+export function useStudentGradeTrends(studentId?: string, periods?: number) {
   const { profile } = useAuth();
-  return useQuery({ queryKey: ["grade-trends", studentId, subjectId], queryFn: async () => { if (!studentId) throw new Error("Student ID required"); return analyticsApi.fetchStudentGradeTrends(studentId, subjectId); }, enabled: !!studentId && !!profile?.tenant_id });
+  return useQuery({ queryKey: ["grade-trends", studentId, periods], queryFn: async () => { if (!studentId) throw new Error("Student ID required"); return analyticsApi.fetchStudentGradeTrends(studentId, periods); }, enabled: !!studentId && !!profile?.tenant_id });
 }
 
 // Attendance Pattern Hooks
-export function useAttendancePatterns(studentId?: string, activeOnly = true) {
+export function useAttendancePatterns(studentId?: string) {
   const { profile } = useAuth();
-  return useQuery({ queryKey: ["attendance-patterns", studentId, activeOnly], queryFn: async () => { if (!studentId) throw new Error("Student ID required"); return analyticsApi.fetchAttendancePatterns(studentId, activeOnly); }, enabled: !!studentId && !!profile?.tenant_id });
+  return useQuery({ queryKey: ["attendance-patterns", studentId], queryFn: async () => { if (!studentId) throw new Error("Student ID required"); return analyticsApi.fetchAttendancePatterns(studentId); }, enabled: !!studentId && !!profile?.tenant_id });
 }
 
 export function useDetectAttendancePatterns() {
@@ -112,10 +112,10 @@ export function useDetectAttendancePatterns() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "attendance_patterns");
       const result = await analyticsApi.detectAttendancePatterns(studentId);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "attendance_patterns.detected", entityType: "attendance_pattern", details: { studentId, count: result } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "attendance_patterns.detected", entityType: "attendance_pattern", details: { studentId, patternType: result.pattern_type } });
       return result;
     },
-    onSuccess: (count) => { void queryClient.invalidateQueries({ queryKey: ["attendance-patterns"] }); if (count > 0) toast.info(`Detected ${count} attendance pattern(s)`); },
+    onSuccess: (pattern) => { void queryClient.invalidateQueries({ queryKey: ["attendance-patterns"] }); if (pattern.pattern_type !== "regular") toast.info(`Detected ${pattern.pattern_type} attendance pattern`); },
     onError: (error: Error) => { toast.error(`Failed to detect patterns: ${error.message}`); },
   });
 }
@@ -123,5 +123,5 @@ export function useDetectAttendancePatterns() {
 // Dashboard Statistics
 export function useRiskDashboardStats() {
   const { profile } = useAuth();
-  return useQuery({ queryKey: ["risk-dashboard-stats", profile?.tenant_id], queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return analyticsApi.fetchRiskDashboardStats(profile.tenant_id); }, enabled: !!profile?.tenant_id });
+  return useQuery({ queryKey: ["risk-dashboard-stats", profile?.tenant_id], queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return analyticsApi.fetchRiskDashboardStats(); }, enabled: !!profile?.tenant_id });
 }

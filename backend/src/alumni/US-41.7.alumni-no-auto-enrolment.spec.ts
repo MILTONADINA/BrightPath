@@ -60,6 +60,15 @@ describe('US-41.7 graduation or guardianship enrols nobody', () => {
   );
   const prisma = {
     alumni: { create, findFirst, findMany },
+    // Feature 48 FR-004: the identity is scoped to the student's own leaf school.
+    students: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: SCHOOL }),
+    },
+    // Feature 50: listings disclose only fields under a current visibility
+    // grant; no grant exists for either person here.
+    alumni_field_visibility_grants: { findMany: jest.fn().mockResolvedValue([]) },
+    alumni_free_text: { findMany: jest.fn().mockResolvedValue([]) },
+    alumni_external_profiles: { findMany: jest.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
   const records = new AlumniRecordsService(prisma);
   const facade = new AlumniService(records, new AlumniEventsService(prisma));

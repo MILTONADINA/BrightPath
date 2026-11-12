@@ -43,9 +43,10 @@ export class CreateSubjectDto {
   @MaxLength(50)
   code!: string;
 
-  @ApiPropertyOptional({ description: 'Subject description' })
+  @ApiPropertyOptional({ description: 'Subject description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({
@@ -84,9 +85,10 @@ export class UpdateSubjectDto {
   @MaxLength(50)
   code?: string;
 
-  @ApiPropertyOptional({ description: 'Subject description' })
+  @ApiPropertyOptional({ description: 'Subject description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({

@@ -14,8 +14,10 @@ import {
   Max,
   MaxLength,
   ValidateNested,
+  IsInt,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
+import { queryInt } from '../../common/dto/query-int.transform';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 // Upper bound for a single house-points award/deduct. The @Min(1) author
@@ -44,9 +46,10 @@ export class CreateActivityDto {
   @MaxLength(50)
   activity_type!: string;
 
-  @ApiPropertyOptional({ description: 'Activity description' })
+  @ApiPropertyOptional({ description: 'Activity description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({
@@ -104,9 +107,10 @@ export class UpdateActivityDto {
   @MaxLength(50)
   activity_type?: string;
 
-  @ApiPropertyOptional({ description: 'Description' })
+  @ApiPropertyOptional({ description: 'Description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({
@@ -149,19 +153,22 @@ export class UpdateActivityDto {
 // rejected category/status/search → 400 on every filtered list). Mirrors the
 // already-fixed AttendanceRecordsQueryDto pattern.
 export class ActivitiesQueryDto extends PaginationQueryDto {
-  @ApiPropertyOptional({ description: 'Filter by category' })
+  @ApiPropertyOptional({ description: 'Filter by category', maxLength: 100 })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   category?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by status' })
+  @ApiPropertyOptional({ description: 'Filter by status', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Search by name' })
+  @ApiPropertyOptional({ description: 'Search by name', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   search?: string;
 }
 
@@ -173,23 +180,27 @@ export class EnrollStudentDto {
   studentId!: string;
 
   @ApiPropertyOptional({
+    maxLength: 100,
     description: 'Role within the activity',
     example: 'member',
   })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   role?: string;
 }
 
 export class UpdateParticipationDto {
-  @ApiPropertyOptional({ description: 'Updated role' })
+  @ApiPropertyOptional({ description: 'Updated role', maxLength: 100 })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   role?: string;
 
-  @ApiPropertyOptional({ description: 'Updated status' })
+  @ApiPropertyOptional({ description: 'Updated status', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 }
 
@@ -204,9 +215,10 @@ export class ParticipationQueryDto extends PaginationQueryDto {
   @IsUUID()
   studentId?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by status' })
+  @ApiPropertyOptional({ description: 'Filter by status', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 
   @ApiPropertyOptional({
@@ -236,19 +248,23 @@ export class CreateSessionDto {
   session_date!: string;
 
   @ApiPropertyOptional({
+    maxLength: 8,
     description: 'Start time (HH:mm) → session_time column',
     example: '14:00',
   })
   @IsOptional()
   @IsString()
+  @MaxLength(8)
   start_time?: string;
 
   @ApiPropertyOptional({
+    maxLength: 8,
     description: 'End time (HH:mm) → folded into duration_minutes',
     example: '15:30',
   })
   @IsOptional()
   @IsString()
+  @MaxLength(8)
   end_time?: string;
 
   @ApiPropertyOptional({ description: 'Location/venue', maxLength: 255 })
@@ -257,9 +273,10 @@ export class CreateSessionDto {
   @MaxLength(255)
   location?: string;
 
-  @ApiPropertyOptional({ description: 'Session notes → description column' })
+  @ApiPropertyOptional({ description: 'Session notes → description column', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 
   @ApiPropertyOptional({
@@ -277,14 +294,16 @@ export class UpdateSessionDto {
   @IsDateString()
   session_date?: string;
 
-  @ApiPropertyOptional({ description: 'Start time (HH:mm) → session_time' })
+  @ApiPropertyOptional({ description: 'Start time (HH:mm) → session_time', maxLength: 8 })
   @IsOptional()
   @IsString()
+  @MaxLength(8)
   start_time?: string;
 
-  @ApiPropertyOptional({ description: 'End time (HH:mm) → duration_minutes' })
+  @ApiPropertyOptional({ description: 'End time (HH:mm) → duration_minutes', maxLength: 8 })
   @IsOptional()
   @IsString()
+  @MaxLength(8)
   end_time?: string;
 
   @ApiPropertyOptional({ description: 'Location/venue', maxLength: 255 })
@@ -293,21 +312,24 @@ export class UpdateSessionDto {
   @MaxLength(255)
   location?: string;
 
-  @ApiPropertyOptional({ description: 'Notes → description column' })
+  @ApiPropertyOptional({ description: 'Notes → description column', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 
-  @ApiPropertyOptional({ description: 'Status → outcome column' })
+  @ApiPropertyOptional({ description: 'Status → outcome column', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 }
 
 export class CancelSessionDto {
-  @ApiProperty({ description: 'Reason for cancellation' })
+  @ApiProperty({ description: 'Reason for cancellation', maxLength: 2000 })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(2000)
   reason!: string;
 }
 
@@ -352,9 +374,10 @@ export class SessionsQueryDto extends PaginationQueryDto {
   @IsDateString()
   toDate?: string;
 
-  @ApiPropertyOptional({ description: 'Upcoming only', example: 'true' })
+  @ApiPropertyOptional({ description: 'Upcoming only', example: 'true', maxLength: 5 })
   @IsOptional()
   @IsString()
+  @MaxLength(5)
   upcoming?: string;
 }
 
@@ -486,19 +509,22 @@ export class AwardHousePointsDto {
 // ============ SPORTS ============
 
 export class CreateSportsTeamDto {
-  @ApiProperty({ description: 'Team name', example: 'U16 Football' })
+  @ApiProperty({ description: 'Team name', example: 'U16 Football', maxLength: 255 })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(255)
   name!: string;
 
-  @ApiProperty({ description: 'Sport', example: 'Football' })
+  @ApiProperty({ description: 'Sport', example: 'Football', maxLength: 100 })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   sport!: string;
 
-  @ApiPropertyOptional({ description: 'Category (e.g., U14, U16, Open)' })
+  @ApiPropertyOptional({ description: 'Category (e.g., U14, U16, Open)', maxLength: 100 })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   category?: string;
 
   @ApiPropertyOptional({ description: 'Coach user ID', format: 'uuid' })
@@ -509,11 +535,13 @@ export class CreateSportsTeamDto {
 
 export class CreateSportsEventDto {
   @ApiProperty({
+    maxLength: 255,
     description: 'Event name',
     example: 'Inter-School Tournament',
   })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(255)
   name!: string;
 
   @ApiProperty({ description: 'Sport', example: 'Football' })
@@ -523,23 +551,26 @@ export class CreateSportsEventDto {
   @MaxLength(100)
   sport!: string;
 
-  @ApiPropertyOptional({ description: 'Opponent team/school name' })
+  @ApiPropertyOptional({ description: 'Opponent team/school name', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   opponent?: string;
 
-  @ApiPropertyOptional({ description: 'Event location' })
+  @ApiPropertyOptional({ description: 'Event location', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   location?: string;
 
   @ApiProperty({ description: 'Event date', example: '2026-04-15' })
   @IsDateString()
   event_date!: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
@@ -551,20 +582,32 @@ export class UpdateSportsEventDto {
   @MaxLength(50)
   result?: string;
 
-  @ApiPropertyOptional({ description: 'Final score', example: '3-1' })
+  @ApiPropertyOptional({ description: 'Final score', example: '3-1', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   score?: string;
 }
 
 export class SportsEventsQueryDto {
-  @ApiPropertyOptional({ description: 'Upcoming events only', example: 'true' })
+  @ApiPropertyOptional({ description: 'Upcoming events only', example: 'true', maxLength: 5 })
   @IsOptional()
   @IsString()
+  @MaxLength(5)
   upcoming?: string;
 
-  @ApiPropertyOptional({ description: 'Limit results', example: '15' })
+  @ApiPropertyOptional({
+    description: 'Rows to return (FR-014: at most 100 per page)',
+    type: 'integer',
+    example: 15,
+    default: 15,
+    minimum: 1,
+    maximum: 100,
+  })
   @IsOptional()
-  @IsString()
-  limit?: string;
+  @Transform(({ value }) => queryInt(value))
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }

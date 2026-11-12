@@ -37,9 +37,10 @@ export class PaymentsExportQueryDto {
   @Transform(({ value }) => parseInt(String(value), 10))
   limit?: number = 25;
 
-  @ApiPropertyOptional({ description: 'Opaque forward cursor' })
+  @ApiPropertyOptional({ description: 'Opaque forward cursor', maxLength: 2048 })
   @IsOptional()
   @IsString()
+  @MaxLength(2048)
   after?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })

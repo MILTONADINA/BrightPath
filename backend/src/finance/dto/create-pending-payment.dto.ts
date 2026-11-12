@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, IsUUID } from 'class-validator';
+import { IsNotEmpty, IsString, IsUUID, MaxLength } from 'class-validator';
 import { IsExactMoney } from '../../common/exact-money.decorator';
 
 /**
@@ -21,8 +21,9 @@ export class CreatePendingPaymentDto {
   @IsExactMoney({ min: '0.01', max: '10000000' })
   amount!: string;
 
-  @ApiProperty({ description: 'Gateway payment-intent id (idempotency key)' })
+  @ApiProperty({ description: 'Gateway payment-intent id (idempotency key)', maxLength: 255 })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(255)
   paymentIntentId!: string;
 }

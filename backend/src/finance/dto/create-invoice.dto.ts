@@ -149,9 +149,10 @@ export class CreateInvoiceWithItemsDto {
   @IsIn(CLIENT_AUTHORED_INVOICE_STATUSES)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 
   // R72-13: optional client-minted idempotency key. CreateInvoiceDialog mints a

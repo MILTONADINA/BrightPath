@@ -92,9 +92,10 @@ export class UpdatePaymentDto {
   @IsDateString()
   payment_date?: string;
 
-  @ApiPropertyOptional({ description: 'Free-text notes' })
+  @ApiPropertyOptional({ description: 'Free-text notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 
   @ApiPropertyOptional({

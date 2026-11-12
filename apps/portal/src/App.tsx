@@ -3,6 +3,7 @@ import { BrowserRouter, useLocation } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import { LauncherErrorBoundary } from '@/components/LauncherErrorBoundary';
 import Index from '@/pages/Index';
+import { StepUpProvider } from '@/components/auth/StepUpProvider';
 
 const AuthenticatedApplication = lazy(() => import('@/AuthenticatedApplication'));
 
@@ -49,7 +50,7 @@ function RoutedApplication() {
 const App = () => (
   <BrowserRouter>
     <LauncherErrorBoundary>
-      <RoutedApplication />
+      <StepUpProvider><RoutedApplication /></StepUpProvider>
     </LauncherErrorBoundary>
   </BrowserRouter>
 );

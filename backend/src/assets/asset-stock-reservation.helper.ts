@@ -9,6 +9,7 @@ import { type AssetCapabilityContext } from './asset-capability.helper';
 import { intentReusedWithDifferentRequest } from './asset-intent-conflict.helper';
 import { negativeStock, stockBalance } from './asset-stock-balance.helper';
 import { stockReservationDigest } from './asset-stock-digest.helper';
+import { refreshStockProjection } from './asset-stock-reconciliation.helper';
 import {
   assertStockItemOperable,
   lockStockItem,
@@ -171,6 +172,8 @@ async function resolve(
       },
     });
     movementId = movement.id;
+    // FR-009: refresh the current_quantity projection from the ledger.
+    await refreshStockProjection(tx, ctx.tenantId, item.organization_id, item.id);
   }
   const { count } = await tx.stock_reservations.updateMany({
     where: {

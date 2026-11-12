@@ -24,6 +24,8 @@ import { AssetStockModelController } from './asset-stock-model.controller';
 import { AssetStockModelLedgerController } from './asset-stock-model-ledger.controller';
 import { AssetAcquisitionService } from './asset-acquisition.service';
 import { AssetEvidenceController } from './asset-evidence.controller';
+import { AssetStockReconciliationController } from './asset-stock-reconciliation.controller';
+import { AssetStockReconciliationService } from './asset-stock-reconciliation.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -42,6 +44,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     // FR-009/FR-011: ledger, reservations, balance, counts, corrections.
     AssetStockLedgerController,
     AssetStockCountsController,
+    // FR-009: POST /assets/stores/projection/reconcile, before AssetsController.
+    AssetStockReconciliationController,
     // FR-002/FR-013: policy versions and approval declarations.
     AssetPolicyVersionsController,
     // FR-007: POST /assets/custody-handovers, before AssetsController's /:id routes.
@@ -71,6 +75,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetPolicyVersionsService,
     AssetStockModelService,
     AssetAcquisitionService,
+    AssetStockReconciliationService,
   ],
   exports: [AssetsService],
 })

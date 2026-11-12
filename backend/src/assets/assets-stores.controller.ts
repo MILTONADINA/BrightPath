@@ -80,18 +80,17 @@ export class AssetsStoresController {
 
   @Patch('stores/items/:id')
   @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
-  @ApiOperation({ summary: 'Update a store item on-hand quantity' })
+  @ApiOperation({
+    summary: 'Retired: on-hand is a ledger projection and is never set',
+    deprecated: true,
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 422, description: 'STOCK.PROJECTION.READ_ONLY' })
   updateItem(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: UpdateStoreItemDto,
-    @Request() req: { user: { sub: string } },
-  ) {
-    return this.service.updateItemQuantity(
-      req.user.sub,
-      id,
-      data.current_quantity,
-    );
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Body() _data: UpdateStoreItemDto,
+  ): never {
+    return this.service.refuseBalanceOverwrite();
   }
 
   @Get('stores/transactions')
@@ -111,6 +110,7 @@ export class AssetsStoresController {
   @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'Record a store stock movement' })
   @ApiResponse({ status: 201, description: 'Transaction recorded' })
+  @ApiResponse({ status: 422, description: 'STOCK.BALANCE.NEGATIVE' })
   createTransaction(
     @Body() data: CreateStoreTransactionDto,
     @Request() req: { user: { sub: string } },

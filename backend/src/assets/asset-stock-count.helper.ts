@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { type AssetCapabilityContext } from './asset-capability.helper';
 import { intentReusedWithDifferentRequest } from './asset-intent-conflict.helper';
 import { stockBalance } from './asset-stock-balance.helper';
+import { refreshStockProjection } from './asset-stock-reconciliation.helper';
 import {
   stockCorrectionDigest,
   stockCountDigest,
@@ -185,6 +186,8 @@ export async function approveStockCorrection(
         created_by: variance.opened_by,
       },
     });
+    // FR-009: refresh the current_quantity projection from the ledger.
+    await refreshStockProjection(tx, ctx.tenantId, item.organization_id, item.id);
     const correction = await tx.stock_corrections.create({
       data: {
         tenant_id: ctx.tenantId,

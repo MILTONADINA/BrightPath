@@ -30,6 +30,7 @@ export const ASSET_STOCK_CAPABILITIES = [
   'asset.acquisition.read',
   'asset.condition.history.read',
   'asset.condition.append',
+  'asset.stock.projection.reconcile',
 ] as const;
 
 export type AssetStockCapability = (typeof ASSET_STOCK_CAPABILITIES)[number];

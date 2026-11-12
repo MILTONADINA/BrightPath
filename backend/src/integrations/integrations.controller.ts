@@ -53,7 +53,7 @@ export class IntegrationsController {
   @Post('credentials')
   @ApiOperation({ summary: 'Save integration credentials' })
   @ApiCreatedResponse({ type: IntegrationsSaveCredentialsResultDto })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async saveCredentials(
     @Req() req: RoleScopedRequest,
     @Body() dto: SaveCredentialsDto,
@@ -73,7 +73,7 @@ export class IntegrationsController {
   @ApiOperation({ summary: 'Test an integration connection' })
   @ApiOkResponse({ type: IntegrationsConnectionTestResultDto })
   @ApiForbiddenResponse({ description: 'PROVIDER.OPERATION.NOT_ADMITTED' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   // Feature 55 FR-007: each probe is a provider call, so it is bounded per
   // principal, per tenant and per (tenant, integration type, provider) target.
   @AbuseBudget(PROVIDER_TEST_BUDGET)

@@ -70,12 +70,9 @@ export class IntegrationsCountryConfigController {
   }
 
   @Get('country-config/:tenantId/reconciliation/:provider')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.PLATFORM_ADMIN,
-  )
+  // FR-002 (feature 92): the platform operator is denied school integration
+  // content; the reconcile view is school-scoped from the JWT.
+  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({
     summary:
       'Per-capability reconcile view: new effects versus reconciliation of a started effect',

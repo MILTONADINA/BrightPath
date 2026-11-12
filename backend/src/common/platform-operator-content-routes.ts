@@ -132,7 +132,7 @@ export const PLATFORM_OPERATOR_ROUTE_DECISIONS: readonly OperatorRouteDecision[]
   content('SyncRecordController', 'syncRecordCreate', 'POST /sync/record/:table', 'offline replay of school records (SYNC_WRITE_ROLES)'),
   content('SyncRecordController', 'syncRecordUpdate', 'PATCH /sync/record/:table/:id', 'offline replay of school records (SYNC_WRITE_ROLES)'),
   content('SyncRecordController', 'syncRecordDelete', 'DELETE /sync/record/:table/:id', 'offline replay of school records (SYNC_WRITE_ROLES)'),
-  content('SyncController', 'syncTable', 'POST /sync/:table', 'offline replay of school records (SYNC_WRITE_ROLES)'),
+  content('SyncController', 'refuseTableEnvelope', 'POST /sync/:table', 'retired generic table envelope; refused for every caller (SYNC_WRITE_ROLES)'),
   // ---- denied: ambiguous (open question recorded) ----
   ambiguous('AdminCostMetricsController', 'costMetrics', 'GET /admin/cost-metrics', "tenant admin's monitoring page; not named control-plane"),
   ambiguous('PlatformAdminController', 'getSecurityAuditLogs', 'GET /platform/audit-logs/security', 'tenant security events with description, metadata and IP'),

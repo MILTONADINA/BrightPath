@@ -55,7 +55,7 @@ export class IntegrationsManagementController {
     summary: "List the tenant's integrations with candidate/enabled status",
   })
   @ApiResponse({ status: 200, type: [ProviderCustodyIntegrationViewDto] })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async list(@Req() req: AuthenticatedRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.management.list(tenantId);
@@ -72,7 +72,7 @@ export class IntegrationsManagementController {
     type: ProviderCustodyIntegrationViewDto,
     description: 'Integration returned, or null when not configured',
   })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async getByProvider(
     @Param('provider') provider: string,
     @Req() req: AuthenticatedRequest,
@@ -90,7 +90,7 @@ export class IntegrationsManagementController {
   @ApiResponse({ status: 403, description: 'PROVIDER.OPERATION.NOT_ADMITTED' })
   @ApiResponse({ status: 404, description: 'Integration not found' })
   @ApiResponse({ status: 409, description: 'PROVIDER.EVIDENCE.STALE' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async update(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: ProviderCustodyIntegrationUpdateDto,

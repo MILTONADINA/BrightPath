@@ -232,7 +232,7 @@ export function PlanSettings() {
       <UpgradeRequestDialog
         open={isUpgradeDialogOpen}
         onOpenChange={setIsUpgradeDialogOpen}
-        currentPlan={planInstance}
+        currentPlan={planInstance ?? null}
       />
     </Box>
   );

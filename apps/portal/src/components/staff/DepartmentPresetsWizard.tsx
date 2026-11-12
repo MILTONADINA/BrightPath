@@ -17,7 +17,6 @@ import { backendApi } from '@/lib/backend-api';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
 import { ErrorState } from '@/components/shared/ErrorState';
 
 interface DepartmentPresetsWizardProps {
@@ -35,8 +34,9 @@ export function DepartmentPresetsWizard({ open, onOpenChange }: DepartmentPreset
   } = useDepartmentPresets();
   const queryClient = useQueryClient();
 
-  const academicPresets = presets.filter((p) => p.type === 'academic');
-  const administrativePresets = presets.filter((p) => p.type === 'administrative');
+  // Backend preset categories: 'academic' | 'administration' | 'support'.
+  const academicPresets = presets.filter((p) => p.category === 'academic');
+  const administrativePresets = presets.filter((p) => p.category === 'administration');
 
   // Pre-select recommended (academic + key admin)
   const recommendedIds = [
@@ -176,15 +176,6 @@ export function DepartmentPresetsWizard({ open, onOpenChange }: DepartmentPreset
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Code: {preset.code}
                         </Box>
-                        {preset.tags.length > 0 && (
-                          <Box sx={{ display: 'flex', gap: 0.5, mt: 0.5 }}>
-                            {preset.tags.map((tag) => (
-                              <Badge key={tag} variant="secondary" sx={{ fontSize: '0.75rem' }}>
-                                {tag}
-                              </Badge>
-                            ))}
-                          </Box>
-                        )}
                       </Box>
                     </Box>
                   ))}

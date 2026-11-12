@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/select';
 import { useAllStaff } from '@/hooks/queries/useStaff';
 import { useQuery } from '@tanstack/react-query';
+import type { ClassOption, HouseOption, PeriodOption, SubjectOption } from './selector-option-types';
 import { backendApi } from '@/lib/backend-api';
 
 // ============= STAFF SELECTOR =============
@@ -75,7 +76,7 @@ export function SubjectSelector({
     queryFn: async () => {
       const params = new URLSearchParams();
       if (gradeLevelId) params.append('grade_level_id', gradeLevelId);
-      const response = await backendApi.get(`/academic/subjects?${params.toString()}`);
+      const response = await backendApi.get<SubjectOption[]>(`/academic/subjects?${params.toString()}`);
       return response.data || [];
     },
   });
@@ -118,7 +119,7 @@ export function ClassSelector({
     queryFn: async () => {
       const params = new URLSearchParams();
       if (academicYearId) params.append('academic_year_id', academicYearId);
-      const response = await backendApi.get(`/classes?${params.toString()}`);
+      const response = await backendApi.get<ClassOption[]>(`/classes?${params.toString()}`);
       // GET /classes paginates: classesService.findAll returns { data, meta }.
       // The interceptor unwraps only the outer envelope, so unwrap the inner
       // array here — `?.map` over the { data, meta } object would render no
@@ -163,7 +164,7 @@ export function HouseSelector({
   const { data: houses, isLoading } = useQuery({
     queryKey: ['houses'],
     queryFn: async () => {
-      const response = await backendApi.get('/activities/houses/list');
+      const response = await backendApi.get<HouseOption[]>('/activities/houses/list');
       return response.data || [];
     },
   });
@@ -182,7 +183,7 @@ export function HouseSelector({
                   width: '0.75rem',
                   height: '0.75rem',
                   borderRadius: '50%',
-                  bgcolor: house.color,
+                  bgcolor: house.color ?? undefined,
                 }}
               />
               {house.name}
@@ -216,7 +217,7 @@ export function AcademicYearSelector({
     queryFn: async () => {
       const params = new URLSearchParams();
       if (currentOnly) params.append('is_current', 'true');
-      const response = await backendApi.get(`/settings/academic-years?${params.toString()}`);
+      const response = await backendApi.get<PeriodOption[]>(`/settings/academic-years?${params.toString()}`);
       return response.data || [];
     },
   });
@@ -262,7 +263,7 @@ export function TermSelector({
       const params = new URLSearchParams();
       if (academicYearId) params.append('academic_year_id', academicYearId);
       if (currentOnly) params.append('is_current', 'true');
-      const response = await backendApi.get(`/academic/terms?${params.toString()}`);
+      const response = await backendApi.get<PeriodOption[]>(`/academic/terms?${params.toString()}`);
       return response.data?.data || [];
     },
   });

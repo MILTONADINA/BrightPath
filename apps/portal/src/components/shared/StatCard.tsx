@@ -2,11 +2,11 @@ import React from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import SvgIconComponent from "@mui/icons-material/SvgIcon";
+import type { SvgIconProps } from "@mui/material/SvgIcon";
 interface StatCardProps {
   title: string;
   value: string | number;
-  icon: SvgIconComponent;
+  icon: React.ComponentType<SvgIconProps>;
   description?: string;
   trend?: {
     value: number;

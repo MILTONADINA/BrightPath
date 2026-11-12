@@ -56,12 +56,10 @@ export function TeacherAssignmentsTab() {
   // resolve the name from the already-loaded teachers list keyed by user_id;
   // the name lives at staff.profiles.full_name.
   const teacherNameByUserId = new Map<string, string>(
-    (teachers ?? []).map(
-      (t: { user_id: string; profiles?: { full_name?: string }; staff_number?: string }) => [
-        t.user_id,
-        t.profiles?.full_name || t.staff_number || '—',
-      ]
-    )
+    (teachers ?? []).map((t): [string, string] => [
+      t.user_id,
+      t.profiles?.full_name || t.staff_number || '—',
+    ])
   );
 
   const handleDelete = async (id: string) => {

@@ -37,7 +37,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
     full_name: member.profiles?.full_name || 'Unknown',
     username: member.staff_number || '—',
     email: member.users?.email || 'No Email',
-    phone: member.profiles?.phone || '—',
+    phone: member.phone || '—',
     roles: [member.designation || 'staff'], // Using designation as role proxy or fetch roles separately
     isPending: member.employment_status === 'on_leave', // Example logic or false
     created_at: member.created_at,
@@ -123,11 +123,9 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
     return (
       <>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          {displayStaff.map((member) => {
-            const original = (staff || []).find((s) => s.id === member.id);
-            if (!original) return null;
-            return <StaffCard key={member.id} member={original} onManageRoles={handleManageRoles} />;
-          })}
+          {displayStaff.map((member) => (
+            <StaffCard key={member.id} member={member} onManageRoles={handleManageRoles} />
+          ))}
         </Box>
       </>
     );

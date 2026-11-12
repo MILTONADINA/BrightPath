@@ -39,8 +39,8 @@ export function SessionManagement() {
     queryClient.invalidateQueries({ queryKey: ["active-sessions"] }),
   ]);
 
-  const getDeviceIcon = (deviceType: string) => {
-    switch (deviceType.toLowerCase()) {
+  const getDeviceIcon = (deviceType?: string) => {
+    switch (deviceType?.toLowerCase()) {
       case "mobile":
         return <SmartphoneIcon sx={{ height: 20, width: 20 }} />;
       case "tablet":
